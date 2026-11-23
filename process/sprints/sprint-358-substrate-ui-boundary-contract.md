@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 358
-status: pending
+status: closed
+status_note: 2026-11-23. tests/substrate_ui_boundary_names.py (105 pairs, 32 paths) + tests/test_substrate_ui_boundary_contract.py; 106 passed, ruff clean; graded by re-run and an independent name-swap that fails exactly that case; tree clean.
 phase: substrate-refactor-import-boundary (sequence stage 0)
 pass_kind: functional
 depends_on: []
