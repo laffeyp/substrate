@@ -160,7 +160,7 @@ def emit_tool_progress(
     runtime = _CURRENT_RUNTIME.get()
     if runtime is None:
         return
-    loop = runtime._loop  # noqa: SLF001 — kernel-adjacent
+    loop = runtime.loop  # public loop accessor
     if loop is None:
         return
     event = ToolProgress(call_id=call_id, tool=tool, step=step, chunk=chunk, offset=offset, eof=eof)

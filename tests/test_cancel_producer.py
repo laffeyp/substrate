@@ -149,12 +149,11 @@ async def test_cancel_producer_cross_thread_via_call_soon_threadsafe(tmp_path):
 
     def _worker() -> None:
         # Poll for the runtime to reach a live-instance state, then dispatch one
-        # cancel via call_soon_threadsafe. Both `_st` and the instance appear
+        # cancel via call_soon_threadsafe. The run goes live and the instance appears
         # once runtime.run enters _flush_scheduled. `cancel_producer` takes
         # keyword-only cause/caller, so we schedule via functools.partial.
         for _ in range(500):
-            st = getattr(runtime, "_st", None)
-            if st is not None:
+            if runtime.is_running():
                 inst = _live_instance(runtime, "slow")
                 if inst is not None:
                     loop.call_soon_threadsafe(

@@ -120,8 +120,8 @@ async def test_inject_event_cross_thread_via_call_soon_threadsafe(tmp_path):
     runtime = api.Runtime(tmp_path / "rec")
 
     async def _await_live() -> None:
-        # Wait until the runtime has state.
-        while getattr(runtime, "_st", None) is None:
+        # Wait until the run is live.
+        while not runtime.is_running():
             await asyncio.sleep(0.01)
 
     async def _fire_from_worker():

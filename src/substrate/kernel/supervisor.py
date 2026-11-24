@@ -35,7 +35,6 @@ from ..errors import describe_error
 from ..types import Event
 from .bus import Bus, _Lifecycle
 from .policies import Decision
-from .runstate import RunState
 from .topology import Registration
 
 # Sprint 199a (SDD vocabulary-as-contract, fold): a `Budget.wall_seconds` breach adds a
@@ -62,14 +61,13 @@ class _EventCapExceeded(Exception):
 class ProducerSupervisor:
     """Owns the live Producer tasks, their budgets, and cancellation for one run.
 
-    Constructed once per `Runtime.run()`/`.resume()` call, after the Bus. Reads the shared
-    per-run `RunState` for the admission inbox, the schedule queue and the in-flight count
-    (fields that stay on `RunState`); owns the task set and the per-instance maps itself.
+    Constructed once per `Runtime.run()`/`.resume()` call, after the Bus. Reads the Bus for
+    the admission inbox, the schedule queue and the in-flight count (fields the Bus owns
+    since card 372); owns the task set and the per-instance maps itself.
     """
 
-    def __init__(self, reg: Registration, state: RunState, bus: Bus) -> None:
+    def __init__(self, reg: Registration, bus: Bus) -> None:
         self._reg = reg
-        self._st = state
         self._bus = bus
         # Live Producer tasks and the per-instance maps the supervisor owns.
         self.tasks: set[asyncio.Task[None]] = set()
@@ -105,10 +103,10 @@ class ProducerSupervisor:
 
     # ── producer tasks ───────────────────────────────────────────────────────--
     def flush_scheduled(self) -> None:
-        st = self._st
-        while st.scheduled:
-            kind, inp, instance, parent = st.scheduled.pop(0)
-            st.inflight += 1
+        bus = self._bus
+        while bus.scheduled:
+            kind, inp, instance, parent = bus.scheduled.pop(0)
+            bus.inflight += 1
             task = asyncio.create_task(self._producer_task(kind, inp, instance, parent))
             self.tasks.add(task)
             self.task_by_instance[instance] = task
@@ -129,8 +127,8 @@ class ProducerSupervisor:
                         cancel["cause"] = reason["cause"]
                     if reason.get("caller") is not None:
                         cancel["caller"] = reason["caller"]
-                    st.inbox.put_nowait(_Lifecycle(PRODUCER_STARTED, {"producer": ref}))
-                    st.inbox.put_nowait(_Lifecycle(PRODUCER_CANCELLED, cancel))
+                    self._bus.inbox.put_nowait(_Lifecycle(PRODUCER_STARTED, {"producer": ref}))
+                    self._bus.inbox.put_nowait(_Lifecycle(PRODUCER_CANCELLED, cancel))
                 self.began.discard(inst)
                 self.tasks.discard(t)
                 self.task_by_instance.pop(inst, None)
@@ -142,7 +140,7 @@ class ProducerSupervisor:
 
     async def _producer_task(self, kind: str, inp: Any, instance: str, parent: str | None) -> None:
         ref = {"kind": kind, "instance": instance, "parent": parent}
-        inbox = self._st.inbox
+        inbox = self._bus.inbox
         self.began.add(instance)
         inbox.put_nowait(_Lifecycle(PRODUCER_STARTED, {"producer": ref}))
         # Sprint 199 (roadmap v2 S1b fold-in): `Budget.wall_seconds` enforcement. If the

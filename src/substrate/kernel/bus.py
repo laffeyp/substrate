@@ -8,27 +8,29 @@ counter, the six-step append cycle, the one append path, and the control queue. 
 instance per run. The Runtime keeps the run lifecycle, Producer-task supervision, locking
 and termination; it constructs the Bus, hands it the run, and delegates each event to it.
 
-Admission is the credit semaphore plus the inbox; both still live on `RunState` and the
-Bus reads them there (moving the fields onto the Bus is a later card). Lifecycle messages
-skip the semaphore, so a full admission queue cannot starve the writer's own bookkeeping.
+Admission is the credit semaphore plus the inbox; the Bus owns both (card 372 dissolved the
+former per-run state bag onto its two deciders — the admission/sequencing/cycle/firing fields onto the
+Bus here, the outcome and identity fields onto the Runtime). Lifecycle messages skip the
+semaphore, so a full admission queue cannot starve the writer's own bookkeeping.
 
-The writer loop coordinates three jobs the Runtime still owns — starting scheduled
-Producers, consulting the TerminationPolicy, and the stuck-quiescent guard — plus the
-off-bus writer-stats sidecar. The Bus reaches them through a back-reference to the
-Runtime; that coupling is transitional (it dissolves when those jobs move to a
-ProducerSupervisor and the fields move onto the Bus).
+The writer loop coordinates three jobs the Runtime owns — starting scheduled Producers,
+consulting the TerminationPolicy, and the stuck-quiescent guard — plus the off-bus
+writer-stats sidecar; it also reads and writes the run's phase and last/final-event
+pointers, which the Runtime owns. The Bus reaches all of these through a back-reference to
+the Runtime.
 
 The six steps (kernel + tech §6.2), all synchronous, no awaits, one as-of-N snapshot:
   1 validate/resolve  2 seq+append  3 update Views  4 stage Routes
   5 evaluate Predicates / fire Triggers  6 drain the control queue FIFO.
-Cascade-generated control events go on RunState.control and run their own full cycle in
-step 6, in FIFO generation order (Decision #25).
+Cascade-generated control events go on the Bus's `control` deque and run their own full
+cycle in step 6, in FIFO generation order (Decision #25).
 """
 
 from __future__ import annotations
 
 import asyncio
 import time
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -60,7 +62,7 @@ from ..record.inputs import check_input
 from ..protocols import TriggerContext
 from ..record.sidecar import DiagnosticSidecar
 from ..types import Event, ProducerRef, Subscription
-from .runstate import RunPhase, RunState
+from .runstate import RunPhase
 from .triggers import Logical
 
 if TYPE_CHECKING:
@@ -172,30 +174,72 @@ class _SubscriptionIndex:
 
 
 class Bus:
-    """The single writer over a RunState: admission, submission, the writer loop, the
-    sequence counter, the six-step append cycle and the append path. One instance per run."""
+    """The single writer for one run: admission, submission, the writer loop, the sequence
+    counter, the six-step append cycle, the append path, and the firing state. One instance
+    per run.
+
+    Owns the admission/sequencing/cycle/firing fields (card 372, dissolved off the per-run bag):
+    the credit-gated `inbox`, the `credits` semaphore, the writer-internal `control` FIFO,
+    the `scheduled` queue; the dense `next_seq` counter, the `in_cycle` reentrancy guard, the
+    cross-cycle `staged` Route messages; the kind `counts`, `inflight`/`started_total`/
+    `ended_total`, the predicate `quarantined`/`pred_violations`, the trigger cooldown match
+    counters, and the per-run firing-policy state (`fired`, `seen`). The run's phase and
+    last/final-event pointers belong to the Runtime; the Bus reaches them through
+    `self._runtime`."""
 
     def __init__(
         self,
         reg: Registration,
         record: RecordWriter,
-        state: RunState,
         runtime: Runtime,
         *,
         budget_us: int,
         hysteresis_k: int,
+        admission_bound: int,
+        poll_s: float,
         diagnostics: DiagnosticSidecar | None = None,
     ) -> None:
         self._reg = reg
         self._record = record
-        self._st = state
         # Back-reference to the Runtime for the three run-lifecycle jobs the writer loop
         # drives but does not own — starting scheduled Producers, consulting the
-        # TerminationPolicy, the stuck-quiescent guard — and the off-bus writer-stats
-        # sidecar. Transitional (see the module docstring).
+        # TerminationPolicy, the stuck-quiescent guard — plus the off-bus writer-stats
+        # sidecar, and the run's phase / last / final-event pointers the Runtime owns.
         self._runtime = runtime
         self._budget_us = budget_us
         self._hysteresis_k = hysteresis_k
+        # ── the per-run admission / sequencing / cycle / firing state (card 372) ──
+        # Admission: the credit-gated inbox (Producer emissions + control), the credit
+        # semaphore (its pool = the admission bound), the writer-internal control FIFO drained
+        # in append-cycle step 6, and the schedule queue of Producers awaiting a task.
+        self.admission_bound = admission_bound
+        self.poll_s = poll_s
+        self.inbox: asyncio.Queue[Any] = asyncio.Queue()
+        self.credits = asyncio.Semaphore(admission_bound)
+        self.control: deque[Any] = deque()
+        self.scheduled: list[tuple[str, Any, str, str | None]] = []
+        # Sequencing: the dense seq counter, the reentrancy guard, the cross-cycle staged
+        # Route messages (persistent across cycles by kernel Decision #8).
+        self.next_seq = 0
+        self.in_cycle = False
+        self.staged: dict[str, Any] = {}
+        # Bookkeeping: kind counts, the in-flight / started / ended totals, the predicate
+        # quarantine set and per-trigger budget-violation counters, the trigger cooldown
+        # match counters.
+        self.counts: dict[str, int] = {}
+        self.inflight = 0
+        self.started_total = 0
+        self.ended_total = 0
+        self.quarantined: set[int] = set()
+        self.pred_violations: dict[int, int] = {}
+        self.trigger_match_count: dict[int, int] = {}
+        self.trigger_last_fired_match: dict[int, int] = {}
+        # Per-run firing-policy state, keyed by Trigger index (card 369; moved off
+        # Once._fired / PerKey._seen so a firing policy is a frozen, reusable description).
+        # `fired` holds the Trigger indices whose Once has fired; `seen[idx]` holds the
+        # canonical keys PerKey has admitted for that Trigger. Fresh per run and per resume.
+        self.fired: set[int] = set()
+        self.seen: dict[int, set[bytes]] = {}
         # Off-bus diagnostic sink (§3.8). None when disabled — and when None its feed is
         # NEVER called, so the bus log is bit-identical with diagnostics on or off
         # (conformance check 14). It is fed AFTER the predicate decision, buffered, and
@@ -217,22 +261,21 @@ class Bus:
 
     # ── admission & submission (technical §6.1) ─────────────────────────────────
     async def _submit_emission(self, ref: dict[str, Any], obj: Any) -> None:
-        st = self._st
-        if st.in_cycle:  # reentrancy guard (technical §6.2)
+        if self.in_cycle:  # reentrancy guard (technical §6.2)
             raise ReentrantAppendError(
                 "submit() reached synchronously from inside the append cycle"
             )
-        await st.credits.acquire()
-        st.inbox.put_nowait(_Emission(ref, obj))
+        await self.credits.acquire()
+        self.inbox.put_nowait(_Emission(ref, obj))
 
     # ── the writer loop (technical §6.1) ────────────────────────────────────────
     async def _writer_loop(self) -> None:
-        st = self._st
+        rt = self._runtime
         stuck_quiescent = 0  # consecutive idle polls where the run is fully quiescent yet the
         # TerminationPolicy will not finalise (CONTINUE) — the silent-hang signature.
-        while st.phase is RunPhase.RUNNING:
+        while rt._phase is RunPhase.RUNNING:
             try:
-                msg = await asyncio.wait_for(st.inbox.get(), timeout=st.poll_s)
+                msg = await asyncio.wait_for(self.inbox.get(), timeout=self.poll_s)
             except asyncio.TimeoutError:
                 # Quiescence (kernel §"Quiescence, defined"): no running Producers, empty
                 # admission + control queues, no true-and-unfired Trigger, no pending
@@ -240,8 +283,8 @@ class Bus:
                 # true-and-unfired clause is vacuous — Triggers fire only on appends, and
                 # with no Producers and empty queues no further append can occur, so none can
                 # mature. Wall-clock-cooldown pending-timer quiescence is deferred.
-                if st.inflight == 0 and st.inbox.empty() and not st.control:
-                    self._runtime._consult_termination(None, quiescent=True)
+                if self.inflight == 0 and self.inbox.empty() and not self.control:
+                    rt._consult_termination(None, quiescent=True)
                     # STUCK-QUIESCENCE GUARD (turns a silent hang into a loud signal): the run
                     # is fully quiescent (no inflight Producer, no queued/control work, no
                     # wall-clock cooldown) yet the policy returned CONTINUE — so NOTHING can ever
@@ -251,10 +294,10 @@ class Bus:
                     # forever, surface it as a recorded kernel error and fail the run (the
                     # detection is robust because true quiescence with logical cooldowns is
                     # terminal — no event can arrive to clear it).
-                    if st.phase is RunPhase.RUNNING:
+                    if rt._phase is RunPhase.RUNNING:
                         stuck_quiescent += 1
                         if stuck_quiescent >= _STUCK_QUIESCENT_POLLS:
-                            self._runtime._fail_stuck_quiescent()
+                            rt._fail_stuck_quiescent()
                             break
                 continue
             stuck_quiescent = 0  # any inbound work clears the stuck-quiescence streak
@@ -270,48 +313,47 @@ class Bus:
             batch = [msg]
             while True:
                 try:
-                    batch.append(st.inbox.get_nowait())
+                    batch.append(self.inbox.get_nowait())
                 except asyncio.QueueEmpty:
                     break
             for i, item in enumerate(batch):
-                if st.phase is not RunPhase.RUNNING:
+                if rt._phase is not RunPhase.RUNNING:
                     # a mid-batch finalise/fail (e.g. view-failure) stops processing; release
                     # credits for the UNPROCESSED emissions so no Producer task is left blocked
                     # on a credit during the run()-finally cancellation gather.
                     for rest in batch[i:]:
                         if isinstance(rest, _Emission):
-                            st.credits.release()
+                            self.credits.release()
                     break
                 if isinstance(item, _Emission):
-                    st.credits.release()  # release as the emission is taken (backpressure)
+                    self.credits.release()  # release as the emission is taken (backpressure)
                 self.cycle(item)
-                self._runtime._flush_scheduled()
-                if st.last_event is not None:
-                    self._runtime._consult_termination(st.last_event, quiescent=False)
+                rt._flush_scheduled()
+                if rt._last_event is not None:
+                    rt._consult_termination(rt._last_event, quiescent=False)
             # Writer-stats sample: BETWEEN batches (off the hot path), only when enabled.
             # Sampling/I/O here never touches the appended frame's bytes (check 14).
-            if self._runtime._stats is not None:
-                self._runtime._stats.sample(
+            if rt._stats is not None:
+                rt._stats.sample(
                     {
-                        "at_seq": st.next_seq - 1,
-                        "admission_depth": st.inbox.qsize(),
-                        "control_queue_depth": len(st.control),
-                        "started_total": st.started_total,
-                        "ended_total": st.ended_total,
-                        "quarantined_count": len(st.quarantined),
+                        "at_seq": self.next_seq - 1,
+                        "admission_depth": self.inbox.qsize(),
+                        "control_queue_depth": len(self.control),
+                        "started_total": self.started_total,
+                        "ended_total": self.ended_total,
+                        "quarantined_count": len(self.quarantined),
                     }
                 )
 
     # ── the append cycle (technical §6.2) ───────────────────────────────────────
     def cycle(self, pending: _Emission | _Lifecycle) -> None:
-        st = self._st
         # Once the run is finalised (terminal RunFinalised appended), no further event
         # may be appended — RunFinalised is terminal and last-if-present (RUN-BOUNDARY /
         # VIEW-FAILURE TERMINAL). A view-failure can finalise mid-cascade while control
         # events are still queued; drop them rather than append-after-terminal.
-        if st.phase.is_terminal:
+        if self._runtime._phase.is_terminal:
             return
-        st.in_cycle = True
+        self.in_cycle = True
         try:
             kind, schema, env_producer, disk_payload, memory_payload = self._resolve(
                 pending
@@ -328,9 +370,9 @@ class Bus:
             self._stage_routes(event)  # step 4
             self._eval_triggers(event, event.seq)  # step 5
         finally:
-            st.in_cycle = False
-        while st.control:  # step 6
-            self.cycle(st.control.popleft())
+            self.in_cycle = False
+        while self.control:  # step 6
+            self.cycle(self.control.popleft())
 
     def _append(
         self,
@@ -349,11 +391,10 @@ class Bus:
         consume a seq, or the next frame leaves a gap that makes the whole record unreadable (lens
         audit F020, probe: a 2 MB injected event). This is the sole bookkeeping the append path
         owns; counts and the last/final-event pointers belong to each caller."""
-        st = self._st
-        seq = st.next_seq
+        seq = self.next_seq
         envelope = build_envelope(seq, kind, schema, producer, time.time(), payload)
         self._record.append(envelope)
-        st.next_seq = seq + 1
+        self.next_seq = seq + 1
         return envelope
 
     def _emit(
@@ -372,7 +413,6 @@ class Bus:
         stub for oversized payloads.  memory_payload goes into the Event object fed to
         views, routes, and triggers — it is always the full inline data, so downstream
         consumers never see a blob stub where they expect real fields."""
-        st = self._st
         envelope = self._append(kind, schema, env_producer, disk_payload)
         event = Event(
             seq=envelope["seq"],
@@ -382,9 +422,9 @@ class Bus:
             t=envelope["t"],
             payload=memory_payload,
         )
-        st.counts[kind] = st.counts.get(kind, 0) + 1
-        st.last_event = event
-        st.final_event = event
+        self.counts[kind] = self.counts.get(kind, 0) + 1
+        self._runtime._last_event = event
+        self._runtime._final_event = event
         return event
 
     def _resolve(
@@ -514,16 +554,15 @@ class Bus:
         return {"input_blob": {"$blob": blob_ref.sha256, "bytes": blob_ref.bytes}}
 
     def _track_lifecycle(self, event: Event) -> None:
-        st = self._st
         if event.kind == PRODUCER_STARTED:
-            st.started_total += 1
+            self.started_total += 1
         elif event.kind in (
             PRODUCER_COMPLETED,
             PRODUCER_FAILED,
             PRODUCER_CANCELLED,
         ):
-            st.ended_total += 1
-            st.inflight = max(0, st.inflight - 1)
+            self.ended_total += 1
+            self.inflight = max(0, self.inflight - 1)
 
     def _view_failure(self, view_name: str, seq: int, exc: Exception) -> None:
         """A View raised in update() — fatal for the run (§6.3). Append the terminal
@@ -531,7 +570,7 @@ class Bus:
         run) and mark the run FAILED. Routes through `_append`, not `cycle`, because it must run
         inside step 3 after the cycle's accounting; it keeps its own run-field updates (the Event
         pointers, the count, the control-queue clear, the phase)."""
-        st = self._st
+        rt = self._runtime
         payload = {
             "reason": RunFailureReason.VIEW_FAILURE,
             "view": view_name,
@@ -540,7 +579,7 @@ class Bus:
         }
         schema = f"{RUN_FINALISED}@1"
         envelope = self._append(RUN_FINALISED, schema, None, payload)
-        st.final_event = Event(
+        rt._final_event = Event(
             seq=envelope["seq"],
             kind=RUN_FINALISED,
             schema=schema,
@@ -548,28 +587,27 @@ class Bus:
             t=envelope["t"],
             payload=payload,
         )
-        st.last_event = st.final_event
-        st.counts[RUN_FINALISED] = st.counts.get(RUN_FINALISED, 0) + 1
-        st.control.clear()  # abandon any queued control events: nothing follows RunFinalised
-        st.phase = RunPhase.FAILED
+        rt._last_event = rt._final_event
+        self.counts[RUN_FINALISED] = self.counts.get(RUN_FINALISED, 0) + 1
+        self.control.clear()  # abandon any queued control events: nothing follows RunFinalised
+        rt._phase = RunPhase.FAILED
 
     def _stage_routes(self, event: Event) -> None:
-        st = self._st
         routes = self._reg.routes
         for ordinal in self._route_index.select(event):
             r = routes[ordinal]
             try:
                 message = r.transform(event)
             except Exception as exc:  # noqa: BLE001 — design §6.3: route transform raises -> InputBuildFailed
-                st.control.append(
+                self.control.append(
                     _Lifecycle(
                         INPUT_BUILD_FAILED,
                         {"route_id": r.id, "firing_key": None, "error": describe_error(exc)},
                     )
                 )
                 continue
-            st.staged[r.slot] = message
-            st.control.append(
+            self.staged[r.slot] = message
+            self.control.append(
                 _Lifecycle(
                     INJECTION_APPLIED,
                     {
@@ -581,7 +619,6 @@ class Bus:
             )
 
     def _eval_triggers(self, event: Event, append_index: int) -> None:
-        st = self._st
         # ONE TriggerContext per appended event, shared by every Trigger's predicate +
         # input_builder (event/views/staged do not vary per Trigger) — allocates once per event.
         # views/staged are wrapped read-only (MappingProxyType): TriggerContext is public and
@@ -591,16 +628,16 @@ class Bus:
         ctx = TriggerContext(
             event=event,
             views=MappingProxyType(self._reg.views),
-            staged=MappingProxyType(st.staged),
+            staged=MappingProxyType(self.staged),
         )
         triggers = self._reg.triggers
         for idx in self._trigger_index.select(event):
-            if idx in st.quarantined:
+            if idx in self.quarantined:
                 continue
             t = triggers[idx]
             # This append matches the trigger's subscription — count it for the logical
             # cooldown (kernel §6: cooldown is measured in subscription-matching appends).
-            st.trigger_match_count[idx] = st.trigger_match_count.get(idx, 0) + 1
+            self.trigger_match_count[idx] = self.trigger_match_count.get(idx, 0) + 1
             t0 = time.perf_counter()
             try:
                 fired = t.predicate(ctx)
@@ -609,19 +646,19 @@ class Bus:
                 continue
             elapsed_us = (time.perf_counter() - t0) * 1e6
             if elapsed_us > self._budget_us:
-                st.pred_violations[idx] = st.pred_violations.get(idx, 0) + 1
+                self.pred_violations[idx] = self.pred_violations.get(idx, 0) + 1
                 if self._diag is not None:  # off-bus, post-decision; never on a disabled run
                     self._diag.budget_violation(
                         seq=event.seq,
                         predicate_id=t.id,
                         measured_us=elapsed_us,
-                        count=st.pred_violations[idx],
+                        count=self.pred_violations[idx],
                     )
-                if st.pred_violations[idx] >= self._hysteresis_k:
+                if self.pred_violations[idx] >= self._hysteresis_k:
                     self._quarantine(idx, t.id, reason="budget", measured_us=elapsed_us)
                     continue
             else:
-                st.pred_violations[idx] = 0
+                self.pred_violations[idx] = 0
             if not fired:
                 if self._diag is not None:  # record the non-firing evaluation (§3.8)
                     self._diag.predicate_evaluated(
@@ -638,16 +675,18 @@ class Bus:
             # pending-timer enforcement is deferred (see BLACKBOARD ## Deferred).
             cd = t.cooldown
             if isinstance(cd, Logical) and cd.appends > 0:
-                last = st.trigger_last_fired_match.get(idx)
-                if last is not None and st.trigger_match_count[idx] - last < cd.appends:
+                last = self.trigger_last_fired_match.get(idx)
+                if last is not None and self.trigger_match_count[idx] - last < cd.appends:
                     continue
             # The firing-policy admit (PerKey canonical-encodes the key for dedup) can raise
             # on a non-canonical key; treat that as an input-build failure rather than
             # crashing the writer (technical §10, §6.3).
             try:
-                do_fire, firing_key = t.policy.admit(event, append_index, st.fired, st.seen, idx)
+                do_fire, firing_key = t.policy.admit(
+                    event, append_index, self.fired, self.seen, idx
+                )
             except Exception as exc:  # noqa: BLE001 — user code (View, Route, Predicate, policy, input builder) raising is recorded per §6.3, never a writer crash
-                st.control.append(
+                self.control.append(
                     _Lifecycle(
                         INPUT_BUILD_FAILED,
                         {"trigger_id": t.id, "firing_key": None, "error": describe_error(exc)},
@@ -664,7 +703,7 @@ class Bus:
                 resolved = t.input_builder(ctx)
                 input_fields, input_hash, producer_input = self._producer_input(resolved)
             except Exception as exc:  # noqa: BLE001 — user code (View, Route, Predicate, policy, input builder) raising is recorded per §6.3, never a writer crash
-                st.control.append(
+                self.control.append(
                     _Lifecycle(
                         INPUT_BUILD_FAILED,
                         {
@@ -677,7 +716,7 @@ class Bus:
                 continue
             instance = str(ULID())
             parent = event.producer.instance if event.producer else None
-            st.control.append(
+            self.control.append(
                 _Lifecycle(
                     TRIGGER_FIRED,
                     {
@@ -690,8 +729,8 @@ class Bus:
                     },
                 )
             )
-            st.scheduled.append((t.starts, producer_input, instance, parent))
-            st.trigger_last_fired_match[idx] = st.trigger_match_count[idx]
+            self.scheduled.append((t.starts, producer_input, instance, parent))
+            self.trigger_last_fired_match[idx] = self.trigger_match_count[idx]
 
     def _quarantine(
         self,
@@ -702,9 +741,8 @@ class Bus:
         measured_us: float = 0.0,
         error: str | None = None,
     ) -> None:
-        st = self._st
-        st.quarantined.add(idx)
-        st.pred_violations[idx] = 0
+        self.quarantined.add(idx)
+        self.pred_violations[idx] = 0
         payload: dict[str, Any] = {
             "predicate_id": trigger_id,
             "trigger_id": trigger_id,
@@ -714,4 +752,4 @@ class Bus:
         }
         if error is not None:
             payload["error"] = error
-        st.control.append(_Lifecycle(PREDICATE_QUARANTINED, payload))
+        self.control.append(_Lifecycle(PREDICATE_QUARANTINED, payload))

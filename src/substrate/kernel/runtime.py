@@ -12,9 +12,12 @@ Producer tasks, their wall-clock and event-count budgets, and cancellation. The 
 owns the run lifecycle, locking, and termination; it constructs the Bus and the supervisor,
 wires them together, delegates each event to the Bus and each cancellation to the supervisor.
 
-Per-run mutable state lives in a substrate.runstate.RunState constructed once per run()
-call (no two-phase construction on the Runtime instance); the run's lifecycle phase is a
-RunPhase enum (no ad-hoc booleans).
+The run's outcome and identity fields — the lifecycle `_phase` (a RunPhase enum, no ad-hoc
+booleans), `_record_closed`, `_kernel_error`, the last/final-event pointers, the
+finalisation payload, the `_run_id` and `_replay_ceiling` — live on the Runtime (card 372
+dissolved the former per-run state bag onto its deciders; the admission/sequencing/cycle/firing
+state went to the Bus). They are established in `_drive`; `_established` marks the point past
+which they are live, the same sentinel the old `st is None` check served.
 """
 
 from __future__ import annotations
@@ -62,7 +65,7 @@ from ..record.record import (
 from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..types import Event
 from .policies import Decision, TermContext, quiescence
-from .runstate import RunPhase, RunState
+from .runstate import RunPhase
 from .bus import Bus, _Lifecycle, build_envelope
 from .supervisor import ProducerSupervisor
 from .topology import Registration, RegistrationError, TopologyBuilder
@@ -175,6 +178,21 @@ class Runtime:
         self._writer_stats = writer_stats
         self._diagnostics = diagnostics
         self._used = False
+        # The run's outcome and identity fields (card 372, dissolved off the per-run state bag). Defaulted
+        # here so they always exist; `_drive` sets the live values and flips `_established`,
+        # the sentinel that replaces the old `st is None` check (a setup failure before the
+        # run is established leaves `_established` False, so the return reports FAILED and the
+        # kernel-error path is skipped). `_phase` gates nothing until `_loop` is set, so its
+        # RUNNING default is inert before a run (`is_running()` checks `_loop` first).
+        self._established = False
+        self._phase: RunPhase = RunPhase.RUNNING
+        self._run_id: str = ""
+        self._replay_ceiling: str = "3a"
+        self._record_closed = False
+        self._kernel_error: str | None = None
+        self._last_event: Event | None = None
+        self._final_event: Event | None = None
+        self._final_payload: Any | None = None
 
     async def run(
         self, topology: Callable[[TopologyBuilder], None], *, name: str | None = None
@@ -248,7 +266,6 @@ class Runtime:
 
         lock_fd: int | None = None
         record: RecordWriter | None = None
-        st: RunState | None = None
         self._diag = None  # set after the record exists; None-safe in the finally
         self._stats = None
 
@@ -285,28 +302,37 @@ class Runtime:
         self._diag = DiagnosticSidecar(self._record_root) if self._diagnostics else None
         self._stats = WriterStatsSidecar(self._record_root) if self._writer_stats else None
         try:
-            st = self._new_run_state(reg)
-            self._st = st
-            # Publish this runtime under its record_root so a cross-thread
-            # daemon call can find it — Phase 8 item 9 descent-scope
-            # interrupt. Registered AFTER `self._st = st` so the map only
-            # ever exposes runtimes with live state.
-            _ACTIVE_RUNTIMES_BY_RECORD_ROOT[_root_key(self._record_root)] = self
-            self._loop = asyncio.get_running_loop()
+            # Establish the run's outcome / identity fields (card 372: formerly a per-run state bag).
+            # `_established` flips here, at the point the old `self._st = st` sat — it is the
+            # sentinel the finally and the return read. The replay ceiling is 3b only when a
+            # wall-clock cooldown is registered; `_phase` stays RUNNING.
+            self._run_id = str(ULID())
+            self._replay_ceiling = "3b" if reg.has_wall_clock_cooldown else "3a"
+            self._established = True
             _ctx_token = _CURRENT_RUNTIME.set(self)
+            # The Bus owns the admission / sequencing / cycle / firing state; it reads the
+            # run's phase and last/final-event pointers back through its Runtime reference.
             self._bus = Bus(
                 reg,
                 record,
-                st,
                 self,
                 budget_us=self._budget_us,
                 hysteresis_k=self._hysteresis_k,
+                admission_bound=self._admission_bound,
+                poll_s=_QUIESCENCE_POLL_S,
                 diagnostics=self._diag,
             )
             # The supervisor owns the Producer tasks, their budgets and cancellation; it reads
-            # the shared RunState for the admission inbox and the schedule queue, submits a
-            # Producer's emissions through the Bus. Built after the Bus so it can reference it.
-            self._supervisor = ProducerSupervisor(reg, st, self._bus)
+            # the Bus for the admission inbox, the schedule queue and the in-flight count, and
+            # submits a Producer's emissions through the Bus. Built after the Bus.
+            self._supervisor = ProducerSupervisor(reg, self._bus)
+            # Publish this runtime (and attach the live loop) only now the Bus and supervisor
+            # exist, so a cross-thread daemon call that finds it — Phase 8 item 9 descent-scope
+            # interrupt — or a test polling `is_running()` sees the inject/cancel paths ready.
+            # The attached loop is the liveness signal (`is_running()` reads it); it is cleared
+            # in the finally, so a paused or finalised run reads as not-live.
+            self._loop = asyncio.get_running_loop()
+            _ACTIVE_RUNTIMES_BY_RECORD_ROOT[_root_key(self._record_root)] = self
             if resuming:
                 self._resume_bootstrap(reg, resume_event)
             else:
@@ -317,16 +343,16 @@ class Runtime:
             # fsyncgate (§5.2): the medium is untrustworthy. The writer MUST NOT append
             # RunFinalised; the torn tail (absence of RunFinalised) is the correct encoding
             # of medium failure. The record is already closed by _do_fsync.
-            if st is not None:
-                st.phase = RunPhase.FAILED
-                st.record_closed = True  # _do_fsync already closed the fd; do not re-close
+            if self._established:
+                self._phase = RunPhase.FAILED
+                self._record_closed = True  # _do_fsync already closed the fd; do not re-close
         except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
             # The writer itself raised (a kernel bug, §6.3 "the writer itself raises"). The
             # run did not finalise normally; record the kernel error on the log if the record
             # exists and is still open, so the failure is not silent.
-            if st is not None:
-                st.phase = RunPhase.FAILED
-                st.kernel_error = describe_error(exc)
+            if self._established:
+                self._phase = RunPhase.FAILED
+                self._kernel_error = describe_error(exc)
                 self._try_record_kernel_error(exc)
         finally:
             # Cancellation + record close + lock release ALWAYS run, even if the writer
@@ -338,18 +364,18 @@ class Runtime:
                 for t in sup.tasks:
                     t.cancel()
                 await asyncio.gather(*sup.tasks, return_exceptions=True)
-            if record is not None and (st is None or not st.record_closed):
+            if record is not None and (not self._established or not self._record_closed):
                 try:
                     record.write_manifest(
-                        replay_ceiling=st.replay_ceiling if st else "3a",
-                        extra={"run_id": st.run_id if st else ""},
+                        replay_ceiling=self._replay_ceiling if self._established else "3a",
+                        extra={"run_id": self._run_id if self._established else ""},
                     )
                     record.close()
                 except FsyncError:
                     # A close-time fsync failure is itself the §5.2 path: no clean
                     # finalisation. Surface as a failed run rather than re-raising.
-                    if st is not None:
-                        st.phase = RunPhase.FAILED
+                    if self._established:
+                        self._phase = RunPhase.FAILED
             # Flush off-bus sidecars (never coupled to the bus writer; bus already closed).
             # A sidecar flush failure (e.g. disk full) must NOT turn an already-finalised bus
             # into an exception at the API boundary, nor block the lock release — the bus is
@@ -373,55 +399,40 @@ class Runtime:
             try:
                 _CURRENT_RUNTIME.reset(_ctx_token)
             except (LookupError, NameError):
-                # ctx_token may not exist if we hit the try before st was set;
+                # ctx_token may not exist if we hit the try before it was set;
                 # NameError guards that path. The `except LookupError` covers
                 # a reset from a different Context than the one that set it
                 # (e.g. run() called from inside a spawned task).
                 pass
 
-        status = self._status(st)
+        status = self._status()
         return RunResult(
-            run_id=st.run_id if st else "",
+            run_id=self._run_id if self._established else "",
             record_root=str(self._record_root),
             status=status,
-            final_event=st.final_event if st else None,
+            final_event=self._final_event if self._established else None,
             elapsed_seconds=time.monotonic() - started,
-            finalisation_payload=st.final_payload if st else None,
+            finalisation_payload=self._final_payload if self._established else None,
         )
 
-    @staticmethod
-    def _status(st: RunState | None) -> RunStatus:
-        if st is None or st.phase is RunPhase.FAILED:
+    def _status(self) -> RunStatus:
+        if not self._established or self._phase is RunPhase.FAILED:
             return RunStatus.FAILED
-        if st.phase is RunPhase.PAUSED:
+        if self._phase is RunPhase.PAUSED:
             return RunStatus.PAUSED
         return RunStatus.FINALISED
-
-    def _new_run_state(self, reg: Registration) -> RunState:
-        """Construct the per-run mutable state. The writer wakes every _QUIESCENCE_POLL_S
-        when its inbox is idle to test quiescence."""
-        poll_s = _QUIESCENCE_POLL_S
-        st = RunState(
-            run_id=str(ULID()),
-            replay_ceiling="3b" if reg.has_wall_clock_cooldown else "3a",
-            poll_s=poll_s,
-            admission_bound=self._admission_bound,
-        )
-        st.credits = asyncio.Semaphore(self._admission_bound)
-        return st
 
     def _try_record_kernel_error(self, exc: Exception) -> None:
         """On a writer-internal raise (§6.3 "the writer itself raises"), record the failure
         on the log through the one append path if the cycle, record and state exist and the
         record is still open — so a kernel bug is not silent. Best-effort: a further failure
         here is swallowed (the run is already failing; the finally will still close the record).
-        Guards on `_bus` as well as `_st`/`_record`: the append path is a Bus method, so
-        a failure before the Bus is constructed (no user code or I/O runs in that window) has no
-        seq to assign and records nothing — the finally still closes the record."""
-        st = getattr(self, "_st", None)
+        Guards on `_bus` as well as `_established`/`_record`: the append path is a Bus method,
+        so a failure before the Bus is constructed (no user code or I/O runs in that window) has
+        no seq to assign and records nothing — the finally still closes the record."""
         record = getattr(self, "_record", None)
         bus = getattr(self, "_bus", None)
-        if st is None or record is None or bus is None or st.record_closed:
+        if not self._established or record is None or bus is None or self._record_closed:
             return
         try:
             bus._append(  # the one append path assigns the seq and advances next_seq
@@ -445,7 +456,6 @@ class Runtime:
         the pause leaves a Producer's start without a durable end, so restored started>ended and
         completed>=started is unmeetable; the fix is a process-local terminal (quiescence /
         threshold). (Nothing consequential is silent — product §1.)"""
-        st = self._st
         policy = self._termination.name
         msg = (
             f"RunStuckQuiescent: the run went quiescent (no inflight Producers, no queued or "
@@ -453,8 +463,8 @@ class Runtime:
             f"finalise. A resumable run MUST finalise on a PROCESS-LOCAL condition (quiescence "
             f"or a count threshold), not all_completed — see Runtime.resume / pause_await_input."
         )
-        st.kernel_error = msg
-        if not st.record_closed:
+        self._kernel_error = msg
+        if not self._record_closed:
             try:
                 self._bus._append(  # the one append path assigns the seq and advances next_seq
                     RUN_FINALISED,
@@ -468,7 +478,7 @@ class Runtime:
                 )
             except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
                 pass  # best-effort; the finally still closes the record
-        st.phase = RunPhase.FAILED
+        self._phase = RunPhase.FAILED
 
     # ── bootstrap ────────────────────────────────────────────────────────────--
     def _bootstrap(self, reg: Registration) -> None:
@@ -506,17 +516,18 @@ class Runtime:
                     },
                 )
             )
-            self._st.scheduled.append((init.kind, producer_input, instance, None))
+            self._bus.scheduled.append((init.kind, producer_input, instance, None))
 
     def _resume_bootstrap(self, reg: Registration, resume_event: Any) -> None:
         """Resume entry (F-TERM-3): restore state from the existing record, then inject the
         external resume event so the resume Trigger fires the continuation. No fresh
         RunStarted — the run is CONTINUING, not opening; seq continues the existing sequence."""
-        st = self._st
+        bus = self._bus
         # 1) Restore from the log tail: next_seq (seq continuity), the registered Views (folded
         #    Level-1 over the existing record so the resume Trigger's predicate/input_builder
         #    see correct as-of state), and the kind counts + started/ended totals the
-        #    TerminationPolicy reads. Views are deterministic Level-1 projections (kernel §4).
+        #    TerminationPolicy reads. The counts and seq counter live on the Bus; the run_id on
+        #    the Runtime. Views are deterministic Level-1 projections (kernel §4).
         max_seq = -1
         # Sprint 095: Views fold the payload, not its Claim Check (resolved by recover_and_read).
         for env in self._resume_envelopes:
@@ -525,24 +536,24 @@ class Runtime:
             kind = str(env.get("kind", ""))
             if kind == RUN_STARTED:
                 # restore the ORIGINAL run_id so the resumed manifest/RunResult keep the run's
-                # identity (the freshly-minted st.run_id from _new_run_state is discarded).
+                # identity (the freshly-minted run_id established in _drive is discarded).
                 rid = env.get("payload", {})
                 if isinstance(rid, dict) and isinstance(rid.get("run_id"), str):
-                    st.run_id = rid["run_id"]
-            st.counts[kind] = st.counts.get(kind, 0) + 1
+                    self._run_id = rid["run_id"]
+            bus.counts[kind] = bus.counts.get(kind, 0) + 1
             if kind == PRODUCER_STARTED:
-                st.started_total += 1
+                bus.started_total += 1
             elif kind in (
                 PRODUCER_COMPLETED,
                 PRODUCER_FAILED,
                 PRODUCER_CANCELLED,
             ):
-                st.ended_total += 1
+                bus.ended_total += 1
             for vname, view in reg.views.items():
                 event = Event.from_envelope(env)
                 if view.subscription.matches(event):
                     view.update(event)
-        st.next_seq = max_seq + 1  # resumed appends continue the SAME seq sequence
+        bus.next_seq = max_seq + 1  # resumed appends continue the SAME seq sequence
         # 2) Inject the external resume event onto the bus (producer=null — it is externally
         #    supplied, not Producer-emitted). It is canonicalized + validated here; the resume
         #    Trigger (subscribed to its kind) fires the continuation Producer in the cycle.
@@ -598,7 +609,7 @@ class Runtime:
             producer_kinds.append(pk_entry)
         named = getattr(self, "_run_name", None)
         return {
-            "run_id": self._st.run_id,
+            "run_id": self._run_id,
             **({"name": named} if named is not None else {}),
             "topology": {
                 "producer_kinds": producer_kinds,
@@ -631,7 +642,7 @@ class Runtime:
                 "admission": self._admission_bound,
                 "budget_us": self._budget_us,
                 "hysteresis_k": self._hysteresis_k,
-                "replay_ceiling": self._st.replay_ceiling,
+                "replay_ceiling": self._replay_ceiling,
                 # the signal-vocabulary version this record was written against — distinct
                 # from a per-kind wire schema; lets replay/inspection self-describe (v0.2
                 # added TriggerFired.instance/factory + input_blob).
@@ -641,21 +652,21 @@ class Runtime:
 
     # ── producer tasks & the writer loop ─────────────────────────────────────--
     def _flush_scheduled(self) -> None:
-        """Start every Producer the bootstrap/cycle queued on RunState.scheduled. The delegation
+        """Start every Producer the bootstrap/cycle queued on the Bus's scheduled list. The delegation
         seam for the writer loop (bus.py) and the bootstrap: the supervisor owns the tasks."""
         self._supervisor.flush_scheduled()
 
     def _consult_termination(self, event: Event | None, *, quiescent: bool) -> None:
-        st = self._st
-        if st.phase is not RunPhase.RUNNING:
+        if self._phase is not RunPhase.RUNNING:
             return
+        bus = self._bus
         ctx = TermContext(
             event=event,
             quiescent=quiescent,
-            running=st.inflight,
-            started=st.started_total,
-            completed=st.ended_total,
-            counts=lambda k: st.counts.get(k, 0),
+            running=bus.inflight,
+            started=bus.started_total,
+            completed=bus.ended_total,
+            counts=lambda k: bus.counts.get(k, 0),
         )
         decision = self._termination.decide(ctx)
         if decision is Decision.FINALISE_RUN:
@@ -685,15 +696,15 @@ class Runtime:
                     # which stored the 2-tuple itself (test_robustness caught it).
                     disk_payload, memory_payload = self._bus._maybe_offload(sc)
                     payload["finalisation_payload"] = disk_payload
-                    st.final_payload = memory_payload
+                    self._final_payload = memory_payload
                 else:
                     drop_reason = f"finalisation payload not canonical: {sc.reason} at {sc.at_path}"
             if drop_reason is not None:
                 payload["finalisation_payload_dropped"] = drop_reason
             self._bus.cycle(_Lifecycle(RUN_FINALISED, payload))
             # A view-failure mid-cascade may already have set FAILED; do not override it.
-            if st.phase is RunPhase.RUNNING:
-                st.phase = RunPhase.FINALISED
+            if self._phase is RunPhase.RUNNING:
+                self._phase = RunPhase.FINALISED
         elif decision is Decision.PAUSE_AWAIT_INPUT:
             self._bus.cycle(
                 _Lifecycle(
@@ -705,9 +716,28 @@ class Runtime:
                     },
                 )
             )
-            st.phase = RunPhase.PAUSED
+            self._phase = RunPhase.PAUSED
         elif decision is Decision.CANCEL_OTHERS:
             self._supervisor.cancel_others(event, self._termination.name)
+
+    @property
+    def loop(self) -> asyncio.AbstractEventLoop | None:
+        """The event loop this run drives while it is live, and `None` before the run starts
+        and after it ends. A cross-thread caller schedules onto a live run through it
+        (`runtime.loop.call_soon_threadsafe(...)`); the topology call sites that need the run's
+        loop — the held-session inject (runs/hold.py), the tool-loop progress post
+        (tool_loop/__init__.py) and the child-runtime descent interrupt (session_registry.py) —
+        read it here instead of reaching the private `_loop` attribute."""
+        return self._loop
+
+    def is_running(self) -> bool:
+        """True while this run is live and still RUNNING — not before it starts, not once it has
+        paused, finalised or failed. The daemon's guard before injecting an application event
+        onto a live turn (session_registry.append_event): it replaces the former reach into the
+        run's private `_st.phase`. Liveness is keyed on the attached loop (set in `_drive`,
+        cleared in its finally), so a paused or finalised run — whose loop is gone though its
+        phase lingers — reads as not-running."""
+        return self._loop is not None and self._phase is RunPhase.RUNNING
 
     def live_instances(self) -> dict[str, str]:
         """instance_id -> producer kind for every live Producer, in schedule order; `{}` before a
@@ -789,10 +819,10 @@ class Runtime:
             raise RegistrationError(
                 f"inject_event event is not canonical: {describe_error(exc)}"
             ) from exc
-        st = getattr(self, "_st", None)
-        if st is None:
+        bus = getattr(self, "_bus", None)
+        if bus is None:
             raise RuntimeError("inject_event called before Runtime.run/.resume; no live state")
-        st.inbox.put_nowait(_Lifecycle(kind, payload))
+        bus.inbox.put_nowait(_Lifecycle(kind, payload))
 
 
 class RecordNotAtRestError(RuntimeError):

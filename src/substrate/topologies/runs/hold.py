@@ -117,7 +117,9 @@ class RunTable:
             started = TopologyRunStarted(
                 run_id=run_id, topology=topology, call_seq=call_seq, sessions=sessions
             )
-            runtime._loop.call_soon_threadsafe(runtime.inject_event, started)  # noqa: SLF001 — as emit_tool_progress
+            runtime.loop.call_soon_threadsafe(
+                runtime.inject_event, started
+            )  # public loop accessor, as emit_tool_progress
         return held
 
     @staticmethod

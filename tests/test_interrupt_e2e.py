@@ -78,8 +78,8 @@ async def _run_and_inject(tmp_path):
     )
 
     async def _watch_and_inject():
-        # Wait until the runtime is live.
-        while getattr(runtime, "_st", None) is None:
+        # Wait until the run is live.
+        while not runtime.is_running():
             await asyncio.sleep(0.005)
         # Wait until a tool ProducerStarted appears in kind_by_instance —
         # the tool is running on a worker thread, the event loop is free,

@@ -1,37 +1,30 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Per-run mutable state for the Runtime (extracted from the Runtime God-class).
+"""`RunPhase` — the run's lifecycle enum, the one home both the Runtime and the Bus import.
 
-`RunPhase` replaces the four ad-hoc booleans (terminated/paused/failed/record_closed)
-with one explicit lifecycle enum; `RunState` holds the ~two-dozen per-run mutable fields
-the append cycle and the writer loop share, so the Runtime no longer carries them as
-instance attributes built in two phases. `run()` constructs one RunState per call; the
-Bus (substrate.kernel.bus.Bus) and the Runtime both operate on it.
-
-This is a behavior-preserving extraction: the field set and their semantics are exactly
-what lived on the Runtime instance before — only their HOME changed.
+`RunPhase` replaces the four ad-hoc booleans (terminated/paused/failed/record_closed) with
+one explicit lifecycle enum. The Runtime decides the phase (it owns `phase` and the other
+per-run outcome fields); the Bus reads it each cycle to stop appending once the run is
+terminal. The per-run mutable state that once lived here as one per-run state bag dissolved onto
+its two deciders (card 372): the admission/sequencing/cycle/firing state onto
+`substrate.kernel.bus.Bus`, the outcome and identity fields onto `substrate.kernel.runtime.Runtime`.
+The enum stays in this neutral module so both can import it without an import cycle (the
+Runtime imports the Bus, so the Bus cannot import the enum from the Runtime).
 """
 
 from __future__ import annotations
 
-import asyncio
 import enum
-from collections import deque
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
 
 from ..constants import RunStatus
-
-if TYPE_CHECKING:
-    from ..types import Event
 
 
 class RunPhase(enum.StrEnum):
     """The run's lifecycle phase. Legal transitions: RUNNING -> {FINALISED, PAUSED,
     FAILED}; PAUSED is a non-terminal rest (a resume re-enters RUNNING, handled by the
     caller). Terminal phases (FINALISED, FAILED) forbid any further bus append (the
-    RUN-BOUNDARY at-most-once rule). `record_closed` is tracked separately because it is
-    an I/O fact (the fd state), orthogonal to the logical phase."""
+    RUN-BOUNDARY at-most-once rule). `record_closed` is tracked separately (on the Runtime)
+    because it is an I/O fact (the fd state), orthogonal to the logical phase."""
 
     RUNNING = "running"
     # The outcome phases carry RunStatus's strings, the one copy (lens audit F022).
@@ -43,57 +36,3 @@ class RunPhase(enum.StrEnum):
     def is_terminal(self) -> bool:
         """A terminal phase forbids further bus appends (RunFinalised is last-if-present)."""
         return self in (RunPhase.FINALISED, RunPhase.FAILED)
-
-
-@dataclass
-class RunState:
-    """All per-run mutable state. Constructed once per Runtime.run() call.
-
-    Queues/scheduling: `inbox` (credit-gated emissions + control), `credits` (admission
-    semaphore), `control` (the writer-internal FIFO drained in append-cycle step 6),
-    `scheduled` (Producers awaiting a task). The live Producer tasks and the per-instance
-    maps moved to `substrate.kernel.supervisor.ProducerSupervisor` (card 371).
-    Sequencing: `next_seq` (the dense seq counter), `in_cycle` (reentrancy guard),
-    `staged` (Route messages, persistent across cycles by kernel Decision #8).
-    Bookkeeping: kind `counts`, `inflight`/`started_total`/`ended_total`, predicate
-    `quarantined`/`pred_violations`, the trigger cooldown match counters.
-    Outcome: `phase`, `record_closed`, `kernel_error`, `last_event`/`final_event`,
-    `final_payload`, `replay_ceiling`, `run_id`, `poll_s`.
-    """
-
-    run_id: str
-    replay_ceiling: str
-    poll_s: float
-    admission_bound: int
-
-    inbox: asyncio.Queue[Any] = field(default_factory=asyncio.Queue)
-    credits: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
-    control: deque[Any] = field(default_factory=deque)
-    scheduled: list[tuple[str, Any, str, str | None]] = field(default_factory=list)
-
-    next_seq: int = 0
-    in_cycle: bool = False
-    staged: dict[str, Any] = field(default_factory=dict)
-
-    counts: dict[str, int] = field(default_factory=dict)
-    inflight: int = 0
-    started_total: int = 0
-    ended_total: int = 0
-    quarantined: set[int] = field(default_factory=set)
-    pred_violations: dict[int, int] = field(default_factory=dict)
-    trigger_match_count: dict[int, int] = field(default_factory=dict)
-    trigger_last_fired_match: dict[int, int] = field(default_factory=dict)
-    # Per-run firing-policy state, keyed by Trigger index (card 369; moved off Once._fired /
-    # PerKey._seen so a firing policy is a frozen, reusable description). `fired` holds the
-    # Trigger indices whose Once has fired; `seen[idx]` holds the canonical keys PerKey has
-    # admitted for that Trigger. Fresh per run and per resume, like the counters above; the
-    # spec's rebuild-from-record keyed on trigger_id is a separate change (card logged it).
-    fired: set[int] = field(default_factory=set)
-    seen: dict[int, set[bytes]] = field(default_factory=dict)
-
-    phase: RunPhase = RunPhase.RUNNING
-    record_closed: bool = False
-    kernel_error: str | None = None
-    last_event: Event | None = None
-    final_event: Event | None = None
-    final_payload: Any | None = None

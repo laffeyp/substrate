@@ -1123,7 +1123,7 @@ class SessionRegistry:
             # The child runtime lives on the tool producer's worker thread's
             # event loop — NOT the parent's. Use the child's loop for the
             # threadsafe scheduling.
-            loop = child_runtime._loop  # noqa: SLF001 — kernel-adjacent
+            loop = child_runtime.loop  # public loop accessor
             if loop is None:
                 return None
         else:
@@ -1160,8 +1160,6 @@ class SessionRegistry:
         """
         import concurrent.futures
 
-        from substrate.kernel.runstate import RunPhase
-
         manifest = self._manifests.get(session_id)
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
@@ -1183,8 +1181,7 @@ class SessionRegistry:
 
                 def _inject() -> None:
                     try:
-                        st = getattr(live_runtime, "_st", None)
-                        if st is None or st.phase is not RunPhase.RUNNING:
+                        if not live_runtime.is_running():
                             fut.set_result(False)
                             return
                         live_runtime.inject_event(event)

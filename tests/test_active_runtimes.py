@@ -6,8 +6,8 @@ Where `SessionRegistry._running_handles` keys on session_id, this keys on
 record_root. Any caller in the same process can reach a live runtime by
 its record path — most importantly, the parent daemon reaching a delegate
 child's runtime for a descent-scope interrupt. Registered on `_drive`
-start after `self._st = st`; unregistered in the finally block after
-close. A re-entrant call at the same record_root is safe: the entry is
+once the run is established and its loop attached; unregistered in the
+finally block after close. A re-entrant call at the same record_root is safe: the entry is
 only deleted when it still points at this runtime.
 """
 
@@ -49,8 +49,8 @@ async def test_active_runtime_is_discoverable_by_record_root_while_running(tmp_p
     seen: dict[str, object] = {}
 
     async def _probe():
-        # Wait until state is live, then look the runtime up by path.
-        while getattr(runtime, "_st", None) is None:
+        # Wait until the run is live, then look the runtime up by path.
+        while not runtime.is_running():
             await asyncio.sleep(0.01)
         seen["found"] = find_active_runtime(root)
         seen["found_str"] = find_active_runtime(str(root))
