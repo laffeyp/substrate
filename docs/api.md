@@ -133,30 +133,33 @@ substrate of the progress-gating / cohort-frontier predicate (kernel §"Progress
 gating"). Keys on the subject Producer identity carried in the lifecycle payload
 (P-SUBJECT-ID, ratified into vocabulary v0.1).
 
-### `Once() -> 'None'`
+### `Once()`
 
-First satisfaction fires; further satisfactions ignored.
+First satisfaction fires; further satisfactions ignored. Frozen: carries no run
+state. The Bus records which Trigger indices have fired in its per-run `fired` set.
 
 ### `PerEvent()`
 
-Each newly-satisfying event fires the Trigger once.
+Each newly-satisfying event fires the Trigger once. Stateless by construction.
 
-### `PerKey(fn: 'Callable[[Event], Any]') -> 'None'`
+### `PerKey(fn: collections.abc.Callable[[substrate.types.Event], Any])`
 
-One firing per distinct key extracted from the event (CEP window-and-key).
+One firing per distinct key extracted from the event (CEP window-and-key). Frozen:
+the key function `fn` is configuration; the dedup state lives on the Bus.
 
-N-MEM-1 (memory bound — documented behavior, v1.0): `_seen` grows by one canonical-key
-entry per DISTINCT key the Trigger ever fires on, for the lifetime of the run. It is NOT
-evicted. For a bounded-key topology (e.g. PerKey over a fixed set of categories) this is
-O(distinct keys) and fine. For an UNBOUNDED-key, long-running topology (e.g. PerKey over a
-per-message id that never repeats) `_seen` grows without bound — the dedup set is the cost
-of the "fire exactly once per key, forever" guarantee. v1.0 does NOT bound it: a windowed
-/ LRU eviction would silently let an evicted key RE-FIRE (a dedup-correctness change, not a
-free optimization), so it needs a decision (a key-window/TTL on PerKey) rather than a quiet
-cap. The operational guidance for v1.0: do not key PerKey on an unbounded-cardinality field
-in a long-lived run; use PerEvent (no dedup state) or a bounded key. (Route `staged` is
-bounded by construction — keyed by the static set of declared Route slots, latest-wins per
-slot — so it is NOT part of this growth; only `_seen` is.)
+N-MEM-1 (memory bound — documented behavior, v1.0): the Bus's per-run `seen[idx]` set
+grows by one canonical-key entry per DISTINCT key the Trigger ever fires on, for the
+lifetime of the run. It is NOT evicted. For a bounded-key topology (e.g. PerKey over a
+fixed set of categories) this is O(distinct keys) and fine. For an UNBOUNDED-key,
+long-running topology (e.g. PerKey over a per-message id that never repeats) `seen[idx]`
+grows without bound — the dedup set is the cost of the "fire exactly once per key,
+forever" guarantee. v1.0 does NOT bound it: a windowed / LRU eviction would silently let
+an evicted key RE-FIRE (a dedup-correctness change, not a free optimization), so it needs
+a decision (a key-window/TTL on PerKey) rather than a quiet cap. The operational guidance
+for v1.0: do not key PerKey on an unbounded-cardinality field in a long-lived run; use
+PerEvent (no dedup state) or a bounded key. (Route `staged` is bounded by construction —
+keyed by the static set of declared Route slots, latest-wins per slot — so it is NOT part
+of this growth; only `seen` is.)
 
 ### `WhileTrue(cooldown: 'Cooldown | None' = None) -> 'None'`
 
@@ -167,6 +170,7 @@ cooldown enforcement lives in the runtime, which owns the single, replayable
 append-counter (subscription-matched cycles) and the wall-clock clock + replay-ceiling
 demotion. WhileTrue therefore does NOT self-throttle (that would double-enforce);
 `cooldown` is exposed so TopologyBuilder.trigger can lift it to the trigger level.
+`cooldown` is configuration, not run state — it is set once and never mutated.
 
 ### `Logical(appends: int = 0)`
 

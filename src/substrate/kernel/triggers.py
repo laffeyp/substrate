@@ -36,52 +36,89 @@ Cooldown = Logical | WallClock
 
 
 # ── firing policies ──────────────────────────────────────────────────────────--
-class Once:
-    """First satisfaction fires; further satisfactions ignored."""
+#
+# A firing policy is a FROZEN DESCRIPTION — it carries configuration (PerKey's key
+# function, WhileTrue's cooldown) and no run state, so one declaration runs many times.
+# The per-run firing state lives on the Bus, keyed by the Trigger's index: a `fired` set
+# (the Trigger indices whose Once has fired) and a `seen` map (Trigger index -> the
+# canonical keys PerKey has admitted). `admit` reads and writes that state through the two
+# containers the Bus passes, exactly as the cycle already keeps `trigger_match_count`
+# per run. (Card 369 moved `Once._fired`/`PerKey._seen` off the objects and onto the Bus;
+# card 372 moves the Bus's own per-run state home from RunState onto the Bus.)
+#
+# `admit(event, append_index, fired, seen, idx)` is one signature across the closed set:
+# a Query-from-Modifier split would separate "does it fire?" from "record that it fired",
+# but the decision and the record are one atomic step per the dedup contract (§10), so the
+# single method both decides and writes — now to the Bus's containers, not to `self`.
+class Once(Struct, frozen=True):
+    """First satisfaction fires; further satisfactions ignored. Frozen: carries no run
+    state. The Bus records which Trigger indices have fired in its per-run `fired` set."""
 
-    def __init__(self) -> None:
-        self._fired = False
-
-    def admit(self, event: Event, append_index: int) -> tuple[bool, Any]:
-        if self._fired:
+    def admit(
+        self,
+        event: Event,
+        append_index: int,
+        fired: set[int],
+        seen: dict[int, set[bytes]],
+        idx: int,
+    ) -> tuple[bool, Any]:
+        if idx in fired:
             return False, None
-        self._fired = True
+        fired.add(idx)
         return True, None
 
 
 class PerEvent:
-    """Each newly-satisfying event fires the Trigger once."""
+    """Each newly-satisfying event fires the Trigger once. Stateless by construction."""
 
-    def admit(self, event: Event, append_index: int) -> tuple[bool, Any]:
+    def admit(
+        self,
+        event: Event,
+        append_index: int,
+        fired: set[int],
+        seen: dict[int, set[bytes]],
+        idx: int,
+    ) -> tuple[bool, Any]:
         return True, None
 
 
-class PerKey:
-    """One firing per distinct key extracted from the event (CEP window-and-key).
+class PerKey(Struct, frozen=True):
+    """One firing per distinct key extracted from the event (CEP window-and-key). Frozen:
+    the key function `fn` is configuration; the dedup state lives on the Bus.
 
-    N-MEM-1 (memory bound — documented behavior, v1.0): `_seen` grows by one canonical-key
-    entry per DISTINCT key the Trigger ever fires on, for the lifetime of the run. It is NOT
-    evicted. For a bounded-key topology (e.g. PerKey over a fixed set of categories) this is
-    O(distinct keys) and fine. For an UNBOUNDED-key, long-running topology (e.g. PerKey over a
-    per-message id that never repeats) `_seen` grows without bound — the dedup set is the cost
-    of the "fire exactly once per key, forever" guarantee. v1.0 does NOT bound it: a windowed
-    / LRU eviction would silently let an evicted key RE-FIRE (a dedup-correctness change, not a
-    free optimization), so it needs a decision (a key-window/TTL on PerKey) rather than a quiet
-    cap. The operational guidance for v1.0: do not key PerKey on an unbounded-cardinality field
-    in a long-lived run; use PerEvent (no dedup state) or a bounded key. (Route `staged` is
-    bounded by construction — keyed by the static set of declared Route slots, latest-wins per
-    slot — so it is NOT part of this growth; only `_seen` is.)"""
+    N-MEM-1 (memory bound — documented behavior, v1.0): the Bus's per-run `seen[idx]` set
+    grows by one canonical-key entry per DISTINCT key the Trigger ever fires on, for the
+    lifetime of the run. It is NOT evicted. For a bounded-key topology (e.g. PerKey over a
+    fixed set of categories) this is O(distinct keys) and fine. For an UNBOUNDED-key,
+    long-running topology (e.g. PerKey over a per-message id that never repeats) `seen[idx]`
+    grows without bound — the dedup set is the cost of the "fire exactly once per key,
+    forever" guarantee. v1.0 does NOT bound it: a windowed / LRU eviction would silently let
+    an evicted key RE-FIRE (a dedup-correctness change, not a free optimization), so it needs
+    a decision (a key-window/TTL on PerKey) rather than a quiet cap. The operational guidance
+    for v1.0: do not key PerKey on an unbounded-cardinality field in a long-lived run; use
+    PerEvent (no dedup state) or a bounded key. (Route `staged` is bounded by construction —
+    keyed by the static set of declared Route slots, latest-wins per slot — so it is NOT part
+    of this growth; only `seen` is.)"""
 
-    def __init__(self, fn: Callable[[Event], Any]) -> None:
-        self._fn = fn
-        self._seen: set[bytes] = set()
+    fn: Callable[[Event], Any]
 
-    def admit(self, event: Event, append_index: int) -> tuple[bool, Any]:
-        key = self._fn(event)
+    def admit(
+        self,
+        event: Event,
+        append_index: int,
+        fired: set[int],
+        seen: dict[int, set[bytes]],
+        idx: int,
+    ) -> tuple[bool, Any]:
+        key = self.fn(event)
         canonical = canonical_bytes(key)  # implementation-stable dedup (§10)
-        if canonical in self._seen:
+        seen_keys = seen.get(idx)
+        if seen_keys is None:
+            seen_keys = set()
+            seen[idx] = seen_keys
+        if canonical in seen_keys:
             return False, None
-        self._seen.add(canonical)
+        seen_keys.add(canonical)
         return True, key
 
 
@@ -92,12 +129,20 @@ class WhileTrue:
     cooldown enforcement lives in the runtime, which owns the single, replayable
     append-counter (subscription-matched cycles) and the wall-clock clock + replay-ceiling
     demotion. WhileTrue therefore does NOT self-throttle (that would double-enforce);
-    `cooldown` is exposed so TopologyBuilder.trigger can lift it to the trigger level."""
+    `cooldown` is exposed so TopologyBuilder.trigger can lift it to the trigger level.
+    `cooldown` is configuration, not run state — it is set once and never mutated."""
 
     def __init__(self, cooldown: Cooldown | None = None) -> None:
         self.cooldown = cooldown or Logical(0)
 
-    def admit(self, event: Event, append_index: int) -> tuple[bool, Any]:
+    def admit(
+        self,
+        event: Event,
+        append_index: int,
+        fired: set[int],
+        seen: dict[int, set[bytes]],
+        idx: int,
+    ) -> tuple[bool, Any]:
         # The predicate already gated this call; firing is admitted. The cooldown is
         # applied by the runtime (a single enforcement point), not here.
         return True, None

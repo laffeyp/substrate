@@ -102,6 +102,13 @@ class RunState:
     pred_violations: dict[int, int] = field(default_factory=dict)
     trigger_match_count: dict[int, int] = field(default_factory=dict)
     trigger_last_fired_match: dict[int, int] = field(default_factory=dict)
+    # Per-run firing-policy state, keyed by Trigger index (card 369; moved off Once._fired /
+    # PerKey._seen so a firing policy is a frozen, reusable description). `fired` holds the
+    # Trigger indices whose Once has fired; `seen[idx]` holds the canonical keys PerKey has
+    # admitted for that Trigger. Fresh per run and per resume, like the counters above; the
+    # spec's rebuild-from-record keyed on trigger_id is a separate change (card logged it).
+    fired: set[int] = field(default_factory=set)
+    seen: dict[int, set[bytes]] = field(default_factory=dict)
 
     phase: RunPhase = RunPhase.RUNNING
     record_closed: bool = False

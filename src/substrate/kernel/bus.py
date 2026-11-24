@@ -573,7 +573,7 @@ class Bus:
             # on a non-canonical key; treat that as an input-build failure rather than
             # crashing the writer (technical §10, §6.3).
             try:
-                do_fire, firing_key = t.policy.admit(event, append_index)
+                do_fire, firing_key = t.policy.admit(event, append_index, st.fired, st.seen, idx)
             except Exception as exc:  # noqa: BLE001 — user code (View, Route, Predicate, policy, input builder) raising is recorded per §6.3, never a writer crash
                 st.control.append(
                     _Lifecycle(

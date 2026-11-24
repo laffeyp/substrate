@@ -30,13 +30,13 @@ import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field, replace
 from enum import Enum, StrEnum
-from typing import Any, NewType, Protocol, assert_never, overload
+from typing import Any, NewType, Protocol, overload
 
 import msgspec
 
 from . import api
 from .kernel.topology import Budget
-from .kernel.triggers import Cooldown, FiringPolicy, Once, PerEvent, PerKey, WhileTrue
+from .kernel.triggers import Cooldown, FiringPolicy
 
 # ── identifier types ────────────────────────────────────────────────────────--
 # Names that appear on the record are a public contract. These NewTypes mark the strings
@@ -408,7 +408,7 @@ class Topology:
                 predicate=_lower(t.when, event_type),
                 starts=t.start.kind,
                 input_builder=_lower(t.input, event_type),
-                policy=None if t.policy is None else _fresh_policy(t.policy),
+                policy=t.policy,
                 cooldown=t.cooldown,
             )
         for r in self.routes:
@@ -446,20 +446,3 @@ def _lower_transform[E, S](
         return f(msgspec.convert(event.payload, on))
 
     return call
-
-
-def _fresh_policy(p: FiringPolicy) -> FiringPolicy:
-    """A fresh instance of a firing policy, same configuration. The declaration holds the policy
-    only as a description; the stateful kernel object (``Once._fired``, ``PerKey._seen``) is minted
-    here per run, so a frozen declaration runs many times without leaking firing state across runs.
-    (The kernel's own per-run-from-the-record state keeping is stage 4's Bus; this is the
-    declaration-layer equivalent of ``View.make`` and changes nothing in the kernel.)"""
-    if isinstance(p, Once):
-        return Once()
-    if isinstance(p, PerKey):
-        return PerKey(p._fn)
-    if isinstance(p, WhileTrue):
-        return WhileTrue(p.cooldown)
-    if isinstance(p, PerEvent):
-        return PerEvent()
-    assert_never(p)  # FiringPolicy is a closed union; exhaustive
