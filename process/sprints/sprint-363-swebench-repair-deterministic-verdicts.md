@@ -50,7 +50,7 @@ No new tags. The fix changes the ORDER in which existing `Verdict` frames enter 
 - The regenerated record parses and its selected-candidate outcome equals the pre-fix record's selected candidate.
 ### Command exit codes
 - `uv run python -m pytest tests/test_golden_master_18_360.py -q` returns 0 — run it at least 10 times in a loop, all green (the record is now reproducible).
-- `scripts/ci_local.sh` returns 0 (the Supervisor concludes this; the known `test_realmodel_background_bash_103` flake is orthogonal).
+- `scripts/ci_local.sh` returns 0 (the Supervisor concludes this; the known non-deterministic test `test_realmodel_background_bash_103` is orthogonal).
 
 ## observation contract
 
