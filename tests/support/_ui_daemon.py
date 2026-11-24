@@ -15,7 +15,10 @@ from types import ModuleType
 
 import pytest
 
-UI_ROOT = Path(__file__).resolve().parent.parent.parent / "substrate-ui"
+# This file lives at tests/support/_ui_daemon.py, so four parents reach the repo-root's parent,
+# where the substrate-ui checkout sits beside this repo (sprint 362 moved it down one level from
+# tests/, adding the fourth .parent to keep UI_ROOT on the same sibling directory).
+UI_ROOT = Path(__file__).resolve().parent.parent.parent.parent / "substrate-ui"
 
 
 def ui_server_module() -> ModuleType:

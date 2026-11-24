@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from _text import varied_text
+from tests.support._text import varied_text
 
 import substrate.topologies.session as session_pkg
 from substrate import api

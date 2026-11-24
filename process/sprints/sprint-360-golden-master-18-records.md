@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 360
-status: pending
+status: closed
+status_note: 2026-11-24. tests/test_golden_master_18_360.py discovers the 18 ci_mode record dirs from disk, asserts count 18, runs each fresh and asserts all_divergences(fresh, committed, {}) == [] agreeing with first_divergence. It surfaced swebench_repair's non-reproducible record (concurrent n=2 Verdict admission order), fixed under card 363 (Architect-ruled determinism). Graded by re-run after 363 landed: 19 passed (18 topologies + the count check), 3/3 deterministic; swebench_repair alone 10/10. Committed with 363.
 phase: substrate-refactor-safety-net (sequence stage 1)
 pass_kind: functional
 depends_on: [359]

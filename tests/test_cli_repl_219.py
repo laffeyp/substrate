@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from tests._ui_daemon import ui_daemon
+from tests.support._ui_daemon import ui_daemon
 
 # ── unit test for the formatter ───────────────────────────────────────────────
 

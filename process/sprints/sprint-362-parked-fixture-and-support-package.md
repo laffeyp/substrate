@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 362
-status: pending
+status: closed
+status_note: 2026-11-24. tests/_sandbox.py, _text.py, _ui_daemon.py moved into tests/support/ (with __init__.py); old paths deleted; every importer repointed (grep finds none on the old path; the change is import-line only, e.g. `from tests._ui_daemon import ui_daemon` → `from tests.support._ui_daemon import ui_daemon` across ~14 test files). Collection clean: 1889 tests collected, no import error. One session record parked by today's code committed at tests/golden/parked_session.record (22 frames, last frame TerminationMatched — a turn done, session parked, not ended); scripts/gen_parked_session_record.py regenerates it. Graded by re-run: the comparator reads the parked record (self-compare, empty map, 0 differences). Committed with the stage-1 batch.
 phase: substrate-refactor-safety-net (sequence stage 1)
 pass_kind: functional
 depends_on: [359]

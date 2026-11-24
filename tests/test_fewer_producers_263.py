@@ -25,7 +25,7 @@ from substrate.topologies.session.vocabulary import (
 )
 from substrate.topologies.tool_loop.tools import CALCULATOR
 
-from _text import varied_text
+from tests.support._text import varied_text
 
 
 def _um(text: str, turn_index: int = 0) -> UserMessage:

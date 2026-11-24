@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from tests._ui_daemon import ui_daemon
+from tests.support._ui_daemon import ui_daemon
 
 # ── real-daemon fixture (imported once per module) ───────────────────────
 

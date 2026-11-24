@@ -83,40 +83,75 @@ def repair_drafter_factory(
 def repair_validate_factory(base_checkout: str) -> _Factory:
     """The deterministic validator: a PRISTINE local clone at base_commit per candidate (the applier's
     precondition), apply the edits, emit Verdict + (on success) AppliedPatch. The clone is local
-    (hardlinked objects) and torn down once the model_patch string is captured."""
+    (hardlinked objects) and torn down once the model_patch string is captured.
+
+    DETERMINISTIC ADMISSION (card 363). The N candidates of a round validate CONCURRENTLY — each clones
+    and applies in its own worker thread — and the git-apply I/O finishes in a wall-clock order the
+    event loop does not fix, so the two `Verdict` frames entered the bus in completion order and the
+    committed `ci_mode.record` was not reproducible (~40% of runs flipped at the Verdict frames; the
+    Architect's 2026-11-24 ruling: admit them in canonical order by candidate index, not completion
+    order). The slot-ordering gate below serialises only the EMISSION: a validator for slot `k` does its
+    clone+apply concurrently with every other slot, then waits for slot `k-1` of the same round to finish
+    emitting before it yields. Verdict (and AppliedPatch) frames thus enter the record in slot order every
+    run — slot 0 before slot 1 — while the expensive clone+apply stays parallel. It does NOT change which
+    candidate the judge selects: selection keys off verdict content (`passed`), never admission order.
+
+    The gate is shared across this factory's validator instances by closure. Every slot sets its own gate
+    in a `finally`, including the git-clone-failure path, so a failing lower slot cannot strand a higher
+    one. Keyed by (round, slot): a correction round's slots run only after the prior round's judge fires,
+    so no cross-round gate is needed. All gate access is on the event-loop thread (after the to_thread
+    work returns), so the dict needs no lock."""
+    emit_gate: dict[tuple[int, int], asyncio.Event] = {}
+
+    def _gate(rnd: int, slot: int) -> asyncio.Event:
+        ev = emit_gate.get((rnd, slot))
+        if ev is None:
+            ev = asyncio.Event()
+            emit_gate[(rnd, slot)] = ev
+        return ev
 
     async def validate(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
         slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
         response = str(inp.get("response", "")) if hasattr(inp, "get") else ""
-        clone = tempfile.mkdtemp(prefix=f"swebench-r{rnd}s{slot}-")
         try:
-            # 2026-08-09 halt-on-error: git clone infrastructural failure raises out. Apply
-            # is deterministic and returns ApplyResult(applied=False, error=...) on expected
-            # failure modes (parse, path-escape, missing file) — those are legitimate Verdicts,
-            # NOT errors.
-            await asyncio.to_thread(
-                subprocess.run,
-                ["git", "clone", "--quiet", "--local", base_checkout, clone],
-                check=True,
-                capture_output=True,
-            )
-            result = await asyncio.to_thread(apply_candidate, response, clone)
-        finally:
-            shutil.rmtree(clone, ignore_errors=True)
-        yield Verdict(
-            round=rnd,
-            slot=slot,
-            passed=result.applied,
-            returncode=0 if result.applied else 1,
-            summary=result.error or "applied",
-        )
-        if result.applied:
-            yield AppliedPatch(
+            clone = tempfile.mkdtemp(prefix=f"swebench-r{rnd}s{slot}-")
+            try:
+                # 2026-08-09 halt-on-error: git clone infrastructural failure raises out. Apply
+                # is deterministic and returns ApplyResult(applied=False, error=...) on expected
+                # failure modes (parse, path-escape, missing file) — those are legitimate Verdicts,
+                # NOT errors.
+                await asyncio.to_thread(
+                    subprocess.run,
+                    ["git", "clone", "--quiet", "--local", base_checkout, clone],
+                    check=True,
+                    capture_output=True,
+                )
+                result = await asyncio.to_thread(apply_candidate, response, clone)
+            finally:
+                shutil.rmtree(clone, ignore_errors=True)
+            # Slot-ordering gate: emit only after the previous slot of this round has emitted, so the
+            # concurrent candidates' frames enter the record in candidate-index order, not completion
+            # order (card 363). The clone+apply above already ran in parallel; only emission is ordered.
+            if slot > 0:
+                await _gate(rnd, slot - 1).wait()
+            yield Verdict(
                 round=rnd,
                 slot=slot,
-                model_patch=result.model_patch,
-                creates_file=result.creates_file,
+                passed=result.applied,
+                returncode=0 if result.applied else 1,
+                summary=result.error or "applied",
             )
+            if result.applied:
+                yield AppliedPatch(
+                    round=rnd,
+                    slot=slot,
+                    model_patch=result.model_patch,
+                    creates_file=result.creates_file,
+                )
+        finally:
+            # Release the next slot even if this one raised before emitting (git-clone failure), so a
+            # failing lower slot never deadlocks a higher one.
+            _gate(rnd, slot).set()
 
     return lambda: validate

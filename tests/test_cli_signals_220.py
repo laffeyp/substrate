@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from tests._ui_daemon import ui_daemon
+from tests.support._ui_daemon import ui_daemon
 
 
 @pytest.fixture

@@ -22,7 +22,7 @@ from substrate.topologies.session.transcript import (
 )
 from substrate.topologies.tool_loop.tools import Tool
 
-from _text import varied_text
+from tests.support._text import varied_text
 
 # ── the plan ─────────────────────────────────────────────────────────────────
 
