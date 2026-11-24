@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
@@ -58,7 +59,7 @@ from ..errors import InputTypeError, ReentrantAppendError, describe_error
 from ..record.inputs import check_input
 from ..protocols import TriggerContext
 from ..record.sidecar import DiagnosticSidecar
-from ..types import Event, ProducerRef
+from ..types import Event, ProducerRef, Subscription
 from .runstate import RunPhase, RunState
 from .triggers import Logical
 
@@ -113,6 +114,63 @@ def build_envelope(
     }
 
 
+class _SubscriptionIndex:
+    """The subscription dispatch index over one fixed list of subscribers (technical §6.5;
+    card 370). Built once per run from the Registration; `select(event)` returns the ordinals
+    of exactly the subscribers whose `Subscription.matches(event)` is True — the same set, in
+    ascending (registration) order, the per-event scan selected by calling `matches` on every
+    subscriber, so the cost per event follows the matches, not the number registered.
+
+    A subscription is filed under each event kind in its `kinds` and under each id in its
+    `producers`. `Subscription.matches` (types.py:104) keys on exactly those — the event's
+    kind, or its Producer's kind or instance against the `producers` set — and on nothing
+    else, so the index is exact: no residual `matches` call is needed in the hot loop.
+    Per-event lookup touches at most three buckets (the event's kind, its Producer's kind, its
+    Producer's instance); a subscriber filed under more than one is deduped and the merged
+    ordinals re-sorted so registration order holds (each individual bucket is already ascending
+    and unique, so the common one-bucket case returns it unchanged)."""
+
+    __slots__ = ("_by_kind", "_by_producer")
+
+    def __init__(self, subscriptions: Sequence[Subscription]) -> None:
+        by_kind: dict[str, list[int]] = {}
+        by_producer: dict[str, list[int]] = {}
+        for ordinal, sub in enumerate(subscriptions):
+            for kind in sub.kinds:
+                by_kind.setdefault(kind, []).append(ordinal)
+            for producer in sub.producers:
+                by_producer.setdefault(producer, []).append(ordinal)
+        self._by_kind = by_kind
+        self._by_producer = by_producer
+
+    def select(self, event: Event) -> list[int]:
+        """The ordinals matching `event`, ascending. The three cycle loops iterate this
+        read-only; a returned bucket is the index's own list (not copied) in the hot path."""
+        kind_bucket = self._by_kind.get(event.kind)
+        p = event.producer
+        if p is None:
+            return kind_bucket if kind_bucket is not None else []
+        by_producer = self._by_producer
+        prod_kind_bucket = by_producer.get(p.kind)
+        # instance and kind only collide pathologically (instances are ULIDs); the guard keeps
+        # a subscriber filed under that one string from being counted twice.
+        prod_inst_bucket = by_producer.get(p.instance) if p.instance != p.kind else None
+        buckets = [b for b in (kind_bucket, prod_kind_bucket, prod_inst_bucket) if b]
+        if not buckets:
+            return []
+        if len(buckets) == 1:
+            return buckets[0]
+        seen: set[int] = set()
+        merged: list[int] = []
+        for bucket in buckets:
+            for ordinal in bucket:
+                if ordinal not in seen:
+                    seen.add(ordinal)
+                    merged.append(ordinal)
+        merged.sort()
+        return merged
+
+
 class Bus:
     """The single writer over a RunState: admission, submission, the writer loop, the
     sequence counter, the six-step append cycle and the append path. One instance per run."""
@@ -143,6 +201,19 @@ class Bus:
         # (conformance check 14). It is fed AFTER the predicate decision, buffered, and
         # never touches the appended frame's bytes.
         self._diag = diagnostics
+        # Subscription dispatch index (technical §6.5; card 370), built ONCE here from the
+        # Registration — Views, Routes and Triggers are fixed for the run. Each cycle looks up
+        # the subscribers an event matches instead of scanning every subscriber and calling
+        # Subscription.matches on each. `select` returns registration-order ordinals; the loops
+        # recover their subscriber by ordinal — the Views by name/object through `_view_items`,
+        # the Routes and Triggers by index into `reg.routes`/`reg.triggers` (the Trigger ordinal
+        # IS the enumerate index the per-run state dicts are keyed on). Same subscribers, same
+        # order as the scan, so every recorded frame stays byte-identical. (At stage 5 the index
+        # moves to the frozen Topology constructor, as the design paper's end state has it.)
+        self._view_items = list(reg.views.items())
+        self._view_index = _SubscriptionIndex([v.subscription for _, v in self._view_items])
+        self._route_index = _SubscriptionIndex([r.subscription for r in reg.routes])
+        self._trigger_index = _SubscriptionIndex([t.subscription for t in reg.triggers])
 
     # ── admission & submission (technical §6.1) ─────────────────────────────────
     async def _submit_emission(self, ref: dict[str, Any], obj: Any) -> None:
@@ -247,9 +318,8 @@ class Bus:
             )  # step 1
             event = self._emit(kind, schema, env_producer, disk_payload, memory_payload)  # step 2
             self._track_lifecycle(event)
-            for vname, view in self._reg.views.items():  # step 3
-                if not view.subscription.matches(event):
-                    continue
+            for ordinal in self._view_index.select(event):  # step 3
+                vname, view = self._view_items[ordinal]
                 try:
                     view.update(event)
                 except Exception as exc:  # noqa: BLE001 — §6.3: a View raising in update() is fatal
@@ -485,9 +555,9 @@ class Bus:
 
     def _stage_routes(self, event: Event) -> None:
         st = self._st
-        for r in self._reg.routes:
-            if not r.subscription.matches(event):
-                continue
+        routes = self._reg.routes
+        for ordinal in self._route_index.select(event):
+            r = routes[ordinal]
             try:
                 message = r.transform(event)
             except Exception as exc:  # noqa: BLE001 — design §6.3: route transform raises -> InputBuildFailed
@@ -523,9 +593,11 @@ class Bus:
             views=MappingProxyType(self._reg.views),
             staged=MappingProxyType(st.staged),
         )
-        for idx, t in enumerate(self._reg.triggers):
-            if idx in st.quarantined or not t.subscription.matches(event):
+        triggers = self._reg.triggers
+        for idx in self._trigger_index.select(event):
+            if idx in st.quarantined:
                 continue
+            t = triggers[idx]
             # This append matches the trigger's subscription — count it for the logical
             # cooldown (kernel §6: cooldown is measured in subscription-matching appends).
             st.trigger_match_count[idx] = st.trigger_match_count.get(idx, 0) + 1
