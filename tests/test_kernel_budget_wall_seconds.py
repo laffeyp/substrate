@@ -37,7 +37,7 @@ from substrate.api import (
     quiescence,
     read_record,
 )
-from substrate.kernel.runtime import (
+from substrate.kernel.supervisor import (
     BUDGET_EXCEEDED_AXIS_WALL_SECONDS,
     BUDGET_EXCEEDED_ERROR_TAG,
 )

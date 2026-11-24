@@ -86,8 +86,7 @@ async def _run_and_inject(tmp_path):
         # and the injection window is exactly here.
         deadline = time.monotonic() + 5.0
         while time.monotonic() < deadline:
-            st = runtime._st  # noqa: SLF001 — test-only introspection
-            if any(kind == "tool" for kind in st.kind_by_instance.values()):
+            if any(kind == "tool" for kind in runtime.live_instances().values()):
                 break
             await asyncio.sleep(0.01)
         runtime.inject_event(

@@ -51,7 +51,8 @@ class RunState:
 
     Queues/scheduling: `inbox` (credit-gated emissions + control), `credits` (admission
     semaphore), `control` (the writer-internal FIFO drained in append-cycle step 6),
-    `scheduled` (Producers awaiting a task), `tasks` (live Producer tasks).
+    `scheduled` (Producers awaiting a task). The live Producer tasks and the per-instance
+    maps moved to `substrate.kernel.supervisor.ProducerSupervisor` (card 371).
     Sequencing: `next_seq` (the dense seq counter), `in_cycle` (reentrancy guard),
     `staged` (Route messages, persistent across cycles by kernel Decision #8).
     Bookkeeping: kind `counts`, `inflight`/`started_total`/`ended_total`, predicate
@@ -69,26 +70,6 @@ class RunState:
     credits: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
     control: deque[Any] = field(default_factory=deque)
     scheduled: list[tuple[str, Any, str, str | None]] = field(default_factory=list)
-    tasks: set[asyncio.Task[None]] = field(default_factory=set)
-    # live Producer instance_id -> its task, so a cancel-others policy can spare the subject
-    # and cancel the rest (kernel §8 cancel-others).
-    task_by_instance: dict[str, asyncio.Task[None]] = field(default_factory=dict)
-    # Reverse map: instance_id -> producer kind name. Populated alongside task_by_instance
-    # in _flush_scheduled; read by cancel bookkeeping to look up a task's kind.
-    kind_by_instance: dict[str, str] = field(default_factory=dict)
-    # instance_id -> its parent's instance id (None for a root), beside kind_by_instance, so
-    # `Runtime.cancel_producer` returns the real ProducerRef (lens audit F016).
-    parent_by_instance: dict[str, str | None] = field(default_factory=dict)
-    # instance_id -> {"cause": str, "caller": str | None}. Written synchronously by
-    # `Runtime.cancel_producer` and by the `_cancel_others` policy path BEFORE the
-    # target task's `task.cancel()` fires. Read by `_producer_task`'s CancelledError
-    # handler and threaded into the `substrate.ProducerCancelled` payload so the
-    # record carries who cancelled the producer and why (v0.3 vocabulary extension).
-    cancel_reasons: dict[str, dict[str, Any]] = field(default_factory=dict)
-    # K354: instances whose task body has begun. A task cancelled before its first step never
-    # runs its body, so it writes neither ProducerStarted nor ProducerCancelled; its done
-    # callback writes both, so the run's in-flight count falls and the run goes on.
-    began: set[str] = field(default_factory=set)
 
     next_seq: int = 0
     in_cycle: bool = False

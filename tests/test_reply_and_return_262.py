@@ -166,8 +166,7 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
 
     async def _cancel_the_tool() -> None:
         for _ in range(500):
-            st = runtime._st  # noqa: SLF001 — the registry reads the same table
-            live = [i for i, k in (st.kind_by_instance.items() if st else []) if k == "tool"]
+            live = [i for i, k in runtime.live_instances().items() if k == "tool"]
             if live:
                 await asyncio.sleep(0.2)  # the shell is in its sleep
                 runtime.cancel_producer(live[0], cause="external", caller="test:interrupt-hard")

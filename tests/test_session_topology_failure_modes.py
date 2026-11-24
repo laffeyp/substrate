@@ -217,26 +217,22 @@ async def test_return_on_interrupt_then_resume(tmp_path: Path) -> None:
     )
 
     async def _interrupt_when_model_starts(runtime: api.Runtime) -> None:
-        """Watch the runtime's own instance table until a model task is live,
-        then cancel it. Reading `st.kind_by_instance` directly skips the
-        record-write race the SSE-based watchers hit."""
+        """Watch the runtime's live-instance query until a model producer is live,
+        then cancel it. Reading `runtime.live_instances()` directly skips the
+        record-write race the SSE-based watchers hit. `cancel_producer` returns None
+        for an instance whose task finished between the snapshot and the call, so a
+        None result means keep looking, not a failure."""
         deadline = asyncio.get_event_loop().time() + 5.0
         while asyncio.get_event_loop().time() < deadline:
-            st = getattr(runtime, "_st", None)
-            if st is not None:
-                for instance, kind in list(st.kind_by_instance.items()):
-                    if kind != "model":
-                        continue
-                    task = st.task_by_instance.get(instance)
-                    if task is None or task.done():
-                        continue
-                    result = runtime.cancel_producer(
-                        instance, cause="external", caller="test:interrupt"
-                    )
-                    assert result is not None, (
-                        f"cancel_producer returned None for live model instance {instance}"
-                    )
-                    return
+            for instance, kind in list(runtime.live_instances().items()):
+                if kind != "model":
+                    continue
+                result = runtime.cancel_producer(
+                    instance, cause="external", caller="test:interrupt"
+                )
+                if result is None:
+                    continue
+                return
             await asyncio.sleep(0.01)
         raise AssertionError("model producer never started within 5s — cannot interrupt")
 

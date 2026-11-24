@@ -92,8 +92,7 @@ def _park_on_cancel_topo() -> Any:
 
 def _live_instance(runtime: api.Runtime, kind: str) -> str | None:
     """The first live instance of a kind, or None."""
-    st = runtime._st  # noqa: SLF001 — test-only introspection of run state
-    for inst, k in st.kind_by_instance.items():
+    for inst, k in runtime.live_instances().items():
         if k == kind:
             return inst
     return None

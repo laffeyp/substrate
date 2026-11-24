@@ -1071,7 +1071,7 @@ class SessionRegistry:
         Two tiers:
 
         - `tier="hard"` (default; matches the pre-Phase-8 behavior when
-          nothing else can cancel): walks `kind_by_instance` in the order
+          nothing else can cancel): walks `runtime.live_instances()` in the order
           `model` then `tool`. Whichever kind has a live producer, that is
           the one cancelled. The tool arm lets a user stop a runaway tool
           call that the model producer cannot reach.
@@ -1405,16 +1405,14 @@ def _cancel_step(
 
     def _do_cancel() -> None:
         try:
-            st = getattr(runtime, "_st", None)
-            if st is None:
-                fut.set_result(None)
-                return
             # Find the live model first — if the model is running, both
             # tiers cancel it (soft stops before the next tool by
             # returning; hard is the same verb at the primitive layer).
+            # `live_instances()` is `{}` when no run is live, so the loop finds
+            # nothing and the fall-through sets the future to None (card 371).
             live_model = None
             live_tool = None
-            for inst, kind in list(st.kind_by_instance.items()):
+            for inst, kind in list(runtime.live_instances().items()):
                 if kind == "model" and live_model is None:
                     live_model = inst
                 elif kind == "tool" and live_tool is None:
@@ -1497,10 +1495,9 @@ def _stop_timed_out_turn(handle: TurnHandle | None, done: threading.Event) -> No
     loop, task, runtime = handle.loop, handle.task, handle.runtime
 
     def _cancel_live() -> None:
-        st = getattr(runtime, "_st", None)
-        if runtime is None or st is None:
+        if runtime is None:
             return
-        for instance in list(st.kind_by_instance):
+        for instance in list(runtime.live_instances()):
             runtime.cancel_producer(instance, cause="timeout", caller="turn_sync:timeout")
 
     try:

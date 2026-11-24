@@ -60,8 +60,7 @@ def _parent_child(b: api.TopologyBuilder) -> None:
 
 async def _live(runtime: api.Runtime, kind: str) -> str:
     for _ in range(200):
-        st = runtime._st  # noqa: SLF001 — test-only introspection of run state
-        for inst, k in st.kind_by_instance.items():
+        for inst, k in runtime.live_instances().items():
             if k == kind:
                 return inst
         await asyncio.sleep(0.01)

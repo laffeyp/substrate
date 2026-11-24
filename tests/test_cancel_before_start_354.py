@@ -45,10 +45,10 @@ def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> Iterator[set[str]]:
     flush = Runtime._flush_scheduled
 
     def flush_then_cancel(self: Runtime) -> None:
-        before = set(self._st.task_by_instance)
+        before = set(self.live_instances())
         flush(self)
-        for inst in set(self._st.task_by_instance) - before:
-            if self._st.kind_by_instance.get(inst) in kinds:
+        for inst in set(self.live_instances()) - before:
+            if self.live_instances().get(inst) in kinds:
                 self.cancel_producer(inst, cause="external", caller="test:bootstrap-esc")
 
     monkeypatch.setattr(Runtime, "_flush_scheduled", flush_then_cancel)

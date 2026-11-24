@@ -7,8 +7,10 @@ that emit by submitting to a credit-gated inbox (the credit pool = the admission
 control/lifecycle messages bypass credits, so a full admission queue cannot starve them
 — technical §6.1). The Bus (substrate.kernel.bus.Bus) is the single writer: it owns
 admission, submission, the writer loop, the sequence counter and the six-step append
-cycle. The Runtime owns the run lifecycle, locking, Producer tasks, and termination; it
-constructs the Bus and delegates each event to it.
+cycle. The ProducerSupervisor (substrate.kernel.supervisor.ProducerSupervisor) owns the
+Producer tasks, their wall-clock and event-count budgets, and cancellation. The Runtime
+owns the run lifecycle, locking, and termination; it constructs the Bus and the supervisor,
+wires them together, delegates each event to the Bus and each cancellation to the supervisor.
 
 Per-run mutable state lives in a substrate.runstate.RunState constructed once per run()
 call (no two-phase construction on the Runtime instance); the run's lifecycle phase is a
@@ -62,28 +64,10 @@ from ..types import Event
 from .policies import Decision, TermContext, quiescence
 from .runstate import RunPhase, RunState
 from .bus import Bus, _Lifecycle, build_envelope
+from .supervisor import ProducerSupervisor
 from .topology import Registration, RegistrationError, TopologyBuilder
 
 _QUIESCENCE_POLL_S = 0.01  # writer idle-poll for the quiescence check
-# Sprint 199a (SDD vocabulary-as-contract, fold): a `Budget.wall_seconds` breach adds a
-# structured `budget_exceeded` block to the `ProducerFailed` payload. Downstream readers
-# check `payload.get("budget_exceeded")`; the block carries the axis, limit, and reason as
-# typed fields, not embedded in a string. The `error` string is a short human tag
-# ("budget_exceeded"), not the discrimination signal. This closes KIT_DIARY 44 without
-# minting a new reserved kind.
-BUDGET_EXCEEDED_AXIS_WALL_SECONDS = "wall_seconds"
-BUDGET_EXCEEDED_AXIS_EVENT_COUNTS = "event_counts"
-BUDGET_EXCEEDED_ERROR_TAG = "budget_exceeded"
-
-
-class _EventCapExceeded(Exception):
-    """A Producer's next emission would pass its `Budget.event_counts` cap for that kind."""
-
-    def __init__(self, event_kind: str, limit: int | float, reason: str) -> None:
-        super().__init__(f"{event_kind} over its cap of {limit}")
-        self.event_kind = event_kind
-        self.limit = limit
-        self.reason = reason
 
 
 class RunResult(Struct, frozen=True):
@@ -319,6 +303,10 @@ class Runtime:
                 hysteresis_k=self._hysteresis_k,
                 diagnostics=self._diag,
             )
+            # The supervisor owns the Producer tasks, their budgets and cancellation; it reads
+            # the shared RunState for the admission inbox and the schedule queue, submits a
+            # Producer's emissions through the Bus. Built after the Bus so it can reference it.
+            self._supervisor = ProducerSupervisor(reg, st, self._bus)
             if resuming:
                 self._resume_bootstrap(reg, resume_event)
             else:
@@ -343,11 +331,13 @@ class Runtime:
         finally:
             # Cancellation + record close + lock release ALWAYS run, even if the writer
             # raised — tasks must not leak, the record must be finalised, the lock freed.
-            if st is not None:
-                for t in st.tasks:
+            # The supervisor owns the tasks; it exists only after the Bus was built, so a
+            # setup failure before that point leaves nothing to cancel.
+            sup: ProducerSupervisor | None = getattr(self, "_supervisor", None)
+            if sup is not None and sup.tasks:
+                for t in sup.tasks:
                     t.cancel()
-                if st.tasks:
-                    await asyncio.gather(*st.tasks, return_exceptions=True)
+                await asyncio.gather(*sup.tasks, return_exceptions=True)
             if record is not None and (st is None or not st.record_closed):
                 try:
                     record.write_manifest(
@@ -651,136 +641,9 @@ class Runtime:
 
     # ── producer tasks & the writer loop ─────────────────────────────────────--
     def _flush_scheduled(self) -> None:
-        st = self._st
-        while st.scheduled:
-            kind, inp, instance, parent = st.scheduled.pop(0)
-            st.inflight += 1
-            task = asyncio.create_task(self._producer_task(kind, inp, instance, parent))
-            st.tasks.add(task)
-            st.task_by_instance[instance] = task
-            st.kind_by_instance[instance] = kind
-            st.parent_by_instance[instance] = parent
-
-            def _done(
-                t: asyncio.Task[None],
-                inst: str = instance,
-                ref: dict[str, Any] = {"kind": kind, "instance": instance, "parent": parent},  # noqa: B006 — one dict per task, bound at its creation
-            ) -> None:
-                # K354: cancelled before its first step, the body never ran: write the start and
-                # the cancel it would have written, so `inflight` falls and the run goes on.
-                if t.cancelled() and inst not in st.began:
-                    cancel: dict[str, Any] = {"producer": ref}
-                    reason = st.cancel_reasons.get(inst) or {}
-                    if "cause" in reason:
-                        cancel["cause"] = reason["cause"]
-                    if reason.get("caller") is not None:
-                        cancel["caller"] = reason["caller"]
-                    st.inbox.put_nowait(_Lifecycle(PRODUCER_STARTED, {"producer": ref}))
-                    st.inbox.put_nowait(_Lifecycle(PRODUCER_CANCELLED, cancel))
-                st.began.discard(inst)
-                st.tasks.discard(t)
-                st.task_by_instance.pop(inst, None)
-                st.kind_by_instance.pop(inst, None)
-                st.parent_by_instance.pop(inst, None)
-                st.cancel_reasons.pop(inst, None)
-
-            task.add_done_callback(_done)
-
-    async def _producer_task(self, kind: str, inp: Any, instance: str, parent: str | None) -> None:
-        ref = {"kind": kind, "instance": instance, "parent": parent}
-        inbox = self._st.inbox
-        self._st.began.add(instance)
-        inbox.put_nowait(_Lifecycle(PRODUCER_STARTED, {"producer": ref}))
-        # Sprint 199 (roadmap v2 S1b fold-in): `Budget.wall_seconds` enforcement. If the
-        # producer_kind declared a wall-clock cap, wrap the async-for consumer in
-        # `asyncio.wait_for`. On timeout we synthesise the exception path — ProducerFailed
-        # with a typed `error="budget_exceeded: wall_seconds=<limit>s: <reason>"` — so a
-        # downstream reader inspecting the error prefix can distinguish a budget breach from
-        # a producer bug. `Budget.event_counts` caps each event kind this instance emits: the
-        # emission that would pass a cap is not submitted, and the Producer fails the same way
-        # (axis "event_counts"; lens audit F024 — the cap was stored and only warned about).
-        producer_kind = self._reg.producer_kinds[kind]
-        budget = producer_kind.budget
-        wall_cap = budget.wall_seconds if budget is not None else None
-        count_caps = budget.event_counts if budget is not None and budget.event_counts else {}
-        emitted: dict[str, int] = {}
-        # The wall budget's own timer. `expired()` tells its firing apart from a TimeoutError the
-        # Producer's code raised (a socket or urllib timeout): asyncio.TimeoutError IS TimeoutError
-        # on 3.11+, and the old `assert wall_cap is not None` turned the second case into an
-        # AssertionError that recorded nothing and left the run waiting forever (lens audit F014).
-        wall_timer = asyncio.timeout(float(wall_cap.limit)) if wall_cap is not None else None
-        try:
-            start = producer_kind.factory()
-
-            async def _consume() -> None:
-                async for obj in start(inp):
-                    cap = count_caps.get(type(obj).__name__)
-                    if cap is not None:
-                        n = emitted.get(type(obj).__name__, 0) + 1
-                        if n > cap.limit:
-                            raise _EventCapExceeded(type(obj).__name__, cap.limit, cap.reason)
-                        emitted[type(obj).__name__] = n
-                    await self._bus._submit_emission(ref, obj)
-
-            if wall_timer is not None:
-                async with wall_timer:
-                    await _consume()
-            else:
-                await _consume()
-            inbox.put_nowait(_Lifecycle(PRODUCER_COMPLETED, {"producer": ref}))
-        except asyncio.CancelledError:
-            # v0.3 vocabulary: ProducerCancelled payload carries `cause` and `caller`
-            # when the cancel site set them. `cancel_producer` writes the annotation
-            # synchronously before task.cancel() dispatches, so it is visible here.
-            # `_cancel_others` writes "cause": "policy". A CancelledError with no
-            # entry in `cancel_reasons` (task-cascade on run teardown) leaves the
-            # fields absent — additive, non-breaking for readers who key on `producer`.
-            cancel_payload: dict[str, Any] = {"producer": ref}
-            reason = self._st.cancel_reasons.get(instance)
-            if reason is not None:
-                if "cause" in reason:
-                    cancel_payload["cause"] = reason["cause"]
-                if reason.get("caller") is not None:
-                    cancel_payload["caller"] = reason["caller"]
-            inbox.put_nowait(_Lifecycle(PRODUCER_CANCELLED, cancel_payload))
-            raise
-        except TimeoutError as exc:
-            if wall_cap is None or wall_timer is None or not wall_timer.expired():
-                # The Producer's own code timed out: an ordinary failure, not a budget breach.
-                inbox.put_nowait(
-                    _Lifecycle(PRODUCER_FAILED, {"producer": ref, "error": describe_error(exc)})
-                )
-                return
-            payload: dict[str, Any] = {
-                "producer": ref,
-                "error": BUDGET_EXCEEDED_ERROR_TAG,
-                "budget_exceeded": {
-                    "axis": BUDGET_EXCEEDED_AXIS_WALL_SECONDS,
-                    "limit": float(wall_cap.limit),
-                    "reason": wall_cap.reason,
-                },
-            }
-            inbox.put_nowait(_Lifecycle(PRODUCER_FAILED, payload))
-        except _EventCapExceeded as cap_exc:
-            payload = {
-                "producer": ref,
-                "error": BUDGET_EXCEEDED_ERROR_TAG,
-                "budget_exceeded": {
-                    "axis": BUDGET_EXCEEDED_AXIS_EVENT_COUNTS,
-                    "kind": cap_exc.event_kind,
-                    "limit": cap_exc.limit,
-                    "reason": cap_exc.reason,
-                },
-            }
-            inbox.put_nowait(_Lifecycle(PRODUCER_FAILED, payload))
-        except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
-            payload = {"producer": ref, "error": describe_error(exc)}
-            # Composition (§20): an embedded substrate's inner-run failure surfaces as ONE
-            # outer ProducerFailed carrying the inner run_id (the exception carries it).
-            inner = getattr(exc, "inner_run_id", None)
-            if isinstance(inner, str) and inner:
-                payload["inner_run_id"] = inner
-            inbox.put_nowait(_Lifecycle(PRODUCER_FAILED, payload))
+        """Start every Producer the bootstrap/cycle queued on RunState.scheduled. The delegation
+        seam for the writer loop (bus.py) and the bootstrap: the supervisor owns the tasks."""
+        self._supervisor.flush_scheduled()
 
     def _consult_termination(self, event: Event | None, *, quiescent: bool) -> None:
         st = self._st
@@ -844,47 +707,14 @@ class Runtime:
             )
             st.phase = RunPhase.PAUSED
         elif decision is Decision.CANCEL_OTHERS:
-            self._cancel_others(event)
+            self._supervisor.cancel_others(event, self._termination.name)
 
-    def _cancel_others(self, event: Event | None) -> None:
-        """Cancel every live Producer EXCEPT the subject (the producer of `event`) — kernel §8
-        cancel-others. The run does NOT terminate: the cancelled tasks emit
-        substrate.ProducerCancelled (drained by the still-running writer loop) and the run
-        continues to quiescence. Idempotent — fires once per still-cancellable cohort; a
-        repeat call with everyone already cancelled is a no-op (so a CANCEL_OTHERS policy that
-        keeps matching does not thrash)."""
-        st = self._st
-        # The subject is the Producer this decision is "about" — for a lifecycle event
-        # (ProducerCompleted/…) the subject rides the PAYLOAD's producer ref (P-SUBJECT-ID),
-        # not the envelope `producer` (null for substrate.* events); for an application event
-        # it is the envelope producer. Check both.
-        subject: str | None = None
-        if event is not None:
-            if event.producer is not None:
-                subject = event.producer.instance
-            elif isinstance(event.payload, dict):
-                ref = event.payload.get("producer")
-                if isinstance(ref, dict):
-                    subject = ref.get("instance")
-        victims = [
-            (inst, task)
-            for inst, task in list(st.task_by_instance.items())
-            if inst != subject and not task.done()
-        ]
-        if not victims:
-            return  # nothing left to cancel — do not emit a vacuous TerminationMatched
-        self._bus.cycle(
-            _Lifecycle(
-                TERMINATION_MATCHED,
-                {"policy": self._termination.name, "decision": Decision.CANCEL_OTHERS.value},
-            )
-        )
-        for inst, task in victims:
-            # v0.3: annotate the ProducerCancelled envelope with policy provenance
-            # BEFORE task.cancel() dispatches, so the CancelledError handler reads
-            # the annotation when it fires.
-            st.cancel_reasons[inst] = {"cause": "policy", "caller": self._termination.name}
-            task.cancel()  # the task's CancelledError handler enqueues ProducerCancelled
+    def live_instances(self) -> dict[str, str]:
+        """instance_id -> producer kind for every live Producer, in schedule order; `{}` before a
+        run starts. The daemon-facing cancel paths (session registry) and the interrupt tests
+        read this instead of the supervisor's private maps (card 371 — Hide Delegate)."""
+        sup: ProducerSupervisor | None = getattr(self, "_supervisor", None)
+        return sup.live_instances() if sup is not None else {}
 
     def cancel_producer(
         self,
@@ -907,24 +737,14 @@ class Runtime:
 
         Composition: replaces the shipped `cancel_producers(kind)` shape (sprint
         217c). A caller wanting kind-scoped batch cancels iterates
-        `[cancel_producer(inst) for inst, k in st.kind_by_instance.items() if k == kind]`.
+        `[cancel_producer(inst) for inst, k in runtime.live_instances().items() if k == kind]`.
+
+        Delegates to the ProducerSupervisor, which owns the tasks and maps (card 371).
         """
-        st = getattr(self, "_st", None)
-        if st is None:
+        sup: ProducerSupervisor | None = getattr(self, "_supervisor", None)
+        if sup is None:
             raise RuntimeError("cancel_producer called before Runtime.run/.resume; no live state")
-        task = st.task_by_instance.get(instance)
-        kind = st.kind_by_instance.get(instance)
-        if task is None or kind is None or task.done():
-            return None
-        # Write the annotation BEFORE task.cancel() dispatches so the CancelledError
-        # handler in `_producer_task` reads it before enqueueing ProducerCancelled.
-        reason: dict[str, Any] = {"cause": cause}
-        if caller is not None:
-            reason["caller"] = caller
-        st.cancel_reasons[instance] = reason
-        parent = st.parent_by_instance.get(instance)
-        task.cancel()
-        return {"kind": kind, "instance": instance, "parent": parent}
+        return sup.cancel_producer(instance, cause=cause, caller=caller)
 
     def inject_event(self, event: Any) -> None:
         """Inject an APPLICATION event onto a live run's inbox from OUTSIDE any Producer.
