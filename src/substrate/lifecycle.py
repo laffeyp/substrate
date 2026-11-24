@@ -5,7 +5,7 @@ reserved kernel events (kernel v15 lifecycle table; design paper "Lifecycle even
 
 Stage 3 of the substrate typed-pieces refactor (SEQUENCE-2026-11-09, card 366). Today
 each of the twelve `constants.LIFECYCLE_KINDS` is a bare string whose payload is a dict
-literal built at the emit site (`kernel/sequencer.py`, `kernel/runtime.py`), and every
+literal built at the emit site (`kernel/bus.py`, `kernel/runtime.py`), and every
 reader re-parses it with `isinstance(payload, dict)` probes. This module adds a typed
 constructor and decode target for each kind BESIDE that dict path. It moves nothing: the
 emit sites and the readers still run the dict path; stage 4 points the emitters here and

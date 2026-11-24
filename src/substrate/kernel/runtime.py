@@ -5,9 +5,10 @@
 One asyncio event loop. Exactly one writer driving the append cycle; N Producer tasks
 that emit by submitting to a credit-gated inbox (the credit pool = the admission bound;
 control/lifecycle messages bypass credits, so a full admission queue cannot starve them
-— technical §6.1). The append cycle itself lives in substrate.sequencer.AppendCycle (the
-single-writer sequencer); the Runtime owns the run lifecycle, locking, the writer loop,
-Producer tasks, and termination, and delegates each event to the cycle.
+— technical §6.1). The Bus (substrate.kernel.bus.Bus) is the single writer: it owns
+admission, submission, the writer loop, the sequence counter and the six-step append
+cycle. The Runtime owns the run lifecycle, locking, Producer tasks, and termination; it
+constructs the Bus and delegates each event to it.
 
 Per-run mutable state lives in a substrate.runstate.RunState constructed once per run()
 call (no two-phase construction on the Runtime instance); the run's lifecycle phase is a
@@ -46,7 +47,7 @@ from ..constants import (
     is_reserved,
 )
 from ..encoding import to_canonical_builtins, try_canonical
-from ..errors import FsyncError, ReentrantAppendError, describe_error
+from ..errors import FsyncError, describe_error
 from ..record import locking
 from ..record.record import (
     FsyncPolicy,
@@ -60,7 +61,7 @@ from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..types import Event
 from .policies import Decision, TermContext, quiescence
 from .runstate import RunPhase, RunState
-from .sequencer import AppendCycle, _Emission, _Lifecycle, build_envelope
+from .bus import Bus, _Lifecycle, build_envelope
 from .topology import Registration, RegistrationError, TopologyBuilder
 
 _QUIESCENCE_POLL_S = 0.01  # writer idle-poll for the quiescence check
@@ -83,13 +84,6 @@ class _EventCapExceeded(Exception):
         self.event_kind = event_kind
         self.limit = limit
         self.reason = reason
-
-
-# Consecutive fully-quiescent idle polls where the policy still returns CONTINUE before the
-# run is declared STUCK (the silent-hang guard, e.g. a resumable run on all_completed). Two
-# polls is unambiguous: with logical cooldowns true quiescence is terminal — no event can
-# arrive to clear it — so a second confirming poll just rules out a transient first read.
-_STUCK_QUIESCENT_POLLS = 2
 
 
 class RunResult(Struct, frozen=True):
@@ -316,10 +310,11 @@ class Runtime:
             _ACTIVE_RUNTIMES_BY_RECORD_ROOT[_root_key(self._record_root)] = self
             self._loop = asyncio.get_running_loop()
             _ctx_token = _CURRENT_RUNTIME.set(self)
-            self._cyc = AppendCycle(
+            self._bus = Bus(
                 reg,
                 record,
                 st,
+                self,
                 budget_us=self._budget_us,
                 hysteresis_k=self._hysteresis_k,
                 diagnostics=self._diag,
@@ -329,7 +324,7 @@ class Runtime:
             else:
                 self._bootstrap(reg)
             self._flush_scheduled()
-            await self._writer_loop()
+            await self._bus._writer_loop()
         except FsyncError:
             # fsyncgate (§5.2): the medium is untrustworthy. The writer MUST NOT append
             # RunFinalised; the torn tail (absence of RunFinalised) is the correct encoding
@@ -430,16 +425,16 @@ class Runtime:
         on the log through the one append path if the cycle, record and state exist and the
         record is still open — so a kernel bug is not silent. Best-effort: a further failure
         here is swallowed (the run is already failing; the finally will still close the record).
-        Guards on `_cyc` as well as `_st`/`_record`: the append path is an AppendCycle method, so
-        a failure before the cycle is constructed (no user code or I/O runs in that window) has no
+        Guards on `_bus` as well as `_st`/`_record`: the append path is a Bus method, so
+        a failure before the Bus is constructed (no user code or I/O runs in that window) has no
         seq to assign and records nothing — the finally still closes the record."""
         st = getattr(self, "_st", None)
         record = getattr(self, "_record", None)
-        cyc = getattr(self, "_cyc", None)
-        if st is None or record is None or cyc is None or st.record_closed:
+        bus = getattr(self, "_bus", None)
+        if st is None or record is None or bus is None or st.record_closed:
             return
         try:
-            cyc._append(  # the one append path assigns the seq and advances next_seq
+            bus._append(  # the one append path assigns the seq and advances next_seq
                 RUN_FINALISED,
                 f"{RUN_FINALISED}@1",
                 None,
@@ -471,7 +466,7 @@ class Runtime:
         st.kernel_error = msg
         if not st.record_closed:
             try:
-                self._cyc._append(  # the one append path assigns the seq and advances next_seq
+                self._bus._append(  # the one append path assigns the seq and advances next_seq
                     RUN_FINALISED,
                     f"{RUN_FINALISED}@1",
                     None,
@@ -487,7 +482,7 @@ class Runtime:
 
     # ── bootstrap ────────────────────────────────────────────────────────────--
     def _bootstrap(self, reg: Registration) -> None:
-        self._cyc.cycle(_Lifecycle(RUN_STARTED, self._manifest(reg)))  # seq 0
+        self._bus.cycle(_Lifecycle(RUN_STARTED, self._manifest(reg)))  # seq 0
         for init in reg.initials:
             instance = str(ULID())
             # Guard initial-input canonicalization: a non-canonical initial input becomes a
@@ -495,9 +490,9 @@ class Runtime:
             # startup. K267: the recorded input, its hash and the Producer's copy come from one
             # canonical byte string.
             try:
-                input_fields, input_hash, producer_input = self._cyc._producer_input(init.input)
+                input_fields, input_hash, producer_input = self._bus._producer_input(init.input)
             except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
-                self._cyc.cycle(
+                self._bus.cycle(
                     _Lifecycle(
                         INPUT_BUILD_FAILED,
                         {
@@ -508,7 +503,7 @@ class Runtime:
                     )
                 )
                 continue
-            self._cyc.cycle(
+            self._bus.cycle(
                 _Lifecycle(
                     TRIGGER_FIRED,
                     {
@@ -568,7 +563,7 @@ class Runtime:
             raise RegistrationError(
                 f"resume_event is not canonical: {describe_error(exc)}"
             ) from exc
-        self._cyc.cycle(_Lifecycle(kind, payload))  # appends with producer=null; fires triggers
+        self._bus.cycle(_Lifecycle(kind, payload))  # appends with producer=null; fires triggers
 
     def _manifest(self, reg: Registration) -> dict[str, Any]:
         def _no_desc(obj: Any) -> Any:
@@ -725,7 +720,7 @@ class Runtime:
                         if n > cap.limit:
                             raise _EventCapExceeded(type(obj).__name__, cap.limit, cap.reason)
                         emitted[type(obj).__name__] = n
-                    await self._submit_emission(ref, obj)
+                    await self._bus._submit_emission(ref, obj)
 
             if wall_timer is not None:
                 async with wall_timer:
@@ -787,91 +782,6 @@ class Runtime:
                 payload["inner_run_id"] = inner
             inbox.put_nowait(_Lifecycle(PRODUCER_FAILED, payload))
 
-    async def _submit_emission(self, ref: dict[str, Any], obj: Any) -> None:
-        st = self._st
-        if st.in_cycle:  # reentrancy guard (technical §6.2)
-            raise ReentrantAppendError(
-                "submit() reached synchronously from inside the append cycle"
-            )
-        await st.credits.acquire()
-        st.inbox.put_nowait(_Emission(ref, obj))
-
-    async def _writer_loop(self) -> None:
-        st = self._st
-        stuck_quiescent = 0  # consecutive idle polls where the run is fully quiescent yet the
-        # TerminationPolicy will not finalise (CONTINUE) — the silent-hang signature.
-        while st.phase is RunPhase.RUNNING:
-            try:
-                msg = await asyncio.wait_for(st.inbox.get(), timeout=st.poll_s)
-            except asyncio.TimeoutError:
-                # Quiescence (kernel §"Quiescence, defined"): no running Producers, empty
-                # admission + control queues, no true-and-unfired Trigger, no pending
-                # wall-clock cooldown. With logical cooldowns (v0.1 default) the
-                # true-and-unfired clause is vacuous — Triggers fire only on appends, and
-                # with no Producers and empty queues no further append can occur, so none can
-                # mature. Wall-clock-cooldown pending-timer quiescence is deferred.
-                if st.inflight == 0 and st.inbox.empty() and not st.control:
-                    self._consult_termination(None, quiescent=True)
-                    # STUCK-QUIESCENCE GUARD (turns a silent hang into a loud signal): the run
-                    # is fully quiescent (no inflight Producer, no queued/control work, no
-                    # wall-clock cooldown) yet the policy returned CONTINUE — so NOTHING can ever
-                    # produce another event and the run can never finalise. The canonical cause
-                    # is a resumable run whose terminal is all_completed (restored started>ended
-                    # across the pause makes completed>=started unmeetable). Rather than spin
-                    # forever, surface it as a recorded kernel error and fail the run (the
-                    # detection is robust because true quiescence with logical cooldowns is
-                    # terminal — no event can arrive to clear it).
-                    if st.phase is RunPhase.RUNNING:
-                        stuck_quiescent += 1
-                        if stuck_quiescent >= _STUCK_QUIESCENT_POLLS:
-                            self._fail_stuck_quiescent()
-                            break
-                continue
-            stuck_quiescent = 0  # any inbound work clears the stuck-quiescence streak
-            # BATCH DRAIN (perf): one `await inbox.get()` wakes the writer; then drain every
-            # item ALREADY ready (get_nowait) into a batch and process the whole batch before
-            # awaiting again — amortizing the per-event event-loop round-trip. This changes
-            # only the WAKE granularity: the single writer still processes items strictly in
-            # FIFO/seq order, one append cycle each (control-queue step-6 still drains inside
-            # each cycle), credits are still released per emission as it is taken, and
-            # quiescence is still detected on the idle-timeout path (only reached when the
-            # inbox blocks, i.e. is empty). Total order, backpressure, step-6, and quiescence
-            # are all preserved; only the asyncio hop is batched.
-            batch = [msg]
-            while True:
-                try:
-                    batch.append(st.inbox.get_nowait())
-                except asyncio.QueueEmpty:
-                    break
-            for i, item in enumerate(batch):
-                if st.phase is not RunPhase.RUNNING:
-                    # a mid-batch finalise/fail (e.g. view-failure) stops processing; release
-                    # credits for the UNPROCESSED emissions so no Producer task is left blocked
-                    # on a credit during the run()-finally cancellation gather.
-                    for rest in batch[i:]:
-                        if isinstance(rest, _Emission):
-                            st.credits.release()
-                    break
-                if isinstance(item, _Emission):
-                    st.credits.release()  # release as the emission is taken (backpressure)
-                self._cyc.cycle(item)
-                self._flush_scheduled()
-                if st.last_event is not None:
-                    self._consult_termination(st.last_event, quiescent=False)
-            # Writer-stats sample: BETWEEN batches (off the hot path), only when enabled.
-            # Sampling/I/O here never touches the appended frame's bytes (check 14).
-            if self._stats is not None:
-                self._stats.sample(
-                    {
-                        "at_seq": st.next_seq - 1,
-                        "admission_depth": st.inbox.qsize(),
-                        "control_queue_depth": len(st.control),
-                        "started_total": st.started_total,
-                        "ended_total": st.ended_total,
-                        "quarantined_count": len(st.quarantined),
-                    }
-                )
-
     def _consult_termination(self, event: Event | None, *, quiescent: bool) -> None:
         st = self._st
         if st.phase is not RunPhase.RUNNING:
@@ -886,7 +796,7 @@ class Runtime:
         )
         decision = self._termination.decide(ctx)
         if decision is Decision.FINALISE_RUN:
-            self._cyc.cycle(
+            self._bus.cycle(
                 _Lifecycle(
                     TERMINATION_MATCHED,
                     {"policy": self._termination.name, "decision": decision.value},
@@ -910,19 +820,19 @@ class Runtime:
                     # oversized; RunResult carries the payload. Sprint 092a changed
                     # _maybe_offload to return (disk, memory) and missed this caller,
                     # which stored the 2-tuple itself (test_robustness caught it).
-                    disk_payload, memory_payload = self._cyc._maybe_offload(sc)
+                    disk_payload, memory_payload = self._bus._maybe_offload(sc)
                     payload["finalisation_payload"] = disk_payload
                     st.final_payload = memory_payload
                 else:
                     drop_reason = f"finalisation payload not canonical: {sc.reason} at {sc.at_path}"
             if drop_reason is not None:
                 payload["finalisation_payload_dropped"] = drop_reason
-            self._cyc.cycle(_Lifecycle(RUN_FINALISED, payload))
+            self._bus.cycle(_Lifecycle(RUN_FINALISED, payload))
             # A view-failure mid-cascade may already have set FAILED; do not override it.
             if st.phase is RunPhase.RUNNING:
                 st.phase = RunPhase.FINALISED
         elif decision is Decision.PAUSE_AWAIT_INPUT:
-            self._cyc.cycle(
+            self._bus.cycle(
                 _Lifecycle(
                     TERMINATION_MATCHED,
                     {
@@ -963,7 +873,7 @@ class Runtime:
         ]
         if not victims:
             return  # nothing left to cancel — do not emit a vacuous TerminationMatched
-        self._cyc.cycle(
+        self._bus.cycle(
             _Lifecycle(
                 TERMINATION_MATCHED,
                 {"policy": self._termination.name, "decision": Decision.CANCEL_OTHERS.value},

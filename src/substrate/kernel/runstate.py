@@ -6,7 +6,7 @@
 with one explicit lifecycle enum; `RunState` holds the ~two-dozen per-run mutable fields
 the append cycle and the writer loop share, so the Runtime no longer carries them as
 instance attributes built in two phases. `run()` constructs one RunState per call; the
-Sequencer (substrate.sequencer.AppendCycle) and the Runtime both operate on it.
+Bus (substrate.kernel.bus.Bus) and the Runtime both operate on it.
 
 This is a behavior-preserving extraction: the field set and their semantics are exactly
 what lived on the Runtime instance before — only their HOME changed.

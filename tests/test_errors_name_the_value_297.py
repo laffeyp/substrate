@@ -115,7 +115,7 @@ def test_no_record_site_writes_a_repr() -> None:
     root = Path(__file__).resolve().parents[1] / "src" / "substrate"
     files = [
         "kernel/runtime.py",
-        "kernel/sequencer.py",
+        "kernel/bus.py",
         "kernel/topology.py",
         "topologies/session/session_prompt_producer.py",
         "topologies/session/skills.py",

@@ -9,7 +9,7 @@ InputTypeError naming the exact path. Execution resources belong in topology con
 closed over by Producer factories.
 
 The check only validates. Isolation is the kernel's job: it records the input's canonical bytes
-and hands the Producer a fresh decode of those same bytes (kernel/sequencer.py
+and hands the Producer a fresh decode of those same bytes (kernel/bus.py
 `_producer_input`), so the Producer runs with exactly what the record holds, as its own copy.
 This replaced sealing (read-only MappingProxyType and tuples), which gave the Producer a second
 form of every input and caused four bugs (sprints 049, 052, 053; K261).

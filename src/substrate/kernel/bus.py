@@ -1,12 +1,22 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The append cycle — the single-writer sequencer (technical §6.2, §8).
+"""The Bus — the specification's central object (technical §6.1, §6.2, §8).
 
-Extracted from the Runtime God-class: AppendCycle owns the six-step append cycle and its
-helpers (resolve/validate, View update, Route staging, Trigger evaluation, quarantine,
-blob offload, the view-failure terminal), operating on a shared RunState. The Runtime
-keeps the run lifecycle, the writer loop, Producer tasks, locking, and termination; it
-delegates each event to AppendCycle.cycle().
+The Bus is the single writer. It owns admission (the credit-gated inbox the Producer
+tasks submit to), the submission path, the writer loop that drives the run, the sequence
+counter, the six-step append cycle, the one append path, and the control queue. One
+instance per run. The Runtime keeps the run lifecycle, Producer-task supervision, locking
+and termination; it constructs the Bus, hands it the run, and delegates each event to it.
+
+Admission is the credit semaphore plus the inbox; both still live on `RunState` and the
+Bus reads them there (moving the fields onto the Bus is a later card). Lifecycle messages
+skip the semaphore, so a full admission queue cannot starve the writer's own bookkeeping.
+
+The writer loop coordinates three jobs the Runtime still owns — starting scheduled
+Producers, consulting the TerminationPolicy, and the stuck-quiescent guard — plus the
+off-bus writer-stats sidecar. The Bus reaches them through a back-reference to the
+Runtime; that coupling is transitional (it dissolves when those jobs move to a
+ProducerSupervisor and the fields move onto the Bus).
 
 The six steps (kernel + tech §6.2), all synchronous, no awaits, one as-of-N snapshot:
   1 validate/resolve  2 seq+append  3 update Views  4 stage Routes
@@ -17,6 +27,7 @@ step 6, in FIFO generation order (Decision #25).
 
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -43,7 +54,7 @@ from ..constants import (
     is_reserved,
 )
 from ..encoding import SafeCanonical, content_hash, safe_raw, try_canonical
-from ..errors import InputTypeError, describe_error
+from ..errors import InputTypeError, ReentrantAppendError, describe_error
 from ..record.inputs import check_input
 from ..protocols import TriggerContext
 from ..record.sidecar import DiagnosticSidecar
@@ -53,7 +64,15 @@ from .triggers import Logical
 
 if TYPE_CHECKING:
     from ..record.record import RecordWriter
+    from .runtime import Runtime
     from .topology import Registration
+
+
+# Consecutive fully-quiescent idle polls where the policy still returns CONTINUE before the
+# run is declared STUCK (the silent-hang guard). Two polls is unambiguous: with logical
+# cooldowns true quiescence is terminal — no event can arrive to clear it — so a second
+# confirming poll just rules out a transient first read.
+_STUCK_QUIESCENT_POLLS = 2
 
 
 @dataclass(frozen=True)
@@ -94,14 +113,16 @@ def build_envelope(
     }
 
 
-class AppendCycle:
-    """The single writer's append cycle over a RunState. One instance per run."""
+class Bus:
+    """The single writer over a RunState: admission, submission, the writer loop, the
+    sequence counter, the six-step append cycle and the append path. One instance per run."""
 
     def __init__(
         self,
         reg: Registration,
         record: RecordWriter,
         state: RunState,
+        runtime: Runtime,
         *,
         budget_us: int,
         hysteresis_k: int,
@@ -110,6 +131,11 @@ class AppendCycle:
         self._reg = reg
         self._record = record
         self._st = state
+        # Back-reference to the Runtime for the three run-lifecycle jobs the writer loop
+        # drives but does not own — starting scheduled Producers, consulting the
+        # TerminationPolicy, the stuck-quiescent guard — and the off-bus writer-stats
+        # sidecar. Transitional (see the module docstring).
+        self._runtime = runtime
         self._budget_us = budget_us
         self._hysteresis_k = hysteresis_k
         # Off-bus diagnostic sink (§3.8). None when disabled — and when None its feed is
@@ -117,6 +143,93 @@ class AppendCycle:
         # (conformance check 14). It is fed AFTER the predicate decision, buffered, and
         # never touches the appended frame's bytes.
         self._diag = diagnostics
+
+    # ── admission & submission (technical §6.1) ─────────────────────────────────
+    async def _submit_emission(self, ref: dict[str, Any], obj: Any) -> None:
+        st = self._st
+        if st.in_cycle:  # reentrancy guard (technical §6.2)
+            raise ReentrantAppendError(
+                "submit() reached synchronously from inside the append cycle"
+            )
+        await st.credits.acquire()
+        st.inbox.put_nowait(_Emission(ref, obj))
+
+    # ── the writer loop (technical §6.1) ────────────────────────────────────────
+    async def _writer_loop(self) -> None:
+        st = self._st
+        stuck_quiescent = 0  # consecutive idle polls where the run is fully quiescent yet the
+        # TerminationPolicy will not finalise (CONTINUE) — the silent-hang signature.
+        while st.phase is RunPhase.RUNNING:
+            try:
+                msg = await asyncio.wait_for(st.inbox.get(), timeout=st.poll_s)
+            except asyncio.TimeoutError:
+                # Quiescence (kernel §"Quiescence, defined"): no running Producers, empty
+                # admission + control queues, no true-and-unfired Trigger, no pending
+                # wall-clock cooldown. With logical cooldowns (v0.1 default) the
+                # true-and-unfired clause is vacuous — Triggers fire only on appends, and
+                # with no Producers and empty queues no further append can occur, so none can
+                # mature. Wall-clock-cooldown pending-timer quiescence is deferred.
+                if st.inflight == 0 and st.inbox.empty() and not st.control:
+                    self._runtime._consult_termination(None, quiescent=True)
+                    # STUCK-QUIESCENCE GUARD (turns a silent hang into a loud signal): the run
+                    # is fully quiescent (no inflight Producer, no queued/control work, no
+                    # wall-clock cooldown) yet the policy returned CONTINUE — so NOTHING can ever
+                    # produce another event and the run can never finalise. The canonical cause
+                    # is a resumable run whose terminal is all_completed (restored started>ended
+                    # across the pause makes completed>=started unmeetable). Rather than spin
+                    # forever, surface it as a recorded kernel error and fail the run (the
+                    # detection is robust because true quiescence with logical cooldowns is
+                    # terminal — no event can arrive to clear it).
+                    if st.phase is RunPhase.RUNNING:
+                        stuck_quiescent += 1
+                        if stuck_quiescent >= _STUCK_QUIESCENT_POLLS:
+                            self._runtime._fail_stuck_quiescent()
+                            break
+                continue
+            stuck_quiescent = 0  # any inbound work clears the stuck-quiescence streak
+            # BATCH DRAIN (perf): one `await inbox.get()` wakes the writer; then drain every
+            # item ALREADY ready (get_nowait) into a batch and process the whole batch before
+            # awaiting again — amortizing the per-event event-loop round-trip. This changes
+            # only the WAKE granularity: the single writer still processes items strictly in
+            # FIFO/seq order, one append cycle each (control-queue step-6 still drains inside
+            # each cycle), credits are still released per emission as it is taken, and
+            # quiescence is still detected on the idle-timeout path (only reached when the
+            # inbox blocks, i.e. is empty). Total order, backpressure, step-6, and quiescence
+            # are all preserved; only the asyncio hop is batched.
+            batch = [msg]
+            while True:
+                try:
+                    batch.append(st.inbox.get_nowait())
+                except asyncio.QueueEmpty:
+                    break
+            for i, item in enumerate(batch):
+                if st.phase is not RunPhase.RUNNING:
+                    # a mid-batch finalise/fail (e.g. view-failure) stops processing; release
+                    # credits for the UNPROCESSED emissions so no Producer task is left blocked
+                    # on a credit during the run()-finally cancellation gather.
+                    for rest in batch[i:]:
+                        if isinstance(rest, _Emission):
+                            st.credits.release()
+                    break
+                if isinstance(item, _Emission):
+                    st.credits.release()  # release as the emission is taken (backpressure)
+                self.cycle(item)
+                self._runtime._flush_scheduled()
+                if st.last_event is not None:
+                    self._runtime._consult_termination(st.last_event, quiescent=False)
+            # Writer-stats sample: BETWEEN batches (off the hot path), only when enabled.
+            # Sampling/I/O here never touches the appended frame's bytes (check 14).
+            if self._runtime._stats is not None:
+                self._runtime._stats.sample(
+                    {
+                        "at_seq": st.next_seq - 1,
+                        "admission_depth": st.inbox.qsize(),
+                        "control_queue_depth": len(st.control),
+                        "started_total": st.started_total,
+                        "ended_total": st.ended_total,
+                        "quarantined_count": len(st.quarantined),
+                    }
+                )
 
     # ── the append cycle (technical §6.2) ───────────────────────────────────────
     def cycle(self, pending: _Emission | _Lifecycle) -> None:
