@@ -28,6 +28,7 @@ from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import InterruptRequested, UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import Tool
+from tests._characterization_361 import normalize, pin_or_regen
 
 
 def _slow_add_tool() -> dict[str, Tool]:
@@ -189,6 +190,26 @@ def test_the_model_step_after_the_interrupt_records_its_own_prompt(tmp_path):
         if tr_seq < e["seq"] < composed["seq"] and e.get("kind") == "substrate.ProducerStarted"
     ]
     assert started == ["model"], f"producers started between ToolResult and the prompt: {started}"
+
+
+def test_interrupt_frame_stream_is_pinned(tmp_path):
+    """Frame-level pin (sprint 361): the inject-interrupt-while-a-tool-runs path's frames match
+    the committed fixture via 359's comparator. The tests above assert the interrupt lands and
+    the composer refires but not the frame content; this pins every frame's kind and payload.
+
+    The pin is order-INVARIANT. An externally injected event lands at a non-deterministic bus
+    position by design (`inject_event` is fire-and-forget; the main loop admits it on its next
+    iteration), so the InterruptRequested frame's seq jitters by a frame or two between runs —
+    verified: this path pins cleanly in isolation but the injection moves by one position when
+    the module's other injection tests warm the process first. Pinning the sequence positionally
+    would flake. The injection's ORDERING relationships are already pinned by the tests above
+    (the refired PromptComposed carries the interrupt fragment's seq; the cohort clears it); this
+    pin covers the frame multiset. The only per-run noise normalized away is the workspace path.
+    """
+    root = asyncio.run(_run_and_inject(tmp_path))
+    fresh = normalize(list(api.read_record(root)), (str(tmp_path),))
+    diffs = pin_or_regen(fresh, "interrupt_e2e.frames.json", order_invariant=True)
+    assert diffs == [], f"interrupt frame stream diverged from the committed fixture: {diffs[:5]}"
 
 
 def test_fragment_cohort_clears_the_interrupt_on_the_composed_prompt(tmp_path):

@@ -15,6 +15,7 @@ import pytest
 from substrate import api, app
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import vocabulary as v
+from tests._characterization_361 import normalize, pin_or_regen
 
 
 class Scripted:
@@ -154,6 +155,20 @@ def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
         if e["kind"] == v.MODEL_REPLY and e["payload"]["turn_index"] == 22
     )
     assert words[0]["source_seq"] == jump
+
+
+def test_language_frame_stream_is_pinned(tmp_path: Path) -> None:
+    """Frame-level pin (sprint 361): the two-turn measured session's whole frame stream,
+    LanguageProfile frames included, matches the committed fixture via 359's comparator. The
+    tests above assert the profile ordering and values but not the whole frame stream; this pins
+    it. The only per-run noise is the absolute workspace path, normalized to `<WS>`."""
+    root = tmp_path / "record"
+    driver = Scripted(lambda n: REPLIES[n])
+    _turn(root, driver, "What port does it use?", 0)
+    _turn(root, driver, "And the host?", 1)
+    fresh = normalize(_events(root), (str(tmp_path),))
+    diffs = pin_or_regen(fresh, "language_producer.frames.json")
+    assert diffs == [], f"language frame stream diverged from the committed fixture: {diffs[:5]}"
 
 
 def test_a_model_error_turn_is_not_measured(tmp_path: Path) -> None:

@@ -25,6 +25,7 @@ from substrate.api import (
     quiescence,
     read_record,
 )
+from tests._characterization_361 import normalize, pin_or_regen
 
 
 # ── the topology: stage1 runs, the run PAUSES awaiting input, an external ApprovalGranted
@@ -131,6 +132,26 @@ async def test_pause_then_resume_in_fresh_runtime_continues_with_continuous_seq(
     # the continuation read the resumed input and produced value+1.
     stage2 = next(e for e in envs_after if e["kind"] == "Stage2Done")
     assert stage2["payload"]["value"] == 2
+
+
+async def _run_pause_resume(root) -> None:
+    """Pause the topology, then resume it in a fresh Runtime to a terminal — the frame stream
+    the pin covers."""
+    await Runtime(root, persistent=True).run(pause_resume_topology)
+    await Runtime(root, persistent=True).resume(
+        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+    )
+
+
+async def test_resume_frame_stream_is_pinned(tmp_path):
+    """Frame-level pin (sprint 361): the pause+resume run's whole frame stream matches the
+    committed fixture via 359's comparator. The tests above assert kinds and seq continuity but
+    not the frame stream itself; this pins it so a refactor that changes it fails. The topology
+    is deterministic and records no absolute paths, so no normalization is needed."""
+    root = tmp_path / "run"
+    await _run_pause_resume(root)
+    diffs = pin_or_regen(normalize(list(read_record(root))), "resume.frames.json")
+    assert diffs == [], f"resume frame stream diverged from the committed fixture: {diffs[:5]}"
 
 
 class _Versioned(Struct, frozen=True):

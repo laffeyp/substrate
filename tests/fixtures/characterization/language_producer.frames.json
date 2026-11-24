@@ -1,0 +1,2617 @@
+[
+ {
+  "kind": "substrate.RunStarted",
+  "payload": {
+   "baseline": {},
+   "config": {
+    "admission": 1024,
+    "budget_us": 100,
+    "fsync": "Interval",
+    "hysteresis_k": 3,
+    "replay_ceiling": "3a",
+    "vocab_version": "0.4"
+   },
+   "name": "session",
+   "run_id": "01M85J9YT2B3D3BXV48073XYVE",
+   "topology": {
+    "exports": {},
+    "policies": [
+     "any_of(pause_await_input,finalise_on(SessionEnded))"
+    ],
+    "producer_kinds": [
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "_session_started_factory.<locals>.<lambda>"
+      },
+      "kind": "session_started",
+      "schema_version": 1,
+      "schemas": {
+       "SessionStarted": {
+        "$defs": {
+         "SessionStarted": {
+          "properties": {
+           "baseline": {
+            "type": "object"
+           },
+           "bundle": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "driver_command": {
+            "default": [],
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "driver_context_source": {
+            "default": "",
+            "type": "string"
+           },
+           "driver_context_tokens": {
+            "type": "integer"
+           },
+           "driver_model": {
+            "type": "string"
+           },
+           "handoff": {
+            "default": "",
+            "type": "string"
+           },
+           "length": {
+            "default": "",
+            "type": "string"
+           },
+           "model_class": {
+            "default": "",
+            "type": "string"
+           },
+           "parent_seq_at_call": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "parent_session_id": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "seed": {
+            "type": "string"
+           },
+           "session_id": {
+            "type": "string"
+           },
+           "tone": {
+            "default": "",
+            "type": "string"
+           },
+           "tool_suite": {
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "workspace_path": {
+            "type": "string"
+           },
+           "workspace_shape": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "session_id",
+           "seed",
+           "driver_model",
+           "driver_context_tokens",
+           "tool_suite",
+           "workspace_path",
+           "workspace_shape",
+           "bundle",
+           "baseline",
+           "parent_session_id",
+           "parent_seq_at_call"
+          ],
+          "title": "SessionStarted",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/SessionStarted"
+       }
+      }
+     },
+     {
+      "deterministic": false,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "_model_factory.<locals>.<lambda>"
+      },
+      "kind": "model",
+      "schema_version": 1,
+      "schemas": {
+       "BackgroundTaskEnded": {
+        "$defs": {
+         "BackgroundTaskEnded": {
+          "properties": {
+           "command": {
+            "type": "string"
+           },
+           "exit": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "runtime_s": {
+            "type": "number"
+           },
+           "status": {
+            "type": "string"
+           },
+           "stderr_tail": {
+            "type": "string"
+           },
+           "stdout_tail": {
+            "type": "string"
+           },
+           "stopped_because": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "task_id": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "task_id",
+           "command",
+           "status",
+           "exit",
+           "stopped_because",
+           "runtime_s",
+           "stdout_tail",
+           "stderr_tail"
+          ],
+          "title": "BackgroundTaskEnded",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/BackgroundTaskEnded"
+       },
+       "HarnessToolCall": {
+        "$defs": {
+         "HarnessToolCall": {
+          "properties": {
+           "args": {
+            "type": "object"
+           },
+           "call_id": {
+            "type": "string"
+           },
+           "step": {
+            "type": "integer"
+           },
+           "tool": {
+            "type": "string"
+           },
+           "turn_index": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "call_id",
+           "tool",
+           "args",
+           "step",
+           "turn_index"
+          ],
+          "title": "HarnessToolCall",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/HarnessToolCall"
+       },
+       "HarnessToolResult": {
+        "$defs": {
+         "HarnessToolResult": {
+          "properties": {
+           "call_id": {
+            "type": "string"
+           },
+           "ok": {
+            "type": "boolean"
+           },
+           "output": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "call_id",
+           "ok",
+           "output"
+          ],
+          "title": "HarnessToolResult",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/HarnessToolResult"
+       },
+       "ModelReply": {
+        "$defs": {
+         "ModelReply": {
+          "properties": {
+           "step": {
+            "type": "integer"
+           },
+           "stop_reason": {
+            "type": "string"
+           },
+           "text": {
+            "type": "string"
+           },
+           "turn_index": {
+            "type": "integer"
+           },
+           "usage": {
+            "type": "object"
+           }
+          },
+          "required": [
+           "text",
+           "stop_reason",
+           "usage",
+           "turn_index",
+           "step"
+          ],
+          "title": "ModelReply",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/ModelReply"
+       },
+       "PromptComposed": {
+        "$defs": {
+         "PromptComposed": {
+          "properties": {
+           "fragment_seqs": {
+            "items": {
+             "type": "integer"
+            },
+            "type": "array"
+           },
+           "strategy": {
+            "type": "string"
+           },
+           "system": {
+            "default": "",
+            "type": "string"
+           },
+           "text": {
+            "type": "string"
+           },
+           "total_tokens": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "text",
+           "fragment_seqs",
+           "total_tokens",
+           "strategy"
+          ],
+          "title": "PromptComposed",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/PromptComposed"
+       },
+       "ToolCall": {
+        "$defs": {
+         "ToolCall": {
+          "properties": {
+           "args": {
+            "type": "array"
+           },
+           "call_id": {
+            "type": "string"
+           },
+           "origin": {
+            "default": "reply",
+            "type": "string"
+           },
+           "step": {
+            "type": "integer"
+           },
+           "tool": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "call_id",
+           "tool",
+           "args",
+           "step"
+          ],
+          "title": "ToolCall",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/ToolCall"
+       },
+       "TopologyRunEnded": {
+        "$defs": {
+         "ReportWritten": {
+          "properties": {
+           "branch": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "commits": {
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "files": {
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "outcome": {
+            "$ref": "#/$defs/RunOutcome"
+           },
+           "reply": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "outcome",
+           "reply",
+           "files",
+           "branch",
+           "commits"
+          ],
+          "title": "ReportWritten",
+          "type": "object"
+         },
+         "RunOutcome": {
+          "enum": [
+           "done",
+           "failed",
+           "stopped"
+          ],
+          "title": "RunOutcome"
+         },
+         "TopologyRunEnded": {
+          "properties": {
+           "outcome": {
+            "$ref": "#/$defs/RunOutcome"
+           },
+           "report": {
+            "anyOf": [
+             {
+              "type": "null"
+             },
+             {
+              "$ref": "#/$defs/ReportWritten"
+             }
+            ]
+           },
+           "report_seq": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "run_id": {
+            "type": "string"
+           },
+           "topology": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "run_id",
+           "topology",
+           "outcome",
+           "report_seq",
+           "report"
+          ],
+          "title": "TopologyRunEnded",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/TopologyRunEnded"
+       },
+       "TranscriptCompacted": {
+        "$defs": {
+         "TranscriptCompacted": {
+          "properties": {
+           "cleared_through_seq": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "default": null
+           },
+           "dropped_seq_range": {
+            "anyOf": [
+             {
+              "items": false,
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+               {
+                "type": "integer"
+               },
+               {
+                "type": "integer"
+               }
+              ],
+              "type": "array"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "default": null
+           },
+           "kept_seq_start": {
+            "type": "integer"
+           },
+           "reason": {
+            "type": "string"
+           },
+           "strategy": {
+            "type": "string"
+           },
+           "token_scale": {
+            "default": 1,
+            "type": "number"
+           },
+           "tokens_after": {
+            "type": "integer"
+           },
+           "tokens_before": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "strategy",
+           "kept_seq_start",
+           "reason",
+           "tokens_before",
+           "tokens_after"
+          ],
+          "title": "TranscriptCompacted",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/TranscriptCompacted"
+       }
+      }
+     },
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "_session_tool_factory.<locals>.factory"
+      },
+      "kind": "tool",
+      "schema_version": 1,
+      "schemas": {
+       "ToolResult": {
+        "$defs": {
+         "ToolResult": {
+          "properties": {
+           "call_id": {
+            "type": "string"
+           },
+           "error": {
+            "default": "",
+            "type": "string"
+           },
+           "ok": {
+            "default": true,
+            "type": "boolean"
+           },
+           "origin": {
+            "default": "reply",
+            "type": "string"
+           },
+           "output": {},
+           "step": {
+            "type": "integer"
+           },
+           "tool": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "call_id",
+           "tool",
+           "output",
+           "step"
+          ],
+          "title": "ToolResult",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/ToolResult"
+       }
+      }
+     },
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "_return_factory.<locals>.<lambda>"
+      },
+      "kind": "return",
+      "schema_version": 1,
+      "schemas": {
+       "Returned": {
+        "$defs": {
+         "Returned": {
+          "properties": {
+           "detail": {
+            "default": "",
+            "type": "string"
+           },
+           "reason": {
+            "type": "string"
+           },
+           "turn_index": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "turn_index",
+           "reason"
+          ],
+          "title": "Returned",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/Returned"
+       }
+      }
+     },
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "_session_end_factory.<locals>.<lambda>"
+      },
+      "kind": "session_end",
+      "schema_version": 1,
+      "schemas": {
+       "SessionEnded": {
+        "$defs": {
+         "SessionEnded": {
+          "properties": {
+           "reason": {
+            "type": "string"
+           },
+           "total_turns": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "reason",
+           "total_turns"
+          ],
+          "title": "SessionEnded",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/SessionEnded"
+       }
+      }
+     },
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "session_prompt_producer_factory.<locals>.<lambda>"
+      },
+      "kind": "session_prompt",
+      "schema_version": 1,
+      "schemas": {
+       "HarnessToolCall": {
+        "$defs": {
+         "HarnessToolCall": {
+          "properties": {
+           "args": {
+            "type": "object"
+           },
+           "call_id": {
+            "type": "string"
+           },
+           "step": {
+            "type": "integer"
+           },
+           "tool": {
+            "type": "string"
+           },
+           "turn_index": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "call_id",
+           "tool",
+           "args",
+           "step",
+           "turn_index"
+          ],
+          "title": "HarnessToolCall",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/HarnessToolCall"
+       },
+       "HarnessToolResult": {
+        "$defs": {
+         "HarnessToolResult": {
+          "properties": {
+           "call_id": {
+            "type": "string"
+           },
+           "ok": {
+            "type": "boolean"
+           },
+           "output": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "call_id",
+           "ok",
+           "output"
+          ],
+          "title": "HarnessToolResult",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/HarnessToolResult"
+       },
+       "ModelReply": {
+        "$defs": {
+         "ModelReply": {
+          "properties": {
+           "step": {
+            "type": "integer"
+           },
+           "stop_reason": {
+            "type": "string"
+           },
+           "text": {
+            "type": "string"
+           },
+           "turn_index": {
+            "type": "integer"
+           },
+           "usage": {
+            "type": "object"
+           }
+          },
+          "required": [
+           "text",
+           "stop_reason",
+           "usage",
+           "turn_index",
+           "step"
+          ],
+          "title": "ModelReply",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/ModelReply"
+       },
+       "PromptFragment": {
+        "$defs": {
+         "PromptFragment": {
+          "properties": {
+           "precedence": {
+            "type": "integer"
+           },
+           "provenance": {
+            "type": "object"
+           },
+           "source": {
+            "type": "string"
+           },
+           "text": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "source",
+           "text",
+           "precedence",
+           "provenance"
+          ],
+          "title": "PromptFragment",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/PromptFragment"
+       },
+       "SessionChanged": {
+        "$defs": {
+         "SessionChanged": {
+          "properties": {
+           "field": {
+            "type": "string"
+           },
+           "new": {
+            "type": "string"
+           },
+           "old": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "field",
+           "old",
+           "new"
+          ],
+          "title": "SessionChanged",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/SessionChanged"
+       },
+       "SessionWarning": {
+        "$defs": {
+         "SessionWarning": {
+          "properties": {
+           "detail": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "default": null
+           },
+           "driver_context_tokens": {
+            "type": "integer"
+           },
+           "kind": {
+            "type": "string"
+           },
+           "seed_tokens": {
+            "type": "integer"
+           },
+           "session_id": {
+            "type": "string"
+           },
+           "source_name": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "default": null
+           }
+          },
+          "required": [
+           "session_id",
+           "kind",
+           "seed_tokens",
+           "driver_context_tokens"
+          ],
+          "title": "SessionWarning",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/SessionWarning"
+       },
+       "UserMessage": {
+        "$defs": {
+         "Attachment": {
+          "properties": {
+           "kind": {
+            "type": "string"
+           },
+           "label": {
+            "type": "string"
+           },
+           "ref": {
+            "type": "string"
+           },
+           "span": {
+            "default": [],
+            "items": {
+             "type": "number"
+            },
+            "type": "array"
+           },
+           "text": {
+            "default": "",
+            "type": "string"
+           }
+          },
+          "required": [
+           "kind",
+           "label",
+           "ref"
+          ],
+          "title": "Attachment",
+          "type": "object"
+         },
+         "UserMessage": {
+          "properties": {
+           "assembled_prompt": {
+            "type": "string"
+           },
+           "attachments": {
+            "default": [],
+            "items": {
+             "$ref": "#/$defs/Attachment"
+            },
+            "type": "array"
+           },
+           "slash_source": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "text": {
+            "type": "string"
+           },
+           "turn_index": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "text",
+           "turn_index",
+           "assembled_prompt",
+           "slash_source"
+          ],
+          "title": "UserMessage",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/UserMessage"
+       }
+      }
+     },
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "_first_message_factory.<locals>.<lambda>"
+      },
+      "kind": "first_message",
+      "schema_version": 1,
+      "schemas": {
+       "UserMessage": {
+        "$defs": {
+         "Attachment": {
+          "properties": {
+           "kind": {
+            "type": "string"
+           },
+           "label": {
+            "type": "string"
+           },
+           "ref": {
+            "type": "string"
+           },
+           "span": {
+            "default": [],
+            "items": {
+             "type": "number"
+            },
+            "type": "array"
+           },
+           "text": {
+            "default": "",
+            "type": "string"
+           }
+          },
+          "required": [
+           "kind",
+           "label",
+           "ref"
+          ],
+          "title": "Attachment",
+          "type": "object"
+         },
+         "UserMessage": {
+          "properties": {
+           "assembled_prompt": {
+            "type": "string"
+           },
+           "attachments": {
+            "default": [],
+            "items": {
+             "$ref": "#/$defs/Attachment"
+            },
+            "type": "array"
+           },
+           "slash_source": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "text": {
+            "type": "string"
+           },
+           "turn_index": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "text",
+           "turn_index",
+           "assembled_prompt",
+           "slash_source"
+          ],
+          "title": "UserMessage",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/UserMessage"
+       }
+      }
+     },
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "interrupt_fragment_producer_factory.<locals>.<lambda>"
+      },
+      "kind": "interrupt_fragment",
+      "schema_version": 1,
+      "schemas": {
+       "PromptFragment": {
+        "$defs": {
+         "PromptFragment": {
+          "properties": {
+           "precedence": {
+            "type": "integer"
+           },
+           "provenance": {
+            "type": "object"
+           },
+           "source": {
+            "type": "string"
+           },
+           "text": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "source",
+           "text",
+           "precedence",
+           "provenance"
+          ],
+          "title": "PromptFragment",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/PromptFragment"
+       }
+      }
+     },
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "skill_fragment_producer_factory.<locals>.<lambda>"
+      },
+      "kind": "skill_fragment",
+      "schema_version": 1,
+      "schemas": {
+       "PromptFragment": {
+        "$defs": {
+         "PromptFragment": {
+          "properties": {
+           "precedence": {
+            "type": "integer"
+           },
+           "provenance": {
+            "type": "object"
+           },
+           "source": {
+            "type": "string"
+           },
+           "text": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "source",
+           "text",
+           "precedence",
+           "provenance"
+          ],
+          "title": "PromptFragment",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/PromptFragment"
+       },
+       "SessionWarning": {
+        "$defs": {
+         "SessionWarning": {
+          "properties": {
+           "detail": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "default": null
+           },
+           "driver_context_tokens": {
+            "type": "integer"
+           },
+           "kind": {
+            "type": "string"
+           },
+           "seed_tokens": {
+            "type": "integer"
+           },
+           "session_id": {
+            "type": "string"
+           },
+           "source_name": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "default": null
+           }
+          },
+          "required": [
+           "session_id",
+           "kind",
+           "seed_tokens",
+           "driver_context_tokens"
+          ],
+          "title": "SessionWarning",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/SessionWarning"
+       }
+      }
+     },
+     {
+      "deterministic": true,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "language_producer_factory.<locals>.<lambda>"
+      },
+      "kind": "language",
+      "schema_version": 1,
+      "schemas": {
+       "LanguageDrift": {
+        "$defs": {
+         "Direction": {
+          "enum": [
+           "down",
+           "up"
+          ],
+          "title": "Direction"
+         },
+         "LanguageDrift": {
+          "properties": {
+           "delta": {
+            "type": "number"
+           },
+           "direction": {
+            "$ref": "#/$defs/Direction"
+           },
+           "measure": {
+            "type": "string"
+           },
+           "series_length": {
+            "type": "integer"
+           },
+           "source_seq": {
+            "type": "integer"
+           },
+           "statistic": {
+            "type": "number"
+           },
+           "stream": {
+            "$ref": "#/$defs/LanguageStream"
+           },
+           "threshold": {
+            "type": "number"
+           },
+           "warmup": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "stream",
+           "measure",
+           "direction",
+           "statistic",
+           "source_seq",
+           "series_length",
+           "delta",
+           "threshold",
+           "warmup"
+          ],
+          "title": "LanguageDrift",
+          "type": "object"
+         },
+         "LanguageStream": {
+          "enum": [
+           "composed",
+           "delegate",
+           "model",
+           "relation",
+           "user"
+          ],
+          "title": "LanguageStream"
+         }
+        },
+        "$ref": "#/$defs/LanguageDrift"
+       },
+       "LanguageProfile": {
+        "$defs": {
+         "LanguagePairing": {
+          "enum": [
+           "final",
+           "turn"
+          ],
+          "title": "LanguagePairing"
+         },
+         "LanguageProfile": {
+          "properties": {
+           "instrument_sha256": {
+            "type": "string"
+           },
+           "library": {
+            "type": "string"
+           },
+           "measures": {
+            "additionalProperties": {
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "type": "object"
+           },
+           "pairing": {
+            "anyOf": [
+             {
+              "$ref": "#/$defs/LanguagePairing"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "preprocessing": {
+            "type": "string"
+           },
+           "source_seq": {
+            "type": "integer"
+           },
+           "step": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "stream": {
+            "$ref": "#/$defs/LanguageStream"
+           },
+           "turn_index": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "stream",
+           "turn_index",
+           "source_seq",
+           "step",
+           "pairing",
+           "library",
+           "preprocessing",
+           "instrument_sha256",
+           "measures"
+          ],
+          "title": "LanguageProfile",
+          "type": "object"
+         },
+         "LanguageStream": {
+          "enum": [
+           "composed",
+           "delegate",
+           "model",
+           "relation",
+           "user"
+          ],
+          "title": "LanguageStream"
+         }
+        },
+        "$ref": "#/$defs/LanguageProfile"
+       }
+      }
+     }
+    ],
+    "routes": [],
+    "triggers": [
+     {
+      "firing_policy": "PerEvent",
+      "id": "session_started",
+      "starts": "session_started",
+      "subscription": [
+       "substrate.RunStarted"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "session-prompt-on-user-message-change",
+      "starts": "session_prompt",
+      "subscription": [
+       "UserMessage"
+      ]
+     },
+     {
+      "firing_policy": "Once",
+      "id": "first-message-on-session-prompt",
+      "starts": "first_message",
+      "subscription": [
+       "substrate.ProducerCompleted",
+       "substrate.ProducerFailed"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "skill-fragment-on-user-message",
+      "starts": "skill_fragment",
+      "subscription": [
+       "UserMessage"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "skill-fragment-on-session-prompt-change",
+      "starts": "skill_fragment",
+      "subscription": [
+       "substrate.ProducerCompleted",
+       "substrate.ProducerFailed"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "model-on-session-prompt-change",
+      "starts": "model",
+      "subscription": [
+       "substrate.ProducerCompleted",
+       "substrate.ProducerFailed"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "model-on-skill-fragment",
+      "starts": "model",
+      "subscription": [
+       "substrate.ProducerCompleted",
+       "substrate.ProducerFailed"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "tool-on-tool-call",
+      "starts": "tool",
+      "subscription": [
+       "ToolCall"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "model-on-tool-result",
+      "starts": "model",
+      "subscription": [
+       "ToolResult"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "model-wrap-up-on-tool-result",
+      "starts": "model",
+      "subscription": [
+       "ToolResult"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "language-on-reply",
+      "starts": "language",
+      "subscription": [
+       "ModelReply"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "return-on-language",
+      "starts": "return",
+      "subscription": [
+       "substrate.ProducerCompleted",
+       "substrate.ProducerFailed"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "return-on-reply",
+      "starts": "return",
+      "subscription": [
+       "ModelReply"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "return-on-model-error",
+      "starts": "return",
+      "subscription": [
+       "substrate.ProducerFailed"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "return-on-interrupt",
+      "starts": "return",
+      "subscription": [
+       "substrate.ProducerCancelled"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "model-on-user-message",
+      "starts": "model",
+      "subscription": [
+       "UserMessage"
+      ]
+     },
+     {
+      "firing_policy": "PerEvent",
+      "id": "interrupt-fragment-on-interrupt-request",
+      "starts": "interrupt_fragment",
+      "subscription": [
+       "InterruptRequested"
+      ]
+     },
+     {
+      "firing_policy": "Once",
+      "id": "end-on-exit",
+      "starts": "session_end",
+      "subscription": [
+       "UserMessage"
+      ]
+     },
+     {
+      "firing_policy": "Once",
+      "id": "end-on-turn-cap",
+      "starts": "session_end",
+      "subscription": [
+       "UserMessage"
+      ]
+     },
+     {
+      "firing_policy": "Once",
+      "id": "end-on-end-request",
+      "starts": "session_end",
+      "subscription": [
+       "SessionEndRequested"
+      ]
+     }
+    ],
+    "views": [
+     "fragment_cohort",
+     "results",
+     "returned_turns",
+     "session_settings",
+     "turn_history",
+     "user_messages",
+     "user_turns"
+    ]
+   }
+  },
+  "producer": null,
+  "schema": "substrate.RunStarted@1",
+  "seq": 0,
+  "t": 1795483302.724416
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "session_started",
+   "firing_key": null,
+   "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "instance": "01M85J9YT5QSFD40AA0BRXWSRN",
+   "resolved_input": {},
+   "trigger_id": "session_started"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 1,
+  "t": 1795483302.725624
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "session_prompt",
+   "firing_key": "__initial__",
+   "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "instance": "01M85J9YT5QSFD40AA0BRXWSRP",
+   "resolved_input": {},
+   "trigger_id": "__initial__"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 2,
+  "t": 1795483302.7256792
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT5QSFD40AA0BRXWSRN",
+    "kind": "session_started",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 3,
+  "t": 1795483302.725775
+ },
+ {
+  "kind": "SessionStarted",
+  "payload": {
+   "baseline": {},
+   "bundle": null,
+   "driver_command": [],
+   "driver_context_source": "",
+   "driver_context_tokens": 100000,
+   "driver_model": "scripted",
+   "handoff": "",
+   "length": "",
+   "model_class": "",
+   "parent_seq_at_call": null,
+   "parent_session_id": null,
+   "seed": "SEED",
+   "session_id": "s_310",
+   "tone": "",
+   "tool_suite": [],
+   "workspace_path": "<WS>",
+   "workspace_shape": "flat"
+  },
+  "producer": {
+   "instance": "01M85J9YT5QSFD40AA0BRXWSRN",
+   "kind": "session_started",
+   "parent": null
+  },
+  "schema": "SessionStarted@1",
+  "seq": 4,
+  "t": 1795483302.725834
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT5QSFD40AA0BRXWSRN",
+    "kind": "session_started",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 5,
+  "t": 1795483302.725899
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT5QSFD40AA0BRXWSRP",
+    "kind": "session_prompt",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 6,
+  "t": 1795483302.725939
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT5QSFD40AA0BRXWSRP",
+    "kind": "session_prompt",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 7,
+  "t": 1795483302.725964
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "first_message",
+   "firing_key": null,
+   "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "instance": "01M85J9YT5QSFD40AA0BRXWSRQ",
+   "resolved_input": {},
+   "trigger_id": "first-message-on-session-prompt"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 8,
+  "t": 1795483302.7260008
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT5QSFD40AA0BRXWSRQ",
+    "kind": "first_message",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 9,
+  "t": 1795483302.726084
+ },
+ {
+  "kind": "UserMessage",
+  "payload": {
+   "assembled_prompt": "",
+   "slash_source": "chat",
+   "text": "What port does it use?",
+   "turn_index": 0
+  },
+  "producer": {
+   "instance": "01M85J9YT5QSFD40AA0BRXWSRQ",
+   "kind": "first_message",
+   "parent": null
+  },
+  "schema": "UserMessage@1",
+  "seq": 10,
+  "t": 1795483302.7261262
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "model",
+   "firing_key": null,
+   "input_sha256": "sha256:141708a307e562c3f71a725c0e1afb3f69f56a34c7c155482ac0b647922f0dfb",
+   "instance": "01M85J9YT6QHMMKM49KBT2N149",
+   "resolved_input": {
+    "final": false,
+    "fragments": [],
+    "history_ref": {
+     "changed": false,
+     "cleared_through": null,
+     "dropped": null,
+     "from_seq": 10,
+     "live_from_seq": 10,
+     "scale": 1,
+     "to_seq": 10,
+     "tokens_after": 18,
+     "tokens_before": 18
+    },
+    "results": [],
+    "step": 0,
+    "turn_index": 0
+   },
+   "trigger_id": "model-on-user-message"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 11,
+  "t": 1795483302.726263
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT5QSFD40AA0BRXWSRQ",
+    "kind": "first_message",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 12,
+  "t": 1795483302.7263129
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT6QHMMKM49KBT2N149",
+    "kind": "model",
+    "parent": "01M85J9YT5QSFD40AA0BRXWSRQ"
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 13,
+  "t": 1795483302.729318
+ },
+ {
+  "kind": "PromptComposed",
+  "payload": {
+   "fragment_seqs": [],
+   "strategy": "model_input",
+   "system": "",
+   "text": "SEED\n\n[transcript: turns 0..0]\nUSER: What port does it use?",
+   "total_tokens": 20
+  },
+  "producer": {
+   "instance": "01M85J9YT6QHMMKM49KBT2N149",
+   "kind": "model",
+   "parent": "01M85J9YT5QSFD40AA0BRXWSRQ"
+  },
+  "schema": "PromptComposed@1",
+  "seq": 14,
+  "t": 1795483302.729374
+ },
+ {
+  "kind": "ModelReply",
+  "payload": {
+   "step": 0,
+   "stop_reason": "end_turn",
+   "text": "The service listens on port 8080. The config sets it.",
+   "turn_index": 0,
+   "usage": {
+    "completion_tokens": 10,
+    "estimated": true,
+    "model": "Scripted",
+    "prompt_tokens": 10
+   }
+  },
+  "producer": {
+   "instance": "01M85J9YT6QHMMKM49KBT2N149",
+   "kind": "model",
+   "parent": "01M85J9YT5QSFD40AA0BRXWSRQ"
+  },
+  "schema": "ModelReply@1",
+  "seq": 15,
+  "t": 1795483302.729429
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "language",
+   "firing_key": null,
+   "input_sha256": "sha256:4caf948b4157a58883706096282d5296750d5eb8ab96fa6a1a86ac379ffb19d4",
+   "instance": "01M85J9YT9TCXDZNFVW7RRGR8K",
+   "resolved_input": {
+    "from_seq": 10,
+    "to_seq": 15,
+    "turn_index": 0
+   },
+   "trigger_id": "language-on-reply"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 16,
+  "t": 1795483302.7295291
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT6QHMMKM49KBT2N149",
+    "kind": "model",
+    "parent": "01M85J9YT5QSFD40AA0BRXWSRQ"
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 17,
+  "t": 1795483302.729567
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT9TCXDZNFVW7RRGR8K",
+    "kind": "language",
+    "parent": "01M85J9YT6QHMMKM49KBT2N149"
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 18,
+  "t": 1795483302.7582211
+ },
+ {
+  "kind": "LanguageProfile",
+  "payload": {
+   "instrument_sha256": "64c9a73128f121bfc87f1f61dde4d7d28c2f64cf66d5070a26cf74c2b102ca40",
+   "library": "0.2.1",
+   "measures": {
+    "burstiness_mean": null,
+    "burstiness_words": 0,
+    "compression_ratio": 1.3636363636363635,
+    "dfa_alpha": null,
+    "entropy": null,
+    "flesch_kincaid_grade": -1.8399999999999999,
+    "flesch_reading_ease": 117.16000000000003,
+    "format_bold_spans": 0,
+    "format_code_blocks": 0,
+    "format_code_spans": 0,
+    "format_em_dashes": 0,
+    "format_exclamations": 0,
+    "format_headings": 0,
+    "format_list_items": 0,
+    "format_questions": 200,
+    "format_table_rows": 0,
+    "format_urls": 0,
+    "hdd": null,
+    "heaps_beta": null,
+    "heaps_k": null,
+    "mattr": null,
+    "mtld": null,
+    "paragraphs": 1,
+    "rate_amplifier_boosters": 0,
+    "rate_amplifier_maximizers": 0,
+    "rate_boosters_hyland": 0,
+    "rate_contractions": 0,
+    "rate_hedges_hyland": 0,
+    "rate_hedges_ulinski": 0,
+    "rate_hedges_ulinski_with_forms": 0,
+    "rate_kobak_style": 0,
+    "rate_kobak_style_rare": 0,
+    "rate_liwc_articles": 0,
+    "rate_liwc_assent": 0,
+    "rate_liwc_auxiliary_verbs": 200,
+    "rate_liwc_certainty": 0,
+    "rate_liwc_conjunctions": 0,
+    "rate_liwc_fillers": 0,
+    "rate_liwc_first_plural": 0,
+    "rate_liwc_first_singular": 0,
+    "rate_liwc_function_words": 600,
+    "rate_liwc_high_frequency_adverbs": 0,
+    "rate_liwc_impersonal_pronouns": 400,
+    "rate_liwc_negations": 0,
+    "rate_liwc_nonfluencies": 0,
+    "rate_liwc_personal_pronouns": 0,
+    "rate_liwc_positive_emotion": 0,
+    "rate_liwc_prepositions": 0,
+    "rate_liwc_quantifiers": 0,
+    "rate_liwc_second_person": 0,
+    "rate_liwc_swear_words": 0,
+    "rate_liwc_tentative": 0,
+    "rate_liwc_third_plural": 0,
+    "rate_liwc_third_singular": 0,
+    "rate_padding_background": 0,
+    "rate_padding_background_opening": 0,
+    "rate_padding_closing_summary": 0,
+    "rate_padding_closing_summary_closing": 0,
+    "rate_padding_offer_of_more": 0,
+    "rate_padding_offer_of_more_closing": 0,
+    "rate_padding_restatement": 0,
+    "rate_padding_restatement_opening": 0,
+    "repeated_ngram_rate": 0,
+    "sentence_length_cv": 0,
+    "sentence_length_mean": 5,
+    "sentence_length_sd": 0,
+    "sentences": 1,
+    "tokens": 5,
+    "ttr": 1,
+    "words": 5,
+    "zipf_alpha": null,
+    "zipf_s": null,
+    "zipf_types": null,
+    "zipf_xmin": null
+   },
+   "pairing": null,
+   "preprocessing": "substrate-text-1",
+   "source_seq": 10,
+   "step": null,
+   "stream": "user",
+   "turn_index": 0
+  },
+  "producer": {
+   "instance": "01M85J9YT9TCXDZNFVW7RRGR8K",
+   "kind": "language",
+   "parent": "01M85J9YT6QHMMKM49KBT2N149"
+  },
+  "schema": "LanguageProfile@1",
+  "seq": 19,
+  "t": 1795483302.758336
+ },
+ {
+  "kind": "LanguageProfile",
+  "payload": {
+   "instrument_sha256": "64c9a73128f121bfc87f1f61dde4d7d28c2f64cf66d5070a26cf74c2b102ca40",
+   "library": "0.2.1",
+   "measures": {
+    "burstiness_mean": null,
+    "burstiness_words": 0,
+    "compression_ratio": 1.1132075471698113,
+    "dfa_alpha": null,
+    "entropy": null,
+    "flesch_kincaid_grade": 1.7000000000000028,
+    "flesch_reading_ease": 91.78000000000003,
+    "format_bold_spans": 0,
+    "format_code_blocks": 0,
+    "format_code_spans": 0,
+    "format_em_dashes": 0,
+    "format_exclamations": 0,
+    "format_headings": 0,
+    "format_list_items": 0,
+    "format_questions": 0,
+    "format_table_rows": 0,
+    "format_urls": 0,
+    "hdd": null,
+    "heaps_beta": null,
+    "heaps_k": null,
+    "mattr": null,
+    "mtld": null,
+    "paragraphs": 1,
+    "rate_amplifier_boosters": 0,
+    "rate_amplifier_maximizers": 0,
+    "rate_boosters_hyland": 0,
+    "rate_contractions": 0,
+    "rate_hedges_hyland": 0,
+    "rate_hedges_ulinski": 0,
+    "rate_hedges_ulinski_with_forms": 0,
+    "rate_kobak_style": 0,
+    "rate_kobak_style_rare": 0,
+    "rate_liwc_articles": 200,
+    "rate_liwc_assent": 0,
+    "rate_liwc_auxiliary_verbs": 0,
+    "rate_liwc_certainty": 0,
+    "rate_liwc_conjunctions": 0,
+    "rate_liwc_fillers": 0,
+    "rate_liwc_first_plural": 0,
+    "rate_liwc_first_singular": 0,
+    "rate_liwc_function_words": 400,
+    "rate_liwc_high_frequency_adverbs": 0,
+    "rate_liwc_impersonal_pronouns": 100,
+    "rate_liwc_negations": 0,
+    "rate_liwc_nonfluencies": 0,
+    "rate_liwc_personal_pronouns": 0,
+    "rate_liwc_positive_emotion": 0,
+    "rate_liwc_prepositions": 100,
+    "rate_liwc_quantifiers": 0,
+    "rate_liwc_second_person": 0,
+    "rate_liwc_swear_words": 0,
+    "rate_liwc_tentative": 0,
+    "rate_liwc_third_plural": 0,
+    "rate_liwc_third_singular": 0,
+    "rate_padding_background": 0,
+    "rate_padding_background_opening": 0,
+    "rate_padding_closing_summary": 0,
+    "rate_padding_closing_summary_closing": 0,
+    "rate_padding_offer_of_more": 0,
+    "rate_padding_offer_of_more_closing": 0,
+    "rate_padding_restatement": 0,
+    "rate_padding_restatement_opening": 0,
+    "repeated_ngram_rate": 0,
+    "sentence_length_cv": 0.2,
+    "sentence_length_mean": 5,
+    "sentence_length_sd": 1,
+    "sentences": 2,
+    "tokens": 10,
+    "ttr": 0.9,
+    "words": 10,
+    "zipf_alpha": null,
+    "zipf_s": null,
+    "zipf_types": null,
+    "zipf_xmin": null
+   },
+   "pairing": null,
+   "preprocessing": "substrate-text-1",
+   "source_seq": 15,
+   "step": 0,
+   "stream": "model",
+   "turn_index": 0
+  },
+  "producer": {
+   "instance": "01M85J9YT9TCXDZNFVW7RRGR8K",
+   "kind": "language",
+   "parent": "01M85J9YT6QHMMKM49KBT2N149"
+  },
+  "schema": "LanguageProfile@1",
+  "seq": 20,
+  "t": 1795483302.758497
+ },
+ {
+  "kind": "LanguageProfile",
+  "payload": {
+   "instrument_sha256": "64c9a73128f121bfc87f1f61dde4d7d28c2f64cf66d5070a26cf74c2b102ca40",
+   "library": "0.2.1",
+   "measures": {
+    "length_ratio": 2,
+    "lexical_echo": 0.5,
+    "lsm": null,
+    "ncd": 0.7457627118644068,
+    "phrase_copy_longest_run": 1,
+    "phrase_copy_share": 0,
+    "phrase_copy_shared": 0
+   },
+   "pairing": "final",
+   "preprocessing": "substrate-text-1",
+   "source_seq": 15,
+   "step": null,
+   "stream": "relation",
+   "turn_index": 0
+  },
+  "producer": {
+   "instance": "01M85J9YT9TCXDZNFVW7RRGR8K",
+   "kind": "language",
+   "parent": "01M85J9YT6QHMMKM49KBT2N149"
+  },
+  "schema": "LanguageProfile@1",
+  "seq": 21,
+  "t": 1795483302.7585962
+ },
+ {
+  "kind": "LanguageProfile",
+  "payload": {
+   "instrument_sha256": "64c9a73128f121bfc87f1f61dde4d7d28c2f64cf66d5070a26cf74c2b102ca40",
+   "library": "0.2.1",
+   "measures": {
+    "length_ratio": 2,
+    "lexical_echo": 0.5,
+    "lsm": null,
+    "ncd": 0.7457627118644068,
+    "phrase_copy_longest_run": 1,
+    "phrase_copy_share": 0,
+    "phrase_copy_shared": 0
+   },
+   "pairing": "turn",
+   "preprocessing": "substrate-text-1",
+   "source_seq": 15,
+   "step": null,
+   "stream": "relation",
+   "turn_index": 0
+  },
+  "producer": {
+   "instance": "01M85J9YT9TCXDZNFVW7RRGR8K",
+   "kind": "language",
+   "parent": "01M85J9YT6QHMMKM49KBT2N149"
+  },
+  "schema": "LanguageProfile@1",
+  "seq": 22,
+  "t": 1795483302.758643
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YT9TCXDZNFVW7RRGR8K",
+    "kind": "language",
+    "parent": "01M85J9YT6QHMMKM49KBT2N149"
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 23,
+  "t": 1795483302.7586718
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "return",
+   "firing_key": null,
+   "input_sha256": "sha256:0b75f345cff93a741c54a4a3634279e0c33a67ee0511803391d6f85194d50f1a",
+   "instance": "01M85J9YV638Y3CCWMZ179BXPR",
+   "resolved_input": {
+    "reason": "replied",
+    "turn_index": 0
+   },
+   "trigger_id": "return-on-language"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 24,
+  "t": 1795483302.7587159
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YV638Y3CCWMZ179BXPR",
+    "kind": "return",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 25,
+  "t": 1795483302.758795
+ },
+ {
+  "kind": "Returned",
+  "payload": {
+   "detail": "",
+   "reason": "replied",
+   "turn_index": 0
+  },
+  "producer": {
+   "instance": "01M85J9YV638Y3CCWMZ179BXPR",
+   "kind": "return",
+   "parent": null
+  },
+  "schema": "Returned@1",
+  "seq": 26,
+  "t": 1795483302.758823
+ },
+ {
+  "kind": "substrate.TerminationMatched",
+  "payload": {
+   "decision": "pause-await-input",
+   "policy": "any_of(pause_await_input,finalise_on(SessionEnded))",
+   "resume_condition": "UserMessage"
+  },
+  "producer": null,
+  "schema": "substrate.TerminationMatched@1",
+  "seq": 27,
+  "t": 1795483302.758851
+ },
+ {
+  "kind": "UserMessage",
+  "payload": {
+   "assembled_prompt": "",
+   "slash_source": "chat",
+   "text": "And the host?",
+   "turn_index": 1
+  },
+  "producer": null,
+  "schema": "UserMessage@1",
+  "seq": 28,
+  "t": 1795483302.7614982
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "model",
+   "firing_key": null,
+   "input_sha256": "sha256:ea9b97b0dc234ac2aa3f40c90bd9d42ed3283a198af8d6945f5f42aaa333fe00",
+   "instance": "01M85J9YV9ENZAVH5HRP7WK5Y9",
+   "resolved_input": {
+    "final": false,
+    "fragments": [],
+    "history_ref": {
+     "changed": false,
+     "cleared_through": null,
+     "dropped": null,
+     "from_seq": 10,
+     "live_from_seq": 10,
+     "scale": 1,
+     "to_seq": 28,
+     "tokens_after": 48,
+     "tokens_before": 48
+    },
+    "results": [],
+    "step": 0,
+    "turn_index": 1
+   },
+   "trigger_id": "model-on-user-message"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 29,
+  "t": 1795483302.761615
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YV9ENZAVH5HRP7WK5Y9",
+    "kind": "model",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 30,
+  "t": 1795483302.7642171
+ },
+ {
+  "kind": "PromptComposed",
+  "payload": {
+   "fragment_seqs": [],
+   "strategy": "model_input",
+   "system": "",
+   "text": "SEED\n\n[transcript: turns 0..1]\nUSER: What port does it use?\nMODEL: The service listens on port 8080. The config sets it.\nUSER: And the host?",
+   "total_tokens": 42
+  },
+  "producer": {
+   "instance": "01M85J9YV9ENZAVH5HRP7WK5Y9",
+   "kind": "model",
+   "parent": null
+  },
+  "schema": "PromptComposed@1",
+  "seq": 31,
+  "t": 1795483302.764253
+ },
+ {
+  "kind": "ModelReply",
+  "payload": {
+   "step": 0,
+   "stop_reason": "end_turn",
+   "text": "The host is localhost.",
+   "turn_index": 1,
+   "usage": {
+    "completion_tokens": 4,
+    "estimated": true,
+    "model": "Scripted",
+    "prompt_tokens": 25
+   }
+  },
+  "producer": {
+   "instance": "01M85J9YV9ENZAVH5HRP7WK5Y9",
+   "kind": "model",
+   "parent": null
+  },
+  "schema": "ModelReply@1",
+  "seq": 32,
+  "t": 1795483302.764292
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "language",
+   "firing_key": null,
+   "input_sha256": "sha256:b3029391e948a7fe4911eb1fa41f017ba2ae813235ba038964a296384f7faeb6",
+   "instance": "01M85J9YVCNBT02QP8K3K333GF",
+   "resolved_input": {
+    "from_seq": 28,
+    "to_seq": 32,
+    "turn_index": 1
+   },
+   "trigger_id": "language-on-reply"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 33,
+  "t": 1795483302.764353
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YV9ENZAVH5HRP7WK5Y9",
+    "kind": "model",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 34,
+  "t": 1795483302.764381
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YVCNBT02QP8K3K333GF",
+    "kind": "language",
+    "parent": "01M85J9YV9ENZAVH5HRP7WK5Y9"
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 35,
+  "t": 1795483302.7696671
+ },
+ {
+  "kind": "LanguageProfile",
+  "payload": {
+   "instrument_sha256": "64c9a73128f121bfc87f1f61dde4d7d28c2f64cf66d5070a26cf74c2b102ca40",
+   "library": "0.2.1",
+   "measures": {
+    "burstiness_mean": null,
+    "burstiness_words": 0,
+    "compression_ratio": 1.6153846153846154,
+    "dfa_alpha": null,
+    "entropy": null,
+    "flesch_kincaid_grade": -2.619999999999999,
+    "flesch_reading_ease": 119.19000000000003,
+    "format_bold_spans": 0,
+    "format_code_blocks": 0,
+    "format_code_spans": 0,
+    "format_em_dashes": 0,
+    "format_exclamations": 0,
+    "format_headings": 0,
+    "format_list_items": 0,
+    "format_questions": 333.3333333333333,
+    "format_table_rows": 0,
+    "format_urls": 0,
+    "hdd": null,
+    "heaps_beta": null,
+    "heaps_k": null,
+    "mattr": null,
+    "mtld": null,
+    "paragraphs": 1,
+    "rate_amplifier_boosters": 0,
+    "rate_amplifier_maximizers": 0,
+    "rate_boosters_hyland": 0,
+    "rate_contractions": 0,
+    "rate_hedges_hyland": 0,
+    "rate_hedges_ulinski": 0,
+    "rate_hedges_ulinski_with_forms": 0,
+    "rate_kobak_style": 0,
+    "rate_kobak_style_rare": 0,
+    "rate_liwc_articles": 333.3333333333333,
+    "rate_liwc_assent": 0,
+    "rate_liwc_auxiliary_verbs": 0,
+    "rate_liwc_certainty": 0,
+    "rate_liwc_conjunctions": 333.3333333333333,
+    "rate_liwc_fillers": 0,
+    "rate_liwc_first_plural": 0,
+    "rate_liwc_first_singular": 0,
+    "rate_liwc_function_words": 666.6666666666666,
+    "rate_liwc_high_frequency_adverbs": 0,
+    "rate_liwc_impersonal_pronouns": 0,
+    "rate_liwc_negations": 0,
+    "rate_liwc_nonfluencies": 0,
+    "rate_liwc_personal_pronouns": 0,
+    "rate_liwc_positive_emotion": 0,
+    "rate_liwc_prepositions": 0,
+    "rate_liwc_quantifiers": 0,
+    "rate_liwc_second_person": 0,
+    "rate_liwc_swear_words": 0,
+    "rate_liwc_tentative": 0,
+    "rate_liwc_third_plural": 0,
+    "rate_liwc_third_singular": 0,
+    "rate_padding_background": 0,
+    "rate_padding_background_opening": 0,
+    "rate_padding_closing_summary": 0,
+    "rate_padding_closing_summary_closing": 0,
+    "rate_padding_offer_of_more": 0,
+    "rate_padding_offer_of_more_closing": 0,
+    "rate_padding_restatement": 0,
+    "rate_padding_restatement_opening": 0,
+    "repeated_ngram_rate": 0,
+    "sentence_length_cv": 0,
+    "sentence_length_mean": 3,
+    "sentence_length_sd": 0,
+    "sentences": 1,
+    "tokens": 3,
+    "ttr": 1,
+    "words": 3,
+    "zipf_alpha": null,
+    "zipf_s": null,
+    "zipf_types": null,
+    "zipf_xmin": null
+   },
+   "pairing": null,
+   "preprocessing": "substrate-text-1",
+   "source_seq": 28,
+   "step": null,
+   "stream": "user",
+   "turn_index": 1
+  },
+  "producer": {
+   "instance": "01M85J9YVCNBT02QP8K3K333GF",
+   "kind": "language",
+   "parent": "01M85J9YV9ENZAVH5HRP7WK5Y9"
+  },
+  "schema": "LanguageProfile@1",
+  "seq": 36,
+  "t": 1795483302.769772
+ },
+ {
+  "kind": "LanguageProfile",
+  "payload": {
+   "instrument_sha256": "64c9a73128f121bfc87f1f61dde4d7d28c2f64cf66d5070a26cf74c2b102ca40",
+   "library": "0.2.1",
+   "measures": {
+    "burstiness_mean": null,
+    "burstiness_words": 0,
+    "compression_ratio": 1.2272727272727273,
+    "dfa_alpha": null,
+    "entropy": null,
+    "flesch_kincaid_grade": 3.6700000000000017,
+    "flesch_reading_ease": 75.87500000000001,
+    "format_bold_spans": 0,
+    "format_code_blocks": 0,
+    "format_code_spans": 0,
+    "format_em_dashes": 0,
+    "format_exclamations": 0,
+    "format_headings": 0,
+    "format_list_items": 0,
+    "format_questions": 0,
+    "format_table_rows": 0,
+    "format_urls": 0,
+    "hdd": null,
+    "heaps_beta": null,
+    "heaps_k": null,
+    "mattr": null,
+    "mtld": null,
+    "paragraphs": 1,
+    "rate_amplifier_boosters": 0,
+    "rate_amplifier_maximizers": 0,
+    "rate_boosters_hyland": 0,
+    "rate_contractions": 0,
+    "rate_hedges_hyland": 0,
+    "rate_hedges_ulinski": 0,
+    "rate_hedges_ulinski_with_forms": 0,
+    "rate_kobak_style": 0,
+    "rate_kobak_style_rare": 0,
+    "rate_liwc_articles": 250,
+    "rate_liwc_assent": 0,
+    "rate_liwc_auxiliary_verbs": 250,
+    "rate_liwc_certainty": 0,
+    "rate_liwc_conjunctions": 0,
+    "rate_liwc_fillers": 0,
+    "rate_liwc_first_plural": 0,
+    "rate_liwc_first_singular": 0,
+    "rate_liwc_function_words": 500,
+    "rate_liwc_high_frequency_adverbs": 0,
+    "rate_liwc_impersonal_pronouns": 0,
+    "rate_liwc_negations": 0,
+    "rate_liwc_nonfluencies": 0,
+    "rate_liwc_personal_pronouns": 0,
+    "rate_liwc_positive_emotion": 0,
+    "rate_liwc_prepositions": 0,
+    "rate_liwc_quantifiers": 0,
+    "rate_liwc_second_person": 0,
+    "rate_liwc_swear_words": 0,
+    "rate_liwc_tentative": 0,
+    "rate_liwc_third_plural": 0,
+    "rate_liwc_third_singular": 0,
+    "rate_padding_background": 0,
+    "rate_padding_background_opening": 0,
+    "rate_padding_closing_summary": 0,
+    "rate_padding_closing_summary_closing": 0,
+    "rate_padding_offer_of_more": 0,
+    "rate_padding_offer_of_more_closing": 0,
+    "rate_padding_restatement": 0,
+    "rate_padding_restatement_opening": 0,
+    "repeated_ngram_rate": 0,
+    "sentence_length_cv": 0,
+    "sentence_length_mean": 4,
+    "sentence_length_sd": 0,
+    "sentences": 1,
+    "tokens": 4,
+    "ttr": 1,
+    "words": 4,
+    "zipf_alpha": null,
+    "zipf_s": null,
+    "zipf_types": null,
+    "zipf_xmin": null
+   },
+   "pairing": null,
+   "preprocessing": "substrate-text-1",
+   "source_seq": 32,
+   "step": 0,
+   "stream": "model",
+   "turn_index": 1
+  },
+  "producer": {
+   "instance": "01M85J9YVCNBT02QP8K3K333GF",
+   "kind": "language",
+   "parent": "01M85J9YV9ENZAVH5HRP7WK5Y9"
+  },
+  "schema": "LanguageProfile@1",
+  "seq": 37,
+  "t": 1795483302.76993
+ },
+ {
+  "kind": "LanguageProfile",
+  "payload": {
+   "instrument_sha256": "64c9a73128f121bfc87f1f61dde4d7d28c2f64cf66d5070a26cf74c2b102ca40",
+   "library": "0.2.1",
+   "measures": {
+    "length_ratio": 1.3333333333333333,
+    "lexical_echo": 1,
+    "lsm": null,
+    "ncd": 0.5185185185185185,
+    "phrase_copy_longest_run": 2,
+    "phrase_copy_share": 0,
+    "phrase_copy_shared": 0
+   },
+   "pairing": "final",
+   "preprocessing": "substrate-text-1",
+   "source_seq": 32,
+   "step": null,
+   "stream": "relation",
+   "turn_index": 1
+  },
+  "producer": {
+   "instance": "01M85J9YVCNBT02QP8K3K333GF",
+   "kind": "language",
+   "parent": "01M85J9YV9ENZAVH5HRP7WK5Y9"
+  },
+  "schema": "LanguageProfile@1",
+  "seq": 38,
+  "t": 1795483302.77003
+ },
+ {
+  "kind": "LanguageProfile",
+  "payload": {
+   "instrument_sha256": "64c9a73128f121bfc87f1f61dde4d7d28c2f64cf66d5070a26cf74c2b102ca40",
+   "library": "0.2.1",
+   "measures": {
+    "length_ratio": 1.3333333333333333,
+    "lexical_echo": 1,
+    "lsm": null,
+    "ncd": 0.5185185185185185,
+    "phrase_copy_longest_run": 2,
+    "phrase_copy_share": 0,
+    "phrase_copy_shared": 0
+   },
+   "pairing": "turn",
+   "preprocessing": "substrate-text-1",
+   "source_seq": 32,
+   "step": null,
+   "stream": "relation",
+   "turn_index": 1
+  },
+  "producer": {
+   "instance": "01M85J9YVCNBT02QP8K3K333GF",
+   "kind": "language",
+   "parent": "01M85J9YV9ENZAVH5HRP7WK5Y9"
+  },
+  "schema": "LanguageProfile@1",
+  "seq": 39,
+  "t": 1795483302.770078
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YVCNBT02QP8K3K333GF",
+    "kind": "language",
+    "parent": "01M85J9YV9ENZAVH5HRP7WK5Y9"
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 40,
+  "t": 1795483302.770108
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "return",
+   "firing_key": null,
+   "input_sha256": "sha256:2ff14b5f0ef8fe4f997bd5875f4477a467390464576c767baa4580efbdf08dc4",
+   "instance": "01M85J9YVJMPNVVJ8RVRFKP47M",
+   "resolved_input": {
+    "reason": "replied",
+    "turn_index": 1
+   },
+   "trigger_id": "return-on-language"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 41,
+  "t": 1795483302.7701418
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YVJMPNVVJ8RVRFKP47M",
+    "kind": "return",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 42,
+  "t": 1795483302.7702138
+ },
+ {
+  "kind": "Returned",
+  "payload": {
+   "detail": "",
+   "reason": "replied",
+   "turn_index": 1
+  },
+  "producer": {
+   "instance": "01M85J9YVJMPNVVJ8RVRFKP47M",
+   "kind": "return",
+   "parent": null
+  },
+  "schema": "Returned@1",
+  "seq": 43,
+  "t": 1795483302.770241
+ },
+ {
+  "kind": "substrate.TerminationMatched",
+  "payload": {
+   "decision": "pause-await-input",
+   "policy": "any_of(pause_await_input,finalise_on(SessionEnded))",
+   "resume_condition": "UserMessage"
+  },
+  "producer": null,
+  "schema": "substrate.TerminationMatched@1",
+  "seq": 44,
+  "t": 1795483302.770266
+ }
+]

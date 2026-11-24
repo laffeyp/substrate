@@ -21,6 +21,7 @@ from substrate import api
 from substrate.topologies.session import SessionWarning
 from substrate.topologies.session import session_prompt_producer as sp
 from substrate.topologies.session.ci import ci_session_topology
+from tests._characterization_361 import normalize, pin_or_regen
 
 
 def _read_kinds(record_root: Path) -> dict[str, list[dict[str, Any]]]:
@@ -99,6 +100,24 @@ def test_session_runs_to_completion_despite_fragment_failure(
 
     asyncio.run(_run())
     assert _read_kinds(tmp_path / "ci").get("SessionEnded"), "SessionEnded never fired"
+
+
+def test_fragment_failure_frame_stream_is_pinned(tmp_path: Path, monkeypatch: Any) -> None:
+    """Frame-level pin (sprint 361): the kernel/session failure path where a prompt source
+    raises and the session surfaces a SessionWarning(fragment_source_failed) yet runs to
+    completion. The tests above assert the warning and the surviving fragments but not the whole
+    frame stream; this pins it via 359's comparator. The failure detail is a fixed string (no
+    path); the only per-run noise is the absolute workspace path, normalized to `<WS>`."""
+    _raise_in(monkeypatch, "tools_suite_fragments")
+
+    async def _run() -> None:
+        topology = ci_session_topology(turns=("hi", "/exit"), session_id="s_frag_fail_pin_361")
+        await api.Runtime(tmp_path / "ci").run(topology)
+
+    asyncio.run(_run())
+    fresh = normalize(list(api.read_record(tmp_path / "ci")), (str(tmp_path),))
+    diffs = pin_or_regen(fresh, "fragment_source_failure.frames.json")
+    assert diffs == [], f"fragment-failure frame stream diverged from the fixture: {diffs[:5]}"
 
 
 def test_session_warning_struct_carries_source_name_and_detail() -> None:

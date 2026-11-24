@@ -26,6 +26,7 @@ from substrate.adapters.harness_streams import (
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.mcp_channel import handle_jsonrpc, open_channel, tool_list
 from substrate.topologies.tool_loop.tools import full_suite
+from tests._characterization_361 import normalize, pin_or_regen
 
 SID = "s_284"
 
@@ -183,6 +184,18 @@ def test_without_mcp_a_harness_keeps_the_text_tool_list(tmp_path: Path) -> None:
     _turn(tmp_path, driver, mcp=False)
     (prompt,) = driver.prompts
     assert "Tools you MAY use" in prompt
+
+
+def test_mcp_frame_stream_is_pinned(tmp_path: Path) -> None:
+    """Frame-level pin (sprint 361): a harness writing a file through the MCP tool producer
+    produces a frame stream that matches the committed fixture via 359's comparator. The tests
+    above assert the ToolCall/ToolResult shape but not the whole frame stream; this pins it. The
+    per-run noise normalized away is the absolute workspace path (in `workspace_path` and in the
+    `ToolResult.output` text) and `usage.wall_ms` (a wall-clock measurement)."""
+    driver = FakeHarness([_call("write_file", {"path": "a.txt", "text": "ok"})])
+    fresh = normalize(_turn(tmp_path, driver), (str(tmp_path / "ws"),))
+    diffs = pin_or_regen(fresh, "mcp_write_file.frames.json")
+    assert diffs == [], f"MCP frame stream diverged from the committed fixture: {diffs[:5]}"
 
 
 def test_the_streams_copy_of_a_substrate_mcp_call_is_not_recorded_twice(tmp_path: Path) -> None:

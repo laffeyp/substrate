@@ -1,0 +1,240 @@
+[
+ {
+  "kind": "substrate.RunStarted",
+  "payload": {
+   "baseline": {},
+   "config": {
+    "admission": 1024,
+    "budget_us": 100,
+    "fsync": "Interval",
+    "hysteresis_k": 3,
+    "replay_ceiling": "3a",
+    "vocab_version": "0.4"
+   },
+   "run_id": "01M85J9YJQB1GDDPHCRQBH9D1R",
+   "topology": {
+    "exports": {},
+    "policies": [
+     "any_of(pause_await_input,quiescence)"
+    ],
+    "producer_kinds": [
+     {
+      "deterministic": false,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "pause_resume_topology.<locals>.<lambda>"
+      },
+      "kind": "stage1",
+      "schema_version": 1,
+      "schemas": {
+       "Stage1Done": {
+        "$defs": {
+         "Stage1Done": {
+          "properties": {
+           "value": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "value"
+          ],
+          "title": "Stage1Done",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/Stage1Done"
+       }
+      }
+     },
+     {
+      "deterministic": false,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "pause_resume_topology.<locals>.<lambda>"
+      },
+      "kind": "stage2",
+      "schema_version": 1,
+      "schemas": {
+       "Stage2Done": {
+        "$defs": {
+         "Stage2Done": {
+          "properties": {
+           "value": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "value"
+          ],
+          "title": "Stage2Done",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/Stage2Done"
+       }
+      }
+     }
+    ],
+    "routes": [],
+    "triggers": [
+     {
+      "firing_policy": "PerEvent",
+      "id": "on-approval",
+      "starts": "stage2",
+      "subscription": [
+       "ApprovalGranted"
+      ]
+     }
+    ],
+    "views": []
+   }
+  },
+  "producer": null,
+  "schema": "substrate.RunStarted@1",
+  "seq": 0,
+  "t": 1795483302.487715
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "stage1",
+   "firing_key": "__initial__",
+   "input_sha256": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+   "instance": "01M85J9YJQB1GDDPHCRQBH9D1S",
+   "resolved_input": null,
+   "trigger_id": "__initial__"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 1,
+  "t": 1795483302.487983
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YJQB1GDDPHCRQBH9D1S",
+    "kind": "stage1",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 2,
+  "t": 1795483302.488107
+ },
+ {
+  "kind": "Stage1Done",
+  "payload": {
+   "value": 1
+  },
+  "producer": {
+   "instance": "01M85J9YJQB1GDDPHCRQBH9D1S",
+   "kind": "stage1",
+   "parent": null
+  },
+  "schema": "Stage1Done@1",
+  "seq": 3,
+  "t": 1795483302.488148
+ },
+ {
+  "kind": "substrate.TerminationMatched",
+  "payload": {
+   "decision": "pause-await-input",
+   "policy": "any_of(pause_await_input,quiescence)",
+   "resume_condition": "ApprovalGranted"
+  },
+  "producer": null,
+  "schema": "substrate.TerminationMatched@1",
+  "seq": 4,
+  "t": 1795483302.488171
+ },
+ {
+  "kind": "ApprovalGranted",
+  "payload": {
+   "approved": true
+  },
+  "producer": null,
+  "schema": "ApprovalGranted@1",
+  "seq": 5,
+  "t": 1795483302.489192
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "stage2",
+   "firing_key": null,
+   "input_sha256": "sha256:48208f9428d64634bd8e28ff345bf0eab60d53c18fa2fbdb0b9bc1e84df2b5f6",
+   "instance": "01M85J9YJSXEV6C8Y87A7MK3V8",
+   "resolved_input": {
+    "value": 1
+   },
+   "trigger_id": "on-approval"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 6,
+  "t": 1795483302.4892428
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YJSXEV6C8Y87A7MK3V8",
+    "kind": "stage2",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 7,
+  "t": 1795483302.4893398
+ },
+ {
+  "kind": "Stage2Done",
+  "payload": {
+   "value": 2
+  },
+  "producer": {
+   "instance": "01M85J9YJSXEV6C8Y87A7MK3V8",
+   "kind": "stage2",
+   "parent": null
+  },
+  "schema": "Stage2Done@1",
+  "seq": 8,
+  "t": 1795483302.489373
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M85J9YJSXEV6C8Y87A7MK3V8",
+    "kind": "stage2",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 9,
+  "t": 1795483302.489393
+ },
+ {
+  "kind": "substrate.TerminationMatched",
+  "payload": {
+   "decision": "finalise-run",
+   "policy": "any_of(pause_await_input,quiescence)"
+  },
+  "producer": null,
+  "schema": "substrate.TerminationMatched@1",
+  "seq": 10,
+  "t": 1795483302.500494
+ },
+ {
+  "kind": "substrate.RunFinalised",
+  "payload": {},
+  "producer": null,
+  "schema": "substrate.RunFinalised@1",
+  "seq": 11,
+  "t": 1795483302.500515
+ }
+]

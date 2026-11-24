@@ -9,7 +9,9 @@ error, not a raw traceback.
 
 from click.testing import CliRunner
 
+from substrate.api import read_record
 from substrate.cli import EXIT_FAILED, EXIT_OK, main
+from tests._characterization_361 import normalize, pin_or_regen
 
 _BROKEN = """
 from substrate.api import quiescence
@@ -90,6 +92,21 @@ def test_narrate_summary_clean_run_does_not_cry_wolf(tmp_path):
     res = CliRunner().invoke(main, ["narrate", str(root), "--summary"])
     first = res.output.strip().splitlines()[0]
     assert "FAILURE" not in first and first.startswith("Run finalised")
+
+
+def test_cli_failure_frame_stream_is_pinned(tmp_path):
+    """Frame-level pin (sprint 361): the kernel-failure path — a Producer that raises on first
+    yield, surfaced through the CLI — writes a frame stream (ProducerStarted, ProducerFailed,
+    TerminationMatched, RunFinalised) that matches the committed fixture via 359's comparator.
+    The tests above assert the WARNING line and exit code but not the frame stream; this pins it.
+    The comparator sentinels the error repr (`<RuntimeError>`), so the tmp path in the traceback
+    is not per-run noise; no normalization is needed."""
+    mod = tmp_path / "broken.py"
+    mod.write_text(_BROKEN)
+    root = tmp_path / "r_pin"
+    CliRunner().invoke(main, ["run", "--topology-module", f"{mod}:build", "--root", str(root)])
+    diffs = pin_or_regen(normalize(list(read_record(root))), "cli_failure.frames.json")
+    assert diffs == [], f"CLI-failure frame stream diverged from the committed fixture: {diffs[:5]}"
 
 
 def test_inspect_bad_producer_ref_is_clean_error(tmp_path):

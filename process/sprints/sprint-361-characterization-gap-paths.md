@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 361
-status: pending
+status: closed
+status_note: 2026-11-24. All six gap paths now pin their frame stream via card 359's all_divergences against committed JSON fixtures under tests/fixtures/characterization/ (resume, cli_failure, fragment_source_failure, interrupt_e2e, language_producer, mcp_write_file, settings_change — 7 fixtures). None pinned frames before; every existing test asserted behaviours only. New: tests/_characterization_361.py (the shared normalize/pin helper) and tests/test_settings_change_characterization_361.py (the missing path — a settings change on a running session, SessionChanged length short→long, tone plain→warm). normalize() strips exactly two per-run noise classes — wall_ms (a timing measurement, the payload analogue of the comparator's measured_us drop) and the absolute workspace path (→ <WS>) — and keeps every other field (prompt_tokens, completion_tokens, model, estimated). The interrupt pin is order-invariant (sorts frames by kind+payload) because inject_event lands at a nondeterministic bus seq by design; its ordering stays pinned by the existing behavioural assertions. language measurement pinned at test_language_producer_310 (the record-writing path); test_language_measures_304 writes no record. A missing fixture fails loudly; regen is gated on SUBSTRATE_REGEN_CHARACTERIZATION_361=1. Graded by re-run: 44 passed, 3/3 deterministic; the planted-frame-change demo is caught. ci_local concluded with the stage-1 batch.
 phase: substrate-refactor-safety-net (sequence stage 1)
 pass_kind: functional
 depends_on: [359]
