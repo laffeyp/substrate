@@ -1,0 +1,100 @@
+[
+ {
+  "kind": "substrate.RunStarted",
+  "payload": {
+   "baseline": {},
+   "config": {
+    "admission": 1024,
+    "budget_us": 100,
+    "fsync": "Interval",
+    "hysteresis_k": 3,
+    "replay_ceiling": "3a",
+    "vocab_version": "0.4"
+   },
+   "run_id": "01M86TGD8TJ96WH5HQ09JZNKR7",
+   "topology": {
+    "exports": {},
+    "policies": [
+     "raising"
+    ],
+    "producer_kinds": [
+     {
+      "deterministic": false,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "_kernel_error_topo.<locals>.<lambda>"
+      },
+      "kind": "p",
+      "schema_version": 1,
+      "schemas": {
+       "Ok": {
+        "$defs": {
+         "Ok": {
+          "properties": {
+           "n": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "n"
+          ],
+          "title": "Ok",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/Ok"
+       }
+      }
+     }
+    ],
+    "routes": [],
+    "triggers": [],
+    "views": []
+   }
+  },
+  "producer": null,
+  "schema": "substrate.RunStarted@1",
+  "seq": 0,
+  "t": 1795525457.178402
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "p",
+   "firing_key": "__initial__",
+   "input_sha256": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+   "instance": "01M86TGD8TJ96WH5HQ09JZNKR8",
+   "resolved_input": null,
+   "trigger_id": "__initial__"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 1,
+  "t": 1795525457.178483
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M86TGD8TJ96WH5HQ09JZNKR8",
+    "kind": "p",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 2,
+  "t": 1795525457.178572
+ },
+ {
+  "kind": "substrate.RunFinalised",
+  "payload": {
+   "error": "RuntimeError: policy exploded",
+   "reason": "kernel_error"
+  },
+  "producer": null,
+  "schema": "substrate.RunFinalised@1",
+  "seq": 3,
+  "t": 1795525457.1785989
+ }
+]

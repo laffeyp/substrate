@@ -72,6 +72,28 @@ class _Lifecycle:
     payload: dict[str, Any]
 
 
+def build_envelope(
+    seq: int,
+    kind: str,
+    schema: str,
+    producer: dict[str, Any] | None,
+    t: float,
+    payload: Any,
+) -> dict[str, Any]:
+    """The one on-disk envelope shape (technical §3.4): the six fields in canonical key order.
+    Every frame the kernel writes — the cycle's normal path, the failure terminals, and
+    `append_at_rest` outside any run — is built here, so the frame layout has a single home and
+    cannot drift site to site."""
+    return {
+        "seq": seq,
+        "kind": kind,
+        "schema": schema,
+        "producer": producer,
+        "t": t,
+        "payload": payload,
+    }
+
+
 class AppendCycle:
     """The single writer's append cycle over a RunState. One instance per run."""
 
@@ -127,6 +149,30 @@ class AppendCycle:
         while st.control:  # step 6
             self.cycle(st.control.popleft())
 
+    def _append(
+        self,
+        kind: str,
+        schema: str,
+        producer: dict[str, Any] | None,
+        payload: Any,
+    ) -> dict[str, Any]:
+        """The one append path (technical §6.2 step 2 / §8, "exactly one append path"): assign the
+        next dense seq, build the envelope, write the frame, advance the counter. The sole site
+        that advances `next_seq` during a run — the normal emit and every failure terminal route
+        through here. Returns the written envelope so the caller builds the typed Event (or nothing)
+        from the same seq and t.
+
+        `next_seq` advances AFTER the write: an append that raises (FrameTooLargeError) must not
+        consume a seq, or the next frame leaves a gap that makes the whole record unreadable (lens
+        audit F020, probe: a 2 MB injected event). This is the sole bookkeeping the append path
+        owns; counts and the last/final-event pointers belong to each caller."""
+        st = self._st
+        seq = st.next_seq
+        envelope = build_envelope(seq, kind, schema, producer, time.time(), payload)
+        self._record.append(envelope)
+        st.next_seq = seq + 1
+        return envelope
+
     def _emit(
         self,
         kind: str,
@@ -135,35 +181,22 @@ class AppendCycle:
         disk_payload: Any,
         memory_payload: Any,
     ) -> Event:
-        """Assign the next dense seq, frame+append the envelope, build the typed Event ONCE,
-        update counts and the last/final-event pointers. Returns the Event.
+        """The normal emit: append the envelope through the one append path, build the typed Event
+        ONCE from the same seq and t, update counts and the last/final-event pointers. Returns the
+        Event.
 
         disk_payload goes into the envelope written to the record — it may be a BlobRef
         stub for oversized payloads.  memory_payload goes into the Event object fed to
         views, routes, and triggers — it is always the full inline data, so downstream
         consumers never see a blob stub where they expect real fields."""
         st = self._st
-        seq = st.next_seq
-        now = time.time()
-        envelope = {
-            "seq": seq,
-            "kind": kind,
-            "schema": schema,
-            "producer": env_producer,
-            "t": now,
-            "payload": disk_payload,
-        }
-        self._record.append(envelope)
-        # Advance only after the frame is on the record: an append that raises (FrameTooLargeError)
-        # consumed a seq before, and the next frame left a gap that made the whole record unreadable
-        # (lens audit F020, probe: a 2 MB injected event).
-        st.next_seq = seq + 1
+        envelope = self._append(kind, schema, env_producer, disk_payload)
         event = Event(
-            seq=seq,
+            seq=envelope["seq"],
             kind=kind,
             schema=schema,
             producer=ProducerRef(**env_producer) if env_producer else None,
-            t=now,
+            t=envelope["t"],
             payload=memory_payload,
         )
         st.counts[kind] = st.counts.get(kind, 0) + 1
@@ -311,13 +344,11 @@ class AppendCycle:
 
     def _view_failure(self, view_name: str, seq: int, exc: Exception) -> None:
         """A View raised in update() — fatal for the run (§6.3). Append the terminal
-        RunFinalised{reason:view_failure} directly (no further views/triggers run) and mark
-        the run FAILED. Appends straight to the record (not via cycle) because it must run
-        inside step 3 after the cycle's accounting."""
+        RunFinalised{reason:view_failure} through the one append path (no further views/triggers
+        run) and mark the run FAILED. Routes through `_append`, not `cycle`, because it must run
+        inside step 3 after the cycle's accounting; it keeps its own run-field updates (the Event
+        pointers, the count, the control-queue clear, the phase)."""
         st = self._st
-        fseq = st.next_seq
-        st.next_seq += 1
-        now = time.time()
         payload = {
             "reason": RunFailureReason.VIEW_FAILURE,
             "view": view_name,
@@ -325,21 +356,13 @@ class AppendCycle:
             "error": describe_error(exc),
         }
         schema = f"{RUN_FINALISED}@1"
-        envelope = {
-            "seq": fseq,
-            "kind": RUN_FINALISED,
-            "schema": schema,
-            "producer": None,
-            "t": now,
-            "payload": payload,
-        }
-        self._record.append(envelope)
+        envelope = self._append(RUN_FINALISED, schema, None, payload)
         st.final_event = Event(
-            seq=fseq,
+            seq=envelope["seq"],
             kind=RUN_FINALISED,
             schema=schema,
             producer=None,
-            t=now,
+            t=envelope["t"],
             payload=payload,
         )
         st.last_event = st.final_event

@@ -60,7 +60,7 @@ from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..types import Event
 from .policies import Decision, TermContext, quiescence
 from .runstate import RunPhase, RunState
-from .sequencer import AppendCycle, _Emission, _Lifecycle
+from .sequencer import AppendCycle, _Emission, _Lifecycle, build_envelope
 from .topology import Registration, RegistrationError, TopologyBuilder
 
 _QUIESCENCE_POLL_S = 0.01  # writer idle-poll for the quiescence check
@@ -427,28 +427,26 @@ class Runtime:
 
     def _try_record_kernel_error(self, exc: Exception) -> None:
         """On a writer-internal raise (§6.3 "the writer itself raises"), record the failure
-        on the log if the record exists and is still open — so a kernel bug is not silent.
-        Best-effort: a further failure here is swallowed (the run is already failing; the
-        finally will still close the record)."""
+        on the log through the one append path if the cycle, record and state exist and the
+        record is still open — so a kernel bug is not silent. Best-effort: a further failure
+        here is swallowed (the run is already failing; the finally will still close the record).
+        Guards on `_cyc` as well as `_st`/`_record`: the append path is an AppendCycle method, so
+        a failure before the cycle is constructed (no user code or I/O runs in that window) has no
+        seq to assign and records nothing — the finally still closes the record."""
         st = getattr(self, "_st", None)
         record = getattr(self, "_record", None)
-        if st is None or record is None or st.record_closed:
+        cyc = getattr(self, "_cyc", None)
+        if st is None or record is None or cyc is None or st.record_closed:
             return
         try:
-            seq = st.next_seq
-            st.next_seq += 1
-            record.append(
+            cyc._append(  # the one append path assigns the seq and advances next_seq
+                RUN_FINALISED,
+                f"{RUN_FINALISED}@1",
+                None,
                 {
-                    "seq": seq,
-                    "kind": RUN_FINALISED,
-                    "schema": f"{RUN_FINALISED}@1",
-                    "producer": None,
-                    "t": time.time(),
-                    "payload": {
-                        "reason": RunFailureReason.KERNEL_ERROR,
-                        "error": describe_error(exc),
-                    },
-                }
+                    "reason": RunFailureReason.KERNEL_ERROR,
+                    "error": describe_error(exc),
+                },
             )
         except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
             pass  # already failing; do not mask the original error or block the finally
@@ -473,21 +471,15 @@ class Runtime:
         st.kernel_error = msg
         if not st.record_closed:
             try:
-                seq = st.next_seq
-                st.next_seq += 1
-                self._record.append(
+                self._cyc._append(  # the one append path assigns the seq and advances next_seq
+                    RUN_FINALISED,
+                    f"{RUN_FINALISED}@1",
+                    None,
                     {
-                        "seq": seq,
-                        "kind": RUN_FINALISED,
-                        "schema": f"{RUN_FINALISED}@1",
-                        "producer": None,
-                        "t": time.time(),
-                        "payload": {
-                            "reason": RunFailureReason.STUCK_QUIESCENT,
-                            "policy": policy,
-                            "error": msg,
-                        },
-                    }
+                        "reason": RunFailureReason.STUCK_QUIESCENT,
+                        "policy": policy,
+                        "error": msg,
+                    },
                 )
             except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
                 pass  # best-effort; the finally still closes the record
@@ -1139,25 +1131,18 @@ def append_at_rest(record_root: str | Path, event: Any) -> int:
             else:
                 ref = record.put_blob(sc.raw_bytes)
                 disk_payload = {"$blob": ref.sha256, "bytes": ref.bytes}
+            # Outside any run, so no Bus and no next_seq — but the frame shape is the one every
+            # append builds (the shared envelope constructor). Seq is taken from the record's tail.
+            record.append(build_envelope(seq, kind, f"{kind}@1", None, time.time(), disk_payload))
             record.append(
-                {
-                    "seq": seq,
-                    "kind": kind,
-                    "schema": f"{kind}@1",
-                    "producer": None,
-                    "t": time.time(),
-                    "payload": disk_payload,
-                }
-            )
-            record.append(
-                {
-                    "seq": seq + 1,
-                    "kind": last_kind,
-                    "schema": last.get("schema", f"{last_kind}@1"),
-                    "producer": None,
-                    "t": time.time(),
-                    "payload": last_payload,
-                }
+                build_envelope(
+                    seq + 1,
+                    last_kind,
+                    last.get("schema", f"{last_kind}@1"),
+                    None,
+                    time.time(),
+                    last_payload,
+                )
             )
         finally:
             record.close()

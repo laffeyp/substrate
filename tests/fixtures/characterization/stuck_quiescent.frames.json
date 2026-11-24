@@ -1,0 +1,157 @@
+[
+ {
+  "kind": "substrate.RunStarted",
+  "payload": {
+   "baseline": {},
+   "config": {
+    "admission": 1024,
+    "budget_us": 100,
+    "fsync": "Interval",
+    "hysteresis_k": 3,
+    "replay_ceiling": "3a",
+    "vocab_version": "0.4"
+   },
+   "run_id": "01M86TGD8WAWJTKQ8W7ZYQG1R8",
+   "topology": {
+    "exports": {},
+    "policies": [
+     "never-finalises"
+    ],
+    "producer_kinds": [
+     {
+      "deterministic": false,
+      "fingerprint": {
+       "author_version": null,
+       "qualname": "_never_finalises_topo.<locals>.<lambda>"
+      },
+      "kind": "p",
+      "schema_version": 1,
+      "schemas": {
+       "Ok": {
+        "$defs": {
+         "Ok": {
+          "properties": {
+           "n": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "n"
+          ],
+          "title": "Ok",
+          "type": "object"
+         }
+        },
+        "$ref": "#/$defs/Ok"
+       }
+      }
+     }
+    ],
+    "routes": [],
+    "triggers": [],
+    "views": []
+   }
+  },
+  "producer": null,
+  "schema": "substrate.RunStarted@1",
+  "seq": 0,
+  "t": 1795525457.1801841
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "p",
+   "firing_key": "__initial__",
+   "input_sha256": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+   "instance": "01M86TGD8WAWJTKQ8W7ZYQG1R9",
+   "resolved_input": null,
+   "trigger_id": "__initial__"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 1,
+  "t": 1795525457.180256
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01M86TGD8WAWJTKQ8W7ZYQG1R9",
+    "kind": "p",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 2,
+  "t": 1795525457.1803288
+ },
+ {
+  "kind": "Ok",
+  "payload": {
+   "n": 0
+  },
+  "producer": {
+   "instance": "01M86TGD8WAWJTKQ8W7ZYQG1R9",
+   "kind": "p",
+   "parent": null
+  },
+  "schema": "Ok@1",
+  "seq": 3,
+  "t": 1795525457.180359
+ },
+ {
+  "kind": "Ok",
+  "payload": {
+   "n": 1
+  },
+  "producer": {
+   "instance": "01M86TGD8WAWJTKQ8W7ZYQG1R9",
+   "kind": "p",
+   "parent": null
+  },
+  "schema": "Ok@1",
+  "seq": 4,
+  "t": 1795525457.180382
+ },
+ {
+  "kind": "Ok",
+  "payload": {
+   "n": 2
+  },
+  "producer": {
+   "instance": "01M86TGD8WAWJTKQ8W7ZYQG1R9",
+   "kind": "p",
+   "parent": null
+  },
+  "schema": "Ok@1",
+  "seq": 5,
+  "t": 1795525457.180404
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01M86TGD8WAWJTKQ8W7ZYQG1R9",
+    "kind": "p",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 6,
+  "t": 1795525457.1804202
+ },
+ {
+  "kind": "substrate.RunFinalised",
+  "payload": {
+   "error": "RunStuckQuiescent: the run went quiescent (no inflight Producers, no queued or control work) but TerminationPolicy 'never-finalises' returned CONTINUE, so it can never finalise. A resumable run MUST finalise on a PROCESS-LOCAL condition (quiescence or a count threshold), not all_completed \u2014 see Runtime.resume / pause_await_input.",
+   "policy": "never-finalises",
+   "reason": "stuck_quiescent"
+  },
+  "producer": null,
+  "schema": "substrate.RunFinalised@1",
+  "seq": 7,
+  "t": 1795525457.2023628
+ }
+]
