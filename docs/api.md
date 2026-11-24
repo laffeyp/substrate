@@ -738,6 +738,28 @@ they are equivalent (technical §14, conformance check 13). The comparison seque
 (kind, canonical payload hash) per frame in seq order; supplementary metadata (t,
 host, config) is excluded by construction (it is never hashed here).
 
+### `all_divergences(rec_a: 'Any', rec_b: 'Any', name_map: 'dict[str, str] | None' = None) -> 'list[FrameDiff]'`
+
+Every post-mapping frame difference between two records of the same topology, in seq order —
+the all-frames, name-map sibling of `first_divergence`. `name_map` is a committed old->new name
+map (see `load_name_map`); it is applied to record A's names — the frame kind and every payload
+string VALUE that equals an old name (producer kinds in substrate.TriggerFired.factory,
+ProducerStarted.producer.kind and the substrate.RunStarted topology descriptor; event kinds;
+any name-valued payload field) — so a pure rename reads as no difference. An empty or omitted
+map is a straight equivalence check.
+
+The comparison excludes exactly what `first_divergence` excludes: run_id, the instance ULIDs,
+measured_us, the producer ref reduced to its kind, error reprs sentinelled, and `t` (an envelope
+field, never compared). Each difference names the frame (`seq`) and the `field`. With an empty
+map the verdict matches `first_divergence`: the returned list is empty exactly when
+`first_divergence(rec_a, rec_b) is None` (same per-frame identity, same length).
+
+### `load_name_map(path: 'Path | str') -> 'dict[str, str]'`
+
+Read a committed old->new name map: a flat JSON object of {"<old name>": "<new name>"}. An
+empty object is a straight equivalence check. Raises ValueError if the file is not a flat
+string->string object.
+
 ### `Explanation(kind: str, instance: str, parent: str | None, cause: str, trigger_id: str | None, firing_key: str | None, input_sha256: str | None, at_seq: int)`
 
 The typed cause of one Producer's existence (technical §14: explain_producer).
@@ -756,6 +778,17 @@ seq of the diverging frame in record A (or the shorter record's end). `kind_a` /
 `kind_b` and `hash_a` / `hash_b` are the (kind, canonical payload hash) pair that
 differs. When one record is a strict prefix of the other, the longer record's extra
 frame is the divergence and the shorter side's fields are None.
+
+### `FrameDiff(index: int, seq: int, kind_a: str | None, kind_b: str | None, field: str, value_a: Any, value_b: Any)`
+
+One field-level difference the all-frames comparator (`all_divergences`) found at a frame
+position. `index` is the position in the seq-ordered comparison; `seq` is the bus seq of the
+frame in record A (the shorter record's end for a length mismatch). `field` names what differs:
+"kind" when the frame kinds differ, a payload key when a payload field differs, "payload" for a
+non-dict payload, or "<frame-only-in-a>" / "<frame-only-in-b>" for a frame one record has and
+the other does not. `kind_a` is record A's frame kind AFTER the name map is applied; `kind_b` is
+record B's. `value_a` / `value_b` are the two differing values (record A's already name-mapped
+and identity-normalized); a value absent on one side is None.
 
 ## Narration — the legible prose projection (Wave 14)
 

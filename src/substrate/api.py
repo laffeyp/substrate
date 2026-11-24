@@ -100,9 +100,12 @@ from .projections.graph import (
 from .projections.inspect import (
     Divergence,
     Explanation,
+    FrameDiff,
+    all_divergences,
     decisions_between,
     explain_producer,
     first_divergence,
+    load_name_map,
     trace_ancestry,
     view_at,
 )
@@ -236,8 +239,11 @@ __all__ = [
     "view_at",
     "decisions_between",
     "first_divergence",
+    "all_divergences",
+    "load_name_map",
     "Explanation",
     "Divergence",
+    "FrameDiff",
     # narration — the legible prose projection (Wave 14)
     "narrate",
     "narration_summary",

@@ -112,8 +112,11 @@ GROUPS: dict[str, list[str]] = {
         "view_at",
         "decisions_between",
         "first_divergence",
+        "all_divergences",
+        "load_name_map",
         "Explanation",
         "Divergence",
+        "FrameDiff",
     ],
     "Narration — the legible prose projection (Wave 14)": [
         "narrate",

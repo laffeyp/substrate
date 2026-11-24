@@ -20,11 +20,21 @@ Divergence (D-8 / conformance check 13): first_divergence builds the comparison
 sequence (kind, decision_identity, payload_sha256) in seq order and returns the first
 index where two records differ. Supplementary metadata (t, host, config echoes) never
 enters the comparison — only kind and the canonical payload hash.
+
+The all-frames comparator (all_divergences / FrameDiff) is first_divergence's sibling: it
+applies a committed old->new name map to record A's names and returns EVERY post-mapping frame
+difference, each naming the frame seq and the field, excluding exactly what first_divergence
+excludes (run_id, the instance ULIDs, measured_us, the producer ref reduced to its kind, error
+reprs sentinelled, and t). The name map is committed data — a flat JSON object
+{"<old name>": "<new name>"}, empty for a straight equivalence check — read by load_name_map;
+the stage-1 map lives at tests/golden/name_map.json.
 """
 
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
@@ -77,6 +87,26 @@ class Divergence(Struct, frozen=True):
     kind_b: str | None
     hash_a: str | None
     hash_b: str | None
+
+
+class FrameDiff(Struct, frozen=True):
+    """One field-level difference the all-frames comparator (`all_divergences`) found at a frame
+    position. `index` is the position in the seq-ordered comparison; `seq` is the bus seq of the
+    frame in record A (the shorter record's end for a length mismatch). `field` names what differs:
+    "kind" when the frame kinds differ, a payload key when a payload field differs, "payload" for a
+    non-dict payload, or "<frame-only-in-a>" / "<frame-only-in-b>" for a frame one record has and
+    the other does not. `kind_a` is record A's frame kind AFTER the name map is applied; `kind_b` is
+    record B's. `value_a` / `value_b` are the two differing values (record A's already name-mapped
+    and identity-normalized); a value absent on one side is None.
+    """
+
+    index: int
+    seq: int
+    kind_a: str | None
+    kind_b: str | None
+    field: str
+    value_a: Any
+    value_b: Any
 
 
 def _parse_producer_id(producer: str) -> str:
@@ -259,6 +289,78 @@ def first_divergence(rec_a: Any, rec_b: Any) -> Divergence | None:
     )
 
 
+def all_divergences(
+    rec_a: Any, rec_b: Any, name_map: dict[str, str] | None = None
+) -> list[FrameDiff]:
+    """Every post-mapping frame difference between two records of the same topology, in seq order —
+    the all-frames, name-map sibling of `first_divergence`. `name_map` is a committed old->new name
+    map (see `load_name_map`); it is applied to record A's names — the frame kind and every payload
+    string VALUE that equals an old name (producer kinds in substrate.TriggerFired.factory,
+    ProducerStarted.producer.kind and the substrate.RunStarted topology descriptor; event kinds;
+    any name-valued payload field) — so a pure rename reads as no difference. An empty or omitted
+    map is a straight equivalence check.
+
+    The comparison excludes exactly what `first_divergence` excludes: run_id, the instance ULIDs,
+    measured_us, the producer ref reduced to its kind, error reprs sentinelled, and `t` (an envelope
+    field, never compared). Each difference names the frame (`seq`) and the `field`. With an empty
+    map the verdict matches `first_divergence`: the returned list is empty exactly when
+    `first_divergence(rec_a, rec_b) is None` (same per-frame identity, same length).
+    """
+    name_map = name_map or {}
+    env_a = load_envelopes(rec_a)
+    env_b = load_envelopes(rec_b)
+    diffs: list[FrameDiff] = []
+    n = min(len(env_a), len(env_b))
+    for i in range(n):
+        ea, eb = env_a[i], env_b[i]
+        seq = int(ea.get("seq", i))
+        kind_a = name_map.get(str(ea.get("kind")), str(ea.get("kind")))
+        kind_b = str(eb.get("kind"))
+        if kind_a != kind_b:
+            diffs.append(
+                FrameDiff(
+                    index=i,
+                    seq=seq,
+                    kind_a=kind_a,
+                    kind_b=kind_b,
+                    field="kind",
+                    value_a=kind_a,
+                    value_b=kind_b,
+                )
+            )
+        pa = _apply_name_map(_normalized_payload(ea), name_map)
+        pb = _normalized_payload(eb)
+        diffs.extend(_payload_field_diffs(i, seq, kind_a, kind_b, pa, pb))
+    for i in range(n, len(env_a)):  # record A has frames B does not
+        ea = env_a[i]
+        kind_a = name_map.get(str(ea.get("kind")), str(ea.get("kind")))
+        diffs.append(
+            FrameDiff(
+                index=i,
+                seq=int(ea.get("seq", i)),
+                kind_a=kind_a,
+                kind_b=None,
+                field="<frame-only-in-a>",
+                value_a=kind_a,
+                value_b=None,
+            )
+        )
+    for i in range(n, len(env_b)):  # record B has frames A does not
+        eb = env_b[i]
+        diffs.append(
+            FrameDiff(
+                index=i,
+                seq=int(eb.get("seq", i)),
+                kind_a=None,
+                kind_b=str(eb.get("kind")),
+                field="<frame-only-in-b>",
+                value_a=None,
+                value_b=str(eb.get("kind")),
+            )
+        )
+    return diffs
+
+
 # ── helpers ──────────────────────────────────────────────────────────────────--
 # The D-8 supplementary-metadata exclusion set (the equivalence relation's exact shape;
 # documented in process/signals/0.2-rationale.md and technical_spec D-8). D-8 is "(event-kind
@@ -322,14 +424,93 @@ def _d8_normalize_lifecycle(payload: Any) -> Any:
     return out
 
 
+def _normalized_payload(env: dict[str, Any]) -> Any:
+    """The D-8 comparison payload for a frame: a substrate.* lifecycle payload with the run-varying
+    identity normalized away (`_d8_normalize_lifecycle`), an application payload verbatim (its
+    content IS the decision being compared). The exclusion set is exactly first_divergence's —
+    run_id/instance/measured_us dropped, producer reduced to {kind}, error reprs sentinelled — so a
+    field-level comparison built on this excludes what first_divergence excludes."""
+    payload = env.get("payload")
+    if str(env.get("kind", "")).startswith("substrate."):
+        return _d8_normalize_lifecycle(payload)
+    return payload
+
+
 def _payload_hash(env: dict[str, Any]) -> str:
     """The canonical decision-identity hash for D-8 comparison. For a substrate.* frame the
     kernel-minted run identity is normalized away; an APPLICATION frame's payload is hashed
     verbatim (its content IS the decision being compared)."""
-    payload = env.get("payload")
-    if str(env.get("kind", "")).startswith("substrate."):
-        payload = _d8_normalize_lifecycle(payload)
-    return content_hash(payload)
+    return content_hash(_normalized_payload(env))
+
+
+_MISSING = object()  # distinguishes a key absent on one side from a key present with value None
+
+
+def _apply_name_map(value: Any, name_map: dict[str, str]) -> Any:
+    """Apply an old->new name map to every string VALUE in a payload, recursively. Dict keys are
+    left as-is — a rename targets names, which appear as values (producer kinds, event kinds), not
+    as the schema's field names. An empty map is the identity."""
+    if not name_map:
+        return value
+    if isinstance(value, str):
+        return name_map.get(value, value)
+    if isinstance(value, dict):
+        return {k: _apply_name_map(v, name_map) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_apply_name_map(v, name_map) for v in value]
+    return value
+
+
+def _payload_field_diffs(
+    index: int, seq: int, kind_a: str | None, kind_b: str | None, pa: Any, pb: Any
+) -> list[FrameDiff]:
+    """The field-level differences between two already-normalized, already-mapped payloads. Two
+    dicts are compared key by key (a key on one side only is a difference, None on the other);
+    anything else is compared whole under the field name "payload"."""
+    if pa == pb:
+        return []
+    if isinstance(pa, dict) and isinstance(pb, dict):
+        out: list[FrameDiff] = []
+        for key in sorted(set(pa) | set(pb)):
+            va = pa.get(key, _MISSING)
+            vb = pb.get(key, _MISSING)
+            if va != vb:
+                out.append(
+                    FrameDiff(
+                        index=index,
+                        seq=seq,
+                        kind_a=kind_a,
+                        kind_b=kind_b,
+                        field=key,
+                        value_a=None if va is _MISSING else va,
+                        value_b=None if vb is _MISSING else vb,
+                    )
+                )
+        return out
+    return [
+        FrameDiff(
+            index=index,
+            seq=seq,
+            kind_a=kind_a,
+            kind_b=kind_b,
+            field="payload",
+            value_a=pa,
+            value_b=pb,
+        )
+    ]
+
+
+def load_name_map(path: Path | str) -> dict[str, str]:
+    """Read a committed old->new name map: a flat JSON object of {"<old name>": "<new name>"}. An
+    empty object is a straight equivalence check. Raises ValueError if the file is not a flat
+    string->string object."""
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in data.items()
+    ):
+        raise ValueError(f"name map at {path} must be a flat JSON object of string->string")
+    return data
 
 
 # spec-audit: 2026-09-01
