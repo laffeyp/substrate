@@ -69,7 +69,7 @@ incorrect (~4.5% absolute resolution-rate inflation)**. This is the SWE-bench an
 grader-validity axis already flagged for the coding bank: `resolved` is not ground truth. Carry it as
 a measured oracle-error axis on any headline.
 
-## 3. Substrate mapping (the eight words)
+## 3. Substrate mapping (the nine pieces)
 
 The record replaces the prompt-factory's hand-rolled `signal_emitter.py` (an event log rebuilt by hand
 — Substrate's Bus does this natively). Per instance, the pipeline is a chain of Producers over one

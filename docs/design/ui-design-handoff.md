@@ -77,7 +77,7 @@ Two people opening the same record see the same thing.
 
 ## 3. The vocabulary (the nouns you will render)
 
-Substrate is built from exactly eight words. They are a fixed contract: the UI should use
+Substrate is built from exactly nine pieces. They are a fixed contract: the UI should use
 *these* words, not invented synonyms. Do **not** introduce "agent," "workflow," "step,"
 "node," "task," or "job" — those carry the wrong mental model and the project deliberately
 avoids them. Here is each word in plain terms, with the running example of an automated
@@ -270,9 +270,10 @@ them is wrong regardless of how it looks.
    single-file narrative where the ordering implies causation that isn't there. The seq order
    is real, but so is the parallelism; the design has to hold both.
 
-4. **Use the eight words.** Producer, Bus, View, Predicate, Trigger, Route, TerminationPolicy,
-   Topology — plus Event, run record. No "agent / workflow / step / node / task / job." The
-   vocabulary is a contract with the rest of the system; the UI's labels are part of it.
+4. **Use the nine pieces.** Producer, Event, Bus, View, Predicate, Trigger, Route,
+   TerminationPolicy, run record; Topology names the arrangement made from them. No "agent /
+   workflow / step / node / task / job." The vocabulary is a contract with the rest of the
+   system; the UI's labels are part of it.
 
 5. **No anthropomorphism.** A Producer is a computation that emits events. It does not "think,"
    "decide," "want," or "try." Even when a Producer *is* a language model, the UI describes

@@ -6,7 +6,7 @@ All functions are deterministic queries over a recorded run record (a root path 
 iterable of envelope dicts — the same surface the test helpers accept). They return
 typed structures that cite sequence numbers; they never emit to the bus and never
 mutate the record (F-OBS-6). The vocabulary discipline holds in the output: typed
-fields, sequence numbers, the eight-word vocabulary — no prose.
+fields, sequence numbers, the nine-piece vocabulary — no prose.
 
 Provenance closure (F-OBS-2 / F-OBS-3 / conformance check 11): every Producer in a
 recorded run traces to exactly one of substrate.TriggerFired, a resume event, or

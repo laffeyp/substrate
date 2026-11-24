@@ -7,8 +7,12 @@ reader/runner on public surfaces alone (principle 8). It therefore imports ONLY
 `substrate.api` (F-API-6) — never a private module. (Enforced by import-linter in CI; the
 single allowed non-api imports are stdlib + click + rich, none of which are substrate
 internals.) Output is structured: typed fields, sequence numbers everywhere identification
-happens, the eight-word vocabulary, no anthropomorphic synonyms, no emoji. stdout carries
+happens, the nine-piece vocabulary, no anthropomorphic synonyms, no emoji. stdout carries
 data (the record root, JSONL); stderr carries narration. Exit codes are a contract (§5.1).
+
+(Spec note: product DRAFT 8 / technical DRAFT 6 count NINE pieces and retire the
+single-facade import rule; the `substrate.api`-only import above describes the code as it
+stands now and changes at a later refactor stage, not here.)
 """
 
 from __future__ import annotations

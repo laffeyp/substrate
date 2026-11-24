@@ -22,7 +22,7 @@ A reading order, not an alphabetical pile. If you're new, follow the **Learn** p
 
 | Path | Contents |
 |---|---|
-| [`specs/`](specs/) | The binding specs — the eight primitives, the requirements, the conformance suite, and the amendments. The source of truth when prose and code disagree. |
+| [`specs/`](specs/) | The binding specs — the nine pieces, the requirements, the conformance suite, and the amendments. The source of truth when prose and code disagree. |
 | [`proof/`](proof/) | The correctness arguments behind the kernel invariants. |
 
 ## Background (the *why*, skip to *use*)

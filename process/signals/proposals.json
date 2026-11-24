@@ -287,6 +287,94 @@
       "layer": "4 (temporal / sequence)",
       "disposition": "RATIFIED v0.4, agent-resolved 2026-11-05, sprint K340. Grounds: project (RUN-BOUNDARY and PAUSE/RESUME RE-ENTRY in 0.3.json; the tail readers in session_registry.py and projections/graph.py); SDD (grammar/PRINCIPLES.md taxonomy, hard rule 2); practice (append-only log, the state is the fold of the log: the restated pause keeps the fold's last state unchanged). See 0.4-rationale.md.",
       "ratified": true
+    },
+    {
+      "id": "P-TOPOLOGY-DECLARATION",
+      "kind": "INVARIANT_PROPOSED",
+      "element": "Redefine the Topology entity and pin the piece-count at NINE. Topology is a frozen, validated declaration built from the nine typed pieces (Producer, Event, Bus, View, Predicate, Trigger, Route, TerminationPolicy, run record; the Bus is one of them), validated in its constructor; it is NOT itself one of the nine but the arrangement made from them. Supersedes the v0.4 Topology definition ('the frozen registered set ... one of the eight named primitives'). The product, design and kernel specs give the count as eight; new drafts (product draft8, design draft2) state nine. The kernel spec is marked for a later new draft and is not changed in this bump.",
+      "rationale": "The specs disagreed on the count (kernel/product/design say eight, README and tutorial say nine) because the set had no representation in code; the design paper resolves it at nine with the run record counted among the pieces and the Bus one of them, Topology being the object made from the nine.",
+      "source": "process/planning/substrate-boundary-and-runbook-2026-11-09/RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md 'Number of pieces' + 'Topology construction'; product draft7.md:87-89, design draft1.md:75, docs/README.md:25",
+      "layer": "0 (ontology)",
+      "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (the design paper is the ratified target, BLACKBOARD 2026-11-09 user decision; the spec-wins rule); SDD (grammar/PRINCIPLES.md commitment 1, hard rule 2); practice (DDD ubiquitous language: a model word must name a code thing of that shape).",
+      "ratified": true,
+      "ratified_into": "0.5"
+    },
+    {
+      "id": "P-TRIGGER-DECLARATION",
+      "kind": "INVARIANT_PROPOSED",
+      "element": "Redefine the Trigger entity: a frozen typed declaration Trigger[E, In] tying the event(s) E it fires on, the input In its mapping returns, and the input the started Producer accepts; it references the Producer by OBJECT (start=Producer) and carries on (event kinds, by Struct class), when (Predicate), input (mapping), a FiringPolicy and an optional Cooldown. Supersedes the v0.4 tuple (predicate, producer_factory, firing_policy, input_builder). The on-record substrate.TriggerFired frame is UNCHANGED (trigger_id derived or enum-pinned, factory the started kind, the rest as v0.4 locked it).",
+      "rationale": "A topology-as-procedure meant a Trigger could not be held, passed, compared or tested, and every connection had to be a string; the frozen declaration ties the three types and references the Producer object, so four classes of wiring mistake become type errors.",
+      "source": "RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md 'Topology construction' + 'Types for the nine pieces'; product draft7.md F-TRIG-1 (line 368)",
+      "layer": "0 (ontology) / 2 (payload shape of the declaration, not the frame)",
+      "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (design paper; spec-wins rule); SDD (PRINCIPLES.md commitment 1, hard rule 2); practice (Replace Primitive with Object, Fowler's catalog).",
+      "ratified": true,
+      "ratified_into": "0.5"
+    },
+    {
+      "id": "P-RECORD-READ-SURFACE",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "element": "Reconcile RunRecord (the typed read model in this vocabulary) with the shipped read_record-over-envelope-dicts surface that product amendment A3.5 introduced: the typed Record read model RETURNS. The one way to read is Record.open(root) -> Record; its inspection queries are METHODS on that object (record.topology(), record.explain(instance), record.events(), record.view_at(seq, view), record.decisions_between(a, b), record.first_divergence(other)), not free functions; blobs resolve by default in events(); a raw dict iterator stays available for tooling. RunRecord and Record are the one entity at the read altitude.",
+      "rationale": "A3.5 relaxed the shipped surface to read_record over dicts, naming the 'stringly-typed read surface' and deferring a typed object; the design restores the typed Record and the inspection-as-methods form, reconciling the two surface forms explicitly rather than keeping both silently.",
+      "source": "RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md 'Reading the record'; docs/specs/product_spec/draft7_amendment_A3.md A3.5; technical draft5.md section 16 (load_record / RunRecord), section 14 (free inspection functions)",
+      "layer": "0 (ontology)",
+      "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (design paper; the typed Record is the project's stated direction); SDD (PRINCIPLES.md commitment 4, the dual contract's view-side surface); practice (Encapsulate Record / Combine Functions into Class, Fowler).",
+      "ratified": true,
+      "ratified_into": "0.5"
+    },
+    {
+      "id": "P-BODY",
+      "kind": "INVARIANT_PROPOSED",
+      "element": "Add the Body entity and redefine how a Producer is declared. Body[In, Out] (__call__(input: In, /) -> AsyncIterator[Out]) and ContextBody[In, Out] (a RunContext second positional) are the typed async-generator forms a Producer is declared FROM: Producer(body, emits=(Struct,), key/name=...). Producer input is typed In, not Any; a stateless Producer is the async generator itself, with no per-instance factory. Supersedes the Producer Protocol's start(input: Any) -> AsyncIterable[Event] and the _Factory = Callable[[], Any] alias redeclared across 26 modules.",
+      "rationale": "The old Protocol's parameter was Any and could be passed by keyword, forcing the escape to Any at 26 sites; an async-generator function matches a typed Body under mypy --strict, and the per-instance factory is unneeded because run state lives on the log.",
+      "source": "RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md 'The Producer Protocol' + 'Producer factories and closures'; product draft7.md F-PROD-1 (line 319)",
+      "layer": "2 (payload / type)",
+      "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (design paper; the test rewrite passes mypy --strict with Body); SDD (PRINCIPLES.md: workers cannot invent, propose-ratify-version); practice (Change Function Declaration by Parallel Change, Fowler).",
+      "ratified": true,
+      "ratified_into": "0.5"
+    },
+    {
+      "id": "P-FRAGMENT",
+      "kind": "INVARIANT_PROPOSED",
+      "element": "Add the Fragment entity: a frozen declaration of Producers, Views and Triggers with no termination and no initial Producers (a Topology minus those two). Composed into a Topology (Topology.of(...)) or obtained from a complete Topology via as_fragment(); fragment.namespaced(enum_member) prefixes its event kinds and View names with a closed-enum member's value so two parts do not collide. Replaces builder-mutation reuse (best_of_n(b, ...), fanout_review inner(b), compose_run), where a second call on one builder silently overwrote the first's Producers.",
+      "rationale": "Reuse through a shared mutated builder collided names and overwrote declarations; a frozen Fragment composes by value with explicit namespacing and is the stated composition unit.",
+      "source": "RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md 'Reuse through a shared builder' + 'Same-bus merge and embedding'",
+      "layer": "0 (ontology)",
+      "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (design paper; the BLACKBOARD rule that session-like topologies start as a literal copy is separate and preserved); SDD (hard rule 2); practice (Akka partial graphs / LangGraph subgraph namespacing, cited as examples only).",
+      "ratified": true,
+      "ratified_into": "0.5"
+    },
+    {
+      "id": "P-INITIAL",
+      "kind": "INVARIANT_PROPOSED",
+      "element": "Add the Initial entity: a typed declaration of a run's initial Producer and its input (the entries of Topology.initial, each Initial(producer, input)). Each starts at run begin, attributed to substrate.RunStarted and recorded as a substrate.TriggerFired with trigger_id '__initial__' (frame shape unchanged). Replaces b.initial(kind, input=...). Distinct from a Trigger: no predicate; it is the root.",
+      "rationale": "The initial-Producer set was a builder method with a string kind; as a typed declaration it references the Producer object and is a field of the frozen Topology, and the manifest gains an initial-Producers field (a stated record addition made at a later code stage).",
+      "source": "RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md 'Other builder declarations' + 'Topology manifest'; design draft1.md section 4.1 (b.initial)",
+      "layer": "2 (payload / type)",
+      "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (design paper); SDD (hard rule 2); practice (Replace Primitive with Object).",
+      "ratified": true,
+      "ratified_into": "0.5"
+    },
+    {
+      "id": "P-JOIN",
+      "kind": "INVARIANT_PROPOSED",
+      "element": "Add the Join entity: a standard-library fan-in, a View plus a predicate, keyed and counted — Join(on=Verdict, key=fn, count=n); round_done.complete gates a Trigger and c[round_done] reads the gathered items. Built on the public pieces; NOT a kernel primitive. Replaces the hand-written len(_round_verdicts(...)) >= n arithmetic spelled a different way in best_of_n, coding_flow, code_review and swebench_solver/assemble.py.",
+      "rationale": "Progress gating is a pattern the existing pieces already express (the COHORT FRONTIER counting predicate), so the kernel is not widened; naming it as a library concept removes the per-topology arithmetic a deadlock warning already guarded.",
+      "source": "RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md 'Fan-in'; 0.4.json temporal_invariants COHORT FRONTIER",
+      "layer": "0 (ontology)",
+      "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (design paper; the spec's own reason for leaving progress gating out of the kernel); SDD (hard rule 2); practice (Extract Class, Fowler).",
+      "ratified": true,
+      "ratified_into": "0.5"
+    },
+    {
+      "id": "P-NAMES-DERIVED",
+      "kind": "INVARIANT_PROPOSED",
+      "element": "A naming and reference invariant on the declarations (not the frames): names on the record are DERIVED from the code (the Struct class for an event kind; the body function for a Producer kind, leading underscore dropped; what a View reads; the ratified <what-it-starts>-on-<event> form for a Trigger) or PINNED by a closed StrEnum member where a name is a contract (the session's Producer kinds, Trigger ids, View names). Derived forms are kebab-case. References between declarations pass the OBJECT (on=EventStruct, start=Producer, c[view], c[slot]), so a subscription names a Producer by object not a string id; strings appear only on the wire, written by the runtime. The Topology constructor refuses two declarations that derive one name.",
+      "rationale": "Every connection was a string that had to equal another string (reference by identifier / primitive obsession); deriving the name from the one object it identifies, or pinning it with a closed enum, removes the 685 lines of string constants, the tests that keep them equal to class names, and the typo-fails-silently class of bug.",
+      "source": "RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md 'Names and references' (References between declarations, Names on the record, String constants and their tests)",
+      "layer": "1 (lexical) / 2 (payload shape of the declaration)",
+      "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (design paper; the standing rule that a name on the record is a public contract, so a pinned enum where it is one); SDD (PRINCIPLES.md commitment 1, the vocabulary's names are the contract); practice (Replace Primitive with Object; Python __set_name__/StrEnum references).",
+      "ratified": true,
+      "ratified_into": "0.5"
     }
   ]
 }
