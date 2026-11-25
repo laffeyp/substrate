@@ -1,0 +1,6 @@
+{
+  "_world_factory.<locals>.<lambda>": "_world_factory.<locals>.world",
+  "_cell_factory.<locals>.<lambda>": "_cell_factory.<locals>.cell",
+  "compute-cell": "cell-on-cell-tick",
+  "step": "world-on-cell-next"
+}

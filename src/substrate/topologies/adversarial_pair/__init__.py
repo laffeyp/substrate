@@ -11,19 +11,40 @@ route-into-next-instantiation pattern with an adversarial second role and a boun
 
 CI: deterministic stand-ins (the wiring runs reproducibly, Level-2 replayable). Walkthrough: a
 real writer model and a real finder model.
+
+Stage 5 of the substrate refactor: `adversarial_pair_topology` returns a frozen typed `Topology`
+declaration (design review r3 "Topology construction"), not a builder-function callback over a
+`TopologyBuilder`. No author string names a part: the writer/finder kinds derive from their bodies
+(`write`, `find`); the two Triggers derive as `find-on-artifact` and `write-on-challenge`; the
+artifacts View derives as `kind-buffer-artifact`; the challenge Route derives as
+`challenge-on-challenge`. The one name that IS a contract — the staged slot the writer reads — pins
+to the closed `_Vocab` enum (`challenge`). The events are byte-identical to the pre-conversion
+builder's under a committed derived-name map (only the derived names and `fingerprint.qualname`
+differ).
 """
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
 
 from ... import api
 from ...adapters import Responder, call_responder
+from ...declaration import (
+    Ctx,
+    Initial,
+    Producer,
+    Route,
+    Slot,
+    Topology,
+    Trigger,
+    kind_buffer,
+)
 
-_Factory = Callable[[], Any]
+_Body = Callable[[Any], AsyncIterator[Any]]
 
 
 class Artifact(Struct, frozen=True):
@@ -37,7 +58,29 @@ class Challenge(Struct, frozen=True):
     version: int
 
 
-def _writer_factory(responder: Responder) -> _Factory:
+class _Vocab(StrEnum):
+    """The one pinned name — the staged slot the writer reads. The Route stages the challenge into
+    this slot and the refine Trigger's input reads it back (`c[CHALLENGE_SLOT]`), so the slot name
+    is a contract on the record and across the two callbacks, and pins to a closed enum rather than
+    derive. The derived names (writer/finder kinds, Trigger ids, Route id, View name) fall out of
+    the code."""
+
+    SLOT_CHALLENGE = "challenge"
+
+
+# The staged challenge the writer revises against: a Route stages `{issue, severity}` here and the
+# refine Trigger reads it as the next writer instantiation's `challenge` input. `of=dict` so the
+# staged value decodes back to the plain dict the writer body indexes with `.get("issue")` — the
+# same shape the builder form staged. The name pins to `challenge` (enum, not an author literal).
+CHALLENGE_SLOT: Slot[dict[str, Any]] = Slot(of=dict, name=_Vocab.SLOT_CHALLENGE.value)
+
+# The artifacts so far — the refine loop reads the latest to revise it against the challenge. The
+# name derives from the kind (`kind-buffer-artifact`); only this module reads it, by the View
+# object, so it is not a cross-module contract and need not pin.
+ARTIFACTS = kind_buffer(Artifact)
+
+
+def _writer_body(responder: Responder) -> _Body:
     async def write(inp: Any) -> AsyncIterator[Artifact]:
         version = int(inp.get("version", 0)) if hasattr(inp, "get") else 0
         challenge: Any = inp.get("challenge") if hasattr(inp, "get") else None
@@ -54,10 +97,10 @@ def _writer_factory(responder: Responder) -> _Factory:
         text = await call_responder(responder, prompt)
         yield Artifact(text=text[:200], version=version)
 
-    return lambda: write
+    return write
 
 
-def _finder_factory(responder: Responder) -> _Factory:
+def _finder_body(responder: Responder) -> _Body:
     async def find(inp: Any) -> AsyncIterator[Challenge]:
         version = int(inp.get("version", 0)) if hasattr(inp, "get") else 0
         text = str(inp.get("artifact", "")) if hasattr(inp, "get") else ""
@@ -70,7 +113,7 @@ def _finder_factory(responder: Responder) -> _Factory:
         severity = (sum(finding.encode()) % 3) + 1  # a deterministic projection of the real finding
         yield Challenge(issue=finding, severity=severity, version=version)
 
-    return lambda: find
+    return find
 
 
 def adversarial_pair_topology(
@@ -80,11 +123,12 @@ def adversarial_pair_topology(
     max_attempts: int = 3,
     deterministic: bool = True,
     walkthrough: bool = False,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the adversarial-pair topology. The writer drafts; the finder challenges each draft;
-    a bounded loop (`max_attempts`) refines the writer against the staged challenge. CI uses
-    deterministic stand-ins. Produces `max_attempts + 1` artifacts (v0..v_max) and `max_attempts`
-    refinements; the loop stops when a challenge's version reaches the attempt cap."""
+) -> Topology:
+    """Build the adversarial-pair topology as a frozen `Topology`. The writer drafts; the finder
+    challenges each draft; a bounded loop (`max_attempts`) refines the writer against the staged
+    challenge. CI uses deterministic stand-ins. Produces `max_attempts + 1` artifacts (v0..v_max)
+    and `max_attempts` refinements; the loop stops when a challenge's version reaches the attempt
+    cap."""
 
     from ...adapters import DeterministicResponder, OllamaResponder
 
@@ -97,64 +141,52 @@ def adversarial_pair_topology(
         writer = writer_model or DeterministicResponder(seed=1)
         finder = finder_model or DeterministicResponder(seed=2)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "writer",
-            schemas=[Artifact],
-            schema_version=1,
-            factory=_writer_factory(writer),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "finder",
-            schemas=[Challenge],
-            schema_version=1,
-            factory=_finder_factory(finder),
-            deterministic=deterministic,
-        )
-        b.initial("writer", input={"version": 0, "challenge": None})
-        # the artifacts so far — the refine loop reads the latest to revise it against the challenge.
-        b.view("artifacts", api.KindBuffer("Artifact"))
-        # each artifact is challenged by the finder (the adversary reads the draft).
-        b.trigger(
-            "to-finder",
-            subscription=api.Subscription(kinds=frozenset({"Artifact"})),
-            predicate=lambda ctx: True,
-            starts="finder",
-            input_builder=lambda ctx: {
-                "artifact": ctx.event.payload["text"],
-                "version": int(ctx.event.payload["version"]),
-            },
-            policy=api.PerEvent(),
-        )
-        # stage the challenge into the writer's next instantiation (recorded as InjectionApplied).
-        b.route(
-            "stage-challenge",
-            subscription=api.Subscription(kinds=frozenset({"Challenge"})),
-            slot="challenge",
-            transform=lambda event: {
-                "issue": event.payload["issue"],
-                "severity": event.payload["severity"],
-            },
-        )
-        # the bounded refinement loop: revise the writer against the challenge until the attempt
-        # cap — the predicate gates the recursion, so it cannot run away.
-        b.trigger(
-            "refine",
-            subscription=api.Subscription(kinds=frozenset({"Challenge"})),
-            predicate=lambda ctx: int(ctx.event.payload["version"]) < max_attempts,
-            starts="writer",
-            input_builder=lambda ctx: {
-                "version": int(ctx.event.payload["version"]) + 1,
-                "challenge": ctx.staged.get("challenge"),
-                "prior": (
-                    ctx.views["artifacts"].value()[-1]["text"]
-                    if ctx.views["artifacts"].value()
-                    else ""
-                ),
-            },
-            policy=api.PerEvent(),
-        )
-        b.termination(api.quiescence())
+    # the writer's kind derives from its body `write`; the finder's from `find`.
+    writer_producer: Producer[Any, Artifact] = Producer(
+        _writer_body(writer), (Artifact,), deterministic=deterministic
+    )
+    finder_producer: Producer[Any, Challenge] = Producer(
+        _finder_body(finder), (Challenge,), deterministic=deterministic
+    )
 
-    return topo
+    # each artifact is challenged by the finder (the adversary reads the draft): id `find-on-artifact`.
+    to_finder: Trigger[Artifact, Any] = Trigger(
+        on=Artifact,
+        start=finder_producer,
+        input=lambda c: {"artifact": c.event.text, "version": int(c.event.version)},
+        policy=api.PerEvent(),
+    )
+    # stage the challenge into the writer's next instantiation (recorded as InjectionApplied): id
+    # `challenge-on-challenge`.
+    stage_challenge: Route[Challenge, dict[str, Any]] = Route(
+        on=Challenge,
+        into=CHALLENGE_SLOT,
+        transform=lambda ev: {"issue": ev.issue, "severity": ev.severity},
+    )
+    # the bounded refinement loop: revise the writer against the challenge until the attempt cap —
+    # the predicate gates the recursion, so it cannot run away. Id `write-on-challenge`.
+    refine: Trigger[Challenge, Any] = Trigger(
+        on=Challenge,
+        start=writer_producer,
+        when=lambda c: int(c.event.version) < max_attempts,
+        input=_refine_input,
+        policy=api.PerEvent(),
+    )
+
+    return Topology(
+        producers=(writer_producer, finder_producer),
+        views=(ARTIFACTS,),
+        triggers=(to_finder, refine),
+        routes=(stage_challenge,),
+        initial=(Initial(writer_producer, {"version": 0, "challenge": None}),),
+        termination=api.quiescence(),
+    )
+
+
+def _refine_input(c: Ctx[Challenge]) -> dict[str, Any]:
+    artifacts = c[ARTIFACTS]
+    return {
+        "version": int(c.event.version) + 1,
+        "challenge": c[CHALLENGE_SLOT],
+        "prior": artifacts[-1].text if artifacts else "",
+    }

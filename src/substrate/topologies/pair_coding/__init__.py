@@ -22,19 +22,40 @@ the next chunk on the navigator's Suggestion instead: a REAL data dependency (ch
 start until the navigator has reviewed chunk N), so the record is deterministic and the
 "driver learns from navigator" claim is load-bearing rather than incidental. ChunkBoundary is
 still emitted as a semantic unit-complete marker (and for the TUI), just not as the gate.
+
+Stage 5 of the substrate refactor: `pair_coding_topology` returns a frozen typed `Topology`
+declaration (design review r3 "Topology construction"), not a builder-function callback over a
+`TopologyBuilder`. Names derive from the code or pin to the closed `_Vocab` enum where a name is
+a contract on the record: the driver and navigator kinds derive from their body functions
+(`driver`, `navigator`); the `to-navigator` Trigger derives as `navigator-on-code-chunk` and the
+`next-chunk` Trigger as `driver-on-suggestion` (`<what-it-starts>-on-<event>`); the Route derives
+as `suggestions-on-suggestion`. The accumulating-code View (`code`) and the Route slot the driver
+reads from `staged` (`suggestions`) pin to `_Vocab`, since every reader names them. The events are
+byte-identical to the pre-conversion builder's under a committed derived-name map (only the derived
+Trigger/Route ids and `fingerprint.qualname` differ).
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
+from enum import StrEnum
 from typing import Any
 
+import msgspec
 from msgspec import Struct
 
 from ... import api
 from ...adapters import Responder, call_responder
-
-_Factory = Callable[[], Any]
+from ...declaration import (
+    Initial,
+    Producer,
+    Route,
+    Slot,
+    Topology,
+    Trigger,
+    View,
+    ViewName,
+)
 
 
 class CodeChunk(Struct, frozen=True):
@@ -55,7 +76,42 @@ class Suggestion(Struct, frozen=True):
     suggested_text: str | None = None
 
 
-def _driver_factory(file_path: str, chunks: list[str], responder: Responder) -> _Factory:
+class _Vocab(StrEnum):
+    """The pair-coding engine's pinned names — the ones that are a contract on the record and across
+    firings (the navigator and both Triggers read the accumulating-code View by this name; the driver
+    reads the staged suggestion slot by this name), so they pin to a closed enum rather than derive.
+    The Producer kinds (`driver`, `navigator`) and the Trigger/Route ids fall out of the code and are
+    not here."""
+
+    CODE = "code"
+    SUGGESTIONS = "suggestions"
+
+
+# The accumulating-code View the navigator reads: a KindBuffer over the driver's CodeChunk emissions
+# ONLY (by kind — not its ChunkBoundary markers). Decoded as the raw buffer tuple (identity), so a
+# reader gets the same values `ctx.views["code"].value()` handed the builder form; the chunk count
+# gates the chain end. The name pins to `code` (enum, not an author literal); it is read by the
+# navigator Trigger's input and by the next-chunk Trigger's predicate and input.
+CODE: View[tuple[Any, ...]] = View(
+    ViewName(_Vocab.CODE.value),
+    lambda: api.KindBuffer("CodeChunk"),
+    lambda raw: tuple(raw),
+)
+
+# The Route slot the navigator's Suggestion stages into and the next driver instantiation reads.
+# Pinned to the name the driver reads from `staged` (`suggestions`); `of=dict` decodes the staged
+# value (a `{rationale, anchor_seq}` dict) back to the dict the driver's prompt interpolates.
+SUGGESTIONS: Slot[dict[str, Any]] = Slot(of=dict, name=_Vocab.SUGGESTIONS.value)
+
+
+def _driver(
+    file_path: str, chunks: list[str], responder: Responder, deterministic: bool
+) -> Producer[Any, Any]:
+    """The driver Producer: streams one canned (CI) or model-written (walkthrough) chunk per
+    instantiation, optionally informed by the staged suggestion, then a ChunkBoundary unit marker.
+    Past the last chunk the instantiation completes with nothing written. The kind derives from the
+    body `driver`."""
+
     async def driver(inp: Any) -> AsyncIterator[Any]:
         index = int(inp.get("index", 0)) if hasattr(inp, "get") else 0
         if index >= len(chunks):
@@ -68,10 +124,14 @@ def _driver_factory(file_path: str, chunks: list[str], responder: Responder) -> 
         yield CodeChunk(file_path=file_path, text=chunks[index], chunk_index=index)
         yield ChunkBoundary(file_path=file_path, kind="function")
 
-    return lambda: driver
+    return Producer(driver, (CodeChunk, ChunkBoundary), deterministic=deterministic)
 
 
-def _navigator_factory(responder: Responder) -> _Factory:
+def _navigator(responder: Responder, deterministic: bool) -> Producer[Any, Any]:
+    """The navigator Producer: fired once per driver CodeChunk (never its own Suggestion, so there is
+    no self-feedback), reviews the chunk and emits one Suggestion anchored to the chunk's bus seq. The
+    kind derives from the body `navigator`."""
+
     async def navigator(inp: Any) -> AsyncIterator[Suggestion]:
         chunk = inp.get("chunk", {}) if hasattr(inp, "get") else {}
         anchor = int(inp.get("anchor_seq", -1)) if hasattr(inp, "get") else -1
@@ -83,7 +143,7 @@ def _navigator_factory(responder: Responder) -> _Factory:
             suggested_text=None,
         )
 
-    return lambda: navigator
+    return Producer(navigator, (Suggestion,), deterministic=deterministic)
 
 
 def pair_coding_topology(
@@ -94,75 +154,62 @@ def pair_coding_topology(
     chunks: list[str] | None = None,
     file_path: str = "solution.py",
     deterministic: bool = True,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the pair-coding topology. `driver_model` writes; `navigator_model` reviews. In CI
-    `chunks` is the canned sequence the driver streams (one per instantiation); in walkthrough
-    mode the driver is a real model and `chunks` bounds the number of instantiations. The
-    navigator is fired on each CodeChunk (the driver's emissions only — never its own, so there
-    is no self-feedback), reads the accumulating-code View, and emits a Suggestion; a Route
-    stages it; the next chunk's instantiation reads the staged suggestion. `deterministic` flags
-    the kinds for Level-3(a) replay (True in CI)."""
+) -> Topology:
+    """Build the pair-coding topology as a frozen `Topology`. `driver_model` writes; `navigator_model`
+    reviews. In CI `chunks` is the canned sequence the driver streams (one per instantiation); in
+    walkthrough mode the driver is a real model and `chunks` bounds the number of instantiations. The
+    navigator is fired on each CodeChunk (the driver's emissions only — never its own, so there is no
+    self-feedback), reads the accumulating-code View, and emits a Suggestion; a Route stages it; the
+    next chunk's instantiation reads the staged suggestion. `deterministic` flags the kinds for
+    Level-3(a) replay (True in CI)."""
 
     chunks = chunks if chunks is not None else ["def solve():\n", "    return 42\n"]
     n_chunks = len(chunks)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "driver",
-            schemas=[CodeChunk, ChunkBoundary],
-            schema_version=1,
-            factory=_driver_factory(file_path, chunks, driver_model),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "navigator",
-            schemas=[Suggestion],
-            schema_version=1,
-            factory=_navigator_factory(navigator_model),
-            deterministic=deterministic,
-        )
-        b.initial("driver", input={"index": 0, "suggestions": None})
-        # the accumulating-code View the navigator reads (the driver's CodeChunk buffer ONLY, by
-        # kind — not the driver's ChunkBoundary markers): chunk count == len gates the chain end.
-        b.view("code", api.KindBuffer("CodeChunk"))
-        # driver chunk -> navigator (PerEvent, one review per chunk). Subscribes to CodeChunk —
-        # the driver's emission — NOT to Suggestion, so the navigator never reviews itself.
-        b.trigger(
-            "to-navigator",
-            subscription=api.Subscription(kinds=frozenset({"CodeChunk"})),
-            predicate=lambda ctx: True,
-            starts="navigator",
-            input_builder=lambda ctx: {
-                "chunk": ctx.event.payload,
-                "anchor_seq": ctx.event.seq,
-                "code_so_far": list(ctx.views["code"].value()),
-            },
-            policy=api.PerEvent(),
-        )
-        # stage the navigator's Suggestion into the "suggestions" slot (recorded as
-        # substrate.InjectionApplied) so the next driver instantiation reads it.
-        b.route(
-            "stage-suggestion",
-            subscription=api.Subscription(kinds=frozenset({"Suggestion"})),
-            slot="suggestions",
-            transform=lambda event: {
-                "rationale": event.payload.get("rationale", ""),
-                "anchor_seq": event.payload.get("anchor_seq", -1),
-            },
-        )
-        # the navigator's Suggestion gates the driver's NEXT chunk (the real data dependency).
-        # The next index is the count of CodeChunks so far; stop when every chunk is written.
-        b.trigger(
-            "next-chunk",
-            subscription=api.Subscription(kinds=frozenset({"Suggestion"})),
-            predicate=lambda ctx: len(ctx.views["code"].value()) < n_chunks,
-            starts="driver",
-            input_builder=lambda ctx: {
-                "index": len(ctx.views["code"].value()),
-                "suggestions": ctx.staged.get("suggestions"),
-            },
-            policy=api.PerEvent(),
-        )
-        b.termination(api.quiescence())
+    driver = _driver(file_path, chunks, driver_model, deterministic)
+    navigator = _navigator(navigator_model, deterministic)
 
-    return topo
+    return Topology(
+        producers=(driver, navigator),
+        views=(CODE,),
+        triggers=(
+            # driver chunk -> navigator (PerEvent, one review per chunk). Subscribes to CodeChunk —
+            # the driver's emission — NOT to Suggestion, so the navigator never reviews itself. The id
+            # derives as `navigator-on-code-chunk`.
+            Trigger(
+                on=CodeChunk,
+                start=navigator,
+                input=lambda c: {
+                    "chunk": msgspec.to_builtins(c.event),
+                    "anchor_seq": c.seq,
+                    "code_so_far": list(c[CODE]),
+                },
+                policy=api.PerEvent(),
+            ),
+            # the navigator's Suggestion gates the driver's NEXT chunk (the real data dependency). The
+            # next index is the count of CodeChunks so far; stop when every chunk is written. The id
+            # derives as `driver-on-suggestion`.
+            Trigger(
+                on=Suggestion,
+                start=driver,
+                when=lambda c: len(c[CODE]) < n_chunks,
+                input=lambda c: {
+                    "index": len(c[CODE]),
+                    "suggestions": c[SUGGESTIONS],
+                },
+                policy=api.PerEvent(),
+            ),
+        ),
+        # stage the navigator's Suggestion into the `suggestions` slot (recorded as
+        # substrate.InjectionApplied) so the next driver instantiation reads it. The id derives as
+        # `suggestions-on-suggestion`.
+        routes=(
+            Route(
+                on=Suggestion,
+                into=SUGGESTIONS,
+                transform=lambda ev: {"rationale": ev.rationale, "anchor_seq": ev.anchor_seq},
+            ),
+        ),
+        initial=(Initial(driver, {"index": 0, "suggestions": None}),),
+        termination=api.quiescence(),
+    )

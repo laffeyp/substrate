@@ -23,18 +23,27 @@ CI: a 5x5 grid seeded with a blinker — a period-2 oscillator that flips vertic
 -> vertical — run for two generations, so the committed record returns to its start. A
 convergence early-stop (still life / repeated grid) is a natural extension; the budget keeps
 the demo crisp.
+
+Stage 5 of the substrate refactor: `game_of_life_topology` returns a frozen typed `Topology`
+declaration (design review r3 "Topology construction"), not a builder-function callback over a
+`TopologyBuilder`. The two Producer kinds derive from their body functions (`world`, `cell`); the
+two Trigger ids fall out of the code (`cell-on-cell-tick`, `world-on-cell-next`); the two View
+names pin to the closed `_Vocab` enum (`gens` / `nexts` — a contract the Triggers read). The events
+are byte-identical to the pre-conversion builder's under a committed derived-name map (only the
+derived names and `fingerprint.qualname` differ). The records-only `game_of_life_glider` variant
+(`bundled.py`: same engine, a 7x7 glider for four generations) is regenerated under its own name map.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
+from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
 
 from ... import api
-
-_Factory = Callable[[], Any]
+from ...declaration import Body, Initial, Producer, Topology, Trigger, View, ViewName
 
 
 class Generation(Struct, frozen=True):
@@ -103,8 +112,33 @@ def _assemble(nexts: list[dict[str, Any]], tick: int, rows: int, cols: int) -> l
     return grid
 
 
-def _world_factory(generations: int) -> _Factory:
-    async def world(inp: Any) -> AsyncIterator[Generation | CellTick]:
+class _Vocab(StrEnum):
+    """The two View names the Triggers read — a contract across the engine (the step predicate
+    counts `nexts`; the compute-cell input reads the latest grid from `gens`), so they pin to a
+    closed enum rather than derive. The Producer kinds (`world`, `cell`) and the Trigger ids
+    (`cell-on-cell-tick`, `world-on-cell-next`) are not here; they fall out of the code."""
+
+    GENS = "gens"
+    NEXTS = "nexts"
+
+
+# The shared world-state (latest Generation grid) every cell reads, and the cells' reports for the
+# current generation the step Trigger counts. Decoded as the raw payload dicts (identity) — the
+# predicate and input index them as dicts (`["grid"]`, `["tick"]`), as the builder form did — so the
+# View does not convert them to Structs. The names pin to `_Vocab` (enum, not author literals).
+_GENS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_Vocab.GENS.value), lambda: api.KindBuffer("Generation"), lambda raw: tuple(raw)
+)
+_NEXTS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_Vocab.NEXTS.value), lambda: api.KindBuffer("CellNext"), lambda raw: tuple(raw)
+)
+
+
+def _world_factory(generations: int) -> Body[Any, Any]:
+    """The `world` body (closes over `generations`). Its name gives the derived Producer kind
+    `world` and the `fingerprint.qualname` `_world_factory.<locals>.world`."""
+
+    async def world(inp: Any) -> AsyncIterator[Any]:
         tick = int(inp.get("tick", 0)) if hasattr(inp, "get") else 0
         grid = list(inp.get("grid", [])) if hasattr(inp, "get") else []
         # the shared world-state for this generation.
@@ -115,11 +149,14 @@ def _world_factory(generations: int) -> _Factory:
                 for c in range(len(grid[0])):
                     yield CellTick(tick=tick, row=r, col=c)
 
-    return lambda: world
+    return world
 
 
-def _cell_factory() -> _Factory:
-    async def cell(inp: Any) -> AsyncIterator[CellNext]:
+def _cell_factory() -> Body[Any, Any]:
+    """The `cell` body. Its name gives the derived Producer kind `cell` and the
+    `fingerprint.qualname` `_cell_factory.<locals>.cell`."""
+
+    async def cell(inp: Any) -> AsyncIterator[Any]:
         # the cell decides its own next state from its local view of the shared world.
         patch = list(inp.get("patch", [[0, 0, 0]] * 3)) if hasattr(inp, "get") else [[0, 0, 0]] * 3
         yield CellNext(
@@ -129,7 +166,7 @@ def _cell_factory() -> _Factory:
             alive=_life(patch),
         )
 
-    return lambda: cell
+    return cell
 
 
 def game_of_life_topology(
@@ -137,11 +174,11 @@ def game_of_life_topology(
     initial: list[list[int]] | None = None,
     generations: int = 2,
     deterministic: bool = True,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the Game of Life topology. The `world` Producer emits each Generation and fans it
-    out as one CellTick per cell; a `cell` Producer per cell applies the Life rule against the
-    shared grid; when all cells of a generation report, the next grid is assembled and the tick
-    advances, for `generations` steps. `initial` defaults to a 5x5 blinker."""
+) -> Topology:
+    """Build the Game of Life topology as a frozen declaration. The `world` Producer emits each
+    Generation and fans it out as one CellTick per cell; a `cell` Producer per cell applies the Life
+    rule against the shared grid; when all cells of a generation report, the next grid is assembled
+    and the tick advances, for `generations` steps. `initial` defaults to a 5x5 blinker."""
 
     grid0 = initial if initial is not None else blinker()
     if not grid0 or not grid0[0] or any(len(r) != len(grid0[0]) for r in grid0):
@@ -149,67 +186,45 @@ def game_of_life_topology(
     rows, cols = len(grid0), len(grid0[0])
     cell_count = rows * cols
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "world",
-            schemas=[Generation, CellTick],
-            schema_version=1,
-            factory=_world_factory(generations),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "cell",
-            schemas=[CellNext],
-            schema_version=1,
-            factory=_cell_factory(),
-            deterministic=deterministic,
-        )
-        b.initial("world", input={"tick": 0, "grid": grid0})
-        # the shared world-state (latest grid) and the cells' reports for the current generation.
-        b.view("gens", api.KindBuffer("Generation"))
-        b.view("nexts", api.KindBuffer("CellNext"))
-        # each cell reads its neighborhood from the shared grid and computes its next state.
-        b.trigger(
-            "compute-cell",
-            subscription=api.Subscription(kinds=frozenset({"CellTick"})),
-            predicate=lambda ctx: True,
-            starts="cell",
-            input_builder=lambda ctx: {
-                "tick": int(ctx.event.payload["tick"]),
-                "row": int(ctx.event.payload["row"]),
-                "col": int(ctx.event.payload["col"]),
-                "patch": _patch(
-                    ctx.views["gens"].value()[-1]["grid"],
-                    int(ctx.event.payload["row"]),
-                    int(ctx.event.payload["col"]),
-                ),
-            },
-            policy=api.PerEvent(),
-        )
-        # when every cell of this generation has reported, assemble the next grid and advance the
-        # tick — the predicate is true exactly once per generation, when the last cell lands.
-        b.trigger(
-            "step",
-            subscription=api.Subscription(kinds=frozenset({"CellNext"})),
-            predicate=lambda ctx: (
-                sum(1 for e in ctx.views["nexts"].value() if e["tick"] == ctx.event.payload["tick"])
-                == cell_count
-            ),
-            starts="world",
-            input_builder=lambda ctx: {
-                "tick": int(ctx.event.payload["tick"]) + 1,
-                "grid": _assemble(
-                    list(ctx.views["nexts"].value()), int(ctx.event.payload["tick"]), rows, cols
-                ),
-            },
-            policy=api.PerEvent(),
-        )
-        # the run ends when the final generation's grid lands (generations + 1 grids total).
-        b.termination(
-            api.any_of(
-                api.threshold_count("Generation", generations + 1),
-                api.quiescence(),
-            )
-        )
+    world = Producer(
+        _world_factory(generations), (Generation, CellTick), deterministic=deterministic
+    )
+    cell = Producer(_cell_factory(), (CellNext,), deterministic=deterministic)
 
-    return topo
+    # each cell reads its neighborhood from the shared grid and computes its next state. The id
+    # derives as `cell-on-cell-tick` (what it starts, on the event).
+    compute_cell: Trigger[CellTick, Any] = Trigger(
+        on=CellTick,
+        start=cell,
+        input=lambda c: {
+            "tick": c.event.tick,
+            "row": c.event.row,
+            "col": c.event.col,
+            "patch": _patch(c[_GENS][-1]["grid"], c.event.row, c.event.col),
+        },
+        policy=api.PerEvent(),
+    )
+    # when every cell of this generation has reported, assemble the next grid and advance the tick —
+    # the predicate is true exactly once per generation, when the last cell lands. The id derives as
+    # `world-on-cell-next`.
+    step: Trigger[CellNext, Any] = Trigger(
+        on=CellNext,
+        start=world,
+        when=lambda c: sum(1 for e in c[_NEXTS] if e["tick"] == c.event.tick) == cell_count,
+        input=lambda c: {
+            "tick": c.event.tick + 1,
+            "grid": _assemble(list(c[_NEXTS]), c.event.tick, rows, cols),
+        },
+        policy=api.PerEvent(),
+    )
+    # the run ends when the final generation's grid lands (generations + 1 grids total).
+    return Topology(
+        producers=(world, cell),
+        views=(_GENS, _NEXTS),
+        triggers=(compute_cell, step),
+        initial=(Initial(world, {"tick": 0, "grid": grid0}),),
+        termination=api.any_of(
+            api.threshold_count("Generation", generations + 1),
+            api.quiescence(),
+        ),
+    )
