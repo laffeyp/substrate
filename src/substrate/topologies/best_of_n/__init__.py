@@ -311,6 +311,7 @@ def best_of_n_fragment(
     validator_emits: tuple[type[Any], ...] = (Verdict,),
     judge_emits: tuple[type[Any], ...] = (Solved, Draft, Exhausted),
     deterministic: bool = False,
+    draft_input_extra: Callable[[Ctx[Draft]], dict[str, Any]] | None = None,
 ) -> Fragment:
     """The shared seeder / drafter / validator / judge loop as a reusable `Fragment`.
 
@@ -318,6 +319,14 @@ def best_of_n_fragment(
     the only model work) and `validate_body` (a Candidate input -> a Verdict [+ any extra records,
     declared in `validator_emits`]). `judge_body` overrides the terminal policy (default: select the
     first passing candidate). The seeder and the default judge are the loop's own bodies.
+
+    `draft_input_extra` is the declaration twin of `best_of_n_correction`'s kwarg of the same name:
+    a consumer with a PRE-loop phase (swebench_repair's LOCALIZE) merges extra fields into each draft
+    input. Default `None` keeps the draft input `{round, slot, context}`; when set, its result dict is
+    merged on top (swebench_repair passes `edit_context` read from its `edit_locations` View). The draft
+    input is hashed onto the record (`substrate.TriggerFired.input_sha256`), so a consumer that fed the
+    drafter extra fields under the old builder must pass the same `draft_input_extra` here for the
+    record to regenerate byte-equivalent.
 
     The Fragment carries the four Producers, the `verdicts` View, and the three Triggers (draft each
     Draft, validate each Candidate, judge once the round's N verdicts are in). It carries NO initial
@@ -339,15 +348,22 @@ def best_of_n_fragment(
         name=_Kind.JUDGE,
         deterministic=deterministic,
     )
+
     # one Trigger drafts a candidate per Draft (seed OR correction) — the recursive best-of-N loop.
-    draft: Trigger[Draft, Any] = Trigger(
-        on=Draft,
-        start=drafter,
-        input=lambda c: {
+    def _draft_input(c: Ctx[Draft]) -> dict[str, Any]:
+        base: dict[str, Any] = {
             "round": c.event.round,
             "slot": c.event.slot,
             "context": c.event.context,
-        },
+        }
+        if draft_input_extra is not None:
+            base.update(draft_input_extra(c))
+        return base
+
+    draft: Trigger[Draft, Any] = Trigger(
+        on=Draft,
+        start=drafter,
+        input=_draft_input,
         policy=api.PerEvent(),
         name=_Trig.DRAFT,
     )

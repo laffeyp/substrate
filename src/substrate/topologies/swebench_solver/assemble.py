@@ -18,11 +18,13 @@ import asyncio
 import os
 import warnings
 from collections.abc import AsyncIterator, Callable
+from enum import StrEnum
 from typing import Any
 
 from ... import api
 from ...adapters import ModelUsage, Responder
-from ..best_of_n import best_of_n_correction, seeder_factory, select_first_judge_factory
+from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
+from ..best_of_n import best_of_n_fragment, seeder_factory, select_first_judge_factory
 from ..best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
 from .localize import localizer_factory
 from .localize_elements import element_localizer_factory
@@ -58,6 +60,73 @@ _VIEW_REPRODUCTION = "reproduction"
 _VIEW_SOLVED = "solved"
 _VIEW_TEST_RESULTS = "test_results"
 _VIEW_VERDICTS = "verdicts"
+
+
+# ── declaration (Topology) pieces for swebench_repair ───────────────────────────
+# Stage 5 (topology conversion). `swebench_repair_topology` is a frozen `Topology` composing
+# `best_of_n_fragment` (card 380) for the correction loop and declaring its pre-phase (LOCALIZE)
+# and post-phase (SELECT + OUTCOME) from typed parts. The loop's four Producer kinds, three
+# Trigger ids and `verdicts` View are pinned by the Fragment; swebench's three Producer kinds are
+# pinned below (the committed `ci_mode.record` carries them, and a body function's derived name is
+# `localize` / `select` / `outcome`, not the record's `localizer` / `selector` / `outcome`). The
+# four swebench Triggers (seed, selector, outcome-ok, outcome-fail) derive unique ids and are not
+# on the record, so they are left to derive.
+class _Kind(StrEnum):
+    """The three swebench-specific Producer kinds, pinned to the committed record's names."""
+
+    LOCALIZER = "localizer"
+    SELECTOR = "selector"
+    OUTCOME = "outcome"
+
+
+class _Trig(StrEnum):
+    """The four swebench-specific Trigger ids, pinned to the committed record's ids. Trigger ids
+    are a record contract (`substrate.RunStarted` topology descriptor and
+    `substrate.TriggerFired.trigger_id`), so a derived `seeder-on-edit-locations` would move the
+    id; pinning keeps the conversion to `fingerprint.qualname` only."""
+
+    SEED = "seed"
+    SELECTOR = "selector"
+    OUTCOME_OK = "outcome-ok"
+    OUTCOME_FAIL = "outcome-fail"
+
+
+# The views the pre/post phases read. Decoded to tuples of raw payload dicts, matching the builder's
+# `ctx.views[name].value()` access exactly (`[-1]["targets"]`, `int(a["round"])`, `len(...)`). View
+# names are not on the record; they are pinned to the builder's names for legibility.
+_EDIT_LOCATIONS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_VIEW_EDIT_LOCATIONS), lambda: api.KindBuffer("EditLocations"), lambda raw: tuple(raw)
+)
+_APPLIED: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_VIEW_APPLIED), lambda: api.KindBuffer("AppliedPatch"), lambda raw: tuple(raw)
+)
+_SOLVED: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_VIEW_SOLVED), lambda: api.KindBuffer("Solved"), lambda raw: tuple(raw)
+)
+# the Fragment registers the `verdicts` View; this handle only READS it (the drafted count), so it
+# is not added to the Topology's views — one `verdicts` View, the Fragment's.
+_VERDICTS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_VIEW_VERDICTS), lambda: api.KindBuffer("Verdict"), lambda raw: tuple(raw)
+)
+
+
+def _round_applied_decl(c: Ctx[Any], rnd: int) -> list[dict[str, Any]]:
+    """The AppliedPatches of a given round, read from the `applied` View (declaration twin of
+    `_round_applied`, over `Ctx` instead of the raw `TriggerContext`)."""
+    return [a for a in c[_APPLIED] if int(a["round"]) == rnd]
+
+
+def _outcome_input_decl(c: Ctx[Any], *, is_selected: bool, slot: int) -> dict[str, Any]:
+    """The OUTCOME producer's input (declaration twin of `_outcome_input`). Same dict shape and key
+    order as the builder — the record hashes this onto `substrate.TriggerFired.input_sha256`."""
+    el = c[_EDIT_LOCATIONS]
+    return {
+        "is_selected": is_selected,
+        "slot": slot,
+        "localized": len(el[-1]["targets"]) if el else 0,
+        "drafted": len(c[_VERDICTS]),
+        "applied": len(c[_APPLIED]),
+    }
 
 
 def _build_edit_context(base_checkout: str, targets: tuple[str, ...]) -> str:
@@ -268,7 +337,7 @@ def swebench_repair_topology(
     max_rounds: int = 2,
     top_k: int = 5,
     firewall_instance: Any = None,
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """The SIMPLE coding topology: LOCALIZE -> best-of-N REPAIR -> emit the first patch that applied. A real
     substrate topology (drafters/validator/judge are producers) that emits a `SelectedPatch` (a git diff),
     with NONE of the test-running SELECT apparatus. `responders[0]` localizes; `responders` (per slot) draft
@@ -300,105 +369,93 @@ def swebench_repair_topology(
         if not ok:
             raise FirewallViolation(str(firewall_instance.get("instance_id", "?")), reason)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "localizer",
-            schemas=[SuspectFiles, EditLocations, ModelUsage],
-            schema_version=1,
-            factory=localizer_factory(
-                responders[0], issue, repo_skeleton, known_files, top_k=top_k
+    # LOCALIZE (pre-loop): one model call -> SuspectFiles + EditLocations; the run-start Initial.
+    localizer: Producer[Any, Any] = Producer(
+        localizer_factory(responders[0], issue, repo_skeleton, known_files, top_k=top_k)(),
+        (SuspectFiles, EditLocations, ModelUsage),
+        name=_Kind.LOCALIZER,
+        deterministic=False,
+    )
+
+    # REPAIR (the shared best-of-N + correction loop as a Fragment, card 380). The drafter and
+    # validator BODIES are the swebench factories' inner generators (card 363's slot-ordering gate
+    # lives in `repair_validate_factory` — unchanged — so the regenerated record stays reproducible).
+    # `seed_on` is NOT the Fragment's concern: the Fragment leaves the seeder free, and swebench adds
+    # the seed Trigger on EditLocations below (vs the run-start Initial a loop-only topology would
+    # use). `draft_input_extra` merges `edit_context`, built from the localizer's EditLocations View,
+    # into each draft input — the same merge the old builder fed `best_of_n_correction`, so the
+    # drafter's input (hashed onto the record) is byte-identical.
+    frag = best_of_n_fragment(
+        n=n,
+        max_rounds=max_rounds,
+        draft_body=repair_drafter_factory(responders, spec=issue)(),
+        validate_body=repair_validate_factory(base_checkout)(),
+        validator_emits=(Verdict, AppliedPatch),
+        deterministic=False,
+        draft_input_extra=lambda c: {
+            "edit_context": _build_edit_context(
+                base_checkout,
+                tuple(c[_EDIT_LOCATIONS][-1]["targets"]) if c[_EDIT_LOCATIONS] else (),
             ),
-            deterministic=False,
-        )
-        b.initial("localizer", input=None)
-        b.view("edit_locations", api.KindBuffer("EditLocations"))
-        b.view("applied", api.KindBuffer("AppliedPatch"))
-        b.view("solved", api.KindBuffer("Solved"))
+        },
+    )
+    seeder = frag.producers[
+        0
+    ]  # Fragment builds the seeder first; swebench triggers it on LOCALIZE.
 
-        # Sprint 191 (roadmap v2 S3): the seeder / drafter / validator / judge loop is the shared
-        # best-of-N + correction sub-topology at `topologies/best_of_n`. `seed_on="EditLocations"`
-        # gates the seeder on the localizer's output (vs the coding_flow shape where seeder is
-        # `initial`); `draft_input_extra` merges `edit_context` (built from the EditLocations
-        # view) into each drafter invocation. The loop's `verdicts` view + all three of its
-        # triggers land via `best_of_n_correction`; swebench_repair_topology keeps selector +
-        # outcome + termination as its post-loop phase.
-        best_of_n_correction(
-            b,
-            n=n,
-            max_rounds=max_rounds,
-            draft_factory=repair_drafter_factory(responders, spec=issue),
-            validate_factory=repair_validate_factory(base_checkout),
-            validator_schemas=[Verdict, AppliedPatch],
-            deterministic=False,
-            seed_on="EditLocations",
-            draft_input_extra=lambda ctx: {
-                "edit_context": _build_edit_context(
-                    base_checkout,
-                    tuple(ctx.views[_VIEW_EDIT_LOCATIONS].value()[-1]["targets"])
-                    if ctx.views[_VIEW_EDIT_LOCATIONS].value()
-                    else (),
-                ),
-            },
-            # Consumer runs post-loop phases (selector + outcome); the run's terminal is
-            # RepairSummary, not the loop's Solved/Exhausted. Pass a placeholder termination
-            # that never fires — the topology's own b.termination(...) below owns the run's
-            # terminal, matching the pre-Sprint-191 wire.
-            termination=api.quiescence(),
-        )
+    # SELECT (simple) + OUTCOME (always-emit summary, #51): post-loop phases.
+    selector: Producer[Any, Any] = Producer(
+        _first_patch_selector_factory()(),
+        (SelectedPatch,),
+        name=_Kind.SELECTOR,
+        deterministic=True,  # sprint 145: pure — picks first applied patch from input, no I/O
+    )
+    outcome: Producer[Any, Any] = Producer(
+        _outcome_factory()(),
+        (RepairSummary,),
+        name=_Kind.OUTCOME,
+        deterministic=True,  # sprint 145: pure — reads state, emits typed summary, no I/O
+    )
 
-        b.producer_kind(
-            "selector",
-            schemas=[SelectedPatch],
-            schema_version=1,
-            factory=_first_patch_selector_factory(),
-            deterministic=True,  # sprint 145: pure — picks first applied patch from input, no I/O
-        )
-        b.producer_kind(
-            "outcome",
-            schemas=[RepairSummary],
-            schema_version=1,
-            factory=_outcome_factory(),
-            deterministic=True,  # sprint 145: pure — reads state, emits typed summary, no I/O
-        )
-        # SELECT (simple): the first applyable patch — on Solved, emit the AppliedPatch at the solved slot.
-        b.trigger(
-            "selector",
-            subscription=api.Subscription(kinds=frozenset({"Solved"})),
-            predicate=lambda ctx: True,
-            starts="selector",
-            input_builder=lambda ctx: {
-                "slot": int(ctx.event.payload["slot"]),
-                "applied": _round_applied(ctx, int(ctx.event.payload["round"])),
-            },
-            policy=api.PerEvent(),
-        )
-        # OUTCOME (always-emit summary, #51): on SelectedPatch -> SELECTED (chained AFTER the patch lands, so
-        # termination can't race the selector); on Exhausted -> the failure classification.
-        b.trigger(
-            "outcome-ok",
-            subscription=api.Subscription(kinds=frozenset({"SelectedPatch"})),
-            predicate=lambda ctx: True,
-            starts="outcome",
-            input_builder=lambda ctx: _outcome_input(ctx, is_selected=True),
-            policy=api.PerEvent(),
-        )
-        b.trigger(
-            "outcome-fail",
-            subscription=api.Subscription(kinds=frozenset({"Exhausted"})),
-            predicate=lambda ctx: True,
-            starts="outcome",
-            input_builder=lambda ctx: _outcome_input(ctx, is_selected=False),
-            policy=api.PerEvent(),
-        )
+    # LOCALIZE -> seed the loop: the seeder fires on the localizer's EditLocations (not as an Initial).
+    seed_trigger: Trigger[EditLocations, Any] = Trigger(
+        on=EditLocations, start=seeder, input=lambda c: None, policy=api.PerEvent(), name=_Trig.SEED
+    )
+    # SELECT: on the loop's Solved, emit the AppliedPatch at the solved slot (first applyable patch).
+    selector_trigger: Trigger[Solved, Any] = Trigger(
+        on=Solved,
+        start=selector,
+        input=lambda c: {"slot": c.event.slot, "applied": _round_applied_decl(c, c.event.round)},
+        policy=api.PerEvent(),
+        name=_Trig.SELECTOR,
+    )
+    # OUTCOME: on SelectedPatch -> SELECTED (chained AFTER the patch lands, so termination can't race
+    # the selector); on Exhausted -> the failure classification.
+    outcome_ok: Trigger[SelectedPatch, Any] = Trigger(
+        on=SelectedPatch,
+        start=outcome,
+        input=lambda c: _outcome_input_decl(c, is_selected=True, slot=int(c.event.slot)),
+        policy=api.PerEvent(),
+        name=_Trig.OUTCOME_OK,
+    )
+    outcome_fail: Trigger[Exhausted, Any] = Trigger(
+        on=Exhausted,
+        start=outcome,
+        input=lambda c: _outcome_input_decl(c, is_selected=False, slot=-1),
+        policy=api.PerEvent(),
+        name=_Trig.OUTCOME_FAIL,
+    )
 
-        b.termination(
-            api.any_of(
-                api.threshold_count("RepairSummary", 1),
-                api.quiescence(),
-            )
-        )
-
-    return topo
+    return Topology(
+        producers=(localizer, *frag.producers, selector, outcome),
+        views=(_EDIT_LOCATIONS, _APPLIED, _SOLVED, *frag.views),
+        triggers=(seed_trigger, *frag.triggers, selector_trigger, outcome_ok, outcome_fail),
+        initial=(Initial(localizer, None),),
+        termination=api.any_of(
+            api.threshold_count("RepairSummary", 1),
+            api.quiescence(),
+        ),
+    )
 
 
 def swebench_solver_topology_with_test_selection(

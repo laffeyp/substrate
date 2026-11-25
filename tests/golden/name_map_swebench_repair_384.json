@@ -1,0 +1,9 @@
+{
+  "localizer_factory.<locals>.<lambda>": "localizer_factory.<locals>.localize",
+  "seeder_factory.<locals>.<lambda>": "_seeder_body.<locals>.seed",
+  "repair_drafter_factory.<locals>.<lambda>": "repair_drafter_factory.<locals>.draft",
+  "repair_validate_factory.<locals>.<lambda>": "repair_validate_factory.<locals>.validate",
+  "select_first_judge_factory.<locals>.<lambda>": "_select_first_judge_body.<locals>.judge",
+  "_first_patch_selector_factory.<locals>.<lambda>": "_first_patch_selector_factory.<locals>.select",
+  "_outcome_factory.<locals>.<lambda>": "_outcome_factory.<locals>.outcome"
+}
