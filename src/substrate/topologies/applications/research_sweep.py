@@ -9,14 +9,21 @@ question; a completeness critic names what is still missing across all findings;
 the answer grounded in findings + gaps.
 
 No existing whole topology composes cleanly for map-reduce (code_review's reviewers share one `code`;
-best_of_n's slots all attempt one task), so this is authored from the standard builder primitives — the
-same way code_review and best_of_n were. The four Structs below are topology-local application event
-kinds (like code_review's CritiquePosted), not the locked lifecycle vocabulary.
+best_of_n's slots all attempt one task), so this is authored from the typed declaration primitives — the
+same way code_review is (stage 5) — rather than by composing another topology's fragment. The four
+Structs below are topology-local application event kinds (like code_review's CritiquePosted), not the
+locked lifecycle vocabulary.
+
+Names derive from the code: each Producer kind is its body function's name (`seeder` / `reader` /
+`critic` / `synthesizer`). The three Trigger ids and the findings View name are a contract on the
+committed record (the golden master asserts them), so they pin to the closed `_Vocab` enum rather than
+derive — no author-typed string names a part.
 """
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -24,11 +31,27 @@ from msgspec import Struct
 
 from ... import api
 from ...adapters import ModelUsage, Responder, call_responder_metered
+from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName
 
-_Factory = Callable[[], Any]
+# A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol is
+# positional-only, so a body whose single parameter is named `_inp` / `inp` still matches; the kind
+# derives from the body's own name.
+_Body = Callable[[Any], AsyncIterator[Any]]
 
 # Bound each document so a large corpus cannot blow the reader prompt (the tool-result byte-cap lesson).
 _MAX_DOC_CHARS = 8_000
+
+
+class _Vocab(StrEnum):
+    """The names this topology pins to a closed enum because they are a contract on the record, not a
+    derived name: the three Trigger ids (`read` / `critique` / `synthesize`) and the Bus-view every
+    Finding lands in (`findings`, read by the critique and synthesize Triggers). The four Producer
+    kinds (`seeder` / `reader` / `critic` / `synthesizer`) derive from the bodies, so they are not here."""
+
+    FINDINGS = "findings"
+    READ = "read"
+    CRITIQUE = "critique"
+    SYNTHESIZE = "synthesize"
 
 
 class ReadRequest(Struct, frozen=True):
@@ -59,6 +82,16 @@ class Synthesis(Struct, frozen=True):
     text: str
 
 
+# A Bus-view over every Finding, decoded as the raw payload tuple (identity) so the critic's and
+# synthesizer's input carry the same `[{index, source, note}, ...]` dicts the builder form handed them —
+# the bodies index them as dicts. The name pins to `findings` (enum, not an author literal).
+FINDINGS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_Vocab.FINDINGS.value),
+    lambda: api.KindBuffer(Finding.__name__),
+    lambda raw: tuple(raw),
+)
+
+
 def gather(paths: list[str | Path]) -> list[tuple[str, str]]:
     """Read each path read-only into (source, bounded-content). A missing path raises FileNotFoundError
     (surfaced, not swallowed). Content over the cap is truncated with a visible marker."""
@@ -72,16 +105,16 @@ def gather(paths: list[str | Path]) -> list[tuple[str, str]]:
     return out
 
 
-def _seeder_factory(documents: list[tuple[str, str]]) -> _Factory:
-    async def seed(_inp: Any) -> AsyncIterator[ReadRequest]:
+def _seeder_factory(documents: list[tuple[str, str]]) -> _Body:
+    async def seeder(_inp: Any) -> AsyncIterator[ReadRequest]:
         for i, (source, content) in enumerate(documents):
             yield ReadRequest(index=i, source=source, content=content)
 
-    return lambda: seed
+    return seeder
 
 
-def _reader_factory(question: str, reader: Responder) -> _Factory:
-    async def read(inp: Any) -> AsyncIterator[Finding | ModelUsage]:
+def _reader_factory(question: str, responder: Responder) -> _Body:
+    async def reader(inp: Any) -> AsyncIterator[Finding | ModelUsage]:
         index = int(inp.get("index", 0)) if hasattr(inp, "get") else 0
         source = str(inp.get("source", "")) if hasattr(inp, "get") else ""
         content = str(inp.get("content", "")) if hasattr(inp, "get") else ""
@@ -91,7 +124,7 @@ def _reader_factory(question: str, reader: Responder) -> _Factory:
         # Every model call is metered onto the record (F-18) so the sweep is assayable.
         try:
             note, usage = await call_responder_metered(
-                reader,
+                responder,
                 f"Research question: {question}\n\nRead this source and state, in one or two sentences, "
                 f"only what it contributes to the question (or that it contributes nothing).\n\n"
                 f"SOURCE {source}:\n{content}",
@@ -102,18 +135,18 @@ def _reader_factory(question: str, reader: Responder) -> _Factory:
             note = f"(read failed: {type(exc).__name__})"
         yield Finding(index=index, source=source, note=note)
 
-    return lambda: read
+    return reader
 
 
-def _critic_factory(question: str, critic: Responder) -> _Factory:
-    async def criticize(inp: Any) -> AsyncIterator[Gaps | ModelUsage]:
+def _critic_factory(question: str, responder: Responder) -> _Body:
+    async def critic(inp: Any) -> AsyncIterator[Gaps | ModelUsage]:
         findings = list(inp.get("findings", [])) if hasattr(inp, "get") else []
         joined = "\n".join(f"- {f['source']}: {f['note']}" for f in findings)
         # death-resilience, as a SET with the reader (F-4 / KIT_DIARY #16): a failed critic call must
         # still emit Gaps, or the synthesize trigger never fires and the sweep finalises with no answer.
         try:
             note, usage = await call_responder_metered(
-                critic,
+                responder,
                 f"Research question: {question}\n\nHere are the findings gathered so far:\n{joined}\n\n"
                 f"In one or two sentences, name what is still MISSING to answer the question well — the "
                 f"gaps these findings do not cover.",
@@ -124,11 +157,11 @@ def _critic_factory(question: str, critic: Responder) -> _Factory:
             note = f"(critic failed: {type(exc).__name__})"
         yield Gaps(note=note)
 
-    return lambda: criticize
+    return critic
 
 
-def _synthesizer_factory(question: str, synthesizer: Responder) -> _Factory:
-    async def synthesize(inp: Any) -> AsyncIterator[Synthesis | ModelUsage]:
+def _synthesizer_factory(question: str, responder: Responder) -> _Body:
+    async def synthesizer(inp: Any) -> AsyncIterator[Synthesis | ModelUsage]:
         findings = list(inp.get("findings", [])) if hasattr(inp, "get") else []
         gaps = str(inp.get("gaps", "")) if hasattr(inp, "get") else ""
         joined = "\n".join(f"- {f['source']}: {f['note']}" for f in findings)
@@ -136,7 +169,7 @@ def _synthesizer_factory(question: str, synthesizer: Responder) -> _Factory:
         # failure), so the run reaches its terminal with an honest marker rather than silent-no-answer.
         try:
             text, usage = await call_responder_metered(
-                synthesizer,
+                responder,
                 f"Research question: {question}\n\nFindings:\n{joined}\n\nKnown gaps: {gaps}\n\n"
                 f"Write a concise answer to the question grounded in these findings; note where the gaps "
                 f"limit the answer.",
@@ -147,11 +180,7 @@ def _synthesizer_factory(question: str, synthesizer: Responder) -> _Factory:
             text = f"(synthesis failed: {type(exc).__name__})"
         yield Synthesis(text=text)
 
-    return lambda: synthesize
-
-
-def _round_findings(ctx: api.TriggerContext) -> list[dict[str, Any]]:
-    return list(ctx.views["findings"].value())
+    return synthesizer
 
 
 def research_sweep_topology(
@@ -162,11 +191,12 @@ def research_sweep_topology(
     critic: Responder,
     synthesizer: Responder,
     deterministic: bool = False,
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """Fan a reader over each of `documents` for `question`, run a completeness critic over all the
-    findings, then synthesize the answer. `reader`/`critic`/`synthesizer` are Responders (may be the
-    same model or different). Authored from primitives — seeder-fan-out (best_of_n shape) + fan-in
-    quorum trigger (code_review shape) — with the four topology-local Structs above.
+    findings, then synthesize the answer, as a frozen typed `Topology` declaration (stage 5).
+    `reader`/`critic`/`synthesizer` are Responders (may be the same model or different). Authored from
+    primitives — seeder-fan-out (best_of_n shape) + fan-in quorum trigger (code_review shape) — with the
+    four topology-local Structs above.
 
     Raises ValueError on an empty document set: with no documents no Finding is ever emitted, the
     critique fan-in never fires, and the run would finalise via `all_completed` with NO Synthesis — the
@@ -176,77 +206,59 @@ def research_sweep_topology(
         raise ValueError("research_sweep_topology: `documents` is empty — nothing to sweep")
     n = len(documents)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "seeder",
-            schemas=[ReadRequest],
-            schema_version=1,
-            factory=_seeder_factory(documents),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "reader",
-            schemas=[Finding, ModelUsage],
-            schema_version=1,
-            factory=_reader_factory(question, reader),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "critic",
-            schemas=[Gaps, ModelUsage],
-            schema_version=1,
-            factory=_critic_factory(question, critic),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "synthesizer",
-            schemas=[Synthesis, ModelUsage],
-            schema_version=1,
-            factory=_synthesizer_factory(question, synthesizer),
-            deterministic=deterministic,
-        )
-        b.view("findings", api.KindBuffer("Finding"))
-        b.initial("seeder", input=None)
-        # map: one reader per document.
-        b.trigger(
-            "read",
-            subscription=api.Subscription(kinds=frozenset({"ReadRequest"})),
-            predicate=lambda ctx: True,
-            starts="reader",
-            input_builder=lambda ctx: {
-                "index": int(ctx.event.payload["index"]),
-                "source": ctx.event.payload["source"],
-                "content": ctx.event.payload["content"],
-            },
-            policy=api.PerEvent(),
-        )
-        # fan-in: when all N findings are in, the critic fires ONCE (code_review's quorum shape).
-        b.trigger(
-            "critique",
-            subscription=api.Subscription(kinds=frozenset({"Finding"})),
-            predicate=lambda ctx: len(_round_findings(ctx)) >= n,
-            starts="critic",
-            input_builder=lambda ctx: {"findings": _round_findings(ctx)},
-            policy=api.Once(),
-        )
-        # reduce: the synthesizer fires once on the gaps, reading all findings.
-        b.trigger(
-            "synthesize",
-            subscription=api.Subscription(kinds=frozenset({"Gaps"})),
-            predicate=lambda ctx: True,
-            starts="synthesizer",
-            input_builder=lambda ctx: {
-                "findings": _round_findings(ctx),
-                "gaps": ctx.event.payload["note"],
-            },
-            policy=api.Once(),
-        )
-        b.termination(
-            api.any_of(
-                api.threshold_count("Synthesis", 1),
-                api.all_completed(),
-                api.quiescence(),
-            )
-        )
+    seeder: Producer[Any, Any] = Producer(
+        _seeder_factory(documents), (ReadRequest,), deterministic=deterministic
+    )
+    reader_producer: Producer[Any, Any] = Producer(
+        _reader_factory(question, reader), (Finding, ModelUsage), deterministic=deterministic
+    )
+    critic_producer: Producer[Any, Any] = Producer(
+        _critic_factory(question, critic), (Gaps, ModelUsage), deterministic=deterministic
+    )
+    synthesizer_producer: Producer[Any, Any] = Producer(
+        _synthesizer_factory(question, synthesizer),
+        (Synthesis, ModelUsage),
+        deterministic=deterministic,
+    )
 
-    return topo
+    # map: one reader per document (PerEvent, exactly code_review's reviewer role but driven by the seeder).
+    read: Trigger[ReadRequest, Any] = Trigger(
+        on=ReadRequest,
+        start=reader_producer,
+        input=lambda c: {
+            "index": c.event.index,
+            "source": c.event.source,
+            "content": c.event.content,
+        },
+        policy=api.PerEvent(),
+        name=_Vocab.READ,
+    )
+    # fan-in: when all N findings are in, the critic fires ONCE (code_review's quorum shape).
+    critique: Trigger[Finding, Any] = Trigger(
+        on=Finding,
+        start=critic_producer,
+        when=lambda c: len(c[FINDINGS]) >= n,
+        input=lambda c: {"findings": list(c[FINDINGS])},
+        policy=api.Once(),
+        name=_Vocab.CRITIQUE,
+    )
+    # reduce: the synthesizer fires once on the gaps, reading all findings.
+    synthesize: Trigger[Gaps, Any] = Trigger(
+        on=Gaps,
+        start=synthesizer_producer,
+        input=lambda c: {"findings": list(c[FINDINGS]), "gaps": c.event.note},
+        policy=api.Once(),
+        name=_Vocab.SYNTHESIZE,
+    )
+
+    return Topology(
+        producers=(seeder, reader_producer, critic_producer, synthesizer_producer),
+        views=(FINDINGS,),
+        triggers=(read, critique, synthesize),
+        initial=(Initial(seeder, None),),
+        termination=api.any_of(
+            api.threshold_count("Synthesis", 1),
+            api.all_completed(),
+            api.quiescence(),
+        ),
+    )

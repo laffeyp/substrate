@@ -1,0 +1,6 @@
+{
+  "_seeder_factory.<locals>.<lambda>": "_seeder_body.<locals>.seed",
+  "_drafter_factory.<locals>.<lambda>": "_drafter_body.<locals>.draft",
+  "_validator_factory.<locals>.<lambda>": "_validator_body.<locals>.validate",
+  "_judge_factory.<locals>.<lambda>": "_judge_body.<locals>.judge"
+}

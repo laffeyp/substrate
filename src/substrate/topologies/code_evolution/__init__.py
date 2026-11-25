@@ -31,6 +31,17 @@ random restart) is a knob for that run, not the skeleton.
 
 Like coding_flow it is RUN-and-observe, not replay-deterministic (the gate is a real subprocess);
 CI mode proves the wiring (the loop runs, selects on cost, terminates), the real models prove the claim.
+
+A frozen ``Topology`` declaration (stage 5 of the substrate refactor). No part is named by an author
+string: the four Producers derive their kinds from their body functions (``seed``, ``mutate``,
+``evaluate``, ``breed``), the two Views from their kind (``kind-buffer-genome`` / ``kind-buffer-fitness``),
+and the three Triggers as ``<what-it-starts>-on-<event>`` (``mutate-on-spawn`` / ``evaluate-on-genome``
+/ ``breed-on-fitness``). code_evolution authors from primitives (it does not compose the best_of_n
+correction loop — it owns its Spawn/Genome/Fitness vocabulary), so it converts directly. The events
+equal the pre-conversion builder's under ``all_divergences`` with a committed derived-name map (only the
+derived names and ``fingerprint.qualname`` move); the guard is
+``tests/test_code_evolution_declared_383.py`` (code_evolution has no committed ci_mode record, so
+nothing regenerates).
 """
 
 from __future__ import annotations
@@ -50,10 +61,10 @@ from ...adapters import (
     Responder,
     call_responder_metered,
 )
+from ...declaration import Initial, Producer, Topology, Trigger, kind_buffer
 from ..coding_flow.gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from ..coding_flow.task import CodingTask, kvstore_task
 
-_Factory = Callable[[], Any]
 _MAX_COST = 10**9  # an incorrect (or unparseable) genome — worse than any correct one
 
 
@@ -167,24 +178,27 @@ def _decide(
     return ("spawn", correct[:select_k])  # the elite genome dicts (code + ids), lowest cost first
 
 
-def _seeder_factory(n: int) -> _Factory:
-    async def seed(_inp: Any) -> AsyncIterator[Spawn]:
+def _seeder(n: int, deterministic: bool) -> Producer[None, Spawn]:
+    """The seed generation: N gen-1 Spawns with no parents (random init). The kind derives ``seed``."""
+
+    async def seed(_inp: None, /) -> AsyncIterator[Spawn]:
         for i in range(n):
             yield Spawn(gen=1, slot=i, parents=())
 
-    return lambda: seed
+    return Producer(seed, (Spawn,), deterministic=deterministic)
 
 
-def _mutator_factory(task: CodingTask, responders: list[Responder]) -> _Factory:
-    async def mutate(inp: Any) -> AsyncIterator[Any]:
-        gen = int(inp.get("gen", 1)) if hasattr(inp, "get") else 1
-        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
-        parents = list(inp.get("parents", [])) if hasattr(inp, "get") else []
-        parent_ids = (
-            tuple((int(a), int(b)) for a, b in inp.get("parent_ids", []))
-            if hasattr(inp, "get")
-            else ()
-        )
+def _mutator(
+    task: CodingTask, responders: list[Responder], deterministic: bool
+) -> Producer[dict[str, Any], Any]:
+    """The only model work: re-draft a candidate conditioned on the elite parents (if any). The kind
+    derives ``mutate``; it meters each call (ModelUsage) beside the Genome it emits."""
+
+    async def mutate(inp: dict[str, Any], /) -> AsyncIterator[Any]:
+        gen = int(inp.get("gen", 1))
+        slot = int(inp.get("slot", 0))
+        parents = list(inp.get("parents", []))
+        parent_ids = tuple((int(a), int(b)) for a, b in inp.get("parent_ids", []))
         prompt = task.spec
         if parents:
             prompt += (
@@ -196,16 +210,19 @@ def _mutator_factory(task: CodingTask, responders: list[Responder]) -> _Factory:
         yield usage  # metered: per-call tokens/latency on the record (inert; no Trigger reads it)
         yield Genome(gen=gen, slot=slot, code=response, parent_ids=parent_ids)
 
-    return lambda: mutate
+    return Producer(mutate, (Genome, ModelUsage), deterministic=deterministic)
 
 
-def _evaluator_factory(
-    task: CodingTask, cost_fn: Callable[[dict[str, str]], int], timeout: float
-) -> _Factory:
-    async def evaluate(inp: Any) -> AsyncIterator[Fitness]:
-        gen = int(inp.get("gen", 1)) if hasattr(inp, "get") else 1
-        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
-        code = str(inp.get("code", "")) if hasattr(inp, "get") else ""
+def _evaluator(
+    task: CodingTask, cost_fn: Callable[[dict[str, str]], int], timeout: float, deterministic: bool
+) -> Producer[dict[str, Any], Fitness]:
+    """Deterministic fitness: the correctness gate (a real subprocess) plus the continuous cost. The
+    kind derives ``evaluate``."""
+
+    async def evaluate(inp: dict[str, Any], /) -> AsyncIterator[Fitness]:
+        gen = int(inp.get("gen", 1))
+        slot = int(inp.get("slot", 0))
+        code = str(inp.get("code", ""))
         # sanitize the candidate (drop injected config/test files) THEN let the trusted fixtures win —
         # the same grade-time isolation coding_flow uses; the cost is measured only on the candidate's
         # own modules, never the fixtures.
@@ -216,13 +233,19 @@ def _evaluator_factory(
         cost = cost_fn(candidate) if result.passed else _MAX_COST
         yield Fitness(gen=gen, slot=slot, correct=result.passed, cost=cost)
 
-    return lambda: evaluate
+    return Producer(evaluate, (Fitness,), deterministic=deterministic)
 
 
-def _breeder_factory(n: int, max_gens: int, select_k: int, patience: int) -> _Factory:
-    async def breed(inp: Any) -> AsyncIterator[Any]:
-        gen = int(inp.get("gen", 1)) if hasattr(inp, "get") else 1
-        population = list(inp.get("population", [])) if hasattr(inp, "get") else []
+def _breeder(
+    n: int, max_gens: int, select_k: int, patience: int, deterministic: bool
+) -> Producer[dict[str, Any], Any]:
+    """The pure evolutionary step: given a generation's whole population, either spawn the next
+    generation (conditioned on the elite), declare Evolved, or declare Exhausted. The kind derives
+    ``breed``."""
+
+    async def breed(inp: dict[str, Any], /) -> AsyncIterator[Any]:
+        gen = int(inp.get("gen", 1))
+        population = list(inp.get("population", []))
         kind, payload = _decide(
             population, gen, max_gens=max_gens, select_k=select_k, patience=patience
         )
@@ -243,31 +266,27 @@ def _breeder_factory(n: int, max_gens: int, select_k: int, patience: int) -> _Fa
             for i in range(n):
                 yield Spawn(gen=gen + 1, slot=i, parents=parents, parent_ids=parent_ids)
 
-    return lambda: breed
+    return Producer(breed, (Spawn, Evolved, Exhausted), deterministic=deterministic)
 
 
-def _population(ctx: api.TriggerContext) -> list[dict[str, Any]]:
+def _population(genomes: tuple[Genome, ...], fitness: tuple[Fitness, ...]) -> list[dict[str, Any]]:
     """Join the Genome view (code + lineage) with the Fitness view (correct + cost) on (gen, slot) —
     the evaluated population the breeder selects from."""
-    code_by_key = {(int(g["gen"]), int(g["slot"])): g["code"] for g in ctx.views["genomes"].value()}
+    code_by_key = {(g.gen, g.slot): g.code for g in genomes}
     pop: list[dict[str, Any]] = []
-    for f in ctx.views["fitness"].value():
-        key = (int(f["gen"]), int(f["slot"]))
+    for f in fitness:
+        key = (f.gen, f.slot)
         if key in code_by_key:
             pop.append(
                 {
-                    "gen": int(f["gen"]),
-                    "slot": int(f["slot"]),
+                    "gen": f.gen,
+                    "slot": f.slot,
                     "code": code_by_key[key],
-                    "correct": bool(f["correct"]),
-                    "cost": int(f["cost"]),
+                    "correct": f.correct,
+                    "cost": f.cost,
                 }
             )
     return pop
-
-
-def _gen_fitness(ctx: api.TriggerContext, gen: int) -> list[dict[str, Any]]:
-    return [f for f in ctx.views["fitness"].value() if int(f["gen"]) == gen]
 
 
 def code_evolution_topology(
@@ -281,94 +300,61 @@ def code_evolution_topology(
     timeout: float = 60.0,
     cost_fn: Callable[[dict[str, str]], int] | None = None,
     deterministic: bool = False,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the evolutionary code-writing topology. A seeder fans out N Spawns; each is mutated into a
-    Genome (model), gate-evaluated into a Fitness (correctness + cost); when a generation's N fitnesses
-    are in, the breeder selects the elite and either spawns the next generation (conditioned on them),
-    declares Evolved (the best correct genome, at max gens or on stagnation), or Exhausted (no correct
-    genome within budget). `cost_fn` is the continuous objective (default: AST-node count)."""
+) -> Topology:
+    """Build the evolutionary code-writing topology as a frozen ``Topology``. A seeder fans out N
+    Spawns; each is mutated into a Genome (model), gate-evaluated into a Fitness (correctness + cost);
+    when a generation's N fitnesses are in, the breeder selects the elite and either spawns the next
+    generation (conditioned on them), declares Evolved (the best correct genome, at max gens or on
+    stagnation), or Exhausted (no correct genome within budget). `cost_fn` is the continuous objective
+    (default: AST-node count)."""
     job = task or kvstore_task()
     cost = cost_fn or _ast_cost
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "seeder",
-            schemas=[Spawn],
-            schema_version=1,
-            factory=_seeder_factory(n),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "mutator",
-            schemas=[Genome, ModelUsage],
-            schema_version=1,
-            factory=_mutator_factory(job, responders),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "evaluator",
-            schemas=[Fitness],
-            schema_version=1,
-            factory=_evaluator_factory(job, cost, timeout),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "breeder",
-            schemas=[Spawn, Evolved, Exhausted],
-            schema_version=1,
-            factory=_breeder_factory(n, max_gens, select_k, patience),
-            deterministic=deterministic,
-        )
-        b.view("genomes", api.KindBuffer("Genome"))
-        b.view("fitness", api.KindBuffer("Fitness"))
-        b.initial("seeder", input=None)
-        b.trigger(
-            "mutate",
-            subscription=api.Subscription(kinds=frozenset({"Spawn"})),
-            predicate=lambda ctx: True,
-            starts="mutator",
-            input_builder=lambda ctx: {
-                "gen": int(ctx.event.payload["gen"]),
-                "slot": int(ctx.event.payload["slot"]),
-                "parents": list(ctx.event.payload["parents"]),
-                "parent_ids": list(ctx.event.payload.get("parent_ids", [])),
-            },
-            policy=api.PerEvent(),
-        )
-        b.trigger(
-            "evaluate",
-            subscription=api.Subscription(kinds=frozenset({"Genome"})),
-            predicate=lambda ctx: True,
-            starts="evaluator",
-            input_builder=lambda ctx: {
-                "gen": int(ctx.event.payload["gen"]),
-                "slot": int(ctx.event.payload["slot"]),
-                "code": ctx.event.payload["code"],
-            },
-            policy=api.PerEvent(),
-        )
-        # a generation is done when all N of its fitnesses are in; the breeder fires ONCE per generation
-        # (at that generation's Nth fitness) — the full population is on the record before it selects.
-        b.trigger(
-            "breed",
-            subscription=api.Subscription(kinds=frozenset({"Fitness"})),
-            predicate=lambda ctx: len(_gen_fitness(ctx, int(ctx.event.payload["gen"]))) >= n,
-            starts="breeder",
-            input_builder=lambda ctx: {
-                "gen": int(ctx.event.payload["gen"]),
-                "population": _population(ctx),
-            },
-            policy=api.PerEvent(),
-        )
-        b.termination(
-            api.any_of(
-                api.threshold_count("Evolved", 1),
-                api.threshold_count("Exhausted", 1),
-                api.quiescence(),
-            )
-        )
+    seeder = _seeder(n, deterministic)
+    mutator = _mutator(job, responders, deterministic)
+    evaluator = _evaluator(job, cost, timeout, deterministic)
+    breeder = _breeder(n, max_gens, select_k, patience, deterministic)
+    genomes = kind_buffer(Genome)
+    fitness = kind_buffer(Fitness)
 
-    return topo
+    def _mutate_input(c: Any) -> dict[str, Any]:
+        return {
+            "gen": c.event.gen,
+            "slot": c.event.slot,
+            "parents": list(c.event.parents),
+            "parent_ids": [list(p) for p in c.event.parent_ids],
+        }
+
+    def _evaluate_input(c: Any) -> dict[str, Any]:
+        return {"gen": c.event.gen, "slot": c.event.slot, "code": c.event.code}
+
+    def _breed_input(c: Any) -> dict[str, Any]:
+        return {"gen": c.event.gen, "population": _population(c[genomes], c[fitness])}
+
+    return Topology(
+        producers=(seeder, mutator, evaluator, breeder),
+        views=(genomes, fitness),
+        triggers=(
+            Trigger(on=Spawn, start=mutator, input=_mutate_input, policy=api.PerEvent()),
+            Trigger(on=Genome, start=evaluator, input=_evaluate_input, policy=api.PerEvent()),
+            # a generation is done when all N of its fitnesses are in; the breeder fires ONCE per
+            # generation (at that generation's Nth fitness) — the full population is on the record
+            # before it selects. A lambda `when` keeps the derived id ``breed-on-fitness`` unqualified.
+            Trigger(
+                on=Fitness,
+                start=breeder,
+                when=lambda c: sum(1 for f in c[fitness] if f.gen == c.event.gen) >= n,
+                input=_breed_input,
+                policy=api.PerEvent(),
+            ),
+        ),
+        initial=(Initial(seeder, None),),
+        termination=api.any_of(
+            api.threshold_count("Evolved", 1),
+            api.threshold_count("Exhausted", 1),
+            api.quiescence(),
+        ),
+    )
 
 
 def ci_responders(genome: str, n: int = 4) -> list[Responder]:

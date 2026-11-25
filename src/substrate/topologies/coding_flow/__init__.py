@@ -39,15 +39,17 @@ from ... import api
 from ...errors import describe_error
 from ...adapters import (
     DeterministicResponder,
-    ModelUsage,
     OllamaResponder,
     Responder,
     call_responder_metered,
 )
+from ...declaration import Initial, Topology
 
-# The shared best-of-N + correction records live in their CANONICAL home (best_of_n.contracts) — moved
-# there (review #61) so the shared loop doesn't import them from this consumer (the layering inversion /
-# latent cycle the #43 migration would hit). Re-exported here for backward compatibility.
+# The shared best-of-N + correction loop, now composed as a frozen declaration `Fragment` (stage 5,
+# card 380). Its records live in their CANONICAL home (best_of_n.contracts) — moved there (review #61)
+# so the shared loop doesn't import them from this consumer (the layering inversion / latent cycle the
+# #43 migration would hit). Re-exported here for backward compatibility.
+from ..best_of_n import best_of_n_fragment
 from ..best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
@@ -63,18 +65,13 @@ __all__ = [
     "walkthrough_responders",
 ]
 
-_Factory = Callable[[], Any]
+_Body = Callable[[Any], AsyncIterator[Any]]
 
 
-def _seeder_factory(n: int) -> _Factory:
-    async def seed(_inp: Any) -> AsyncIterator[Draft]:
-        for i in range(n):
-            yield Draft(round=1, slot=i, context="")
+def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
+    """The only model work: a Draft -> a Candidate (plus a ModelUsage on a real call). The declaration
+    body the Fragment composes; its name derives `drafter`'s `fingerprint.qualname` on the record."""
 
-    return lambda: seed
-
-
-def _drafter_factory(task: CodingTask, responders: list[Responder]) -> _Factory:
     async def draft(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
         slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
@@ -105,10 +102,13 @@ def _drafter_factory(task: CodingTask, responders: list[Responder]) -> _Factory:
         yield usage
         yield Candidate(round=rnd, slot=slot, response=response)
 
-    return lambda: draft
+    return draft
 
 
-def _validator_factory(task: CodingTask, timeout: float) -> _Factory:
+def _validator_body(task: CodingTask, timeout: float) -> _Body:
+    """A Candidate -> a Verdict, by running the real GATE (deterministic code, no model). The
+    declaration body for `validator`."""
+
     async def validate(inp: Any) -> AsyncIterator[Verdict]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
         slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
@@ -128,13 +128,19 @@ def _validator_factory(task: CodingTask, timeout: float) -> _Factory:
             summary=result.summary,
         )
 
-    return lambda: validate
+    return validate
 
 
-def _judge_factory(n: int, max_rounds: int) -> _Factory:
+def _judge_body(n: int, max_rounds: int) -> _Body:
     """Fires once per round, after all N verdicts are in. The full best-of-N comparison is on the
     record by the time it runs: select the (first) passing candidate -> Solved; else feed every
-    candidate's gate failures back into a fresh round -> N Drafts; else, out of rounds -> Exhausted."""
+    candidate's gate failures back into a fresh round -> N Drafts; else, out of rounds -> Exhausted.
+
+    coding_flow keeps its OWN judge body (not best_of_n's default) because its correction feedback
+    reads `gate exit {rc}` — coding_flow's validator is a real process gate, so `returncode` is an
+    exit code, not a 0/1 proxy — which lands in the round+1 Draft's `context` field on the record.
+    Keeping the wording identical to the pre-conversion builder keeps that field byte-equal, so the
+    conversion moves only `fingerprint.qualname`."""
 
     async def judge(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
@@ -152,11 +158,7 @@ def _judge_factory(n: int, max_rounds: int) -> _Factory:
         else:
             yield Exhausted(rounds=rnd)
 
-    return lambda: judge
-
-
-def _round_verdicts(ctx: api.TriggerContext, rnd: int) -> list[dict[str, Any]]:
-    return [v for v in ctx.views["verdicts"].value() if int(v["round"]) == rnd]
+    return judge
 
 
 def coding_flow_topology(
@@ -167,95 +169,43 @@ def coding_flow_topology(
     max_rounds: int = 2,
     timeout: float = 60.0,
     deterministic: bool = False,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the coding-flow topology: a seeder fans out N drafters; each Candidate is gate-validated
-    by a validator; when a round's N verdicts are all in, the judge selects the passing candidate
-    (-> Solved), or — if none passed — re-drafts N candidates with every failure fed back (round+1),
-    or, out of rounds, emits Exhausted. Terminates on Solved or Exhausted. `responders` (one per slot)
-    is the model seam — DeterministicResponder stand-ins in CI, OllamaResponder in walkthrough."""
+) -> Topology:
+    """The coding-flow topology as a frozen `Topology` declaration (stage 5, card 382): a seeder fans
+    out N drafters; each Candidate is gate-validated by a validator; when a round's N verdicts are all
+    in, the judge selects the passing candidate (-> Solved), or — if none passed — re-drafts N
+    candidates with every failure fed back (round+1), or, out of rounds, emits Exhausted. Terminates on
+    Solved or Exhausted. `responders` (one per slot) is the model seam — DeterministicResponder
+    stand-ins in CI, OllamaResponder in walkthrough.
+
+    Composes `best_of_n_fragment` — the shared loop (seeder / drafter / validator / judge Producers, the
+    `verdicts` View, the three Triggers) — supplying coding_flow's own drafter + validator + judge
+    BODIES (the work), and adding only the run-start Initial on the seeder and the loop's termination,
+    which a Fragment carries neither of. The seeder is best_of_n's own body; coding_flow pins its own
+    judge body so the gate-exit correction feedback is unchanged."""
     job = task or kvstore_task()
-
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "seeder",
-            schemas=[Draft],
-            schema_version=1,
-            factory=_seeder_factory(n),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "drafter",
-            schemas=[Candidate, ModelUsage],
-            schema_version=1,
-            factory=_drafter_factory(job, responders),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "validator",
-            schemas=[Verdict],
-            schema_version=1,
-            factory=_validator_factory(job, timeout),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "judge",
-            schemas=[Solved, Draft, Exhausted],
-            schema_version=1,
-            factory=_judge_factory(n, max_rounds),
-            deterministic=deterministic,
-        )
-        b.view("verdicts", api.KindBuffer("Verdict"))
-        b.initial("seeder", input=None)
-        # one Trigger drafts a candidate per Draft (seed OR correction) — the recursive best-of-N loop.
-        b.trigger(
-            "draft",
-            subscription=api.Subscription(kinds=frozenset({"Draft"})),
-            predicate=lambda ctx: True,
-            starts="drafter",
-            input_builder=lambda ctx: {
-                "round": int(ctx.event.payload["round"]),
-                "slot": int(ctx.event.payload["slot"]),
-                "context": ctx.event.payload["context"],
-            },
-            policy=api.PerEvent(),
-        )
-        b.trigger(
-            "validate",
-            subscription=api.Subscription(kinds=frozenset({"Candidate"})),
-            predicate=lambda ctx: True,
-            starts="validator",
-            input_builder=lambda ctx: {
-                "round": int(ctx.event.payload["round"]),
-                "slot": int(ctx.event.payload["slot"]),
-                "response": ctx.event.payload["response"],
-            },
-            policy=api.PerEvent(),
-        )
-        # a round is done when all N of its verdicts are in; the judge then selects the passing
-        # candidate, or corrects, or gives up. Fires ONCE per round — at that round's Nth verdict.
-        b.trigger(
-            "judge",
-            subscription=api.Subscription(kinds=frozenset({"Verdict"})),
-            predicate=lambda ctx: len(_round_verdicts(ctx, int(ctx.event.payload["round"]))) >= n,
-            starts="judge",
-            input_builder=lambda ctx: {
-                "round": int(ctx.event.payload["round"]),
-                "verdicts": _round_verdicts(ctx, int(ctx.event.payload["round"])),
-            },
-            policy=api.PerEvent(),
-        )
-        # Solved / Exhausted are the clean terminals; the watchdog is the SAFETY net for a run that
-        # goes idle anyway. A failed model call no longer starves a round (the drafter turns it into
-        # a failed Candidate, UI sprint 097), so the watchdog should not be what ends a run.
-        b.termination(
-            api.any_of(
-                api.threshold_count("Solved", 1),
-                api.threshold_count("Exhausted", 1),
-                api.quiescence(),
-            )
-        )
-
-    return topo
+    frag = best_of_n_fragment(
+        n=n,
+        max_rounds=max_rounds,
+        draft_body=_drafter_body(job, responders),
+        validate_body=_validator_body(job, timeout),
+        judge_body=_judge_body(n, max_rounds),
+        deterministic=deterministic,
+    )
+    # the seeder (Producer kind `seeder`, built first by the Fragment) is the run-start Initial; the
+    # Fragment carries no initial or termination, so the composing Topology sets both. Solved / Exhausted
+    # are the clean terminals; quiescence is the SAFETY net for a run that goes idle anyway.
+    seeder = frag.producers[0]
+    return Topology(
+        producers=frag.producers,
+        views=frag.views,
+        triggers=frag.triggers,
+        initial=(Initial(seeder, None),),
+        termination=api.any_of(
+            api.threshold_count("Solved", 1),
+            api.threshold_count("Exhausted", 1),
+            api.quiescence(),
+        ),
+    )
 
 
 def ci_responders(task: CodingTask, n: int = 3) -> list[Responder]:

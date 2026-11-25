@@ -1,0 +1,6 @@
+{
+  "_seeder_factory.<locals>.<lambda>": "_seeder_factory.<locals>.seeder",
+  "_reader_factory.<locals>.<lambda>": "_reader_factory.<locals>.reader",
+  "_critic_factory.<locals>.<lambda>": "_critic_factory.<locals>.critic",
+  "_synthesizer_factory.<locals>.<lambda>": "_synthesizer_factory.<locals>.synthesizer"
+}
