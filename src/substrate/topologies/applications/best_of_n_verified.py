@@ -23,7 +23,8 @@ from typing import Any
 
 from ... import api
 from ...adapters import ModelUsage, Responder, call_responder_metered
-from ..best_of_n import Candidate, Verdict, best_of_n_correction
+from ...declaration import Initial, Topology
+from ..best_of_n import Candidate, Verdict, best_of_n_fragment
 
 # A deterministic verify: given the candidate text, return (passed, reason). The substrate-preferred
 # verifier when the answer is mechanically checkable — no model in the validator slot.
@@ -48,7 +49,7 @@ def _verdict_passed(text: str) -> tuple[bool, str]:
     return False, f"(unparseable verdict — no PASS/FAIL token: {reason[:120]})"
 
 
-def _drafter_factory(task: str, drafter: Responder) -> Callable[[], Any]:
+def _drafter_body(task: str, drafter: Responder) -> Callable[[Any], AsyncIterator[Any]]:
     async def draft(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
         slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
@@ -66,7 +67,7 @@ def _drafter_factory(task: str, drafter: Responder) -> Callable[[], Any]:
             response = f"(draft failed: {type(exc).__name__})"
         yield Candidate(round=rnd, slot=slot, response=response)
 
-    return lambda: draft
+    return draft
 
 
 def _verify_prompt(task: str, response: str) -> str:
@@ -78,7 +79,9 @@ def _verify_prompt(task: str, response: str) -> str:
     )
 
 
-def _validator_factory(task: str, verify: Check | Responder) -> Callable[[], Any]:
+def _validator_body(
+    task: str, verify: Check | Responder
+) -> Callable[[Any], AsyncIterator[Verdict | ModelUsage]]:
     async def validate(inp: Any) -> AsyncIterator[Verdict | ModelUsage]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
         slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
@@ -112,7 +115,7 @@ def _validator_factory(task: str, verify: Check | Responder) -> Callable[[], Any
             source=source,
         )
 
-    return lambda: validate
+    return validate
 
 
 def best_of_n_verified_topology(
@@ -123,11 +126,12 @@ def best_of_n_verified_topology(
     n: int = 3,
     max_rounds: int = 2,
     deterministic: bool = False,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Best-of-N with verification over `task`. `drafter` generates candidates; `verify` is either a
-    deterministic `check(response) -> (passed, reason)` or an independent judge Responder. Composes
-    `best_of_n_correction` with the default select-first judge — the loop, correction, and record are
-    best_of_n's; this only supplies the drafter + verifier factories (the work).
+) -> Topology:
+    """Best-of-N with verification over `task`, as a frozen `Topology` declaration (stage 5). `drafter`
+    generates candidates; `verify` is either a deterministic `check(response) -> (passed, reason)` or an
+    independent judge Responder. Composes `best_of_n_fragment` — the shared loop — adding only the
+    run-start Initial on the seeder and the loop's termination; this supplies the drafter + verifier
+    BODIES (the work), and the loop, correction, and record stay best_of_n's.
 
     Raises ValueError on `n < 1`: with no candidates the seeder emits nothing, nothing is drafted or
     verified, and the run finalises via `all_completed` with NO terminal application event — the same
@@ -136,16 +140,26 @@ def best_of_n_verified_topology(
     if n < 1:
         raise ValueError(f"best_of_n_verified_topology: n must be >= 1, got {n}")
 
-    def topo(b: api.TopologyBuilder) -> None:
-        best_of_n_correction(
-            b,
-            n=n,
-            max_rounds=max_rounds,
-            draft_factory=_drafter_factory(task, drafter),
-            validate_factory=_validator_factory(task, verify),
-            # the judge branch meters its call — declare ModelUsage so the emission validates (F-18)
-            validator_schemas=[Verdict, ModelUsage],
-            deterministic=deterministic,
-        )
-
-    return topo
+    frag = best_of_n_fragment(
+        n=n,
+        max_rounds=max_rounds,
+        draft_body=_drafter_body(task, drafter),
+        validate_body=_validator_body(task, verify),
+        # the judge branch meters its call — declare ModelUsage so the emission validates (F-18)
+        validator_emits=(Verdict, ModelUsage),
+        deterministic=deterministic,
+    )
+    # the seeder (Producer kind `seeder`, built first by the Fragment) is the run-start Initial; the
+    # Fragment carries no initial or termination, so the composing Topology sets both.
+    seeder = frag.producers[0]
+    return Topology(
+        producers=frag.producers,
+        views=frag.views,
+        triggers=frag.triggers,
+        initial=(Initial(seeder, None),),
+        termination=api.any_of(
+            api.threshold_count("Solved", 1),
+            api.threshold_count("Exhausted", 1),
+            api.quiescence(),
+        ),
+    )

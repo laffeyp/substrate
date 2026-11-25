@@ -28,10 +28,12 @@ now — there are at most two copies of the wiring (coding_flow's original + thi
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from enum import StrEnum
 from typing import Any
 
 from ... import api
 from ...adapters import ModelUsage
+from ...declaration import Ctx, Fragment, Producer, Trigger, View, ViewName
 from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
 
 __all__ = [
@@ -41,11 +43,13 @@ __all__ = [
     "Solved",
     "Exhausted",
     "best_of_n_correction",
+    "best_of_n_fragment",
     "seeder_factory",
     "select_first_judge_factory",
 ]
 
 _Factory = Callable[[], Any]
+_Body = Callable[[Any], AsyncIterator[Any]]
 
 
 def seeder_factory(n: int) -> _Factory:
@@ -210,4 +214,168 @@ def best_of_n_correction(
             api.threshold_count("Exhausted", 1),
             api.quiescence(),
         )
+    )
+
+
+# ── the declaration (Fragment) form ─────────────────────────────────────────────
+# Stage 5 (topology conversion). `best_of_n_fragment` is the loop as a frozen declaration
+# `Fragment`, the Strangler-Fig sibling of `best_of_n_correction(b, ...)` above (which stays until
+# its last caller — swebench_repair — converts). It takes the drafter and validator BODIES (the
+# async generators the kernel drives), not caller factories, because a Producer declared from its
+# body records that body's `fingerprint.qualname` (BLACKBOARD 2026-11-25): a declaration composed
+# through `Topology.__call__` cannot pin a caller's lambda qualname, so the record regenerates under
+# a body-qualname map. The caller composes the Fragment into a `Topology`, adding the run-start
+# Initial on the seeder and the termination (a Fragment carries neither).
+
+
+class _Kind(StrEnum):
+    """The four loop Producer kinds. Pinned to the names the committed record carries (a contract on
+    the record descriptor and `TriggerFired.factory`), so the conversion moves only
+    `fingerprint.qualname`; the bodies' names do not have to be `seeder`/`drafter`/... for the kind
+    to read that way."""
+
+    SEEDER = "seeder"
+    DRAFTER = "drafter"
+    VALIDATOR = "validator"
+    JUDGE = "judge"
+
+
+class _Trig(StrEnum):
+    """The three Trigger ids. Pinned to the committed record's ids (`draft` / `validate` / `judge`)
+    rather than derived (`drafter-on-draft` / ...): a derived `judge-on-verdict` would collide in the
+    old->new name map with the unchanged `judge` Producer kind (one value, two meanings), so the
+    equivalence can only stay a flat rename map if the ids are pinned."""
+
+    DRAFT = "draft"
+    VALIDATE = "validate"
+    JUDGE = "judge"
+
+
+# the round's verdicts, over which the judge Trigger gates and which it hands the judge body. Pinned
+# to `verdicts` (the committed View name; the derived name would be `kind-buffer-verdict`).
+VERDICTS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName("verdicts"),
+    lambda: api.KindBuffer("Verdict"),
+    lambda raw: tuple(raw),
+)
+
+
+def _seeder_body(n: int) -> _Body:
+    """The seed round body: fan out N Drafts (round 1, empty context). The declaration twin of
+    `seeder_factory`'s inner generator (kept separate so `best_of_n_correction`'s factory qualname —
+    swebench_repair's committed record — is untouched)."""
+
+    async def seed(_inp: Any) -> AsyncIterator[Draft]:
+        for i in range(n):
+            yield Draft(round=1, slot=i, context="")
+
+    return seed
+
+
+def _select_first_judge_body(n: int, max_rounds: int) -> _Body:
+    """The default terminal body: fires once per round, after all N verdicts. Select the first
+    passing candidate (-> Solved), else feed every failure back into a fresh round (-> N Drafts),
+    else give up (-> Exhausted). The declaration twin of `select_first_judge_factory`'s inner
+    generator (same reason it is separate)."""
+
+    async def judge(inp: Any) -> AsyncIterator[Any]:
+        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
+        verdicts = list(inp.get("verdicts", [])) if hasattr(inp, "get") else []
+        passing = [v for v in verdicts if v["passed"]]
+        if passing:
+            yield Solved(round=rnd, slot=int(passing[0]["slot"]))
+        elif rnd < max_rounds:
+            failures = "\n\n".join(
+                f"[candidate {v['slot']}] validation failed (rc {v['returncode']})\n{v['summary']}"
+                for v in verdicts
+            )
+            for i in range(n):
+                yield Draft(round=rnd + 1, slot=i, context=failures)
+        else:
+            yield Exhausted(rounds=rnd)
+
+    return judge
+
+
+def _round_verdicts_in(c: Ctx[Verdict], rnd: int) -> list[dict[str, Any]]:
+    return [v for v in c[VERDICTS] if int(v["round"]) == rnd]
+
+
+def best_of_n_fragment(
+    *,
+    n: int,
+    max_rounds: int,
+    draft_body: _Body,
+    validate_body: _Body,
+    judge_body: _Body | None = None,
+    validator_emits: tuple[type[Any], ...] = (Verdict,),
+    judge_emits: tuple[type[Any], ...] = (Solved, Draft, Exhausted),
+    deterministic: bool = False,
+) -> Fragment:
+    """The shared seeder / drafter / validator / judge loop as a reusable `Fragment`.
+
+    The caller supplies the work as BODIES: `draft_body` (a Draft input -> a Candidate [+ ModelUsage];
+    the only model work) and `validate_body` (a Candidate input -> a Verdict [+ any extra records,
+    declared in `validator_emits`]). `judge_body` overrides the terminal policy (default: select the
+    first passing candidate). The seeder and the default judge are the loop's own bodies.
+
+    The Fragment carries the four Producers, the `verdicts` View, and the three Triggers (draft each
+    Draft, validate each Candidate, judge once the round's N verdicts are in). It carries NO initial
+    and NO termination: the caller composes it into a `Topology`, making the seeder (Producer kind
+    `seeder`) the run-start Initial and setting the loop's termination — because a declaration
+    `Fragment` is run-state-free and holds neither."""
+    seeder: Producer[Any, Any] = Producer(
+        _seeder_body(n), (Draft,), name=_Kind.SEEDER, deterministic=deterministic
+    )
+    drafter: Producer[Any, Any] = Producer(
+        draft_body, (Candidate, ModelUsage), name=_Kind.DRAFTER, deterministic=deterministic
+    )
+    validator: Producer[Any, Any] = Producer(
+        validate_body, validator_emits, name=_Kind.VALIDATOR, deterministic=deterministic
+    )
+    judge: Producer[Any, Any] = Producer(
+        judge_body or _select_first_judge_body(n, max_rounds),
+        judge_emits,
+        name=_Kind.JUDGE,
+        deterministic=deterministic,
+    )
+    # one Trigger drafts a candidate per Draft (seed OR correction) — the recursive best-of-N loop.
+    draft: Trigger[Draft, Any] = Trigger(
+        on=Draft,
+        start=drafter,
+        input=lambda c: {
+            "round": c.event.round,
+            "slot": c.event.slot,
+            "context": c.event.context,
+        },
+        policy=api.PerEvent(),
+        name=_Trig.DRAFT,
+    )
+    validate: Trigger[Candidate, Any] = Trigger(
+        on=Candidate,
+        start=validator,
+        input=lambda c: {
+            "round": c.event.round,
+            "slot": c.event.slot,
+            "response": c.event.response,
+        },
+        policy=api.PerEvent(),
+        name=_Trig.VALIDATE,
+    )
+    # a round is done when all N of its verdicts are in; the judge fires ONCE per round at that point.
+    judge_trigger: Trigger[Verdict, Any] = Trigger(
+        on=Verdict,
+        start=judge,
+        when=lambda c: len(_round_verdicts_in(c, c.event.round)) >= n,
+        input=lambda c: {
+            "round": c.event.round,
+            "verdicts": _round_verdicts_in(c, c.event.round),
+        },
+        policy=api.PerEvent(),
+        name=_Trig.JUDGE,
+    )
+    return Fragment(
+        producers=(seeder, drafter, validator, judge),
+        views=(VERDICTS,),
+        triggers=(draft, validate, judge_trigger),
     )
