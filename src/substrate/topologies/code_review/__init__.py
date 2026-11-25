@@ -23,19 +23,42 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Callable, Mapping
+from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
 
 from ... import api
 from ...adapters import ModelUsage, Responder, call_responder_metered
+from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName, completed
 
-# A Producer factory: a zero-arg callable returning the `start` async-generator. Typed as
-# Callable[[], Any] for the same reason as r1_ensemble — an async-generator function does not
-# structurally match the Producer Protocol under mypy --strict though it satisfies it at runtime.
-_Factory = Callable[[], Any]
+# A Producer body: the `start` async-generator the kernel drives. The declaration's `Body`
+# Protocol is positional-only, so a body whose single parameter is named `_input` still matches
+# (design review r3, "The Producer Protocol"). The kind derives from the body's own name.
+_Body = Callable[[Any], AsyncIterator[Any]]
 
 DEFAULT_ROLES: tuple[str, ...] = ("security", "performance", "style", "correctness", "clarity")
+
+
+class _Vocab(StrEnum):
+    """The two names this topology pins to a closed enum because they are a contract on the record,
+    not a derived name: the Bus-view every CritiquePosted lands in (`critiques`, read by the judge
+    Trigger's predicate and input) and the adjudication Trigger id (`adjudicate` — `test_graph` and
+    `test_code_review_topology` assert it on the record). The reviewer kinds (`reviewer-<role>`) and
+    the judge kind derive from the bodies, so they are not here."""
+
+    CRITIQUES = "critiques"
+    ADJUDICATE = "adjudicate"
+
+
+# A Bus-view over every CritiquePosted, decoded as the raw payload tuple (identity) so the judge's
+# input carries the same `[{role, severity, summary, ...}, ...]` dicts the builder form handed it —
+# the judge body indexes them as dicts. The name pins to `critiques` (enum, not an author literal).
+CRITIQUES: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_Vocab.CRITIQUES.value),
+    lambda: api.KindBuffer("CritiquePosted"),
+    lambda raw: tuple(raw),
+)
 
 
 class CritiquePosted(Struct, frozen=True):
@@ -58,7 +81,7 @@ def _severity_of(text: str) -> int:
 
 def _reviewer_factory(
     role: str, code: str, responder: Responder, linger_seconds: float = 0.0
-) -> _Factory:
+) -> _Body:
     async def reviewer(_input: Any) -> AsyncIterator[CritiquePosted | ModelUsage]:
         # A lingering reviewer (linger_seconds > 0) sleeps BEFORE yielding, so it is still
         # running — and has NOT contributed a critique to the quorum — when the fast quorum
@@ -78,7 +101,7 @@ def _reviewer_factory(
         yield usage  # every model call metered onto the record (review C-7) so the panel is assayable
         yield CritiquePosted(role=role, severity=_severity_of(text), summary=text[:200])
 
-    return lambda: reviewer
+    return reviewer
 
 
 _DECISIONS = ("approve", "request-changes", "block")
@@ -91,7 +114,7 @@ def _decision_in(text: str) -> str | None:
     return max(found)[1] if found else None
 
 
-def _judge_factory(responder: Responder) -> _Factory:
+def _judge_factory(responder: Responder) -> _Body:
     async def judge(inp: Any) -> AsyncIterator[VerdictRendered | ModelUsage]:
         # inp carries the accumulated critiques (the input_builder reads the Bus-view buffer).
         crits = inp.get("critiques", []) if hasattr(inp, "get") else []
@@ -118,7 +141,7 @@ def _judge_factory(responder: Responder) -> _Factory:
         )
         yield VerdictRendered(decision=decision, cited_roles=roles, n_critiques=len(crits))
 
-    return lambda: judge
+    return judge
 
 
 def code_review_topology(
@@ -131,78 +154,68 @@ def code_review_topology(
     deterministic: bool = True,
     slow_roles: frozenset[str] = frozenset(),
     linger_seconds: float = 0.0,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the code-review topology. `responders` maps role -> its reviewer Responder;
-    `judge` is the adjudicating Responder. `quorum` is the Bus-view threshold (≥K critiques)
-    that fires the judge. `deterministic` flags the Producer kinds for Level-3(a) replay (True
-    in CI; False in the walkthrough since a real LLM is not author-deterministic).
+) -> Topology:
+    """Build the code-review topology as a frozen typed `Topology` declaration (design review r3
+    "Topology construction"). `responders` maps role -> its reviewer Responder; `judge` is the
+    adjudicating Responder. `quorum` is the Bus-view threshold (≥K critiques) that fires the judge.
+    `deterministic` flags the Producer kinds for Level-3(a) replay (True in CI; False in the
+    walkthrough since a real LLM is not author-deterministic).
+
+    Names derive from the code — each reviewer's kind is `reviewer-<role>` (its body `reviewer`
+    plus `key=role`), the judge's is `judge` (its body) — except the two that are a contract on the
+    record, which pin to the `_Vocab` enum: the `critiques` View and the `adjudicate` Trigger.
 
     `slow_roles` names reviewers that LINGER (sleep `linger_seconds` before yielding their
     critique). With a quorum of fast reviewers, the judge fires and completes while the lingerers
     are still running, so cancel-all-others has real victims — substrate.ProducerCancelled lands
     for each lingerer, demonstrating the cancellation facet on this topology's own log.
     """
-
-    def topo(b: api.TopologyBuilder) -> None:
-        for role in roles:
-            linger = linger_seconds if role in slow_roles else 0.0
-            b.producer_kind(
-                f"reviewer-{role}",
-                schemas=[CritiquePosted, ModelUsage],
-                schema_version=1,
-                factory=_reviewer_factory(role, code, responders[role], linger),
-                deterministic=deterministic,
-            )
-            b.initial(f"reviewer-{role}", input=None)
-        b.producer_kind(
-            "judge",
-            schemas=[VerdictRendered, ModelUsage],
-            schema_version=1,
-            factory=_judge_factory(judge),
+    reviewers: list[Producer[Any, Any]] = [
+        Producer(
+            _reviewer_factory(
+                role, code, responders[role], linger_seconds if role in slow_roles else 0.0
+            ),
+            (CritiquePosted, ModelUsage),
+            key=role,
             deterministic=deterministic,
         )
-        # a Bus-view of all critiques (a KindBuffer over the CritiquePosted KIND, since the
-        # role reviewers are distinct Producer kinds all emitting CritiquePosted); the predicate
-        # gates on its size — the "≥ quorum critiques in" fan-in this topology demonstrates.
-        b.view("critiques", api.KindBuffer("CritiquePosted"))
-        b.trigger(
-            "adjudicate",
-            subscription=api.Subscription(kinds=frozenset({"CritiquePosted"})),
-            predicate=lambda ctx: len(ctx.views["critiques"].value()) >= quorum,
-            starts="judge",
-            input_builder=lambda ctx: {"critiques": list(ctx.views["critiques"].value())},
-            policy=api.Once(),  # exactly one adjudication
-        )
+        for role in roles
+    ]
+    judge_producer: Producer[Any, Any] = Producer(
+        _judge_factory(judge), (VerdictRendered, ModelUsage), deterministic=deterministic
+    )
+    adjudicate: Trigger[CritiquePosted, Any] = Trigger(
+        on=CritiquePosted,
+        start=judge_producer,
+        # the Bus-view predicate gates on the critique count — the "≥ quorum critiques in" fan-in.
+        when=lambda c: len(c[CRITIQUES]) >= quorum,
+        input=lambda c: {"critiques": list(c[CRITIQUES])},
+        policy=api.Once(),  # exactly one adjudication
+        name=_Vocab.ADJUDICATE,
+    )
+    return Topology(
+        producers=(*reviewers, judge_producer),
+        views=(CRITIQUES,),
+        triggers=(adjudicate,),
+        initial=tuple(Initial(r, None) for r in reviewers),
         # cancel the still-running reviewers when the judge completes; all_completed then finalises
-        # once every started Producer has ENDED. VERIFIED semantics (runtime.py:631 +
-        # sequencer.py:226-232, and by running — review #16): TermContext.completed == ended_total,
-        # which counts substrate.ProducerCompleted, ProducerFailed AND ProducerCancelled
-        # IDENTICALLY as "ended". So all_completed (quiescent ∧ running==0 ∧ completed>=started)
-        # ALREADY finalises the failure path: if reviewers FAIL before emitting (a model is
-        # unavailable) the quorum may be unreachable and the judge never fires, but every reviewer
-        # still ENDS, so running==0 and all_completed finalises — no hang. quiescence
-        # is therefore a DEFENSIVE backstop, REDUNDANT with all_completed for the failure path; its
+        # once every started Producer has ENDED. VERIFIED semantics (and by running — review #16):
+        # TermContext.completed == ended_total, which counts substrate.ProducerCompleted,
+        # ProducerFailed AND ProducerCancelled IDENTICALLY as "ended". So all_completed (quiescent ∧
+        # running==0 ∧ completed>=started) ALREADY finalises the failure path: if reviewers FAIL
+        # before emitting (a model is unavailable) the quorum may be unreachable and the judge never
+        # fires, but every reviewer still ENDS, so running==0 and all_completed finalises — no hang.
+        # quiescence is a DEFENSIVE backstop, REDUNDANT with all_completed for the failure path; its
         # one non-redundant role is the zero-started-Producer case (where all_completed's started>0
         # guard fails). The ONE genuine liveness gap NEITHER policy closes is a Producer stuck
-        # RUNNING forever (inflight never decrements → running never 0); v1.0 does not
-        # force-finalise that (the stuck_quiescent backstop only fires at inflight==0) — liveness
-        # there rests on the model adapter timeout (OllamaResponder 120s → raises → ProducerFailed →
-        # ends → finalises). In CI (finite DeterministicResponder) it cannot arise. Quiescence has no
-        # timer and no Trigger WallClock cooldown, so it does NOT demote the record's replay
-        # ceiling below 3a. Kept for the defensive zero-Producer guard.
-        b.termination(
-            api.any_of(
-                api.cancel_all_others(
-                    lambda c: (
-                        c.event is not None
-                        and getattr(c.event, "kind", "") == api.PRODUCER_COMPLETED
-                        and isinstance(getattr(c.event, "payload", None), dict)
-                        and c.event.payload.get("producer", {}).get("kind") == "judge"
-                    )
-                ),
-                api.all_completed(),
-                api.quiescence(),
-            )
-        )
-
-    return topo
+        # RUNNING forever (inflight never decrements → running never 0); v1.0 does not force-finalise
+        # that — liveness there rests on the model adapter timeout (OllamaResponder 120s → raises →
+        # ProducerFailed → ends → finalises). In CI (finite DeterministicResponder) it cannot arise.
+        # Quiescence has no timer and no Trigger WallClock cooldown, so it does NOT demote the
+        # record's replay ceiling below 3a. Kept for the defensive zero-Producer guard.
+        termination=api.any_of(
+            api.cancel_all_others(completed(judge_producer)),
+            api.all_completed(),
+            api.quiescence(),
+        ),
+    )

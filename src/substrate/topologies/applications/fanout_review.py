@@ -19,8 +19,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
 from ...adapters import Responder
+from ...declaration import Initial, Producer, Topology
 from ..code_review import DEFAULT_ROLES, code_review_topology
 
 # Bound the gathered diff so a large changeset cannot blow the reviewer prompt (the tool-result
@@ -37,11 +37,12 @@ class ReviewSubject(Struct, frozen=True):
     content: str
 
 
-def _subject_factory(ref: str, code: str) -> Callable[[], Any]:
-    async def emit(_inp: Any) -> AsyncIterator[ReviewSubject]:
+def _subject_factory(ref: str, code: str) -> Callable[[Any], AsyncIterator[ReviewSubject]]:
+    # the body's name derives the Producer kind: `subject`.
+    async def subject(_inp: Any) -> AsyncIterator[ReviewSubject]:
         yield ReviewSubject(ref=ref, chars=len(code), content=code)
 
-    return lambda: emit
+    return subject
 
 
 def changed_files(repo: str | Path, ref: str = "HEAD~1") -> str:
@@ -101,10 +102,13 @@ def fanout_review_topology(
     deterministic: bool = True,
     slow_roles: frozenset[str] = frozenset(),
     linger_seconds: float = 0.0,
-) -> Callable[[api.TopologyBuilder], None]:
-    """A review panel over the changed files of `repo` at `ref`. Gathers the diff, emits it as a
-    `ReviewSubject` event (so the record carries what was reviewed — C-2), then applies the existing
-    `code_review_topology` fed that diff — composition, not reimplementation. The signature mirrors
+) -> Topology:
+    """A review panel over the changed files of `repo` at `ref`, as a frozen typed `Topology`.
+    Gathers the diff, emits it as a `ReviewSubject` event (so the record carries what was reviewed —
+    C-2), then composes the existing `code_review_topology` fed that diff as a `Fragment` — the
+    compose-a-complete-topology-into-another form (design review r3; `Topology.as_fragment()`), not
+    reimplementation. The code-review panel's reviewer initials and termination are carried over
+    verbatim; only the `subject` Producer and its initial are added. The signature mirrors
     `code_review_topology` (`responders` role->Responder, `judge`, `quorum`, `deterministic`);
     `repo`/`ref` are the only additions. Raises if `repo` is not a git repo.
     """
@@ -124,19 +128,20 @@ def fanout_review_topology(
         slow_roles=slow_roles,
         linger_seconds=linger_seconds,
     )
-
-    def topo(b: api.TopologyBuilder) -> None:
-        # emit the reviewed diff onto the record FIRST, then wire the panel — a replay now has the
-        # subject the verdict is about, not just the verdict (C-2). The subject producer completes at
-        # once and does not gate the panel's termination.
-        b.producer_kind(
-            "subject",
-            schemas=[ReviewSubject],
-            schema_version=1,
-            factory=_subject_factory(ref, code),
-            deterministic=deterministic,
-        )
-        b.initial("subject", input=None)
-        inner(b)
-
-    return topo
+    # the reviewed diff lands on the record FIRST (its initial leads), then the composed panel — a
+    # replay now has the subject the verdict is about, not just the verdict (C-2). The subject
+    # Producer completes at once and does not gate the panel's termination.
+    subject: Producer[Any, Any] = Producer(
+        _subject_factory(ref, code), (ReviewSubject,), deterministic=deterministic
+    )
+    panel = (
+        inner.as_fragment()
+    )  # code_review's Producers, View and Trigger — no initials/termination
+    return Topology(
+        producers=(subject, *panel.producers),
+        views=panel.views,
+        triggers=panel.triggers,
+        routes=panel.routes,
+        initial=(Initial(subject, None), *inner.initial),
+        termination=inner.termination,
+    )
