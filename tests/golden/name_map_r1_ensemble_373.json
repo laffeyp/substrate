@@ -1,0 +1,14 @@
+{
+  "adjudicator": "adjudicate",
+  "adjudicate": "adjudicate-on-candidate",
+  "candidates": "kind-buffer-candidate",
+  "_candidate_factory.<locals>.<lambda>": "member.<locals>.answer",
+  "_adjudicator_factory.<locals>.<lambda>": "make_adjudicator.<locals>.adjudicate",
+  "member-m0": "answer-m0",
+  "member-m1": "answer-m1",
+  "member-m2": "answer-m2",
+  "member-m3": "answer-m3",
+  "member-m4": "answer-m4",
+  "member-slowA": "answer-slowA",
+  "member-slowB": "answer-slowB"
+}

@@ -1,49 +1,53 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""R-2 — Pipeline with structured error cascade + halt-with-resume (product §8; §0.1).
+"""R-2 — Pipeline with structured error cascade + halt-with-resume (product §8; §0.1), as a frozen
+typed ``Topology`` declaration.
 
-This is the integrated error-handling demonstration, run on a PERSISTENT bus so the
-halt-with-resume crosses a process boundary. It exercises, on its OWN run record, every
-mechanism it names:
+This is the integrated error-handling demonstration, run on a PERSISTENT bus so the halt-with-resume
+crosses a process boundary. It exercises, on its OWN run record, every mechanism it names:
 
-  1. ProducerEmittedInvalidEvent — the transform stage, on its FIRST attempt at the seeded
-     fault row, emits an UNDECLARED event kind. The bus boundary rejects it: no fabricated
-     Transformed reaches the log, a substrate.ProducerEmittedInvalidEvent is sequenced
-     instead (technical §8.1). This is a REAL fault (an undeclared emission), not a
-     valid-but-empty row.
-  2. Retry enriched via a Route (the conformance check-1 pattern) — a Route subscribed to
-     ProducerEmittedInvalidEvent stages the failure reason into a slot; the retry Trigger's
-     input_builder reads that staged reason (the enrichment is on the log, citable via the
-     firing's recorded resolved input) and re-fires the transform with attempt=2, which
-     succeeds.
-  3. RetryExhausted escalation — a per-row invalid-count View bounds retries. Past the cap,
-     the retry Trigger stops and an escalation Trigger fires an escalator Producer that emits
-     a RetryExhausted application event (the cascade escalates rather than looping forever).
-  4. input_builder-raise -> InputBuildFailed — a deliberately malformed row makes a guarded
-     input_builder raise; the kernel records substrate.InputBuildFailed (no Producer starts)
-     rather than crashing the writer (technical §6.3 / F-TRIG-5).
-  5. pause_await_input -> resume — RetryExhausted trips a pause_await_input TerminationPolicy:
-     the run PAUSES awaiting a human decision. A `substrate resume --input ...:operator_override`
-     (or Runtime.resume) injects an OperatorOverride event that fires a recovery Producer and
-     the run finalises. Because the bus is persistent, the pause survives a process restart.
+  1. ProducerEmittedInvalidEvent — the transform stage, on its FIRST attempt at the seeded fault
+     row, emits an UNDECLARED event kind. The bus boundary rejects it: no fabricated Transformed
+     reaches the log, a substrate.ProducerEmittedInvalidEvent is sequenced instead.
+  2. Retry enriched via a Route — a Route subscribed to ProducerEmittedInvalidEvent stages the
+     failure reason into a Slot; the retry Trigger's input reads that staged reason and re-fires the
+     transform with attempt=2, which succeeds.
+  3. RetryExhausted escalation — a per-row invalid-count View bounds retries. Past the cap, the
+     retry Trigger stops and an escalation Trigger fires an escalator Producer that emits a
+     RetryExhausted application event.
+  4. input raise -> InputBuildFailed — a deliberately malformed row makes a guarded input mapping
+     raise; the kernel records substrate.InputBuildFailed (no Producer starts) rather than crashing.
+  5. pause_await_input -> resume — RetryExhausted trips a pause_await_input TerminationPolicy: the
+     run PAUSES awaiting a human decision. A resume injects an OperatorOverride event that fires a
+     recovery Producer and the run finalises. Because the bus is persistent, the pause survives a
+     process restart.
 
-CI mode uses deterministic stand-ins so the whole cascade is reproducible and gates every
-commit; the walkthrough swaps a real local LLM into the transform stage. CI mode proves the
-WIRING — it does not stand in for the demonstration (the spec is explicit on that).
+Converted from the builder-function form at stage 5 of the substrate refactor. The events equal the
+pre-conversion builder's under the Golden Master comparator with a derived-name map (only derived
+names and ``fingerprint.qualname`` differ). No part is named by an author string: the Producers
+derive their kinds from their bodies (``parse``, ``transform``, ``escalate``, ``recover``), the View
+from its type (``invalid-by-row``), the Slot from its type (``failure-reason``), and the Triggers
+and the Route as ``<what-it-starts-or-stages>-on-<event>``. The retry and escalate Triggers subscribe
+to the reserved lifecycle kind ``substrate.ProducerEmittedInvalidEvent`` by naming its
+``lifecycle.ProducerEmittedInvalidEvent`` Struct (declared ``external``), which the declaration
+layer resolves through the Struct's ``wire_kind``.
+
+CI mode uses deterministic stand-ins so the whole cascade is reproducible; the walkthrough swaps a
+real local LLM into the transform stage.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 from typing import Any
 
 from msgspec import Struct
 
 from .. import api
+from ..declaration import Initial, Producer, Route, Slot, Topology, Trigger, View, ViewName, _kebab
+from ..lifecycle import ProducerEmittedInvalidEvent
 from ..types import Event
 from ._models import Responder, call_responder
-
-_Factory = Callable[[], Any]
 
 # the per-row retry budget: attempts beyond this escalate to RetryExhausted instead of looping.
 MAX_RETRIES = 1
@@ -72,25 +76,35 @@ class Recovered(Struct, frozen=True):
 
 
 class OperatorOverride(Struct, frozen=True):
-    """The external resume event a human supplies to a paused run (producer=null on the bus:
-    it is externally injected, not Producer-emitted)."""
+    """The external resume event a human supplies to a paused run (producer=null on the bus: it is
+    externally injected, not Producer-emitted)."""
 
     row: int
     note: str
 
 
 # A Producer-undeclared event kind: the transform stage yields THIS on the fault row's first
-# attempt. The transform kind only declares Transformed, so emitting BadEmission is rejected at
-# the bus boundary -> substrate.ProducerEmittedInvalidEvent (NOT a fabricated Transformed).
+# attempt. The transform kind only declares Transformed, so emitting BadEmission is rejected at the
+# bus boundary -> substrate.ProducerEmittedInvalidEvent (NOT a fabricated Transformed).
 class BadEmission(Struct, frozen=True):
     row: int
     junk: str
 
 
+class FailureReason(Struct, frozen=True):
+    """The staged failure a Route carries forward (mechanism 2). The Slot derives its name
+    ``failure-reason`` from this type; the retry and escalate input mappings read it from the slot."""
+
+    reason: str
+    raw: str
+    row: int | None
+
+
 class _InvalidByRow:
-    """A custom View counting substrate.ProducerEmittedInvalidEvent per source row. The retry
-    budget reads it; deterministic (a pure projection of the bus). The row is carried on the
-    invalid event's raw_payload (the offending BadEmission's row field)."""
+    """A custom View counting substrate.ProducerEmittedInvalidEvent per source row. The retry budget
+    reads it; deterministic (a pure projection of the bus). The row is carried on the invalid
+    event's raw_payload (the offending BadEmission's row field). The derived View name is
+    ``invalid-by-row`` (its type)."""
 
     deterministic = True
 
@@ -109,24 +123,24 @@ class _InvalidByRow:
         return dict(self._by_row)
 
 
-def _parser_factory(rows: list[str]) -> _Factory:
-    async def parse(_input: Any) -> AsyncIterator[Row]:
+def _parser(rows: list[str], deterministic: bool) -> Producer[None, Row]:
+    async def parse(_: None, /) -> AsyncIterator[Row]:
         for i, raw in enumerate(rows):
             yield Row(row=i, raw=raw)
 
-    return lambda: parse
+    return Producer(parse, (Row,), deterministic=deterministic)
 
 
-def _transform_factory(
-    responder: Responder, fault_row: int | None, hard_fault_row: int | None
-) -> _Factory:
-    async def transform(inp: Any) -> AsyncIterator[Any]:
+def _transformer(
+    responder: Responder, fault_row: int | None, hard_fault_row: int | None, deterministic: bool
+) -> Producer[dict[str, Any], Transformed]:
+    async def transform(inp: dict[str, Any], /) -> AsyncIterator[Any]:
         row = inp.get("row", 0)
         raw = inp.get("raw", "")
         attempt = int(inp.get("attempt", 1))
-        # A RECOVERABLE fault: the FIRST attempt at fault_row emits an UNDECLARED kind (rejected
-        # at the bus -> ProducerEmittedInvalidEvent); the retry-with-enrichment re-fire (attempt
-        # >= 2) succeeds. Demonstrates retry SUCCESS.
+        # A RECOVERABLE fault: the FIRST attempt at fault_row emits an UNDECLARED kind (rejected at
+        # the bus -> ProducerEmittedInvalidEvent); the retry-with-enrichment re-fire (attempt >= 2)
+        # succeeds. Demonstrates retry SUCCESS.
         if row == fault_row and attempt == 1:
             yield BadEmission(row=row, junk="<<invalid>>")
             return
@@ -135,35 +149,41 @@ def _transform_factory(
         if row == hard_fault_row:
             yield BadEmission(row=row, junk="<<persistently-invalid>>")
             return
-        # send the bare row value, not "transform: {raw}" — a weak model told to "uppercase the input
-        # word" uppercases the literal label "transform" and ignores the row. The caller's system
-        # prompt defines the transform; the user message is just the thing to transform.
         yield Transformed(row=row, out=await call_responder(responder, raw), attempt=attempt)
 
-    return lambda: transform
+    return Producer(transform, (Transformed,), deterministic=deterministic)
 
 
-def _escalator_factory() -> _Factory:
-    async def escalate(inp: Any) -> AsyncIterator[RetryExhausted]:
+def _escalator(deterministic: bool) -> Producer[dict[str, Any], RetryExhausted]:
+    async def escalate(inp: dict[str, Any], /) -> AsyncIterator[RetryExhausted]:
         yield RetryExhausted(
             row=int(inp.get("row", -1)),
             reason=str(inp.get("reason", "")),
             attempts=int(inp.get("attempts", 0)),
         )
 
-    return lambda: escalate
+    return Producer(escalate, (RetryExhausted,), deterministic=deterministic)
 
 
-def _recovery_factory() -> _Factory:
-    async def recover(inp: Any) -> AsyncIterator[Recovered]:
+def _recoverer(deterministic: bool) -> Producer[dict[str, Any], Recovered]:
+    async def recover(inp: dict[str, Any], /) -> AsyncIterator[Recovered]:
         yield Recovered(row=int(inp.get("row", -1)), by=str(inp.get("by", "operator")))
 
-    return lambda: recover
+    return Producer(recover, (Recovered,), deterministic=deterministic)
 
 
 def operator_override(row: int = 1) -> OperatorOverride:
-    """The resume-event factory (`substrate resume --input r2_pipeline.py:operator_override`)."""
+    """The resume-event factory (``substrate resume --input r2_pipeline.py:operator_override``)."""
     return OperatorOverride(row=row, note="operator approved manual recovery")
+
+
+def _under_cap(raw_payload: Any, invalid_by_row: dict[int, int]) -> bool:
+    """True if the row of this invalid emission is still within the retry budget. Reads the per-row
+    invalid count View; the Nth invalid (N <= MAX_RETRIES) retries, beyond escalates."""
+    row = raw_payload.get("row") if isinstance(raw_payload, dict) else None
+    if row is None:
+        return False
+    return int(invalid_by_row.get(row, 0)) <= MAX_RETRIES
 
 
 def pipeline_topology(
@@ -174,164 +194,120 @@ def pipeline_topology(
     hard_fault_row: int | None = None,
     malformed_row: int | None = None,
     deterministic: bool = True,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the R-2 pipeline. `rows` are the input rows; `transform_model` is the Responder
-    for the transform stage.
+) -> Topology:
+    """Build the R-2 pipeline as a frozen declaration. ``rows`` are the input rows;
+    ``transform_model`` is the Responder for the transform stage.
 
-    `fault_row` (default 1) is a RECOVERABLE fault: its first transform attempt emits an
-    undeclared kind (-> ProducerEmittedInvalidEvent), and the retry-with-enrichment re-fire
-    succeeds (mechanisms 1, 2). `hard_fault_row`, if set, is an UNRECOVERABLE fault: every
-    attempt emits the undeclared kind, exhausting the retry budget -> RetryExhausted ->
-    pause_await_input (mechanisms 3, 5). `malformed_row`, if set, is a row whose to-transform
-    input_builder raises (-> InputBuildFailed, mechanism 4). `deterministic` flags kinds for
-    Level-3(a) replay (True in CI)."""
+    ``fault_row`` (default 1) is a RECOVERABLE fault: its first transform attempt emits an undeclared
+    kind (-> ProducerEmittedInvalidEvent), and the retry-with-enrichment re-fire succeeds
+    (mechanisms 1, 2). ``hard_fault_row``, if set, is an UNRECOVERABLE fault: every attempt emits the
+    undeclared kind, exhausting the retry budget -> RetryExhausted -> pause_await_input (mechanisms
+    3, 5). ``malformed_row``, if set, is a row whose to-transform input mapping raises (->
+    InputBuildFailed, mechanism 4). ``deterministic`` flags kinds for Level-3(a) replay (True in
+    CI)."""
+    parser = _parser(rows, deterministic)
+    transform = _transformer(transform_model, fault_row, hard_fault_row, deterministic)
+    escalator = _escalator(deterministic)
+    recovery = _recoverer(deterministic)
+    # the View name derives from its type: ``_InvalidByRow`` -> ``invalid-by-row``; ``make`` mints a
+    # fresh projection per run so the declaration stays reusable across the pause/resume boundary.
+    invalid_view = View(
+        ViewName(_kebab(_InvalidByRow.__name__.lstrip("_"))),
+        _InvalidByRow,
+        lambda v: v,
+    )
+    failure = Slot(FailureReason)
 
-    def _to_transform_input(ctx: Any) -> Any:
-        row = ctx.event.payload["row"]
-        # the deliberate input_builder-raise demonstration (mechanism 4): a malformed row makes
-        # the builder raise -> the kernel records InputBuildFailed (no transform starts).
+    def _to_transform_input(c: Any) -> dict[str, Any]:
+        row = c.event.row
+        # the deliberate input-mapping raise (mechanism 4): a malformed row makes the mapping raise
+        # -> the kernel records InputBuildFailed (no transform starts).
         if malformed_row is not None and row == malformed_row:
             raise ValueError(f"malformed row {row}: cannot build transform input")
-        return {"row": row, "raw": ctx.event.payload["raw"], "attempt": 1}
+        return {"row": row, "raw": c.event.raw, "attempt": 1}
 
-    def _retry_input(ctx: Any) -> Any:
-        # mechanism 2: enrichment via a Route. The failure reason was staged into "failure" by
-        # the failure-context Route from the SAME ProducerEmittedInvalidEvent; the retry input
-        # carries it (citable in the firing's recorded resolved input — the check-1 pattern).
-        failure = ctx.staged.get("failure", {})
-        raw = ctx.event.payload.get("raw_payload", {})
-        row = raw.get("row") if isinstance(raw, dict) else None
+    def _retry_input(c: Any) -> dict[str, Any]:
+        # mechanism 2: enrichment via a Route. The failure reason was staged into the failure Slot
+        # by the failure-context Route from the SAME invalid event; the retry input carries it.
+        staged = c[failure]
+        row = c.event.raw_payload.get("row") if isinstance(c.event.raw_payload, dict) else None
         return {
             "row": row,
-            "raw": failure.get("raw", ""),
+            "raw": staged.raw if staged is not None else "",
             "attempt": 2,
-            "prior_reason": failure.get("reason", ""),
+            "prior_reason": staged.reason if staged is not None else "",
         }
 
-    def _escalate_input(ctx: Any) -> Any:
-        failure = ctx.staged.get("failure", {})
-        raw = ctx.event.payload.get("raw_payload", {})
-        row = raw.get("row") if isinstance(raw, dict) else None
+    def _escalate_input(c: Any) -> dict[str, Any]:
+        staged = c[failure]
+        row = c.event.raw_payload.get("row") if isinstance(c.event.raw_payload, dict) else None
         return {
             "row": row,
-            "reason": failure.get("reason", "invalid emission"),
+            "reason": staged.reason if staged is not None else "invalid emission",
             "attempts": MAX_RETRIES + 1,
         }
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "parser",
-            schemas=[Row],
-            schema_version=1,
-            factory=_parser_factory(rows),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "transform",
-            schemas=[Transformed],
-            schema_version=1,
-            factory=_transform_factory(transform_model, fault_row, hard_fault_row),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "escalator",
-            schemas=[RetryExhausted],
-            schema_version=1,
-            factory=_escalator_factory(),
-            deterministic=deterministic,
-        )
-        b.producer_kind(
-            "recovery",
-            schemas=[Recovered],
-            schema_version=1,
-            factory=_recovery_factory(),
-            deterministic=deterministic,
-        )
-        b.initial("parser", input=None)
-        # per-row invalid-emission count (the retry budget reads it).
-        b.view("invalid_by_row", _InvalidByRow())
-        # parser -> transform (PerEvent: one transform per row). The to-transform input_builder
-        # raises on a malformed row (mechanism 4).
-        b.trigger(
-            "to-transform",
-            subscription=api.Subscription(kinds=frozenset({"Row"})),
-            predicate=lambda ctx: True,
-            starts="transform",
-            input_builder=_to_transform_input,
-            policy=api.PerEvent(),
-        )
-        # the failure-context Route (mechanism 2): stage the failure reason from the invalid
-        # event into the "failure" slot, so the retry/escalation input_builders can enrich.
-        b.route(
-            "failure-context",
-            subscription=api.Subscription(kinds=frozenset({api.PRODUCER_EMITTED_INVALID})),
-            slot="failure",
-            transform=lambda event: {
-                "reason": event.payload.get("reason", ""),
-                "raw": (event.payload.get("raw_payload") or {}).get("junk", ""),
-                "row": (event.payload.get("raw_payload") or {}).get("row"),
-            },
-        )
-        # retry within budget (mechanism 2): on an invalid emission, if this row is still under
-        # the retry cap, re-fire the transform (attempt=2) enriched with the staged reason.
-        b.trigger(
-            "retry",
-            subscription=api.Subscription(kinds=frozenset({api.PRODUCER_EMITTED_INVALID})),
-            predicate=lambda ctx: _under_cap(ctx.event, ctx.views),
-            starts="transform",
-            input_builder=_retry_input,
-            policy=api.PerEvent(),
-        )
-        # escalate past budget (mechanism 3): once the cap is exceeded, fire the escalator,
-        # which emits RetryExhausted.
-        b.trigger(
-            "escalate",
-            subscription=api.Subscription(kinds=frozenset({api.PRODUCER_EMITTED_INVALID})),
-            predicate=lambda ctx: not _under_cap(ctx.event, ctx.views),
-            starts="escalator",
-            input_builder=_escalate_input,
-            policy=api.PerEvent(),
-        )
-        # operator override resumes a paused run (mechanism 5): the external OperatorOverride
-        # fires the recovery Producer.
-        b.trigger(
-            "on-override",
-            subscription=api.Subscription(kinds=frozenset({"OperatorOverride"})),
-            predicate=lambda ctx: True,
-            starts="recovery",
-            input_builder=lambda ctx: {
-                "row": ctx.event.payload["row"],
-                "by": "operator",
-            },
-            policy=api.PerEvent(),
-        )
-        # PAUSE on RetryExhausted (mechanism 5), UNLESS the operator has already overridden it
-        # (so the resumed run drives to a terminal instead of re-pausing). Else, finalise on
-        # QUIESCENCE (no work in flight). Quiescence — not all_completed — is the right terminal
-        # here because a resume runs in a fresh process: the started/ended COUNTS carry the whole
-        # prior record (incl. the escalator that was mid-completion when the pause tripped, whose
-        # completion never lands in the resumed process), so a completed>=started terminal could
-        # never be met across the pause boundary. `running == 0` is process-local and correct for
-        # both the initial pause and the resumed finalise.
-        b.termination(
-            api.any_of(
-                api.pause_await_input(
-                    lambda c: c.counts("RetryExhausted") >= 1 and c.counts("OperatorOverride") == 0,
-                    resume_condition="OperatorOverride",
-                ),
-                api.quiescence(),
-            )
-        )
+    def _failure_reason(e: ProducerEmittedInvalidEvent) -> FailureReason:
+        raw = e.raw_payload if isinstance(e.raw_payload, dict) else {}
+        return FailureReason(reason=str(e.reason), raw=raw.get("junk", ""), row=raw.get("row"))
 
-    return topo
-
-
-def _under_cap(event: Any, views: Any) -> bool:
-    """True if the row of this invalid emission is still within the retry budget. Reads the
-    per-row invalid count View; the Nth invalid (N <= MAX_RETRIES) retries, beyond escalates."""
-    raw = event.payload.get("raw_payload") if isinstance(event.payload, dict) else None
-    row = raw.get("row") if isinstance(raw, dict) else None
-    if row is None:
-        return False
-    seen = int(views["invalid_by_row"].value().get(row, 0))
-    return seen <= MAX_RETRIES
+    return Topology(
+        producers=(parser, transform, escalator, recovery),
+        views=(invalid_view,),
+        routes=(
+            # the failure-context Route (mechanism 2): stage the failure reason from the invalid
+            # event into the failure Slot, so the retry/escalate inputs can enrich.
+            Route(on=ProducerEmittedInvalidEvent, into=failure, transform=_failure_reason),
+        ),
+        triggers=(
+            # parser -> transform (PerEvent: one transform per row). The to-transform input mapping
+            # raises on a malformed row (mechanism 4).
+            Trigger(
+                on=Row,
+                start=transform,
+                input=_to_transform_input,
+                policy=api.PerEvent(),
+            ),
+            # retry within budget (mechanism 2): on an invalid emission, if this row is still under
+            # the retry cap, re-fire the transform (attempt=2) enriched with the staged reason.
+            Trigger(
+                on=ProducerEmittedInvalidEvent,
+                start=transform,
+                when=lambda c: _under_cap(c.event.raw_payload, c[invalid_view]),
+                input=_retry_input,
+                policy=api.PerEvent(),
+            ),
+            # escalate past budget (mechanism 3): once the cap is exceeded, fire the escalator, which
+            # emits RetryExhausted.
+            Trigger(
+                on=ProducerEmittedInvalidEvent,
+                start=escalator,
+                when=lambda c: not _under_cap(c.event.raw_payload, c[invalid_view]),
+                input=_escalate_input,
+                policy=api.PerEvent(),
+            ),
+            # operator override resumes a paused run (mechanism 5): the external OperatorOverride
+            # fires the recovery Producer.
+            Trigger(
+                on=OperatorOverride,
+                start=recovery,
+                input=lambda c: {"row": c.event.row, "by": "operator"},
+                policy=api.PerEvent(),
+            ),
+        ),
+        initial=(Initial(parser, None),),
+        external=(ProducerEmittedInvalidEvent, OperatorOverride),
+        # PAUSE on RetryExhausted (mechanism 5), UNLESS the operator has already overridden it (so
+        # the resumed run drives to a terminal instead of re-pausing). Else, finalise on QUIESCENCE
+        # (no work in flight). Quiescence — not all_completed — is the right terminal here because a
+        # resume runs in a fresh process: the started/ended COUNTS carry the whole prior record, so a
+        # completed>=started terminal could never be met across the pause boundary. ``running == 0``
+        # is process-local and correct for both the initial pause and the resumed finalise.
+        termination=api.any_of(
+            api.pause_await_input(
+                lambda c: c.counts("RetryExhausted") >= 1 and c.counts("OperatorOverride") == 0,
+                resume_condition="OperatorOverride",
+            ),
+            api.quiescence(),
+        ),
+    )

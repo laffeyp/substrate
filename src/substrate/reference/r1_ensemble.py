@@ -1,42 +1,40 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""R-1 — Ensemble + adjudicator (product §8).
+"""R-1 — Ensemble + adjudicator (product §8), as a frozen typed ``Topology`` declaration.
 
-N candidate Producers stream answers to one question; a Bus-view Predicate ("≥ K
-candidates") fires a single adjudicator (Once); on the adjudicator's completion,
-cancel-all-others cancels the still-running candidates; all-completed finalises.
+N candidate Producers stream answers to one question; a Bus-view Predicate ("≥ K candidates")
+fires a single adjudicator (Once); on the adjudicator's completion, cancel-all-others cancels the
+still-running candidates; all-completed finalises.
 
-The cancellation facet is demonstrated on R-1's OWN record (not just unit-tested elsewhere):
-designate `slow_members` that linger `linger_seconds` before yielding. A quorum of fast
-members fires the adjudicator, which completes while the lingerers are still asleep, so
-cancel-all-others has live victims and `substrate.ProducerCancelled` lands on the log for
-each lingerer.
+The cancellation facet is demonstrated on R-1's OWN record: ``slow_members`` linger
+``linger_seconds`` before yielding, so a quorum of fast members fires the adjudicator while the
+lingerers still sleep, and ``substrate.ProducerCancelled`` lands for each lingerer.
 
-Exercises: concurrency (N candidates run at once), Bus-view Predicates (the "≥K answers"
-gate reads a View over the bus), the Once firing policy, TerminationPolicy (cancel-others +
-all-completed), and Level 3(a) replay with seeds (CI mode flags every Producer kind
-deterministic, so the record's replay_ceiling stays "3a").
+Exercises: concurrency (N candidates at once), Bus-view Predicates (the "≥K answers" gate reads a
+``kind_buffer`` View over the bus), the Once firing policy, TerminationPolicy (cancel-others +
+all-completed), and Level 3(a) replay with seeds.
 
-Dual-mode: hand it a DeterministicResponder (CI — proves the wiring; every kind flagged
-deterministic) or a real local LLM per member (walkthrough — proves the adjudication claim).
+Converted from the builder-function form at stage 5 of the substrate refactor. The wiring is
+unchanged; the events equal the pre-conversion builder's under the Golden Master comparator with a
+derived-name map (the only differences are the derived names and ``fingerprint.qualname``). No
+Producer, View or Trigger here is named by an author string: each member's kind is ``answer-<name>``
+(its body ``answer`` plus its ``key``), the adjudicator's is ``adjudicate`` (its body), the View is
+``kind-buffer-candidate`` (its kind) and the Trigger is ``adjudicate-on-candidate``.
+
+Dual-mode: a DeterministicResponder (CI — proves the wiring; every kind flagged deterministic) or a
+real local LLM per member (walkthrough — proves the adjudication claim).
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Mapping
-from typing import Any
+from collections.abc import AsyncIterator, Mapping
 
 from msgspec import Struct
 
 from .. import api
+from ..declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
 from ._models import Responder, call_responder
-
-# A Producer factory: a zero-arg callable returning the `start` async-generator. Typed as
-# Callable[[], Any] because an async-generator function's static type does not structurally
-# match the Producer Protocol's `__call__(input)->AsyncIterable[Event]` under mypy --strict,
-# though it satisfies it at runtime (the runtime calls factory()(input) and async-iterates).
-_Factory = Callable[[], Any]
 
 
 class Candidate(Struct, frozen=True):
@@ -49,39 +47,46 @@ class Verdict(Struct, frozen=True):
     answer: str
 
 
-def _candidate_factory(
-    member: str, question: str, responder: Responder, linger_seconds: float = 0.0
-) -> _Factory:
-    async def candidate(_input: Any) -> AsyncIterator[Candidate]:
-        # A "lingering" member (linger_seconds > 0) sleeps BEFORE yielding, so it is still
-        # running — and has NOT contributed a Candidate to the bus — when the fast quorum fires
-        # the adjudicator. That makes it a live victim for cancel-all-others on the adjudicator's
-        # completion, which is the cancellation R-1 exists to demonstrate on its own record.
-        # Sleeping before the yield keeps it out of the quorum count, so the linger count never
-        # changes how many fast Candidates are needed to fire.
+class Adjudicate(Struct, frozen=True):
+    """The adjudicator's typed input: the candidates gathered so far. The Trigger's input mapping
+    builds it from the Bus-view, and the body reads a typed tuple."""
+
+    candidates: tuple[Candidate, ...]
+
+
+def member(
+    name: str, question: str, responder: Responder, deterministic: bool, linger_seconds: float
+) -> Producer[None, Candidate]:
+    """One candidate member. A lingering member (``linger_seconds > 0``) sleeps BEFORE yielding, so
+    it is still running — and has NOT contributed a Candidate to the bus — when the fast quorum
+    fires the adjudicator, making it a live victim for cancel-all-others. Sleeping before the yield
+    keeps it out of the quorum count. The kind derives from the body ``answer`` plus ``key=name``:
+    ``answer-<name>``."""
+
+    async def answer(_: None, /) -> AsyncIterator[Candidate]:
         if linger_seconds > 0:
             await asyncio.sleep(linger_seconds)
-        yield Candidate(member=member, answer=await call_responder(responder, question))
+        yield Candidate(member=name, answer=await call_responder(responder, question))
 
-    return lambda: candidate
+    return Producer(answer, (Candidate,), key=name, deterministic=deterministic)
 
 
-def _adjudicator_factory(question: str, responder: Responder) -> _Factory:
-    async def adjudicate(inp: Any) -> AsyncIterator[Verdict]:
-        # inp carries the accumulated candidates (the input_builder reads the BufferView).
-        cands = inp.get("candidates", []) if hasattr(inp, "get") else []
-        if not cands:
-            yield Verdict(chosen="<none>", answer="")
-            return
-        # the adjudicator judges; in CI the deterministic responder picks a stable member,
-        # in the walkthrough the real model reasons over the candidate answers.
-        listing = "\n".join(f"{c['member']}: {c['answer']}" for c in cands)
-        prompt = f"Question: {question}\nCandidate answers:\n{listing}\nWhich member is best? Reply with just the member name."
+def make_adjudicator(
+    question: str, responder: Responder, deterministic: bool
+) -> Producer[Adjudicate, Verdict]:
+    """The single adjudicator. Its kind derives from the body ``adjudicate``."""
+
+    async def adjudicate(inp: Adjudicate, /) -> AsyncIterator[Verdict]:
+        listing = "\n".join(f"{c.member}: {c.answer}" for c in inp.candidates)
+        prompt = (
+            f"Question: {question}\nCandidate answers:\n{listing}\n"
+            "Which member is best? Reply with just the member name."
+        )
         choice = (await call_responder(responder, prompt)).strip()
-        chosen = next((c for c in cands if c["member"] in choice), cands[0])
-        yield Verdict(chosen=chosen["member"], answer=chosen["answer"])
+        chosen = next((c for c in inp.candidates if c.member in choice), inp.candidates[0])
+        yield Verdict(chosen=chosen.member, answer=chosen.answer)
 
-    return lambda: adjudicate
+    return Producer(adjudicate, (Verdict,), deterministic=deterministic)
 
 
 def ensemble_topology(
@@ -93,68 +98,45 @@ def ensemble_topology(
     deterministic: bool = True,
     slow_members: frozenset[str] = frozenset(),
     linger_seconds: float = 0.0,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the R-1 topology. `members` maps member-name -> its Responder (N candidates);
-    `adjudicator` is the judging Responder. `quorum` is the Bus-view threshold (≥K answers)
-    that fires the adjudicator. `deterministic` flags the Producer kinds for Level-3(a) replay
-    (True in CI; False in the walkthrough since a real LLM is not author-deterministic).
+) -> Topology:
+    """Build the R-1 topology as a frozen declaration. ``members`` maps member-name -> its Responder
+    (N candidates); ``adjudicator`` is the judging Responder; ``quorum`` is the Bus-view threshold
+    (≥K answers) that fires the adjudicator. ``deterministic`` flags the Producer kinds for
+    Level-3(a) replay (True in CI; False in the walkthrough since a real LLM is not
+    author-deterministic).
 
-    `slow_members` names members that LINGER (sleep `linger_seconds` before yielding their
+    ``slow_members`` names members that LINGER (sleep ``linger_seconds`` before yielding their
     Candidate). With a quorum of fast members, the adjudicator fires and completes while the
     lingering members are still running, so cancel-all-others has real victims to cancel —
-    `substrate.ProducerCancelled` lands on the record for each lingerer. This makes R-1
-    demonstrate its cancellation facet on its own log rather than merely wiring it.
-
-    Lingering members are still flagged with `deterministic` (the sleep is a fixed-duration
-    wait, not a source of nondeterministic *output*; their Candidate, if they ever yielded one,
-    is seed-derived). In CI the lingerers never complete — they are cancelled — so they emit no
-    Candidate to the record; flagging them deterministic keeps the record's replay_ceiling at
-    "3a" exactly as the fast members do."""
-
-    def topo(b: api.TopologyBuilder) -> None:
-        for name, responder in members.items():
-            linger = linger_seconds if name in slow_members else 0.0
-            b.producer_kind(
-                f"member-{name}",
-                schemas=[Candidate],
-                schema_version=1,
-                factory=_candidate_factory(name, question, responder, linger),
-                deterministic=deterministic,
-            )
-            b.initial(f"member-{name}", input=None)
-        b.producer_kind(
-            "adjudicator",
-            schemas=[Verdict],
-            schema_version=1,
-            factory=_adjudicator_factory(question, adjudicator),
-            deterministic=deterministic,
+    ``substrate.ProducerCancelled`` lands on the record for each lingerer. Lingering members are
+    still flagged with ``deterministic`` (the sleep is a fixed-duration wait, not a source of
+    nondeterministic output)."""
+    ms = tuple(
+        member(
+            n,
+            question,
+            r,
+            deterministic,
+            linger_seconds if n in slow_members else 0.0,
         )
-        # a Bus-view of all Candidate answers (a KindBuffer over the Candidate KIND, since the
-        # N members are distinct Producer kinds all emitting Candidate); the predicate gates on
-        # its size — the Bus-view predicate the R-1 topology exists to demonstrate.
-        b.view("candidates", api.KindBuffer("Candidate"))
-        b.trigger(
-            "adjudicate",
-            subscription=api.Subscription(kinds=frozenset({"Candidate"})),
-            predicate=lambda ctx: len(ctx.views["candidates"].value()) >= quorum,
-            starts="adjudicator",
-            input_builder=lambda ctx: {"candidates": list(ctx.views["candidates"].value())},
-            policy=api.Once(),  # exactly one adjudication
-        )
-        # cancel the still-running candidates when the adjudicator completes; then
-        # all-completed finalises once everything (cancelled candidates + done adjudicator) ends.
-        b.termination(
-            api.any_of(
-                api.cancel_all_others(
-                    lambda c: (
-                        c.event is not None
-                        and getattr(c.event, "kind", "") == api.PRODUCER_COMPLETED
-                        and isinstance(getattr(c.event, "payload", None), dict)
-                        and c.event.payload.get("producer", {}).get("kind") == "adjudicator"
-                    )
-                ),
-                api.all_completed(),
-            )
-        )
-
-    return topo
+        for n, r in members.items()
+    )
+    adj = make_adjudicator(question, adjudicator, deterministic)
+    candidates = kind_buffer(Candidate)
+    return Topology(
+        producers=(*ms, adj),
+        views=(candidates,),
+        triggers=(
+            Trigger(
+                on=Candidate,
+                start=adj,
+                when=lambda c: len(c[candidates]) >= quorum,
+                input=lambda c: Adjudicate(c[candidates]),
+                policy=api.Once(),  # exactly one adjudication
+            ),
+        ),
+        initial=tuple(Initial(m, None) for m in ms),
+        # cancel the still-running candidates when the adjudicator completes; then all-completed
+        # finalises once everything (cancelled candidates + done adjudicator) ends.
+        termination=api.any_of(api.cancel_all_others(completed(adj)), api.all_completed()),
+    )

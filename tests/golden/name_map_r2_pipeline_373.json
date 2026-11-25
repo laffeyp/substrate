@@ -1,0 +1,16 @@
+{
+  "parser": "parse",
+  "escalator": "escalate",
+  "recovery": "recover",
+  "to-transform": "transform-on-row",
+  "retry": "transform-on-producer-emitted-invalid-event",
+  "escalate": "escalate-on-producer-emitted-invalid-event",
+  "on-override": "recover-on-operator-override",
+  "failure-context": "failure-reason-on-producer-emitted-invalid-event",
+  "failure": "failure-reason",
+  "invalid_by_row": "invalid-by-row",
+  "_parser_factory.<locals>.<lambda>": "_parser.<locals>.parse",
+  "_transform_factory.<locals>.<lambda>": "_transformer.<locals>.transform",
+  "_escalator_factory.<locals>.<lambda>": "_escalator.<locals>.escalate",
+  "_recovery_factory.<locals>.<lambda>": "_recoverer.<locals>.recover"
+}

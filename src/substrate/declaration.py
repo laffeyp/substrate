@@ -59,6 +59,18 @@ def _kebab(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower().replace("_", "-")
 
 
+def _wire_kind(t: type) -> str:
+    """The event kind a Struct type names on the bus. A lifecycle Struct (``lifecycle.py``)
+    reserves a dotted kernel kind and carries it as a ``wire_kind`` ClassVar
+    (``substrate.ProducerEmittedInvalidEvent``); an application Struct's kind is its class name,
+    which has no dot. A declared Trigger or Route may therefore subscribe to a kernel lifecycle
+    kind by naming its Struct, and the derived subscription matches the kind the kernel actually
+    writes — without that, a dotted kind could not be reached from the typed surface at all, since
+    ``__name__`` cannot hold a dot. The Trigger/Route id still kebab-cases ``__name__``, so the
+    id reads ``...-on-producer-emitted-invalid-event`` regardless."""
+    return str(getattr(t, "wire_kind", t.__name__))
+
+
 # ── the Producer body Protocols ───────────────────────────────────────────────
 # An async generator matches these under mypy --strict (the reference topologies' comment
 # that it does not is wrong; design review r3, "The Producer Protocol"). The parameter is
@@ -400,7 +412,7 @@ class Topology:
         for v in self.views:
             b.view(v.wire_name, v.make())
         for t in self.triggers:
-            kinds = frozenset(k.__name__ for k in t._on_kinds)
+            kinds = frozenset(_wire_kind(k) for k in t._on_kinds)
             event_type = t.on if not isinstance(t.on, tuple) else t._on_kinds[0]
             b.trigger(
                 t.id,
@@ -412,7 +424,7 @@ class Topology:
                 cooldown=t.cooldown,
             )
         for r in self.routes:
-            kinds = frozenset(k.__name__ for k in r._on_kinds)
+            kinds = frozenset(_wire_kind(k) for k in r._on_kinds)
             b.route(
                 r.id,
                 subscription=api.Subscription(kinds=kinds),

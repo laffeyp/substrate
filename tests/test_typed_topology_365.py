@@ -40,7 +40,11 @@ from substrate.declaration import (
 )
 from substrate.kernel.topology import TopologyBuilder
 from substrate.reference._models import DeterministicResponder
-from substrate.reference.r1_ensemble import ensemble_topology
+
+# the pre-conversion R-1 builder (frozen snapshot). At stage 5 (card 373) the shipped
+# ``r1_ensemble`` became the declaration, so the builder-function form card 365 compares against
+# lives in the frozen snapshot; ``r1_ensemble_declared`` (the declared side) is untouched.
+from tests.support.pre373_r1_ensemble import ensemble_topology
 from substrate.reference.r1_ensemble_declared import (
     Candidate,
     Verdict,

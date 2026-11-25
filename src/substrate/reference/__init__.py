@@ -22,6 +22,12 @@ from ._models import (
     call_responder_metered,
 )
 
+# The reference topologies, each a frozen ``Topology`` declaration (refactor stage 5). The exports
+# point at the shipped declaration forms; the builder-function forms are gone.
+from .r1_ensemble import ensemble_topology
+from .r2_pipeline import operator_override, pipeline_topology
+from .r3_codesynth import codesynth_composed_topology, codesynth_inner_topology
+
 __all__ = [
     "Responder",
     "DeterministicResponder",
@@ -30,4 +36,9 @@ __all__ = [
     "call_responder",
     "ModelUsage",
     "call_responder_metered",
+    "ensemble_topology",
+    "pipeline_topology",
+    "operator_override",
+    "codesynth_composed_topology",
+    "codesynth_inner_topology",
 ]

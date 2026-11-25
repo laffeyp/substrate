@@ -38,7 +38,8 @@ async def test_r1_ensemble_adjudicates_after_quorum(tmp_path):
     fired = [
         e
         for e in envs
-        if e["kind"] == "substrate.TriggerFired" and e["payload"].get("trigger_id") == "adjudicate"
+        if e["kind"] == "substrate.TriggerFired"
+        and e["payload"].get("trigger_id") == "adjudicate-on-candidate"
     ]
     assert len(fired) == 1
     # the adjudicate firing came after >= quorum Candidates appeared on the bus
@@ -80,15 +81,15 @@ async def test_r1_cancels_lingering_losers_on_adjudication(tmp_path):
     # the two lingering members were genuinely cancelled — ProducerCancelled is on the record
     cancelled = [e for e in envs if e["kind"] == "substrate.ProducerCancelled"]
     cancelled_kinds = sorted(e["payload"]["producer"]["kind"] for e in cancelled)
-    assert cancelled_kinds == ["member-slowA", "member-slowB"]  # exactly the two lingerers
+    assert cancelled_kinds == ["answer-slowA", "answer-slowB"]  # exactly the two lingerers
     assert len(cancelled) == 2
     # the adjudicator (the subject of cancel-others) was spared, and completed normally
-    assert not any(e["payload"]["producer"]["kind"] == "adjudicator" for e in cancelled)
+    assert not any(e["payload"]["producer"]["kind"] == "adjudicate" for e in cancelled)
     adj_completed = [
         e
         for e in envs
         if e["kind"] == "substrate.ProducerCompleted"
-        and e["payload"]["producer"]["kind"] == "adjudicator"
+        and e["payload"]["producer"]["kind"] == "adjudicate"
     ]
     assert len(adj_completed) == 1
     # the adjudicator produced a Verdict, and the run finalised (cancel-others is non-terminal)
@@ -136,7 +137,8 @@ async def test_r2_error_cascade_pauses_then_resumes(tmp_path):
     retry_fires = [
         e
         for e in envs
-        if e["kind"] == "substrate.TriggerFired" and e["payload"].get("trigger_id") == "retry"
+        if e["kind"] == "substrate.TriggerFired"
+        and e["payload"].get("trigger_id") == "transform-on-producer-emitted-invalid-event"
     ]
     assert retry_fires, "the retry Trigger must fire on the invalid emission"
     assert any(e["payload"]["resolved_input"].get("prior_reason") for e in retry_fires)
@@ -149,7 +151,7 @@ async def test_r2_error_cascade_pauses_then_resumes(tmp_path):
 
     # mechanism 4: the malformed row's input_builder raised -> InputBuildFailed (no transform).
     ibf = [e for e in envs if e["kind"] == "substrate.InputBuildFailed"]
-    assert ibf and any(e["payload"].get("trigger_id") == "to-transform" for e in ibf)
+    assert ibf and any(e["payload"].get("trigger_id") == "transform-on-row" for e in ibf)
 
     # mechanism 5: the run PAUSED on RetryExhausted (not finalised — no RunFinalised yet).
     assert "substrate.RunFinalised" not in kinds
