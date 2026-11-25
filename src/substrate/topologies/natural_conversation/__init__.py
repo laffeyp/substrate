@@ -13,14 +13,32 @@ two parallel monologues. The DELTA is the demonstration of composition. The WITH
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from enum import StrEnum
 
-from ... import api
 from ...adapters import DeterministicResponder, Responder
-from ..conversation import Instrument, conversation_topology, speakers
+from ...declaration import Fragment, Topology
+from ..conversation import (
+    CG_SLOT,
+    REPAIR_SLOT,
+    TRANSCRIPT,
+    conversation_topology,
+    instrument,
+    speakers,
+)
 from ..instruments.common_ground import CommonGround, common_ground_factory
 from ..instruments.grader import Grade, grader_factory
 from ..instruments.repair import REPAIR_OK, Repair, repair_factory
+
+
+class _Instrument(StrEnum):
+    """The three emergence instruments' pinned names — a contract on the record and the key
+    `web/app/derive/structure.ts` tags an instrument by (its Producer kind == its Trigger id).
+    `CommonGround` -> `common-ground`, `Repair` -> `repair`, `Grade` -> `grader`."""
+
+    COMMON_GROUND = "common-ground"
+    REPAIR = "repair"
+    GRADER = "grader"
+
 
 _NC_TOPIC = (
     "Is consciousness substrate-independent — could the same conscious experience arise in "
@@ -35,42 +53,41 @@ _NC_THIN = (
 
 def _emergence_instruments(
     *, deterministic: bool, responder: Responder | None = None
-) -> list[Instrument]:
+) -> list[Fragment]:
     """The three side-Producers whose WITH-vs-WITHOUT delta IS the natural-conversation ablation:
-    common-ground accretion + a repair detector (both Routed back into the next speaker via `into`)
-    + a grader (observation-only — its Grades are scored off the bus). The demo composes them and
-    hands them to the engine; the engine knows nothing about them. CI uses a seeded stand-in."""
+    common-ground accretion + a repair detector (both Routed back into the next speaker) + a grader
+    (observation-only — its Grades are scored off the bus). The demo composes them into `Fragment`s
+    with the engine's `instrument(...)` and hands them to the engine; the engine knows nothing about
+    them. CI uses a seeded stand-in. Each fragment's Producer kind and its Trigger id pin to the same
+    `_Instrument` value, so `t.id == t.starts`."""
     r = responder or DeterministicResponder(seed=999)
     return [
-        Instrument(
-            "common-ground",
-            [CommonGround],
-            common_ground_factory(r),
-            lambda ctx: {
-                "transcript": list(ctx.views["transcript"].value()),
-                "round": int(ctx.event.payload["round"]),
-            },
-            into="cg",
-            via=lambda event: list(event.payload["facts"]),
+        instrument(
+            _Instrument.COMMON_GROUND,
+            emits=(CommonGround,),
+            factory=common_ground_factory(r),
+            input=lambda c: {"transcript": list(c[TRANSCRIPT]), "round": c.event.round},
+            deterministic=deterministic,
+            into=CG_SLOT,
+            via=lambda cg: list(cg.facts),
         ),
-        Instrument(
+        instrument(
             # in CI, alternate the repair status by round so the record shows the detector both
             # firing and staying quiet (it discriminates, not just fires); walkthrough judges for real.
-            "repair",
-            [Repair],
-            repair_factory(r, ci_status=REPAIR_OK, alternate=True),
-            lambda ctx: {"round": int(ctx.event.payload["round"])},
-            into="repair",
-            via=lambda event: {"status": event.payload["status"], "note": event.payload["note"]},
+            _Instrument.REPAIR,
+            emits=(Repair,),
+            factory=repair_factory(r, ci_status=REPAIR_OK, alternate=True),
+            input=lambda c: {"round": c.event.round},
+            deterministic=deterministic,
+            into=REPAIR_SLOT,
+            via=lambda rep: {"status": rep.status, "note": rep.note},
         ),
-        Instrument(
-            "grader",
-            [Grade],
-            grader_factory(r),
-            lambda ctx: {
-                "round": int(ctx.event.payload["round"]),
-                "prior_turns": list(ctx.views["transcript"].value()),
-            },
+        instrument(
+            _Instrument.GRADER,
+            emits=(Grade,),
+            factory=grader_factory(r),
+            input=lambda c: {"round": c.event.round, "prior_turns": list(c[TRANSCRIPT])},
+            deterministic=deterministic,
         ),
     ]
 
@@ -81,7 +98,7 @@ def natural_conversation_topology(
     walkthrough: bool = False,
     max_rounds: int = 4,
     model: str = "llama3.2:1b",
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """Two THIN speakers (no character prescription) on one substantive question. The demo is the
     COMPARISON: with `instruments=True`, common ground accretes and a repair detector fires as a
     side-effect of every turn — both Routed back into the speakers — so adjustment-to-the-other

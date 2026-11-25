@@ -30,12 +30,14 @@ async def test_ablation_delta(tmp_path):
     # rich run: common ground accretes + repair fires as a side-effect of every turn
     assert [e for e in rich if e["kind"] == "CommonGround"]
     assert [e for e in rich if e["kind"] == "Repair"]
-    # the requires-repair Route reached a speaker's recorded input (the emergence wiring)
+    # the requires-repair Route reached a speaker's recorded input (the emergence wiring). The
+    # round-robin "next speaker" Triggers derive their id as `<next-speaker>-on-turn` (stage-5
+    # conversion); they are the ones whose resolved_input carries the staged `repair`/`cg`.
     next_fires = [
         e
         for e in rich
         if e["kind"] == "substrate.TriggerFired"
-        and str(e["payload"].get("trigger_id", "")).startswith("after-")
+        and str(e["payload"].get("trigger_id", "")).endswith("-on-turn")
     ]
     assert any(f["payload"]["resolved_input"].get("repair") is not None for f in next_fires)
 

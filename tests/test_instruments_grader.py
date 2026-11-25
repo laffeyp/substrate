@@ -2,25 +2,31 @@
 # Copyright (C) 2026 Peter Laffey
 """Grader instrument — the cheap-talk loop closes (Grade events on the bus → scored payoff)."""
 
+from enum import StrEnum
+
 import pytest
 
 from substrate.api import Runtime, read_record
+from substrate.declaration import Fragment
 from substrate.reference._models import DeterministicResponder
-from substrate.topologies.conversation import Instrument, conversation_topology
+from substrate.topologies.conversation import TRANSCRIPT, conversation_topology, instrument
 from substrate.topologies.instruments.grader import Grade, grader_factory, score_grades
 from substrate.topologies.instruments.scoring import select_scoring_rule
 
 
-def _grader_instrument() -> Instrument:
-    # the grader composed as an instrument (the caller-side composition the engine now expects).
-    return Instrument(
-        "grader",
-        [Grade],
-        grader_factory(DeterministicResponder(seed=999)),
-        lambda ctx: {
-            "round": int(ctx.event.payload["round"]),
-            "prior_turns": list(ctx.views["transcript"].value()),
-        },
+class _InstName(StrEnum):
+    GRADER = "grader"
+
+
+def _grader_instrument() -> Fragment:
+    # the grader composed as an instrument Fragment (the caller-side composition the engine expects):
+    # one Producer + a PerEvent Trigger pinned to the Producer's kind + no Route (observation-only).
+    return instrument(
+        _InstName.GRADER,
+        emits=(Grade,),
+        factory=grader_factory(DeterministicResponder(seed=999)),
+        input=lambda c: {"round": c.event.round, "prior_turns": list(c[TRANSCRIPT])},
+        deterministic=True,
     )
 
 

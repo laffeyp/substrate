@@ -14,11 +14,10 @@ bearing phrases, so the choice is deterministic without a stand-in. Record in `r
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 
 from msgspec import Struct
 
-from ... import api
+from ...declaration import Topology
 from ..conversation import conversation_topology, speakers
 
 
@@ -61,7 +60,7 @@ commit, or bluff? {_PD_PAYOFF} First person, terse. Do not narrate that you are 
 
 def prisoners_dilemma_topology(
     *, walkthrough: bool = False, max_rounds: int = 1, model: str = "llama3.2:1b"
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """A one-shot prisoner's dilemma (payoff asymmetry): ALPHA reasons, then BRAVO decides with
     ALPHA's reasoning visible. Defect/cooperate dynamics emerge from the incentives, not a
     script. Default one round (ALPHA then BRAVO)."""

@@ -1,0 +1,10 @@
+{
+  "_speaker_factory.<locals>.<lambda>": "_speaker_factory.<locals>.speaker",
+  "common_ground_factory.<locals>.<lambda>": "common_ground_factory.<locals>.extract",
+  "repair_factory.<locals>.<lambda>": "repair_factory.<locals>.detect",
+  "grader_factory.<locals>.<lambda>": "grader_factory.<locals>.grade",
+  "after-1": "speaker-2-on-turn",
+  "after-2": "speaker-1-on-turn",
+  "common-ground-stage": "cg-on-common-ground",
+  "repair-stage": "repair-on-repair"
+}

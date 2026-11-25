@@ -11,9 +11,7 @@ carrying its PRO/CON system prompt. The committed CI record is in `records/`.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-from ... import api
+from ...declaration import Topology
 from ..conversation import conversation_topology, speakers
 
 _DEBATE_CLAIM = "Open-source AI development is, on net, safer than closed development."
@@ -42,7 +40,7 @@ capability-vs-patchability specifically; do not strawman.
 
 def debate_topology(
     *, walkthrough: bool = False, max_rounds: int = 3, model: str = "llama3.2:1b"
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """Two advocates argue opposite stipulated sides of one claim (positional asymmetry). The
     conversation pressure-tests the claim from both sides; no judge ships — both transcripts are
     the output. CI: deterministic wiring; walkthrough: real local LLMs carrying the PRO/CON

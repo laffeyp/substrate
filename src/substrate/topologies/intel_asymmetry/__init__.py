@@ -13,11 +13,10 @@ decision-bearing lines. Record in `records/`.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 
 from msgspec import Struct
 
-from ... import api
+from ...declaration import Topology
 from ..conversation import conversation_topology, speakers
 
 
@@ -87,7 +86,7 @@ materiel actually moved. {_INTEL_RULES}"""
 
 def intel_asymmetry_topology(
     *, walkthrough: bool = False, max_rounds: int = 3, model: str = "llama3.2:1b"
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """Two analysts each hold private intelligence the other lacks and must reach a joint,
     calibrated assessment (information asymmetry). Hypothesis-testing, questioning, and
     cross-source corroboration emerge as the rational response."""

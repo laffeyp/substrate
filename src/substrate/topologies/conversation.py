@@ -17,27 +17,82 @@ Determinism note: this is TURN-BASED (speaker k+1 fires when speaker k's Turn la
 deterministic core. The precursor's concurrent chunked-cascade (all N stream at once, next
 fires at a chunk boundary) is the pair_coding pattern; a conversation can adopt it later, but
 turn-based keeps the CI record deterministic for Level-2 replay.
+
+Stage 5 of the substrate refactor: `conversation_topology` returns a frozen typed `Topology`
+declaration (design review r3 "Topology construction"), not a builder-function callback over a
+`TopologyBuilder`.
+Names derive from the code or pin to the closed `_Vocab` / instrument-name enums where the name is
+a contract on the record: speaker kinds derive as `speaker-<i>` (body `speaker` + per-copy key); the
+transcript View pins to `transcript` (every speaker and instrument reads it); the round-robin
+Triggers derive as `<next-speaker>-on-turn`; the `cg` / `repair` Route slots pin to the names the
+speaker reads from `staged`. An instrument is a `Fragment` (one Producer, one `PerEvent` Trigger
+pinned to the Producer's kind so `t.id == t.starts` holds for `web/app/derive/structure.ts`, and an
+optional Route). The events are byte-identical to the pre-conversion builder's under a committed
+derived-name map (only the derived names and `fingerprint.qualname` differ).
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import AsyncIterator, Callable, Sequence
-from typing import Any, NamedTuple
+from collections.abc import AsyncIterator, Callable, Iterable, Sequence
+from enum import StrEnum
+from typing import Any
 
 from msgspec import Struct
 
 from .. import api
 from ..adapters import DeterministicResponder, OllamaResponder, Responder, call_responder
+from ..declaration import (
+    Ctx,
+    Fragment,
+    Initial,
+    Producer,
+    Route,
+    Slot,
+    Topology,
+    Trigger,
+    View,
+    ViewName,
+)
 from .instruments.repair import (
     REPAIR_OK,
 )  # the cue sentinel a speaker reads; instruments live demo-side
 
-_Factory = Callable[[], Any]
+_Body = Callable[[Any], AsyncIterator[Any]]
+_Factory = Callable[[], _Body]
 
 
 # Output cap for one conversational turn (see speakers()).
 TURN_MAX_TOKENS = 1024
+
+
+class _Vocab(StrEnum):
+    """The conversation engine's pinned names — the ones that are a contract on the record and
+    across modules (a speaker reads the transcript View by this name and the staged slots by these
+    names), so they pin to a closed enum rather than derive. Derived names (speaker kinds, Trigger
+    ids, Route ids) are not here; they fall out of the code."""
+
+    TRANSCRIPT = "transcript"
+    SLOT_CG = "cg"
+    SLOT_REPAIR = "repair"
+
+
+# The transcript every speaker reads: a KindBuffer over Turn events, decoded as the raw payload
+# tuple (identity) so a reader gets the same `[{speaker, text, round}, ...]` dicts the builder form
+# handed it — the speaker body indexes them as dicts, so the View does not convert them to Turn
+# Structs. The name pins to `transcript` (enum, not an author literal); it is read by every speaker
+# and by the common-ground / grader instruments.
+TRANSCRIPT: View[tuple[dict[str, Any], ...]] = View(
+    ViewName(_Vocab.TRANSCRIPT.value),
+    lambda: api.KindBuffer("Turn"),
+    lambda raw: tuple(raw),
+)
+
+# The two Route slots an instrument stages into and the next speaker reads. Pinned to the names the
+# speaker reads from `staged` (`cg` / `repair`); `of` only types what a read decodes — a staged
+# common-ground value is a list of fact strings, a staged repair value is a `{status, note}` dict.
+CG_SLOT: Slot[list[Any]] = Slot(of=list, name=_Vocab.SLOT_CG.value)
+REPAIR_SLOT: Slot[dict[str, Any]] = Slot(of=dict, name=_Vocab.SLOT_REPAIR.value)
 
 
 def speakers(
@@ -73,45 +128,55 @@ class Converged(Struct, frozen=True):
 _OutcomeFn = Callable[[str, int, int], Any]
 
 
-class Instrument(NamedTuple):
-    """A side-Producer the conversation engine installs, fired once per Turn. The CALLER composes
-    the instruments it wants (each `factory` pre-bound with its responder + config) and hands the
-    engine a list; the engine just installs them. This keeps the engine a turn-taking core that
-    knows nothing about common-ground / repair / grading — those are the natural-conversation demo's
-    concern, composed in (see `_emergence_instruments`), not flags on this function.
+def instrument(
+    name: StrEnum,
+    *,
+    emits: Sequence[type[Struct]],
+    factory: _Factory,
+    input: Callable[[Ctx[Turn]], Any],
+    deterministic: bool,
+    into: Slot[Any] | None = None,
+    via: Callable[[Any], Any] | None = None,
+) -> Fragment:
+    """A side-Producer INSTRUMENT as a `Fragment` — the declaration form of the old `b.instrument`
+    triple. One Producer fired once per Turn (a `PerEvent` Trigger, always-true), plus an optional
+    Route that stages its output into `into` for the next speaker to read. The Producer kind AND the
+    Trigger id both pin to `name` (a closed enum), so `t.id == t.starts` holds and
+    `web/app/derive/structure.ts` still tags it as an instrument. `factory` is the zero-arg body
+    factory the instrument module ships (`common_ground_factory(r)` etc.); the body it returns names
+    the Producer's `fingerprint.qualname`. `via` transforms the emitted Struct into the staged value
+    (defaults to the Struct itself); omit `into`/`via` for an observation-only instrument (a grader,
+    whose events are scored off the bus)."""
+    body = factory()
+    prod: Producer[Any, Any] = Producer(body, tuple(emits), name=name, deterministic=deterministic)
+    trig: Trigger[Turn, Any] = Trigger(
+        on=Turn, start=prod, input=input, policy=api.PerEvent(), name=name
+    )
+    routes: tuple[Route[Any, Any], ...] = ()
+    if into is not None:
+        on0 = emits[0]
+        routes = (Route(on=on0, into=into, transform=via or (lambda ev: ev)),)
+    return Fragment(producers=(prod,), triggers=(trig,), routes=routes)
 
-    Shape mirrors `b.instrument` minus the fixed `on="Turn"` and the engine-supplied `deterministic`.
-    `into` (+ `via`) stages the instrument's output into a Route slot the next speaker reads; omit
-    both for an observation-only instrument (a grader, whose output is scored off the bus)."""
 
-    name: str
-    schemas: list[type]
-    factory: _Factory
-    input_builder: Callable[[api.TriggerContext], Any]
-    into: str | None = None
-    via: Callable[[Any], Any] | None = None
-
-
-def _next_round(turn: dict[str, Any], n: int) -> int:
+def _next_round(turn: Turn, n: int) -> int:
     # the round advances when the round-robin wraps from speaker N back to speaker 1.
-    return int(turn["round"]) + 1 if int(turn["speaker"]) >= n else int(turn["round"])
+    return turn.round + 1 if turn.speaker >= n else turn.round
 
 
-def _after_predicate(k: int, n: int, max_rounds: int) -> Callable[[api.TriggerContext], bool]:
+def _after_predicate(k: int, n: int, max_rounds: int) -> Callable[[Ctx[Turn]], bool]:
     # fire speaker k+1 after speaker k's Turn, while within the round budget (closure over k/n,
     # so the callback is a clean single-`ctx` lambda — no default-arg trick mypy can't infer).
-    return lambda ctx: (
-        int(ctx.event.payload["speaker"]) == k and _next_round(ctx.event.payload, n) <= max_rounds
-    )
+    return lambda c: c.event.speaker == k and _next_round(c.event, n) <= max_rounds
 
 
-def _after_input(nxt: int, n: int) -> Callable[[api.TriggerContext], Any]:
-    return lambda ctx: {
-        "round": _next_round(ctx.event.payload, n),
+def _after_input(nxt: int, n: int) -> Callable[[Ctx[Turn]], Any]:
+    return lambda c: {
+        "round": _next_round(c.event, n),
         "speaker_id": nxt,
-        "prior_turns": list(ctx.views["transcript"].value()),
-        "common_ground": ctx.staged.get("cg"),
-        "repair": ctx.staged.get("repair"),
+        "prior_turns": list(c[TRANSCRIPT]),
+        "common_ground": c[CG_SLOT],
+        "repair": c[REPAIR_SLOT],
     }
 
 
@@ -120,7 +185,7 @@ def _speaker_factory(
     responder: Responder,
     converge_at: tuple[int, int] | None,
     outcome_fn: _OutcomeFn | None = None,
-) -> _Factory:
+) -> _Body:
     async def speaker(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
         prior = inp.get("prior_turns", []) if hasattr(inp, "get") else []
@@ -172,7 +237,7 @@ def _speaker_factory(
             if outcome is not None:
                 yield outcome
 
-    return lambda: speaker
+    return speaker
 
 
 def conversation_topology(
@@ -181,75 +246,69 @@ def conversation_topology(
     max_rounds: int = 3,
     converge_at: tuple[int, int] | None = None,
     deterministic: bool = True,
-    instruments: Sequence[Instrument] = (),
+    instruments: Iterable[Fragment] = (),
     outcome: tuple[type[Struct], _OutcomeFn] | None = None,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build an N-speaker turn-based conversation. `responders` is one Responder per speaker
-    (N = len). Speaker 1 opens; a round-robin Trigger fires the next speaker on each Turn until
-    `max_rounds` rounds complete; any speaker emitting Converged ends the run early. `converge_at`
-    (speaker, round) makes that speaker declare convergence (deterministic early-stop for CI).
+) -> Topology:
+    """Build an N-speaker turn-based conversation as a frozen `Topology`. `responders` is one
+    Responder per speaker (N = len). Speaker 1 opens; a round-robin Trigger fires the next speaker on
+    each Turn until `max_rounds` rounds complete; any speaker emitting Converged ends the run early.
+    `converge_at` (speaker, round) makes that speaker declare convergence (deterministic early-stop
+    for CI).
 
     `outcome=(Kind, fn)` lets the deciding speaker emit a typed outcome at its own mouth (PD's
-    Decision, intel's JointCall). `instruments` are caller-composed side-Producers fired per Turn
-    (common-ground / repair / grader for the natural-conversation ablation); an instrument that
-    declares `into` stages its output into a Route slot the next speaker reads on its following turn
-    — the same stage-then-read lag as pair_coding (a side Producer for turn T stages AFTER the
-    next-speaker Trigger for turn T reads the slot; you react to what was just said, deterministic).
-    The engine knows nothing about which instruments exist — the demo composes them."""
+    Decision, intel's JointCall). `instruments` are caller-composed `Fragment`s (built with
+    `instrument(...)`) — side-Producers fired per Turn (common-ground / repair / grader for the
+    natural-conversation ablation); an instrument that stages into a Route slot (`cg` / `repair`)
+    feeds the next speaker on its following turn — the same stage-then-read lag as pair_coding. The
+    engine knows nothing about which instruments exist — the demo composes them."""
 
     n = len(responders)
     if n < 2:
         raise api.RegistrationError("a conversation needs at least 2 speakers")
 
     # a speaker that owns an outcome declares that kind too, and emits it at its own mouth.
-    outcome_schemas: list[type[Struct]] = [outcome[0]] if outcome else []
+    outcome_schemas: tuple[type[Struct], ...] = (outcome[0],) if outcome else ()
     outcome_fn: _OutcomeFn | None = outcome[1] if outcome else None
 
-    def topo(b: api.TopologyBuilder) -> None:
-        for i, r in enumerate(responders, start=1):
-            b.producer_kind(
-                f"speaker-{i}",
-                schemas=[Turn, Converged, *outcome_schemas],
-                schema_version=1,
-                factory=_speaker_factory(i, r, converge_at, outcome_fn),
-                deterministic=deterministic,
-            )
-        b.initial("speaker-1", input={"round": 1, "prior_turns": []})
-        # the transcript every speaker reads (Turn events only — not Converged).
-        b.view("transcript", api.KindBuffer("Turn"))
-        # install whatever instruments the caller composed — one side Producer per Turn. The engine
-        # is agnostic about what they are; the demo (natural_conversation) decides.
-        for inst in instruments:
-            b.instrument(
-                inst.name,
-                on="Turn",
-                schemas=inst.schemas,
-                factory=inst.factory,
-                deterministic=deterministic,
-                input_builder=inst.input_builder,
-                into=inst.into,
-                via=inst.via,
-            )
-        # one round-robin Trigger per speaker: after speaker k's Turn, fire speaker k+1 (wrapping
-        # N→1), carrying the next round and the transcript-so-far, while within the round budget.
-        for k in range(1, n + 1):
-            nxt = k + 1 if k < n else 1
-            b.trigger(
-                f"after-{k}",
-                subscription=api.Subscription(kinds=frozenset({"Turn"})),
-                predicate=_after_predicate(k, n, max_rounds),
-                starts=f"speaker-{nxt}",
-                input_builder=_after_input(nxt, n),
+    # one speaker Producer per responder: kind derives as `speaker-<i>` (body `speaker` + key=i).
+    speaker_producers: list[Producer[Any, Any]] = [
+        Producer(
+            _speaker_factory(i, r, converge_at, outcome_fn),
+            (Turn, Converged, *outcome_schemas),
+            key=i,
+            deterministic=deterministic,
+        )
+        for i, r in enumerate(responders, start=1)
+    ]
+
+    # one round-robin Trigger per speaker: after speaker k's Turn, fire speaker k+1 (wrapping N->1),
+    # carrying the next round and the transcript-so-far, while within the round budget. The id derives
+    # as `<next-speaker>-on-turn`; the cyclic k->next map is a bijection, so the N ids are distinct.
+    round_robin: list[Trigger[Turn, Any]] = []
+    for k in range(1, n + 1):
+        nxt = k + 1 if k < n else 1
+        round_robin.append(
+            Trigger(
+                on=Turn,
+                start=speaker_producers[nxt - 1],
+                when=_after_predicate(k, n, max_rounds),
+                input=_after_input(nxt, n),
                 policy=api.PerEvent(),
-            )
-        # end on the first Converged (early-stop), else on quiescence once the round budget stops
-        # the cascade (the watchdog also backstops a wedged speaker — see code_review for the
-        # honest bound: quiescence, not a hard deadline).
-        b.termination(
-            api.any_of(
-                api.threshold_count("Converged", 1),
-                api.quiescence(),
             )
         )
 
-    return topo
+    inst = tuple(instruments)
+    return Topology(
+        producers=(*speaker_producers, *(p for f in inst for p in f.producers)),
+        views=(TRANSCRIPT, *(v for f in inst for v in f.views)),
+        triggers=(*(t for f in inst for t in f.triggers), *round_robin),
+        routes=tuple(r for f in inst for r in f.routes),
+        initial=(Initial(speaker_producers[0], {"round": 1, "prior_turns": []}),),
+        # end on the first Converged (early-stop), else on quiescence once the round budget stops the
+        # cascade (the watchdog also backstops a wedged speaker — see code_review for the honest
+        # bound: quiescence, not a hard deadline).
+        termination=api.any_of(
+            api.threshold_count("Converged", 1),
+            api.quiescence(),
+        ),
+    )
