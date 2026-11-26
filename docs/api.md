@@ -748,11 +748,13 @@ host, config) is excluded by construction (it is never hashed here).
 
 Every post-mapping frame difference between two records of the same topology, in seq order —
 the all-frames, name-map sibling of `first_divergence`. `name_map` is a committed old->new name
-map (see `load_name_map`); it is applied to record A's names — the frame kind and every payload
-string VALUE that equals an old name (producer kinds in substrate.TriggerFired.factory,
-ProducerStarted.producer.kind and the substrate.RunStarted topology descriptor; event kinds;
-any name-valued payload field) — so a pure rename reads as no difference. An empty or omitted
-map is a straight equivalence check.
+map (see `load_name_map`); it is applied to record A's topology names only — the frame kind and,
+on `substrate.*` lifecycle frames, the name-valued fields (producer kinds in TriggerFired.factory
+and ProducerStarted.producer.kind, trigger/route ids, slot names, qualnames, and the RunStarted
+topology descriptor). An application frame's payload and the application-content subtrees inside a
+lifecycle frame (`resolved_input`, `firing_key`) are never rewritten, so a content value that
+happens to equal a renamed name is not masked. A pure rename reads as no difference; an empty or
+omitted map is a straight equivalence check.
 
 The comparison excludes exactly what `first_divergence` excludes: run_id, the instance ULIDs,
 measured_us, the producer ref reduced to its kind, error reprs sentinelled, and `t` (an envelope
