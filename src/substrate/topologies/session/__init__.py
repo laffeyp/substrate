@@ -30,11 +30,11 @@ from ... import api
 from ...adapters import (
     DeterministicResponder,
     DriverMetadata,
+    MeteredResponder,
+    ModelRequest,
     ModelUsage,
-    Responder,
     StreamingResponder,
     ToolCallingResponder,
-    call_responder_metered,
 )
 from ...adapters.harness_streams import CLAUDE_STREAM_JSON
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
@@ -524,7 +524,7 @@ def _continued_turns(continued: dict[str, Any] | None) -> list[list[dict[str, An
 
 def _model_factory(
     *,
-    driver: Responder,
+    driver: MeteredResponder,
     script: list[tuple[str, list[Any]]] | None,
     system_sources: frozenset[str] | None = None,
     seed: str,
@@ -595,7 +595,8 @@ def _model_factory(
                 strategy=PROMPT_STRATEGY_MODEL_INPUT,
                 system="",
             )
-            reply_text, usage = await call_responder_metered(driver, str(driver_text))
+            reply = await driver.respond_to(ModelRequest(prompt=str(driver_text)))
+            reply_text, usage = reply.text, reply.usage
             yield ModelReply(
                 text=reply_text,
                 stop_reason=StopReason.END_TURN,
@@ -789,7 +790,8 @@ def _model_factory(
                 reported_window = box.get("context_window")
                 first_call = box.get("first_call_prompt_tokens")
             else:
-                reply_text, usage = await call_responder_metered(driver, prompt, system=system_text)
+                reply = await driver.respond_to(ModelRequest(prompt=prompt, system=system_text))
+                reply_text, usage = reply.text, reply.usage
             if wrap_up_reason is None and tool_mode == ToolMode.TEXT:
                 kind, chosen = parse_tool_call({"content": reply_text, "tool_calls": []}, tools)
             else:
@@ -878,7 +880,7 @@ async def _harness_stream(
     `HarnessToolResult` (K283); and, with `mcp_tools`, each call it makes to the session's tools
     over MCP as Substrate's own `ToolCall(origin=mcp)`, which the tool producer runs (K286). Both
     arrive on one queue. Leaves the reply text and the call's usage in `out`. Token counts come from the stream (`estimated=False`); with none
-    reported, the counts are the word-count stand-in `call_responder_metered` uses."""
+    reported, the counts are the word-count stand-in `respond_to` uses."""
     import asyncio
     import contextlib
     import time
@@ -1151,7 +1153,7 @@ _SESSION_EXTERNAL: tuple[type[Any], ...] = (
 
 def session_topology(
     *,
-    driver: Responder,
+    driver: MeteredResponder,
     driver_name: str,
     driver_context_tokens: int,
     seed: str,
