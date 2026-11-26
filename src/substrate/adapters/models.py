@@ -47,6 +47,7 @@ __all__ = [
     "ToolCallingResponder",
     "StreamingResponder",
     "DriverMetadata",
+    "ModelIntrospection",
     "DeterministicResponder",
     "OllamaResponder",
     "CliResponder",
@@ -211,6 +212,32 @@ class DriverMetadata(Protocol):
     def command(self) -> tuple[str, ...]: ...
 
 
+@runtime_checkable
+class ModelIntrospection(Protocol):
+    """The model-introspection a responder exposes for context sizing and record tagging (stage 6,
+    card 402): `context_tokens()` — the driver's advertised context window in tokens, raising
+    `DriverIntrospectionUnavailable` (daemon unreachable / malformed body / timeout) or
+    `ContextTokensUnknown` (the driver advertised no length) when it cannot answer — and `model`, the
+    model id the turn record tags. `OllamaResponder` carries both: `context_tokens` (`models.py`, the
+    live `/api/show` probe) and a public `model` property over its private `_model`.
+    `DeterministicResponder` and `CliResponder` carry neither, so `isinstance` separates the
+    live-probe context path from the config-fallback path and the `_model` tag from `driver_name`.
+
+    Homed in `adapters` beside `DriverMetadata`, NOT in `protocols.py`, which sits below `adapters` in
+    the import layering and so may not name these types (the recorded layer decision). Separate from
+    `DriverMetadata` (`name` + `command`) because the two surfaces live on different concrete drivers:
+    `OllamaResponder` has `context_tokens`/`model` but no `name`/`command`, while `CliResponder` has
+    `name`/`command` but no `context_tokens`/`model` — one four-member Protocol would be satisfied by
+    neither and narrow no probe. `model` is exposed as a public property rather than naming the private
+    `_model` in a Protocol — the cleaner, declared-metadata form the design wants (recorded 2026-11-26
+    agent-resolved)."""
+
+    @property
+    def model(self) -> str: ...
+
+    def context_tokens(self) -> int: ...
+
+
 class DeterministicResponder:
     """A pure, seeded stand-in (CI mode). Same prompt + seed => same answer, no network — so
     the topology's WIRING is exercised reproducibly and replay/D-8 hold. It does NOT pretend
@@ -353,6 +380,14 @@ class OllamaResponder:
     # Session vocabulary v0.4 (§ P.3): this responder has a system channel, so callers pass the
     # system text as `system=` rather than prefixing it to the prompt.
     system_channel = True
+
+    @property
+    def model(self) -> str:
+        """The model id this responder drives (card 402): the public read of the private `_model`
+        the turn record tags. Declared on `ModelIntrospection` so the metadata probes reach it by
+        `isinstance` narrowing rather than a `getattr(responder, "_model", ...)` reach into a private
+        member. Read-only; `__init__` is the single writer of `_model`."""
+        return self._model
 
     def _request(
         self, prompt: str, tools: list[dict[str, object]] | None = None, system: str = ""

@@ -24,7 +24,10 @@ from msgspec import Struct
 
 from ...adapters import (
     ContextTokensUnknown,
+    DeterministicResponder,
     DriverIntrospectionUnavailable,
+    DriverMetadata,
+    ModelIntrospection,
     Responder,
 )
 from ...bundles import LEGACY_BUNDLE_NAMES
@@ -144,13 +147,14 @@ def resolve_driver_context(
     )
 
     config = config_path or (substrate_home() / "config.toml")
-    command = tuple(str(a) for a in getattr(responder, "command", ()) or ())
+    command = tuple(
+        str(a) for a in (responder.command if isinstance(responder, DriverMetadata) else ()) or ()
+    )
     responder_class = type(responder).__name__
-    if responder_class == "DeterministicResponder":
+    if isinstance(responder, DeterministicResponder):
         return _DETERMINISTIC_CONTEXT_TOKENS, CONTEXT_SOURCE_FIXED
-    live_probe = getattr(responder, "context_tokens", None)
-    if callable(live_probe):
-        model_tag = getattr(responder, "_model", driver_name) or driver_name
+    if isinstance(responder, ModelIntrospection):
+        model_tag = responder.model or driver_name
         cache_key = (responder_class, model_tag)
         clock = now if now is not None else time.monotonic()
         cached = _context_cache.get(cache_key)
@@ -159,7 +163,7 @@ def resolve_driver_context(
             if clock < expires_at:
                 return value, CONTEXT_SOURCE_PROBED
         try:
-            value = int(live_probe())
+            value = int(responder.context_tokens())
         except (ContextTokensUnknown, DriverIntrospectionUnavailable):
             return resolve_cli_context(driver_name, command, config_path=config)
         _context_cache[cache_key] = (clock + _CONTEXT_CACHE_TTL_SECONDS, value)
