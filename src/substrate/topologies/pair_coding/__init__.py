@@ -45,7 +45,7 @@ import msgspec
 from msgspec import Struct
 
 from ... import api
-from ...adapters import Responder, call_responder
+from ...adapters import MeteredResponder, ModelRequest
 from ...declaration import (
     Initial,
     Producer,
@@ -109,7 +109,7 @@ SUGGESTIONS: Slot[dict[str, Any]] = Slot(of=dict, name=_Vocab.SUGGESTIONS.value)
 
 
 def _driver(
-    file_path: str, chunks: list[str], responder: Responder, deterministic: bool
+    file_path: str, chunks: list[str], responder: MeteredResponder, deterministic: bool
 ) -> Producer[Any, Any]:
     """The driver Producer: streams one canned (CI) or model-written (walkthrough) chunk per
     instantiation, optionally informed by the staged suggestion, then a ChunkBoundary unit marker.
@@ -124,14 +124,16 @@ def _driver(
         # the staged suggestion; in CI it is the canned chunk (the suggestion is still recorded as
         # injected — the wiring is what CI proves).
         suggestions = inp.get("suggestions") if hasattr(inp, "get") else None
-        _ = await call_responder(responder, f"continue {file_path} given suggestion={suggestions}")
+        _ = await responder.respond_to(
+            ModelRequest(prompt=f"continue {file_path} given suggestion={suggestions}")
+        )
         yield CodeChunk(file_path=file_path, text=chunks[index], chunk_index=index)
         yield ChunkBoundary(file_path=file_path, kind="function")
 
     return Producer(driver, (CodeChunk, ChunkBoundary), deterministic=deterministic)
 
 
-def _navigator(responder: Responder, deterministic: bool) -> Producer[Any, Any]:
+def _navigator(responder: MeteredResponder, deterministic: bool) -> Producer[Any, Any]:
     """The navigator Producer: fired once per driver CodeChunk (never its own Suggestion, so there is
     no self-feedback), reviews the chunk and emits one Suggestion anchored to the chunk's bus seq. The
     kind derives from the body `navigator`."""
@@ -139,7 +141,11 @@ def _navigator(responder: Responder, deterministic: bool) -> Producer[Any, Any]:
     async def navigator(inp: Any) -> AsyncIterator[Suggestion]:
         chunk = inp.get("chunk", {}) if hasattr(inp, "get") else {}
         anchor = int(inp.get("anchor_seq", -1)) if hasattr(inp, "get") else -1
-        rationale = await call_responder(responder, f"review chunk: {chunk.get('text', '')}")
+        rationale = (
+            await responder.respond_to(
+                ModelRequest(prompt=f"review chunk: {chunk.get('text', '')}")
+            )
+        ).text
         yield Suggestion(
             file_path=str(chunk.get("file_path", "")),
             anchor_seq=anchor,
@@ -153,8 +159,8 @@ def _navigator(responder: Responder, deterministic: bool) -> Producer[Any, Any]:
 def pair_coding_topology(
     task: str,
     *,
-    driver_model: Responder,
-    navigator_model: Responder,
+    driver_model: MeteredResponder,
+    navigator_model: MeteredResponder,
     chunks: list[str] | None = None,
     file_path: str = "solution.py",
     deterministic: bool = True,

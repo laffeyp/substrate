@@ -17,7 +17,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...adapters import Responder, call_responder
+from ...adapters import MeteredResponder, ModelRequest
 
 _Factory = Callable[[], Any]
 
@@ -36,11 +36,11 @@ class Repair(Struct, frozen=True):
 
 
 def repair_factory(
-    responder: Responder, *, ci_status: str = REPAIR_OK, alternate: bool = False
+    responder: MeteredResponder, *, ci_status: str = REPAIR_OK, alternate: bool = False
 ) -> _Factory:
     async def detect(inp: Any) -> AsyncIterator[Repair]:
         rnd = int(inp.get("round", 0)) if hasattr(inp, "get") else 0
-        _ = await call_responder(responder, "scan the latest turn for misalignment")
+        _ = await responder.respond_to(ModelRequest(prompt="scan the latest turn for misalignment"))
         # walkthrough: the LLM judges. CI: a deterministic status — `alternate` discriminates by
         # round parity so the record shows the detector both FIRING and staying quiet (not firing
         # every turn, which reads as "is it doing anything?"); else the fixed `ci_status`.
