@@ -27,7 +27,14 @@ from typing import TYPE_CHECKING, Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import DeterministicResponder, ModelUsage, Responder, call_responder_metered
+from ...adapters import (
+    DeterministicResponder,
+    ModelUsage,
+    Responder,
+    StreamingResponder,
+    ToolCallingResponder,
+    call_responder_metered,
+)
 from ...adapters.harness_streams import CLAUDE_STREAM_JSON
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ...kernel.policies import TerminationPolicy
@@ -547,7 +554,7 @@ def _model_factory(
     its `ToolCall`, or `end_turn` / `wrap_up` carrying the answer. The session writes no
     FinalAnswer; `return-on-reply` ends the turn.
     """
-    native = callable(getattr(driver, "achat_tools", None))
+    native = isinstance(driver, ToolCallingResponder)
     if not tools:
         tool_mode = ToolMode.NONE
     elif native:
@@ -743,9 +750,8 @@ def _model_factory(
         reported_window: int | None = None  # § S.9: a harness's own report of its window
         first_call: int | None = None  # § S.5 (K350): a harness's first call's whole input
         if wrap_up_reason is None and tool_mode == ToolMode.NATIVE:
-            metered = getattr(driver, "achat_tools_metered", None)
-            if callable(metered):
-                message, usage = await metered(
+            if isinstance(driver, ToolCallingResponder):
+                message, usage = await driver.achat_tools_metered(
                     prompt, ollama_tools(tools), **_system_kw(system_text)
                 )
             else:
@@ -852,9 +858,7 @@ def _json_text(value: Any) -> str:
 
 def _streams(driver: object) -> bool:
     """Whether the driver is a harness CLI that prints its event stream (K283)."""
-    return callable(getattr(driver, "astream", None)) and bool(
-        getattr(driver, "stream_format", None)
-    )
+    return isinstance(driver, StreamingResponder) and bool(driver.stream_format)
 
 
 async def _harness_stream(
@@ -1202,7 +1206,9 @@ def session_topology(
 
     harness_driver = _streams(driver)
     # § AG (K352): a driver that speaks Claude Code's stream is a Claude model.
-    claude_driver = getattr(driver, "stream_format", None) == CLAUDE_STREAM_JSON
+    claude_driver = (
+        isinstance(driver, StreamingResponder) and driver.stream_format == CLAUDE_STREAM_JSON
+    )
     # § AH (K353): the imported turns of a v0.19-v0.20 record, priced once.
     continued_turns = _continued_turns(continued_session)
     continued_plan = [(t[0]["seq"], turn_cost(t), output_savings(t)) for t in continued_turns]

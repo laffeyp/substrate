@@ -47,7 +47,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import Responder, call_responder
+from ...adapters import Responder, ToolCallingResponder, call_responder
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ...encoding import canonical_bytes
 from ...errors import describe_error
@@ -226,8 +226,7 @@ def _model_factory(
             )
             return
         if walkthrough and responder is not None:
-            achat = getattr(responder, "achat_tools", None)
-            if callable(achat):
+            if isinstance(responder, ToolCallingResponder):
                 # native tool-calling: hand the model the tool SCHEMAS + the task + the results so
                 # far, and parse its reply ROBUSTLY — native `tool_calls` OR a JSON call in `content`
                 # (parse_tool_call, verified against real llama/qwen output). String args + variable
@@ -237,7 +236,9 @@ def _model_factory(
                     for r in results
                 ]
                 prompt = f"{task}\n\nTool results so far, in order: {progress}\n{_LOOP_DISCIPLINE}"
-                kind, chosen = parse_tool_call(await achat(prompt, ollama_tools(tools)), tools)
+                kind, chosen = parse_tool_call(
+                    await responder.achat_tools(prompt, ollama_tools(tools)), tools
+                )
                 if kind == "tool":
                     name, call_args = chosen
                     yield ToolCall(call_id=f"c{step}", tool=name, args=list(call_args), step=step)
@@ -251,7 +252,9 @@ def _model_factory(
                         f"{prompt}\n\nDO NOT answer yet. Your last bash command exited NON-ZERO — you "
                         "have NOT verified success. Call a tool to fix the problem and re-run it."
                     )
-                    kind2, chosen2 = parse_tool_call(await achat(firm, ollama_tools(tools)), tools)
+                    kind2, chosen2 = parse_tool_call(
+                        await responder.achat_tools(firm, ollama_tools(tools)), tools
+                    )
                     if kind2 == "tool":
                         name, call_args = chosen2
                         yield ToolCall(

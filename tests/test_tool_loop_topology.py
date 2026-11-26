@@ -9,6 +9,7 @@ budget ending the run on a FinalAnswer rather than a silent stop.
 
 import pytest
 
+from substrate.adapters import ModelUsage
 from substrate.api import Runtime, first_divergence, read_record
 from substrate.topologies.tool_loop import tool_loop_topology
 
@@ -189,6 +190,22 @@ async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
                 }
             return {"content": "All done — the program works great."}  # then insist it's done
 
+        async def achat_tools_metered(
+            self, prompt: str, tools: list, *, system: str = ""
+        ) -> tuple[dict, ModelUsage]:  # noqa: ANN001, ARG002
+            # OllamaResponder (the only real native-tool driver) carries BOTH achat_tools and its
+            # metered sibling, so this faithful double does too — ToolCallingResponder names both.
+            # tool_loop's native branch calls only achat_tools; the metered method exists for Protocol
+            # faithfulness, with the word-count usage stand-in call_responder_metered uses.
+            message = await self.achat_tools(prompt, tools)
+            return message, ModelUsage(
+                model="stub",
+                prompt_tokens=len(prompt.split()),
+                completion_tokens=len(str(message.get("content", "")).split()),
+                wall_ms=0,
+                estimated=True,
+            )
+
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
             model=_Stub(),
@@ -233,6 +250,22 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
                     "tool_calls": [{"function": {"name": "bash", "arguments": {"cmd": "echo ok"}}}]
                 }
             return {"content": "Fixed and verified — it runs cleanly now."}
+
+        async def achat_tools_metered(
+            self, prompt: str, tools: list, *, system: str = ""
+        ) -> tuple[dict, ModelUsage]:  # noqa: ANN001, ARG002
+            # OllamaResponder (the only real native-tool driver) carries BOTH achat_tools and its
+            # metered sibling, so this faithful double does too — ToolCallingResponder names both.
+            # tool_loop's native branch calls only achat_tools; the metered method exists for Protocol
+            # faithfulness, with the word-count usage stand-in call_responder_metered uses.
+            message = await self.achat_tools(prompt, tools)
+            return message, ModelUsage(
+                model="stub",
+                prompt_tokens=len(prompt.split()),
+                completion_tokens=len(str(message.get("content", "")).split()),
+                wall_ms=0,
+                estimated=True,
+            )
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
