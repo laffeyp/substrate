@@ -27,7 +27,6 @@ there is no local-vs-cloud cost tier; the only distinction that matters is sampl
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import os
 from collections.abc import AsyncIterator
@@ -51,11 +50,9 @@ __all__ = [
     "DeterministicResponder",
     "OllamaResponder",
     "CliResponder",
-    "call_responder",
     "ModelUsage",
     "ModelRequest",
     "ModelResponse",
-    "call_responder_metered",
     "joined_prompt",
     "ContextTokensUnknown",
     "DriverIntrospectionUnavailable",
@@ -108,11 +105,10 @@ class ModelUsage(Struct, frozen=True):
 
 class ModelRequest(Struct, frozen=True):
     """One model call's input, as a value (stage 6, card 395 — Branch by Abstraction over the model
-    seam). `system` is a FIELD, not a `system=` kwarg a caller probes for via `_has_system_channel`:
-    a responder with a system channel reads `request.system` natively, one without folds it into the
-    prompt with `joined_prompt`. Frozen and RFC-8785-encodable like the rest of the seam's records;
-    it holds no run state. The abstraction added beside the old `call_responder` / getattr-probe path,
-    which this card does not touch."""
+    seam). `system` is a FIELD each adapter's `respond_to` reads: a responder with a system channel
+    passes `request.system` to the provider natively, one without folds it into the prompt with
+    `joined_prompt`. Frozen and RFC-8785-encodable like the rest of the seam's records; it holds no
+    run state."""
 
     prompt: str
     system: str = ""
@@ -271,14 +267,13 @@ class DeterministicResponder:
         return self.respond(prompt)
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        """The stage-6 metered seam (card 395). Returns a `ModelResponse` byte-identical to what
-        `call_responder_metered` produces for the same prompt/system: this responder has no system
-        channel, so the system text folds into the prompt via `joined_prompt`, the word-count
-        `ModelUsage` is derived by the same rule (prompt/completion = `len(.split())`, `wall_ms=0`,
-        `estimated=True`, model = this responder's identity). Runs synchronously INLINE — awaits
-        nothing — so concurrent CI stand-ins still complete in a fixed order and the record stays
-        byte-identical (N-DET-1 / conformance check 9). Added beside `call_responder_metered`, which
-        this card leaves unchanged."""
+        """The stage-6 metered seam (card 395). This responder has no system channel, so the system
+        text folds into the prompt via `joined_prompt`, and the word-count `ModelUsage` is derived
+        directly: model = this responder's class name, prompt_tokens =
+        `len(joined_prompt(system, prompt).split())`, completion_tokens = `len(text.split())`,
+        `wall_ms=0`, `estimated=True`. Runs synchronously INLINE — awaits nothing — so concurrent CI
+        stand-ins still complete in a fixed order and the record stays byte-identical (N-DET-1 /
+        conformance check 9)."""
         joined = joined_prompt(request.system, request.prompt)
         text = self.respond(joined)
         usage = ModelUsage(
@@ -535,8 +530,8 @@ class OllamaResponder:
 
     def respond(self, prompt: str, *, system: str = "") -> str:
         """Synchronous call (the Responder protocol + non-async callers). For use INSIDE an async
-        Producer, prefer `call_responder`, which routes through `arespond` so the call is cancellable
-        rather than orphaning a worker thread on cancel-others / finalise."""
+        Producer, prefer `respond_to`, which awaits `arespond` so the call is cancellable rather than
+        orphaning a worker thread on cancel-others / finalise."""
         return self._content(self._chat(prompt, system))
 
     def respond_metered(self, prompt: str, *, system: str = "") -> tuple[str, ModelUsage]:
@@ -546,7 +541,7 @@ class OllamaResponder:
         return self._content(data), self._usage(data, self._model)
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
-        """Async, cancellable call (see `_achat`) — the path `call_responder` prefers."""
+        """Async, cancellable call (see `_achat`) — the path `respond_to` awaits."""
         return self._content(await self._achat(prompt, system=system))
 
     async def arespond_metered(self, prompt: str, *, system: str = "") -> tuple[str, ModelUsage]:
@@ -558,8 +553,7 @@ class OllamaResponder:
         """The stage-6 metered seam (card 395). This responder has a system channel, so the system
         text rides in `request.system` natively (no `joined_prompt` fold), and the call awaits
         `arespond_metered` — the cancellable `/api/chat` call with the provider's REAL `ModelUsage`.
-        The same `(text, usage)` pair `call_responder_metered` returns for this responder, wrapped as
-        a `ModelResponse`. Added beside `call_responder_metered`, which this card leaves unchanged."""
+        Returns that provider `(text, usage)` pair wrapped as a `ModelResponse`."""
         text, usage = await self.arespond_metered(request.prompt, system=request.system)
         return ModelResponse(text=text, usage=usage)
 
@@ -867,7 +861,7 @@ class CliResponder:
         yield StreamReply(parser.final_text)
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
-        """Async, cancellable call over an asyncio subprocess (the path `call_responder` prefers).
+        """Async, cancellable call over an asyncio subprocess (the path `respond_to` uses).
         A streaming CLI's reply is the stream's final text."""
         import asyncio as _asyncio
 
@@ -933,15 +927,12 @@ class CliResponder:
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
         """The stage-6 metered seam (card 396). `CliResponder` has no provider accounting, so this
-        inlines the cancellable CLI call (as card 395 did for `DeterministicResponder`) and derives a
-        word-count `ModelUsage` by `call_responder_metered`'s stand-in rule — byte-identical to what
-        `call_responder_metered(self, request.prompt, system=request.system)` returns. The text routes
-        through `arespond` exactly as `call_responder` does: with a system channel the system text
-        rides its own flag (`arespond(prompt, system=system)`), without one it folds into the prompt
-        via `joined_prompt`. The stand-in usage counts the SAME strings regardless of which branch
-        served the text — `len(joined_prompt(system, prompt).split())` for the prompt, as the metered
-        path does — so the two paths agree byte-for-byte. Added beside `call_responder_metered`, which
-        this card leaves unchanged."""
+        inlines the cancellable CLI call and derives a word-count `ModelUsage`. The text routes
+        through `arespond`: with a system channel the system text rides its own flag
+        (`arespond(prompt, system=system)`), without one it folds into the prompt via `joined_prompt`.
+        The stand-in usage counts the same strings regardless of which branch served the text —
+        prompt_tokens = `len(joined_prompt(request.system, request.prompt).split())`,
+        completion_tokens = `len(text.split())`, `wall_ms=0`, `estimated=True`."""
         if request.system and self.system_channel:
             text = await self.arespond(request.prompt, system=request.system)
         else:
@@ -956,76 +947,7 @@ class CliResponder:
         return ModelResponse(text=text, usage=usage)
 
 
-def _has_system_channel(responder: object) -> bool:
-    """Session vocabulary v0.4 (§ P.3): whether a responder takes system text as `system=`."""
-    return bool(getattr(responder, "system_channel", False))
-
-
 def joined_prompt(system: str, prompt: str) -> str:
     """The one string a responder with no system channel receives: the system text, a blank line,
     then the prompt (§ P.3). No system text leaves the prompt unchanged."""
     return f"{system}\n\n{prompt}" if system else prompt
-
-
-async def call_responder(responder: Responder, prompt: str, *, system: str = "") -> str:
-    """Invoke a Responder from inside an async Producer WITHOUT blocking the event loop.
-
-    A real responder (OllamaResponder, any network/IO-backed model) does blocking I/O. Calling it
-    directly serializes every Producer on the single event loop — so the substrate's headline
-    property (N candidates streaming concurrently; "wall-clock latency drops because nothing is
-    sequential that doesn't have to be") is NOT realized on the real-model path: the candidates run
-    one after another. Offload the blocking call to a worker thread so the loop stays free and the
-    Producers genuinely overlap.
-
-    A responder that exposes an async `arespond` (OllamaResponder does) is awaited DIRECTLY — real
-    network I/O over httpx.AsyncClient, genuinely cancellable, so a cancelled Producer cancels the
-    request rather than orphaning a worker thread (which `asyncio.to_thread` cannot cancel, stalling
-    process shutdown up to the responder timeout — REVIEW.md kernel-correctness-1).
-
-    DeterministicResponder is pure CPU and instant; it is called SYNCHRONOUSLY here (no thread, and
-    this coroutine then completes without awaiting, so it never yields control). That is deliberate:
-    in CI the deterministic stand-ins must complete in a fixed order so concurrent Producers produce
-    a byte-identical record (N-DET-1 / conformance check 9). A blocking custom responder (pure-code
-    transform, etc.) still offloads to a thread for concurrency. So: async real responders are
-    cancellable; stand-ins stay sync (determinism); other blocking responders offload.
-    """
-    if system and _has_system_channel(responder):
-        return str(await responder.arespond(prompt, system=system))  # type: ignore[attr-defined]
-    prompt = joined_prompt(system, prompt)
-    arespond = getattr(responder, "arespond", None)
-    if callable(arespond):
-        return str(await arespond(prompt))
-    if isinstance(responder, DeterministicResponder):
-        return responder.respond(prompt)
-    return await asyncio.to_thread(responder.respond, prompt)
-
-
-async def call_responder_metered(
-    responder: Responder, prompt: str, *, system: str = ""
-) -> tuple[str, ModelUsage]:
-    """Like `call_responder`, but also returns a `ModelUsage` for the call — emit it from the Producer
-    so the inner record carries per-call token/latency accounting.
-
-    A responder exposing `arespond_metered` (OllamaResponder) returns the provider's REAL counts. Any
-    other responder (the DeterministicResponder stand-in, a custom seam) has no native accounting, so
-    usage is DERIVED deterministically — word-count token estimates and wall_ms=0: stable enough to
-    keep a CI record byte-identical, and honest that it is an estimate, not provider truth (the model
-    field carries the responder's identity so a reader can tell the two apart). The text is obtained
-    through the same `call_responder` path, preserving its concurrency/cancellation discipline."""
-    ametered = getattr(responder, "arespond_metered", None)
-    if callable(ametered):
-        if system and _has_system_channel(responder):
-            text, usage = await ametered(prompt, system=system)
-        else:
-            text, usage = await ametered(joined_prompt(system, prompt))
-        return str(text), usage
-    text = await call_responder(responder, prompt, system=system)
-    model = str(getattr(responder, "_model", type(responder).__name__))
-    usage = ModelUsage(
-        model=model,
-        prompt_tokens=len(joined_prompt(system, prompt).split()),
-        completion_tokens=len(text.split()),
-        wall_ms=0,
-        estimated=True,  # word-count stand-in, NOT provider truth — marked in the data
-    )
-    return text, usage

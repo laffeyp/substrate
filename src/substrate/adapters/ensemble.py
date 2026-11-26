@@ -45,10 +45,10 @@ class EnsembleResponder:
     the next backend in round-robin order (index 0, 1, ..., N-1, 0, 1, ...). Sprint 157b.
 
     The wrapped Responders MUST each implement `respond`; the async / metered paths are
-    forwarded when the underlying Responder implements them (falls back to the sync `respond`
-    when it doesn't, mirroring `call_responder`'s duck-typing at models.py:373-378). The
-    metered path yields a `ModelUsage` with the wrapped Responder's `estimated` flag preserved —
-    a caller reading the record can still tell provider-truth from word-count stand-ins.
+    forwarded when the underlying Responder implements them (duck-typed: prefer `arespond` /
+    `arespond_metered` / `respond_metered` when present, fall back to the sync `respond` when it
+    doesn't). The metered path yields a `ModelUsage` with the wrapped Responder's `estimated` flag
+    preserved — a caller reading the record can still tell provider-truth from word-count stand-ins.
     """
 
     def __init__(self, responders: Sequence[_MeteredSeam]) -> None:
@@ -71,9 +71,9 @@ class EnsembleResponder:
     def respond_metered(self, prompt: str) -> tuple[str, ModelUsage]:
         r = self._next()
         # Prefer the metered path when available; fall back to synthesising a zero-usage
-        # ModelUsage from the sync response otherwise (mirrors call_responder_metered's stand-in
-        # posture at models.py:391-404). The stand-in stays `estimated=True` so the aggregator
-        # can distinguish provider-truth from a synthesised count.
+        # ModelUsage from the sync response otherwise, by the word-count stand-in rule
+        # (prompt/completion = len(.split()), wall_ms=0). The stand-in stays `estimated=True` so
+        # the aggregator can distinguish provider-truth from a synthesised count.
         metered = getattr(r, "respond_metered", None)
         if callable(metered):
             text, usage = metered(prompt)

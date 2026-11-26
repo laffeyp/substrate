@@ -18,8 +18,6 @@ from ._models import (
     ModelUsage,
     OllamaResponder,
     Responder,
-    call_responder,
-    call_responder_metered,
 )
 
 # The reference topologies, each a frozen ``Topology`` declaration (refactor stage 5). The exports
@@ -33,9 +31,7 @@ __all__ = [
     "DeterministicResponder",
     "OllamaResponder",
     "CliResponder",
-    "call_responder",
     "ModelUsage",
-    "call_responder_metered",
     "ensemble_topology",
     "pipeline_topology",
     "operator_override",
