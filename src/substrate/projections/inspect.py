@@ -294,11 +294,13 @@ def all_divergences(
 ) -> list[FrameDiff]:
     """Every post-mapping frame difference between two records of the same topology, in seq order —
     the all-frames, name-map sibling of `first_divergence`. `name_map` is a committed old->new name
-    map (see `load_name_map`); it is applied to record A's names — the frame kind and every payload
-    string VALUE that equals an old name (producer kinds in substrate.TriggerFired.factory,
-    ProducerStarted.producer.kind and the substrate.RunStarted topology descriptor; event kinds;
-    any name-valued payload field) — so a pure rename reads as no difference. An empty or omitted
-    map is a straight equivalence check.
+    map (see `load_name_map`); it is applied to record A's topology names only — the frame kind and,
+    on `substrate.*` lifecycle frames, the name-valued fields (producer kinds in TriggerFired.factory
+    and ProducerStarted.producer.kind, trigger/route ids, slot names, qualnames, and the RunStarted
+    topology descriptor). An application frame's payload and the application-content subtrees inside a
+    lifecycle frame (`resolved_input`, `firing_key`) are never rewritten, so a content value that
+    happens to equal a renamed name is not masked. A pure rename reads as no difference; an empty or
+    omitted map is a straight equivalence check.
 
     The comparison excludes exactly what `first_divergence` excludes: run_id, the instance ULIDs,
     measured_us, the producer ref reduced to its kind, error reprs sentinelled, and `t` (an envelope
@@ -328,7 +330,7 @@ def all_divergences(
                     value_b=kind_b,
                 )
             )
-        pa = _apply_name_map(_normalized_payload(ea), name_map)
+        pa = _apply_name_map(ea.get("kind"), _normalized_payload(ea), name_map)
         pb = _normalized_payload(eb)
         diffs.extend(_payload_field_diffs(i, seq, kind_a, kind_b, pa, pb))
     for i in range(n, len(env_a)):  # record A has frames B does not
@@ -446,18 +448,39 @@ def _payload_hash(env: dict[str, Any]) -> str:
 _MISSING = object()  # distinguishes a key absent on one side from a key present with value None
 
 
-def _apply_name_map(value: Any, name_map: dict[str, str]) -> Any:
-    """Apply an old->new name map to every string VALUE in a payload, recursively. Dict keys are
-    left as-is — a rename targets names, which appear as values (producer kinds, event kinds), not
-    as the schema's field names. An empty map is the identity."""
-    if not name_map:
+# The application-content subtrees that live INSIDE a substrate.* lifecycle frame: a Producer's
+# resolved input (TriggerFired.resolved_input) and the PerKey key (firing_key). Their content is
+# the decision being compared, not a topology name, so the name map must not rewrite it — a value
+# there that happens to equal a renamed name is application content, and a change to it is a real
+# divergence, not a rename. Everything else a lifecycle frame carries is structural (names, ids,
+# the RunStarted descriptor, hashes).
+_NAME_MAP_SKIP_KEYS = frozenset({"resolved_input", "firing_key"})
+
+
+def _apply_name_map(kind: Any, payload: Any, name_map: dict[str, str]) -> Any:
+    """Apply an old->new name map to the topology names in ONE frame's payload. Names appear only on
+    `substrate.*` lifecycle frames (producer kinds in `factory` / `producer.kind` / the RunStarted
+    descriptor, trigger ids, route ids, slot names, qualnames). An APPLICATION frame's payload is
+    content, never a name, so it is returned untouched — otherwise a payload value that happened to
+    equal a renamed name would be masked. Within a lifecycle frame the application-content subtrees
+    (`resolved_input`, `firing_key`) are skipped for the same reason. Dict keys are left as-is. An
+    empty map is the identity."""
+    if not name_map or not str(kind).startswith("substrate."):
+        return payload
+    return _map_names(payload, name_map)
+
+
+def _map_names(value: Any, name_map: dict[str, str], key: str | None = None) -> Any:
+    """Recursively rewrite name-valued strings in a lifecycle payload, skipping the
+    application-content subtrees named in `_NAME_MAP_SKIP_KEYS`."""
+    if key in _NAME_MAP_SKIP_KEYS:
         return value
     if isinstance(value, str):
         return name_map.get(value, value)
     if isinstance(value, dict):
-        return {k: _apply_name_map(v, name_map) for k, v in value.items()}
+        return {k: _map_names(v, name_map, k) for k, v in value.items()}
     if isinstance(value, list):
-        return [_apply_name_map(v, name_map) for v in value]
+        return [_map_names(v, name_map, key) for v in value]
     return value
 
 
