@@ -39,9 +39,9 @@ from ... import api
 from ...errors import describe_error
 from ...adapters import (
     DeterministicResponder,
+    MeteredResponder,
+    ModelRequest,
     OllamaResponder,
-    Responder,
-    call_responder_metered,
 )
 from ...declaration import Initial, Topology
 
@@ -68,7 +68,7 @@ __all__ = [
 _Body = Callable[[Any], AsyncIterator[Any]]
 
 
-def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
+def _drafter_body(task: CodingTask, responders: list[MeteredResponder]) -> _Body:
     """The only model work: a Draft -> a Candidate (plus a ModelUsage on a real call). The declaration
     body the Fragment composes; its name derives `drafter`'s `fingerprint.qualname` on the record."""
 
@@ -86,9 +86,8 @@ def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
         # a ModelUsage on the record (inert — no Trigger subscribes to it), so the harness can sum
         # per-run tokens/inference instead of reading zeros.
         try:
-            response, usage = await call_responder_metered(
-                responders[slot % len(responders)], prompt
-            )
+            reply = await responders[slot % len(responders)].respond_to(ModelRequest(prompt=prompt))
+            response, usage = reply.text, reply.usage
         except Exception as exc:  # noqa: BLE001 — a failed model call is a failed CANDIDATE
             # A drafter that raised left its slot without a Verdict; the round never reached n
             # verdicts and the run ended on the watchdog with no Solved/Exhausted (UI sprint 097:
@@ -164,7 +163,7 @@ def _judge_body(n: int, max_rounds: int) -> _Body:
 def coding_flow_topology(
     task: CodingTask | None = None,
     *,
-    responders: list[Responder],
+    responders: list[MeteredResponder],
     n: int = 3,
     max_rounds: int = 2,
     timeout: float = 60.0,
@@ -208,7 +207,7 @@ def coding_flow_topology(
     )
 
 
-def ci_responders(task: CodingTask, n: int = 3) -> list[Responder]:
+def ci_responders(task: CodingTask, n: int = 3) -> list[MeteredResponder]:
     """CI stand-ins: a deliberate best-of-N mix — the last slot drafts the known-GOOD candidate, the
     rest draft the known-BAD one. So round 1 shows real candidates failing the gate and one passing,
     the passing one selected. Deterministic in OUTCOME (which is what the CI test asserts)."""
@@ -220,7 +219,7 @@ def ci_responders(task: CodingTask, n: int = 3) -> list[Responder]:
 
 def walkthrough_responders(
     models: list[str] | str, *, temperature: float = 0.6, max_tokens: int = 4096
-) -> list[Responder]:
+) -> list[MeteredResponder]:
     """Best-of-N over an ENSEMBLE — one drafter per model. The real diversity in best-of-N comes from
     N DIFFERENT models (each family has its own strengths + failure modes), not just N samples of one;
     so pass several distinct model names — e.g. ["qwen2.5-coder:7b", "deepseek-r1:8b", "llama3:8b"].

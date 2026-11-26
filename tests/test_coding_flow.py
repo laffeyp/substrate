@@ -10,6 +10,7 @@ candidates. The @realmodel test closes the loop with a real local coder + the re
 
 import pytest
 
+from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
 from substrate.api import Runtime, read_record
 from substrate.topologies.coding_flow import (
     ci_responders,
@@ -125,6 +126,17 @@ class _CorrectingStub:
     def respond(self, prompt: str) -> str:
         return self._task.ci_good if "FAILED the gate" in prompt else self._task.ci_bad
 
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        text = self.respond(request.prompt)
+        usage = ModelUsage(
+            model=type(self).__name__,
+            prompt_tokens=len(request.prompt.split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,
+        )
+        return ModelResponse(text=text, usage=usage)
+
 
 async def test_correction_loop_fixes_after_a_failed_round(tmp_path) -> None:
     task = kvstore_task()
@@ -201,6 +213,9 @@ async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
     class _Boom:
         def respond(self, prompt: str) -> str:
             raise RuntimeError("reply hit the token cap")
+
+        async def respond_to(self, request: ModelRequest) -> ModelResponse:
+            return self.respond(request.prompt)  # raises, as a capped model call does
 
     topo = coding_flow_topology(kvstore_task(), responders=[_Boom()], n=2, max_rounds=1, timeout=60)
     await Runtime(tmp_path / "run").run(topo)
