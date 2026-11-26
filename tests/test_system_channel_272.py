@@ -16,7 +16,8 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import CliResponder, OllamaResponder, call_responder_metered
+from substrate.adapters import CliResponder, OllamaResponder
+from tests.support.frozen_model_calls import call_responder_metered
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.transcript import head_block
 

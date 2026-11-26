@@ -29,9 +29,9 @@ from substrate.adapters import (
     ModelUsage,
     ProviderQuota,
     RateLimitedResponder,
-    call_responder_metered,
 )
 from substrate.adapters.rate_limit import _reset_semaphores_for_tests
+from tests.support.frozen_model_calls import call_responder_metered
 
 _PROMPT = "summarise the three retry paths and say which one failed"
 _SYSTEM = "you are a terse incident analyst; name the sequence number"

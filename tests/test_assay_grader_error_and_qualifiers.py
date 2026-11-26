@@ -25,7 +25,8 @@ from substrate.assay import (
     run_suite,
 )
 from substrate.assay.oracle import LOG_PROJECTION, Verdict
-from substrate.reference._models import DeterministicResponder, ModelUsage, call_responder_metered
+from substrate.adapters import ModelRequest
+from substrate.reference._models import DeterministicResponder, ModelUsage
 
 
 def test_result_grader_error_band_defaults_none() -> None:
@@ -73,7 +74,8 @@ def _answer_topology(answer: str):
 
     def _factory():
         async def producer(_inp):
-            _text, usage = await call_responder_metered(responder, "decide")
+            _resp = await responder.respond_to(ModelRequest(prompt="decide"))
+            _text, usage = _resp.text, _resp.usage
             yield usage
             yield _Final(text=answer)
 

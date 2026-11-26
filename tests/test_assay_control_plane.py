@@ -28,7 +28,8 @@ from substrate.assay import (
     exact_mcnemar_p,
     run_suite,
 )
-from substrate.reference._models import DeterministicResponder, call_responder_metered
+from substrate.adapters import ModelRequest
+from substrate.reference._models import DeterministicResponder
 
 
 class _Final(Struct, frozen=True):
@@ -42,7 +43,8 @@ def _answer_topology(answer: str):
 
     def _factory():
         async def producer(_inp):
-            _text, usage = await call_responder_metered(responder, "decide")
+            _resp = await responder.respond_to(ModelRequest(prompt="decide"))
+            _text, usage = _resp.text, _resp.usage
             yield usage
             yield _Final(text=answer)
 

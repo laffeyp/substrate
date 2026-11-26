@@ -20,11 +20,11 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.api import Runtime, first_divergence, read_record
+from substrate.adapters import ModelRequest
 from substrate.reference._models import (
     DeterministicResponder,
     ModelUsage,
     OllamaResponder,
-    call_responder_metered,
 )
 
 _PROMPT = "compute the joint cost"  # 4 whitespace-split words -> 4 derived prompt tokens
@@ -41,7 +41,8 @@ def _metered_topology(seed: int = 0):
 
     def _factory():
         async def model(_inp):
-            text, usage = await call_responder_metered(responder, _PROMPT)
+            _resp = await responder.respond_to(ModelRequest(prompt=_PROMPT))
+            text, usage = _resp.text, _resp.usage
             yield usage
             yield _Answer(text=text)
 
@@ -87,10 +88,12 @@ async def test_metered_topology_is_deterministic(tmp_path):
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None
 
 
-async def test_call_responder_metered_returns_stable_usage():
+async def test_respond_to_returns_stable_usage():
     r = DeterministicResponder(seed=7)
-    text1, u1 = await call_responder_metered(r, _PROMPT)
-    text2, u2 = await call_responder_metered(r, _PROMPT)
+    _r1 = await r.respond_to(ModelRequest(prompt=_PROMPT))
+    text1, u1 = _r1.text, _r1.usage
+    _r2 = await r.respond_to(ModelRequest(prompt=_PROMPT))
+    text2, u2 = _r2.text, _r2.usage
     assert text1 == text2  # the stand-in is pure
     assert u1 == u2  # same prompt + responder -> same derived usage
     assert u1.prompt_tokens == 4 and u1.wall_ms == 0 and u1.estimated is True

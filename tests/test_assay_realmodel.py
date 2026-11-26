@@ -29,7 +29,8 @@ from substrate.assay import (
     build_report,
     run_suite,
 )
-from substrate.reference._models import ModelUsage, OllamaResponder, call_responder_metered
+from substrate.adapters import ModelRequest
+from substrate.reference._models import ModelUsage, OllamaResponder
 
 pytestmark = pytest.mark.realmodel
 
@@ -57,9 +58,10 @@ async def test_metered_seam_captures_real_provider_accounting():
     # real, non-zero token counts and inference latency — the thing the deterministic stand-in fakes.
     _require(_MODEL)
     r = OllamaResponder(_MODEL, max_tokens=64)
-    text, usage = await call_responder_metered(
-        r, "In one short sentence, what is an append-only log?"
+    _resp = await r.respond_to(
+        ModelRequest(prompt="In one short sentence, what is an append-only log?")
     )
+    text, usage = _resp.text, _resp.usage
     assert usage.estimated is False, (
         f"metered seam did not mark live usage as provider truth: {usage}"
     )
@@ -81,7 +83,8 @@ def _real_metered_topology(model_name: str):  # noqa: ANN201
     def _factory():  # noqa: ANN202
         async def producer(_inp):  # noqa: ANN001, ANN202
             r = OllamaResponder(model_name, max_tokens=32)
-            text, usage = await call_responder_metered(r, "Reply with a single word: ready")
+            _resp = await r.respond_to(ModelRequest(prompt="Reply with a single word: ready"))
+            text, usage = _resp.text, _resp.usage
             yield usage
             yield _Answer(text=text)
 
