@@ -13,7 +13,7 @@ import asyncio
 from pathlib import Path
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.adapters import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import gather, research_sweep_topology
 
 
@@ -61,11 +61,31 @@ def test_map_critique_reduce(tmp_path: Path) -> None:
     assert not any(k not in known and not k.startswith("substrate.") for k in kinds)
 
 
+def _stub_response(responder: object, text: str, prompt: str) -> ModelResponse:
+    """The stand-in ModelResponse a word-count responder returns from respond_to — the same
+    (text, word-count ModelUsage) `call_responder_metered` derived for a responder with no provider
+    accounting, so a test double routed through respond_to behaves exactly as before the swap."""
+    return ModelResponse(
+        text=text,
+        usage=ModelUsage(
+            model=type(responder).__name__,
+            prompt_tokens=len(prompt.split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,
+        ),
+    )
+
+
 class _FailingReader:
     """A reader that raises on every document — the failed/empty read a real model produces."""
 
     def respond(self, prompt: str) -> str:
         raise RuntimeError("model unreachable")
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        text = self.respond(request.prompt)  # raises through, as the metered call did
+        return _stub_response(self, text, request.prompt)
 
 
 class _SpyResponder:
@@ -80,6 +100,9 @@ class _SpyResponder:
     def respond(self, prompt: str) -> str:
         self.prompts.append(prompt)
         return self._reply
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        return _stub_response(self, self.respond(request.prompt), request.prompt)
 
 
 def test_the_question_and_the_document_reach_the_reader(tmp_path: Path) -> None:

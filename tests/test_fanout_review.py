@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.adapters import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import changed_files, fanout_review_topology
 from substrate.topologies.code_review import DEFAULT_ROLES
 
@@ -145,6 +145,22 @@ class _SpyResponder:
     def respond(self, prompt: str) -> str:
         self.prompts.append(prompt)
         return self._reply
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        # the composed code_review panel now drives reviewers through respond_to; delegate to the
+        # recording respond so the spy still captures what the reviewer saw. Word-count ModelUsage,
+        # byte-identical to call_responder_metered's stand-in rule.
+        text = self.respond(request.prompt)
+        return ModelResponse(
+            text=text,
+            usage=ModelUsage(
+                model=type(self).__name__,
+                prompt_tokens=len(request.prompt.split()),
+                completion_tokens=len(text.split()),
+                wall_ms=0,
+                estimated=True,
+            ),
+        )
 
 
 def test_the_gathered_diff_reaches_the_reviewers(tmp_path: Path) -> None:

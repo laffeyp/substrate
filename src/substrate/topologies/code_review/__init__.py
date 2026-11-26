@@ -29,7 +29,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import ModelUsage, Responder, call_responder_metered
+from ...adapters import MeteredResponder, ModelRequest, ModelUsage
 from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName, completed
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body`
@@ -80,7 +80,7 @@ def _severity_of(text: str) -> int:
 
 
 def _reviewer_factory(
-    role: str, code: str, responder: Responder, linger_seconds: float = 0.0
+    role: str, code: str, responder: MeteredResponder, linger_seconds: float = 0.0
 ) -> _Body:
     async def reviewer(_input: Any) -> AsyncIterator[CritiquePosted | ModelUsage]:
         # A lingering reviewer (linger_seconds > 0) sleeps BEFORE yielding, so it is still
@@ -93,11 +93,13 @@ def _reviewer_factory(
         # most glaring bug (SQLi, a div-by-zero) regardless of role — no divergence, the whole point
         # of a multi-role panel lost. Constrain each reviewer to its OWN lens so the panel genuinely
         # diverges (security finds the injection, performance the O(n²), style the naming, ...).
-        text, usage = await call_responder_metered(
-            responder,
-            f"You are the {role.upper()} reviewer. Review this code for {role} problems ONLY and name "
-            f"the single most important {role} issue in one sentence; ignore issues outside {role}.\n{code}",
+        reply = await responder.respond_to(
+            ModelRequest(
+                prompt=f"You are the {role.upper()} reviewer. Review this code for {role} problems ONLY and name "
+                f"the single most important {role} issue in one sentence; ignore issues outside {role}.\n{code}"
+            )
         )
+        text, usage = reply.text, reply.usage
         yield usage  # every model call metered onto the record (review C-7) so the panel is assayable
         yield CritiquePosted(role=role, severity=_severity_of(text), summary=text[:200])
 
@@ -114,7 +116,7 @@ def _decision_in(text: str) -> str | None:
     return max(found)[1] if found else None
 
 
-def _judge_factory(responder: Responder) -> _Body:
+def _judge_factory(responder: MeteredResponder) -> _Body:
     async def judge(inp: Any) -> AsyncIterator[VerdictRendered | ModelUsage]:
         # inp carries the accumulated critiques (the input_builder reads the Bus-view buffer).
         crits = inp.get("critiques", []) if hasattr(inp, "get") else []
@@ -128,12 +130,14 @@ def _judge_factory(responder: Responder) -> _Body:
         model_decision = None
         if responder is not None and roles:
             # the judge must see the critique CONTENT to adjudicate, not just the role names.
-            text, usage = await call_responder_metered(
-                responder,
-                "Adjudicate these code-review critiques. Name the most serious in one sentence, "
-                "then end with exactly one verdict word: block, request-changes, or approve.\n"
-                + "\n".join(f"- {c['role']}: {c.get('summary', '')}" for c in crits),
+            reply = await responder.respond_to(
+                ModelRequest(
+                    prompt="Adjudicate these code-review critiques. Name the most serious in one sentence, "
+                    "then end with exactly one verdict word: block, request-changes, or approve.\n"
+                    + "\n".join(f"- {c['role']}: {c.get('summary', '')}" for c in crits)
+                )
             )
+            text, usage = reply.text, reply.usage
             yield usage  # metered onto the record (C-7)
             model_decision = _decision_in(text)
         decision = model_decision or (
@@ -147,8 +151,8 @@ def _judge_factory(responder: Responder) -> _Body:
 def code_review_topology(
     code: str,
     *,
-    responders: Mapping[str, Responder],
-    judge: Responder,
+    responders: Mapping[str, MeteredResponder],
+    judge: MeteredResponder,
     roles: tuple[str, ...] = DEFAULT_ROLES,
     quorum: int = 3,
     deterministic: bool = True,

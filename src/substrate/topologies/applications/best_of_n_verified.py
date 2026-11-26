@@ -22,7 +22,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from ... import api
-from ...adapters import ModelUsage, Responder, call_responder_metered
+from ...adapters import MeteredResponder, ModelRequest, ModelUsage, Responder
 from ...declaration import Initial, Topology
 from ..best_of_n import Candidate, Verdict, best_of_n_fragment
 
@@ -49,7 +49,7 @@ def _verdict_passed(text: str) -> tuple[bool, str]:
     return False, f"(unparseable verdict — no PASS/FAIL token: {reason[:120]})"
 
 
-def _drafter_body(task: str, drafter: Responder) -> Callable[[Any], AsyncIterator[Any]]:
+def _drafter_body(task: str, drafter: MeteredResponder) -> Callable[[Any], AsyncIterator[Any]]:
     async def draft(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
         slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
@@ -61,7 +61,8 @@ def _drafter_body(task: str, drafter: Responder) -> Callable[[Any], AsyncIterato
         # Candidate — otherwise this slot produces no Verdict, the judge never sees n verdicts, and the
         # round stalls to the silent-no-answer terminal. A failed draft becomes a failing candidate.
         try:
-            response, usage = await call_responder_metered(drafter, prompt)
+            reply = await drafter.respond_to(ModelRequest(prompt=prompt))
+            response, usage = reply.text, reply.usage
             yield usage  # metered onto the record (inert) — only on a real call
         except Exception as exc:  # noqa: BLE001 — a model failure becomes a recorded candidate; K254 retires this (ledger F127, F189)
             response = f"(draft failed: {type(exc).__name__})"
@@ -80,7 +81,7 @@ def _verify_prompt(task: str, response: str) -> str:
 
 
 def _validator_body(
-    task: str, verify: Check | Responder
+    task: str, verify: Check | MeteredResponder
 ) -> Callable[[Any], AsyncIterator[Verdict | ModelUsage]]:
     async def validate(inp: Any) -> AsyncIterator[Verdict | ModelUsage]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
@@ -99,9 +100,8 @@ def _validator_body(
                 source = (
                     "model"  # C-5: mark the verdict source so returncode reads as a proxy, not exit
                 )
-                verdict_text, usage = await call_responder_metered(
-                    verify, _verify_prompt(task, response)
-                )
+                reply = await verify.respond_to(ModelRequest(prompt=_verify_prompt(task, response)))
+                verdict_text, usage = reply.text, reply.usage
                 yield usage
                 passed, reason = _verdict_passed(verdict_text)
         except Exception as exc:  # noqa: BLE001 — a model failure becomes a recorded candidate; K254 retires this (ledger F127, F189)
@@ -121,8 +121,8 @@ def _validator_body(
 def best_of_n_verified_topology(
     task: str,
     *,
-    drafter: Responder,
-    verify: Check | Responder,
+    drafter: MeteredResponder,
+    verify: Check | MeteredResponder,
     n: int = 3,
     max_rounds: int = 2,
     deterministic: bool = False,

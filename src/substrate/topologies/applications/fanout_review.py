@@ -19,7 +19,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...adapters import Responder
+from ...adapters import MeteredResponder
 from ...declaration import Initial, Producer, Topology
 from ..code_review import DEFAULT_ROLES, code_review_topology
 
@@ -94,8 +94,8 @@ def changed_files(repo: str | Path, ref: str = "HEAD~1") -> str:
 def fanout_review_topology(
     repo: str | Path,
     *,
-    responders: Mapping[str, Responder],
-    judge: Responder,
+    responders: Mapping[str, MeteredResponder],
+    judge: MeteredResponder,
     ref: str = "HEAD~1",
     roles: tuple[str, ...] = DEFAULT_ROLES,
     quorum: int = 3,
