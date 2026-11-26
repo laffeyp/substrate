@@ -29,6 +29,7 @@ import pytest
 
 from substrate.api import Runtime, read_record
 from substrate.reference._models import OllamaResponder
+from tests.support.scripted_respond_to import scripted_respond_to
 from substrate.reference.r1_ensemble import ensemble_topology
 from substrate.reference.r2_pipeline import operator_override, pipeline_topology
 from substrate.reference.r3_codesynth import codesynth_composed_topology
@@ -273,10 +274,13 @@ class _UppercaseTransform:
     """A deterministic CODE transform — uppercasing a word is not a model task. Substrate Producers
     are heterogeneous; a 1b LLM here was 'a model where code belongs' (spec §0.1's transform/validator
     path is deterministic). R-2's claim is the CASCADE, which is model-agnostic — so this app has NO
-    model role, and the demo is not gated on Ollama. respond() is the Responder seam being pure code."""
+    model role, and the demo is not gated on Ollama. `respond` is the pure-code work; `respond_to`
+    is the metered seam the Producer calls, routed through `respond` by the shared helper."""
 
     def respond(self, text: str) -> str:
         return text.upper()
+
+    respond_to = scripted_respond_to
 
 
 # ── adversarial pair: a bounded refinement loop with REAL findings routed back ─
