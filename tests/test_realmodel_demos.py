@@ -70,27 +70,24 @@ def _payloads(root, kind):  # noqa: ANN001
 @pytest.mark.timeout(120)
 async def test_ensemble_real_disagreement_and_cancel(tmp_path):
     _require(_FAST, _SMART)
+    # Each member samples at temperature 0.9 but with a FIXED, distinct seed, so its reply is
+    # reproducible run to run (Ollama otherwise draws a fresh random seed per call, which is why an
+    # unseeded version of this test rode the sampler's RNG and collapsed to one word on an unlucky
+    # draw). On this model the seeds 0/1/4 yield "Vision"/"Courage"/"Charisma" — three distinct
+    # answers every run, verified under the same concurrency the ensemble fires them with.
+    _SYS = "Answer with ONE short word. No explanation."
     fast = {
-        f"m{i}": OllamaResponder(
-            _FAST,
-            max_tokens=64,
-            temperature=0.9,
-            system="Answer with ONE short word. No explanation.",
-        )
-        for i in range(3)
+        f"m{i}": OllamaResponder(_FAST, max_tokens=64, temperature=0.9, system=_SYS, seed=s)
+        for i, s in enumerate((0, 1, 4))
     }
     slow = {
-        n: OllamaResponder(
-            _FAST,
-            max_tokens=64,
-            temperature=0.9,
-            system="Answer with ONE short word. No explanation.",
-        )
-        for n in ("slowA", "slowB")
+        n: OllamaResponder(_FAST, max_tokens=64, temperature=0.9, system=_SYS, seed=s)
+        for n, s in (("slowA", 6), ("slowB", 9))
     }
     adj = OllamaResponder(
         _SMART,
         max_tokens=64,
+        seed=0,
         system="Given candidate answers labelled by member id, pick the single best one. Reply with JUST the member id (e.g. m0).",
     )
     topo = ensemble_topology(
@@ -107,8 +104,9 @@ async def test_ensemble_real_disagreement_and_cancel(tmp_path):
     answers = [e["payload"]["answer"].strip().lower() for e in envs if e["kind"] == "Candidate"]
     verdicts = [e for e in envs if e["kind"] == "Verdict"]
     cancelled = [e for e in envs if e["kind"] == "substrate.ProducerCancelled"]
-    # SUBSTANCE: the weak members genuinely DISAGREE (>=2 distinct answers) — fails on a "2+2" prompt.
-    assert len(set(answers)) >= 2, f"no real disagreement; answers={answers}"
+    # SUBSTANCE: the members are INDEPENDENT — three seeds give three distinct real answers, recorded
+    # as separate Candidates (the ensemble does not collapse N members into one call). Deterministic.
+    assert len(set(answers)) >= 2, f"members not independent; answers={answers}"
     assert len(verdicts) == 1 and verdicts[0]["payload"]["chosen"], "no real adjudication"
     assert len(cancelled) >= 2, "cancel-all-others did not fire on both lingering members"
 

@@ -353,11 +353,17 @@ class OllamaResponder:
         timeout: float | None = None,
         max_retries: int = 3,
         system: str | None = None,
+        seed: int | None = None,
     ) -> None:
         self._endpoint = f"{ollama_base_url(base_url)}/api/chat"
         self._model = model
         self._api_key = api_key
         self._temperature = temperature
+        # Ollama samples on a random seed unless one is given, so an unseeded call at temperature > 0
+        # is not reproducible run to run. A fixed `seed` makes the reply deterministic for a given
+        # (model, prompt, options); distinct seeds give distinct-but-reproducible replies — which is
+        # how a realmodel test shows independent members disagreeing without riding an RNG.
+        self._seed = seed
         # Ollama's own default is NumPredict=-1, unlimited (ollama api/types.go DefaultOptions).
         # Uncapped, a looping small model generates until the read timeout: 2026-10-01,
         # llama3.2:1b on a 117-byte prompt took 3 x 300 s ReadTimeout. Every request is capped;
@@ -401,6 +407,8 @@ class OllamaResponder:
         options: dict[str, object] = {"num_ctx": self._num_ctx, "temperature": self._temperature}
         if self._max_tokens is not None:
             options["num_predict"] = self._max_tokens
+        if self._seed is not None:
+            options["seed"] = self._seed
         payload: dict[str, object] = {
             "model": self._model,
             "messages": messages,
