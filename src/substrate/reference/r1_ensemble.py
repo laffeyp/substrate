@@ -33,8 +33,8 @@ from collections.abc import AsyncIterator, Mapping
 from msgspec import Struct
 
 from .. import api
+from ..adapters import MeteredResponder, ModelRequest
 from ..declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
-from ._models import Responder, call_responder
 
 
 class Candidate(Struct, frozen=True):
@@ -55,7 +55,11 @@ class Adjudicate(Struct, frozen=True):
 
 
 def member(
-    name: str, question: str, responder: Responder, deterministic: bool, linger_seconds: float
+    name: str,
+    question: str,
+    responder: MeteredResponder,
+    deterministic: bool,
+    linger_seconds: float,
 ) -> Producer[None, Candidate]:
     """One candidate member. A lingering member (``linger_seconds > 0``) sleeps BEFORE yielding, so
     it is still running — and has NOT contributed a Candidate to the bus — when the fast quorum
@@ -66,13 +70,15 @@ def member(
     async def answer(_: None, /) -> AsyncIterator[Candidate]:
         if linger_seconds > 0:
             await asyncio.sleep(linger_seconds)
-        yield Candidate(member=name, answer=await call_responder(responder, question))
+        yield Candidate(
+            member=name, answer=(await responder.respond_to(ModelRequest(prompt=question))).text
+        )
 
     return Producer(answer, (Candidate,), key=name, deterministic=deterministic)
 
 
 def make_adjudicator(
-    question: str, responder: Responder, deterministic: bool
+    question: str, responder: MeteredResponder, deterministic: bool
 ) -> Producer[Adjudicate, Verdict]:
     """The single adjudicator. Its kind derives from the body ``adjudicate``."""
 
@@ -82,7 +88,7 @@ def make_adjudicator(
             f"Question: {question}\nCandidate answers:\n{listing}\n"
             "Which member is best? Reply with just the member name."
         )
-        choice = (await call_responder(responder, prompt)).strip()
+        choice = (await responder.respond_to(ModelRequest(prompt=prompt))).text.strip()
         chosen = next((c for c in inp.candidates if c.member in choice), inp.candidates[0])
         yield Verdict(chosen=chosen.member, answer=chosen.answer)
 
@@ -92,8 +98,8 @@ def make_adjudicator(
 def ensemble_topology(
     question: str,
     *,
-    members: Mapping[str, Responder],
-    adjudicator: Responder,
+    members: Mapping[str, MeteredResponder],
+    adjudicator: MeteredResponder,
     quorum: int = 3,
     deterministic: bool = True,
     slow_members: frozenset[str] = frozenset(),

@@ -47,7 +47,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import Responder, ToolCallingResponder, call_responder
+from ...adapters import MeteredResponder, ModelRequest, ToolCallingResponder
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ...encoding import canonical_bytes
 from ...errors import describe_error
@@ -192,7 +192,7 @@ def _answer_text(results: list[dict[str, Any]]) -> str:
 
 
 def _model_factory(
-    responder: Responder | None,
+    responder: MeteredResponder | None,
     walkthrough: bool,
     script: list[tuple[str, list[Any]]] | None,
     tools: dict[str, Tool],
@@ -282,7 +282,7 @@ def _model_factory(
                 'Reply with EITHER a single JSON object {"name": "<tool>", "arguments": {...}} to '
                 "call a tool, OR your final answer as plain text. Output only one of those."
             )
-            reply = await call_responder(responder, prompt)
+            reply = (await responder.respond_to(ModelRequest(prompt=prompt))).text
             kind, chosen = parse_tool_call({"content": reply, "tool_calls": []}, tools)
             if kind == "tool":
                 name, call_args = chosen
@@ -507,7 +507,7 @@ class _Vocab(StrEnum):
 
 def tool_loop_topology(
     *,
-    model: Responder | None = None,
+    model: MeteredResponder | None = None,
     script: list[tuple[str, list[Any]]] | None = None,
     max_steps: int = 4,
     walkthrough: bool = False,

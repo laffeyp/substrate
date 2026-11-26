@@ -44,10 +44,10 @@ from typing import Any
 from msgspec import Struct
 
 from .. import api
+from ..adapters import MeteredResponder, ModelRequest
 from ..declaration import Initial, Producer, Route, Slot, Topology, Trigger, View, ViewName, _kebab
 from ..lifecycle import ProducerEmittedInvalidEvent
 from ..types import Event
-from ._models import Responder, call_responder
 
 # the per-row retry budget: attempts beyond this escalate to RetryExhausted instead of looping.
 MAX_RETRIES = 1
@@ -132,7 +132,10 @@ def _parser(rows: list[str], deterministic: bool) -> Producer[None, Row]:
 
 
 def _transformer(
-    responder: Responder, fault_row: int | None, hard_fault_row: int | None, deterministic: bool
+    responder: MeteredResponder,
+    fault_row: int | None,
+    hard_fault_row: int | None,
+    deterministic: bool,
 ) -> Producer[dict[str, Any], Transformed]:
     async def transform(inp: dict[str, Any], /) -> AsyncIterator[Any]:
         row = inp.get("row", 0)
@@ -149,7 +152,11 @@ def _transformer(
         if row == hard_fault_row:
             yield BadEmission(row=row, junk="<<persistently-invalid>>")
             return
-        yield Transformed(row=row, out=await call_responder(responder, raw), attempt=attempt)
+        yield Transformed(
+            row=row,
+            out=(await responder.respond_to(ModelRequest(prompt=raw))).text,
+            attempt=attempt,
+        )
 
     return Producer(transform, (Transformed,), deterministic=deterministic)
 
@@ -189,7 +196,7 @@ def _under_cap(raw_payload: Any, invalid_by_row: dict[int, int]) -> bool:
 def pipeline_topology(
     rows: list[str],
     *,
-    transform_model: Responder,
+    transform_model: MeteredResponder,
     fault_row: int | None = 1,
     hard_fault_row: int | None = None,
     malformed_row: int | None = None,
