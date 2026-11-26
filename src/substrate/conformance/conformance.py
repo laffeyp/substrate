@@ -25,6 +25,7 @@ from __future__ import annotations
 import enum
 import tempfile
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -46,16 +47,21 @@ from ..constants import (
     InvalidReason,
     RunStatus,
 )
+
+# The check topologies are frozen `declaration.Topology` values built from typed parts (refactor
+# stage 5): a Producer derives its kind from its body, a Trigger its id as `<start>-on-<event>`,
+# so no author string names a part. `declaration.py` is untouched by this conversion.
+from ..declaration import Initial, Producer, Topology, Trigger
 from ..errors import BusLockedError, ProducerNotFound
 from ..kernel.composition import embedded_substrate
 from ..kernel.policies import Decision, TerminationPolicy, quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.triggers import Once, PerEvent
 from ..kernel.views import KindCount
+from ..lifecycle import ProducerFailed
 from ..projections.inspect import first_divergence, trace_ancestry, view_at
 from ..projections.replay import replay
 from ..record.record import read_record
-from ..types import Subscription
 
 
 class Status(enum.StrEnum):
@@ -118,48 +124,60 @@ class FailReason(Struct, frozen=True):
     reason: str
 
 
-async def _counter(_input: Any) -> Any:
+async def _counter(_input: Any) -> AsyncIterator[CountReached]:
     for n in range(1, 4):
         yield CountReached(n=n)
 
 
-def _basic_topo(b: Any) -> None:
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: _counter)
-    b.initial("counter", input=None)
-    b.termination(threshold_count(PRODUCER_COMPLETED, 1))
+# The canonical smallest topology as a frozen declaration: one `counter` Producer (kind derived
+# from the `_counter` body), no triggers, finalised the moment the counter completes. Checks 3,
+# 5, 6, 9, 10, 12, 14 and 16 run it; check 7 embeds it as its inner substrate. A declaration
+# carries no run state, so the one value runs many times.
+_COUNTER: Producer[Any, CountReached] = Producer(_counter, (CountReached,))
+_BASIC = Topology(
+    producers=(_COUNTER,),
+    initial=(Initial(_COUNTER, None),),
+    termination=threshold_count(PRODUCER_COMPLETED, 1),
+)
 
 
 # ── the checks (each returns a CheckResult) ─────────────────────────────────────
 async def _check_1_retry_enrichment(root: Path) -> CheckResult:
     # A Trigger fired by ProducerFailed sees the failure reason staged from the same event.
-    async def failing(_input: Any) -> Any:
+    async def failing(_input: Any) -> AsyncIterator[CountReached]:
         raise RuntimeError("boom")
         yield  # pragma: no cover
 
-    async def retrier(inp: Any) -> Any:
+    async def retrier(inp: Any) -> AsyncIterator[CountReached]:
         yield CountReached(n=len(str(inp.get("reason", "") if hasattr(inp, "get") else "")))
 
-    def topo(b: Any) -> None:
-        b.producer_kind("p", schemas=[CountReached], schema_version=1, factory=lambda: failing)
-        b.producer_kind("retry", schemas=[CountReached], schema_version=1, factory=lambda: retrier)
-        b.initial("p", input=None)
-        b.trigger(
-            "on-fail",
-            subscription=Subscription(kinds=frozenset({PRODUCER_FAILED})),
-            predicate=lambda ctx: True,
-            starts="retry",
-            input_builder=lambda ctx: {"reason": ctx.event.payload.get("error", "")},
-            policy=PerEvent(),
-        )
-        b.termination(quiescence())
-
+    failing_p: Producer[Any, CountReached] = Producer(failing, (CountReached,))
+    retry_p: Producer[Any, CountReached] = Producer(retrier, (CountReached,))
+    # on ProducerFailed, start the retrier with the failure reason read off the SAME event's typed
+    # payload. The id derives as `retrier-on-producer-failed`. ProducerFailed is the lifecycle
+    # Struct, so the subscription matches the kernel kind `substrate.ProducerFailed`.
+    on_fail: Trigger[ProducerFailed, Any] = Trigger(
+        on=ProducerFailed,
+        start=retry_p,
+        input=lambda c: {"reason": c.event.error},
+        policy=PerEvent(),
+    )
+    topo = Topology(
+        producers=(failing_p, retry_p),
+        triggers=(on_fail,),
+        initial=(Initial(failing_p, None),),
+        termination=quiescence(),
+        # ProducerFailed is a kernel lifecycle event no declared Producer emits; declare it
+        # external so the Trigger may subscribe to it.
+        external=(ProducerFailed,),
+    )
     await Runtime(root).run(topo)
     envs = list(read_record(root))
     failed = [e for e in envs if e["kind"] == PRODUCER_FAILED]
     fired = [
         e
         for e in envs
-        if e["kind"] == TRIGGER_FIRED and e["payload"].get("trigger_id") == "on-fail"
+        if e["kind"] == TRIGGER_FIRED and e["payload"].get("trigger_id") == on_fail.id
     ]
     # §7 check 1: the retry Trigger must see the failure reason STAGED FROM THE SAME EVENT —
     # not merely fire. The input_builder reads event.payload["error"]; assert that the failed
@@ -186,32 +204,31 @@ async def _check_1_retry_enrichment(root: Path) -> CheckResult:
 
 async def _check_2_single_cascade(root: Path) -> CheckResult:
     # Cascade order is total + recorded; resolved inputs recorded in TriggerFired.
-    async def doubler(inp: Any) -> Any:
+    async def doubler(inp: Any) -> AsyncIterator[CountReached]:
         yield CountReached(n=inp["n"] * 2)
 
-    def topo(b: Any) -> None:
-        b.producer_kind(
-            "counter", schemas=[CountReached], schema_version=1, factory=lambda: _counter
-        )
-        b.producer_kind(
-            "doubler", schemas=[CountReached], schema_version=1, factory=lambda: doubler
-        )
-        b.initial("counter", input=None)
-        b.trigger(
-            "double",
-            subscription=Subscription(kinds=frozenset({"CountReached"})),
-            predicate=lambda ctx: ctx.event.payload["n"] == 1,
-            starts="doubler",
-            input_builder=lambda ctx: {"n": ctx.event.payload["n"]},
-            policy=Once(),
-        )
-        b.termination(quiescence())
-
+    doubler_p: Producer[Any, CountReached] = Producer(doubler, (CountReached,))
+    # the one legal cascade: the counter's first CountReached fires the doubler exactly once.
+    double: Trigger[CountReached, Any] = Trigger(
+        on=CountReached,
+        start=doubler_p,
+        when=lambda c: c.event.n == 1,
+        input=lambda c: {"n": c.event.n},
+        policy=Once(),
+    )
+    topo = Topology(
+        producers=(_COUNTER, doubler_p),
+        triggers=(double,),
+        initial=(Initial(_COUNTER, None),),
+        termination=quiescence(),
+    )
     await Runtime(root).run(topo)
     envs = list(read_record(root))
     seqs = [e["seq"] for e in envs]
     fired = [
-        e for e in envs if e["kind"] == TRIGGER_FIRED and e["payload"].get("trigger_id") == "double"
+        e
+        for e in envs
+        if e["kind"] == TRIGGER_FIRED and e["payload"].get("trigger_id") == double.id
     ]
     if seqs == list(range(len(seqs))) and len(fired) == 1 and "input_sha256" in fired[0]["payload"]:
         return CheckResult(
@@ -224,7 +241,7 @@ async def _check_2_single_cascade(root: Path) -> CheckResult:
 
 async def _check_3_backpressure(root: Path) -> CheckResult:
     # N+1 appends through a bound-1 admission queue all complete; log intact.
-    await Runtime(root, admission=1).run(_basic_topo)
+    await Runtime(root, admission=1).run(_BASIC)
     counted = [e for e in read_record(root) if e["kind"] == "CountReached"]
     if [e["payload"]["n"] for e in counted] == [1, 2, 3]:
         return CheckResult(3, "Backpressure liveness", Status.PASS, "all emissions through bound-1")
@@ -235,14 +252,18 @@ async def _check_4_invalid_emission(root: Path) -> CheckResult:
     class Undeclared(Struct, frozen=True):
         x: int
 
-    async def bad(_input: Any) -> Any:
+    async def bad(_input: Any) -> AsyncIterator[Undeclared]:
         yield Undeclared(x=1)
 
-    def topo(b: Any) -> None:
-        b.producer_kind("p", schemas=[CountReached], schema_version=1, factory=lambda: bad)
-        b.initial("p", input=None)
-        b.termination(quiescence())
-
+    # the Producer declares CountReached but the body yields the undeclared Undeclared — the
+    # schema-boundary rejection is the property under test. Producer[Any, Any] because the
+    # declared `emits` and the body's yield deliberately differ.
+    bad_p: Producer[Any, Any] = Producer(bad, (CountReached,))
+    topo = Topology(
+        producers=(bad_p,),
+        initial=(Initial(bad_p, None),),
+        termination=quiescence(),
+    )
     await Runtime(root).run(topo)
     envs = list(read_record(root))
     inv = [e for e in envs if e["kind"] == PRODUCER_EMITTED_INVALID]
@@ -259,7 +280,7 @@ async def _check_4_invalid_emission(root: Path) -> CheckResult:
 
 async def _check_5_quiescence(root: Path) -> CheckResult:
     # A logical-cooldown run finalises via quiescence.
-    result = await Runtime(root).run(_basic_topo)
+    result = await Runtime(root).run(_BASIC)
     envs = list(read_record(root))
     if result.status == RunStatus.FINALISED and envs[-1]["kind"] == RUN_FINALISED:
         return CheckResult(
@@ -273,7 +294,7 @@ async def _check_6_replay_roundtrip(root: Path) -> CheckResult:
     # A1.1 — needs a t-replay writer). Level 2 SHIPS and MUST pass: it reproduces every
     # decision + resolved input. So a genuine Level-2 mismatch here is a FAIL (review #5
     # FIX A) — NOT masked as DEFERRED; only the 3(b) clause is deferred.
-    await Runtime(root).run(_basic_topo)
+    await Runtime(root).run(_BASIC)
     r2 = replay(root, level="2")
     if r2.mismatches:
         return CheckResult(
@@ -306,25 +327,18 @@ async def _check_7_export_boundary(root: Path) -> CheckResult:
     class OuterTick(Struct, frozen=True):
         n: int
 
-    def inner(b: Any) -> None:
-        b.producer_kind(
-            "counter", schemas=[CountReached], schema_version=1, factory=lambda: _counter
-        )
-        b.initial("counter", input=None)
-        b.termination(threshold_count(PRODUCER_COMPLETED, 1))
-
     inner_root = root.parent / "c7-inner"
-
-    def outer(b: Any) -> None:
-        b.producer_kind(
-            "embedded",
-            schemas=[OuterTick],
-            schema_version=1,
-            factory=lambda: embedded_substrate(inner, exports={"CountReached": OuterTick}),
-        )
-        b.initial("embedded", input={"inner_root": str(inner_root)})
-        b.termination(quiescence())
-
+    # the inner substrate is the canonical `_BASIC` counter topology (a Topology is callable as a
+    # builder, so embedded_substrate runs it unchanged); its CountReached kinds map to OuterTick,
+    # and nothing else crosses the boundary. The embedded Producer's kind derives from the
+    # `start` callable embedded_substrate returns; the export map rides on that same callable.
+    embedded = embedded_substrate(_BASIC, exports={"CountReached": OuterTick})
+    embedded_p: Producer[Any, Any] = Producer(embedded, (OuterTick,))
+    outer = Topology(
+        producers=(embedded_p,),
+        initial=(Initial(embedded_p, {"inner_root": str(inner_root)}),),
+        termination=quiescence(),
+    )
     await Runtime(root).run(outer)
     outer_kinds = [e["kind"] for e in read_record(root)]
     crossed = [e for e in read_record(root) if e["kind"] == "OuterTick"]
@@ -340,34 +354,30 @@ async def _check_8_quarantine(root: Path) -> CheckResult:
         time.sleep(0.0005)  # ~500us, over the 100us budget
         return False
 
-    def topo(b: Any) -> None:
-        b.producer_kind(
-            "counter", schemas=[CountReached], schema_version=1, factory=lambda: _counter
-        )
-        b.producer_kind("noop", schemas=[CountReached], schema_version=1, factory=lambda: _counter)
-        b.initial("counter", input=None)
-        b.trigger(
-            "slow",
-            subscription=Subscription(kinds=frozenset({"CountReached"})),
-            predicate=slow_pred,
-            starts="noop",
-            input_builder=lambda ctx: None,
-            policy=PerEvent(),
-        )
-        # §7 check 8 requires "a TerminationPolicy that ESCALATES on it" — finalise the run
-        # the moment a PredicateQuarantined lands (escalation driven by the quarantine, not by
-        # quiescence). This proves the quarantine is matchable by a policy, not just visible.
-        b.termination(
-            TerminationPolicy(
-                "escalate_on_quarantine",
-                lambda c: (
-                    Decision.FINALISE_RUN
-                    if c.counts(PREDICATE_QUARANTINED) >= 1
-                    else Decision.CONTINUE
-                ),
-            )
-        )
-
+    # two Producers share the `_counter` body, so the second pins a `key` to derive a distinct
+    # kind (`counter-noop`). §7 check 8 requires "a TerminationPolicy that ESCALATES on it" —
+    # finalise the run the moment a PredicateQuarantined lands (escalation driven by the
+    # quarantine, not by quiescence), proving the quarantine is matchable by a policy, not just
+    # visible.
+    noop_p: Producer[Any, CountReached] = Producer(_counter, (CountReached,), key="noop")
+    slow: Trigger[CountReached, Any] = Trigger(
+        on=CountReached,
+        start=noop_p,
+        when=slow_pred,
+        input=lambda c: None,
+        policy=PerEvent(),
+    )
+    topo = Topology(
+        producers=(_COUNTER, noop_p),
+        triggers=(slow,),
+        initial=(Initial(_COUNTER, None),),
+        termination=TerminationPolicy(
+            "escalate_on_quarantine",
+            lambda c: (
+                Decision.FINALISE_RUN if c.counts(PREDICATE_QUARANTINED) >= 1 else Decision.CONTINUE
+            ),
+        ),
+    )
     await Runtime(root).run(topo)
     envs = list(read_record(root))
     q = [e for e in envs if e["kind"] == PREDICATE_QUARANTINED]
@@ -394,11 +404,11 @@ async def _check_8_quarantine(root: Path) -> CheckResult:
 async def _check_9_determinism(root: Path) -> CheckResult:
     # Same record replayed twice at Level 1/2 is byte-identical (N-DET-1) — and two runs of the
     # same deterministic topology are D-8-equivalent.
-    await Runtime(root).run(_basic_topo)
+    await Runtime(root).run(_BASIC)
     r_a = replay(root, level="1")
     r_b = replay(root, level="1")
     second = root.parent / "c9-b"
-    await Runtime(second).run(_basic_topo)
+    await Runtime(second).run(_BASIC)
     if r_a.counts == r_b.counts and first_divergence(root, second) is None:
         return CheckResult(9, "Determinism", Status.PASS, "replay stable; two runs D-8-equivalent")
     return CheckResult(9, "Determinism", Status.FAIL, "replay or D-8 equivalence broken")
@@ -412,7 +422,7 @@ async def _check_10_locking(root: Path) -> CheckResult:
     try:
         Runtime(persist, persistent=True)  # construction is fine; run() acquires
         try:
-            await Runtime(persist, persistent=True).run(_basic_topo)
+            await Runtime(persist, persistent=True).run(_BASIC)
             return CheckResult(
                 10, "Persistent-bus locking", Status.FAIL, "second runtime did not fail fast"
             )
@@ -428,27 +438,22 @@ async def _check_10_locking(root: Path) -> CheckResult:
 
 
 async def _check_11_provenance(root: Path) -> CheckResult:
-    async def doubler(inp: Any) -> Any:
+    async def doubler(inp: Any) -> AsyncIterator[CountReached]:
         yield CountReached(n=inp["n"] * 2)
 
-    def topo(b: Any) -> None:
-        b.producer_kind(
-            "counter", schemas=[CountReached], schema_version=1, factory=lambda: _counter
-        )
-        b.producer_kind(
-            "doubler", schemas=[CountReached], schema_version=1, factory=lambda: doubler
-        )
-        b.initial("counter", input=None)
-        b.trigger(
-            "d",
-            subscription=Subscription(kinds=frozenset({"CountReached"})),
-            predicate=lambda ctx: True,
-            starts="doubler",
-            input_builder=lambda ctx: {"n": ctx.event.payload["n"]},
-            policy=PerEvent(),
-        )
-        b.termination(quiescence())
-
+    doubler_p: Producer[Any, CountReached] = Producer(doubler, (CountReached,))
+    cascade: Trigger[CountReached, Any] = Trigger(
+        on=CountReached,
+        start=doubler_p,
+        input=lambda c: {"n": c.event.n},
+        policy=PerEvent(),
+    )
+    topo = Topology(
+        producers=(_COUNTER, doubler_p),
+        triggers=(cascade,),
+        initial=(Initial(_COUNTER, None),),
+        termination=quiescence(),
+    )
     await Runtime(root).run(topo)
     envs = list(read_record(root))
     started = [e for e in envs if e["kind"] == PRODUCER_STARTED]
@@ -468,7 +473,7 @@ async def _check_11_provenance(root: Path) -> CheckResult:
 
 
 async def _check_12_view_at(root: Path) -> CheckResult:
-    await Runtime(root).run(_basic_topo)
+    await Runtime(root).run(_BASIC)
     envs = list(read_record(root))
     cr_seqs = [e["seq"] for e in envs if e["kind"] == "CountReached"]
     at_2 = view_at(root, cr_seqs[1], KindCount("CountReached"))
@@ -483,23 +488,23 @@ async def _check_12_view_at(root: Path) -> CheckResult:
 
 
 async def _check_13_divergence(root: Path) -> CheckResult:
-    async def from_list(inp: Any) -> Any:
+    async def from_list(inp: Any) -> AsyncIterator[CountReached]:
         for n in inp["values"]:
             yield CountReached(n=n)
 
-    def topo(values: list[int]) -> Callable[[Any], None]:
-        def t(b: Any) -> None:
-            b.producer_kind(
-                "c", schemas=[CountReached], schema_version=1, factory=lambda: from_list
-            )
-            b.initial("c", input={"values": values})
-            b.termination(threshold_count(PRODUCER_COMPLETED, 1))
-
-        return t
+    # one counter whose values come from its input; two runs differ at the third value, so
+    # first_divergence localizes the perturbed decision. The Producer kind derives from the body.
+    def built(values: list[int]) -> Topology:
+        c: Producer[Any, CountReached] = Producer(from_list, (CountReached,))
+        return Topology(
+            producers=(c,),
+            initial=(Initial(c, {"values": values}),),
+            termination=threshold_count(PRODUCER_COMPLETED, 1),
+        )
 
     b_root = root.parent / "c13-b"
-    await Runtime(root).run(topo([1, 2, 3]))
-    await Runtime(b_root).run(topo([1, 2, 99]))
+    await Runtime(root).run(built([1, 2, 3]))
+    await Runtime(b_root).run(built([1, 2, 99]))
     div = first_divergence(root, b_root)
     if div is not None and div.hash_a != div.hash_b:
         return CheckResult(
@@ -515,8 +520,8 @@ async def _check_13_divergence(root: Path) -> CheckResult:
 
 async def _check_14_diagnostic_invariance(root: Path) -> CheckResult:
     on_root = root.parent / "c14-on"
-    await Runtime(root).run(_basic_topo)
-    await Runtime(on_root, diagnostics=True).run(_basic_topo)
+    await Runtime(root).run(_BASIC)
+    await Runtime(on_root, diagnostics=True).run(_BASIC)
     if first_divergence(root, on_root) is None:
         return CheckResult(
             14, "Diagnostic invariance", Status.PASS, "bus D-8-identical with diagnostics on/off"
@@ -555,7 +560,7 @@ async def _check_15_perf(root: Path) -> CheckResult:
 
 
 async def _check_16_torn_tail(root: Path) -> CheckResult:
-    await Runtime(root).run(_basic_topo)
+    await Runtime(root).run(_BASIC)
     hot = next(p for p in root.glob("events-*.jsonl"))
     data = hot.read_bytes()
     # truncate mid-final-frame (simulate a crash): keep all but the last 5 bytes of the tail
@@ -585,34 +590,40 @@ async def _check_16_torn_tail(root: Path) -> CheckResult:
 
 
 async def _check_17_input_build_failed(root: Path) -> CheckResult:
-    async def producer_ok(_input: Any) -> Any:
+    async def producer_ok(_input: Any) -> AsyncIterator[CountReached]:
         yield CountReached(n=1)
 
-    def topo(b: Any) -> None:
-        b.producer_kind("a", schemas=[CountReached], schema_version=1, factory=lambda: producer_ok)
-        b.producer_kind("c", schemas=[CountReached], schema_version=1, factory=lambda: producer_ok)
-        b.initial("a", input=None)
+    def _raise(c: Any) -> Any:
+        raise ValueError("input builder boom")
 
-        def _raise(ctx: Any) -> Any:
-            raise ValueError("input builder boom")
-
-        b.trigger(
-            "t",
-            subscription=Subscription(kinds=frozenset({"CountReached"})),
-            predicate=lambda ctx: True,
-            starts="c",
-            input_builder=_raise,
-            policy=PerEvent(),
-        )
-        b.termination(quiescence())
-
+    # two Producers share the `producer_ok` body, so each pins a `key` for a distinct kind. The
+    # Trigger's input builder raises, so a sequenced InputBuildFailed lands and the target
+    # Producer (`producer-ok-c`) never starts.
+    a_p: Producer[Any, CountReached] = Producer(producer_ok, (CountReached,), key="a")
+    c_p: Producer[Any, CountReached] = Producer(producer_ok, (CountReached,), key="c")
+    build_fails: Trigger[CountReached, Any] = Trigger(
+        on=CountReached,
+        start=c_p,
+        input=_raise,
+        policy=PerEvent(),
+    )
+    topo = Topology(
+        producers=(a_p, c_p),
+        triggers=(build_fails,),
+        initial=(Initial(a_p, None),),
+        termination=quiescence(),
+    )
     await Runtime(root).run(topo)
     envs = list(read_record(root))
     ibf = [
-        e for e in envs if e["kind"] == INPUT_BUILD_FAILED and e["payload"].get("trigger_id") == "t"
+        e
+        for e in envs
+        if e["kind"] == INPUT_BUILD_FAILED and e["payload"].get("trigger_id") == build_fails.id
     ]
     started_c = [
-        e for e in envs if e["kind"] == PRODUCER_STARTED and e["payload"]["producer"]["kind"] == "c"
+        e
+        for e in envs
+        if e["kind"] == PRODUCER_STARTED and e["payload"]["producer"]["kind"] == c_p.kind
     ]
     if ibf and not started_c:
         return CheckResult(

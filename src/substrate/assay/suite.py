@@ -18,7 +18,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from .. import api
+from ..declaration import Topology as Topology
 from .oracle import Oracle
 
 # Arm names and Case ids become path segments when the control plane mints a run root
@@ -38,9 +38,11 @@ def _check_token(value: str, what: str) -> None:
         )
 
 
-# A topology is a function of the builder (the runtime calls it once at run start). Same shape every
-# shipped topology uses; an Arm builds one of these per Case.
-Topology = Callable[[api.TopologyBuilder], None]
+# An Arm builds one `Topology` per Case. `Topology` is the frozen typed declaration
+# (`declaration.Topology`, re-exported above), whose `__call__(self, builder)` the runtime invokes
+# once at run start — so an Arm's built value is the real declaration a run accepts directly, not a
+# bare builder function (refactor stage 5, group 6). Every assay module names an Arm's product through
+# `assay.suite.Topology`, so the name stays here as the one import site.
 
 # Arm roles — the control matrix (design §2): the full topology, an ablation rung, the single-model
 # baseline (exactly one Arm is the control), and a placebo (a no-op variant that should NOT move the

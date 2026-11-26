@@ -19,11 +19,13 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import AsyncIterator, Callable, Sequence
+from enum import StrEnum
 from typing import Any, cast
 
 from .. import api
 from ..adapters import OllamaResponder, ProviderQuota, RateLimitedResponder, Responder
 from ..adapters.rate_limit import OllamaQuota
+from ..declaration import Initial, Producer, Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 from ..topologies.swebench_solver.firewall import FirewallViolation, firewall_check
 from ..topologies.swebench_solver.records import SelectedPatch
@@ -33,7 +35,13 @@ from .swebench_agent import solve_in_container
 from .swebench_host import solve_on_host
 from .swebench_suite import PreparedPayload, safe_case_id
 
-_Factory = Callable[[], Any]
+
+class _BackendKind(StrEnum):
+    """The backend solve Producer's kind, pinned to the builder's `solve`. A body named `solve_body`
+    would derive `solve-body`; `container_arm`/`host_arm` registered the kind `solve` and a contract
+    test pins that one-producer shape, so pin it."""
+
+    SOLVE = "solve"
 
 
 def _ollama_quota_from_env() -> ProviderQuota:
@@ -65,38 +73,29 @@ def _wrap_ollama(model: str, quota: ProviderQuota, max_tokens: int) -> Responder
     return RateLimitedResponder(inner, key=f"ollama:{model}", quota=quota)
 
 
-def _solve_factory(solve: Callable[[], str]) -> _Factory:
-    """A producer that runs `solve()` (a blocking backend call, off-thread) and emits its patch as a
-    SelectedPatch. The same factory shape the swebench_solver producers use."""
+def _solve_producer(solve: Callable[[], str]) -> Producer[Any, Any]:
+    """The backend solve Producer: runs `solve()` (a blocking backend call, off-thread) and emits its
+    patch as a `SelectedPatch`. Kind pinned to `solve` (`_BackendKind.SOLVE`)."""
 
-    async def produce(_inp: Any) -> AsyncIterator[SelectedPatch]:
+    async def solve_body(_inp: Any) -> AsyncIterator[SelectedPatch]:
         patch = await asyncio.to_thread(solve)
         yield SelectedPatch(slot=0, model_patch=patch, reason="backend")
 
-    return lambda: produce
+    return Producer(solve_body, (SelectedPatch,), name=_BackendKind.SOLVE, deterministic=False)
 
 
-def _backend_topology(solve: Callable[[], str]) -> Callable[[api.TopologyBuilder], None]:
-    """A trivial one-producer topology that emits the backend's patch as a SelectedPatch. Terminates the
-    instant the patch lands, or on quiescence if the producer ends without one."""
-
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "solve",
-            schemas=[SelectedPatch],
-            schema_version=1,
-            factory=_solve_factory(solve),
-            deterministic=False,
-        )
-        b.initial("solve", input=None)
-        b.termination(
-            api.any_of(
-                api.threshold_count("SelectedPatch", 1),
-                api.quiescence(),
-            )
-        )
-
-    return topo
+def _backend_topology(solve: Callable[[], str]) -> Topology:
+    """A trivial one-producer `Topology` declaration that emits the backend's patch as a SelectedPatch.
+    Terminates the instant the patch lands, or on quiescence if the producer ends without one."""
+    solver = _solve_producer(solve)
+    return Topology(
+        producers=(solver,),
+        initial=(Initial(solver, None),),
+        termination=api.any_of(
+            api.threshold_count("SelectedPatch", 1),
+            api.quiescence(),
+        ),
+    )
 
 
 def _backend_topology_with_grade(
@@ -110,70 +109,48 @@ def _backend_topology_with_grade(
     grade_timeout_seconds: int,
     split: str = "test",
     namespace: str = "swebench",
-) -> Callable[[api.TopologyBuilder], None]:
-    """Sprint 199d (roadmap v2 S7b follow-on): the backend topology + grade producer.
+) -> Topology:
+    """Sprint 199d (roadmap v2 S7b follow-on): the backend `Topology` + grade phase.
 
     Mirrors `swebench_solve_and_grade_topology` for the container/host backend shape:
-    a solve producer emits `SelectedPatch`, a trigger fires the grader on that event, and
-    the grader calls `run_swebench_one` and emits `GradeResult` (via
-    `grade_producer_factory`). Termination is `GradeResult | quiescence` so a solve that
-    never lands a patch still finalises cleanly.
+    a solve producer emits `SelectedPatch`, the `grade` trigger fires the grader on that event, and
+    the grader calls `run_swebench_one` and emits `GradeResult` (the shared `grade_piece`
+    declaration). Termination is `GradeResult | quiescence` so a solve that never lands a
+    patch still finalises cleanly.
 
     Lets `container_arm` (and `host_arm`) join `SWEBENCH_ARMS=solve_and_grade` mode — the
     log-projection oracle reads GradeResult off the record, no external harness call
     from the oracle. Same discipline as Sprint 196: audit-vs-grade split preserved, grade
     itself remains non-deterministic (pytest inside Docker), the audit re-derives from
     the record."""
-    from ..topologies.swebench_solver.records import GradeResult
-    from .swebench_grade_producer import grade_producer_factory
+    from .swebench_grade_producer import grade_piece
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "solve",
-            schemas=[SelectedPatch],
-            schema_version=1,
-            factory=_solve_factory(solve),
-            deterministic=False,
-        )
-        b.producer_kind(
-            "grader",
-            schemas=[GradeResult],
-            schema_version=1,
-            factory=grade_producer_factory(
-                instance_id=instance_id,
-                dataset_name=dataset_name,
-                model_name=model_name,
-                run_id=run_id,
-                report_dir=report_dir,
-                timeout_seconds=grade_timeout_seconds,
-                split=split,
-                namespace=namespace,
-            ),
-            deterministic=False,
-        )
-        b.initial("solve", input=None)
-        b.trigger(
-            "grade",
-            subscription=api.Subscription(kinds=frozenset({"SelectedPatch"})),
-            predicate=lambda ctx: True,
-            starts="grader",
-            input_builder=lambda ctx: {"model_patch": ctx.event.payload["model_patch"]},
-            policy=api.Once(),
-        )
-        b.termination(
-            api.any_of(
-                api.threshold_count("GradeResult", 1),
-                api.quiescence(),
-            )
-        )
-
-    return topo
+    solver = _solve_producer(solve)
+    grader, grade = grade_piece(
+        instance_id=instance_id,
+        dataset_name=dataset_name,
+        model_name=model_name,
+        run_id=run_id,
+        report_dir=report_dir,
+        timeout_seconds=grade_timeout_seconds,
+        split=split,
+        namespace=namespace,
+    )
+    return Topology(
+        producers=(solver, grader),
+        triggers=(grade,),
+        initial=(Initial(solver, None),),
+        termination=api.any_of(
+            api.threshold_count("GradeResult", 1),
+            api.quiescence(),
+        ),
+    )
 
 
 def host_arm(name: str, role: str, *, model: str, max_tokens: int = 2048) -> Arm:
     """Host backend as an Arm (model picks a file, edits it, host_clone -> workspace_diff)."""
 
-    def build(case: Case) -> Callable[[api.TopologyBuilder], None]:
+    def build(case: Case) -> Topology:
         inst, resp = case.ground_truth, OllamaResponder(model, max_tokens=max_tokens)
         return _backend_topology(lambda: solve_on_host(inst, resp))
 
@@ -185,7 +162,7 @@ def container_arm(
 ) -> Arm:
     """Container backend as an Arm (read/edit/bash agent loop in the locked eval container)."""
 
-    def build(case: Case) -> Callable[[api.TopologyBuilder], None]:
+    def build(case: Case) -> Topology:
         inst, resp = case.ground_truth, OllamaResponder(model, max_tokens=max_tokens)
         return _backend_topology(lambda: solve_in_container(inst, resp, max_steps=max_steps))
 
@@ -217,7 +194,7 @@ def container_solve_and_grade_arm(
     matches the shape at `swebench_solve_and_grade_arm`.
     """
 
-    def build(case: Case) -> Callable[[api.TopologyBuilder], None]:
+    def build(case: Case) -> Topology:
         inst = case.ground_truth
         resp = OllamaResponder(model, max_tokens=max_tokens)
         instance_id = str(inst["instance_id"]) if isinstance(inst, dict) else str(inst)
@@ -244,7 +221,7 @@ def _build_solver_arm_from_payload(
     max_rounds: int,
     max_tokens: int,
     repro_k: int = 1,
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """Common body for every Sprint 159 matrix arm.
 
     Every arm builds `swebench_repair_topology` — the LIGHT topology (localize + best-of-N
@@ -314,7 +291,7 @@ def swebench_repair_arm(
     if n < 1:
         raise ValueError(f"n must be >= 1; got {n}")
 
-    def build(case: Case) -> Callable[[api.TopologyBuilder], None]:
+    def build(case: Case) -> Topology:
         return _build_solver_arm_from_payload(
             case,
             list(models),

@@ -20,14 +20,32 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Callable
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from ..topologies.swebench_solver.records import GradeResult
+from .. import api
+from ..declaration import Producer, Trigger
+from ..topologies.swebench_solver.records import GradeResult, SelectedPatch
 from .oracle import Verdict as _V
 from .swebench import HarnessOutcome, run_swebench_one
 
 _Factory = Callable[[], Any]
+
+
+class _GradeKind(StrEnum):
+    """The grade producer's kind, pinned to the builder's name so a converted topology emits the same
+    `producer.kind` on the record (a body named `grade` would derive `grade`, not the `grader` the
+    `_backend_topology_with_grade` and `swebench_solve_and_grade_topology` builders registered)."""
+
+    GRADER = "grader"
+
+
+class _GradeTrig(StrEnum):
+    """The grade trigger's id, pinned to the builder's `grade`. The derived form would be
+    `grader-on-selected-patch`; the two solve-and-grade topologies named the trigger `grade`, so pin it."""
+
+    GRADE = "grade"
 
 
 def grade_producer_factory(
@@ -95,3 +113,48 @@ def grade_producer_factory(
         )
 
     return lambda: grade
+
+
+def grade_piece(
+    *,
+    instance_id: str,
+    dataset_name: str,
+    model_name: str,
+    run_id: str,
+    report_dir: Path | str,
+    timeout_seconds: int,
+    split: str = "test",
+    namespace: str = "swebench",
+) -> tuple[Producer[Any, Any], Trigger[SelectedPatch, Any]]:
+    """The grade phase as typed declaration pieces (refactor stage 5, group 6): the `grader` Producer
+    (kind pinned to `grader`, emits `GradeResult`) and the `grade` Trigger that fires it `Once` on a
+    `SelectedPatch`. Returned together so the Trigger's `start` is the exact Producer instance the caller
+    puts in its Topology. Both `_backend_topology_with_grade` (matrix) and
+    `swebench_solve_and_grade_topology` compose this, so the grade phase is declared once.
+
+    The input dict `{"model_patch": ...}` is byte-identical to the builder's — the hash on
+    `substrate.TriggerFired.input_sha256` is unchanged. `Ctx.event` decodes the raw payload to a
+    `SelectedPatch`, so the value comes off `event.model_patch` rather than `event.payload["model_patch"]`."""
+    grader: Producer[Any, Any] = Producer(
+        grade_producer_factory(
+            instance_id=instance_id,
+            dataset_name=dataset_name,
+            model_name=model_name,
+            run_id=run_id,
+            report_dir=report_dir,
+            timeout_seconds=timeout_seconds,
+            split=split,
+            namespace=namespace,
+        )(),
+        (GradeResult,),
+        name=_GradeKind.GRADER,
+        deterministic=False,  # subprocess to Docker + swebench harness; run-and-observe
+    )
+    grade: Trigger[SelectedPatch, Any] = Trigger(
+        on=SelectedPatch,
+        start=grader,
+        input=lambda c: {"model_patch": c.event.model_patch},
+        policy=api.Once(),  # one grade per cell — the single SelectedPatch grades once
+        name=_GradeTrig.GRADE,
+    )
+    return grader, grade
