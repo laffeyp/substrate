@@ -32,7 +32,7 @@ import hashlib
 import os
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 from msgspec import Struct
 
@@ -44,6 +44,9 @@ from ..protocols import Responder
 __all__ = [
     "Responder",
     "MeteredResponder",
+    "ToolCallingResponder",
+    "StreamingResponder",
+    "DriverMetadata",
     "DeterministicResponder",
     "OllamaResponder",
     "CliResponder",
@@ -145,6 +148,67 @@ class _MeteredSeam(Responder, MeteredResponder, Protocol):
     (no `getattr`, no `cast`). Interim by design: when card 398 folds `respond_to` onto the base
     `Responder`, every `_MeteredSeam` annotation collapses back to `Responder`. Not exported — a
     typing aid internal to the adapter layer."""
+
+
+@runtime_checkable
+class ToolCallingResponder(Protocol):
+    """A responder that calls native function tools (stage 6, card 400). The session and `tool_loop`
+    probe for it with `callable(getattr(driver, "achat_tools", None))` and `achat_tools_metered`
+    (session `__init__.py:550,746`, `tool_loop/__init__.py:229`); this Protocol names that surface so
+    the later cards replace the probe with `isinstance` narrowing. `OllamaResponder` carries both
+    methods (`models.py:461,473`); `DeterministicResponder` and `CliResponder` carry neither, so
+    `isinstance` tells the native-tool path from the text-convention path. `runtime_checkable` is
+    sound because both methods are always async — presence is the whole test, and the design's
+    sync/async caveat bites only on `respond`, not these. Declared in `adapters` beside `ModelUsage`;
+    `protocols.py` sits below `adapters` and may not name `ModelUsage` (the recorded layer decision)."""
+
+    async def achat_tools(
+        self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
+    ) -> dict[str, object]: ...
+
+    async def achat_tools_metered(
+        self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
+    ) -> tuple[dict[str, object], ModelUsage]: ...
+
+
+@runtime_checkable
+class StreamingResponder(Protocol):
+    """A harness CLI that prints its own event stream (stage 6, card 400). The session's `_streams`
+    probe reads `callable(getattr(driver, "astream", None)) and bool(getattr(driver, "stream_format",
+    None))` (`__init__.py:855`), and `stream_format` again keys the Claude-stream check (`:1207`).
+    `CliResponder` carries both — `astream` (`models.py:689`, an async generator, so the Protocol
+    names a plain method returning `AsyncIterator`, not a coroutine) and the `stream_format` property
+    (`str | None`, the real type `parser_for` keys on). `OllamaResponder` carries neither, so
+    `isinstance` separates the harness-stream path from the single-shot path."""
+
+    @property
+    def stream_format(self) -> str | None: ...
+
+    def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]: ...
+
+
+@runtime_checkable
+class DriverMetadata(Protocol):
+    """The record-tagging metadata a CLI driver exposes (stage 6, card 400): `name` (the model id the
+    usage event tags, session `__init__.py:757,974`) and `command` (the argv the turn record tags,
+    session `:1431`, `transcript.py:147`). `CliResponder` carries both — `name` (a plain `str` attr)
+    and the `command` property (`tuple[str, ...]`, `models.py:554,584`). A later card replaces those
+    `getattr(driver, "name"|"command", default)` reads with `isinstance` narrowing and typed access.
+
+    Scoped to `name` + `command` on the grounds (recorded 2026-11-26): the card listed `context_tokens`
+    and `_model` here too, but those live on `OllamaResponder` (`models.py:266,483`), which has neither
+    `name` nor `command`, while `CliResponder` has neither `context_tokens` nor `_model`. A single
+    `@runtime_checkable` Protocol means "has every member", so a four-member `DriverMetadata` would be
+    satisfied by no concrete driver and narrow no probe — and the card's own observation test ("a
+    driver with name/command satisfies DriverMetadata") pins the faithful surface to these two. The
+    `context_tokens`/`_model` reads in `transcript.py:151,153` are a separate introspection probe
+    (`context_tokens` is already a typed method; `_model` stays private and this card adds no public
+    alias — no behavior change) that a later card narrows with its own Protocol."""
+
+    name: str
+
+    @property
+    def command(self) -> tuple[str, ...]: ...
 
 
 class DeterministicResponder:
