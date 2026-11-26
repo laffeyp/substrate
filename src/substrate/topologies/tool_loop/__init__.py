@@ -40,6 +40,7 @@ These are worked out as topology sketches in `docs/tool-loop/tool-loop-futures.m
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Mapping
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +48,7 @@ from msgspec import Struct
 
 from ... import api
 from ...adapters import Responder, call_responder
+from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ...encoding import canonical_bytes
 from ...errors import describe_error
 from .kinds import ToolCallOrigin
@@ -486,6 +488,20 @@ def _tool_factory(tools: dict[str, Tool]) -> _Factory:
     return lambda: run_tool
 
 
+class _Vocab(StrEnum):
+    """The names this topology pins to the committed record, because each is a contract on it (a
+    derived name would move it). The `tool` Producer kind (its body `run_tool` derives `run-tool`,
+    the same string as the run-tool Trigger); the three Trigger ids (`substrate.RunStarted`
+    topology descriptor + `substrate.TriggerFired.trigger_id`); the `results` View (on the
+    descriptor). The `model` Producer kind derives from its body `model`, so it is not pinned."""
+
+    TOOL = "tool"
+    RUN_TOOL = "run-tool"
+    CONTINUE = "continue"
+    WRAP_UP = "wrap-up"
+    RESULTS = "results"
+
+
 def tool_loop_topology(
     *,
     model: Responder | None = None,
@@ -495,13 +511,20 @@ def tool_loop_topology(
     deterministic: bool = True,
     tools: dict[str, Tool] | None = None,
     task: str | None = None,
-) -> Callable[[api.TopologyBuilder], None]:
-    """Build the tool-using loop. The `model` emits a ToolCall or a FinalAnswer; the named tool
-    runs and its ToolResult re-fires the model with the result appended, until a FinalAnswer
-    lands. The loop is bounded by `max_steps`: at the budget the model is fired once more with
-    tools disabled so the run always ends on a FinalAnswer. A failed tool emits a typed
-    ToolResult(ok=False) the model reacts to. CI uses a deterministic calculator agent (or a
-    `script` of (tool, args) calls as a test hook); `walkthrough=True` swaps in a real local LLM."""
+) -> Topology:
+    """Build the tool-using loop as a frozen typed `Topology` (design review r3 "Topology
+    construction"). The `model` emits a ToolCall or a FinalAnswer; the named `tool` runs and its
+    ToolResult re-fires the model with the result appended, until a FinalAnswer lands. The loop is
+    bounded by `max_steps`: at the budget the model is fired once more with tools disabled so the
+    run always ends on a FinalAnswer. A failed tool emits a typed ToolResult(ok=False) the model
+    reacts to. CI uses a deterministic calculator agent (or a `script` of (tool, args) calls as a
+    test hook); `walkthrough=True` swaps in a real local LLM.
+
+    Names derive from the code — the `model` Producer kind from its body — except the five that are
+    a contract on the record, which pin to the `_Vocab` enum: the `tool` Producer kind, the three
+    Trigger ids (`run-tool` / `continue` / `wrap-up`) and the `results` View. The `tool` Producer
+    keeps `prev_write` across its firings (the anti-spin guard), so it is declared with the `state=`
+    form: a per-run factory whose body is shared across that run's firings (card 388)."""
 
     from ...adapters import OllamaResponder
 
@@ -513,81 +536,93 @@ def tool_loop_topology(
     suite = tools if tools is not None else CALCULATOR
     det = deterministic and not walkthrough and all(t.deterministic for t in suite.values())
 
-    def _step(ctx: Any) -> int:
-        # the loop-control step lives on the ToolResult payload. If a tool returned something so large
-        # the payload BLOB-OFFLOADED (the fields leave the frame), `step` is unreadable — default to
-        # max_steps so the loop WRAPS UP cleanly (a final answer) instead of the predicate crashing and
-        # quarantining (which wedges the run). Tools cap their output so this shouldn't happen; this is
-        # the belt-and-braces so an oversized result can never hard-wedge the loop.
-        return int(ctx.event.payload.get("step", max_steps))
+    # the `model` Producer is stateless: its body is minted once from its immutable config and run
+    # fresh per firing. The kind derives from the body function's name, `model`.
+    model_producer: Producer[Any, Any] = Producer(
+        _model_factory(
+            responder, walkthrough, script, suite, task or "Use the available tools to help."
+        )(),
+        (ToolCall, FinalAnswer),
+        deterministic=det,
+    )
 
-    def _continue_input(ctx: Any, *, final: bool) -> dict[str, Any]:
-        return {
-            "step": _step(ctx) + 1,
-            "results": list(ctx.views["results"].value()),
-            "final": final,
-        }
+    # the `tool` Producer keeps `prev_write` across its firings (the anti-spin guard, arena finding
+    # 2026-07-02). That is the declaration's `state=` form (card 388): `state` is a factory called
+    # ONCE per run; the body it returns is shared across the Producer's firings within that run, and
+    # each run gets its own fresh (state + body) pair. `_tool_factory(suite)` already mints a fresh
+    # pair per call, so the per-run factory is `lambda: _tool_factory(suite)()`. `body=` is required
+    # by the dataclass but the state path uses `state`, not `body`; it holds a representative body.
+    def _tool_state() -> Any:
+        return _tool_factory(suite)()
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "model",
-            schemas=[ToolCall, FinalAnswer],
-            schema_version=1,
-            factory=_model_factory(
-                responder, walkthrough, script, suite, task or "Use the available tools to help."
-            ),
-            deterministic=det,
-        )
-        b.producer_kind(
-            "tool",
-            schemas=[ToolResult],
-            schema_version=1,
-            factory=_tool_factory(suite),
-            deterministic=det,
-        )
-        b.initial("model", input={"step": 0, "results": [], "final": False})
-        # the running transcript of tool results — the model reads it to decide the next step
-        # (the full structured result is on the log; the model is handed exactly this).
-        b.view("results", api.KindBuffer("ToolResult"))
-        # each ToolCall runs its tool.
-        b.trigger(
-            "run-tool",
-            subscription=api.Subscription(kinds=frozenset({"ToolCall"})),
-            predicate=lambda ctx: True,
-            starts="tool",
-            input_builder=lambda ctx: {
-                "call_id": ctx.event.payload["call_id"],
-                "tool": ctx.event.payload["tool"],
-                "args": list(ctx.event.payload["args"]),
-                "step": int(ctx.event.payload["step"]),
-            },
-            policy=api.PerEvent(),
-        )
-        # within budget: each ToolResult re-fires the model with the result appended.
-        b.trigger(
-            "continue",
-            subscription=api.Subscription(kinds=frozenset({"ToolResult"})),
-            predicate=lambda ctx: _step(ctx) + 1 < max_steps,
-            starts="model",
-            input_builder=lambda ctx: _continue_input(ctx, final=False),
-            policy=api.PerEvent(),
-        )
-        # at the budget: fire the model once more with tools disabled so the run ends on a
-        # FinalAnswer rather than a silent quiescence stop (the bound is on the log).
-        b.trigger(
-            "wrap-up",
-            subscription=api.Subscription(kinds=frozenset({"ToolResult"})),
-            predicate=lambda ctx: _step(ctx) + 1 >= max_steps,
-            starts="model",
-            input_builder=lambda ctx: _continue_input(ctx, final=True),
-            policy=api.PerEvent(),
-        )
+    tool_producer: Producer[Any, Any] = Producer(
+        _tool_state(),
+        (ToolResult,),
+        name=_Vocab.TOOL,
+        deterministic=det,
+        state=_tool_state,
+    )
+
+    # the running transcript of tool results — the model reads it to decide the next step (the full
+    # structured result is on the log; the model is handed exactly this). The decode is identity
+    # (raw payload dicts), matching the builder's `ctx.views["results"].value()` — the model/tool
+    # bodies index the results as dicts (`r.get("tool")`), so a typed decode would break them.
+    results_view: View[list[dict[str, Any]]] = View(
+        ViewName(_Vocab.RESULTS.value),
+        lambda: api.KindBuffer("ToolResult"),
+        lambda raw: list(raw),
+    )
+
+    def _within_budget(c: Ctx[ToolResult]) -> bool:
+        return c.event.step + 1 < max_steps
+
+    def _at_budget(c: Ctx[ToolResult]) -> bool:
+        return c.event.step + 1 >= max_steps
+
+    def _continue_input(c: Ctx[ToolResult], *, final: bool) -> dict[str, Any]:
+        return {"step": c.event.step + 1, "results": list(c[results_view]), "final": final}
+
+    # each ToolCall runs its tool.
+    run_tool: Trigger[ToolCall, Any] = Trigger(
+        on=ToolCall,
+        start=tool_producer,
+        input=lambda c: {
+            "call_id": c.event.call_id,
+            "tool": c.event.tool,
+            "args": list(c.event.args),
+            "step": c.event.step,
+        },
+        policy=api.PerEvent(),
+        name=_Vocab.RUN_TOOL,
+    )
+    # within budget: each ToolResult re-fires the model with the result appended.
+    continue_loop: Trigger[ToolResult, Any] = Trigger(
+        on=ToolResult,
+        start=model_producer,
+        when=_within_budget,
+        input=lambda c: _continue_input(c, final=False),
+        policy=api.PerEvent(),
+        name=_Vocab.CONTINUE,
+    )
+    # at the budget: fire the model once more with tools disabled so the run ends on a FinalAnswer
+    # rather than a silent quiescence stop (the bound is on the log).
+    wrap_up: Trigger[ToolResult, Any] = Trigger(
+        on=ToolResult,
+        start=model_producer,
+        when=_at_budget,
+        input=lambda c: _continue_input(c, final=True),
+        policy=api.PerEvent(),
+        name=_Vocab.WRAP_UP,
+    )
+
+    return Topology(
+        producers=(model_producer, tool_producer),
+        views=(results_view,),
+        triggers=(run_tool, continue_loop, wrap_up),
+        initial=(Initial(model_producer, {"step": 0, "results": [], "final": False}),),
         # end the instant the model answers; quiescence backstops a wedged Producer.
-        b.termination(
-            api.any_of(
-                api.threshold_count("FinalAnswer", 1),
-                api.quiescence(),
-            )
-        )
-
-    return topo
+        termination=api.any_of(
+            api.threshold_count("FinalAnswer", 1),
+            api.quiescence(),
+        ),
+    )
