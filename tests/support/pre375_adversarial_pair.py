@@ -25,7 +25,8 @@ from typing import Any
 from msgspec import Struct
 
 from substrate import api
-from substrate.adapters import Responder, call_responder
+from substrate.adapters import Responder
+from tests.support.frozen_model_calls import call_responder
 
 _Factory = Callable[[], Any]
 

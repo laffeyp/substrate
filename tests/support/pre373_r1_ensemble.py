@@ -34,7 +34,8 @@ from typing import Any
 from msgspec import Struct
 
 from substrate import api
-from substrate.reference._models import Responder, call_responder
+from substrate.reference._models import Responder
+from tests.support.frozen_model_calls import call_responder
 
 # A Producer factory: a zero-arg callable returning the `start` async-generator. Typed as
 # Callable[[], Any] because an async-generator function's static type does not structurally

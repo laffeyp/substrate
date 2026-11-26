@@ -52,8 +52,8 @@ from substrate.adapters import (
     ModelUsage,
     OllamaResponder,
     Responder,
-    call_responder_metered,
 )
+from tests.support.frozen_model_calls import call_responder_metered
 from substrate.topologies.coding_flow.gate import (
     parse_artifacts,
     run_gate,

@@ -49,8 +49,8 @@ from substrate.adapters import (
     ModelUsage,
     OllamaResponder,
     Responder,
-    call_responder_metered,
 )
+from tests.support.frozen_model_calls import call_responder_metered
 
 # The shared best-of-N + correction records live in their CANONICAL home (best_of_n.contracts) — moved
 # there (review #61) so the shared loop doesn't import them from this consumer (the layering inversion /

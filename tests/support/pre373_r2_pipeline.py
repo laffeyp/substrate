@@ -45,7 +45,8 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.types import Event
-from substrate.reference._models import Responder, call_responder
+from substrate.reference._models import Responder
+from tests.support.frozen_model_calls import call_responder
 
 _Factory = Callable[[], Any]
 
