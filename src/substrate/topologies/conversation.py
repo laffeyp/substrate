@@ -41,7 +41,7 @@ from typing import Any
 from msgspec import Struct
 
 from .. import api
-from ..adapters import DeterministicResponder, OllamaResponder, Responder, call_responder
+from ..adapters import DeterministicResponder, MeteredResponder, ModelRequest, OllamaResponder
 from ..declaration import (
     Ctx,
     Fragment,
@@ -97,7 +97,7 @@ REPAIR_SLOT: Slot[dict[str, Any]] = Slot(of=dict, name=_Vocab.SLOT_REPAIR.value)
 
 def speakers(
     systems: list[str], *, walkthrough: bool, model: str, ci_menu: list[str] | None = None
-) -> list[Responder]:
+) -> list[MeteredResponder]:
     """Build the conversation's speaker Responders from their system prompts — the one helper every
     conversation demo (debate / PD / intel / natural) shares. Walkthrough: a real OllamaResponder per
     speaker carrying its system prompt. CI: a seeded DeterministicResponder per speaker; for a game
@@ -182,7 +182,7 @@ def _after_input(nxt: int, n: int) -> Callable[[Ctx[Turn]], Any]:
 
 def _speaker_factory(
     speaker_id: int,
-    responder: Responder,
+    responder: MeteredResponder,
     converge_at: tuple[int, int] | None,
     outcome_fn: _OutcomeFn | None = None,
 ) -> _Body:
@@ -212,7 +212,7 @@ def _speaker_factory(
             )
         else:
             user_msg = f"You are speaker {speaker_id}. Open the conversation.{extra}"
-        text = await call_responder(responder, user_msg)
+        text = (await responder.respond_to(ModelRequest(prompt=user_msg))).text
         # strip any leaked transcript label ("S2:", even doubled "S2: S2:") the model copied from the
         # transcript format into its own output — cosmetic, keeps the recorded turn clean.
         text = re.sub(r"^\s*(S\d+:\s*)+", "", text)
@@ -241,7 +241,7 @@ def _speaker_factory(
 
 
 def conversation_topology(
-    responders: Sequence[Responder],
+    responders: Sequence[MeteredResponder],
     *,
     max_rounds: int = 3,
     converge_at: tuple[int, int] | None = None,
