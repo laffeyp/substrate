@@ -16,6 +16,7 @@ from typing import Any
 
 from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
+from tests.support.scripted_respond_to import scripted_respond_to
 from substrate.topologies.session.environment import (
     GIT_DIFF_BYTES,
     model_id,
@@ -77,6 +78,7 @@ def test_model_id_without_a_model_flag() -> None:
 class _Channel:
     name = "channel"
     system_channel = True
+    respond_to = scripted_respond_to
 
     def __init__(self) -> None:
         self.systems: list[str] = []

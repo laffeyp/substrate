@@ -17,9 +17,12 @@ from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop import tools as T
 from substrate.topologies.tool_loop.background import TABLE
+from tests.support.scripted_respond_to import scripted_respond_to
 
 
 class _Recording(DeterministicResponder):
+    respond_to = scripted_respond_to
+
     def __init__(self) -> None:
         super().__init__(seed=0)
         self.prompts: list[str] = []

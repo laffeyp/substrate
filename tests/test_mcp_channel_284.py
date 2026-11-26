@@ -46,6 +46,8 @@ class FakeHarness:
 
     name = "fake-harness"
     stream_format = CLAUDE_STREAM_JSON
+    system_channel = True
+    command: tuple[str, ...] = ()
 
     def __init__(self, calls: list[dict[str, Any]], echo: bool = False) -> None:
         self._calls = calls

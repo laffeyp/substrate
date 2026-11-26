@@ -20,12 +20,14 @@ from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry, SessionStatus
+from tests.support.scripted_respond_to import scripted_respond_to
 
 
 class _SlowOnCue(DeterministicResponder):
     """Sleeps on the first prompt that mentions SLOW (later prompts carry it in their history)."""
 
     slept = False
+    respond_to = scripted_respond_to
 
     async def arespond(self, prompt: str) -> str:
         if "SLOW" in prompt and not self.slept:

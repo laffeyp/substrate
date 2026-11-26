@@ -18,6 +18,7 @@ import pytest
 from substrate import api
 from substrate.adapters import CliResponder, OllamaResponder
 from tests.support.frozen_model_calls import call_responder_metered
+from tests.support.scripted_respond_to import scripted_respond_to
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.transcript import head_block
 
@@ -29,6 +30,7 @@ class Plain:
     """No system channel: records every prompt."""
 
     name = "plain"
+    respond_to = scripted_respond_to
 
     def __init__(self) -> None:
         self.calls: list[str] = []
@@ -43,6 +45,7 @@ class Channel:
 
     name = "channel"
     system_channel = True
+    respond_to = scripted_respond_to
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
