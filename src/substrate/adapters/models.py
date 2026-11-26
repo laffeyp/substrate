@@ -48,6 +48,8 @@ __all__ = [
     "CliResponder",
     "call_responder",
     "ModelUsage",
+    "ModelRequest",
+    "ModelResponse",
     "call_responder_metered",
     "joined_prompt",
     "ContextTokensUnknown",
@@ -99,6 +101,27 @@ class ModelUsage(Struct, frozen=True):
         return self.prompt_tokens + self.completion_tokens
 
 
+class ModelRequest(Struct, frozen=True):
+    """One model call's input, as a value (stage 6, card 395 — Branch by Abstraction over the model
+    seam). `system` is a FIELD, not a `system=` kwarg a caller probes for via `_has_system_channel`:
+    a responder with a system channel reads `request.system` natively, one without folds it into the
+    prompt with `joined_prompt`. Frozen and RFC-8785-encodable like the rest of the seam's records;
+    it holds no run state. The abstraction added beside the old `call_responder` / getattr-probe path,
+    which this card does not touch."""
+
+    prompt: str
+    system: str = ""
+
+
+class ModelResponse(Struct, frozen=True):
+    """One model call's output, as a value: the answer text plus its `ModelUsage` (stage 6, card
+    395 — the merge). Every `respond_to` returns usage, so a caller never branches between a metered
+    and an unmetered path. Frozen; `usage` is the same `ModelUsage` the old metered path emits."""
+
+    text: str
+    usage: ModelUsage
+
+
 class DeterministicResponder:
     """A pure, seeded stand-in (CI mode). Same prompt + seed => same answer, no network — so
     the topology's WIRING is exercised reproducibly and replay/D-8 hold. It does NOT pretend
@@ -124,6 +147,26 @@ class DeterministicResponder:
         already fast + synchronous; arespond just wraps respond, keeping the
         byte-identical CI record contract."""
         return self.respond(prompt)
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        """The stage-6 metered seam (card 395). Returns a `ModelResponse` byte-identical to what
+        `call_responder_metered` produces for the same prompt/system: this responder has no system
+        channel, so the system text folds into the prompt via `joined_prompt`, the word-count
+        `ModelUsage` is derived by the same rule (prompt/completion = `len(.split())`, `wall_ms=0`,
+        `estimated=True`, model = this responder's identity). Runs synchronously INLINE — awaits
+        nothing — so concurrent CI stand-ins still complete in a fixed order and the record stays
+        byte-identical (N-DET-1 / conformance check 9). Added beside `call_responder_metered`, which
+        this card leaves unchanged."""
+        joined = joined_prompt(request.system, request.prompt)
+        text = self.respond(joined)
+        usage = ModelUsage(
+            model=str(getattr(self, "_model", type(self).__name__)),
+            prompt_tokens=len(joined.split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,  # word-count stand-in, not provider truth — marked in the data
+        )
+        return ModelResponse(text=text, usage=usage)
 
 
 # Output cap for an OllamaResponder request when the caller sets none (UI sprint 101): the
@@ -380,6 +423,15 @@ class OllamaResponder:
         """Async sibling of `respond_metered`: the cancellable call plus ModelUsage accounting."""
         data = await self._achat(prompt, system=system)
         return self._content(data), self._usage(data, self._model)
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        """The stage-6 metered seam (card 395). This responder has a system channel, so the system
+        text rides in `request.system` natively (no `joined_prompt` fold), and the call awaits
+        `arespond_metered` — the cancellable `/api/chat` call with the provider's REAL `ModelUsage`.
+        The same `(text, usage)` pair `call_responder_metered` returns for this responder, wrapped as
+        a `ModelResponse`. Added beside `call_responder_metered`, which this card leaves unchanged."""
+        text, usage = await self.arespond_metered(request.prompt, system=request.system)
+        return ModelResponse(text=text, usage=usage)
 
     async def achat_tools(
         self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
