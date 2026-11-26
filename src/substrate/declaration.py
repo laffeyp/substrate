@@ -97,8 +97,8 @@ class Producer[In, Out]:
 
     ``emits`` is the tuple of frozen Struct classes the body may yield. ``state`` is a factory
     called once per run for a body that keeps state across firings (``prev_write`` in
-    ``tool_loop``); when set it is handed to the kernel as the per-instance factory, so each
-    run gets a fresh body. ``deterministic`` gates Level-3a replay; ``budget`` and
+    ``tool_loop``); when set, the body it returns is created once per run and shared across the
+    Producer's firings, and each run gets its own fresh body. ``deterministic`` gates Level-3a replay; ``budget`` and
     ``author_version`` / ``schema_version`` pass straight through to registration."""
 
     body: Body[In, Out]
@@ -383,10 +383,17 @@ class Topology:
     def __call__(self, b: api.TopologyBuilder) -> None:
         for p in self.producers:
             if p.state is not None:
-                state_factory = p.state
+                # `state` is a factory called ONCE per run (this __call__ runs once per run,
+                # since Runtime translates the topology each run). The body it returns keeps
+                # state across the Producer's firings, so the kernel's per-instance factory
+                # must hand back that SAME body every firing — not call the state factory again,
+                # which would mint fresh state per firing and kill the guard (prev_write).
+                body = p.state()
 
-                def _factory(_f: Callable[[], Body[Any, Any]] = state_factory) -> api.Producer:
-                    return _f()  # type: ignore[return-value]
+                def _factory(_b: Body[Any, Any] = body) -> api.Producer:
+                    return _b  # type: ignore[return-value]
+
+                _factory.__qualname__ = getattr(body, "__qualname__", _factory.__qualname__)
 
                 b.producer_kind(
                     p.kind,
