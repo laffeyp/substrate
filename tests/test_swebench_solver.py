@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
 from substrate.api import Runtime, read_record
 from substrate.topologies.swebench_solver.assemble import (
     swebench_repair_topology,
@@ -53,6 +54,17 @@ class _SolverResponder:
 
     def respond(self, prompt: str) -> str:
         return "m.py\n" if "suspect file" in prompt else _FIX
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        text = self.respond(request.prompt)
+        usage = ModelUsage(
+            model=type(self).__name__,
+            prompt_tokens=len(request.prompt.split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,
+        )
+        return ModelResponse(text=text, usage=usage)
 
 
 class _StubRunner:
@@ -167,6 +179,17 @@ class _BadEditResponder:
             return "m.py\n"
         return "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
 
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        text = self.respond(request.prompt)
+        usage = ModelUsage(
+            model=type(self).__name__,
+            prompt_tokens=len(request.prompt.split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,
+        )
+        return ModelResponse(text=text, usage=usage)
+
 
 async def test_repair_topology_no_applicable_edit_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
     # localization happened but the model's edits didn't match -> NO_APPLICABLE_EDIT (enumerated, not implicit).
@@ -188,6 +211,17 @@ class _NoLocResponder:
         if "suspect file" in prompt:
             return "no idea which file\n"
         return "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        text = self.respond(request.prompt)
+        usage = ModelUsage(
+            model=type(self).__name__,
+            prompt_tokens=len(request.prompt.split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,
+        )
+        return ModelResponse(text=text, usage=usage)
 
 
 async def test_repair_topology_no_localization_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -253,6 +287,9 @@ class _DyingDrafter:
             return "m.py\n"
         raise RuntimeError("model died")
 
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        return self.respond(request.prompt)  # raises on the draft prompt, as a dead model call does
+
 
 async def test_drafter_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]
     """2026-08-09 halt-on-error contract: a drafter model failure propagates as ProducerFailed
@@ -284,6 +321,9 @@ class _DyingLocalizer:
 
     def respond(self, prompt: str) -> str:
         raise RuntimeError("localizer model died")
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        return self.respond(request.prompt)  # raises, as a dead model call does
 
 
 async def test_localizer_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]

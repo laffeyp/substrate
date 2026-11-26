@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
 from substrate.api import Runtime, read_record
 from substrate.reference._models import DeterministicResponder
 from substrate.topologies.best_of_n import best_of_n_correction
@@ -76,6 +77,17 @@ class _CorrectingResponder:
 
     def respond(self, prompt: str) -> str:
         return _FIX if "PRIOR attempt failed" in prompt else _BAD
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        text = self.respond(request.prompt)
+        usage = ModelUsage(
+            model=type(self).__name__,
+            prompt_tokens=len(request.prompt.split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,
+        )
+        return ModelResponse(text=text, usage=usage)
 
 
 async def test_repair_correction_loop_fixes_a_non_applying_edit(tmp_path) -> None:  # type: ignore[no-untyped-def]

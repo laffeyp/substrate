@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate import api
+from substrate.adapters import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
 from substrate.reference._models import DeterministicResponder, ModelUsage
 from substrate.topologies.swebench_solver.localize_elements import (
@@ -212,6 +213,9 @@ async def test_element_localizer_model_error_records_producer_failed(tmp_path): 
     class _Dying:
         def respond(self, prompt: str) -> str:
             raise RuntimeError("model died mid-localize")
+
+        async def respond_to(self, request: ModelRequest) -> ModelResponse:
+            return self.respond(request.prompt)  # raises, as a dead model call does
 
     checkout = tmp_path / "repo"
     _write_repo(checkout, {"any.py": "def any():\n    pass\n"})

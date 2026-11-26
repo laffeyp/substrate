@@ -15,7 +15,7 @@ import asyncio
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ...adapters import Responder, call_responder_metered
+from ...adapters import MeteredResponder, ModelRequest
 from .records import ReproductionTest
 
 _Factory = Callable[[], Any]
@@ -89,7 +89,7 @@ def combine_repro_scripts(scripts: list[str]) -> str:
     return "\n".join(parts)
 
 
-def repro_generator_factory(responder: Responder, issue: str, *, k: int = 1) -> _Factory:
+def repro_generator_factory(responder: MeteredResponder, issue: str, *, k: int = 1) -> _Factory:
     """The reproduction-test generator. F4 fix (review 2026-08-08): now samples K >= 1 times in
     parallel and combines the K scripts into one runner via `combine_repro_scripts`. Emits K
     metered usages (one per sample) then ONE ReproductionTest whose `.code` is the combined
@@ -109,7 +109,8 @@ def repro_generator_factory(responder: Responder, issue: str, *, k: int = 1) -> 
 
     async def _one_call() -> tuple[str, Any]:
         # 2026-08-09 halt-on-error rewrite: no exception swallow. asyncio.gather propagates.
-        response, usage = await call_responder_metered(responder, build_repro_prompt(issue))
+        reply = await responder.respond_to(ModelRequest(prompt=build_repro_prompt(issue)))
+        response, usage = reply.text, reply.usage
         return parse_repro_code(response), usage
 
     async def generate(_inp: Any) -> AsyncIterator[Any]:

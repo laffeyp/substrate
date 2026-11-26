@@ -4,6 +4,7 @@
 producer emitting a ReproductionTest, and the death-catch (a model error -> empty test, not a wedge)."""
 
 from substrate import api
+from substrate.adapters import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
 from substrate.reference._models import DeterministicResponder, ModelUsage, Responder
 from substrate.topologies.swebench_solver.records import ReproductionTest
@@ -48,6 +49,9 @@ async def test_repro_generator_emits_the_test(tmp_path) -> None:  # type: ignore
 class _DyingResponder:
     def respond(self, prompt: str) -> str:
         raise RuntimeError("model died")
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        return self.respond(request.prompt)  # raises, as a dead model call does
 
 
 async def test_repro_generator_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]

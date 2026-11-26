@@ -23,7 +23,7 @@ from enum import StrEnum
 from typing import Any, cast
 
 from .. import api
-from ..adapters import OllamaResponder, ProviderQuota, RateLimitedResponder, Responder
+from ..adapters import MeteredResponder, OllamaResponder, ProviderQuota, RateLimitedResponder
 from ..adapters.rate_limit import OllamaQuota
 from ..declaration import Initial, Producer, Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
@@ -63,7 +63,7 @@ def _ollama_quota_from_env() -> ProviderQuota:
     )
 
 
-def _wrap_ollama(model: str, quota: ProviderQuota, max_tokens: int) -> Responder:
+def _wrap_ollama(model: str, quota: ProviderQuota, max_tokens: int) -> MeteredResponder:
     """Return an OllamaResponder wrapped in RateLimitedResponder so the per-(provider,
     model) semaphore caps concurrent in-flight requests at the tier's declared limit.
     Every arm's construction routes through here so wrappers for the same model share
@@ -254,7 +254,7 @@ def _build_solver_arm_from_payload(
         )
     _ = repro_k  # kept in signature for source-compat with pre-Sprint-199b callers
     quota = _ollama_quota_from_env()
-    responders: list[Responder] = [
+    responders: list[MeteredResponder] = [
         _wrap_ollama(models[i % len(models)], quota, max_tokens) for i in range(n)
     ]
     return swebench_repair_topology(
