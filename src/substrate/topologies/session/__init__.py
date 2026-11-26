@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeGuard
 
 from msgspec import Struct
 
@@ -859,13 +859,14 @@ def _json_text(value: Any) -> str:
     return json.dumps(value, default=str)
 
 
-def _streams(driver: object) -> bool:
-    """Whether the driver is a harness CLI that prints its event stream (K283)."""
+def _streams(driver: object) -> TypeGuard[StreamingResponder]:
+    """Whether the driver is a harness CLI that prints its event stream (K283). A `TypeGuard`, so
+    `if _streams(driver):` narrows `driver` to `StreamingResponder` at the call sites (card 405)."""
     return isinstance(driver, StreamingResponder) and bool(driver.stream_format)
 
 
 async def _harness_stream(
-    driver: Any,
+    driver: StreamingResponder,
     prompt: str,
     system_text: str,
     *,
@@ -892,11 +893,11 @@ async def _harness_stream(
         StreamUsage,
         calls_substrate_mcp,
     )
-    from ...adapters.models import _has_system_channel, joined_prompt
+    from ...adapters.models import joined_prompt
     from ..tool_loop.tools import _named_to_positional
     from .mcp_channel import McpCall, open_channel
 
-    if system_text and _has_system_channel(driver):
+    if system_text and driver.system_channel:
         items = driver.astream(prompt, system=system_text)
     else:
         items = driver.astream(joined_prompt(system_text, prompt))

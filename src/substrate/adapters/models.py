@@ -177,13 +177,19 @@ class StreamingResponder(Protocol):
     """A harness CLI that prints its own event stream (stage 6, card 400). The session's `_streams`
     probe reads `callable(getattr(driver, "astream", None)) and bool(getattr(driver, "stream_format",
     None))` (`__init__.py:855`), and `stream_format` again keys the Claude-stream check (`:1207`).
-    `CliResponder` carries both — `astream` (`models.py:689`, an async generator, so the Protocol
-    names a plain method returning `AsyncIterator`, not a coroutine) and the `stream_format` property
-    (`str | None`, the real type `parser_for` keys on). `OllamaResponder` carries neither, so
-    `isinstance` separates the harness-stream path from the single-shot path."""
+    `CliResponder` carries all three — `astream` (`models.py:689`, an async generator, so the Protocol
+    names a plain method returning `AsyncIterator`, not a coroutine), the `stream_format` property
+    (`str | None`, the real type `parser_for` keys on), and the `system_channel` property (`bool`,
+    whether `astream` takes system text natively; a read-only property, so the Protocol names it a
+    property, matching `stream_format`). `OllamaResponder` carries none, so `isinstance` separates the
+    harness-stream path from the single-shot path. The session's streaming path reads
+    `driver.system_channel` under the `_streams` narrow in place of the old `getattr` probe (card 405)."""
 
     @property
     def stream_format(self) -> str | None: ...
+
+    @property
+    def system_channel(self) -> bool: ...
 
     def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]: ...
 
