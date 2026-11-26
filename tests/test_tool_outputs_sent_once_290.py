@@ -17,6 +17,7 @@ from typing import Any
 from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import Tool
+from tests.support.scripted_respond_to import scripted_respond_to
 
 _MARKS = ("MARK-ALPHA-7f3c", "MARK-BRAVO-91d2")
 
@@ -40,6 +41,7 @@ class _TwoProbes:
     """A text-mode driver: probe(0), then probe(1), then an answer."""
 
     name = "two-probes"
+    respond_to = scripted_respond_to
 
     def __init__(self) -> None:
         self.calls = 0

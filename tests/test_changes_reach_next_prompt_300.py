@@ -23,6 +23,7 @@ from substrate.topologies.session.vocabulary import (
     LengthPosition,
     TonePosition,
 )
+from tests.support.scripted_respond_to import scripted_respond_to
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]
 FULL = LENGTH_TEXTS[LengthPosition.FULL]
@@ -35,6 +36,7 @@ class Capture:
     folded into the prompt, as K274's tests read it."""
 
     name = "capture"
+    respond_to = scripted_respond_to
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []

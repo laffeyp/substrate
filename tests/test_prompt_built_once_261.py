@@ -18,6 +18,7 @@ from typing import Any
 from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
+from tests.support.scripted_respond_to import scripted_respond_to
 
 SEED = "SEED-TEXT"
 PER_TURN = "PER-TURN-TEXT"
@@ -27,6 +28,7 @@ class Capture:
     """Answers with a tool call once, then plainly; records every prompt."""
 
     name = "capture"
+    respond_to = scripted_respond_to
 
     def __init__(self, replies: list[str]) -> None:
         self.prompts: list[str] = []

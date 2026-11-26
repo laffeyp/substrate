@@ -18,10 +18,12 @@ import pytest
 from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.skills import list_skills, make_skill_tool, resolve_skill
+from tests.support.scripted_respond_to import scripted_respond_to
 
 
 class Capture:
     name = "capture"
+    respond_to = scripted_respond_to
 
     def __init__(self) -> None:
         self.prompts: list[str] = []

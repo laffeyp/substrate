@@ -22,6 +22,7 @@ from substrate.language import profile
 from substrate.language.profile import LIBRARY_VERSION
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.language_lines import Pairing, Stream
+from tests.support.scripted_respond_to import scripted_respond_to
 
 ROOT = Path(__file__).resolve().parents[1]
 REPLIES = [
@@ -33,6 +34,7 @@ REPLIES = [
 
 class Scripted:
     name = "scripted"
+    respond_to = scripted_respond_to
 
     def __init__(self) -> None:
         self.n = 0

@@ -13,6 +13,7 @@ from substrate import api, app
 from substrate.language.drift import DEFAULT_DRIFT
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import vocabulary as v
+from tests.support.scripted_respond_to import scripted_respond_to
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]
 LONG = " ".join(["This reply is much longer than every reply before it."] * 6)
@@ -20,6 +21,7 @@ LONG = " ".join(["This reply is much longer than every reply before it."] * 6)
 
 class Scripted:
     name = "scripted"
+    respond_to = scripted_respond_to
 
     def __init__(self) -> None:
         self.n = 0

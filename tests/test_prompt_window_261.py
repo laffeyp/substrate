@@ -19,6 +19,7 @@ from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import transcript
 from substrate.topologies.session.token_count import count_tokens
 from substrate.topologies.session.transcript import compose_model_prompt
+from tests.support.scripted_respond_to import scripted_respond_to
 
 
 def _turns(n: int, words: int = 1) -> list[dict[str, Any]]:
@@ -106,6 +107,7 @@ def test_the_current_turn_stays_even_when_alone_it_overflows() -> None:
 
 class _Echo:
     name = "echo"
+    respond_to = scripted_respond_to
 
     def respond(self, prompt: str) -> str:
         return "a reply " + "word " * 200
