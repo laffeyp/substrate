@@ -811,6 +811,30 @@ class CliResponder:
             raise RuntimeError(f"CliResponder({self.name}) produced no output")
         return out
 
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        """The one metered call (refactor stage 6, Branch by Abstraction), added beside the CLI's
+        existing path and byte-identical to its current metered path (`call_responder_metered`).
+
+        The CLI has no native token accounting, so usage is DERIVED exactly as
+        `call_responder_metered`'s stand-in branch does: word-count token estimates, `wall_ms=0`,
+        `estimated=True`, and the responder's own identity (no `_model`, so `type(self).__name__`).
+        `prompt_tokens` counts the folded `joined_prompt(system, prompt)` whether or not the system
+        text rides natively, matching the old path. The CLI call is reached the same way
+        `call_responder` reaches it: through `arespond`, with the system text on the native flag when
+        this CLI has one (`_has_system_channel`) and folded into the prompt when it does not."""
+        if request.system and _has_system_channel(self):
+            text = await self.arespond(request.prompt, system=request.system)
+        else:
+            text = await self.arespond(joined_prompt(request.system, request.prompt))
+        usage = ModelUsage(
+            model=str(getattr(self, "_model", type(self).__name__)),
+            prompt_tokens=len(joined_prompt(request.system, request.prompt).split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,  # word-count stand-in, not provider truth
+        )
+        return ModelResponse(text=str(text), usage=usage)
+
 
 def _has_system_channel(responder: object) -> bool:
     """Session vocabulary v0.4 (§ P.3): whether a responder takes system text as `system=`."""
