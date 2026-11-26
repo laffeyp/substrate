@@ -62,10 +62,12 @@ class _Vocab(StrEnum):
     """The one pinned name — the staged slot the writer reads. The Route stages the challenge into
     this slot and the refine Trigger's input reads it back (`c[CHALLENGE_SLOT]`), so the slot name
     is a contract on the record and across the two callbacks, and pins to a closed enum rather than
-    derive. The derived names (writer/finder kinds, Trigger ids, Route id, View name) fall out of
-    the code."""
+    derive. The refine Trigger id is pinned too, because the CI structural test reads it by that name
+    (`trigger_id == "refine"`). The rest (writer/finder kinds, the to-finder Trigger, Route id, View
+    name) derive, since no reader names them."""
 
     SLOT_CHALLENGE = "challenge"
+    REFINE = "refine"
 
 
 # The staged challenge the writer revises against: a Route stages `{issue, severity}` here and the
@@ -164,13 +166,15 @@ def adversarial_pair_topology(
         transform=lambda ev: {"issue": ev.issue, "severity": ev.severity},
     )
     # the bounded refinement loop: revise the writer against the challenge until the attempt cap —
-    # the predicate gates the recursion, so it cannot run away. Id `write-on-challenge`.
+    # the predicate gates the recursion, so it cannot run away. Id pinned to `refine` because the
+    # CI structural test reads it by that name.
     refine: Trigger[Challenge, Any] = Trigger(
         on=Challenge,
         start=writer_producer,
         when=lambda c: int(c.event.version) < max_attempts,
         input=_refine_input,
         policy=api.PerEvent(),
+        name=_Vocab.REFINE,
     )
 
     return Topology(

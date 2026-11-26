@@ -80,11 +80,15 @@ class _Vocab(StrEnum):
     """The pair-coding engine's pinned names — the ones that are a contract on the record and across
     firings (the navigator and both Triggers read the accumulating-code View by this name; the driver
     reads the staged suggestion slot by this name), so they pin to a closed enum rather than derive.
-    The Producer kinds (`driver`, `navigator`) and the Trigger/Route ids fall out of the code and are
-    not here."""
+    The two Trigger ids are pinned too, because the CI structural tests read them by these names
+    (`trigger_id == "to-navigator"` / `"next-chunk"`) — a reader relies on them, so the design pins
+    rather than derives. The Producer kinds (`driver`, `navigator`) derive to the same strings, and
+    the Route id derives, since no reader names them."""
 
     CODE = "code"
     SUGGESTIONS = "suggestions"
+    TO_NAVIGATOR = "to-navigator"
+    NEXT_CHUNK = "next-chunk"
 
 
 # The accumulating-code View the navigator reads: a KindBuffer over the driver's CodeChunk emissions
@@ -175,7 +179,7 @@ def pair_coding_topology(
         triggers=(
             # driver chunk -> navigator (PerEvent, one review per chunk). Subscribes to CodeChunk —
             # the driver's emission — NOT to Suggestion, so the navigator never reviews itself. The id
-            # derives as `navigator-on-code-chunk`.
+            # is pinned to `to-navigator` because the CI structural test reads it by that name.
             Trigger(
                 on=CodeChunk,
                 start=navigator,
@@ -185,10 +189,11 @@ def pair_coding_topology(
                     "code_so_far": list(c[CODE]),
                 },
                 policy=api.PerEvent(),
+                name=_Vocab.TO_NAVIGATOR,
             ),
             # the navigator's Suggestion gates the driver's NEXT chunk (the real data dependency). The
             # next index is the count of CodeChunks so far; stop when every chunk is written. The id
-            # derives as `driver-on-suggestion`.
+            # is pinned to `next-chunk` because the CI structural test reads it by that name.
             Trigger(
                 on=Suggestion,
                 start=driver,
@@ -198,6 +203,7 @@ def pair_coding_topology(
                     "suggestions": c[SUGGESTIONS],
                 },
                 policy=api.PerEvent(),
+                name=_Vocab.NEXT_CHUNK,
             ),
         ),
         # stage the navigator's Suggestion into the `suggestions` slot (recorded as

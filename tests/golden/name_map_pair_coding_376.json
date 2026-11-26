@@ -1,6 +1,4 @@
 {
-  "to-navigator": "navigator-on-code-chunk",
-  "next-chunk": "driver-on-suggestion",
   "stage-suggestion": "suggestions-on-suggestion",
   "_driver_factory.<locals>.<lambda>": "_driver.<locals>.driver",
   "_navigator_factory.<locals>.<lambda>": "_navigator.<locals>.navigator"
