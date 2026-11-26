@@ -91,19 +91,22 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
 
     poisoned = api.all_completed()
 
+    # `session_topology` now returns a frozen `Topology` value and runs `_refuse_all_completed`
+    # against its composed termination at construction — strictly earlier than the builder form,
+    # which refused when the topology was wired onto a builder. The guard still fires on any path
+    # that reaches the termination with `all_completed` inside it; "build time" is the
+    # `session_topology(...)` call.
     with patch.object(session_mod.api, "any_of", lambda *args: poisoned):
-        b = api.TopologyBuilder()
-        factory = session_topology(
-            driver=DeterministicResponder("x"),
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="hi",
-            tools={},
-            session_id="sess-1",
-            workspace_path="/tmp/x",
-        )
         with pytest.raises(api.RegistrationError) as info:
-            factory(b)
+            session_topology(
+                driver=DeterministicResponder("x"),
+                driver_name="deterministic",
+                driver_context_tokens=4096,
+                seed="hi",
+                tools={},
+                session_id="sess-1",
+                workspace_path="/tmp/x",
+            )
         assert "all_completed" in str(info.value)
 
 

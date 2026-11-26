@@ -60,7 +60,9 @@ class _RecordingBuilder:
     def initial(self, kind: str, *, input: Any) -> None:
         self.initials.append((kind, input))
 
-    def trigger(self, tid: str, *, subscription, predicate, starts, input_builder, policy) -> None:
+    def trigger(
+        self, tid: str, *, subscription, predicate, starts, input_builder, policy, cooldown=None
+    ) -> None:
         self.triggers.append(
             {
                 "id": tid,

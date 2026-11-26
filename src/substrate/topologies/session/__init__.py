@@ -20,6 +20,7 @@ hangs on resume.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -28,10 +29,12 @@ from msgspec import Struct
 from ... import api
 from ...adapters import DeterministicResponder, ModelUsage, Responder, call_responder_metered
 from ...adapters.harness_streams import CLAUDE_STREAM_JSON
+from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ...kernel.policies import TerminationPolicy
+from ...lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from ..tool_loop import _tool_factory as _tool_loop_tool_factory
 from ..tool_loop.background import TaskStatus
-from ..tool_loop.kinds import TOOL_CALL, TOOL_RESULT, ToolCallOrigin
+from ..tool_loop.kinds import TOOL_RESULT, ToolCallOrigin
 from ..tool_loop.tools import Tool, ollama_tools, parse_tool_call, suite_describe
 from ...language.drift import Direction
 from .vocabulary import (
@@ -49,11 +52,9 @@ from .vocabulary import (
     COMPACTION_TOOL_OUTPUT_CLEARED,
     END_ON_EXIT_SENTINEL,
     CACHE_LAYOUT_SOURCES,
-    INTERRUPT_REQUESTED,
     SKILL_SLASH_PREFIX,
     DRIVER_SLASH_SOURCE,
     SYSTEM_SOURCES,
-    MODEL_REPLY,
     RETURNED,
     PROMPT_STRATEGY_MODEL_INPUT,
     PRODUCER_KIND_FIRST_MESSAGE,
@@ -66,7 +67,6 @@ from .vocabulary import (
     PRODUCER_KIND_SESSION_PROMPT,
     PRODUCER_KIND_SESSION_STARTED,
     PRODUCER_KIND_TOOL,
-    SESSION_END_REQUESTED,
     SESSION_ENDED,
     TRIGGER_ID_MODEL_ON_TOOL_RESULT,
     TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
@@ -1039,6 +1039,111 @@ def _answer_text_from_results(results: list[dict[str, Any]]) -> str:
     return str(last.get("output", ""))
 
 
+class _Vocab(StrEnum):
+    """Every Producer kind, Trigger id and View name the session pins to the committed record.
+
+    Each is a contract: a `PRODUCER_KIND_*` / `TRIGGER_ID_*` constant in `vocabulary.py` that
+    `ci.py`, the daemon, `runs/` and the session tests read by name, so a derived (kebab-cased)
+    form would move the record AND break those readers. The names carry through the typed
+    declaration by pinning to this enum, not by a string literal (the `report` Producer and its
+    `report-on-returned` Trigger, built in `runs/run.py`, DO derive — their body and event names
+    kebab-case to exactly the committed strings, so no pin is needed there)."""
+
+    # Producer kinds (model and return would also derive to these, but pinning keeps one rule).
+    SESSION_STARTED = PRODUCER_KIND_SESSION_STARTED
+    MODEL = PRODUCER_KIND_MODEL
+    TOOL = PRODUCER_KIND_TOOL
+    RETURN = PRODUCER_KIND_RETURN
+    SESSION_END = PRODUCER_KIND_SESSION_END
+    SESSION_PROMPT = PRODUCER_KIND_SESSION_PROMPT
+    FIRST_MESSAGE = PRODUCER_KIND_FIRST_MESSAGE
+    INTERRUPT_FRAGMENT = PRODUCER_KIND_INTERRUPT_FRAGMENT
+    SKILL_FRAGMENT = PRODUCER_KIND_SKILL_FRAGMENT
+    LANGUAGE = PRODUCER_KIND_LANGUAGE
+    # Trigger ids.
+    T_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE = TRIGGER_ID_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE
+    T_FIRST_MESSAGE_ON_SESSION_PROMPT = TRIGGER_ID_FIRST_MESSAGE_ON_SESSION_PROMPT
+    T_SKILL_FRAGMENT_ON_USER_MESSAGE = TRIGGER_ID_SKILL_FRAGMENT_ON_USER_MESSAGE
+    T_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE = TRIGGER_ID_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE
+    T_MODEL_ON_SESSION_PROMPT_CHANGE = TRIGGER_ID_MODEL_ON_SESSION_PROMPT_CHANGE
+    T_MODEL_ON_SKILL_FRAGMENT = TRIGGER_ID_MODEL_ON_SKILL_FRAGMENT
+    T_TOOL_ON_TOOL_CALL = TRIGGER_ID_TOOL_ON_TOOL_CALL
+    T_MODEL_ON_TOOL_RESULT = TRIGGER_ID_MODEL_ON_TOOL_RESULT
+    T_MODEL_WRAP_UP_ON_TOOL_RESULT = TRIGGER_ID_MODEL_WRAP_UP_ON_TOOL_RESULT
+    T_LANGUAGE_ON_REPLY = TRIGGER_ID_LANGUAGE_ON_REPLY
+    T_RETURN_ON_LANGUAGE = TRIGGER_ID_RETURN_ON_LANGUAGE
+    T_RETURN_ON_REPLY = TRIGGER_ID_RETURN_ON_REPLY
+    T_RETURN_ON_MODEL_ERROR = TRIGGER_ID_RETURN_ON_MODEL_ERROR
+    T_RETURN_ON_INTERRUPT = TRIGGER_ID_RETURN_ON_INTERRUPT
+    T_MODEL_ON_USER_MESSAGE = TRIGGER_ID_MODEL_ON_USER_MESSAGE
+    T_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST = TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST
+    T_END_ON_EXIT = TRIGGER_ID_END_ON_EXIT
+    T_END_ON_TURN_CAP = TRIGGER_ID_END_ON_TURN_CAP
+    T_END_ON_END_REQUEST = TRIGGER_ID_END_ON_END_REQUEST
+    # View names (string literals on the record's manifest; the daemon and tests read them by name).
+    V_RESULTS = "results"
+    V_USER_TURNS = "user_turns"
+    V_USER_MESSAGES = "user_messages"
+    V_RETURNED_TURNS = "returned_turns"
+    V_FRAGMENT_COHORT = "fragment_cohort"
+    V_SESSION_SETTINGS = "session_settings"
+    V_TURN_HISTORY = "turn_history"
+
+
+# The seven session Views as typed declaration handles. `make` mints the runtime View per run;
+# `decode` is identity — a predicate reads the same value `ctx.views[name].value()` gave the
+# builder form (a KindBuffer's payload list, a count, a HistoryState, the cohort's (seq, dict)
+# list, the settings dict). The bodies (LiveUserTurns / FragmentCohort / SessionSettings /
+# TurnHistory) resolve lazily inside the `make` lambda, so they bind at run time though they are
+# imported at the foot of this module.
+_RESULTS: View[list[dict[str, Any]]] = View(
+    ViewName(_Vocab.V_RESULTS.value), lambda: api.KindBuffer(TOOL_RESULT), lambda raw: list(raw)
+)
+_USER_TURNS: View[int] = View(
+    ViewName(_Vocab.V_USER_TURNS.value), lambda: LiveUserTurns(), lambda raw: int(raw)
+)
+_USER_MESSAGES: View[list[dict[str, Any]]] = View(
+    ViewName(_Vocab.V_USER_MESSAGES.value),
+    lambda: api.KindBuffer(USER_MESSAGE),
+    lambda raw: list(raw),
+)
+_RETURNED_TURNS: View[int] = View(
+    ViewName(_Vocab.V_RETURNED_TURNS.value), lambda: api.KindCount(RETURNED), lambda raw: int(raw)
+)
+_FRAGMENT_COHORT: View[list[tuple[int, dict[str, Any]]]] = View(
+    ViewName(_Vocab.V_FRAGMENT_COHORT.value), lambda: FragmentCohort(), lambda raw: list(raw)
+)
+_SESSION_SETTINGS: View[dict[str, str]] = View(
+    ViewName(_Vocab.V_SESSION_SETTINGS.value), lambda: SessionSettings(), lambda raw: dict(raw)
+)
+_TURN_HISTORY: View[Any] = View(
+    ViewName(_Vocab.V_TURN_HISTORY.value), lambda: TurnHistory(TURN_EVENT_KINDS), lambda raw: raw
+)
+
+_SESSION_VIEWS: tuple[View[Any], ...] = (
+    _RESULTS,
+    _USER_TURNS,
+    _USER_MESSAGES,
+    _RETURNED_TURNS,
+    _FRAGMENT_COHORT,
+    _SESSION_SETTINGS,
+    _TURN_HISTORY,
+)
+
+# The lifecycle and daemon-written kinds the session's Triggers subscribe to but no Producer
+# emits — declared `external` so the frozen Topology validates (a RunStarted opens the run;
+# ProducerCompleted/Failed/Cancelled are the kernel's; SessionEndRequested and InterruptRequested
+# the daemon injects).
+_SESSION_EXTERNAL: tuple[type[Any], ...] = (
+    RunStarted,
+    ProducerCompleted,
+    ProducerFailed,
+    ProducerCancelled,
+    SessionEndRequested,
+    InterruptRequested,
+)
+
+
 def session_topology(
     *,
     driver: Responder,
@@ -1073,7 +1178,7 @@ def session_topology(
     language: bool = False,
     run: "RunSpec | None" = None,
     continued_session: dict[str, Any] | None = None,  # v0.19 (§ AD, K347)
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """Build the session topology.
 
     The seed is the assembled string from the tech spec, composed by the daemon before this
@@ -1095,60 +1200,6 @@ def session_topology(
     # placeholders on the daemon's call-site contract; sprint 213/217/225 bind them.
     # They ride the signature so the outer daemon does not shift when they wire up.
 
-    def _step_of(ctx: Any) -> int:
-        # `step` rides ToolResult. Absent means the first model call of a turn
-        # (`model-on-user-message`): step 0. An earlier default of `turn_max_steps` routed a
-        # missing step to wrap-up by accident.
-        payload = getattr(ctx.event, "payload", None) or {}
-        return int(payload.get("step", 0))
-
-    def _continued(event: Any) -> bool:
-        """Whether a UserMessage is a continued session's imported one (§ AF, K351)."""
-        payload = getattr(event, "payload", None) or {}
-        return isinstance(payload, dict) and payload.get("slash_source") == CONTINUED_SLASH_SOURCE
-
-    def _turn_index(ctx: Any) -> int:
-        # UserMessage KindCount rides `user_turns`; the count is 1-based right after
-        # the just-appended UserMessage lands, so the current turn is count-1.
-        n = int(ctx.views["user_turns"].value())
-        return max(n - 1, 0)
-
-    def _skill_of(event: Any) -> str | None:
-        """The skill a UserMessage asks for: `slash_source` "skill:<name>", else None. Takes the
-        event or its payload."""
-        payload = event if isinstance(event, dict) else (getattr(event, "payload", None) or {})
-        source = str(payload.get("slash_source") or "")
-        return source[len(SKILL_SLASH_PREFIX) :] if source.startswith(SKILL_SLASH_PREFIX) else None
-
-    def _driver_command_of(event: Any) -> dict[str, str]:
-        """`{"driver_command": text}` for a `//` turn (§ P.11), else nothing. Takes the
-        UserMessage event, or its payload (K299: the model can start after a change run)."""
-        payload = event if isinstance(event, dict) else (getattr(event, "payload", None) or {})
-        if payload.get("slash_source") == DRIVER_SLASH_SOURCE:
-            return {"driver_command": str(payload.get("text", ""))}
-        return {}
-
-    def _pending_changes(ctx: Any) -> list[dict[str, str]]:
-        """K299 (§ V): each setting the turn runs with (`current_settings`) that differs from what
-        the record last said (the session_settings view), in SESSION_CHANGE_FIELDS order. A field
-        the record never held is not compared."""
-        recorded = ctx.views["session_settings"].value()
-        return [
-            {"field": str(f), "old": recorded[f], "new": current_settings[f]}
-            for f in SESSION_CHANGE_FIELDS
-            if f in recorded and f in current_settings and recorded[f] != current_settings[f]
-        ]
-
-    def _turn_message(ctx: Any) -> dict[str, Any]:
-        """The payload of the turn's UserMessage (K299: read when the model starts after a
-        change run, which is not the message itself)."""
-        messages = ctx.views["user_messages"].value()
-        return dict(messages[-1]) if messages else {}
-
-    def _producer_kind_from_ref(ctx: Any) -> str | None:
-        payload = getattr(ctx.event, "payload", None) or {}
-        return producer_kind_from_lifecycle_payload(payload)
-
     harness_driver = _streams(driver)
     # § AG (K352): a driver that speaks Claude Code's stream is a Claude model.
     claude_driver = getattr(driver, "stream_format", None) == CLAUDE_STREAM_JSON
@@ -1156,14 +1207,116 @@ def session_topology(
     continued_turns = _continued_turns(continued_session)
     continued_plan = [(t[0]["seq"], turn_cost(t), output_savings(t)) for t in continued_turns]
 
-    def _prompt_input(ctx: Any) -> dict[str, Any]:
+    # DeterministicResponder is deterministic on (prompt, seed) by construction; both
+    # the scripted path and the driver-parse path are byte-stable when the driver is
+    # deterministic. A real OllamaResponder or CliResponder is not — the model producer
+    # stays `deterministic=False` on those paths.
+    model_is_deterministic = isinstance(driver, DeterministicResponder)
+
+    # § P.3, UI sprint 121: the opt-in layout; None keeps the default (SYSTEM_SOURCES).
+    system_sources: frozenset[str] | None = (
+        frozenset(SYSTEM_SOURCES | CACHE_LAYOUT_SOURCES) if cache_layout else None
+    )
+
+    # K274, K299: what the session runs with now; _pending_changes compares it with the record.
+    try:
+        resolved_per_turn = resolve_per_turn(per_turn, bundle)[0]
+    except Exception:  # noqa: BLE001 — a bad bundle is reported by session_prompt, not here
+        resolved_per_turn = per_turn
+    current_settings: dict[str, str] = {
+        "driver": driver_name,
+        "bundle": bundle or "",
+        "per_turn": resolved_per_turn,
+    }
+    if baseline and baseline.get("date"):
+        current_settings["date"] = str(baseline["date"])
+    # § T (K296): compared with the record like the bundle; a session that names neither control
+    # compares neither.
+    if length is not None:
+        current_settings[Control.LENGTH] = length
+    if tone is not None:
+        current_settings[Control.TONE] = tone
+    if handoff is not None:
+        current_settings[Control.HANDOFF] = handoff
+
+    # Sprint 240: freeze the tool_names tuple at build time so the SessionStarted instrument's
+    # closure captures a snapshot even if the `tools` dict is mutated later.
+    _tool_names_frozen: tuple[str, ...] = tuple(sorted(tools.keys()))
+
+    tool_is_deterministic = all(t.deterministic for t in tools.values()) if tools else True
+
+    # ── typed-context helpers ───────────────────────────────────────────────────
+    # Each reads the typed Trigger context: `c.event` is the decoded event payload, `c.seq` its
+    # envelope seq, and `c[view]` a View's typed value — the same reads the builder form made
+    # against the raw `ctx.event.payload` / `ctx.views[name].value()`.
+    def _field_of(message: Any, field: str, default: Any) -> Any:
+        """A field off a UserMessage, whether it arrives as the typed event (`c.event`) or as a
+        payload dict from the user_messages view (`_turn_message`)."""
+        if isinstance(message, dict):
+            return message.get(field, default)
+        value = getattr(message, field, default)
+        return default if value is None else value
+
+    def _slash_source_of(message: Any) -> str:
+        return str(_field_of(message, "slash_source", "") or "")
+
+    def _step_of(c: Ctx[Any]) -> int:
+        # `step` rides ToolResult; this is read only on the ToolResult triggers. Absent means the
+        # first model call of a turn (step 0).
+        return int(getattr(c.event, "step", 0) or 0)
+
+    def _continued(message: Any) -> bool:
+        """Whether a UserMessage is a continued session's imported one (§ AF, K351). Takes the
+        typed UserMessage event or a payload dict from the user_messages view."""
+        return _slash_source_of(message) == CONTINUED_SLASH_SOURCE
+
+    def _turn_index(c: Ctx[Any]) -> int:
+        # UserMessage KindCount rides `user_turns`; the count is 1-based right after the
+        # just-appended UserMessage lands, so the current turn is count-1.
+        return max(int(c[_USER_TURNS]) - 1, 0)
+
+    def _skill_of(message: Any) -> str | None:
+        """The skill a UserMessage asks for: `slash_source` "skill:<name>", else None. Takes the
+        typed event or its payload dict."""
+        source = _slash_source_of(message)
+        return source[len(SKILL_SLASH_PREFIX) :] if source.startswith(SKILL_SLASH_PREFIX) else None
+
+    def _driver_command_of(message: Any) -> dict[str, str]:
+        """`{"driver_command": text}` for a `//` turn (§ P.11), else nothing. Takes the typed
+        UserMessage event or its payload dict (K299: the model can start after a change run)."""
+        if _slash_source_of(message) == DRIVER_SLASH_SOURCE:
+            return {"driver_command": str(_field_of(message, "text", ""))}
+        return {}
+
+    def _pending_changes(c: Ctx[Any]) -> list[dict[str, str]]:
+        """K299 (§ V): each setting the turn runs with (`current_settings`) that differs from what
+        the record last said (the session_settings view), in SESSION_CHANGE_FIELDS order. A field
+        the record never held is not compared."""
+        recorded = c[_SESSION_SETTINGS]
+        return [
+            {"field": str(f), "old": recorded[f], "new": current_settings[f]}
+            for f in SESSION_CHANGE_FIELDS
+            if f in recorded and f in current_settings and recorded[f] != current_settings[f]
+        ]
+
+    def _turn_message(c: Ctx[Any]) -> dict[str, Any]:
+        """The payload of the turn's UserMessage (K299: read when the model starts after a
+        change run, which is not the message itself)."""
+        messages = c[_USER_MESSAGES]
+        return dict(messages[-1]) if messages else {}
+
+    def _producer_kind_from_ref(c: Ctx[Any]) -> str | None:
+        ref = getattr(c.event, "producer", None)
+        return ref.kind if ref is not None else None
+
+    def _prompt_input(c: Ctx[Any]) -> dict[str, Any]:
         """What the model step builds a prompt from (K268): the session's prompt fragments, and a
         ticket to the history it keeps — the seq range of this record's newest turns that fit,
         chosen here from the turn sizes the history view keeps — plus the dropped range, for the
-        TranscriptCompacted the model step records. The ticket names no path: it is recorded,
-        and a recorded path would tie the record's bytes to where it sits."""
-        fragments = list(ctx.views["fragment_cohort"].value())
-        state = ctx.views["turn_history"].value()
+        TranscriptCompacted the model step records. The ticket names no path: it is recorded, and
+        a recorded path would tie the record's bytes to where it sits."""
+        fragments = list(c[_FRAGMENT_COHORT])
+        state = c[_TURN_HISTORY]
         turns = state.turns
         if not turns:
             return {"fragments": fragments, "history_ref": None}
@@ -1212,7 +1365,7 @@ def session_topology(
             "history_ref": {
                 "from_seq": planned[keep][0],
                 "live_from_seq": turns[0][0],
-                "to_seq": int(ctx.event.seq),
+                "to_seq": int(c.seq),
                 "dropped": list(dropped) if dropped else None,
                 "cleared_through": plan.cleared_through,
                 "tokens_before": plan.tokens_before,
@@ -1224,597 +1377,570 @@ def session_topology(
             },
         }
 
-    def _continue_input(ctx: Any, *, final: bool) -> dict[str, Any]:
-        # Sprint 047: pass this turn's ToolResults only, not the session-wide
-        # buffer. The `results` view (KindBuffer of ToolResult) accumulates
-        # every result for the life of the session, so a failed turn's
-        # trailing_fails counter carried into the next turn — a session
-        # with 3 failed bash calls in turn 2 tripped anti-spin on turn 3's
-        # first attempt. Fix: `step` reflects THIS turn's next firing (0
-        # after model-on-user-message, 1 after the first ToolResult, ...); the
-        # count of ToolResults produced this turn is exactly `_step_of + 1`;
-        # slice the buffer tail to that count. Cross-turn ordering is
-        # preserved because the buffer is append-order; the last N results
-        # are always this-turn's N. Python's slice handles the edge cleanly
-        # (results[-1:] on an empty list is an empty list).
-        this_turn_count = _step_of(ctx) + 1
-        session_results = list(ctx.views["results"].value())
+    def _continue_input(c: Ctx[Any], *, final: bool) -> dict[str, Any]:
+        # Sprint 047: pass this turn's ToolResults only, not the session-wide buffer. The `results`
+        # view (KindBuffer of ToolResult) accumulates every result for the life of the session;
+        # slice its tail to this turn's count (`_step_of + 1`) so a prior turn's failures do not
+        # carry into this turn's anti-spin counter. The buffer is append-order, so the last N are
+        # this turn's N.
+        this_turn_count = _step_of(c) + 1
+        session_results = list(c[_RESULTS])
         return {
-            "step": _step_of(ctx) + 1,
+            "step": _step_of(c) + 1,
             "results": session_results[-this_turn_count:] if this_turn_count > 0 else [],
             "final": final,
-            "turn_index": _turn_index(ctx),
-            **_prompt_input(ctx),
+            "turn_index": _turn_index(c),
+            **_prompt_input(c),
         }
 
-    # DeterministicResponder is deterministic on (prompt, seed) by construction; both
-    # the scripted path and the driver-parse path are byte-stable when the driver is
-    # deterministic. A real OllamaResponder or CliResponder is not — the model producer
-    # stays `deterministic=False` on those paths.
-    model_is_deterministic = isinstance(driver, DeterministicResponder)
+    def _answers_reply(c: Ctx[Any]) -> bool:
+        """Whether a ToolResult answers a model step's reply, so the next model step reads it
+        (K286). One answering a harness's MCP call goes back over MCP instead."""
+        return getattr(c.event, "origin", ToolCallOrigin.REPLY) != ToolCallOrigin.MCP
 
-    # § P.3, UI sprint 121: the opt-in layout; None keeps the default (SYSTEM_SOURCES).
-    system_sources: frozenset[str] | None = (
-        frozenset(SYSTEM_SOURCES | CACHE_LAYOUT_SOURCES) if cache_layout else None
-    )
-
-    # K274, K299: what the session runs with now; _pending_changes compares it with the record.
-    try:
-        resolved_per_turn = resolve_per_turn(per_turn, bundle)[0]
-    except Exception:  # noqa: BLE001 — a bad bundle is reported by session_prompt, not here
-        resolved_per_turn = per_turn
-    current_settings: dict[str, str] = {
-        "driver": driver_name,
-        "bundle": bundle or "",
-        "per_turn": resolved_per_turn,
-    }
-    if baseline and baseline.get("date"):
-        current_settings["date"] = str(baseline["date"])
-    # § T (K296): compared with the record like the bundle; a session that names neither control
-    # compares neither.
-    if length is not None:
-        current_settings[Control.LENGTH] = length
-    if tone is not None:
-        current_settings[Control.TONE] = tone
-    if handoff is not None:
-        current_settings[Control.HANDOFF] = handoff
-
-    # Sprint 240: freeze the tool_names tuple at build time so the
-    # SessionStarted instrument's closure captures a snapshot even if the
-    # `tools` dict is mutated later (it should not be, but the freeze is
-    # defensive — the emitted envelope must reflect the boot-time suite).
-    _tool_names_frozen: tuple[str, ...] = tuple(sorted(tools.keys()))
-
-    def topo(b: api.TopologyBuilder) -> None:
-        if baseline:
-            # § P.2: the environment, on the kernel's own baseline slot (RunStarted.baseline).
-            b.baseline(**baseline)
-        # Sprint 240: SessionStarted emit on RunStarted. Closes the
-        # substrate-side gap REVIEW-2026-08-28-piece-g-full SDD-1 named.
-        # `substrate.RunStarted` fires exactly once at run open (seq 0); the
-        # instrument emits one SessionStarted at seq 2 (RunStarted → the
-        # instrument's synthesized TriggerFired → SessionStarted).
-        # Observation contract: `terminal.ts::_handleEnvelope` reads the
-        # `SessionStarted` branch; the UI's `DRIVER_SESSION_STARTED` moves
-        # from the daemon-ack seam to the record-envelope seam.
-        b.instrument(
-            PRODUCER_KIND_SESSION_STARTED,
-            on=api.RUN_STARTED,
-            schemas=[SessionStarted],
-            input_builder=lambda _ctx: {},
-            factory=_session_started_factory(
-                session_id=session_id,
-                seed=seed,
-                driver_name=driver_name,
-                driver_context_tokens=driver_context_tokens,
-                tool_names=_tool_names_frozen,
-                workspace_path=workspace_path,
-                workspace_shape=workspace_shape,
-                bundle=bundle,
-                parent_session_id=parent_session_id,
-                parent_seq_at_call=parent_seq_at_call,
-                driver_command=tuple(str(a) for a in getattr(driver, "command", ())),
-                baseline=baseline,
-                model_class=model_class,
-                driver_context_source=driver_context_source,
-                length=length or "",
-                tone=tone or "",
-                handoff=handoff or "",
-            ),
-            deterministic=True,
-        )
-        b.producer_kind(
-            PRODUCER_KIND_MODEL,
-            schemas=[
-                ToolCall,
-                ModelReply,
-                TranscriptCompacted,
-                BackgroundTaskEnded,
-                TopologyRunEnded,
-                PromptComposed,
-                HarnessToolCall,
-                HarnessToolResult,
-            ],
-            schema_version=1,
-            factory=_model_factory(
-                driver=driver,
-                system_sources=system_sources,
-                script=script,
-                seed=seed,
-                driver_context_tokens=driver_context_tokens,
-                driver_headroom_frac=driver_headroom_frac,
-                tools=tools,
-                session_id=session_id,
-                mcp=mcp,
-                continued_turns=continued_turns,
-            ),
-            deterministic=model_is_deterministic,
-        )
-        b.producer_kind(
-            PRODUCER_KIND_TOOL,
-            schemas=[ToolResult],
-            schema_version=1,
-            factory=_session_tool_factory(tools, session_id),
-            deterministic=all(t.deterministic for t in tools.values()) if tools else True,
-        )
-        b.producer_kind(
-            PRODUCER_KIND_RETURN,
-            schemas=[Returned],
-            schema_version=1,
-            factory=_return_factory(),
-            deterministic=True,
-        )
-        b.producer_kind(
-            PRODUCER_KIND_SESSION_END,
-            schemas=[SessionEnded],
-            schema_version=1,
-            factory=_session_end_factory(),
-            deterministic=True,
-        )
-        b.view("results", api.KindBuffer(TOOL_RESULT))
-        # § AF (K351): live messages only; a continued session's imported ones are history.
-        b.view("user_turns", LiveUserTurns())
-        b.view("user_messages", api.KindBuffer(USER_MESSAGE))
-        b.view("returned_turns", api.KindCount(RETURNED))
-        # FragmentCohort: the session-open fragments (one slot per source) and any turn-scoped
-        # fragment (an interrupt directive, cleared on the next PromptComposed). The model
-        # triggers pass its value as the step's `fragments`.
-        b.view("fragment_cohort", FragmentCohort())
-        b.view("session_settings", SessionSettings())
-        # K263: one `session_prompt` producer runs every session-open prompt source and the
-        # seed-size check. It runs only when the session names a source or the seed alone passes
-        # the driver's headroom (the 0.6 the history window also uses).
-        seed_tokens = count_tokens(seed) + count_tokens(resolved_per_turn)
-        seed_warning = (
-            SessionWarning(
-                session_id=session_id,
-                kind=SessionWarningKind.SEED_ALONE_EXCEEDS,
-                seed_tokens=seed_tokens,
-                driver_context_tokens=driver_context_tokens,
-            )
-            if seed_tokens > int(driver_context_tokens * 0.6)
-            else None
-        )
-        sources = session_prompt_sources(
-            role=role,
-            role_repo_root=role_repo_root,
-            bundle=bundle,
-            parent_context=parent_context,
-            tools=tools,
-            baseline=baseline,
-            per_turn=per_turn,
-            memory=memory,
-            length=length,
-            tone=tone,
-            handoff=handoff,
-        )
-        # K299: always present, even with no sources, because it records every mid-session change.
-        has_session_prompt = True
-        if has_session_prompt:
-            b.producer_kind(
-                PRODUCER_KIND_SESSION_PROMPT,
-                # § AF (K351): a continued session's earliest turns are written here too.
-                schemas=[
-                    PromptFragment,
-                    SessionWarning,
-                    SessionChanged,
-                    UserMessage,
-                    ModelReply,
-                    HarnessToolCall,
-                    HarnessToolResult,
-                ],
-                schema_version=1,
-                factory=session_prompt_producer_factory(
-                    session_id=session_id,
-                    sources=sources,
-                    seed_warning=seed_warning,
-                    continued_session=continued_session,
-                ),
-                deterministic=True,
-            )
-            b.initial(PRODUCER_KIND_SESSION_PROMPT, input={})
-            # K299 (§ V): a message that arrives while a setting differs from the record starts this
-            # producer to record each change and write the text it changes (the message's seq is the
-            # generation); the model, or a skill's fragment, starts on its completion.
-            b.trigger(
-                TRIGGER_ID_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE,
-                subscription=api.Subscription(kinds=frozenset({USER_MESSAGE})),
-                predicate=lambda ctx: not _continued(ctx.event) and bool(_pending_changes(ctx)),
-                starts=PRODUCER_KIND_SESSION_PROMPT,
-                input_builder=lambda ctx: {
-                    "changes": _pending_changes(ctx),
-                    "only": sorted(
-                        {
-                            str(source)
-                            for c in _pending_changes(ctx)
-                            for source in _REWRITTEN_ON_CHANGE.get(c["field"], ())
-                        }
-                    ),
-                    "generation": int(ctx.event.seq),
-                },
-                policy=api.PerEvent(),
-            )
-        if first_turn_user_message is not None:
-            b.producer_kind(
-                PRODUCER_KIND_FIRST_MESSAGE,
-                schemas=[UserMessage],
-                schema_version=1,
-                factory=_first_message_factory(first_turn_user_message),
-                deterministic=True,
-            )
-            if has_session_prompt:
-                # The first message waits for the session prompt, so the first model call's
-                # prompt has its fragments (K261: started together at RunStarted, the message
-                # could land first). A failed session_prompt counts as ended.
-                b.trigger(
-                    TRIGGER_ID_FIRST_MESSAGE_ON_SESSION_PROMPT,
-                    subscription=api.Subscription(
-                        kinds=frozenset({api.PRODUCER_COMPLETED, api.PRODUCER_FAILED})
-                    ),
-                    # Only on a fresh record: on a resume this trigger must not fire again, or a
-                    # second UserMessage would split the turn.
-                    predicate=lambda ctx: (
-                        _producer_kind_from_ref(ctx) == PRODUCER_KIND_SESSION_PROMPT
-                        and int(ctx.views["user_turns"].value()) == 0
-                    ),
-                    starts=PRODUCER_KIND_FIRST_MESSAGE,
-                    input_builder=lambda ctx: {},
-                    policy=api.Once(),
-                )
-            else:
-                b.initial(PRODUCER_KIND_FIRST_MESSAGE, input={})
-        # Phase 8 item 7: interrupt fragment source. Fires on
-        # InterruptRequested envelopes the daemon injects via
-        # Runtime.inject_event when the user presses Shift+ESC during a
-        # tool. Yields one PromptFragment(source=interrupt,
-        # precedence=95). Turn-scoped: FragmentCohort clears the entry
-        # on the next PromptComposed, so the directive fires exactly
-        # once per interrupt.
-        b.producer_kind(
-            PRODUCER_KIND_INTERRUPT_FRAGMENT,
-            schemas=[PromptFragment],
-            schema_version=1,
-            factory=interrupt_fragment_producer_factory(),
-            deterministic=True,
-        )
-        # K277 (§ P.10): a UserMessage the operator sent with `/dellm` (slash_source "skill:<name>")
-        # loads the skill's body as a session-open fragment, kept for the rest of the session; the
-        # model starts once it has landed, so the turn's first step reads it.
-        b.producer_kind(
-            PRODUCER_KIND_SKILL_FRAGMENT,
-            schemas=[PromptFragment, SessionWarning],
-            schema_version=1,
-            factory=skill_fragment_producer_factory(
-                session_id=session_id, repo_root=role_repo_root, model_class=model_class
-            ),
-            deterministic=True,
-        )
-        b.trigger(
-            TRIGGER_ID_SKILL_FRAGMENT_ON_USER_MESSAGE,
-            subscription=api.Subscription(kinds=frozenset({USER_MESSAGE})),
-            # K299: after a change, the skill waits for the change run (skill-fragment-on-...).
-            predicate=lambda ctx: _skill_of(ctx.event) is not None and not _pending_changes(ctx),
-            starts=PRODUCER_KIND_SKILL_FRAGMENT,
-            input_builder=lambda ctx: {"name": _skill_of(ctx.event)},
-            policy=api.PerEvent(),
-        )
-        # K299 (§ V): a change run's completion starts the turn's next step: the skill's fragment
-        # for a `/dellm` message, else the model. Only while the turn is open and before its
-        # first model step: a change run is the only session_prompt run on a resumed record.
-        b.trigger(
-            TRIGGER_ID_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE,
-            subscription=api.Subscription(
-                kinds=frozenset({api.PRODUCER_COMPLETED, api.PRODUCER_FAILED})
-            ),
-            predicate=lambda ctx: (
-                _producer_kind_from_ref(ctx) == PRODUCER_KIND_SESSION_PROMPT
-                and int(ctx.views["user_turns"].value()) > 0
-                and _turn_open(ctx)
-                and _skill_of(_turn_message(ctx)) is not None
-            ),
-            starts=PRODUCER_KIND_SKILL_FRAGMENT,
-            input_builder=lambda ctx: {"name": _skill_of(_turn_message(ctx))},
-            policy=api.PerEvent(),
-        )
-        b.trigger(
-            TRIGGER_ID_MODEL_ON_SESSION_PROMPT_CHANGE,
-            subscription=api.Subscription(
-                kinds=frozenset({api.PRODUCER_COMPLETED, api.PRODUCER_FAILED})
-            ),
-            predicate=lambda ctx: (
-                _producer_kind_from_ref(ctx) == PRODUCER_KIND_SESSION_PROMPT
-                and int(ctx.views["user_turns"].value()) > 0
-                and _turn_open(ctx)
-                and _skill_of(_turn_message(ctx)) is None
-            ),
-            starts=PRODUCER_KIND_MODEL,
-            input_builder=lambda ctx: {
-                "step": 0,
-                "results": [],
-                "final": False,
-                "turn_index": _turn_index(ctx),
-                **_driver_command_of(_turn_message(ctx)),
-                **_prompt_input(ctx),
-            },
-            policy=api.PerEvent(),
-        )
-        b.trigger(
-            TRIGGER_ID_MODEL_ON_SKILL_FRAGMENT,
-            subscription=api.Subscription(
-                kinds=frozenset({api.PRODUCER_COMPLETED, api.PRODUCER_FAILED})
-            ),
-            predicate=lambda ctx: _producer_kind_from_ref(ctx) == PRODUCER_KIND_SKILL_FRAGMENT,
-            starts=PRODUCER_KIND_MODEL,
-            input_builder=lambda ctx: {
-                "step": 0,
-                "results": [],
-                "final": False,
-                "turn_index": _turn_index(ctx),
-                **_prompt_input(ctx),
-            },
-            policy=api.PerEvent(),
-        )
-        # K261: the model producer builds each prompt from the turn history (this view) instead of
-        # reading the whole record from disk on every call.
-        b.view("turn_history", TurnHistory(TURN_EVENT_KINDS))
-
-        b.trigger(
-            TRIGGER_ID_TOOL_ON_TOOL_CALL,
-            subscription=api.Subscription(kinds=frozenset({TOOL_CALL})),
-            predicate=lambda ctx: True,
-            starts=PRODUCER_KIND_TOOL,
-            input_builder=lambda ctx: {
-                "call_id": ctx.event.payload["call_id"],
-                "tool": ctx.event.payload["tool"],
-                "args": list(ctx.event.payload["args"]),
-                "step": int(ctx.event.payload["step"]),
-                "origin": ctx.event.payload.get("origin", ToolCallOrigin.REPLY),
-            },
-            policy=api.PerEvent(),
-        )
-        b.trigger(
-            TRIGGER_ID_MODEL_ON_TOOL_RESULT,
-            subscription=api.Subscription(kinds=frozenset({TOOL_RESULT})),
-            # A pending interrupt fragment reaches the model on this step: the model builds its
-            # prompt from the fragment cohort (K261).
-            # K286: an MCP call's result goes back to the harness that is still running; it
-            # starts no model step.
-            predicate=lambda ctx: _answers_reply(ctx) and _step_of(ctx) + 1 < turn_max_steps,
-            starts=PRODUCER_KIND_MODEL,
-            input_builder=lambda ctx: _continue_input(ctx, final=False),
-            policy=api.PerEvent(),
-        )
-        b.trigger(
-            TRIGGER_ID_MODEL_WRAP_UP_ON_TOOL_RESULT,
-            subscription=api.Subscription(kinds=frozenset({TOOL_RESULT})),
-            predicate=lambda ctx: _answers_reply(ctx) and _step_of(ctx) + 1 >= turn_max_steps,
-            starts=PRODUCER_KIND_MODEL,
-            input_builder=lambda ctx: _continue_input(ctx, final=True),
-            policy=api.PerEvent(),
-        )
-
+    def _turn_open(c: Ctx[Any]) -> bool:
         # K262: one Returned per turn. A hard interrupt can cancel the model and a tool at once,
         # and a failure can race a reply; each return trigger fires only while the turn has none.
-        def _turn_open(ctx: Any) -> bool:
-            return int(ctx.views["returned_turns"].value()) < int(ctx.views["user_turns"].value())
+        return int(c[_RETURNED_TURNS]) < int(c[_USER_TURNS])
 
-        def _final_reply(ctx: Any) -> bool:
-            return ctx.event.payload.get("stop_reason") != StopReason.TOOL_USE and _turn_open(ctx)
+    def _final_reply(c: Ctx[Any]) -> bool:
+        return getattr(c.event, "stop_reason", "") != StopReason.TOOL_USE and _turn_open(c)
 
-        if language:
-            # v0.11 (§ W.3-W.4): the final reply starts the measurement; its end starts return. The
-            # measurement sits in the turn's chain because the session pauses on Returned and a
-            # pause cancels every producer still running.
-            b.producer_kind(
-                PRODUCER_KIND_LANGUAGE,
-                schemas=[LanguageProfile, LanguageDrift],
-                schema_version=1,
-                factory=language_producer_factory(_own_record),
-                deterministic=True,
-            )
-            b.trigger(
-                TRIGGER_ID_LANGUAGE_ON_REPLY,
-                subscription=api.Subscription(kinds=frozenset({MODEL_REPLY})),
-                predicate=_final_reply,
-                starts=PRODUCER_KIND_LANGUAGE,
-                input_builder=lambda ctx: language_input(
-                    _turn_index(ctx),
-                    ctx.views["turn_history"].value().turns[-1][0],
-                    int(ctx.event.seq),
-                ),
-                policy=api.PerEvent(),
-            )
-            b.trigger(
-                TRIGGER_ID_RETURN_ON_LANGUAGE,
-                subscription=api.Subscription(
-                    kinds=frozenset({api.PRODUCER_COMPLETED, api.PRODUCER_FAILED})
-                ),
-                predicate=lambda ctx: (
-                    _producer_kind_from_ref(ctx) == PRODUCER_KIND_LANGUAGE and _turn_open(ctx)
-                ),
-                starts=PRODUCER_KIND_RETURN,
-                input_builder=lambda ctx: {
-                    "turn_index": _turn_index(ctx),
-                    "reason": ReturnReason.REPLIED,
-                },
-                policy=api.PerEvent(),
-            )
-        b.trigger(
-            TRIGGER_ID_RETURN_ON_REPLY,
-            subscription=api.Subscription(kinds=frozenset({MODEL_REPLY})),
-            # § W.4: with `language` on, return-on-language returns the turn instead.
-            predicate=lambda ctx: not language and _final_reply(ctx),
-            starts=PRODUCER_KIND_RETURN,
-            input_builder=lambda ctx: {
-                "turn_index": _turn_index(ctx),
-                "reason": ReturnReason.REPLIED,
-            },
+    # ── Producers ───────────────────────────────────────────────────────────────
+    # Every Producer body is stateless across its firings EXCEPT `tool`: its `prev_write`
+    # anti-spin marker (borrowed with the tool seam from `tool_loop`) persists across the firings
+    # of one run, so it uses the `state=` form (card 388 — the state factory runs once per run and
+    # its body is shared across that run's firings). All others use `start=body`.
+
+    # Sprint 240: SessionStarted emit on RunStarted (was `b.instrument`). The instrument is a
+    # Producer started once per RunStarted; here that is a stateless Producer plus a Trigger on
+    # the RunStarted lifecycle kind (declared `external`), the id pinned to the producer kind.
+    session_started_producer: Producer[Any, Any] = Producer(
+        _session_started_factory(
+            session_id=session_id,
+            seed=seed,
+            driver_name=driver_name,
+            driver_context_tokens=driver_context_tokens,
+            tool_names=_tool_names_frozen,
+            workspace_path=workspace_path,
+            workspace_shape=workspace_shape,
+            bundle=bundle,
+            parent_session_id=parent_session_id,
+            parent_seq_at_call=parent_seq_at_call,
+            driver_command=tuple(str(a) for a in getattr(driver, "command", ())),
+            baseline=baseline,
+            model_class=model_class,
+            driver_context_source=driver_context_source,
+            length=length or "",
+            tone=tone or "",
+            handoff=handoff or "",
+        )(),
+        (SessionStarted,),
+        name=_Vocab.SESSION_STARTED,
+        deterministic=True,
+    )
+    model_producer: Producer[Any, Any] = Producer(
+        _model_factory(
+            driver=driver,
+            system_sources=system_sources,
+            script=script,
+            seed=seed,
+            driver_context_tokens=driver_context_tokens,
+            driver_headroom_frac=driver_headroom_frac,
+            tools=tools,
+            session_id=session_id,
+            mcp=mcp,
+            continued_turns=continued_turns,
+        )(),
+        (
+            ToolCall,
+            ModelReply,
+            TranscriptCompacted,
+            BackgroundTaskEnded,
+            TopologyRunEnded,
+            PromptComposed,
+            HarnessToolCall,
+            HarnessToolResult,
+        ),
+        name=_Vocab.MODEL,
+        deterministic=model_is_deterministic,
+    )
+
+    # the `tool` Producer keeps `prev_write` across its firings — the `state=` form (card 388).
+    # `_session_tool_factory` mints a fresh (inner state + body) pair per call; calling it once
+    # per run and sharing that body across the run's firings reproduces the builder form, where
+    # the kernel reused the single factory's inner state on every firing.
+    def _tool_state() -> Any:
+        return _session_tool_factory(tools, session_id)()
+
+    tool_producer: Producer[Any, Any] = Producer(
+        _tool_state(),
+        (ToolResult,),
+        name=_Vocab.TOOL,
+        deterministic=tool_is_deterministic,
+        state=_tool_state,
+    )
+    return_producer: Producer[Any, Any] = Producer(
+        _return_factory()(), (Returned,), name=_Vocab.RETURN, deterministic=True
+    )
+    session_end_producer: Producer[Any, Any] = Producer(
+        _session_end_factory()(), (SessionEnded,), name=_Vocab.SESSION_END, deterministic=True
+    )
+
+    # K263: one `session_prompt` producer runs every session-open prompt source and the seed-size
+    # check. K299: always present, even with no sources, because it records every mid-session
+    # change.
+    seed_tokens = count_tokens(seed) + count_tokens(resolved_per_turn)
+    seed_warning = (
+        SessionWarning(
+            session_id=session_id,
+            kind=SessionWarningKind.SEED_ALONE_EXCEEDS,
+            seed_tokens=seed_tokens,
+            driver_context_tokens=driver_context_tokens,
+        )
+        if seed_tokens > int(driver_context_tokens * 0.6)
+        else None
+    )
+    sources = session_prompt_sources(
+        role=role,
+        role_repo_root=role_repo_root,
+        bundle=bundle,
+        parent_context=parent_context,
+        tools=tools,
+        baseline=baseline,
+        per_turn=per_turn,
+        memory=memory,
+        length=length,
+        tone=tone,
+        handoff=handoff,
+    )
+    session_prompt_producer: Producer[Any, Any] = Producer(
+        session_prompt_producer_factory(
+            session_id=session_id,
+            sources=sources,
+            seed_warning=seed_warning,
+            continued_session=continued_session,
+        )(),
+        # § AF (K351): a continued session's earliest turns are written here too.
+        (
+            PromptFragment,
+            SessionWarning,
+            SessionChanged,
+            UserMessage,
+            ModelReply,
+            HarnessToolCall,
+            HarnessToolResult,
+        ),
+        name=_Vocab.SESSION_PROMPT,
+        deterministic=True,
+    )
+
+    first_message_producer: Producer[Any, Any] | None = None
+    if first_turn_user_message is not None:
+        first_message_producer = Producer(
+            _first_message_factory(first_turn_user_message)(),
+            (UserMessage,),
+            name=_Vocab.FIRST_MESSAGE,
+            deterministic=True,
+        )
+
+    interrupt_fragment_producer: Producer[Any, Any] = Producer(
+        interrupt_fragment_producer_factory()(),
+        (PromptFragment,),
+        name=_Vocab.INTERRUPT_FRAGMENT,
+        deterministic=True,
+    )
+    skill_fragment_producer: Producer[Any, Any] = Producer(
+        skill_fragment_producer_factory(
+            session_id=session_id, repo_root=role_repo_root, model_class=model_class
+        )(),
+        (PromptFragment, SessionWarning),
+        name=_Vocab.SKILL_FRAGMENT,
+        deterministic=True,
+    )
+
+    language_producer: Producer[Any, Any] | None = None
+    if language:
+        language_producer = Producer(
+            language_producer_factory(_own_record)(),
+            (LanguageProfile, LanguageDrift),
+            name=_Vocab.LANGUAGE,
+            deterministic=True,
+        )
+
+    # ── Triggers (same registration order as the builder form, so the manifest's producer_kinds
+    # and triggers lists — and the runtime firing order — stay byte-identical) ──────────────────
+    triggers: list[Trigger[Any, Any]] = []
+
+    # the instrument's Trigger: start session_started once on RunStarted (seq 0).
+    triggers.append(
+        Trigger(
+            on=RunStarted,
+            start=session_started_producer,
+            input=lambda c: {},
+            name=_Vocab.SESSION_STARTED,
             policy=api.PerEvent(),
         )
-        b.trigger(
-            TRIGGER_ID_RETURN_ON_MODEL_ERROR,
-            subscription=api.Subscription(kinds=frozenset({api.PRODUCER_FAILED})),
-            predicate=lambda ctx: (
-                _producer_kind_from_ref(ctx) == PRODUCER_KIND_MODEL and _turn_open(ctx)
-            ),
-            starts=PRODUCER_KIND_RETURN,
-            input_builder=lambda ctx: {
-                "turn_index": _turn_index(ctx),
-                "reason": ReturnReason.MODEL_ERROR,
-                # ProducerFailed carries the exception text under `error`; it names the cause.
-                "detail": str((ctx.event.payload or {}).get("error", "")),
+    )
+    # K299 (§ V): a message that arrives while a setting differs from the record starts
+    # session_prompt to record each change and write the text it changes; the model, or a skill's
+    # fragment, starts on its completion.
+    triggers.append(
+        Trigger(
+            on=UserMessage,
+            start=session_prompt_producer,
+            when=lambda c: not _continued(c.event) and bool(_pending_changes(c)),
+            input=lambda c: {
+                "changes": _pending_changes(c),
+                "only": sorted(
+                    {
+                        str(source)
+                        for ch in _pending_changes(c)
+                        for source in _REWRITTEN_ON_CHANGE.get(ch["field"], ())
+                    }
+                ),
+                "generation": int(c.seq),
             },
+            name=_Vocab.T_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE,
             policy=api.PerEvent(),
         )
-        b.trigger(
-            TRIGGER_ID_RETURN_ON_INTERRUPT,
-            subscription=api.Subscription(kinds=frozenset({api.PRODUCER_CANCELLED})),
-            # A hard interrupt during a tool call cancels the tool, not the model; the turn ends
-            # either way (lens F093: it used to end only when the model was cancelled).
-            predicate=lambda ctx: (
-                _producer_kind_from_ref(ctx) in (PRODUCER_KIND_MODEL, PRODUCER_KIND_TOOL)
-                and _turn_open(ctx)
-            ),
-            starts=PRODUCER_KIND_RETURN,
-            input_builder=lambda ctx: {
-                "turn_index": _turn_index(ctx),
-                "reason": ReturnReason.INTERRUPTED,
-            },
+    )
+    if first_message_producer is not None:
+        # The first message waits for the session prompt, so the first model call's prompt has its
+        # fragments (K261). A failed session_prompt counts as ended. Only on a fresh record: on a
+        # resume this must not fire again, or a second UserMessage would split the turn.
+        triggers.append(
+            Trigger(
+                on=(ProducerCompleted, ProducerFailed),
+                start=first_message_producer,
+                when=lambda c: (
+                    _producer_kind_from_ref(c) == PRODUCER_KIND_SESSION_PROMPT
+                    and int(c[_USER_TURNS]) == 0
+                ),
+                input=lambda c: {},
+                name=_Vocab.T_FIRST_MESSAGE_ON_SESSION_PROMPT,
+                policy=api.Once(),
+            )
+        )
+    # K277 (§ P.10): a `/dellm` UserMessage loads the skill's body as a session-open fragment.
+    triggers.append(
+        Trigger(
+            on=UserMessage,
+            start=skill_fragment_producer,
+            # K299: after a change, the skill waits for the change run (skill-fragment-on-...).
+            when=lambda c: _skill_of(c.event) is not None and not _pending_changes(c),
+            input=lambda c: {"name": _skill_of(c.event)},
+            name=_Vocab.T_SKILL_FRAGMENT_ON_USER_MESSAGE,
             policy=api.PerEvent(),
         )
-        # K261: a UserMessage starts the model, which builds and records its own prompt.
-        b.trigger(
-            TRIGGER_ID_MODEL_ON_USER_MESSAGE,
-            subscription=api.Subscription(kinds=frozenset({USER_MESSAGE})),
-            # A `/dellm` message waits for its skill (model-on-skill-fragment); a message that
-            # follows a change waits for the change run (model-on-session-prompt-change, K299).
-            predicate=lambda ctx: (
-                not _continued(ctx.event)
-                and _skill_of(ctx.event) is None
-                and not _pending_changes(ctx)
+    )
+    # K299 (§ V): a change run's completion starts the turn's next step: the skill's fragment for a
+    # `/dellm` message, else the model. Only while the turn is open and before its first model step.
+    triggers.append(
+        Trigger(
+            on=(ProducerCompleted, ProducerFailed),
+            start=skill_fragment_producer,
+            when=lambda c: (
+                _producer_kind_from_ref(c) == PRODUCER_KIND_SESSION_PROMPT
+                and int(c[_USER_TURNS]) > 0
+                and _turn_open(c)
+                and _skill_of(_turn_message(c)) is not None
             ),
-            starts=PRODUCER_KIND_MODEL,
-            input_builder=lambda ctx: {
+            input=lambda c: {"name": _skill_of(_turn_message(c))},
+            name=_Vocab.T_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE,
+            policy=api.PerEvent(),
+        )
+    )
+    triggers.append(
+        Trigger(
+            on=(ProducerCompleted, ProducerFailed),
+            start=model_producer,
+            when=lambda c: (
+                _producer_kind_from_ref(c) == PRODUCER_KIND_SESSION_PROMPT
+                and int(c[_USER_TURNS]) > 0
+                and _turn_open(c)
+                and _skill_of(_turn_message(c)) is None
+            ),
+            input=lambda c: {
                 "step": 0,
                 "results": [],
                 "final": False,
-                "turn_index": _turn_index(ctx),
-                **_driver_command_of(ctx.event),
-                **_prompt_input(ctx),
+                "turn_index": _turn_index(c),
+                **_driver_command_of(_turn_message(c)),
+                **_prompt_input(c),
             },
+            name=_Vocab.T_MODEL_ON_SESSION_PROMPT_CHANGE,
             policy=api.PerEvent(),
         )
-        # Phase 8 item 7: an InterruptRequested the daemon wrote (Runtime.inject_event) starts the
-        # interrupt fragment producer; the model reads the fragment on its next step, beside the
-        # tool result.
-        b.trigger(
-            TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
-            subscription=api.Subscription(kinds=frozenset({INTERRUPT_REQUESTED})),
-            predicate=lambda ctx: True,
-            starts=PRODUCER_KIND_INTERRUPT_FRAGMENT,
-            input_builder=lambda ctx: {
-                "tier": ctx.event.payload.get("tier", ""),
-                "source": ctx.event.payload.get("source", ""),
+    )
+    triggers.append(
+        Trigger(
+            on=(ProducerCompleted, ProducerFailed),
+            start=model_producer,
+            when=lambda c: _producer_kind_from_ref(c) == PRODUCER_KIND_SKILL_FRAGMENT,
+            input=lambda c: {
+                "step": 0,
+                "results": [],
+                "final": False,
+                "turn_index": _turn_index(c),
+                **_prompt_input(c),
             },
+            name=_Vocab.T_MODEL_ON_SKILL_FRAGMENT,
             policy=api.PerEvent(),
         )
-        b.trigger(
-            TRIGGER_ID_END_ON_EXIT,
-            subscription=api.Subscription(kinds=frozenset({USER_MESSAGE})),
-            predicate=lambda ctx: (
-                not _continued(ctx.event)
-                and str(ctx.event.payload.get("text", "")).strip() == END_ON_EXIT_SENTINEL
+    )
+    triggers.append(
+        Trigger(
+            on=ToolCall,
+            start=tool_producer,
+            input=lambda c: {
+                "call_id": c.event.call_id,
+                "tool": c.event.tool,
+                "args": list(c.event.args),
+                "step": int(c.event.step),
+                "origin": c.event.origin,
+            },
+            name=_Vocab.T_TOOL_ON_TOOL_CALL,
+            policy=api.PerEvent(),
+        )
+    )
+    # within budget: each ToolResult re-fires the model with the result appended. K286: an MCP
+    # call's result goes back to the harness that is still running; it starts no model step.
+    triggers.append(
+        Trigger(
+            on=ToolResult,
+            start=model_producer,
+            when=lambda c: _answers_reply(c) and _step_of(c) + 1 < turn_max_steps,
+            input=lambda c: _continue_input(c, final=False),
+            name=_Vocab.T_MODEL_ON_TOOL_RESULT,
+            policy=api.PerEvent(),
+        )
+    )
+    # at the budget: fire the model once more with tools disabled so the run ends on a reply.
+    triggers.append(
+        Trigger(
+            on=ToolResult,
+            start=model_producer,
+            when=lambda c: _answers_reply(c) and _step_of(c) + 1 >= turn_max_steps,
+            input=lambda c: _continue_input(c, final=True),
+            name=_Vocab.T_MODEL_WRAP_UP_ON_TOOL_RESULT,
+            policy=api.PerEvent(),
+        )
+    )
+    if language and language_producer is not None:
+        # v0.11 (§ W.3-W.4): the final reply starts the measurement; its end starts return. The
+        # measurement sits in the turn's chain because the session pauses on Returned and a pause
+        # cancels every producer still running.
+        triggers.append(
+            Trigger(
+                on=ModelReply,
+                start=language_producer,
+                when=_final_reply,
+                input=lambda c: language_input(
+                    _turn_index(c),
+                    c[_TURN_HISTORY].turns[-1][0],
+                    int(c.seq),
+                ),
+                name=_Vocab.T_LANGUAGE_ON_REPLY,
+                policy=api.PerEvent(),
+            )
+        )
+        triggers.append(
+            Trigger(
+                on=(ProducerCompleted, ProducerFailed),
+                start=return_producer,
+                when=lambda c: (
+                    _producer_kind_from_ref(c) == PRODUCER_KIND_LANGUAGE and _turn_open(c)
+                ),
+                input=lambda c: {
+                    "turn_index": _turn_index(c),
+                    "reason": ReturnReason.REPLIED,
+                },
+                name=_Vocab.T_RETURN_ON_LANGUAGE,
+                policy=api.PerEvent(),
+            )
+        )
+    triggers.append(
+        Trigger(
+            on=ModelReply,
+            start=return_producer,
+            # § W.4: with `language` on, return-on-language returns the turn instead.
+            when=lambda c: not language and _final_reply(c),
+            input=lambda c: {
+                "turn_index": _turn_index(c),
+                "reason": ReturnReason.REPLIED,
+            },
+            name=_Vocab.T_RETURN_ON_REPLY,
+            policy=api.PerEvent(),
+        )
+    )
+    triggers.append(
+        Trigger(
+            on=ProducerFailed,
+            start=return_producer,
+            when=lambda c: _producer_kind_from_ref(c) == PRODUCER_KIND_MODEL and _turn_open(c),
+            input=lambda c: {
+                "turn_index": _turn_index(c),
+                "reason": ReturnReason.MODEL_ERROR,
+                # ProducerFailed carries the exception text under `error`; it names the cause.
+                "detail": str(getattr(c.event, "error", "") or ""),
+            },
+            name=_Vocab.T_RETURN_ON_MODEL_ERROR,
+            policy=api.PerEvent(),
+        )
+    )
+    triggers.append(
+        Trigger(
+            on=ProducerCancelled,
+            start=return_producer,
+            # A hard interrupt during a tool call cancels the tool, not the model; the turn ends
+            # either way (lens F093: it used to end only when the model was cancelled).
+            when=lambda c: (
+                _producer_kind_from_ref(c) in (PRODUCER_KIND_MODEL, PRODUCER_KIND_TOOL)
+                and _turn_open(c)
             ),
-            starts=PRODUCER_KIND_SESSION_END,
-            input_builder=lambda ctx: {
+            input=lambda c: {
+                "turn_index": _turn_index(c),
+                "reason": ReturnReason.INTERRUPTED,
+            },
+            name=_Vocab.T_RETURN_ON_INTERRUPT,
+            policy=api.PerEvent(),
+        )
+    )
+    # K261: a UserMessage starts the model, which builds and records its own prompt.
+    triggers.append(
+        Trigger(
+            on=UserMessage,
+            start=model_producer,
+            # A `/dellm` message waits for its skill (model-on-skill-fragment); a message that
+            # follows a change waits for the change run (model-on-session-prompt-change, K299).
+            when=lambda c: (
+                not _continued(c.event) and _skill_of(c.event) is None and not _pending_changes(c)
+            ),
+            input=lambda c: {
+                "step": 0,
+                "results": [],
+                "final": False,
+                "turn_index": _turn_index(c),
+                **_driver_command_of(c.event),
+                **_prompt_input(c),
+            },
+            name=_Vocab.T_MODEL_ON_USER_MESSAGE,
+            policy=api.PerEvent(),
+        )
+    )
+    # Phase 8 item 7: an InterruptRequested the daemon wrote (Runtime.inject_event) starts the
+    # interrupt fragment producer; the model reads the fragment on its next step.
+    triggers.append(
+        Trigger(
+            on=InterruptRequested,
+            start=interrupt_fragment_producer,
+            input=lambda c: {
+                "tier": c.event.tier,
+                "source": c.event.source,
+            },
+            name=_Vocab.T_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
+            policy=api.PerEvent(),
+        )
+    )
+    triggers.append(
+        Trigger(
+            on=UserMessage,
+            start=session_end_producer,
+            when=lambda c: (
+                not _continued(c.event) and str(c.event.text).strip() == END_ON_EXIT_SENTINEL
+            ),
+            input=lambda c: {
                 "reason": SessionEndReason.USER_EXIT,
-                "total_turns": _turn_index(ctx) + 1,
+                "total_turns": _turn_index(c) + 1,
             },
+            name=_Vocab.T_END_ON_EXIT,
             policy=api.Once(),
         )
-        b.trigger(
+    )
+    triggers.append(
+        Trigger(
             # end-on-turn-cap fires when the (max_turns + 1)th UserMessage arrives: max_turns turns
-            # complete, and the next attempt ends the session (tech spec §3: the 201st turn for
-            # max_turns=200). `>= max_turns` would end it before the last allowed turn ran. The
-            # reason was "timeout" before K264; the cap counts turns, not time.
-            TRIGGER_ID_END_ON_TURN_CAP,
-            subscription=api.Subscription(kinds=frozenset({USER_MESSAGE})),
-            predicate=lambda ctx: (
-                not _continued(ctx.event) and int(ctx.views["user_turns"].value()) > max_turns
-            ),
-            starts=PRODUCER_KIND_SESSION_END,
-            input_builder=lambda ctx: {
+            # complete, and the next attempt ends the session (tech spec §3). `>= max_turns` would
+            # end it before the last allowed turn ran.
+            on=UserMessage,
+            start=session_end_producer,
+            when=lambda c: not _continued(c.event) and int(c[_USER_TURNS]) > max_turns,
+            input=lambda c: {
                 "reason": SessionEndReason.TURN_CAP,
-                "total_turns": int(ctx.views["user_turns"].value()) - 1,
+                "total_turns": int(c[_USER_TURNS]) - 1,
             },
+            name=_Vocab.T_END_ON_TURN_CAP,
             policy=api.Once(),
         )
-        b.trigger(
-            # Sprint 215d: the SessionEnded reason mirrors the requester's
-            # source when the source names a distinguishable path — today
-            # the only such value is "daemon_shutdown" (SIGTERM). Every
-            # other source (missing, "user_end", "cli_slash_exit", etc.)
-            # maps to reason="user_end". Fingerprint-neutral: input_builder
-            # is not serialized into TriggerReg (kernel/topology.py:97).
-            TRIGGER_ID_END_ON_END_REQUEST,
-            subscription=api.Subscription(kinds=frozenset({SESSION_END_REQUESTED})),
-            predicate=lambda ctx: True,
-            starts=PRODUCER_KIND_SESSION_END,
-            input_builder=lambda ctx: {
+    )
+    triggers.append(
+        Trigger(
+            # Sprint 215d: the SessionEnded reason mirrors the requester's source when it names a
+            # distinguishable path (daemon_shutdown / caller_stop); every other maps to user_end.
+            on=SessionEndRequested,
+            start=session_end_producer,
+            input=lambda c: {
                 "reason": (
-                    # v0.14 (§ Z.1): a run's caller stopping it ends it `caller_stop`.
-                    SessionEndReason(str((ctx.event.payload or {}).get("source")))
-                    if (ctx.event.payload or {}).get("source")
+                    SessionEndReason(str(c.event.source))
+                    if c.event.source
                     in (SessionEndReason.DAEMON_SHUTDOWN, SessionEndReason.CALLER_STOP)
                     else SessionEndReason.USER_END
                 ),
-                "total_turns": int(ctx.views["user_turns"].value()),
+                "total_turns": int(c[_USER_TURNS]),
             },
+            name=_Vocab.T_END_ON_END_REQUEST,
             policy=api.Once(),
         )
-        if run is not None:
-            # v0.14 (§ Z.2): a run session reports when its turn ends, and finalises on the
-            # report instead of pausing for a person.
-            from ..runs.run import compose_run
+    )
 
-            compose_run(b, run, own_record=_own_record)
-            termination = api.any_of(
-                api.finalise_on(REPORT_WRITTEN), api.finalise_on(SESSION_ENDED)
-            )
-        else:
-            termination = api.any_of(
-                api.pause_await_input(
-                    when=lambda tctx: tctx.event is not None and tctx.event.kind == RETURNED,
-                    resume_condition=USER_MESSAGE,
-                ),
-                # Not threshold_count(SESSION_ENDED, 1): a resume restores counts from the whole
-                # record, so an ended-then-resumed session would finalise on its next event.
-                api.finalise_on(SESSION_ENDED),
-            )
-        _refuse_all_completed(termination)
-        b.termination(termination)
+    # ── assemble the Producer and Trigger tuples in the builder's registration order ────────────
+    producers: list[Producer[Any, Any]] = [
+        session_started_producer,
+        model_producer,
+        tool_producer,
+        return_producer,
+        session_end_producer,
+        session_prompt_producer,
+    ]
+    if first_message_producer is not None:
+        producers.append(first_message_producer)
+    producers.append(interrupt_fragment_producer)
+    producers.append(skill_fragment_producer)
+    if language_producer is not None:
+        producers.append(language_producer)
 
-    return topo
+    if run is not None:
+        # v0.14 (§ Z.2): a run session reports when its turn ends, and finalises on the report
+        # instead of pausing for a person. `compose_run` returns the report Producer and its
+        # `report-on-returned` Trigger as a Fragment (both names derive to the committed strings).
+        from ..runs.run import compose_run
+
+        run_fragment = compose_run(run, own_record=_own_record)
+        producers.extend(run_fragment.producers)
+        triggers.extend(run_fragment.triggers)
+        termination = api.any_of(api.finalise_on(REPORT_WRITTEN), api.finalise_on(SESSION_ENDED))
+    else:
+        termination = api.any_of(
+            api.pause_await_input(
+                when=lambda tctx: tctx.event is not None and tctx.event.kind == RETURNED,
+                resume_condition=USER_MESSAGE,
+            ),
+            # Not threshold_count(SESSION_ENDED, 1): a resume restores counts from the whole
+            # record, so an ended-then-resumed session would finalise on its next event.
+            api.finalise_on(SESSION_ENDED),
+        )
+    _refuse_all_completed(termination)
+
+    return Topology(
+        producers=tuple(producers),
+        views=_SESSION_VIEWS,
+        triggers=tuple(triggers),
+        initial=(Initial(session_prompt_producer, {}),),
+        termination=termination,
+        baseline=baseline or {},
+        external=_SESSION_EXTERNAL,
+    )
 
 
 # `SessionEndRequested` and `InterruptRequested` appear in no `producer_kind(schemas=[...])`
@@ -1855,7 +1981,6 @@ from .views import (  # noqa: E402
     LiveUserTurns,
     SessionSettings,
     TurnHistory,
-    producer_kind_from_lifecycle_payload,
 )
 
 __all__ = [

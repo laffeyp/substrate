@@ -17,12 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from ... import api
-from ..session import ReportWritten, UserMessage
+from ...declaration import Fragment, Producer, Trigger
+from ..session import ReportWritten, Returned, UserMessage
 from ..session.vocabulary import (
-    PRODUCER_KIND_REPORT,
-    RETURNED,
     RUN_SLASH_SOURCE,
-    TRIGGER_ID_REPORT_ON_RETURNED,
     ReturnReason,
     RunOutcome,
     turn_replies,
@@ -82,29 +80,25 @@ def _factory(body: Any) -> Callable[[], Any]:
     return lambda: body
 
 
-def compose_run(b: api.TopologyBuilder, spec: RunSpec, *, own_record: Callable[[], Path]) -> None:
-    """Register the report producer and its trigger on the session topology's builder. The caller
-    sets the termination (finalise on `ReportWritten` or `SessionEnded`)."""
+def compose_run(spec: RunSpec, *, own_record: Callable[[], Path]) -> Fragment:
+    """The report Producer and its `report-on-returned` Trigger for a run session, as a typed
+    `Fragment` the session Topology merges (the caller sets the termination — finalise on
+    `ReportWritten` or `SessionEnded`). The Producer kind derives to `report` from its body and the
+    Trigger id to `report-on-returned` from its start and event, the committed names — so neither
+    is pinned."""
 
     async def _report(inp: Any) -> AsyncIterator[ReportWritten]:
         events = list(api.read_record(own_record(), resolve_blobs=True))
         yield write_report(str(inp["reason"]), events, worktree=spec.worktree, base=spec.base)
 
-    b.producer_kind(
-        PRODUCER_KIND_REPORT,
-        schemas=[ReportWritten],
-        schema_version=1,
-        factory=_factory(_report),
-        deterministic=False,  # reads git
-    )
-    b.trigger(
-        TRIGGER_ID_REPORT_ON_RETURNED,
-        subscription=api.Subscription(kinds=frozenset({RETURNED})),
-        predicate=lambda ctx: True,
-        starts=PRODUCER_KIND_REPORT,
-        input_builder=lambda ctx: {"reason": str((ctx.event.payload or {}).get("reason", ""))},
+    report: Producer[Any, Any] = Producer(_report, (ReportWritten,), deterministic=False)  # git
+    on_returned: Trigger[Returned, Any] = Trigger(
+        on=Returned,
+        start=report,
+        input=lambda c: {"reason": c.event.reason},
         policy=api.Once(),
     )
+    return Fragment(producers=(report,), triggers=(on_returned,))
 
 
 __all__ = ["RunSpec", "compose_run", "first_message", "write_report"]
