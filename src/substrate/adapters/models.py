@@ -32,7 +32,7 @@ import hashlib
 import os
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from msgspec import Struct
 
@@ -50,6 +50,7 @@ __all__ = [
     "ModelUsage",
     "ModelRequest",
     "ModelResponse",
+    "MeteredResponder",
     "call_responder_metered",
     "joined_prompt",
     "ContextTokensUnknown",
@@ -124,6 +125,21 @@ class ModelResponse(Struct, frozen=True):
 
     text: str
     usage: ModelUsage
+
+
+class MeteredResponder(Protocol):
+    """The metered-call capability: one model call in, one text-plus-usage result out. A narrow
+    capability Protocol (PEP 544) beside the base `Responder` (`substrate.protocols`) — a Producer
+    that needs per-call token accounting depends on this, so the plain/metered method split and the
+    `getattr` probes in `call_responder_metered` give way to one polymorphic call (design review r3,
+    "The `Responder` interface"; Replace Conditional with Polymorphism). It lives here, not in
+    `protocols.py`, because it names `ModelRequest`/`ModelResponse`, and the layer contract forbids
+    `protocols` from importing `adapters`; homing the model-call types below `protocols` so the
+    capability Protocols can rejoin the other structural protocols is a later stage-6 step. Not
+    `runtime_checkable`: an adapter declares its capabilities at construction, so this Protocol only
+    narrows types — `isinstance` discrimination stays on the base `Responder`."""
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
 
 
 class DeterministicResponder:
