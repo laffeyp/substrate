@@ -32,7 +32,7 @@ import hashlib
 import os
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
 from msgspec import Struct
 
@@ -48,9 +48,6 @@ __all__ = [
     "CliResponder",
     "call_responder",
     "ModelUsage",
-    "ModelRequest",
-    "ModelResponse",
-    "MeteredResponder",
     "call_responder_metered",
     "joined_prompt",
     "ContextTokensUnknown",
@@ -102,46 +99,6 @@ class ModelUsage(Struct, frozen=True):
         return self.prompt_tokens + self.completion_tokens
 
 
-class ModelRequest(Struct, frozen=True):
-    """One model call's input (refactor stage 6, the model-interface seam).
-
-    The merge of what today's call sites pass apart: the prompt and the system text. System text
-    becomes a FIELD, not a `system=` keyword probed by `_has_system_channel` — an adapter with a
-    native system channel reads `request.system` directly, one without folds it into the prompt by
-    `joined_prompt`. Frozen so a request is a value a Producer can record or re-use. Added beside the
-    old `call_responder` / `call_responder_metered` path (Branch by Abstraction); the probes and
-    call sites move onto it in cards 391-393."""
-
-    prompt: str
-    system: str = ""
-
-
-class ModelResponse(Struct, frozen=True):
-    """One model call's result (refactor stage 6). The merge of the plain and metered returns: every
-    call carries its `ModelUsage`, so the plain/metered split at the method level goes away. `text` is
-    what the model said; `usage` is the per-call token/latency accounting (provider truth for a real
-    model, a word-count stand-in for the deterministic CI responder). Frozen, like every record the
-    bus carries."""
-
-    text: str
-    usage: ModelUsage
-
-
-class MeteredResponder(Protocol):
-    """The metered-call capability: one model call in, one text-plus-usage result out. A narrow
-    capability Protocol (PEP 544) beside the base `Responder` (`substrate.protocols`) — a Producer
-    that needs per-call token accounting depends on this, so the plain/metered method split and the
-    `getattr` probes in `call_responder_metered` give way to one polymorphic call (design review r3,
-    "The `Responder` interface"; Replace Conditional with Polymorphism). It lives here, not in
-    `protocols.py`, because it names `ModelRequest`/`ModelResponse`, and the layer contract forbids
-    `protocols` from importing `adapters`; homing the model-call types below `protocols` so the
-    capability Protocols can rejoin the other structural protocols is a later stage-6 step. Not
-    `runtime_checkable`: an adapter declares its capabilities at construction, so this Protocol only
-    narrows types — `isinstance` discrimination stays on the base `Responder`."""
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
-
-
 class DeterministicResponder:
     """A pure, seeded stand-in (CI mode). Same prompt + seed => same answer, no network — so
     the topology's WIRING is exercised reproducibly and replay/D-8 hold. It does NOT pretend
@@ -167,29 +124,6 @@ class DeterministicResponder:
         already fast + synchronous; arespond just wraps respond, keeping the
         byte-identical CI record contract."""
         return self.respond(prompt)
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        """The one metered call (refactor stage 6, Branch by Abstraction), added beside the old
-        `call_responder_metered` path.
-
-        The body awaits nothing, so the coroutine completes without yielding — the deterministic
-        stand-ins still finish in a fixed order and a CI record stays byte-identical (N-DET-1 /
-        conformance check 9), exactly as `call_responder`'s synchronous stand-in branch does. Text
-        and usage are byte-identical to `call_responder_metered`'s result for the same prompt and
-        system: with no native `arespond_metered` and no system channel, that path folds `system`
-        into the prompt via `joined_prompt`, routes through `respond`, and derives the usage from
-        word counts with `wall_ms=0`, `estimated=True`, and the responder's own identity (no
-        `_model` attribute, so `type(self).__name__`)."""
-        folded = joined_prompt(request.system, request.prompt)
-        text = self.respond(folded)
-        usage = ModelUsage(
-            model=str(getattr(self, "_model", type(self).__name__)),
-            prompt_tokens=len(folded.split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,  # word-count stand-in, not provider truth
-        )
-        return ModelResponse(text=text, usage=usage)
 
 
 # Output cap for an OllamaResponder request when the caller sets none (UI sprint 101): the
@@ -446,18 +380,6 @@ class OllamaResponder:
         """Async sibling of `respond_metered`: the cancellable call plus ModelUsage accounting."""
         data = await self._achat(prompt, system=system)
         return self._content(data), self._usage(data, self._model)
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        """The one metered call (refactor stage 6, Branch by Abstraction), added beside the old
-        `call_responder_metered` path.
-
-        Awaits the async client (`arespond_metered` -> `_achat`), genuinely cancellable, and returns
-        the provider's real `ModelUsage` (`prompt_eval_count` / `eval_count` / inference wall_ms). The
-        system text rides in `request.system` and is taken NATIVELY — this adapter sets
-        `system_channel = True`, so `_request` puts it on the chat's system message rather than
-        folding it into the prompt (that folding is only for an adapter with no native channel)."""
-        text, usage = await self.arespond_metered(request.prompt, system=request.system)
-        return ModelResponse(text=str(text), usage=usage)
 
     async def achat_tools(
         self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
@@ -826,30 +748,6 @@ class CliResponder:
         if not out:
             raise RuntimeError(f"CliResponder({self.name}) produced no output")
         return out
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        """The one metered call (refactor stage 6, Branch by Abstraction), added beside the CLI's
-        existing path and byte-identical to its current metered path (`call_responder_metered`).
-
-        The CLI has no native token accounting, so usage is DERIVED exactly as
-        `call_responder_metered`'s stand-in branch does: word-count token estimates, `wall_ms=0`,
-        `estimated=True`, and the responder's own identity (no `_model`, so `type(self).__name__`).
-        `prompt_tokens` counts the folded `joined_prompt(system, prompt)` whether or not the system
-        text rides natively, matching the old path. The CLI call is reached the same way
-        `call_responder` reaches it: through `arespond`, with the system text on the native flag when
-        this CLI has one (`_has_system_channel`) and folded into the prompt when it does not."""
-        if request.system and _has_system_channel(self):
-            text = await self.arespond(request.prompt, system=request.system)
-        else:
-            text = await self.arespond(joined_prompt(request.system, request.prompt))
-        usage = ModelUsage(
-            model=str(getattr(self, "_model", type(self).__name__)),
-            prompt_tokens=len(joined_prompt(request.system, request.prompt).split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,  # word-count stand-in, not provider truth
-        )
-        return ModelResponse(text=str(text), usage=usage)
 
 
 def _has_system_channel(responder: object) -> bool:

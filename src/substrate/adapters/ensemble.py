@@ -35,18 +35,8 @@ concurrency wraps the counter externally.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Protocol, cast
 
-from .models import ModelRequest, ModelResponse, ModelUsage, Responder
-
-
-class _RespondsTo(Protocol):
-    """The narrow seam `respond_to` adds to every adapter (refactor stage 6). The wrapped
-    `Responder` Protocol does not yet declare it — cards 392-393 fold the probes onto `respond_to`
-    and widen the Protocol — so the ensemble's direct call is typed through this interim cast rather
-    than `getattr` duck-typing. Every adapter the ensemble wraps now implements it."""
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
+from .models import ModelUsage, Responder
 
 
 class EnsembleResponder:
@@ -96,14 +86,6 @@ class EnsembleResponder:
             model="ensemble-standin",
             estimated=True,
         )
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        # Advance the same round-robin counter as respond_metered (one wrapped call per
-        # invocation) and forward DIRECTLY to the wrapped responder's respond_to — no getattr
-        # probe, because every adapter now implements it (typed via _RespondsTo until cards
-        # 392-393 widen the Responder Protocol).
-        r = self._next()
-        return await cast(_RespondsTo, r).respond_to(request)
 
     async def arespond(self, prompt: str) -> str:
         r = self._next()

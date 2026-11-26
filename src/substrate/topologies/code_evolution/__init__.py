@@ -56,10 +56,10 @@ from msgspec import Struct
 from ... import api
 from ...adapters import (
     DeterministicResponder,
-    MeteredResponder,
-    ModelRequest,
     ModelUsage,
     OllamaResponder,
+    Responder,
+    call_responder_metered,
 )
 from ...declaration import Initial, Producer, Topology, Trigger, kind_buffer
 from ..coding_flow.gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
@@ -189,7 +189,7 @@ def _seeder(n: int, deterministic: bool) -> Producer[None, Spawn]:
 
 
 def _mutator(
-    task: CodingTask, responders: list[MeteredResponder], deterministic: bool
+    task: CodingTask, responders: list[Responder], deterministic: bool
 ) -> Producer[dict[str, Any], Any]:
     """The only model work: re-draft a candidate conditioned on the elite parents (if any). The kind
     derives ``mutate``; it meters each call (ModelUsage) beside the Genome it emits."""
@@ -206,8 +206,7 @@ def _mutator(
                 "NEW, still-correct program with STRICTLY LOWER cost — a simpler or more efficient "
                 "approach, not a cosmetic edit:\n\n" + "\n\n---\n\n".join(parents)
             )
-        reply = await responders[slot % len(responders)].respond_to(ModelRequest(prompt=prompt))
-        response, usage = reply.text, reply.usage
+        response, usage = await call_responder_metered(responders[slot % len(responders)], prompt)
         yield usage  # metered: per-call tokens/latency on the record (inert; no Trigger reads it)
         yield Genome(gen=gen, slot=slot, code=response, parent_ids=parent_ids)
 
@@ -293,7 +292,7 @@ def _population(genomes: tuple[Genome, ...], fitness: tuple[Fitness, ...]) -> li
 def code_evolution_topology(
     task: CodingTask | None = None,
     *,
-    responders: list[MeteredResponder],
+    responders: list[Responder],
     n: int = 4,
     max_gens: int = 4,
     select_k: int = 2,
@@ -358,7 +357,7 @@ def code_evolution_topology(
     )
 
 
-def ci_responders(genome: str, n: int = 4) -> list[MeteredResponder]:
+def ci_responders(genome: str, n: int = 4) -> list[Responder]:
     """CI stand-ins: every slot drafts the same fixed genome `genome`, so the loop's WIRING (mutate →
     evaluate → select → terminate) is exercised deterministically in OUTCOME without a model."""
     return [DeterministicResponder(seed=i, menu=[genome]) for i in range(n)]
@@ -366,7 +365,7 @@ def ci_responders(genome: str, n: int = 4) -> list[MeteredResponder]:
 
 def walkthrough_responders(
     models: list[str] | str, *, temperature: float = 0.8, max_tokens: int = 4096
-) -> list[MeteredResponder]:
+) -> list[Responder]:
     """Best-of-N mutation over an ENSEMBLE — one mutation operator per model (heterogeneous variation:
     different families explore the search space differently). Higher temperature than coding_flow: an
     EA wants exploratory variance, not the single most-likely completion."""

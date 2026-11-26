@@ -13,7 +13,7 @@ import asyncio
 from pathlib import Path
 
 from substrate import api
-from substrate.adapters import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
+from substrate.adapters import DeterministicResponder
 from substrate.topologies.applications import gather, research_sweep_topology
 
 
@@ -67,9 +67,6 @@ class _FailingReader:
     def respond(self, prompt: str) -> str:
         raise RuntimeError("model unreachable")
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        return _spy_response(self, self.respond(request.prompt), request.prompt)
-
 
 class _SpyResponder:
     """Records every prompt and returns a fixed reply — lets a test assert what the model actually SAW.
@@ -83,25 +80,6 @@ class _SpyResponder:
     def respond(self, prompt: str) -> str:
         self.prompts.append(prompt)
         return self._reply
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        return _spy_response(self, self.respond(request.prompt), request.prompt)
-
-
-def _spy_response(responder: object, text: str, prompt: str) -> ModelResponse:
-    """Wrap a spy's `respond` text as the `ModelResponse` the migrated sweep reads (stage 6): `respond_to`
-    is the one metered call the production code now makes, so the stand-ins implement it by delegating to
-    their recording `respond`. Usage mirrors the real adapter's word-count stand-in."""
-    return ModelResponse(
-        text=text,
-        usage=ModelUsage(
-            model=type(responder).__name__,
-            prompt_tokens=len(prompt.split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,
-        ),
-    )
 
 
 def test_the_question_and_the_document_reach_the_reader(tmp_path: Path) -> None:

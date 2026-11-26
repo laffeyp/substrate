@@ -28,20 +28,10 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ..protocols import Responder
-    from .models import ModelRequest, ModelResponse
-
-
-class _RespondsTo(Protocol):
-    """The narrow `respond_to` seam (refactor stage 6). The `Responder` Protocol this wrapper
-    holds does not yet declare it — cards 392-393 widen the Protocol — so `self._inner.respond_to`
-    is typed through this interim cast rather than a `getattr` probe. Every inner adapter now
-    implements it."""
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
 
 
 @dataclass(frozen=True)
@@ -191,46 +181,6 @@ class RateLimitedResponder:
                         return await asyncio.to_thread(self._inner.respond, prompt)
                     result: str = await arespond(prompt)
                     return result
-                except httpx.HTTPStatusError as exc:
-                    if exc.response.status_code not in (429, 503):
-                        raise
-                    retry_after = _parse_retry_after(exc.response.headers.get("Retry-After"))
-                    delay = retry_after if retry_after is not None else min(60.0, 2.0**attempt)
-                    last_detail = f"HTTP {exc.response.status_code} attempt {attempt + 1}"
-                except RuntimeError as exc:
-                    # OllamaResponder wraps httpx errors in RuntimeError with the status
-                    # code in the message. Fallback parse for that shape.
-                    msg = str(exc).lower()
-                    if "429" not in msg and "503" not in msg:
-                        raise
-                    delay = min(60.0, 2.0**attempt)
-                    last_detail = f"RuntimeError attempt {attempt + 1}: {str(exc)[:120]}"
-            # Sleep outside the semaphore scope — critical for tier-capacity health under
-            # sustained 429 pressure. The next iteration re-acquires the slot before its
-            # in-flight call.
-            await asyncio.sleep(delay)
-        raise ProviderRateLimited(self._key, self._quota.max_retries, last_detail)
-
-    async def respond_to(self, request: "ModelRequest") -> "ModelResponse":
-        """The one metered call (refactor stage 6, Branch by Abstraction), added beside `arespond`.
-
-        Awaits `self._inner.respond_to(request)` inside the SAME per-(provider, model) semaphore and
-        429/503 retry gate `arespond` uses — the slot is held only around the in-flight inner call
-        and released during the retry sleep (Sprint 168's F1 fix), so the rate limit still applies
-        and the result is the inner adapter's own `ModelResponse`, unchanged. Every inner adapter now
-        implements `respond_to`, so there is no sync fallback; the inner's `respond_to` is awaited
-        directly (typed via `_RespondsTo` until cards 392-393 widen the Responder Protocol)."""
-        import httpx
-
-        inner = cast(_RespondsTo, self._inner)
-        sem = _semaphore_for(self._key, self._quota.max_concurrent_per_model)
-        last_detail = ""
-        for attempt in range(self._quota.max_retries):
-            # Hold the slot ONLY around the actual in-flight call. Retry sleep happens
-            # outside the semaphore scope so a sleeping worker does not pin a slot.
-            async with sem:
-                try:
-                    return await inner.respond_to(request)
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code not in (429, 503):
                         raise

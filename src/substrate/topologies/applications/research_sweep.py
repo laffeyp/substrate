@@ -30,9 +30,8 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import ModelRequest, ModelUsage
+from ...adapters import ModelUsage, Responder, call_responder_metered
 from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName
-from ...adapters import MeteredResponder
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol is
 # positional-only, so a body whose single parameter is named `_inp` / `inp` still matches; the kind
@@ -114,7 +113,7 @@ def _seeder_factory(documents: list[tuple[str, str]]) -> _Body:
     return seeder
 
 
-def _reader_factory(question: str, responder: MeteredResponder) -> _Body:
+def _reader_factory(question: str, responder: Responder) -> _Body:
     async def reader(inp: Any) -> AsyncIterator[Finding | ModelUsage]:
         index = int(inp.get("index", 0)) if hasattr(inp, "get") else 0
         source = str(inp.get("source", "")) if hasattr(inp, "get") else ""
@@ -124,14 +123,12 @@ def _reader_factory(question: str, responder: MeteredResponder) -> _Body:
         # contribution that the completeness critic then names — not a run that finalises with no answer.
         # Every model call is metered onto the record (F-18) so the sweep is assayable.
         try:
-            reply = await responder.respond_to(
-                ModelRequest(
-                    prompt=f"Research question: {question}\n\nRead this source and state, in one or two sentences, "
-                    f"only what it contributes to the question (or that it contributes nothing).\n\n"
-                    f"SOURCE {source}:\n{content}"
-                )
+            note, usage = await call_responder_metered(
+                responder,
+                f"Research question: {question}\n\nRead this source and state, in one or two sentences, "
+                f"only what it contributes to the question (or that it contributes nothing).\n\n"
+                f"SOURCE {source}:\n{content}",
             )
-            note, usage = reply.text, reply.usage
             yield usage
             note = note.strip() or "(no contribution)"
         except Exception as exc:  # noqa: BLE001 — a reader failure is a recorded gap, not a hung run
@@ -141,21 +138,19 @@ def _reader_factory(question: str, responder: MeteredResponder) -> _Body:
     return reader
 
 
-def _critic_factory(question: str, responder: MeteredResponder) -> _Body:
+def _critic_factory(question: str, responder: Responder) -> _Body:
     async def critic(inp: Any) -> AsyncIterator[Gaps | ModelUsage]:
         findings = list(inp.get("findings", [])) if hasattr(inp, "get") else []
         joined = "\n".join(f"- {f['source']}: {f['note']}" for f in findings)
         # death-resilience, as a SET with the reader (F-4 / KIT_DIARY #16): a failed critic call must
         # still emit Gaps, or the synthesize trigger never fires and the sweep finalises with no answer.
         try:
-            reply = await responder.respond_to(
-                ModelRequest(
-                    prompt=f"Research question: {question}\n\nHere are the findings gathered so far:\n{joined}\n\n"
-                    f"In one or two sentences, name what is still MISSING to answer the question well — the "
-                    f"gaps these findings do not cover."
-                )
+            note, usage = await call_responder_metered(
+                responder,
+                f"Research question: {question}\n\nHere are the findings gathered so far:\n{joined}\n\n"
+                f"In one or two sentences, name what is still MISSING to answer the question well — the "
+                f"gaps these findings do not cover.",
             )
-            note, usage = reply.text, reply.usage
             yield usage  # metered onto the record (F-18)
             note = note.strip() or "(no gaps named)"
         except Exception as exc:  # noqa: BLE001 — a model failure becomes a recorded gap; K254 retires this (ledger F127, F189)
@@ -165,7 +160,7 @@ def _critic_factory(question: str, responder: MeteredResponder) -> _Body:
     return critic
 
 
-def _synthesizer_factory(question: str, responder: MeteredResponder) -> _Body:
+def _synthesizer_factory(question: str, responder: Responder) -> _Body:
     async def synthesizer(inp: Any) -> AsyncIterator[Synthesis | ModelUsage]:
         findings = list(inp.get("findings", [])) if hasattr(inp, "get") else []
         gaps = str(inp.get("gaps", "")) if hasattr(inp, "get") else ""
@@ -173,14 +168,12 @@ def _synthesizer_factory(question: str, responder: MeteredResponder) -> _Body:
         # the reduce seam gets the same guard: a failed synthesizer call still emits Synthesis (a recorded
         # failure), so the run reaches its terminal with an honest marker rather than silent-no-answer.
         try:
-            reply = await responder.respond_to(
-                ModelRequest(
-                    prompt=f"Research question: {question}\n\nFindings:\n{joined}\n\nKnown gaps: {gaps}\n\n"
-                    f"Write a concise answer to the question grounded in these findings; note where the gaps "
-                    f"limit the answer."
-                )
+            text, usage = await call_responder_metered(
+                responder,
+                f"Research question: {question}\n\nFindings:\n{joined}\n\nKnown gaps: {gaps}\n\n"
+                f"Write a concise answer to the question grounded in these findings; note where the gaps "
+                f"limit the answer.",
             )
-            text, usage = reply.text, reply.usage
             yield usage  # metered onto the record (F-18)
             text = text.strip() or "(empty synthesis)"
         except Exception as exc:  # noqa: BLE001 — a model failure becomes a recorded gap; K254 retires this (ledger F127, F189)
@@ -194,9 +187,9 @@ def research_sweep_topology(
     question: str,
     documents: list[tuple[str, str]],
     *,
-    reader: MeteredResponder,
-    critic: MeteredResponder,
-    synthesizer: MeteredResponder,
+    reader: Responder,
+    critic: Responder,
+    synthesizer: Responder,
     deterministic: bool = False,
 ) -> Topology:
     """Fan a reader over each of `documents` for `question`, run a completeness critic over all the

@@ -10,7 +10,6 @@ candidates. The @realmodel test closes the loop with a real local coder + the re
 
 import pytest
 
-from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
 from substrate.api import Runtime, read_record
 from substrate.topologies.coding_flow import (
     ci_responders,
@@ -117,22 +116,6 @@ async def test_best_of_n_validates_all_then_selects_the_passing_one(tmp_path) ->
     assert any(v["slot"] == out["payload"]["slot"] and v["passed"] for v in verdicts)
 
 
-def _stub_response(responder: object, text: str, prompt: str) -> ModelResponse:
-    """Wrap a stub's `respond` text as the `ModelResponse` the migrated drafter reads (stage 6, card
-    393): `respond_to` is the one metered call the production code now makes, so a stand-in that
-    implements only `respond` delegates to it. Usage mirrors the real adapter's word-count stand-in."""
-    return ModelResponse(
-        text=text,
-        usage=ModelUsage(
-            model=type(responder).__name__,
-            prompt_tokens=len(prompt.split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,
-        ),
-    )
-
-
 class _CorrectingStub:
     """Buggy on the seed round; correct once it sees a gate failure in the prompt — drives the loop."""
 
@@ -141,9 +124,6 @@ class _CorrectingStub:
 
     def respond(self, prompt: str) -> str:
         return self._task.ci_good if "FAILED the gate" in prompt else self._task.ci_bad
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        return _stub_response(self, self.respond(request.prompt), request.prompt)
 
 
 async def test_correction_loop_fixes_after_a_failed_round(tmp_path) -> None:
@@ -221,9 +201,6 @@ async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
     class _Boom:
         def respond(self, prompt: str) -> str:
             raise RuntimeError("reply hit the token cap")
-
-        async def respond_to(self, request: ModelRequest) -> ModelResponse:
-            return _stub_response(self, self.respond(request.prompt), request.prompt)
 
     topo = coding_flow_topology(kvstore_task(), responders=[_Boom()], n=2, max_rounds=1, timeout=60)
     await Runtime(tmp_path / "run").run(topo)
