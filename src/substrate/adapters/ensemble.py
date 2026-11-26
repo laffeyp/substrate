@@ -36,7 +36,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from .models import ModelUsage, Responder
+from .models import ModelRequest, ModelResponse, ModelUsage, _MeteredSeam
 
 
 class EnsembleResponder:
@@ -51,16 +51,16 @@ class EnsembleResponder:
     a caller reading the record can still tell provider-truth from word-count stand-ins.
     """
 
-    def __init__(self, responders: Sequence[Responder]) -> None:
+    def __init__(self, responders: Sequence[_MeteredSeam]) -> None:
         if not responders:
             raise ValueError("EnsembleResponder needs at least one backing Responder")
-        self._responders: tuple[Responder, ...] = tuple(responders)
+        self._responders: tuple[_MeteredSeam, ...] = tuple(responders)
         self._counter = 0
 
     def __len__(self) -> int:
         return len(self._responders)
 
-    def _next(self) -> Responder:
+    def _next(self) -> _MeteredSeam:
         r = self._responders[self._counter % len(self._responders)]
         self._counter += 1
         return r
@@ -86,6 +86,15 @@ class EnsembleResponder:
             model="ensemble-standin",
             estimated=True,
         )
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        """The stage-6 metered seam (card 396). Advances the SAME round-robin counter as
+        `respond_metered` — exactly one wrapped call per invocation, in the same order — and forwards
+        DIRECTLY to the chosen backend's `respond_to`. The backend is typed `_MeteredSeam` (it has
+        both `respond` and `respond_to`), so the call resolves statically through the type, not a
+        runtime capability probe or a cast scaffold. The result is the backend's own `ModelResponse`,
+        unchanged — an ensemble adds routing, not accounting."""
+        return await self._next().respond_to(request)
 
     async def arespond(self, prompt: str) -> str:
         r = self._next()

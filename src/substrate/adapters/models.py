@@ -32,7 +32,7 @@ import hashlib
 import os
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from msgspec import Struct
 
@@ -43,6 +43,7 @@ from ..protocols import Responder
 
 __all__ = [
     "Responder",
+    "MeteredResponder",
     "DeterministicResponder",
     "OllamaResponder",
     "CliResponder",
@@ -120,6 +121,30 @@ class ModelResponse(Struct, frozen=True):
 
     text: str
     usage: ModelUsage
+
+
+class MeteredResponder(Protocol):
+    """The narrow metered-capability seam (stage 6, card 396): one always-metered async call,
+    `respond_to(request) -> ModelResponse`, and nothing else. A responder declares the capability by
+    SHAPE — it defines the method — so a wrapper that forwards (EnsembleResponder, RateLimitedResponder)
+    reaches a backend's `respond_to` through a typed Protocol rather than a `getattr` probe or a
+    `cast`. Deliberately NOT `runtime_checkable`: an adapter announces its capabilities at
+    construction, not through an `isinstance` probe at the call site, and the base `Responder` stays
+    unwidened until card 398. Homed here in `adapters` beside `ModelRequest` / `ModelResponse`, not in
+    `protocols.py`, which sits BELOW `adapters` in the import layering and so may not name these types
+    (the recorded layer decision, 2026-11-26 agent-resolved)."""
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
+
+
+class _MeteredSeam(Responder, MeteredResponder, Protocol):
+    """A backend that exposes BOTH the base `respond` seam and the metered `respond_to` seam — the
+    intersection `EnsembleResponder` and `RateLimitedResponder` hold once their backends gained
+    `respond_to` (card 396). They type their wrapped responder with this so the pre-existing sync /
+    `arespond` paths keep their statically-typed `respond` access AND `respond_to` forwards directly
+    (no `getattr`, no `cast`). Interim by design: when card 398 folds `respond_to` onto the base
+    `Responder`, every `_MeteredSeam` annotation collapses back to `Responder`. Not exported — a
+    typing aid internal to the adapter layer."""
 
 
 class DeterministicResponder:
@@ -800,6 +825,30 @@ class CliResponder:
         if not out:
             raise RuntimeError(f"CliResponder({self.name}) produced no output")
         return out
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        """The stage-6 metered seam (card 396). `CliResponder` has no provider accounting, so this
+        inlines the cancellable CLI call (as card 395 did for `DeterministicResponder`) and derives a
+        word-count `ModelUsage` by `call_responder_metered`'s stand-in rule — byte-identical to what
+        `call_responder_metered(self, request.prompt, system=request.system)` returns. The text routes
+        through `arespond` exactly as `call_responder` does: with a system channel the system text
+        rides its own flag (`arespond(prompt, system=system)`), without one it folds into the prompt
+        via `joined_prompt`. The stand-in usage counts the SAME strings regardless of which branch
+        served the text — `len(joined_prompt(system, prompt).split())` for the prompt, as the metered
+        path does — so the two paths agree byte-for-byte. Added beside `call_responder_metered`, which
+        this card leaves unchanged."""
+        if request.system and self.system_channel:
+            text = await self.arespond(request.prompt, system=request.system)
+        else:
+            text = await self.arespond(joined_prompt(request.system, request.prompt))
+        usage = ModelUsage(
+            model=str(getattr(self, "_model", type(self).__name__)),
+            prompt_tokens=len(joined_prompt(request.system, request.prompt).split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,  # word-count stand-in, not provider truth — marked in the data
+        )
+        return ModelResponse(text=text, usage=usage)
 
 
 def _has_system_channel(responder: object) -> bool:

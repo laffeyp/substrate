@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ..protocols import Responder
+    from .models import ModelRequest, ModelResponse, _MeteredSeam
 
 
 @dataclass(frozen=True)
@@ -133,7 +133,7 @@ class RateLimitedResponder:
 
     def __init__(
         self,
-        inner: Responder,
+        inner: _MeteredSeam,
         *,
         key: str,
         quota: ProviderQuota,
@@ -198,6 +198,43 @@ class RateLimitedResponder:
             # Sleep outside the semaphore scope — critical for tier-capacity health under
             # sustained 429 pressure. The next iteration re-acquires the slot before its
             # in-flight call.
+            await asyncio.sleep(delay)
+        raise ProviderRateLimited(self._key, self._quota.max_retries, last_detail)
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        """The stage-6 metered seam (card 396), gated identically to `arespond`: the SAME
+        per-(provider, model) semaphore caps concurrent in-flight calls and the SAME Retry-After /
+        backoff loop honours 429/503, but the in-flight call is the inner responder's `respond_to`.
+        `self._inner` is typed `MeteredResponder`, so the forward resolves statically — no `getattr`
+        probe, no `cast`, and no sync fallback (a metered backend always exposes `respond_to`). The
+        slot is held ONLY around each in-flight call and released during the retry sleep, exactly as
+        `arespond` does (sprint 168 F1), so a sleeping worker never pins a tier slot. Returns the
+        inner responder's `ModelResponse` unchanged — the wrapper caps concurrency, it does not
+        transform the answer or its usage."""
+        import httpx
+
+        sem = _semaphore_for(self._key, self._quota.max_concurrent_per_model)
+        last_detail = ""
+        for attempt in range(self._quota.max_retries):
+            # Hold the slot ONLY around the actual in-flight call; the retry sleep happens outside
+            # the semaphore scope so a sleeping worker does not pin a slot (mirrors `arespond`).
+            async with sem:
+                try:
+                    return await self._inner.respond_to(request)
+                except httpx.HTTPStatusError as exc:
+                    if exc.response.status_code not in (429, 503):
+                        raise
+                    retry_after = _parse_retry_after(exc.response.headers.get("Retry-After"))
+                    delay = retry_after if retry_after is not None else min(60.0, 2.0**attempt)
+                    last_detail = f"HTTP {exc.response.status_code} attempt {attempt + 1}"
+                except RuntimeError as exc:
+                    # OllamaResponder wraps httpx errors in RuntimeError with the status code in the
+                    # message. Fallback parse for that shape (same as `arespond`).
+                    msg = str(exc).lower()
+                    if "429" not in msg and "503" not in msg:
+                        raise
+                    delay = min(60.0, 2.0**attempt)
+                    last_detail = f"RuntimeError attempt {attempt + 1}: {str(exc)[:120]}"
             await asyncio.sleep(delay)
         raise ProviderRateLimited(self._key, self._quota.max_retries, last_detail)
 
