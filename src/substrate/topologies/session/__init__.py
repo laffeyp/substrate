@@ -44,6 +44,7 @@ from ..tool_loop import _tool_factory as _tool_loop_tool_factory
 from ..tool_loop.background import TaskStatus
 from ..tool_loop.kinds import TOOL_RESULT, ToolCallOrigin
 from ..tool_loop.tools import Tool, ollama_tools, parse_tool_call, suite_describe
+from .config import SessionConfig
 from ...language.drift import Direction
 from .vocabulary import (
     CONTINUED_SLASH_SOURCE,
@@ -1208,52 +1209,91 @@ def session_topology(
     # placeholders on the daemon's call-site contract; sprint 213/217/225 bind them.
     # They ride the signature so the outer daemon does not shift when they wire up.
 
-    harness_driver = _streams(driver)
+    # Stage 7: one frozen carrier of the construction parameters. The signature is unchanged;
+    # the body and its nested closures read `cfg.<field>` below. Built after the `run` preamble
+    # so `cfg.first_turn_user_message` holds the run session's first message when `run` is set.
+    cfg = SessionConfig(
+        driver=driver,
+        driver_name=driver_name,
+        driver_context_tokens=driver_context_tokens,
+        seed=seed,
+        tools=tools,
+        per_turn=per_turn,
+        max_turns=max_turns,
+        turn_max_steps=turn_max_steps,
+        session_id=session_id,
+        workspace_path=workspace_path,
+        workspace_shape=workspace_shape,
+        bundle=bundle,
+        parent_session_id=parent_session_id,
+        parent_seq_at_call=parent_seq_at_call,
+        script=script,
+        driver_headroom_frac=driver_headroom_frac,
+        first_turn_user_message=first_turn_user_message,
+        role=role,
+        role_repo_root=role_repo_root,
+        parent_context=parent_context,
+        baseline=baseline,
+        cache_layout=cache_layout,
+        memory=memory,
+        model_class=model_class,
+        mcp=mcp,
+        driver_context_source=driver_context_source,
+        length=length,
+        tone=tone,
+        handoff=handoff,
+        language=language,
+        run=run,
+        continued_session=continued_session,
+    )
+
+    harness_driver = _streams(cfg.driver)
     # § AG (K352): a driver that speaks Claude Code's stream is a Claude model.
     claude_driver = (
-        isinstance(driver, StreamingResponder) and driver.stream_format == CLAUDE_STREAM_JSON
+        isinstance(cfg.driver, StreamingResponder)
+        and cfg.driver.stream_format == CLAUDE_STREAM_JSON
     )
     # § AH (K353): the imported turns of a v0.19-v0.20 record, priced once.
-    continued_turns = _continued_turns(continued_session)
+    continued_turns = _continued_turns(cfg.continued_session)
     continued_plan = [(t[0]["seq"], turn_cost(t), output_savings(t)) for t in continued_turns]
 
     # DeterministicResponder is deterministic on (prompt, seed) by construction; both
     # the scripted path and the driver-parse path are byte-stable when the driver is
     # deterministic. A real OllamaResponder or CliResponder is not — the model producer
     # stays `deterministic=False` on those paths.
-    model_is_deterministic = isinstance(driver, DeterministicResponder)
+    model_is_deterministic = isinstance(cfg.driver, DeterministicResponder)
 
     # § P.3, UI sprint 121: the opt-in layout; None keeps the default (SYSTEM_SOURCES).
     system_sources: frozenset[str] | None = (
-        frozenset(SYSTEM_SOURCES | CACHE_LAYOUT_SOURCES) if cache_layout else None
+        frozenset(SYSTEM_SOURCES | CACHE_LAYOUT_SOURCES) if cfg.cache_layout else None
     )
 
     # K274, K299: what the session runs with now; _pending_changes compares it with the record.
     try:
-        resolved_per_turn = resolve_per_turn(per_turn, bundle)[0]
+        resolved_per_turn = resolve_per_turn(cfg.per_turn, cfg.bundle)[0]
     except Exception:  # noqa: BLE001 — a bad bundle is reported by session_prompt, not here
-        resolved_per_turn = per_turn
+        resolved_per_turn = cfg.per_turn
     current_settings: dict[str, str] = {
-        "driver": driver_name,
-        "bundle": bundle or "",
+        "driver": cfg.driver_name,
+        "bundle": cfg.bundle or "",
         "per_turn": resolved_per_turn,
     }
-    if baseline and baseline.get("date"):
-        current_settings["date"] = str(baseline["date"])
+    if cfg.baseline and cfg.baseline.get("date"):
+        current_settings["date"] = str(cfg.baseline["date"])
     # § T (K296): compared with the record like the bundle; a session that names neither control
     # compares neither.
-    if length is not None:
-        current_settings[Control.LENGTH] = length
-    if tone is not None:
-        current_settings[Control.TONE] = tone
-    if handoff is not None:
-        current_settings[Control.HANDOFF] = handoff
+    if cfg.length is not None:
+        current_settings[Control.LENGTH] = cfg.length
+    if cfg.tone is not None:
+        current_settings[Control.TONE] = cfg.tone
+    if cfg.handoff is not None:
+        current_settings[Control.HANDOFF] = cfg.handoff
 
     # Sprint 240: freeze the tool_names tuple at build time so the SessionStarted instrument's
     # closure captures a snapshot even if the `tools` dict is mutated later.
-    _tool_names_frozen: tuple[str, ...] = tuple(sorted(tools.keys()))
+    _tool_names_frozen: tuple[str, ...] = tuple(sorted(cfg.tools.keys()))
 
-    tool_is_deterministic = all(t.deterministic for t in tools.values()) if tools else True
+    tool_is_deterministic = all(t.deterministic for t in cfg.tools.values()) if cfg.tools else True
 
     # ── typed-context helpers ───────────────────────────────────────────────────
     # Each reads the typed Trigger context: `c.event` is the decoded event payload, `c.seq` its
@@ -1345,7 +1385,7 @@ def session_topology(
             fragments = [
                 (q, f) for q, f in fragments if f.get("source") != PromptSource.CONTINUED_SESSION
             ]
-        system_text, head_text, reminder, _seqs = head_block(seed, fragments, system_sources)
+        system_text, head_text, reminder, _seqs = head_block(cfg.seed, fragments, system_sources)
         # § AG (K352): a Claude model's count is the tokenizer's times the measured factor. Another
         # harness's comes from its first call's whole input when it reports one (K350), else 1.0,
         # since its reported totals add every call of its tool loop; any other driver's is § S.5's.
@@ -1363,8 +1403,8 @@ def session_topology(
         plan = plan_history(
             planned,
             head_tokens,
-            state.window or driver_context_tokens,  # § S.9: the harness's live report wins
-            driver_headroom_frac,
+            state.window or cfg.driver_context_tokens,  # § S.9: the harness's live report wins
+            cfg.driver_headroom_frac,
             state.cleared_through,
             scale,
         )
@@ -1427,25 +1467,26 @@ def session_topology(
     # the RunStarted lifecycle kind (declared `external`), the id pinned to the producer kind.
     session_started_producer: Producer[Any, Any] = Producer(
         _session_started_factory(
-            session_id=session_id,
-            seed=seed,
-            driver_name=driver_name,
-            driver_context_tokens=driver_context_tokens,
+            session_id=cfg.session_id,
+            seed=cfg.seed,
+            driver_name=cfg.driver_name,
+            driver_context_tokens=cfg.driver_context_tokens,
             tool_names=_tool_names_frozen,
-            workspace_path=workspace_path,
-            workspace_shape=workspace_shape,
-            bundle=bundle,
-            parent_session_id=parent_session_id,
-            parent_seq_at_call=parent_seq_at_call,
+            workspace_path=cfg.workspace_path,
+            workspace_shape=cfg.workspace_shape,
+            bundle=cfg.bundle,
+            parent_session_id=cfg.parent_session_id,
+            parent_seq_at_call=cfg.parent_seq_at_call,
             driver_command=tuple(
-                str(a) for a in (driver.command if isinstance(driver, DriverMetadata) else ())
+                str(a)
+                for a in (cfg.driver.command if isinstance(cfg.driver, DriverMetadata) else ())
             ),
-            baseline=baseline,
-            model_class=model_class,
-            driver_context_source=driver_context_source,
-            length=length or "",
-            tone=tone or "",
-            handoff=handoff or "",
+            baseline=cfg.baseline,
+            model_class=cfg.model_class,
+            driver_context_source=cfg.driver_context_source,
+            length=cfg.length or "",
+            tone=cfg.tone or "",
+            handoff=cfg.handoff or "",
         )(),
         (SessionStarted,),
         name=_Vocab.SESSION_STARTED,
@@ -1453,15 +1494,15 @@ def session_topology(
     )
     model_producer: Producer[Any, Any] = Producer(
         _model_factory(
-            driver=driver,
+            driver=cfg.driver,
             system_sources=system_sources,
-            script=script,
-            seed=seed,
-            driver_context_tokens=driver_context_tokens,
-            driver_headroom_frac=driver_headroom_frac,
-            tools=tools,
-            session_id=session_id,
-            mcp=mcp,
+            script=cfg.script,
+            seed=cfg.seed,
+            driver_context_tokens=cfg.driver_context_tokens,
+            driver_headroom_frac=cfg.driver_headroom_frac,
+            tools=cfg.tools,
+            session_id=cfg.session_id,
+            mcp=cfg.mcp,
             continued_turns=continued_turns,
         )(),
         (
@@ -1483,7 +1524,7 @@ def session_topology(
     # per run and sharing that body across the run's firings reproduces the builder form, where
     # the kernel reused the single factory's inner state on every firing.
     def _tool_state() -> Any:
-        return _session_tool_factory(tools, session_id)()
+        return _session_tool_factory(cfg.tools, cfg.session_id)()
 
     tool_producer: Producer[Any, Any] = Producer(
         _tool_state(),
@@ -1502,36 +1543,36 @@ def session_topology(
     # K263: one `session_prompt` producer runs every session-open prompt source and the seed-size
     # check. K299: always present, even with no sources, because it records every mid-session
     # change.
-    seed_tokens = count_tokens(seed) + count_tokens(resolved_per_turn)
+    seed_tokens = count_tokens(cfg.seed) + count_tokens(resolved_per_turn)
     seed_warning = (
         SessionWarning(
-            session_id=session_id,
+            session_id=cfg.session_id,
             kind=SessionWarningKind.SEED_ALONE_EXCEEDS,
             seed_tokens=seed_tokens,
-            driver_context_tokens=driver_context_tokens,
+            driver_context_tokens=cfg.driver_context_tokens,
         )
-        if seed_tokens > int(driver_context_tokens * 0.6)
+        if seed_tokens > int(cfg.driver_context_tokens * 0.6)
         else None
     )
     sources = session_prompt_sources(
-        role=role,
-        role_repo_root=role_repo_root,
-        bundle=bundle,
-        parent_context=parent_context,
-        tools=tools,
-        baseline=baseline,
-        per_turn=per_turn,
-        memory=memory,
-        length=length,
-        tone=tone,
-        handoff=handoff,
+        role=cfg.role,
+        role_repo_root=cfg.role_repo_root,
+        bundle=cfg.bundle,
+        parent_context=cfg.parent_context,
+        tools=cfg.tools,
+        baseline=cfg.baseline,
+        per_turn=cfg.per_turn,
+        memory=cfg.memory,
+        length=cfg.length,
+        tone=cfg.tone,
+        handoff=cfg.handoff,
     )
     session_prompt_producer: Producer[Any, Any] = Producer(
         session_prompt_producer_factory(
-            session_id=session_id,
+            session_id=cfg.session_id,
             sources=sources,
             seed_warning=seed_warning,
-            continued_session=continued_session,
+            continued_session=cfg.continued_session,
         )(),
         # § AF (K351): a continued session's earliest turns are written here too.
         (
@@ -1548,9 +1589,9 @@ def session_topology(
     )
 
     first_message_producer: Producer[Any, Any] | None = None
-    if first_turn_user_message is not None:
+    if cfg.first_turn_user_message is not None:
         first_message_producer = Producer(
-            _first_message_factory(first_turn_user_message)(),
+            _first_message_factory(cfg.first_turn_user_message)(),
             (UserMessage,),
             name=_Vocab.FIRST_MESSAGE,
             deterministic=True,
@@ -1564,7 +1605,7 @@ def session_topology(
     )
     skill_fragment_producer: Producer[Any, Any] = Producer(
         skill_fragment_producer_factory(
-            session_id=session_id, repo_root=role_repo_root, model_class=model_class
+            session_id=cfg.session_id, repo_root=cfg.role_repo_root, model_class=cfg.model_class
         )(),
         (PromptFragment, SessionWarning),
         name=_Vocab.SKILL_FRAGMENT,
@@ -1572,7 +1613,7 @@ def session_topology(
     )
 
     language_producer: Producer[Any, Any] | None = None
-    if language:
+    if cfg.language:
         language_producer = Producer(
             language_producer_factory(_own_record)(),
             (LanguageProfile, LanguageDrift),
@@ -1722,7 +1763,7 @@ def session_topology(
         Trigger(
             on=ToolResult,
             start=model_producer,
-            when=lambda c: _answers_reply(c) and _step_of(c) + 1 < turn_max_steps,
+            when=lambda c: _answers_reply(c) and _step_of(c) + 1 < cfg.turn_max_steps,
             input=lambda c: _continue_input(c, final=False),
             name=_Vocab.T_MODEL_ON_TOOL_RESULT,
             policy=api.PerEvent(),
@@ -1733,13 +1774,13 @@ def session_topology(
         Trigger(
             on=ToolResult,
             start=model_producer,
-            when=lambda c: _answers_reply(c) and _step_of(c) + 1 >= turn_max_steps,
+            when=lambda c: _answers_reply(c) and _step_of(c) + 1 >= cfg.turn_max_steps,
             input=lambda c: _continue_input(c, final=True),
             name=_Vocab.T_MODEL_WRAP_UP_ON_TOOL_RESULT,
             policy=api.PerEvent(),
         )
     )
-    if language and language_producer is not None:
+    if cfg.language and language_producer is not None:
         # v0.11 (§ W.3-W.4): the final reply starts the measurement; its end starts return. The
         # measurement sits in the turn's chain because the session pauses on Returned and a pause
         # cancels every producer still running.
@@ -1777,7 +1818,7 @@ def session_topology(
             on=ModelReply,
             start=return_producer,
             # § W.4: with `language` on, return-on-language returns the turn instead.
-            when=lambda c: not language and _final_reply(c),
+            when=lambda c: not cfg.language and _final_reply(c),
             input=lambda c: {
                 "turn_index": _turn_index(c),
                 "reason": ReturnReason.REPLIED,
@@ -1877,7 +1918,7 @@ def session_topology(
             # end it before the last allowed turn ran.
             on=UserMessage,
             start=session_end_producer,
-            when=lambda c: not _continued(c.event) and int(c[_USER_TURNS]) > max_turns,
+            when=lambda c: not _continued(c.event) and int(c[_USER_TURNS]) > cfg.max_turns,
             input=lambda c: {
                 "reason": SessionEndReason.TURN_CAP,
                 "total_turns": int(c[_USER_TURNS]) - 1,
@@ -1922,13 +1963,13 @@ def session_topology(
     if language_producer is not None:
         producers.append(language_producer)
 
-    if run is not None:
+    if cfg.run is not None:
         # v0.14 (§ Z.2): a run session reports when its turn ends, and finalises on the report
         # instead of pausing for a person. `compose_run` returns the report Producer and its
         # `report-on-returned` Trigger as a Fragment (both names derive to the committed strings).
         from ..runs.run import compose_run
 
-        run_fragment = compose_run(run, own_record=_own_record)
+        run_fragment = compose_run(cfg.run, own_record=_own_record)
         producers.extend(run_fragment.producers)
         triggers.extend(run_fragment.triggers)
         termination = api.any_of(api.finalise_on(REPORT_WRITTEN), api.finalise_on(SESSION_ENDED))
@@ -1950,7 +1991,7 @@ def session_topology(
         triggers=tuple(triggers),
         initial=(Initial(session_prompt_producer, {}),),
         termination=termination,
-        baseline=baseline or {},
+        baseline=cfg.baseline or {},
         external=_SESSION_EXTERNAL,
     )
 
