@@ -1,10 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""EnsembleResponder — sprint 157b.
+"""EnsembleResponder — sprint 157b, pinned on the merged seam `respond_to` (stage 6, card 413).
 
-Pins round-robin cycling across N backends on both the sync and async paths, the metered
-fallback for backends that don't implement `respond_metered`, and the boundary cases (empty
-list rejected; single-backend degenerates to always-that-backend).
+The ensemble's four old seam methods (the sync and async, plain and metered call paths) are
+removed by the contract fold; its one surviving model call is the async
+`respond_to(request) -> ModelResponse`, which routes each successive call to the next backend
+round-robin and forwards that backend's own `ModelResponse` UNCHANGED — "an ensemble adds routing,
+not accounting". These tests exercise `respond_to` for: round-robin cycling across N backends (the
+per-backend call record holds), provider-truth usage forwarded intact (`estimated=False`, the
+backend's own model id), the word-count stand-in a plain backend derives in its own `respond_to`
+(`estimated=True`, the backend's own id — NOT the "ensemble-standin" the removed metered path
+synthesised), the degenerate single-backend case, and the empty-list rejection.
 """
 
 from __future__ import annotations
@@ -12,41 +18,57 @@ from __future__ import annotations
 import pytest
 
 from substrate.adapters import EnsembleResponder
-from substrate.adapters.models import ModelUsage
+from substrate.adapters.models import ModelRequest, ModelResponse, ModelUsage
 
 
-class _Stub:
-    """A Responder that records every call it received and returns a fixed marker so a caller
-    can verify which backend served which call."""
+class _Backend:
+    """A metered backend double: `respond_to` records the prompt it served and returns a
+    `ModelResponse` carrying PROVIDER-TRUTH usage (`estimated=False`) tagged with this backend's
+    marker — the shape a real metering responder (OllamaResponder) yields. The ensemble forwards
+    this `ModelResponse` unchanged, so a caller reads the backend's own usage back."""
 
     def __init__(self, marker: str) -> None:
         self.marker = marker
         self.calls: list[str] = []
 
-    def respond(self, prompt: str) -> str:
-        self.calls.append(prompt)
-        return f"{self.marker}:{prompt}"
-
-
-class _MeteredStub(_Stub):
-    """A stub that also implements the metered paths so the ensemble's forwarding branch is
-    exercised."""
-
-    def respond_metered(self, prompt: str) -> tuple[str, ModelUsage]:
-        text = self.respond(prompt)
-        return text, ModelUsage(
-            prompt_tokens=1,
-            completion_tokens=2,
-            wall_ms=3,
-            model=self.marker,
-            estimated=False,  # provider-truth marker — the ensemble must preserve this
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        self.calls.append(request.prompt)
+        text = f"{self.marker}:{request.prompt}"
+        return ModelResponse(
+            text=text,
+            usage=ModelUsage(
+                model=self.marker,
+                prompt_tokens=1,
+                completion_tokens=2,
+                wall_ms=3,
+                estimated=False,  # provider-truth marker — respond_to forwards it unchanged
+            ),
         )
 
-    async def arespond(self, prompt: str) -> str:
-        return self.respond(prompt)
 
-    async def arespond_metered(self, prompt: str) -> tuple[str, ModelUsage]:
-        return self.respond_metered(prompt)
+class _PlainBackend:
+    """A plain backend double: `respond_to` records the prompt and derives a WORD-COUNT stand-in
+    `ModelUsage` (`estimated=True`) tagged with its OWN model id — exactly as DeterministicResponder
+    / CliResponder do in their `respond_to`. The ensemble adds no accounting, so this stand-in,
+    model id and all, is what a caller reads back."""
+
+    def __init__(self, marker: str) -> None:
+        self.marker = marker
+        self.calls: list[str] = []
+
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        self.calls.append(request.prompt)
+        text = f"{self.marker}:{request.prompt}"
+        return ModelResponse(
+            text=text,
+            usage=ModelUsage(
+                model=self.marker,
+                prompt_tokens=len(request.prompt.split()),
+                completion_tokens=len(text.split()),
+                wall_ms=0,
+                estimated=True,  # word-count stand-in, not provider truth — marked in the data
+            ),
+        )
 
 
 def test_empty_backing_list_is_rejected():
@@ -55,78 +77,60 @@ def test_empty_backing_list_is_rejected():
         EnsembleResponder([])
 
 
-def test_respond_cycles_round_robin_across_backends():
-    a, b, c = _Stub("a"), _Stub("b"), _Stub("c")
+def test_len_reports_backend_count():
+    ens = EnsembleResponder([_PlainBackend("a"), _PlainBackend("b")])
+    assert len(ens) == 2
+
+
+async def test_respond_to_cycles_round_robin_across_backends():
+    # (Collapses the old sync `test_respond_cycles` and async `test_arespond_cycles`: `respond_to`
+    # is the one method now, so one cycling test carries both, and the single shared counter that
+    # the old `test_counter_persists_across_call_kinds` checked across methods is the same counter
+    # advancing once per `respond_to` call here.)
+    a, b, c = _PlainBackend("a"), _PlainBackend("b"), _PlainBackend("c")
     ens = EnsembleResponder([a, b, c])
     # Five calls should distribute a, b, c, a, b — round-robin from index 0, deterministic.
-    outs = [ens.respond(f"p{i}") for i in range(5)]
+    outs = [(await ens.respond_to(ModelRequest(prompt=f"p{i}"))).text for i in range(5)]
     assert outs == ["a:p0", "b:p1", "c:p2", "a:p3", "b:p4"]
     assert a.calls == ["p0", "p3"]
     assert b.calls == ["p1", "p4"]
     assert c.calls == ["p2"]
 
 
-def test_len_reports_backend_count():
-    ens = EnsembleResponder([_Stub("a"), _Stub("b")])
-    assert len(ens) == 2
-
-
-def test_single_backend_degenerate_case_always_that_backend():
+async def test_single_backend_degenerate_case_always_that_backend():
     # A 1-element ensemble is a legitimate degenerate case (a caller might build the arm
     # generically and only sometimes supply multiple models). Every call goes to the sole
     # backend; not an error.
-    only = _Stub("solo")
+    only = _PlainBackend("solo")
     ens = EnsembleResponder([only])
     for i in range(3):
-        assert ens.respond(f"p{i}") == f"solo:p{i}"
+        assert (await ens.respond_to(ModelRequest(prompt=f"p{i}"))).text == f"solo:p{i}"
     assert only.calls == ["p0", "p1", "p2"]
 
 
-def test_respond_metered_forwards_when_backend_implements_it():
-    a, b = _MeteredStub("a"), _MeteredStub("b")
+async def test_respond_to_forwards_real_metered_usage():
+    # A metering backend's respond_to carries provider-truth usage; the ensemble forwards it
+    # unchanged, so estimated stays False and the model id is the backend's own.
+    a, b = _Backend("a"), _Backend("b")
     ens = EnsembleResponder([a, b])
-    text_a, usage_a = ens.respond_metered("p0")
-    text_b, usage_b = ens.respond_metered("p1")
-    assert text_a == "a:p0"
-    assert text_b == "b:p1"
+    resp_a = await ens.respond_to(ModelRequest(prompt="p0"))
+    resp_b = await ens.respond_to(ModelRequest(prompt="p1"))
+    assert resp_a.text == "a:p0"
+    assert resp_b.text == "b:p1"
     # provider-truth marker preserved end-to-end (the aggregator relies on it — sprint 144a #8).
-    assert usage_a.estimated is False and usage_b.estimated is False
-    assert usage_a.model == "a" and usage_b.model == "b"
+    assert resp_a.usage.estimated is False and resp_b.usage.estimated is False
+    assert resp_a.usage.model == "a" and resp_b.usage.model == "b"
 
 
-def test_respond_metered_falls_back_to_standin_when_backend_lacks_metered():
-    # A backend without `respond_metered` (a plain _Stub) still works — the ensemble synthesises
-    # a stand-in ModelUsage marked `estimated=True` so the aggregator can distinguish it from
-    # provider-truth.
-    only = _Stub("plain")
-    ens = EnsembleResponder([only])
-    text, usage = ens.respond_metered("hello world")
-    assert text == "plain:hello world"
-    assert usage.estimated is True
-    assert usage.model == "ensemble-standin"
-    # Stand-in token counts are word-count approximations; not exact but roughly proportional.
-    assert usage.prompt_tokens == 2  # "hello world"
-    assert usage.completion_tokens == 2  # "plain:hello world" -> word-split
-
-
-async def test_arespond_cycles_across_async_backends(tmp_path):  # type: ignore[no-untyped-def]
-    a, b = _MeteredStub("a"), _MeteredStub("b")
-    ens = EnsembleResponder([a, b])
-    out_a = await ens.arespond("p0")
-    out_b = await ens.arespond("p1")
-    out_a2 = await ens.arespond("p2")
-    assert out_a == "a:p0"
-    assert out_b == "b:p1"
-    assert out_a2 == "a:p2"
-
-
-async def test_arespond_metered_cycles_across_async_backends():  # type: ignore[no-untyped-def]
-    a, b, c = _MeteredStub("a"), _MeteredStub("b"), _MeteredStub("c")
+async def test_respond_to_cycles_metered_usage_across_backends():
+    # (The old async metered-cycle test's distinct assertion: over a full 6-call cycle the text
+    # AND the forwarded usage.model both advance a, b, c, a, b, c.)
+    a, b, c = _Backend("a"), _Backend("b"), _Backend("c")
     ens = EnsembleResponder([a, b, c])
     outs = []
     for i in range(6):
-        text, usage = await ens.arespond_metered(f"p{i}")
-        outs.append((text, usage.model))
+        resp = await ens.respond_to(ModelRequest(prompt=f"p{i}"))
+        outs.append((resp.text, resp.usage.model))
     assert outs == [
         ("a:p0", "a"),
         ("b:p1", "b"),
@@ -137,29 +141,20 @@ async def test_arespond_metered_cycles_across_async_backends():  # type: ignore[
     ]
 
 
-async def test_arespond_falls_back_to_sync_when_backend_lacks_async():  # type: ignore[no-untyped-def]
-    # A sync-only backend (a plain _Stub) works on the async path via the sync `respond` fallback.
-    only = _Stub("sync-only")
+async def test_respond_to_forwards_plain_backend_standin_usage():
+    # THE one deliberate behavior change ported, not preserved. The removed metered path
+    # synthesised its OWN stand-in (`model="ensemble-standin"`) when a backend lacked metering;
+    # `respond_to` forwards the PLAIN BACKEND's own `respond_to` stand-in unchanged — word-count
+    # counts, `estimated=True`, and the model id is the backend's own, not "ensemble-standin".
+    # Production already runs on respond_to, so the "ensemble-standin" string is dead, not lost.
+    only = _PlainBackend("plain")
     ens = EnsembleResponder([only])
-    assert await ens.arespond("hello") == "sync-only:hello"
-
-
-async def test_arespond_metered_falls_back_to_sync_and_synthesises_standin():  # type: ignore[no-untyped-def]
-    only = _Stub("sync-only")
-    ens = EnsembleResponder([only])
-    text, usage = await ens.arespond_metered("hi there")
-    assert text == "sync-only:hi there"
-    assert usage.estimated is True
-    assert usage.model == "ensemble-standin"
-
-
-def test_counter_persists_across_call_kinds():
-    # Round-robin cycles across MIXED call kinds — a sync respond followed by an async arespond
-    # should keep advancing the same counter, not reset per method.
-    a, b = _MeteredStub("a"), _MeteredStub("b")
-    ens = EnsembleResponder([a, b])
-    assert ens.respond("p0") == "a:p0"
-    # Next call is arespond — must land on B, not restart at A.
-    import asyncio
-
-    assert asyncio.run(ens.arespond("p1")) == "b:p1"
+    resp = await ens.respond_to(ModelRequest(prompt="hello world"))
+    assert resp.text == "plain:hello world"
+    assert resp.usage.estimated is True
+    assert (
+        resp.usage.model == "plain"
+    )  # backend's own id, forwarded unchanged (was "ensemble-standin")
+    # Stand-in token counts are word-count approximations; not exact but roughly proportional.
+    assert resp.usage.prompt_tokens == 2  # "hello world"
+    assert resp.usage.completion_tokens == 2  # "plain:hello world" -> word-split
