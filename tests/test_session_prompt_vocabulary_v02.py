@@ -111,7 +111,7 @@ def test_session_kinds_is_exactly_the_session_structs() -> None:
     import msgspec
 
     import substrate.topologies.session as session
-    from substrate.topologies.session import config, vocabulary
+    from substrate.topologies.session import vocabulary
 
     structs = {
         name
@@ -120,10 +120,8 @@ def test_session_kinds_is_exactly_the_session_structs() -> None:
         and issubclass(obj, msgspec.Struct)
         and obj.__module__.startswith(session.__name__)
         # v0.14 (§ Z.1): RunSession, a payload part of a run's events, is defined in the
-        # vocabulary module, which defines no events. Stage 7: SessionConfig, the frozen carrier
-        # of session_topology's construction parameters, is defined in the config module and
-        # never reaches a record — neither module defines an event kind.
-        and obj.__module__ not in (vocabulary.__name__, config.__name__)
+        # vocabulary module, which defines no events.
+        and obj.__module__ != vocabulary.__name__
     }
     assert structs == set(SESSION_KINDS)
     assert is_session_kind("BackgroundTaskEnded")
