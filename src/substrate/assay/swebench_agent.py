@@ -15,9 +15,11 @@ Action protocol (one action per step, parsed from the model's reply):
 
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Any, Protocol
 
+from ..adapters import ModelRequest, ModelResponse
 from ..topologies.swebench_solver.firewall import firewall_check
 from .swebench_container import ContainerWorkspace
 from .swebench_workspace import graded_test_files
@@ -32,7 +34,7 @@ _MAX_VIEW = 16000  # chars of the currently-viewed file shown in full (most targ
 
 
 class _Responder(Protocol):
-    def respond(self, prompt: str) -> str: ...
+    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
 
 
 def _prompt(
@@ -99,9 +101,13 @@ def solve_in_container(
         log: list[str] = []
         reads_since_edit = 0
         for step in range(max_steps):
-            reply = responder.respond(
-                _prompt(issue, skeleton, view, log, force_edit=reads_since_edit >= 2)
-            )
+            reply = asyncio.run(
+                responder.respond_to(
+                    ModelRequest(
+                        prompt=_prompt(issue, skeleton, view, log, force_edit=reads_since_edit >= 2)
+                    )
+                )
+            ).text
             am = _ACTION.search(reply)
             action = am.group(1).lower() if am else ""
             if verbose:

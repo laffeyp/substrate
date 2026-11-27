@@ -3,6 +3,7 @@
 """Host-backend coding step — the non-network parts (file pick parsing). The clone+grade integration is
 env-gated and run live."""
 
+from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
 from substrate.assay.swebench_host import _pick_file
 
 
@@ -10,8 +11,17 @@ class _Stub:
     def __init__(self, reply: str) -> None:
         self._reply = reply
 
-    def respond(self, prompt: str) -> str:
-        return self._reply
+    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        return ModelResponse(
+            text=self._reply,
+            usage=ModelUsage(
+                model="stub",
+                prompt_tokens=0,
+                completion_tokens=0,
+                wall_ms=0,
+                estimated=True,
+            ),
+        )
 
 
 def test_pick_file_keeps_only_a_real_repo_path():

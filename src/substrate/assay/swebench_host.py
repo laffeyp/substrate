@@ -14,16 +14,18 @@ step. The model interface is a `Responder`, so any model/producer drops in.
 
 from __future__ import annotations
 
+import asyncio
 import shutil
 from typing import Any, Protocol
 
+from ..adapters import ModelRequest, ModelResponse
 from ..topologies.swebench_solver.applier import apply_candidate
 from ..topologies.swebench_solver.firewall import firewall_check
 from .swebench_workspace import graded_test_files, host_clone, workspace_diff
 
 
 class _Responder(Protocol):
-    def respond(self, prompt: str) -> str: ...
+    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
 
 
 def _pick_file(responder: _Responder, issue: str, known: list[str]) -> str | None:
@@ -35,18 +37,22 @@ def _pick_file(responder: _Responder, issue: str, known: list[str]) -> str | Non
         f"## issue\n{issue}\n\n## repository files\n{listing}\n\n"
         "Reply with exactly one file path from the list above, nothing else."
     )
-    lines = responder.respond(prompt).strip().splitlines()
+    lines = asyncio.run(responder.respond_to(ModelRequest(prompt=prompt))).text.strip().splitlines()
     cand = lines[0].strip().strip("`").strip() if lines else ""
     return cand if cand in known else None
 
 
 def _edit(responder: _Responder, issue: str, path: str, content: str) -> str:
     """Ask the model for SEARCH/REPLACE edits to `path` (it sees the real content, so SEARCH can match)."""
-    return responder.respond(
-        "Fix the issue by editing the file below. Output ONE OR MORE edit blocks in EXACTLY this format:\n"
-        f"# path: {path}\n<<<<<<< SEARCH\n<exact lines to find>\n=======\n<replacement lines>\n>>>>>>> REPLACE\n\n"
-        f"## issue\n{issue}\n\n## file: {path}\n```\n{content}\n```\n\nOutput only the edit blocks."
-    )
+    return asyncio.run(
+        responder.respond_to(
+            ModelRequest(
+                prompt="Fix the issue by editing the file below. Output ONE OR MORE edit blocks in EXACTLY this format:\n"
+                f"# path: {path}\n<<<<<<< SEARCH\n<exact lines to find>\n=======\n<replacement lines>\n>>>>>>> REPLACE\n\n"
+                f"## issue\n{issue}\n\n## file: {path}\n```\n{content}\n```\n\nOutput only the edit blocks."
+            )
+        )
+    ).text
 
 
 def solve_on_host(instance: dict[str, Any], responder: _Responder) -> str:
