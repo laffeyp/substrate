@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import CliResponder
+from substrate.adapters import CliResponder, ModelRequest
 from substrate.adapters.harness_streams import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
@@ -127,10 +127,11 @@ def _replaying(name: str, fmt: str) -> CliResponder:
     )
 
 
-def test_arespond_returns_the_streams_reply() -> None:
-    reply = asyncio.run(_replaying("codex.jsonl", CODEX_JSON).arespond("anything"))
-    assert reply == "done"
-    assert _replaying("codex.jsonl", CODEX_JSON).respond("anything") == "done"
+def test_respond_to_returns_the_streams_reply() -> None:
+    reply = asyncio.run(
+        _replaying("codex.jsonl", CODEX_JSON).respond_to(ModelRequest(prompt="anything"))
+    )
+    assert reply.text == "done"
 
 
 def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
