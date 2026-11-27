@@ -13,20 +13,18 @@ import os
 import sys
 from pathlib import Path
 
+from substrate.adapters import ModelRequest
 from substrate.adapters.models import CliResponder
 
 _PWD = [sys.executable, "-c", "import os; print(os.getcwd())"]
 
 
-def test_respond_runs_in_cwd(tmp_path: Path) -> None:
-    assert Path(CliResponder(_PWD, cwd=tmp_path).respond("hi")) == tmp_path.resolve()
-
-
-async def test_arespond_runs_in_cwd(tmp_path: Path) -> None:
-    assert Path(await CliResponder(_PWD, cwd=tmp_path).arespond("hi")) == tmp_path.resolve()
+async def test_respond_to_runs_in_cwd(tmp_path: Path) -> None:
+    reply = await CliResponder(_PWD, cwd=tmp_path).respond_to(ModelRequest(prompt="hi"))
+    assert Path(reply.text) == tmp_path.resolve()
 
 
 async def test_without_cwd_it_runs_where_the_caller_runs() -> None:
     here = Path(os.getcwd()).resolve()
-    assert Path(CliResponder(_PWD).respond("hi")) == here
-    assert Path(await CliResponder(_PWD).arespond("hi")) == here
+    reply = await CliResponder(_PWD).respond_to(ModelRequest(prompt="hi"))
+    assert Path(reply.text) == here

@@ -14,6 +14,7 @@ import json
 import sys
 from pathlib import Path
 
+from substrate.adapters import ModelRequest
 from substrate.adapters.harness_streams import StreamReply
 from substrate.adapters.models import CliResponder
 
@@ -37,16 +38,18 @@ def _cli(tmp_path: Path, body: str, **kw: object) -> CliResponder:
     return CliResponder([sys.executable, str(script)], **kw)  # type: ignore[arg-type]
 
 
-def test_respond_sends_a_2mb_prompt_on_stdin(tmp_path: Path) -> None:
-    seen = json.loads(
-        _cli(tmp_path, FAKE, system_flag=["--system-prompt"]).respond(BIG, system="S")
+async def test_respond_to_routes_the_system_text_over_its_flag(tmp_path: Path) -> None:
+    reply = await _cli(tmp_path, FAKE, system_flag=["--system-prompt"]).respond_to(
+        ModelRequest(prompt=BIG, system="S")
     )
+    seen = json.loads(reply.text)
     assert seen["args"] == ["--system-prompt", "S"]
     assert seen["stdin_bytes"] == len(BIG.encode()) and seen["tail"].endswith("the end")
 
 
-def test_arespond_sends_the_prompt_on_stdin(tmp_path: Path) -> None:
-    seen = json.loads(asyncio.run(_cli(tmp_path, FAKE).arespond(BIG, system="S")))
+async def test_respond_to_folds_the_system_text_without_a_flag(tmp_path: Path) -> None:
+    reply = await _cli(tmp_path, FAKE).respond_to(ModelRequest(prompt=BIG, system="S"))
+    seen = json.loads(reply.text)
     assert seen["args"] == []
     assert seen["head"].startswith("S\n\nxxx") and seen["tail"].endswith("the end")
 
@@ -65,8 +68,9 @@ def test_astream_sends_the_prompt_on_stdin(tmp_path: Path) -> None:
     assert seen["stdin_bytes"] == len(BIG.encode()) and seen["tail"].endswith("the end")
 
 
-def test_a_short_prompt_takes_the_same_path(tmp_path: Path) -> None:
-    seen = json.loads(
-        _cli(tmp_path, FAKE, system_flag=["--system-prompt"]).respond("hi", system="")
+async def test_a_short_prompt_takes_the_same_path(tmp_path: Path) -> None:
+    reply = await _cli(tmp_path, FAKE, system_flag=["--system-prompt"]).respond_to(
+        ModelRequest(prompt="hi", system="")
     )
+    seen = json.loads(reply.text)
     assert seen["args"] == ["--system-prompt", ""] and seen["stdin_bytes"] == 2
