@@ -47,11 +47,11 @@ async def test_repro_generator_emits_the_test(tmp_path) -> None:  # type: ignore
 
 
 class _DyingResponder:
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         raise RuntimeError("model died")
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        return self.respond(request.prompt)  # raises, as a dead model call does
+        return self._reply(request.prompt)  # raises, as a dead model call does
 
 
 async def test_repro_generator_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -209,7 +209,7 @@ def test_repro_generator_rejects_k_less_than_one():
     from substrate.topologies.swebench_solver.reproduction import repro_generator_factory
 
     class _Dummy:
-        def respond(self, prompt: str) -> str:
+        def _reply(self, prompt: str) -> str:
             return ""
 
     import pytest as _p

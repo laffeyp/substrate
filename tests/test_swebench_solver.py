@@ -52,11 +52,11 @@ class _SolverResponder:
     """One stand-in for both phases: returns the suspect file on a LOCALIZE prompt, the SEARCH/REPLACE fix
     on a REPAIR prompt (keyed on a distinctive localize phrase)."""
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         return "m.py\n" if "suspect file" in prompt else _FIX
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        text = self.respond(request.prompt)
+        text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,
             prompt_tokens=len(request.prompt.split()),
@@ -174,13 +174,13 @@ async def test_repair_topology_emits_selected_outcome(tmp_path) -> None:  # type
 class _BadEditResponder:
     """Localizes m.py but its SEARCH text doesn't match the file -> nothing applies."""
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         if "suspect file" in prompt:
             return "m.py\n"
         return "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        text = self.respond(request.prompt)
+        text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,
             prompt_tokens=len(request.prompt.split()),
@@ -207,13 +207,13 @@ class _NoLocResponder:
     """Localizes nothing (no real file path); with no target the edit can't match -> nothing applies. The
     ONLY difference from _BadEditResponder is the localize output, so the outcome enum splits on it."""
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         if "suspect file" in prompt:
             return "no idea which file\n"
         return "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        text = self.respond(request.prompt)
+        text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,
             prompt_tokens=len(request.prompt.split()),
@@ -282,13 +282,13 @@ class _DyingDrafter:
     """Localizes fine, but the DRAFT model call dies — the drafter producer raises and the
     kernel records ProducerFailed. No silent 'failed Candidate' pretending the round completed."""
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         if "suspect file" in prompt:
             return "m.py\n"
         raise RuntimeError("model died")
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        return self.respond(request.prompt)  # raises on the draft prompt, as a dead model call does
+        return self._reply(request.prompt)  # raises on the draft prompt, as a dead model call does
 
 
 async def test_drafter_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -319,11 +319,11 @@ class _DyingLocalizer:
     """The localizer model call dies — the localizer producer raises and the kernel records
     ProducerFailed. No silent empty-SuspectFiles pretending the localizer just found nothing."""
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         raise RuntimeError("localizer model died")
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        return self.respond(request.prompt)  # raises, as a dead model call does
+        return self._reply(request.prompt)  # raises, as a dead model call does
 
 
 async def test_localizer_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]

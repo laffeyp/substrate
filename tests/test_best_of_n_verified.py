@@ -37,11 +37,11 @@ def _stub_response(responder: object, text: str, prompt: str) -> ModelResponse:
 class _RaisingResponder:
     """A model that fails on every call — the flaky seam a real deployment hits (F-4)."""
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         raise RuntimeError("model unreachable")
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        text = self.respond(request.prompt)  # raises through, as the metered call did
+        text = self._reply(request.prompt)  # raises through, as the metered call did
         return _stub_response(self, text, request.prompt)
 
 
@@ -52,12 +52,12 @@ class _SpyResponder:
         self.prompts: list[str] = []
         self._reply = reply
 
-    def respond(self, prompt: str) -> str:
+    def _say(self, prompt: str) -> str:
         self.prompts.append(prompt)
         return self._reply
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        return _stub_response(self, self.respond(request.prompt), request.prompt)
+        return _stub_response(self, self._say(request.prompt), request.prompt)
 
 
 def _run(topo, tmp_path):

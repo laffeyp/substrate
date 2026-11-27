@@ -211,11 +211,11 @@ async def test_element_localizer_model_error_records_producer_failed(tmp_path): 
     # The producer dies, the kernel records ProducerFailed, and no SuspectFiles/SuspectElements/
     # EditLocations emit. Runner sees an incomplete cell and halts the sweep.
     class _Dying:
-        def respond(self, prompt: str) -> str:
+        def _reply(self, prompt: str) -> str:
             raise RuntimeError("model died mid-localize")
 
         async def respond_to(self, request: ModelRequest) -> ModelResponse:
-            return self.respond(request.prompt)  # raises, as a dead model call does
+            return self._reply(request.prompt)  # raises, as a dead model call does
 
     checkout = tmp_path / "repo"
     _write_repo(checkout, {"any.py": "def any():\n    pass\n"})

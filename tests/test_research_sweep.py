@@ -80,11 +80,11 @@ def _stub_response(responder: object, text: str, prompt: str) -> ModelResponse:
 class _FailingReader:
     """A reader that raises on every document — the failed/empty read a real model produces."""
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         raise RuntimeError("model unreachable")
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        text = self.respond(request.prompt)  # raises through, as the metered call did
+        text = self._reply(request.prompt)  # raises through, as the metered call did
         return _stub_response(self, text, request.prompt)
 
 
@@ -97,12 +97,12 @@ class _SpyResponder:
         self.prompts: list[str] = []
         self._reply = reply
 
-    def respond(self, prompt: str) -> str:
+    def _say(self, prompt: str) -> str:
         self.prompts.append(prompt)
         return self._reply
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        return _stub_response(self, self.respond(request.prompt), request.prompt)
+        return _stub_response(self, self._say(request.prompt), request.prompt)
 
 
 def test_the_question_and_the_document_reach_the_reader(tmp_path: Path) -> None:

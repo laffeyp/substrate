@@ -142,7 +142,7 @@ class _SpyResponder:
         self.prompts: list[str] = []
         self._reply = reply
 
-    def respond(self, prompt: str) -> str:
+    def _say(self, prompt: str) -> str:
         self.prompts.append(prompt)
         return self._reply
 
@@ -150,7 +150,7 @@ class _SpyResponder:
         # the composed code_review panel now drives reviewers through respond_to; delegate to the
         # recording respond so the spy still captures what the reviewer saw. Word-count ModelUsage,
         # byte-identical to call_responder_metered's stand-in rule.
-        text = self.respond(request.prompt)
+        text = self._say(request.prompt)
         return ModelResponse(
             text=text,
             usage=ModelUsage(

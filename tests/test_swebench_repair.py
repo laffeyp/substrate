@@ -75,11 +75,11 @@ class _CorrectingResponder:
     """Emits a non-applying edit on the seed round; the correct one once it sees the apply failure fed
     back — drives the correction loop through REPAIR."""
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         return _FIX if "PRIOR attempt failed" in prompt else _BAD
 
     async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        text = self.respond(request.prompt)
+        text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,
             prompt_tokens=len(request.prompt.split()),
