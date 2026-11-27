@@ -3,7 +3,8 @@
 ```yaml
 ---
 id: 410
-status: pending
+status: closed-partial
+status_note: 2026-11-27. Builder read the full SDD kit (named the files). 1 of 4 declared leaf sites migrated: reference/walkthrough.py:166 -> (await writer.respond_to(ModelRequest(prompt=...))).text, awaited directly because it sits in the coroutine _run_r3; ModelRequest imported from ..adapters (an allowed edge). Behavior-preserving: respond and respond_to both route through _request, ModelRequest(prompt=...) leaves system="" so OllamaResponder's constructor _system is used exactly as the bare respond did; .text discards usage as bare respond returned text. The migrated line is a realmodel CLI path (python -m substrate.reference.walkthrough) with no automated test; verified statically (mypy --strict clean 164 files, _run_r3 is a coroutine, import clean) plus the builder's full-gate run (non-realmodel 1943 passed, realmodel 44 passed, both green). Graded by re-running: git diff is only walkthrough.py, mypy clean, lint-imports 2 kept, golden master byte-identical, the three assay sites still hold respond(prompt). CLOSED PARTIAL. The other three sites (assay/swebench_host.py:38,45 _pick_file/_edit; assay/swebench_agent.py:102 solve_in_container) are NOT leaf swaps: they are SYNC functions typed against a file-local _Responder Protocol declaring respond(self, prompt: str) -> str, and respond_to is async. Migrating them forces _pick_file/_edit/solve_on_host/solve_in_container to async, redefines each file's local _Responder Protocol to the async respond_to, and propagates await to their callers (the assay harness, which runs sync in containers) — a sync-to-async reshape of the swebench host path, its own chain-M card. Builder correctly STOPPED rather than forcing asyncio.run or reshaping. Deferred to card 411.
 phase: substrate-refactor-model-interface-completion (sequence stage 6)
 pass_kind: functional
 depends_on: []

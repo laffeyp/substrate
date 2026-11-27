@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 from .. import api
+from ..adapters import ModelRequest
 from ._models import OllamaResponder
 from .r1_ensemble import ensemble_topology
 from .r2_pipeline import operator_override, pipeline_topology
@@ -163,9 +164,13 @@ async def _run_r3(root: Path, inner_root: Path) -> None:
         max_tokens=_CODE_CAP,
         system="Write ONLY Python code, no prose, no markdown fences.",
     )
-    code = writer.respond(
-        "Write two functions: add(a,b) returning a+b, and mul(a,b) returning a*b."
-    )
+    code = (
+        await writer.respond_to(
+            ModelRequest(
+                prompt="Write two functions: add(a,b) returning a+b, and mul(a,b) returning a*b."
+            )
+        )
+    ).text
     chunks = [code[i : i + 30] for i in range(0, len(code), 30)]  # ~30-char chunks => overlap
     topo = codesynth_composed_topology(chunks, str(inner_root), deterministic=False)
     result = await api.Runtime(root).run(topo)
