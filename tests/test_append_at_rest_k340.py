@@ -23,7 +23,7 @@ from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.constants import BLOB_THRESHOLD_BYTES
 from substrate.topologies.session import FileWritten, UserMessage, session_topology
-from tests.support.scripted_respond_to import scripted_respond_to
+from tests.support.async_respond_to import arespond_respond_to
 from substrate.topologies.session_registry import (
     SessionManifest,
     SessionRegistry,
@@ -177,7 +177,7 @@ async def test_a_live_run_holds_the_lock(tmp_path: Path) -> None:
 class _HoldsOnCue(DeterministicResponder):
     """Blocks the model step on the prompt that says HOLD until the test releases it."""
 
-    respond_to = scripted_respond_to
+    respond_to = arespond_respond_to
 
     def __init__(self) -> None:
         super().__init__(seed=0)

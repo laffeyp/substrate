@@ -33,7 +33,7 @@ from substrate.topologies.session import (
     session_topology,
 )
 from substrate.topologies.tool_loop.tools import CALCULATOR, Tool
-from tests.support.scripted_respond_to import scripted_respond_to
+from tests.support.async_respond_to import arespond_respond_to
 
 # A short scripted run inside one K-window: the documented exception to session_topology's
 # record_root warning (UI sprint 107 states it here instead of letting it print on every run).
@@ -46,7 +46,7 @@ pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=N
 class _RaisingResponder:
     """Raises on every prompt. Drives return-on-model-error."""
 
-    respond_to = scripted_respond_to
+    respond_to = arespond_respond_to
 
     def respond(self, prompt: str) -> str:  # sync path (unused here)
         raise RuntimeError(f"induced model failure: prompt_len={len(prompt)}")
@@ -60,7 +60,7 @@ class _SlowResponder:
     the interrupt-driver coroutine has a window to call cancel_producer while
     the model producer is running."""
 
-    respond_to = scripted_respond_to
+    respond_to = arespond_respond_to
 
     def __init__(self, delay: float = 10.0) -> None:
         self._delay = delay
@@ -76,7 +76,7 @@ class _SlowResponder:
 class _FastResponder:
     """One-shot final answer. Used to close a session cleanly after a resume."""
 
-    respond_to = scripted_respond_to
+    respond_to = arespond_respond_to
 
     def respond(self, prompt: str) -> str:
         return f"done[{prompt[:12]}]"
