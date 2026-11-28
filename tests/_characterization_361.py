@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
+from substrate.projections.inspect import frame_sort_key
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "characterization"
 _REGEN_ENV = "SUBSTRATE_REGEN_CHARACTERIZATION_361"
@@ -68,12 +69,13 @@ def normalize(envs: list[dict[str, Any]], ws_paths: tuple[str, ...] = ()) -> lis
 
 
 def _frame_key(env: dict[str, Any]) -> str:
-    """A stable per-frame sort key: the kind plus the canonical-JSON payload. Used to pin a
-    path's frames as a multiset when the frame ORDER is legitimately per-run (see
-    `order_invariant` below)."""
-    return json.dumps(
-        [env.get("kind"), env.get("payload")], sort_keys=True, ensure_ascii=False, default=str
-    )
+    """A stable per-frame sort key: the kind plus the D-8-normalized payload, from the one
+    comparator helper (`substrate.projections.inspect.frame_sort_key`). Used to pin a path's
+    frames as a multiset when the frame ORDER is legitimately per-run (see `order_invariant`
+    below). Sorting on the raw payload was unstable, because a lifecycle payload's per-run
+    instance ULID sorts before `kind` and randomized the order of same-kind frames (the startup
+    cohort's ProducerStarted frames)."""
+    return frame_sort_key(env)
 
 
 def pin_or_regen(
@@ -103,4 +105,6 @@ def pin_or_regen(
             f"{_REGEN_ENV}=1 uv run python -m pytest <the pinning test>"
         )
     committed = json.loads(fixture.read_text(encoding="utf-8"))
+    if order_invariant:
+        committed = sorted(committed, key=_frame_key)
     return api.all_divergences(envs, committed, {})

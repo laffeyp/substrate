@@ -438,6 +438,23 @@ def _normalized_payload(env: dict[str, Any]) -> Any:
     return payload
 
 
+def frame_sort_key(env: dict[str, Any]) -> str:
+    """A per-frame sort key stable across runs: the frame kind plus its D-8-normalized payload.
+    An order-invariant characterization pin sorts a legitimately-reordered frame multiset by this
+    key, so the same multiset sorts into the same order every run. Sorting on the raw payload is
+    unstable, because a substrate.* lifecycle payload carries the per-run instance ULID, which
+    sorts before `kind` and randomizes the order of same-kind frames — the startup Producer
+    cohort's ProducerStarted frames, say. Normalizing the payload first (dropping the ULID,
+    reducing a producer ref to its kind) keys the sort on decision identity, the basis the
+    comparison itself uses."""
+    return json.dumps(
+        [env.get("kind"), _normalized_payload(env)],
+        sort_keys=True,
+        ensure_ascii=False,
+        default=str,
+    )
+
+
 def _payload_hash(env: dict[str, Any]) -> str:
     """The canonical decision-identity hash for D-8 comparison. For a substrate.* frame the
     kernel-minted run identity is normalized away; an APPLICATION frame's payload is hashed
