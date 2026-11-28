@@ -31,7 +31,7 @@ class _Backend:
         self.marker = marker
         self.calls: list[str] = []
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         self.calls.append(request.prompt)
         text = f"{self.marker}:{request.prompt}"
         return ModelResponse(
@@ -56,7 +56,7 @@ class _PlainBackend:
         self.marker = marker
         self.calls: list[str] = []
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         self.calls.append(request.prompt)
         text = f"{self.marker}:{request.prompt}"
         return ModelResponse(
@@ -90,7 +90,7 @@ async def test_respond_to_cycles_round_robin_across_backends():
     a, b, c = _PlainBackend("a"), _PlainBackend("b"), _PlainBackend("c")
     ens = EnsembleResponder([a, b, c])
     # Five calls should distribute a, b, c, a, b — round-robin from index 0, deterministic.
-    outs = [(await ens.respond_to(ModelRequest(prompt=f"p{i}"))).text for i in range(5)]
+    outs = [(await ens.respond(ModelRequest(prompt=f"p{i}"))).text for i in range(5)]
     assert outs == ["a:p0", "b:p1", "c:p2", "a:p3", "b:p4"]
     assert a.calls == ["p0", "p3"]
     assert b.calls == ["p1", "p4"]
@@ -104,7 +104,7 @@ async def test_single_backend_degenerate_case_always_that_backend():
     only = _PlainBackend("solo")
     ens = EnsembleResponder([only])
     for i in range(3):
-        assert (await ens.respond_to(ModelRequest(prompt=f"p{i}"))).text == f"solo:p{i}"
+        assert (await ens.respond(ModelRequest(prompt=f"p{i}"))).text == f"solo:p{i}"
     assert only.calls == ["p0", "p1", "p2"]
 
 
@@ -113,8 +113,8 @@ async def test_respond_to_forwards_real_metered_usage():
     # unchanged, so estimated stays False and the model id is the backend's own.
     a, b = _Backend("a"), _Backend("b")
     ens = EnsembleResponder([a, b])
-    resp_a = await ens.respond_to(ModelRequest(prompt="p0"))
-    resp_b = await ens.respond_to(ModelRequest(prompt="p1"))
+    resp_a = await ens.respond(ModelRequest(prompt="p0"))
+    resp_b = await ens.respond(ModelRequest(prompt="p1"))
     assert resp_a.text == "a:p0"
     assert resp_b.text == "b:p1"
     # provider-truth marker preserved end-to-end (the aggregator relies on it — sprint 144a #8).
@@ -129,7 +129,7 @@ async def test_respond_to_cycles_metered_usage_across_backends():
     ens = EnsembleResponder([a, b, c])
     outs = []
     for i in range(6):
-        resp = await ens.respond_to(ModelRequest(prompt=f"p{i}"))
+        resp = await ens.respond(ModelRequest(prompt=f"p{i}"))
         outs.append((resp.text, resp.usage.model))
     assert outs == [
         ("a:p0", "a"),
@@ -149,7 +149,7 @@ async def test_respond_to_forwards_plain_backend_standin_usage():
     # Production already runs on respond_to, so the "ensemble-standin" string is dead, not lost.
     only = _PlainBackend("plain")
     ens = EnsembleResponder([only])
-    resp = await ens.respond_to(ModelRequest(prompt="hello world"))
+    resp = await ens.respond(ModelRequest(prompt="hello world"))
     assert resp.text == "plain:hello world"
     assert resp.usage.estimated is True
     assert (

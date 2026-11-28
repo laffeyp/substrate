@@ -25,7 +25,7 @@ from .swebench_workspace import graded_test_files, host_clone, workspace_diff
 
 
 class _Responder(Protocol):
-    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
+    async def respond(self, request: ModelRequest) -> ModelResponse: ...
 
 
 def _pick_file(responder: _Responder, issue: str, known: list[str]) -> str | None:
@@ -37,7 +37,7 @@ def _pick_file(responder: _Responder, issue: str, known: list[str]) -> str | Non
         f"## issue\n{issue}\n\n## repository files\n{listing}\n\n"
         "Reply with exactly one file path from the list above, nothing else."
     )
-    lines = asyncio.run(responder.respond_to(ModelRequest(prompt=prompt))).text.strip().splitlines()
+    lines = asyncio.run(responder.respond(ModelRequest(prompt=prompt))).text.strip().splitlines()
     cand = lines[0].strip().strip("`").strip() if lines else ""
     return cand if cand in known else None
 
@@ -45,7 +45,7 @@ def _pick_file(responder: _Responder, issue: str, known: list[str]) -> str | Non
 def _edit(responder: _Responder, issue: str, path: str, content: str) -> str:
     """Ask the model for SEARCH/REPLACE edits to `path` (it sees the real content, so SEARCH can match)."""
     return asyncio.run(
-        responder.respond_to(
+        responder.respond(
             ModelRequest(
                 prompt="Fix the issue by editing the file below. Output ONE OR MORE edit blocks in EXACTLY this format:\n"
                 f"# path: {path}\n<<<<<<< SEARCH\n<exact lines to find>\n=======\n<replacement lines>\n>>>>>>> REPLACE\n\n"

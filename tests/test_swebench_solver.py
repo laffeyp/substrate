@@ -55,7 +55,7 @@ class _SolverResponder:
     def _reply(self, prompt: str) -> str:
         return "m.py\n" if "suspect file" in prompt else _FIX
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,
@@ -179,7 +179,7 @@ class _BadEditResponder:
             return "m.py\n"
         return "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,
@@ -212,7 +212,7 @@ class _NoLocResponder:
             return "no idea which file\n"
         return "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,
@@ -287,7 +287,7 @@ class _DyingDrafter:
             return "m.py\n"
         raise RuntimeError("model died")
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         return self._reply(request.prompt)  # raises on the draft prompt, as a dead model call does
 
 
@@ -322,7 +322,7 @@ class _DyingLocalizer:
     def _reply(self, prompt: str) -> str:
         raise RuntimeError("localizer model died")
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         return self._reply(request.prompt)  # raises, as a dead model call does
 
 

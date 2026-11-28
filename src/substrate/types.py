@@ -145,7 +145,7 @@ class ModelUsage(Struct, frozen=True):
 
 class ModelRequest(Struct, frozen=True):
     """One model call's input, as a value (stage 6, card 395 — Branch by Abstraction over the model
-    seam). `system` is a FIELD each adapter's `respond_to` reads: a responder with a system channel
+    seam). `system` is a FIELD each adapter's `respond` reads: a responder with a system channel
     passes `request.system` to the provider natively, one without folds it into the prompt with
     `joined_prompt`. Frozen and RFC-8785-encodable like the rest of the seam's records; it holds no
     run state."""
@@ -156,7 +156,7 @@ class ModelRequest(Struct, frozen=True):
 
 class ModelResponse(Struct, frozen=True):
     """One model call's output, as a value: the answer text plus its `ModelUsage` (stage 6, card
-    395 — the merge). Every `respond_to` returns usage, so a caller never branches between a metered
+    395 — the merge). Every `respond` returns usage, so a caller never branches between a metered
     and an unmetered path. Frozen; `usage` is the same `ModelUsage` the old metered path emits."""
 
     text: str

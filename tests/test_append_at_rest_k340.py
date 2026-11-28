@@ -177,7 +177,7 @@ async def test_a_live_run_holds_the_lock(tmp_path: Path) -> None:
 class _HoldsOnCue(DeterministicResponder):
     """Blocks the model step on the prompt that says HOLD until the test releases it."""
 
-    respond_to = arespond_respond_to
+    respond = arespond_respond_to
 
     def __init__(self) -> None:
         super().__init__(seed=0)
@@ -188,7 +188,7 @@ class _HoldsOnCue(DeterministicResponder):
         if "HOLD" in prompt and not self.release.is_set():
             self.entered.set()
             await asyncio.to_thread(self.release.wait, 30)
-        return self.respond(prompt)
+        return self._canned(prompt)
 
 
 def _registry(tmp_path: Path, responder: DeterministicResponder) -> SessionRegistry:

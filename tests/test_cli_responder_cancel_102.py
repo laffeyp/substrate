@@ -33,7 +33,7 @@ def test_cancel_kills_the_cli_and_its_children(tmp_path: Path) -> None:
     r = CliResponder(cmd, name="fake")
 
     async def go() -> None:
-        task = asyncio.create_task(r.respond_to(ModelRequest(prompt="hello")))
+        task = asyncio.create_task(r.respond(ModelRequest(prompt="hello")))
         for _ in range(100):
             await asyncio.sleep(0.05)
             if pids.exists() and len(pids.read_text().split()) == 2:

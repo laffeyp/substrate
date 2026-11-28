@@ -34,7 +34,7 @@ REPLIES = [
 
 class Scripted:
     name = "scripted"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def __init__(self) -> None:
         self.n = 0

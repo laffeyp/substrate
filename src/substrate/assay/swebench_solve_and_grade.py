@@ -10,14 +10,14 @@ from __future__ import annotations
 from typing import Any
 
 from .. import api
-from ..adapters import MeteredResponder
+from ..adapters import Responder
 from ..declaration import Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 
 
 def swebench_solve_and_grade_topology(
     *,
-    responders: list[MeteredResponder] | None = None,
+    responders: list[Responder] | None = None,
     base_checkout: str,
     issue: str,
     repo_skeleton: str,

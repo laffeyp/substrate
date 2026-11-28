@@ -41,7 +41,7 @@ class _TwoProbes:
     """A text-mode driver: probe(0), then probe(1), then an answer."""
 
     name = "two-probes"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def __init__(self) -> None:
         self.calls = 0

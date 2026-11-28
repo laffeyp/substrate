@@ -5,7 +5,7 @@
 Every reference topology is dual-mode: a CI mode with DETERMINISTIC stand-in Producers
 (proves the wiring, runs every commit, no network) and a WALKTHROUGH mode with real local
 LLMs (proves the claim — adjudication in R-1, overlap in R-3). The seam is a `Responder`:
-`respond(prompt) -> str`. Topologies are written against the Responder, not against any
+`respond(request) -> ModelResponse`. Topologies are written against the Responder, not against any
 model; the mode is chosen by which Responder the run is handed.
 
   - DeterministicResponder — canned, seed-derived answers; pure, no I/O. The CI mode. The
@@ -45,7 +45,6 @@ from ..types import ModelRequest, ModelResponse, ModelUsage
 
 __all__ = [
     "Responder",
-    "MeteredResponder",
     "ToolCallingResponder",
     "StreamingResponder",
     "DriverMetadata",
@@ -84,30 +83,6 @@ class ContextTokensUnknown(Exception):
 
 # ModelUsage, ModelRequest, ModelResponse moved to `substrate.types` (the bottom data layer) and
 # re-exported above — see the import near the top of this module and the comment there.
-
-
-class MeteredResponder(Protocol):
-    """The narrow metered-capability seam (stage 6, card 396): one always-metered async call,
-    `respond_to(request) -> ModelResponse`, and nothing else. A responder declares the capability by
-    SHAPE — it defines the method — so a wrapper that forwards (EnsembleResponder, RateLimitedResponder)
-    reaches a backend's `respond_to` through a typed Protocol rather than a `getattr` probe or a
-    `cast`. Deliberately NOT `runtime_checkable`: an adapter announces its capabilities at
-    construction, not through an `isinstance` probe at the call site, and the base `Responder` stays
-    unwidened until card 398. Homed here in `adapters` beside `ModelRequest` / `ModelResponse`, not in
-    `protocols.py`, which sits BELOW `adapters` in the import layering and so may not name these types
-    (the recorded layer decision, 2026-11-26 agent-resolved)."""
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
-
-
-class _MeteredSeam(Responder, MeteredResponder, Protocol):
-    """A backend that exposes BOTH the base `respond` seam and the metered `respond_to` seam — the
-    intersection `EnsembleResponder` and `RateLimitedResponder` hold once their backends gained
-    `respond_to` (card 396). They type their wrapped responder with this so the pre-existing sync /
-    `arespond` paths keep their statically-typed `respond` access AND `respond_to` forwards directly
-    (no `getattr`, no `cast`). Interim by design: when card 398 folds `respond_to` onto the base
-    `Responder`, every `_MeteredSeam` annotation collapses back to `Responder`. Not exported — a
-    typing aid internal to the adapter layer."""
 
 
 @runtime_checkable
@@ -214,31 +189,32 @@ class DeterministicResponder:
         self._seed = seed
         self._menu = menu
 
-    def respond(self, prompt: str) -> str:
+    def _canned(self, prompt: str) -> str:
+        """The seed-derived canned answer: a stable stub string, or a menu pick keyed by the hash.
+        Private helper the merged `respond` and the async `arespond` both call; CI records key on its
+        output, so it never changes shape."""
         h = hashlib.sha256(f"{self._seed}:{prompt}".encode()).hexdigest()
         if self._menu:
             return self._menu[int(h[:8], 16) % len(self._menu)]
         return f"stub[{self._seed}]:{h[:12]}"
 
     async def arespond(self, prompt: str) -> str:
-        """Async sibling of `respond` — pure delegation. Every Responder must
-        expose both surfaces per the protocol (sprint 244); the async path is
-        the one the session model producer awaits so cancel_producer has a
-        window during a slow real driver's call. DeterministicResponder is
-        already fast + synchronous; arespond just wraps respond, keeping the
-        byte-identical CI record contract."""
-        return self.respond(prompt)
+        """Async sibling of `_canned` — pure delegation, kept as a private helper so the
+        session-topology stand-in subclasses that override it for async behaviour still have a base to
+        call. DeterministicResponder is already fast + synchronous; arespond just wraps `_canned`,
+        keeping the byte-identical CI record contract."""
+        return self._canned(prompt)
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        """The stage-6 metered seam (card 395). This responder has no system channel, so the system
-        text folds into the prompt via `joined_prompt`, and the word-count `ModelUsage` is derived
-        directly: model = this responder's class name, prompt_tokens =
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        """The one model-call seam (stage 6, the merge). This responder has no system channel, so the
+        system text folds into the prompt via `joined_prompt`, and the word-count `ModelUsage` is
+        derived directly: model = this responder's class name, prompt_tokens =
         `len(joined_prompt(system, prompt).split())`, completion_tokens = `len(text.split())`,
         `wall_ms=0`, `estimated=True`. Runs synchronously INLINE — awaits nothing — so concurrent CI
         stand-ins still complete in a fixed order and the record stays byte-identical (N-DET-1 /
         conformance check 9)."""
         joined = joined_prompt(request.system, request.prompt)
-        text = self.respond(joined)
+        text = self._canned(joined)
         usage = ModelUsage(
             model=str(getattr(self, "_model", type(self).__name__)),
             prompt_tokens=len(joined.split()),
@@ -499,34 +475,19 @@ class OllamaResponder:
             f"{last_exc!r}{body_note}"
         )
 
-    def respond(self, prompt: str, *, system: str = "") -> str:
-        """Synchronous call (the Responder protocol + non-async callers). For use INSIDE an async
-        Producer, prefer `respond_to`, which awaits `arespond` so the call is cancellable rather than
-        orphaning a worker thread on cancel-others / finalise."""
-        return self._content(self._chat(prompt, system))
-
-    def respond_metered(self, prompt: str, *, system: str = "") -> tuple[str, ModelUsage]:
-        """`respond`, plus the provider's own token/latency accounting as a ModelUsage — the
-        measurement that `_content` alone throws away."""
-        data = self._chat(prompt, system)
-        return self._content(data), self._usage(data, self._model)
-
     async def arespond(self, prompt: str, *, system: str = "") -> str:
-        """Async, cancellable call (see `_achat`) — the path `respond_to` awaits."""
+        """Async, cancellable call (see `_achat`) — a private helper kept for callers that want the
+        reply text without its usage; the merged `respond` computes the usage inline from the same
+        `/api/chat` response."""
         return self._content(await self._achat(prompt, system=system))
 
-    async def arespond_metered(self, prompt: str, *, system: str = "") -> tuple[str, ModelUsage]:
-        """Async sibling of `respond_metered`: the cancellable call plus ModelUsage accounting."""
-        data = await self._achat(prompt, system=system)
-        return self._content(data), self._usage(data, self._model)
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        """The stage-6 metered seam (card 395). This responder has a system channel, so the system
-        text rides in `request.system` natively (no `joined_prompt` fold), and the call awaits
-        `arespond_metered` — the cancellable `/api/chat` call with the provider's REAL `ModelUsage`.
-        Returns that provider `(text, usage)` pair wrapped as a `ModelResponse`."""
-        text, usage = await self.arespond_metered(request.prompt, system=request.system)
-        return ModelResponse(text=text, usage=usage)
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        """The one model-call seam (stage 6, the merge). This responder has a system channel, so the
+        system text rides in `request.system` natively (no `joined_prompt` fold). One cancellable
+        `/api/chat` call yields both the reply text and the provider's REAL `ModelUsage` — the token
+        and latency accounting `_content` alone would throw away — wrapped as a `ModelResponse`."""
+        data = await self._achat(request.prompt, system=request.system)
+        return ModelResponse(text=self._content(data), usage=self._usage(data, self._model))
 
     async def achat_tools(
         self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
@@ -597,10 +558,10 @@ class OllamaResponder:
 
 class CliResponder:
     """A Responder backed by ANY command-line model or agent — Claude Code (`claude -p`), Gemini
-    (`gemini -p`), or any CLI that takes a prompt and prints a reply. `respond(prompt)` runs the
-    command with the prompt appended as the final argument (claude/gemini/ollama all accept this),
-    captures stdout as the reply, and fails LOUD on a non-zero exit or empty output — never a silent
-    stub. It has no native tool-calling, so Substrate's tool loop drives the tools via the text
+    (`gemini -p`), or any CLI that takes a prompt and prints a reply. `respond(request)` runs the
+    command over an async subprocess (the prompt on stdin, K348), captures stdout as the reply, and
+    fails LOUD on a non-zero exit or empty output — never a silent stub. It has no native
+    tool-calling, so Substrate's tool loop drives the tools via the text
     convention (describe the tools, parse the model's JSON tool call): even a plain prompt->text CLI
     becomes a tool-using agent ON substrate. `arespond` uses an async subprocess so the call is
     cancellable and Producers overlap, matching OllamaResponder's concurrency contract."""
@@ -729,33 +690,6 @@ class CliResponder:
             raise RuntimeError(f"CliResponder({self.name}) produced no reply in its stream")
         return parser.final_text
 
-    def respond(self, prompt: str, *, system: str = "") -> str:
-        import subprocess
-
-        argv, stdin_text = self._call(prompt, system)
-        proc = subprocess.run(  # noqa: S603 — an explicit, operator-chosen agent CLI driver
-            self._spawnable(argv),
-            input=stdin_text,  # the prompt, then end of input (K348)
-            capture_output=True,
-            text=True,
-            timeout=self._timeout,
-            cwd=self._cwd,
-            env=self._subprocess_env(),
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(
-                f"CliResponder({self.name}) exit {proc.returncode}: "
-                f"{(proc.stderr.strip() or proc.stdout.strip())[:300]}"
-            )
-        out = proc.stdout.strip()
-        if not out:
-            raise RuntimeError(
-                f"CliResponder({self.name}) produced no output (stderr: {proc.stderr.strip()[:200]})"
-            )
-        if self._stream_format is not None:
-            return self._reply_from_stream(out)
-        return out
-
     async def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]:
         """One call of a streaming CLI, item by item: each tool call and result as the harness
         reports it, its token counts, and last its reply (`harness_streams.StreamReply`).
@@ -832,7 +766,7 @@ class CliResponder:
         yield StreamReply(parser.final_text)
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
-        """Async, cancellable call over an asyncio subprocess (the path `respond_to` uses).
+        """Async, cancellable call over an asyncio subprocess (the path `respond` uses).
         A streaming CLI's reply is the stream's final text."""
         import asyncio as _asyncio
 
@@ -896,9 +830,9 @@ class CliResponder:
             raise RuntimeError(f"CliResponder({self.name}) produced no output")
         return out
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        """The stage-6 metered seam (card 396). `CliResponder` has no provider accounting, so this
-        inlines the cancellable CLI call and derives a word-count `ModelUsage`. The text routes
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        """The one model-call seam (stage 6, the merge). `CliResponder` has no provider accounting, so
+        this inlines the cancellable CLI call and derives a word-count `ModelUsage`. The text routes
         through `arespond`: with a system channel the system text rides its own flag
         (`arespond(prompt, system=system)`), without one it folds into the prompt via `joined_prompt`.
         The stand-in usage counts the same strings regardless of which branch served the text —

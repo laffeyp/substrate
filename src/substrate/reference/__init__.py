@@ -8,7 +8,7 @@ topology exists to demonstrate. These are topology-layer code — they import on
 `substrate.api` (like the CLI), never kernel internals.
 
 The model-adapter seam is re-exported here (review #23): a topology that wants a custom LLM
-backend implements `Responder` (`respond(prompt: str) -> str`) and hands it to the topology —
+backend implements `Responder` (`respond(request: ModelRequest) -> ModelResponse`) and hands it to the topology —
 import it from `substrate.reference`, not the underscore `_models` module.
 """
 

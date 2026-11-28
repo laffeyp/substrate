@@ -17,7 +17,7 @@ from collections.abc import AsyncIterable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
-from .types import Event, Subscription
+from .types import Event, ModelRequest, ModelResponse, Subscription
 
 
 @runtime_checkable
@@ -48,13 +48,21 @@ ProducerFactory = Callable[[], Producer]
 
 @runtime_checkable
 class Responder(Protocol):
-    """The application-layer model seam: turn a prompt into a text response. A Producer depends
-    on this, not on a concrete model — CI hands it a deterministic stand-in, the walkthrough a
-    real local LLM. NOT a kernel primitive (the runtime never sees it); it lives among the
-    structural protocols because, like Producer and View, the user implements it by shape.
-    The reference adapters (DeterministicResponder, OllamaResponder) live in `substrate.reference`."""
+    """The application-layer model seam: turn a `ModelRequest` into a `ModelResponse` (the answer
+    text plus its `ModelUsage`). A Producer depends on this, not on a concrete model — CI hands it a
+    deterministic stand-in, the walkthrough a real local LLM. One always-metered async method: the
+    sync and metered duplicates folded into it (stage 6, the `Responder` interface), so a caller never
+    branches between a metered and an unmetered path and a blocking implementation is wrapped once at
+    the edge. NOT a kernel primitive (the runtime never sees it); it lives among the structural
+    protocols because, like Producer and View, the user implements it by shape. `runtime_checkable`
+    tests only the presence of `respond` (signatures are ignored), which is why the narrow capability
+    Protocols in `substrate.adapters` — `ToolCallingResponder`, `StreamingResponder` — state the
+    extra capabilities and an adapter declares which it holds. The records (`ModelRequest`,
+    `ModelResponse`) live in `substrate.types`, below this module, so naming them here needs no upward
+    import; the reference adapters (DeterministicResponder, OllamaResponder) live in
+    `substrate.reference`."""
 
-    def respond(self, prompt: str) -> str: ...
+    async def respond(self, request: ModelRequest) -> ModelResponse: ...
 
 
 @runtime_checkable

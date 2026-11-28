@@ -78,7 +78,7 @@ def test_model_id_without_a_model_flag() -> None:
 class _Channel:
     name = "channel"
     system_channel = True
-    respond_to = channel_respond_to
+    respond = channel_respond_to
 
     def __init__(self) -> None:
         self.systems: list[str] = []

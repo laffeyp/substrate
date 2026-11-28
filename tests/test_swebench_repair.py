@@ -78,7 +78,7 @@ class _CorrectingResponder:
     def _reply(self, prompt: str) -> str:
         return _FIX if "PRIOR attempt failed" in prompt else _BAD
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,

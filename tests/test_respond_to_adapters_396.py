@@ -1,20 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 396 — respond_to on the three remaining adapters, each byte-identical to its metered path.
+"""The one `respond(request)` seam on the wrappers and CliResponder, each byte-identical to the
+frozen metered path (stage 6, the fold — formerly the card-396 `respond_to` oracle). The guards:
 
-Card 395 put `respond_to` on `DeterministicResponder` / `OllamaResponder`; card 396 completes the
-seam on the wrappers (`EnsembleResponder`, `RateLimitedResponder`) and on `CliResponder`, additive
-and byte-identical to each adapter's current metered behaviour. The three guards here:
-
-  - `EnsembleResponder.respond_to` advances the SAME round-robin counter as `respond_metered` — one
-    wrapped call per invocation, visiting the backends in `respond_metered`'s order — and forwards
-    the chosen backend's `respond_to` result unchanged.
-  - `RateLimitedResponder.respond_to` returns the inner responder's `ModelResponse` (the gate caps
+  - `EnsembleResponder.respond` cycles the backends round-robin — one wrapped call per invocation —
+    and forwards the chosen backend's `respond` result unchanged.
+  - `RateLimitedResponder.respond` returns the inner responder's `ModelResponse` (the gate caps
     concurrency; it does not transform the answer).
-  - `CliResponder.respond_to`'s `ModelResponse.usage` is byte-identical to
-    `call_responder_metered(cli, prompt, system=system)` — the CLI subprocess is a real deterministic
-    `python3` echo (the repo's CliResponder test double, `test_reference.py`), so no network or mock
-    machinery is needed to pin the counts.
+  - `CliResponder.respond`'s `ModelResponse.usage` is byte-identical to the frozen
+    `call_responder_metered(cli, prompt, system=system)` reference — the CLI subprocess is a real
+    deterministic `python3` echo, so no network or mock machinery is needed to pin the counts.
 """
 
 from __future__ import annotations
@@ -42,28 +37,16 @@ _ECHO_CMD = ["python3", "-c", "import sys; print('cli:' + sys.stdin.read().strip
 
 
 class _Backend:
-    """A backend responder with BOTH the base `respond` seam and the metered `respond_to` seam, so an
-    EnsembleResponder / RateLimitedResponder can wrap it. Records every respond_to call and tags each
-    result with its own marker, so a caller can tell which backend served which call."""
+    """A backend responder with the one `respond(request)` seam, so an EnsembleResponder /
+    RateLimitedResponder can wrap it. Records every call and tags each result with its own marker, so
+    a caller can tell which backend served which call."""
 
     def __init__(self, marker: str) -> None:
         self.marker = marker
-        self.respond_to_calls: list[ModelRequest] = []
+        self.calls: list[ModelRequest] = []
 
-    def respond(self, prompt: str, *, system: str = "") -> str:
-        return f"{self.marker}:{prompt}"
-
-    def respond_metered(self, prompt: str) -> tuple[str, ModelUsage]:
-        return self.respond(prompt), ModelUsage(
-            model=self.marker,
-            prompt_tokens=1,
-            completion_tokens=2,
-            wall_ms=3,
-            estimated=False,
-        )
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        self.respond_to_calls.append(request)
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        self.calls.append(request)
         return ModelResponse(
             text=f"{self.marker}:{request.prompt}",
             usage=ModelUsage(
@@ -76,33 +59,27 @@ class _Backend:
         )
 
 
-async def test_ensemble_respond_to_matches_respond_metered_order_and_result() -> None:
-    """respond_to visits the backends in respond_metered's round-robin order, one wrapped call each,
-    and returns each chosen backend's own respond_to result unchanged."""
+async def test_ensemble_respond_cycles_round_robin_and_forwards_result() -> None:
+    """respond cycles the backends round-robin, one wrapped call each, and returns each chosen
+    backend's own respond result unchanged."""
     markers = ["a", "b", "c"]
-
-    # The reference order: respond_metered's usage.model names the backend it routed call i to.
-    reference = EnsembleResponder([_Backend(m) for m in markers])
-    metered_order = [reference.respond_metered(f"p{i}")[1].model for i in range(7)]
-    assert metered_order == ["a", "b", "c", "a", "b", "c", "a"]  # round-robin from index 0
-
     backends = [_Backend(m) for m in markers]
     ensemble = EnsembleResponder(backends)
-    results = [await ensemble.respond_to(ModelRequest(prompt=f"p{i}")) for i in range(7)]
+    results = [await ensemble.respond(ModelRequest(prompt=f"p{i}")) for i in range(7)]
 
-    # Same backend order as respond_metered.
-    assert [r.usage.model for r in results] == metered_order
-    # Equal results: each is the chosen backend's own respond_to output, forwarded unchanged.
-    for i, (result, marker) in enumerate(zip(results, metered_order, strict=True)):
+    expected_order = ["a", "b", "c", "a", "b", "c", "a"]  # round-robin from index 0
+    assert [r.usage.model for r in results] == expected_order
+    # Each result is the chosen backend's own respond output, forwarded unchanged.
+    for i, (result, marker) in enumerate(zip(results, expected_order, strict=True)):
         assert isinstance(result, ModelResponse)
         assert result.text == f"{marker}:p{i}"
         assert result.usage.prompt_tokens == 7 and result.usage.completion_tokens == 8
     # Exactly one wrapped call per invocation.
-    assert sum(len(b.respond_to_calls) for b in backends) == 7
+    assert sum(len(b.calls) for b in backends) == 7
 
 
-async def test_rate_limited_respond_to_returns_inner_result() -> None:
-    """respond_to forwards through the semaphore/retry gate and returns the inner responder's own
+async def test_rate_limited_respond_returns_inner_result() -> None:
+    """respond forwards through the semaphore/retry gate and returns the inner responder's own
     ModelResponse unchanged (the wrapper caps concurrency, it does not rewrite the answer)."""
     _reset_semaphores_for_tests()
     inner = _Backend("x")
@@ -110,27 +87,27 @@ async def test_rate_limited_respond_to_returns_inner_result() -> None:
         inner, key="test:x", quota=ProviderQuota(max_concurrent_per_model=1)
     )
 
-    out = await wrapped.respond_to(ModelRequest(prompt="hello", system="be terse"))
+    out = await wrapped.respond(ModelRequest(prompt="hello", system="be terse"))
 
     assert isinstance(out, ModelResponse)
     assert out.text == "x:hello"
     assert out.usage.model == "x"
     assert out.usage.prompt_tokens == 7 and out.usage.completion_tokens == 8
     # Exactly one in-flight call made through the gate.
-    assert len(inner.respond_to_calls) == 1
-    assert inner.respond_to_calls[0].system == "be terse"
+    assert len(inner.calls) == 1
+    assert inner.calls[0].system == "be terse"
 
 
 @pytest.mark.parametrize("system", ["", _SYSTEM], ids=["empty-system", "non-empty-system"])
-async def test_cli_respond_to_usage_equals_metered_path(system: str) -> None:
-    """CliResponder.respond_to is byte-identical to call_responder_metered on the same CLI: same reply
+async def test_cli_respond_usage_equals_metered_path(system: str) -> None:
+    """CliResponder.respond is byte-identical to call_responder_metered on the same CLI: same reply
     text and a field-for-field equal stand-in ModelUsage, in both the empty-system and system cases
     (CliResponder here has no system flag, so the system text folds into the prompt via joined_prompt
     exactly as the metered path does)."""
     cli = CliResponder(_ECHO_CMD, name="echo")
 
     old_text, old_usage = await call_responder_metered(cli, _PROMPT, system=system)
-    new = await cli.respond_to(ModelRequest(prompt=_PROMPT, system=system))
+    new = await cli.respond(ModelRequest(prompt=_PROMPT, system=system))
 
     assert isinstance(new, ModelResponse)
     assert isinstance(new.usage, ModelUsage)
@@ -144,14 +121,14 @@ async def test_cli_respond_to_usage_equals_metered_path(system: str) -> None:
     assert new.usage.estimated == old_usage.estimated is True
 
 
-async def test_cli_respond_to_system_folds_into_prompt() -> None:
+async def test_cli_respond_system_folds_into_prompt() -> None:
     """A non-empty system is not inert on a flag-less CLI: it folds into the stdin prompt, so a
     system-bearing request yields a larger prompt-token count and different reply text than a bare
-    one — guarding against a respond_to that silently drops request.system."""
+    one — guarding against a respond that silently drops request.system."""
     cli = CliResponder(_ECHO_CMD, name="echo")
 
-    bare = await cli.respond_to(ModelRequest(prompt=_PROMPT))
-    with_system = await cli.respond_to(ModelRequest(prompt=_PROMPT, system=_SYSTEM))
+    bare = await cli.respond(ModelRequest(prompt=_PROMPT))
+    with_system = await cli.respond(ModelRequest(prompt=_PROMPT, system=_SYSTEM))
 
     assert bare.text != with_system.text
     assert with_system.usage.prompt_tokens > bare.usage.prompt_tokens

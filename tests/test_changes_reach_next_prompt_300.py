@@ -36,7 +36,7 @@ class Capture:
     folded into the prompt, as K274's tests read it."""
 
     name = "capture"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []

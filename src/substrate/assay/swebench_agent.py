@@ -34,7 +34,7 @@ _MAX_VIEW = 16000  # chars of the currently-viewed file shown in full (most targ
 
 
 class _Responder(Protocol):
-    async def respond_to(self, request: ModelRequest) -> ModelResponse: ...
+    async def respond(self, request: ModelRequest) -> ModelResponse: ...
 
 
 def _prompt(
@@ -102,7 +102,7 @@ def solve_in_container(
         reads_since_edit = 0
         for step in range(max_steps):
             reply = asyncio.run(
-                responder.respond_to(
+                responder.respond(
                     ModelRequest(
                         prompt=_prompt(issue, skeleton, view, log, force_edit=reads_since_edit >= 2)
                     )

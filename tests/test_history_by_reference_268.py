@@ -22,7 +22,7 @@ from tests.support.plain_respond_to import plain_respond_to
 
 class _Echo:
     name = "echo"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def _reply(self, prompt: str) -> str:
         return "a reply " + "word " * 200

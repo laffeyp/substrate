@@ -39,7 +39,7 @@ def _cli(tmp_path: Path, body: str, **kw: object) -> CliResponder:
 
 
 async def test_respond_to_routes_the_system_text_over_its_flag(tmp_path: Path) -> None:
-    reply = await _cli(tmp_path, FAKE, system_flag=["--system-prompt"]).respond_to(
+    reply = await _cli(tmp_path, FAKE, system_flag=["--system-prompt"]).respond(
         ModelRequest(prompt=BIG, system="S")
     )
     seen = json.loads(reply.text)
@@ -48,7 +48,7 @@ async def test_respond_to_routes_the_system_text_over_its_flag(tmp_path: Path) -
 
 
 async def test_respond_to_folds_the_system_text_without_a_flag(tmp_path: Path) -> None:
-    reply = await _cli(tmp_path, FAKE).respond_to(ModelRequest(prompt=BIG, system="S"))
+    reply = await _cli(tmp_path, FAKE).respond(ModelRequest(prompt=BIG, system="S"))
     seen = json.loads(reply.text)
     assert seen["args"] == []
     assert seen["head"].startswith("S\n\nxxx") and seen["tail"].endswith("the end")
@@ -69,7 +69,7 @@ def test_astream_sends_the_prompt_on_stdin(tmp_path: Path) -> None:
 
 
 async def test_a_short_prompt_takes_the_same_path(tmp_path: Path) -> None:
-    reply = await _cli(tmp_path, FAKE, system_flag=["--system-prompt"]).respond_to(
+    reply = await _cli(tmp_path, FAKE, system_flag=["--system-prompt"]).respond(
         ModelRequest(prompt="hi", system="")
     )
     seen = json.loads(reply.text)

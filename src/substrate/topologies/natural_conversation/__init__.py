@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from ...adapters import DeterministicResponder, MeteredResponder
+from ...adapters import DeterministicResponder, Responder
 from ...declaration import Fragment, Topology
 from ..conversation import (
     CG_SLOT,
@@ -52,7 +52,7 @@ _NC_THIN = (
 
 
 def _emergence_instruments(
-    *, deterministic: bool, responder: MeteredResponder | None = None
+    *, deterministic: bool, responder: Responder | None = None
 ) -> list[Fragment]:
     """The three side-Producers whose WITH-vs-WITHOUT delta IS the natural-conversation ablation:
     common-ground accretion + a repair detector (both Routed back into the next speaker) + a grader

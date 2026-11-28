@@ -126,7 +126,7 @@ class _CorrectingStub:
     def _reply(self, prompt: str) -> str:
         return self._task.ci_good if "FAILED the gate" in prompt else self._task.ci_bad
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         text = self._reply(request.prompt)
         usage = ModelUsage(
             model=type(self).__name__,
@@ -214,7 +214,7 @@ async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
         def _reply(self, prompt: str) -> str:
             raise RuntimeError("reply hit the token cap")
 
-        async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        async def respond(self, request: ModelRequest) -> ModelResponse:
             return self._reply(request.prompt)  # raises, as a capped model call does
 
     topo = coding_flow_topology(kvstore_task(), responders=[_Boom()], n=2, max_rounds=1, timeout=60)

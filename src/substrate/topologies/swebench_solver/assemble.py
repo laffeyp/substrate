@@ -22,7 +22,7 @@ from enum import StrEnum
 from typing import Any
 
 from ... import api
-from ...adapters import MeteredResponder, ModelUsage
+from ...adapters import Responder, ModelUsage
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ..best_of_n import best_of_n_fragment, seeder_factory, select_first_judge_factory
 from ..best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
@@ -328,7 +328,7 @@ def _outcome_input(ctx: api.TriggerContext, *, is_selected: bool) -> dict[str, A
 
 def swebench_repair_topology(
     *,
-    responders: list[MeteredResponder] | None = None,
+    responders: list[Responder] | None = None,
     base_checkout: str,
     issue: str,
     repo_skeleton: str,
@@ -460,7 +460,7 @@ def swebench_repair_topology(
 
 def swebench_solver_topology_with_test_selection(
     *,
-    responders: list[MeteredResponder],
+    responders: list[Responder],
     base_checkout: str,
     issue: str,
     repo_skeleton: str,

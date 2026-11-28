@@ -44,7 +44,7 @@ from typing import Any
 from msgspec import Struct
 
 from .. import api
-from ..adapters import MeteredResponder, ModelRequest
+from ..adapters import Responder, ModelRequest
 from ..declaration import Initial, Producer, Route, Slot, Topology, Trigger, View, ViewName, _kebab
 from ..lifecycle import ProducerEmittedInvalidEvent
 from ..types import Event
@@ -132,7 +132,7 @@ def _parser(rows: list[str], deterministic: bool) -> Producer[None, Row]:
 
 
 def _transformer(
-    responder: MeteredResponder,
+    responder: Responder,
     fault_row: int | None,
     hard_fault_row: int | None,
     deterministic: bool,
@@ -154,7 +154,7 @@ def _transformer(
             return
         yield Transformed(
             row=row,
-            out=(await responder.respond_to(ModelRequest(prompt=raw))).text,
+            out=(await responder.respond(ModelRequest(prompt=raw))).text,
             attempt=attempt,
         )
 
@@ -196,7 +196,7 @@ def _under_cap(raw_payload: Any, invalid_by_row: dict[int, int]) -> bool:
 def pipeline_topology(
     rows: list[str],
     *,
-    transform_model: MeteredResponder,
+    transform_model: Responder,
     fault_row: int | None = 1,
     hard_fault_row: int | None = None,
     malformed_row: int | None = None,

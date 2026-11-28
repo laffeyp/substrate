@@ -34,7 +34,7 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
-from ...adapters import MeteredResponder, ModelRequest
+from ...adapters import Responder, ModelRequest
 from .localize import build_localize_prompt, parse_suspect_files
 from .records import EditLocations, SuspectElements, SuspectFiles
 
@@ -89,7 +89,7 @@ def _extract_from_file(base_checkout: Path, file_path: str) -> tuple[str, ...]:
 
 
 def element_localizer_factory(
-    responder: MeteredResponder,
+    responder: Responder,
     issue: str,
     repo_skeleton: str,
     base_checkout: str,
@@ -129,7 +129,7 @@ def element_localizer_factory(
 
     async def localize(_inp: Any) -> AsyncIterator[Any]:
         # 2026-08-09 halt-on-error rewrite: no exception swallow. See localize.py:localizer_factory.
-        reply = await responder.respond_to(
+        reply = await responder.respond(
             ModelRequest(prompt=build_localize_prompt(issue, repo_skeleton))
         )
         response, usage = reply.text, reply.usage

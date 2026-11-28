@@ -165,7 +165,7 @@ async def _run_r3(root: Path, inner_root: Path) -> None:
         system="Write ONLY Python code, no prose, no markdown fences.",
     )
     code = (
-        await writer.respond_to(
+        await writer.respond(
             ModelRequest(
                 prompt="Write two functions: add(a,b) returning a+b, and mul(a,b) returning a*b."
             )

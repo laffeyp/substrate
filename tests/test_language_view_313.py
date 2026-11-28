@@ -21,7 +21,7 @@ LONG = " ".join(["This reply is much longer than every reply before it."] * 6)
 
 class Scripted:
     name = "scripted"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def __init__(self) -> None:
         self.n = 0

@@ -208,26 +208,26 @@ async def test_r3_composed_exports_only_artifact_ready(tmp_path):
     assert rs["payload"]["topology"]["exports"] == {"ArtifactReady": "OuterArtifact"}
 
 
-def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> None:
+async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> None:
     # CliResponder turns ANY command-line model into a Responder: it runs the command with the prompt
     # on its standard input (K348; before, the final argument) and returns stdout. A stub command (no real CLI needed) proves the
     # mechanism; `claude -p` / `gemini -p` are the SAME shape, exercised live. Substrate's tool loop
     # provides the tools, so even a plain prompt->text CLI drives FULL_SUITE.
-    from substrate.adapters import CliResponder
+    from substrate.adapters import CliResponder, ModelRequest
 
     echo = CliResponder(["python3", "-c", "import sys; print('cli:' + sys.stdin.read())"])
-    assert echo.respond("hello") == "cli:hello"
+    assert (await echo.respond(ModelRequest(prompt="hello"))).text == "cli:hello"
 
     # a non-zero exit is a LOUD failure, never a silent stub (the loop turns it into a typed
     # ToolResult(ok=False); the Responder itself raises).
     boom = CliResponder(["python3", "-c", "import sys; sys.exit(3)"], name="boom")
     with pytest.raises(RuntimeError, match="exit 3"):
-        boom.respond("x")
+        await boom.respond(ModelRequest(prompt="x"))
 
     # empty output also fails loud — a CLI that printed nothing is not a valid reply.
     quiet = CliResponder(["python3", "-c", "pass"], name="quiet")
     with pytest.raises(RuntimeError, match="no output"):
-        quiet.respond("x")
+        await quiet.respond(ModelRequest(prompt="x"))
 
 
 def test_ollama_base_url_env_lets_a_run_reach_ollama_across_a_boundary(monkeypatch) -> None:

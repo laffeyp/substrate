@@ -129,7 +129,7 @@ def _replaying(name: str, fmt: str) -> CliResponder:
 
 def test_respond_to_returns_the_streams_reply() -> None:
     reply = asyncio.run(
-        _replaying("codex.jsonl", CODEX_JSON).respond_to(ModelRequest(prompt="anything"))
+        _replaying("codex.jsonl", CODEX_JSON).respond(ModelRequest(prompt="anything"))
     )
     assert reply.text == "done"
 

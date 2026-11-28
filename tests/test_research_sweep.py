@@ -83,7 +83,7 @@ class _FailingReader:
     def _reply(self, prompt: str) -> str:
         raise RuntimeError("model unreachable")
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         text = self._reply(request.prompt)  # raises through, as the metered call did
         return _stub_response(self, text, request.prompt)
 
@@ -101,7 +101,7 @@ class _SpyResponder:
         self.prompts.append(prompt)
         return self._reply
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         return _stub_response(self, self._say(request.prompt), request.prompt)
 
 

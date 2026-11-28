@@ -23,7 +23,7 @@ import tempfile
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ...adapters import MeteredResponder, ModelRequest
+from ...adapters import Responder, ModelRequest
 from ..best_of_n.contracts import Candidate, Verdict
 from .applier import apply_candidate
 from .records import AppliedPatch
@@ -58,7 +58,7 @@ def build_repair_prompt(spec: str, edit_context: str, failures: str) -> str:
 
 
 def repair_drafter_factory(
-    responders: list[MeteredResponder], spec: str, edit_context: str = ""
+    responders: list[Responder], spec: str, edit_context: str = ""
 ) -> _Factory:
     """The model drafter — one responder per slot (the best-of-N ensemble). Emits the metered usage then
     the Candidate (the raw SEARCH/REPLACE text). `edit_context` (the localized files' content) is read
@@ -73,7 +73,7 @@ def repair_drafter_factory(
         prompt = build_repair_prompt(spec, ctx, failures)
         # 2026-08-09 halt-on-error rewrite: no exception swallow. A model error propagates,
         # the producer dies, ProducerFailed lands on the record, the runner halts.
-        reply = await responders[slot % len(responders)].respond_to(ModelRequest(prompt=prompt))
+        reply = await responders[slot % len(responders)].respond(ModelRequest(prompt=prompt))
         response, usage = reply.text, reply.usage
         yield usage
         yield Candidate(round=rnd, slot=slot, response=response)

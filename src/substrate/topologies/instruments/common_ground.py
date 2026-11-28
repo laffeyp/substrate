@@ -19,7 +19,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...adapters import MeteredResponder, ModelRequest
+from ...adapters import Responder, ModelRequest
 
 _Factory = Callable[[], Any]
 
@@ -31,12 +31,12 @@ class CommonGround(Struct, frozen=True):
     round: int
 
 
-def common_ground_factory(responder: MeteredResponder) -> _Factory:
+def common_ground_factory(responder: Responder) -> _Factory:
     async def extract(inp: Any) -> AsyncIterator[CommonGround]:
         transcript = inp.get("transcript", []) if hasattr(inp, "get") else []
         rnd = int(inp.get("round", 0)) if hasattr(inp, "get") else 0
         # walkthrough: the LLM maintains the document; CI: a deterministic digest of recent turns.
-        _ = await responder.respond_to(
+        _ = await responder.respond(
             ModelRequest(prompt=f"update common ground from {len(transcript)} turns")
         )
         facts = tuple(f"S{t['speaker']}: {str(t['text'])[:40]}" for t in transcript[-3:])

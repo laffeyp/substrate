@@ -214,7 +214,7 @@ async def test_element_localizer_model_error_records_producer_failed(tmp_path): 
         def _reply(self, prompt: str) -> str:
             raise RuntimeError("model died mid-localize")
 
-        async def respond_to(self, request: ModelRequest) -> ModelResponse:
+        async def respond(self, request: ModelRequest) -> ModelResponse:
             return self._reply(request.prompt)  # raises, as a dead model call does
 
     checkout = tmp_path / "repo"

@@ -16,10 +16,9 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import CliResponder, OllamaResponder
-from tests.support.frozen_model_calls import call_responder_metered
+from substrate.adapters import CliResponder, ModelRequest, OllamaResponder
 from tests.support.async_respond_to import channel_respond_to
-from tests.support.scripted_respond_to import scripted_respond_to
+from tests.support.plain_respond_to import plain_respond_to
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.transcript import head_block
 
@@ -28,15 +27,17 @@ METHOD = "METHOD-TEXT"
 
 
 class Plain:
-    """No system channel: records every prompt."""
+    """No system channel: records every prompt. The scripting method is private (`_reply`) so the
+    merged `respond(request)` seam, supplied by the shared `plain_respond_to`, does not collide with
+    it; `plain_respond_to` folds the system text into the prompt and calls `_reply`."""
 
     name = "plain"
-    respond_to = scripted_respond_to
+    respond = plain_respond_to
 
     def __init__(self) -> None:
         self.calls: list[str] = []
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         self.calls.append(prompt)
         return "done"
 
@@ -46,7 +47,7 @@ class Channel:
 
     name = "channel"
     system_channel = True
-    respond_to = channel_respond_to
+    respond = channel_respond_to
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
@@ -121,7 +122,7 @@ def test_a_driver_without_one_gets_system_then_a_blank_line_then_the_prompt(
 
 def test_no_system_text_leaves_the_prompt_alone() -> None:
     driver = Plain()
-    asyncio.run(call_responder_metered(driver, "P"))
+    asyncio.run(driver.respond(ModelRequest(prompt="P")))
     assert driver.calls == ["P"]
 
 

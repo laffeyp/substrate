@@ -11,7 +11,7 @@ class _Stub:
     def __init__(self, reply: str) -> None:
         self._reply = reply
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         return ModelResponse(
             text=self._reply,
             usage=ModelUsage(

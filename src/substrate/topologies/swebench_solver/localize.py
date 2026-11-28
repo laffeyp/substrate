@@ -15,7 +15,7 @@ import re
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ...adapters import MeteredResponder, ModelRequest
+from ...adapters import Responder, ModelRequest
 from .records import EditLocations, SuspectFiles
 
 _Factory = Callable[[], Any]
@@ -57,7 +57,7 @@ def parse_suspect_files(response: str, known: set[str] | None = None) -> list[st
 
 
 def localizer_factory(
-    responder: MeteredResponder,
+    responder: Responder,
     issue: str,
     repo_skeleton: str,
     known_files: set[str],
@@ -73,7 +73,7 @@ def localizer_factory(
         # producer dies, the kernel records ProducerFailed, the runner halts. Death-resilience
         # (former KIT_DIARY 16 pattern) turned every systemic Ollama failure into a null result
         # that looked like data. Kernel-level halt is the honest signal.
-        reply = await responder.respond_to(
+        reply = await responder.respond(
             ModelRequest(prompt=build_localize_prompt(issue, repo_skeleton))
         )
         response, usage = reply.text, reply.usage

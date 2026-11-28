@@ -107,7 +107,7 @@ def test_the_current_turn_stays_even_when_alone_it_overflows() -> None:
 
 class _Echo:
     name = "echo"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def _reply(self, prompt: str) -> str:
         return "a reply " + "word " * 200

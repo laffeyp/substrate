@@ -20,11 +20,11 @@ _PWD = [sys.executable, "-c", "import os; print(os.getcwd())"]
 
 
 async def test_respond_to_runs_in_cwd(tmp_path: Path) -> None:
-    reply = await CliResponder(_PWD, cwd=tmp_path).respond_to(ModelRequest(prompt="hi"))
+    reply = await CliResponder(_PWD, cwd=tmp_path).respond(ModelRequest(prompt="hi"))
     assert Path(reply.text) == tmp_path.resolve()
 
 
 async def test_without_cwd_it_runs_where_the_caller_runs() -> None:
     here = Path(os.getcwd()).resolve()
-    reply = await CliResponder(_PWD).respond_to(ModelRequest(prompt="hi"))
+    reply = await CliResponder(_PWD).respond(ModelRequest(prompt="hi"))
     assert Path(reply.text) == here

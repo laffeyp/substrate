@@ -27,13 +27,13 @@ class _SlowOnCue(DeterministicResponder):
     """Sleeps on the first prompt that mentions SLOW (later prompts carry it in their history)."""
 
     slept = False
-    respond_to = arespond_respond_to
+    respond = arespond_respond_to
 
     async def arespond(self, prompt: str) -> str:
         if "SLOW" in prompt and not self.slept:
             self.slept = True
             await asyncio.sleep(30)
-        return self.respond(prompt)
+        return self._canned(prompt)
 
 
 def _registry(tmp_path: Path) -> SessionRegistry:

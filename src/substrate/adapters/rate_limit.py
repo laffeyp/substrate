@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .models import ModelRequest, ModelResponse, _MeteredSeam
+    from .models import ModelRequest, ModelResponse, Responder
 
 
 @dataclass(frozen=True)
@@ -123,17 +123,13 @@ def _reset_semaphores_for_tests() -> None:
 class RateLimitedResponder:
     """Wraps ANY Responder with per-(provider, model) concurrency capping + Retry-After
     honour on 429/503. Implements the `Responder` protocol so callers use it identically
-    to any other Responder; the wrapper is invisible to the topology.
-
-    Only the async path (`arespond`, `arespond_metered`) is capped by the semaphore —
-    the runner's I/O path is async, and the sync `respond` is left as a passthrough for
-    the rare non-async caller. When `respond` is called from inside an async context, use
-    `arespond` explicitly; the sync path does not participate in the gate.
+    to any other Responder; the wrapper is invisible to the topology. The one model-call
+    `respond(request)` is capped by the semaphore; the gate is async by construction.
     """
 
     def __init__(
         self,
-        inner: _MeteredSeam,
+        inner: Responder,
         *,
         key: str,
         quota: ProviderQuota,
@@ -148,79 +144,27 @@ class RateLimitedResponder:
     def key(self) -> str:
         return self._key
 
-    def respond(self, prompt: str) -> str:
-        """Sync passthrough (Responder protocol). Not capped — the gate is async-only."""
-        return self._inner.respond(prompt)
-
-    async def arespond(self, prompt: str) -> str:
-        """Cancellable async call, capped by the (provider, model) semaphore, retries
-        429/503 honestly by reading Retry-After. Raises `ProviderRateLimited` if
-        `max_retries` attempts all rate-limit.
-
-        Sprint 168 (F1 fix): the semaphore is held ONLY around each in-flight inner call
-        and released during the retry sleep. Before Sprint 168, `async with sem:` wrapped
-        the entire retry loop, so a 429 sleep pinned the slot while nothing was in flight;
-        the 2026-08-10 N=300 Pro run collapsed to 82% throttled because three workers
-        sleeping on 429 pinned all three Pro-tier slots simultaneously. Releasing during
-        the sleep lets a healthier peer take the slot and progress; only the workers
-        currently making an inner call hold semaphore capacity.
-        """
-        import httpx
-
-        sem = _semaphore_for(self._key, self._quota.max_concurrent_per_model)
-        last_detail = ""
-        for attempt in range(self._quota.max_retries):
-            # Hold the slot ONLY around the actual in-flight call. Retry sleep happens
-            # outside the semaphore scope so a sleeping worker does not pin a slot.
-            async with sem:
-                try:
-                    arespond = getattr(self._inner, "arespond", None)
-                    if arespond is None:
-                        # Fallback: run sync respond in a thread so the wrapper still
-                        # works against Responders without an async path.
-                        return await asyncio.to_thread(self._inner.respond, prompt)
-                    result: str = await arespond(prompt)
-                    return result
-                except httpx.HTTPStatusError as exc:
-                    if exc.response.status_code not in (429, 503):
-                        raise
-                    retry_after = _parse_retry_after(exc.response.headers.get("Retry-After"))
-                    delay = retry_after if retry_after is not None else min(60.0, 2.0**attempt)
-                    last_detail = f"HTTP {exc.response.status_code} attempt {attempt + 1}"
-                except RuntimeError as exc:
-                    # OllamaResponder wraps httpx errors in RuntimeError with the status
-                    # code in the message. Fallback parse for that shape.
-                    msg = str(exc).lower()
-                    if "429" not in msg and "503" not in msg:
-                        raise
-                    delay = min(60.0, 2.0**attempt)
-                    last_detail = f"RuntimeError attempt {attempt + 1}: {str(exc)[:120]}"
-            # Sleep outside the semaphore scope — critical for tier-capacity health under
-            # sustained 429 pressure. The next iteration re-acquires the slot before its
-            # in-flight call.
-            await asyncio.sleep(delay)
-        raise ProviderRateLimited(self._key, self._quota.max_retries, last_detail)
-
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
-        """The stage-6 metered seam (card 396), gated identically to `arespond`: the SAME
-        per-(provider, model) semaphore caps concurrent in-flight calls and the SAME Retry-After /
-        backoff loop honours 429/503, but the in-flight call is the inner responder's `respond_to`.
-        `self._inner` is typed `MeteredResponder`, so the forward resolves statically — no `getattr`
-        probe, no `cast`, and no sync fallback (a metered backend always exposes `respond_to`). The
-        slot is held ONLY around each in-flight call and released during the retry sleep, exactly as
-        `arespond` does (sprint 168 F1), so a sleeping worker never pins a tier slot. Returns the
-        inner responder's `ModelResponse` unchanged — the wrapper caps concurrency, it does not
-        transform the answer or its usage."""
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        """The one model-call seam (stage 6, the merge): the SAME per-(provider, model) semaphore
+        caps concurrent in-flight calls and the SAME Retry-After / backoff loop honours 429/503, with
+        the in-flight call the inner responder's `respond`. `self._inner` is typed `Responder`, so the
+        forward resolves statically — no `getattr` probe, no `cast`. The slot is held ONLY around each
+        in-flight call and released during the retry sleep (sprint 168 F1: before, a 429 sleep pinned
+        the slot while nothing was in flight, and the 2026-08-10 N=300 Pro run collapsed to 82%
+        throttled because three workers sleeping on 429 pinned all three Pro-tier slots), so a
+        sleeping worker never pins a tier slot. Returns the inner responder's `ModelResponse`
+        unchanged — the wrapper caps concurrency, it does not transform the answer or its usage. Raises
+        `ProviderRateLimited` if `max_retries` attempts all rate-limit."""
         import httpx
 
         sem = _semaphore_for(self._key, self._quota.max_concurrent_per_model)
         last_detail = ""
         for attempt in range(self._quota.max_retries):
             # Hold the slot ONLY around the actual in-flight call; the retry sleep happens outside
-            # the semaphore scope so a sleeping worker does not pin a slot (mirrors `arespond`).
+            # the semaphore scope so a sleeping worker does not pin a slot.
             async with sem:
                 try:
-                    return await self._inner.respond_to(request)
+                    return await self._inner.respond(request)
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code not in (429, 503):
                         raise

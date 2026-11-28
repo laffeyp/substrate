@@ -23,7 +23,7 @@ from tests.support.plain_respond_to import plain_respond_to
 
 class Capture:
     name = "capture"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def __init__(self) -> None:
         self.prompts: list[str] = []

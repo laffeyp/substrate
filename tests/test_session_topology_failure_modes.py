@@ -46,10 +46,7 @@ pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=N
 class _RaisingResponder:
     """Raises on every prompt. Drives return-on-model-error."""
 
-    respond_to = arespond_respond_to
-
-    def respond(self, prompt: str) -> str:  # sync path (unused here)
-        raise RuntimeError(f"induced model failure: prompt_len={len(prompt)}")
+    respond = arespond_respond_to
 
     async def arespond(self, prompt: str) -> str:
         raise RuntimeError(f"induced model failure: prompt_len={len(prompt)}")
@@ -60,13 +57,10 @@ class _SlowResponder:
     the interrupt-driver coroutine has a window to call cancel_producer while
     the model producer is running."""
 
-    respond_to = arespond_respond_to
+    respond = arespond_respond_to
 
     def __init__(self, delay: float = 10.0) -> None:
         self._delay = delay
-
-    def respond(self, prompt: str) -> str:
-        return f"slow[{prompt[:12]}]"
 
     async def arespond(self, prompt: str) -> str:
         await asyncio.sleep(self._delay)
@@ -76,10 +70,7 @@ class _SlowResponder:
 class _FastResponder:
     """One-shot final answer. Used to close a session cleanly after a resume."""
 
-    respond_to = arespond_respond_to
-
-    def respond(self, prompt: str) -> str:
-        return f"done[{prompt[:12]}]"
+    respond = arespond_respond_to
 
     async def arespond(self, prompt: str) -> str:
         return f"done[{prompt[:12]}]"

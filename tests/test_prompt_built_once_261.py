@@ -28,7 +28,7 @@ class Capture:
     """Answers with a tool call once, then plainly; records every prompt."""
 
     name = "capture"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def __init__(self, replies: list[str]) -> None:
         self.prompts: list[str] = []

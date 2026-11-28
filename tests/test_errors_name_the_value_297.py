@@ -17,7 +17,7 @@ import pytest
 from msgspec import Struct
 
 from substrate import api
-from substrate.adapters.models import CliResponder
+from substrate.adapters.models import CliResponder, ModelRequest
 from substrate.errors import describe_error
 from substrate.projections.inspect import _error_sentinel
 
@@ -80,21 +80,21 @@ async def test_producer_failed_names_the_path(tmp_path: Path) -> None:
     assert str(missing) in failed[0]["error"], failed[0]["error"]
 
 
-def test_cli_names_a_missing_working_folder(tmp_path: Path) -> None:
+async def test_cli_names_a_missing_working_folder(tmp_path: Path) -> None:
     gone = tmp_path / "workspace-that-was-deleted"
     responder = CliResponder(
         [sys.executable, "-c", "print('hi')"], name="claude:opus-4-5", cwd=gone
     )
     with pytest.raises(FileNotFoundError) as caught:
-        responder.respond("hello")
+        await responder.respond(ModelRequest(prompt="hello"))
     text = describe_error(caught.value)
     assert "claude:opus-4-5" in text and str(gone) in text and "working folder" in text, text
 
 
-def test_cli_names_a_missing_program(tmp_path: Path) -> None:
+async def test_cli_names_a_missing_program(tmp_path: Path) -> None:
     responder = CliResponder(["no-such-cli-297"], name="ghost", cwd=tmp_path)
     with pytest.raises(FileNotFoundError) as caught:
-        responder.respond("hello")
+        await responder.respond(ModelRequest(prompt="hello"))
     text = describe_error(caught.value)
     assert "ghost" in text and "no-such-cli-297" in text and "PATH" in text, text
 

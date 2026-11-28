@@ -51,9 +51,15 @@ def test_responder_is_on_api_and_is_structural() -> None:
 
     assert isinstance(DeterministicResponder(seed=1), Responder)  # runtime_checkable, by shape
 
+    from substrate.types import ModelRequest, ModelResponse, ModelUsage
+
     class MyModel:
-        def respond(self, prompt: str) -> str:
-            return prompt.upper()
+        async def respond(self, request: ModelRequest) -> ModelResponse:
+            text = request.prompt.upper()
+            return ModelResponse(
+                text=text,
+                usage=ModelUsage(model="my", prompt_tokens=0, completion_tokens=0, wall_ms=0),
+            )
 
     assert isinstance(MyModel(), Responder)  # a user model satisfies it by shape, no inheritance
 

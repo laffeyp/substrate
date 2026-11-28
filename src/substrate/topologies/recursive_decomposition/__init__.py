@@ -29,7 +29,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import MeteredResponder, ModelRequest
+from ...adapters import Responder, ModelRequest
 from ...declaration import Initial, Producer, Topology, Trigger
 
 _Body = Callable[[Any], AsyncIterator[Any]]
@@ -82,9 +82,7 @@ def _planner_factory(root_task: str, fanout: int) -> _Body:
     return plan
 
 
-def _solver_factory(
-    max_depth: int, fanout: int, responder: MeteredResponder, runaway: bool
-) -> _Body:
+def _solver_factory(max_depth: int, fanout: int, responder: Responder, runaway: bool) -> _Body:
     async def solve(inp: Any) -> AsyncIterator[Any]:
         task_id = str(inp.get("task_id", "?")) if hasattr(inp, "get") else "?"
         task = str(inp.get("task", "")) if hasattr(inp, "get") else ""
@@ -104,7 +102,7 @@ def _solver_factory(
         else:
             yield SolutionReached(
                 task_id=task_id,
-                solution=(await responder.respond_to(ModelRequest(prompt=f"solve: {task}"))).text,
+                solution=(await responder.respond(ModelRequest(prompt=f"solve: {task}"))).text,
             )
 
     return solve
@@ -124,7 +122,7 @@ def _guard_factory() -> _Body:
 def recursive_decomposition_topology(
     root_task: str = "build a feature",
     *,
-    solver_model: MeteredResponder,
+    solver_model: Responder,
     max_depth: int = 4,
     fanout: int = 2,
     runaway: bool = False,

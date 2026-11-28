@@ -21,7 +21,7 @@ from tests.support.async_respond_to import arespond_respond_to
 
 
 class _Recording(DeterministicResponder):
-    respond_to = arespond_respond_to
+    respond = arespond_respond_to
 
     def __init__(self) -> None:
         super().__init__(seed=0)
@@ -29,7 +29,7 @@ class _Recording(DeterministicResponder):
 
     async def arespond(self, prompt: str) -> str:
         self.prompts.append(prompt)
-        return self.respond(prompt)
+        return self._canned(prompt)
 
 
 def _registry(tmp_path: Path, responder: Any, script: Any = None) -> SessionRegistry:

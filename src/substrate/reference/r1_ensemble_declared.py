@@ -23,7 +23,7 @@ from collections.abc import AsyncIterator, Mapping
 from msgspec import Struct
 
 from .. import api
-from ..adapters import MeteredResponder, ModelRequest
+from ..adapters import Responder, ModelRequest
 from ..declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
 
 
@@ -45,18 +45,18 @@ class Adjudicate(Struct, frozen=True):
 
 
 def member(
-    name: str, question: str, responder: MeteredResponder, deterministic: bool
+    name: str, question: str, responder: Responder, deterministic: bool
 ) -> Producer[None, Candidate]:
     async def answer(_: None, /) -> AsyncIterator[Candidate]:
         yield Candidate(
-            member=name, answer=(await responder.respond_to(ModelRequest(prompt=question))).text
+            member=name, answer=(await responder.respond(ModelRequest(prompt=question))).text
         )
 
     return Producer(answer, (Candidate,), key=name, deterministic=deterministic)
 
 
 def adjudicator(
-    question: str, responder: MeteredResponder, deterministic: bool
+    question: str, responder: Responder, deterministic: bool
 ) -> Producer[Adjudicate, Verdict]:
     async def adjudicate(inp: Adjudicate, /) -> AsyncIterator[Verdict]:
         listing = "\n".join(f"{c.member}: {c.answer}" for c in inp.candidates)
@@ -64,7 +64,7 @@ def adjudicator(
             f"Question: {question}\nCandidate answers:\n{listing}\n"
             "Which member is best? Reply with just the member name."
         )
-        choice = (await responder.respond_to(ModelRequest(prompt=prompt))).text.strip()
+        choice = (await responder.respond(ModelRequest(prompt=prompt))).text.strip()
         chosen = next((c for c in inp.candidates if c.member in choice), inp.candidates[0])
         yield Verdict(chosen=chosen.member, answer=chosen.answer)
 
@@ -74,8 +74,8 @@ def adjudicator(
 def ensemble_declared(
     question: str,
     *,
-    members: Mapping[str, MeteredResponder],
-    judge: MeteredResponder,
+    members: Mapping[str, Responder],
+    judge: Responder,
     quorum: int = 3,
     deterministic: bool = True,
 ) -> Topology:

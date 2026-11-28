@@ -23,7 +23,7 @@ class Scripted:
     """Answers from a function of the call count."""
 
     name = "scripted"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def __init__(self, reply: Callable[[int], str]) -> None:
         self.reply, self.n = reply, 0

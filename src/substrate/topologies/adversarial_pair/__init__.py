@@ -32,7 +32,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import MeteredResponder, ModelRequest
+from ...adapters import Responder, ModelRequest
 from ...declaration import (
     Ctx,
     Initial,
@@ -82,7 +82,7 @@ CHALLENGE_SLOT: Slot[dict[str, Any]] = Slot(of=dict, name=_Vocab.SLOT_CHALLENGE.
 ARTIFACTS = kind_buffer(Artifact)
 
 
-def _writer_body(responder: MeteredResponder) -> _Body:
+def _writer_body(responder: Responder) -> _Body:
     async def write(inp: Any) -> AsyncIterator[Artifact]:
         version = int(inp.get("version", 0)) if hasattr(inp, "get") else 0
         challenge: Any = inp.get("challenge") if hasattr(inp, "get") else None
@@ -96,20 +96,20 @@ def _writer_body(responder: MeteredResponder) -> _Body:
                 f"Here is an artifact:\n{prior}\n\nA reviewer found this flaw: {issue}\n"
                 "Revise the artifact to fix it; reply with only the revised artifact."
             )
-        text = (await responder.respond_to(ModelRequest(prompt=prompt))).text
+        text = (await responder.respond(ModelRequest(prompt=prompt))).text
         yield Artifact(text=text[:200], version=version)
 
     return write
 
 
-def _finder_body(responder: MeteredResponder) -> _Body:
+def _finder_body(responder: Responder) -> _Body:
     async def find(inp: Any) -> AsyncIterator[Challenge]:
         version = int(inp.get("version", 0)) if hasattr(inp, "get") else 0
         text = str(inp.get("artifact", "")) if hasattr(inp, "get") else ""
         # the finder OWNS the finding: it emits the model's REAL vulnerability as the Challenge, not
         # a templated placeholder, so the writer revises against an actual flaw (not "issue@vN").
         finding = (
-            await responder.respond_to(
+            await responder.respond(
                 ModelRequest(
                     prompt=f"Name the single worst flaw in this artifact in one short sentence:\n{text}"
                 )
@@ -124,8 +124,8 @@ def _finder_body(responder: MeteredResponder) -> _Body:
 
 def adversarial_pair_topology(
     *,
-    writer_model: MeteredResponder | None = None,
-    finder_model: MeteredResponder | None = None,
+    writer_model: Responder | None = None,
+    finder_model: Responder | None = None,
     max_attempts: int = 3,
     deterministic: bool = True,
     walkthrough: bool = False,

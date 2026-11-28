@@ -12,7 +12,7 @@ tests cover the seam in three regimes, all WITHOUT a network:
     /api/chat response dict (no daemon needed — the parse is a pure static method);
   - two runs of the metered topology are byte-identical (the derived usage did not break determinism).
 
-The real-provider path (OllamaResponder.arespond_metered against a live daemon) is exercised in the
+The real-provider path (OllamaResponder.respond against a live daemon) is exercised in the
 gated @realmodel walkthroughs, not here — the same dual-mode boundary every topology uses.
 """
 
@@ -41,7 +41,7 @@ def _metered_topology(seed: int = 0):
 
     def _factory():
         async def model(_inp):
-            _resp = await responder.respond_to(ModelRequest(prompt=_PROMPT))
+            _resp = await responder.respond(ModelRequest(prompt=_PROMPT))
             text, usage = _resp.text, _resp.usage
             yield usage
             yield _Answer(text=text)
@@ -90,9 +90,9 @@ async def test_metered_topology_is_deterministic(tmp_path):
 
 async def test_respond_to_returns_stable_usage():
     r = DeterministicResponder(seed=7)
-    _r1 = await r.respond_to(ModelRequest(prompt=_PROMPT))
+    _r1 = await r.respond(ModelRequest(prompt=_PROMPT))
     text1, u1 = _r1.text, _r1.usage
-    _r2 = await r.respond_to(ModelRequest(prompt=_PROMPT))
+    _r2 = await r.respond(ModelRequest(prompt=_PROMPT))
     text2, u2 = _r2.text, _r2.usage
     assert text1 == text2  # the stand-in is pure
     assert u1 == u2  # same prompt + responder -> same derived usage

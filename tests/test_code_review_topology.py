@@ -109,7 +109,7 @@ class _VerdictJudge(DeterministicResponder):
         super().__init__(seed=0)
         self._reply = reply
 
-    def respond(self, prompt: str) -> str:
+    def _canned(self, prompt: str) -> str:
         return self._reply
 
     async def arespond(self, prompt: str) -> str:

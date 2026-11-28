@@ -20,7 +20,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...adapters import MeteredResponder, ModelRequest
+from ...adapters import Responder, ModelRequest
 from .scoring import Outcome, Prediction, ScoringRule
 
 _Factory = Callable[[], Any]
@@ -36,13 +36,13 @@ class Grade(Struct, frozen=True):
     round: int
 
 
-def grader_factory(responder: MeteredResponder) -> _Factory:
+def grader_factory(responder: Responder) -> _Factory:
     async def grade(inp: Any) -> AsyncIterator[Grade]:
         rnd = int(inp.get("round", 0)) if hasattr(inp, "get") else 0
         prior = inp.get("prior_turns", []) if hasattr(inp, "get") else []
         if not prior:
             return  # nothing to grade before the first turn
-        _ = await responder.respond_to(
+        _ = await responder.respond(
             ModelRequest(prompt="grade the prior speaker's confidence claims")
         )
         last = prior[-1]

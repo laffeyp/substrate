@@ -3,7 +3,7 @@
 """substrate.adapters — the model / tool adapter layer (a peer of substrate.api).
 
 Home for the concrete backends a topology's Producers call: the `Responder` implementations
-(`DeterministicResponder` / `OllamaResponder`) and their metered `respond_to` seam. A peer of
+(`DeterministicResponder` / `OllamaResponder`) and their `respond(request) -> ModelResponse` seam. A peer of
 `api`, deliberately NOT a submodule of the acceptance-test `reference` package where these used to
 live — so a new adapter (a CLI-agent Responder, an MCP tool bridge) has a canonical home beside the
 model ones instead of accreting under `reference/` or `cli.py`. The `Responder` protocol itself
@@ -24,7 +24,6 @@ from .models import (
     DeterministicResponder,
     DriverIntrospectionUnavailable,
     DriverMetadata,
-    MeteredResponder,
     ModelIntrospection,
     ModelRequest,
     ModelResponse,
@@ -87,7 +86,6 @@ __all__ = [
     "DriverMetadata",
     "DriverParamKey",
     "EnsembleResponder",
-    "MeteredResponder",
     "ModelIntrospection",
     "ModelRequest",
     "ModelResponse",

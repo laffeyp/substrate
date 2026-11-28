@@ -146,7 +146,7 @@ class _SpyResponder:
         self.prompts.append(prompt)
         return self._reply
 
-    async def respond_to(self, request: ModelRequest) -> ModelResponse:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         # the composed code_review panel now drives reviewers through respond_to; delegate to the
         # recording respond so the spy still captures what the reviewer saw. Word-count ModelUsage,
         # byte-identical to call_responder_metered's stand-in rule.

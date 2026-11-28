@@ -117,7 +117,7 @@ class _ReadsOnce:
     """Text mode: one `read` per turn, then an answer."""
 
     name = "reads-once"
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
     def _reply(self, prompt: str) -> str:
         last_user = prompt.rfind("USER:")

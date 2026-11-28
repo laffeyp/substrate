@@ -29,12 +29,12 @@ class _RecordingResponder(DeterministicResponder):
         super().__init__(seed=0)
         self.prompts: list[str] = []
 
-    def respond(self, prompt: str) -> str:
+    def _canned(self, prompt: str) -> str:
         self.prompts.append(prompt)
-        return super().respond(prompt)
+        return super()._canned(prompt)
 
     async def arespond(self, prompt: str) -> str:
-        return self.respond(prompt)
+        return self._canned(prompt)
 
 
 def _registry(tmp_path: Path, responder: DeterministicResponder) -> SessionRegistry:

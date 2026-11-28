@@ -58,7 +58,7 @@ async def test_metered_seam_captures_real_provider_accounting():
     # real, non-zero token counts and inference latency — the thing the deterministic stand-in fakes.
     _require(_MODEL)
     r = OllamaResponder(_MODEL, max_tokens=64)
-    _resp = await r.respond_to(
+    _resp = await r.respond(
         ModelRequest(prompt="In one short sentence, what is an append-only log?")
     )
     text, usage = _resp.text, _resp.usage
@@ -83,7 +83,7 @@ def _real_metered_topology(model_name: str):  # noqa: ANN201
     def _factory():  # noqa: ANN202
         async def producer(_inp):  # noqa: ANN001, ANN202
             r = OllamaResponder(model_name, max_tokens=32)
-            _resp = await r.respond_to(ModelRequest(prompt="Reply with a single word: ready"))
+            _resp = await r.respond(ModelRequest(prompt="Reply with a single word: ready"))
             text, usage = _resp.text, _resp.usage
             yield usage
             yield _Answer(text=text)

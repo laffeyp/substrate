@@ -33,7 +33,7 @@ from collections.abc import AsyncIterator, Mapping
 from msgspec import Struct
 
 from .. import api
-from ..adapters import MeteredResponder, ModelRequest
+from ..adapters import Responder, ModelRequest
 from ..declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
 
 
@@ -57,7 +57,7 @@ class Adjudicate(Struct, frozen=True):
 def member(
     name: str,
     question: str,
-    responder: MeteredResponder,
+    responder: Responder,
     deterministic: bool,
     linger_seconds: float,
 ) -> Producer[None, Candidate]:
@@ -71,14 +71,14 @@ def member(
         if linger_seconds > 0:
             await asyncio.sleep(linger_seconds)
         yield Candidate(
-            member=name, answer=(await responder.respond_to(ModelRequest(prompt=question))).text
+            member=name, answer=(await responder.respond(ModelRequest(prompt=question))).text
         )
 
     return Producer(answer, (Candidate,), key=name, deterministic=deterministic)
 
 
 def make_adjudicator(
-    question: str, responder: MeteredResponder, deterministic: bool
+    question: str, responder: Responder, deterministic: bool
 ) -> Producer[Adjudicate, Verdict]:
     """The single adjudicator. Its kind derives from the body ``adjudicate``."""
 
@@ -88,7 +88,7 @@ def make_adjudicator(
             f"Question: {question}\nCandidate answers:\n{listing}\n"
             "Which member is best? Reply with just the member name."
         )
-        choice = (await responder.respond_to(ModelRequest(prompt=prompt))).text.strip()
+        choice = (await responder.respond(ModelRequest(prompt=prompt))).text.strip()
         chosen = next((c for c in inp.candidates if c.member in choice), inp.candidates[0])
         yield Verdict(chosen=chosen.member, answer=chosen.answer)
 
@@ -98,8 +98,8 @@ def make_adjudicator(
 def ensemble_topology(
     question: str,
     *,
-    members: Mapping[str, MeteredResponder],
-    adjudicator: MeteredResponder,
+    members: Mapping[str, Responder],
+    adjudicator: Responder,
     quorum: int = 3,
     deterministic: bool = True,
     slow_members: frozenset[str] = frozenset(),

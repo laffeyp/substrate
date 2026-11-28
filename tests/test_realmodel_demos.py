@@ -28,6 +28,7 @@ from __future__ import annotations
 import pytest
 
 from substrate.api import Runtime, read_record
+from substrate.adapters import ModelRequest
 from substrate.reference._models import OllamaResponder
 from tests.support.plain_respond_to import plain_respond_to
 from substrate.reference.r1_ensemble import ensemble_topology
@@ -278,7 +279,7 @@ class _UppercaseTransform:
     def _reply(self, text: str) -> str:
         return text.upper()
 
-    respond_to = plain_respond_to
+    respond = plain_respond_to
 
 
 # ── adversarial pair: a bounded refinement loop with REAL findings routed back ─
@@ -358,9 +359,13 @@ async def test_codesynth_concurrent_checker_isolation(tmp_path):
     writer = OllamaResponder(
         _SMART, max_tokens=1024, system="Write ONLY Python code, no prose, no markdown fences."
     )
-    code = writer.respond(
-        "Write two functions: add(a,b) returning a+b, and mul(a,b) returning a*b."
-    )
+    code = (
+        await writer.respond(
+            ModelRequest(
+                prompt="Write two functions: add(a,b) returning a+b, and mul(a,b) returning a*b."
+            )
+        )
+    ).text
     chunks = [
         code[i : i + 30] for i in range(0, len(code), 30)
     ]  # ~30-char chunks -> cross-chunk overlap

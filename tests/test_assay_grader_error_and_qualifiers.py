@@ -74,7 +74,7 @@ def _answer_topology(answer: str):
 
     def _factory():
         async def producer(_inp):
-            _resp = await responder.respond_to(ModelRequest(prompt="decide"))
+            _resp = await responder.respond(ModelRequest(prompt="decide"))
             _text, usage = _resp.text, _resp.usage
             yield usage
             yield _Final(text=answer)
