@@ -33,6 +33,7 @@ from typing import Any
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session.config import SessionConfig
 from substrate.topologies.session.vocabulary import (
     PRODUCER_KIND_DRIVER_STEPPER,
     TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
@@ -61,17 +62,19 @@ def _stepper_factory() -> Any:
 
 def _parked_session_topology() -> Any:
     base = session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="you are a companion in a terminal session",
-        tools=CALCULATOR,
-        per_turn="",
-        max_turns=200,
-        turn_max_steps=8,
-        session_id="s_PARKED",
-        workspace_path="/tmp/session-parked",  # noqa: S108 — a label on the record, touches no files
-        script=None,
+        config=SessionConfig(
+            driver=DeterministicResponder(seed=0),
+            driver_name="deterministic",
+            driver_context_tokens=4096,
+            seed="you are a companion in a terminal session",
+            tools=CALCULATOR,
+            per_turn="",
+            max_turns=200,
+            turn_max_steps=8,
+            session_id="s_PARKED",
+            workspace_path="/tmp/session-parked",  # noqa: S108 — a label on the record, touches no files
+            script=None,
+        )
     )
 
     def topo(b: api.TopologyBuilder) -> None:

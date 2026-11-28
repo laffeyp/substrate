@@ -31,6 +31,7 @@ from typing import Any
 from substrate import api
 from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session.config import SessionConfig
 
 QUESTIONS = [
     "Explain how a hash map handles collisions.",
@@ -67,17 +68,19 @@ def run_session(model: str, arm: str, rep: int, records: Path) -> list[dict[str,
     for turn, question in enumerate(QUESTIONS):
         um = UserMessage(text=question, turn_index=turn, assembled_prompt="", slash_source="chat")
         topo = session_topology(
-            driver=OllamaResponder(model),
-            driver_name=model,
-            driver_context_tokens=100_000,
-            seed="",
-            tools={},
-            session_id=sid,
-            workspace_path=str(records),
-            first_turn_user_message=um if turn == 0 else None,
-            bundle="standard",
-            length=length_at(arm, turn),
-            tone="neutral",
+            config=SessionConfig(
+                driver=OllamaResponder(model),
+                driver_name=model,
+                driver_context_tokens=100_000,
+                seed="",
+                tools={},
+                session_id=sid,
+                workspace_path=str(records),
+                first_turn_user_message=um if turn == 0 else None,
+                bundle="standard",
+                length=length_at(arm, turn),
+                tone="neutral",
+            )
         )
         rt = api.Runtime(root, persistent=True)
         if turn == 0:
