@@ -106,7 +106,6 @@ from .vocabulary import (
 
 
 if TYPE_CHECKING:
-    from ..runs.run import RunSpec
     from .config import SessionConfig
 
 
@@ -1153,42 +1152,7 @@ _SESSION_EXTERNAL: tuple[type[Any], ...] = (
 )
 
 
-def session_topology(
-    *,
-    config: SessionConfig | None = None,
-    driver: Responder | None = None,
-    driver_name: str | None = None,
-    driver_context_tokens: int | None = None,
-    seed: str | None = None,
-    tools: dict[str, Tool] | None = None,
-    per_turn: str = "",
-    max_turns: int = 200,
-    turn_max_steps: int = 24,
-    session_id: str | None = None,
-    workspace_path: str | None = None,
-    workspace_shape: str = "flat",
-    bundle: str | None = None,
-    parent_session_id: str | None = None,
-    parent_seq_at_call: int | None = None,
-    script: list[tuple[str, list[Any]]] | None = None,
-    driver_headroom_frac: float = 0.6,
-    first_turn_user_message: "UserMessage | None" = None,
-    role: str | None = None,
-    role_repo_root: Path | None = None,
-    parent_context: dict[str, Any] | None = None,
-    baseline: dict[str, Any] | None = None,
-    cache_layout: bool = False,
-    memory: bool = False,
-    model_class: str = "",
-    mcp: bool = False,
-    driver_context_source: str = "",
-    length: str | None = None,
-    tone: str | None = None,
-    handoff: str | None = None,  # v0.15 (§ Y, K334)
-    language: bool = False,
-    run: "RunSpec | None" = None,
-    continued_session: dict[str, Any] | None = None,  # v0.19 (§ AD, K347)
-) -> Topology:
+def session_topology(config: SessionConfig) -> Topology:
     """Build the session topology.
 
     The seed is the assembled string from the tech spec, composed by the daemon before this
@@ -1199,65 +1163,9 @@ def session_topology(
     `(tool_name, args)` the model fires in order, matching `tool_loop`'s script convention;
     omit for the driver-parse path.
     """
-    # Imported in-function so `SessionConfig` is not bound in this package's namespace: the
-    # session's event Structs are enumerated there (K266, test_session_kinds_is_exactly_the_
-    # session_structs), and SessionConfig is a build-time argument, not an event kind.
-    from .config import SessionConfig
-
-    # Stage 7 wave A (Introduce Parameter Object, expand phase): the builder now takes one
-    # SessionConfig. The 32 keyword arguments still work — when `config` is None they build one
-    # here; when `config` is given it wins and the keyword arguments are ignored (the two are
-    # mutually exclusive). Either way the body below reads its 32 locals from `config`, so there
-    # is one source for every field. Later cards migrate the callers to pass `config` whole and
-    # drop the keyword-argument path.
-    if config is None:
-        if (
-            driver is None
-            or driver_name is None
-            or driver_context_tokens is None
-            or seed is None
-            or tools is None
-            or session_id is None
-            or workspace_path is None
-        ):
-            raise TypeError(
-                "session_topology needs either config= or all of driver, driver_name, "
-                "driver_context_tokens, seed, tools, session_id and workspace_path"
-            )
-        config = SessionConfig(
-            driver=driver,
-            driver_name=driver_name,
-            driver_context_tokens=driver_context_tokens,
-            seed=seed,
-            tools=tools,
-            session_id=session_id,
-            workspace_path=workspace_path,
-            per_turn=per_turn,
-            max_turns=max_turns,
-            turn_max_steps=turn_max_steps,
-            workspace_shape=workspace_shape,
-            bundle=bundle,
-            parent_session_id=parent_session_id,
-            parent_seq_at_call=parent_seq_at_call,
-            script=script,
-            driver_headroom_frac=driver_headroom_frac,
-            first_turn_user_message=first_turn_user_message,
-            role=role,
-            role_repo_root=role_repo_root,
-            parent_context=parent_context,
-            baseline=baseline,
-            cache_layout=cache_layout,
-            memory=memory,
-            model_class=model_class,
-            mcp=mcp,
-            driver_context_source=driver_context_source,
-            length=length,
-            tone=tone,
-            handoff=handoff,
-            language=language,
-            run=run,
-            continued_session=continued_session,
-        )
+    # Stage 7 wave A (card A4, contract phase): the builder takes one SessionConfig. The body
+    # below reads its 32 locals from `config`, so there is one source for every field; the
+    # keyword-argument path and its TypeError guard are gone now every caller passes `config`.
     driver = config.driver
     driver_name = config.driver_name
     driver_context_tokens = config.driver_context_tokens
