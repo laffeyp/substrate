@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ..session import session_topology
+from ..session.config import SessionConfig
 from ..session.vocabulary import RunRole, RunSession
 from ..tool_loop.tools import TOOL_NAME_REVIEW, Tool, full_suite
 from ..workspace import make_detached_worktree
@@ -114,7 +115,7 @@ def start_review(
         rid = f"{run_id}-{style}"
         wt = make_detached_worktree(Path(repo), head, worktrees / rid)
         tools = {name: tool for name, tool in full_suite(wt).items() if name in REVIEW_TOOLS}
-        factory = session_topology(
+        cfg = SessionConfig(
             driver=driver_for(wt),
             driver_name=driver_name,
             driver_context_tokens=driver_context_tokens,
@@ -128,6 +129,7 @@ def start_review(
                 first_message=first_message(style, target, changed, diff, focus),
             ),
         )
+        factory = session_topology(config=cfg)
         root = records / rid
         session = RunSession(session_id=f"s_{rid}", role=RunRole.REVIEWER, record_root=str(root))
         table.start(owner, rid, REVIEW_TOOL_NAME, [session], factory, root)

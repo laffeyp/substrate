@@ -109,6 +109,7 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | Signal vocabulary — substrate-ui grader side | `substrate-ui/signals/versions/current.json` | substrate-ui SDD — v0.6 ratified 2026-08-25 (sprint 203) |
 | Topology vocabulary — daily driver (substrate side) | `substrate/process/signals/session-vocabulary.md` (topology-scoped Markdown per repo convention; kernel JSON `0.1.json` / `0.2.json` do not bump for application signals) | Sprint-0 Vocabulary Session — sprint 202 (v0.1 RATIFIED 2026-08-25) |
 | Session topology skeleton (Producers + Views + eight Structs) | `substrate/src/substrate/topologies/session/__init__.py` | sprint 205 (skeleton) + sprint 206 (triggers + termination + `all_completed` refusal) |
+| `SessionConfig` (frozen Struct: `session_topology`'s 32 keyword arguments as one value) | `substrate/src/substrate/topologies/session/config.py` | sprint 421 (stage 7 wave A — Introduce Parameter Object, expand; the keyword-argument path is kept until A4) |
 | Session `model_failures` View (filters `substrate.ProducerFailed` where `producer.kind == "model"`) | `substrate/src/substrate/topologies/session/views.py` | sprint 205 |
 | Session role prompts (`default.md` and role variants) | `substrate/src/substrate/topologies/session/prompts/<role>.md` | piece A — sprint 205 (default.md); sprint 209 (reviewer / planner / tester / explainer) |
 | Session transcript renderer (`render_transcript`, `RenderedTranscript`, `TranscriptCompacted` Struct — the ONE Python home for the wire name) | `substrate/src/substrate/topologies/session/transcript.py` | sprint 207 |
@@ -255,6 +256,7 @@ Every claim in TECH-SPEC-2026-08-25-round6 about where a daily-driver entity liv
 *Per AGENTS.md hard rule 10. Explicit hand-authorizations logged here.*
 
 - None to date.
+- **2026-11-28** — The Supervisor hand-authored the fix for the pre-existing interrupt-test non-determinism rather than dispatching a worker. What: `projections/inspect.py` gains `frame_sort_key` (sort by the kind plus the D-8-normalized payload), and `tests/_characterization_361.py` sorts both sides of an order-invariant pin by it; no `api` surface change. Why direct: one concept but three files, above the 2-file limit, root-caused from the code, and faster and safer graded by the Supervisor than round-tripped through a worker on foundational comparator code. Bypassed: the ≤2-file sprint limit and the card-and-worker dispatch flow. Accepted drift: none — behaviour-preserving, no record moved, `api` unchanged. The dual contract was re-run on the result: interrupt test 0 failures in 1500 runs (was 1 in 1200), comparator + characterization + golden-master 125 passed, full non-realmodel suite 1938 passed / 0 failed, mypy clean.
 
 ---
 

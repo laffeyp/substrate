@@ -107,6 +107,7 @@ from .vocabulary import (
 
 if TYPE_CHECKING:
     from ..runs.run import RunSpec
+    from .config import SessionConfig
 
 
 def _refuse_all_completed(policy: TerminationPolicy) -> None:
@@ -1154,16 +1155,17 @@ _SESSION_EXTERNAL: tuple[type[Any], ...] = (
 
 def session_topology(
     *,
-    driver: Responder,
-    driver_name: str,
-    driver_context_tokens: int,
-    seed: str,
-    tools: dict[str, Tool],
+    config: SessionConfig | None = None,
+    driver: Responder | None = None,
+    driver_name: str | None = None,
+    driver_context_tokens: int | None = None,
+    seed: str | None = None,
+    tools: dict[str, Tool] | None = None,
     per_turn: str = "",
     max_turns: int = 200,
     turn_max_steps: int = 24,
-    session_id: str,
-    workspace_path: str,
+    session_id: str | None = None,
+    workspace_path: str | None = None,
     workspace_shape: str = "flat",
     bundle: str | None = None,
     parent_session_id: str | None = None,
@@ -1197,6 +1199,98 @@ def session_topology(
     `(tool_name, args)` the model fires in order, matching `tool_loop`'s script convention;
     omit for the driver-parse path.
     """
+    # Imported in-function so `SessionConfig` is not bound in this package's namespace: the
+    # session's event Structs are enumerated there (K266, test_session_kinds_is_exactly_the_
+    # session_structs), and SessionConfig is a build-time argument, not an event kind.
+    from .config import SessionConfig
+
+    # Stage 7 wave A (Introduce Parameter Object, expand phase): the builder now takes one
+    # SessionConfig. The 32 keyword arguments still work — when `config` is None they build one
+    # here; when `config` is given it wins and the keyword arguments are ignored (the two are
+    # mutually exclusive). Either way the body below reads its 32 locals from `config`, so there
+    # is one source for every field. Later cards migrate the callers to pass `config` whole and
+    # drop the keyword-argument path.
+    if config is None:
+        if (
+            driver is None
+            or driver_name is None
+            or driver_context_tokens is None
+            or seed is None
+            or tools is None
+            or session_id is None
+            or workspace_path is None
+        ):
+            raise TypeError(
+                "session_topology needs either config= or all of driver, driver_name, "
+                "driver_context_tokens, seed, tools, session_id and workspace_path"
+            )
+        config = SessionConfig(
+            driver=driver,
+            driver_name=driver_name,
+            driver_context_tokens=driver_context_tokens,
+            seed=seed,
+            tools=tools,
+            session_id=session_id,
+            workspace_path=workspace_path,
+            per_turn=per_turn,
+            max_turns=max_turns,
+            turn_max_steps=turn_max_steps,
+            workspace_shape=workspace_shape,
+            bundle=bundle,
+            parent_session_id=parent_session_id,
+            parent_seq_at_call=parent_seq_at_call,
+            script=script,
+            driver_headroom_frac=driver_headroom_frac,
+            first_turn_user_message=first_turn_user_message,
+            role=role,
+            role_repo_root=role_repo_root,
+            parent_context=parent_context,
+            baseline=baseline,
+            cache_layout=cache_layout,
+            memory=memory,
+            model_class=model_class,
+            mcp=mcp,
+            driver_context_source=driver_context_source,
+            length=length,
+            tone=tone,
+            handoff=handoff,
+            language=language,
+            run=run,
+            continued_session=continued_session,
+        )
+    driver = config.driver
+    driver_name = config.driver_name
+    driver_context_tokens = config.driver_context_tokens
+    seed = config.seed
+    tools = config.tools
+    per_turn = config.per_turn
+    max_turns = config.max_turns
+    turn_max_steps = config.turn_max_steps
+    session_id = config.session_id
+    workspace_path = config.workspace_path
+    workspace_shape = config.workspace_shape
+    bundle = config.bundle
+    parent_session_id = config.parent_session_id
+    parent_seq_at_call = config.parent_seq_at_call
+    script = config.script
+    driver_headroom_frac = config.driver_headroom_frac
+    first_turn_user_message = config.first_turn_user_message
+    role = config.role
+    role_repo_root = config.role_repo_root
+    parent_context = config.parent_context
+    baseline = config.baseline
+    cache_layout = config.cache_layout
+    memory = config.memory
+    model_class = config.model_class
+    mcp = config.mcp
+    driver_context_source = config.driver_context_source
+    length = config.length
+    tone = config.tone
+    handoff = config.handoff
+    language = config.language
+    run = config.run
+    continued_session = config.continued_session
+
     if run is not None:
         # v0.14 (§ Z.2): a run session's first message is the topology's, marked `run`.
         if first_turn_user_message is not None:

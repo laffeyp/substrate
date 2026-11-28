@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from ..session import session_topology
+from ..session.config import SessionConfig
 from ..session.model_class import class_variant
 from ..session.vocabulary import RunRole, RunSession
 from ..tool_loop.tools import TOOL_NAME_BUILD, Tool, full_suite
@@ -93,7 +94,7 @@ def start_build(
         ["git", "-C", str(wt), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
     session_id = f"s_{run_id}"
-    factory = session_topology(
+    cfg = SessionConfig(
         driver=driver_for(wt),
         driver_name=driver_name,
         driver_context_tokens=driver_context_tokens,
@@ -108,6 +109,7 @@ def start_build(
         script=script,
         run=RunSpec(worktree=wt, base=base, first_message=first_message(card, branch)),
     )
+    factory = session_topology(config=cfg)
     root = records / run_id
     session = RunSession(session_id=session_id, role=RunRole.WORKER, record_root=str(root))
     table.start(owner, run_id, BUILD_TOOL_NAME, [session], factory, root)

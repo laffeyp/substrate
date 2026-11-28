@@ -33,6 +33,7 @@ from ... import api
 from ...adapters import DeterministicResponder
 from ..tool_loop.tools import CALCULATOR
 from . import UserMessage, session_topology
+from .config import SessionConfig
 from .vocabulary import (
     PRODUCER_KIND_DRIVER_STEPPER,
     SESSION_ENDED,
@@ -92,7 +93,7 @@ def ci_session_topology(
         )
 
     def _ci_base() -> Any:
-        return session_topology(
+        cfg = SessionConfig(
             driver=DeterministicResponder(seed=0),
             driver_name="deterministic",
             driver_context_tokens=4096,
@@ -109,6 +110,7 @@ def ci_session_topology(
             bundle=bundle,
             parent_context=parent_context,
         )
+        return session_topology(config=cfg)
 
     def topo(b: api.TopologyBuilder) -> None:
         _ci_base()(b)
