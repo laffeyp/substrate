@@ -16,19 +16,19 @@ from substrate import api, app
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import vocabulary as v
 from tests._characterization_361 import normalize, pin_or_regen
-from tests.support.scripted_respond_to import scripted_respond_to
+from tests.support.plain_respond_to import plain_respond_to
 
 
 class Scripted:
     """Answers from a function of the call count."""
 
     name = "scripted"
-    respond_to = scripted_respond_to
+    respond_to = plain_respond_to
 
     def __init__(self, reply: Callable[[int], str]) -> None:
         self.reply, self.n = reply, 0
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         text = self.reply(self.n)
         self.n += 1
         return text

@@ -23,7 +23,7 @@ from substrate.topologies.session.transcript import (
 from substrate.topologies.tool_loop.tools import Tool
 
 from tests.support._text import varied_text
-from tests.support.scripted_respond_to import scripted_respond_to
+from tests.support.plain_respond_to import plain_respond_to
 
 # ── the plan ─────────────────────────────────────────────────────────────────
 
@@ -117,9 +117,9 @@ class _ReadsOnce:
     """Text mode: one `read` per turn, then an answer."""
 
     name = "reads-once"
-    respond_to = scripted_respond_to
+    respond_to = plain_respond_to
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         last_user = prompt.rfind("USER:")
         if "RESULT" in prompt[last_user:]:
             return "answered " + prompt[last_user + 6 : last_user + 12]

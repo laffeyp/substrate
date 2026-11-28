@@ -25,7 +25,7 @@ from substrate.topologies.session import (
     session_topology,
 )
 from substrate.topologies.tool_loop.tools import CALCULATOR, full_suite
-from tests.support.scripted_respond_to import scripted_respond_to
+from tests.support.plain_respond_to import plain_respond_to
 
 _FRAMING = ("substrate.", "PromptFragment", "SessionStarted", "SessionWarning")
 
@@ -69,12 +69,12 @@ class _TextToolUser:
     """A text-mode driver (no `achat_tools`): asks for add(2, 3), then add(5, 4), then answers."""
 
     name = "text-tool-user"
-    respond_to = scripted_respond_to
+    respond_to = plain_respond_to
 
     def __init__(self) -> None:
         self.calls = 0
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         self.calls += 1
         if self.calls == 1:
             return json.dumps({"name": "add", "arguments": {"a": 2, "b": 3}})
@@ -126,9 +126,9 @@ def test_each_tool_call_follows_its_own_reply(tmp_path: Path) -> None:
 
 class _Fails:
     name = "fails"
-    respond_to = scripted_respond_to
+    respond_to = plain_respond_to
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         raise ConnectionError("provider returned 502")
 
 

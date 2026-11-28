@@ -19,7 +19,7 @@ import pytest
 from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
-from tests.support.scripted_respond_to import scripted_respond_to
+from tests.support.plain_respond_to import plain_respond_to
 
 REMINDER = "REMINDER-LINE"
 
@@ -28,13 +28,13 @@ class Capture:
     """Calls `add` once on the first turn, then answers; records every prompt."""
 
     name = "capture"
-    respond_to = scripted_respond_to
+    respond_to = plain_respond_to
 
     def __init__(self, replies: list[str]) -> None:
         self.prompts: list[str] = []
         self._replies = list(replies)
 
-    def respond(self, prompt: str) -> str:
+    def _reply(self, prompt: str) -> str:
         self.prompts.append(prompt)
         return self._replies.pop(0) if self._replies else "done"
 
