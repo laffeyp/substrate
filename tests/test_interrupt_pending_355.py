@@ -28,6 +28,7 @@ from substrate.topologies.session_registry import (
     SessionManifest,
     SessionRegistry,
 )
+from tests.support.session_build import session_config
 
 SID = "s_00000000000000d1"
 
@@ -35,18 +36,16 @@ SID = "s_00000000000000d1"
 def _session(tmp_path: Path) -> tuple[SessionRegistry, SessionManifest]:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
-            driver=DeterministicResponder(seed=0),
-            driver_name="deterministic",
-            driver_context_tokens=100_000,
-            seed="SEED",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=manifest.session_id,
-            workspace_path=manifest.workspace,
-            script=None,
-            first_turn_user_message=first_turn_user_message,
+            config=session_config(
+                driver=DeterministicResponder(seed=0),
+                driver_context_tokens=100_000,
+                seed="SEED",
+                tools={},
+                turn_max_steps=4,
+                session_id=manifest.session_id,
+                workspace_path=manifest.workspace,
+                first_turn_user_message=first_turn_user_message,
+            )
         )
 
     reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

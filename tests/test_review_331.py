@@ -24,6 +24,7 @@ from substrate.topologies.runs.review import (
 )
 from substrate.topologies.session.vocabulary import RunOutcome
 from substrate.topologies.workspace import ensure_repository
+from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -181,14 +182,14 @@ def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
 
     def caller(script: list[tuple[str, list[object]]]) -> object:
         return session_topology(
-            driver=DeterministicResponder(seed=0),
-            driver_name="deterministic",
-            driver_context_tokens=8192,
-            seed="",
-            tools={"review": tool},
-            session_id="s_caller",
-            workspace_path=str(repo),
-            script=script,
+            config=session_config(
+                driver=DeterministicResponder(seed=0),
+                driver_context_tokens=8192,
+                tools={"review": tool},
+                session_id="s_caller",
+                workspace_path=str(repo),
+                script=script,
+            )
         )
 
     original = hold.TABLE

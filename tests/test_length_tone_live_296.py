@@ -18,6 +18,7 @@ import pytest
 from substrate import api
 from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
+from tests.support.session_build import session_config
 
 MODEL = "kimi-k2.7-code:cloud"
 QUESTION = (
@@ -36,16 +37,17 @@ pytestmark = [
 def _reply(root: Path, length: str, tone: str) -> str:
     um = UserMessage(text=QUESTION, turn_index=0, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=OllamaResponder(MODEL),
-        driver_name=MODEL,
-        driver_context_tokens=100_000,
-        seed="",
-        tools={},
-        session_id="s_296_live",
-        workspace_path=str(root.parent),
-        first_turn_user_message=um,
-        length=length,
-        tone=tone,
+        config=session_config(
+            driver=OllamaResponder(MODEL),
+            driver_name=MODEL,
+            driver_context_tokens=100_000,
+            tools={},
+            session_id="s_296_live",
+            workspace_path=str(root.parent),
+            first_turn_user_message=um,
+            length=length,
+            tone=tone,
+        )
     )
     asyncio.run(api.Runtime(root, persistent=True).run(topo, name="session"))
     events: list[dict[str, Any]] = list(api.read_record(root, resolve_blobs=True))

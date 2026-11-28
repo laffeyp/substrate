@@ -29,6 +29,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import InterruptRequested, UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import Tool
 from tests._characterization_361 import normalize, pin_or_regen
+from tests.support.session_build import session_config
 
 
 def _slow_add_tool() -> dict[str, Tool]:
@@ -59,22 +60,21 @@ async def _run_and_inject(tmp_path):
     root = tmp_path / "rec"
     runtime = api.Runtime(root)
     topology = session_topology(
-        driver=DeterministicResponder(seed=0, menu=["TOOL: add args=[2,3]"]),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="",
-        tools=_slow_add_tool(),
-        session_id="s_interrupt_e2e",
-        workspace_path=str(tmp_path),
-        script=[("add", [2, 3])],
-        first_turn_user_message=UserMessage(
-            text="please add 2 and 3",
-            turn_index=0,
-            assembled_prompt="please add 2 and 3",
-            slash_source=None,
-        ),
-        max_turns=1,
-        turn_max_steps=1,
+        config=session_config(
+            driver=DeterministicResponder(seed=0, menu=["TOOL: add args=[2,3]"]),
+            tools=_slow_add_tool(),
+            session_id="s_interrupt_e2e",
+            workspace_path=str(tmp_path),
+            script=[("add", [2, 3])],
+            first_turn_user_message=UserMessage(
+                text="please add 2 and 3",
+                turn_index=0,
+                assembled_prompt="please add 2 and 3",
+                slash_source=None,
+            ),
+            max_turns=1,
+            turn_max_steps=1,
+        )
     )
 
     async def _watch_and_inject():

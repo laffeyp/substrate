@@ -23,6 +23,7 @@ from substrate.topologies.session import SessionWarning, session_topology
 from substrate.topologies.session.vocabulary import PRODUCER_KIND_SESSION_PROMPT
 
 from tests.support._text import varied_text
+from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's
 # record_root warning (UI sprint 107 states it here instead of letting it print on every run).
@@ -38,14 +39,15 @@ def _open(
 ) -> api.Registration:
     b = api.TopologyBuilder()
     factory = session_topology(
-        driver=DeterministicResponder("x"),
-        driver_name="deterministic",
-        driver_context_tokens=driver_context_tokens,
-        seed=seed,
-        per_turn=per_turn,
-        tools={},
-        session_id=session_id,
-        workspace_path="/tmp/x",
+        config=session_config(
+            driver=DeterministicResponder("x"),
+            driver_context_tokens=driver_context_tokens,
+            seed=seed,
+            per_turn=per_turn,
+            tools={},
+            session_id=session_id,
+            workspace_path="/tmp/x",
+        )
     )
     factory(b)
     return b.build()

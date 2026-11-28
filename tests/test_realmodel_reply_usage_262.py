@@ -19,6 +19,7 @@ from substrate import api
 from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
+from tests.support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel]
 
@@ -40,16 +41,18 @@ async def test_each_call_records_the_providers_counts(tmp_path: Path) -> None:
     _require_model()
     task = "Use the add tool to add 17 and 25, then tell me the sum."
     topo = session_topology(
-        driver=OllamaResponder(_DRIVER, max_tokens=200, temperature=0),
-        driver_name=_DRIVER,
-        driver_context_tokens=8192,
-        seed="You are a careful assistant. Use a tool when asked to.",
-        tools=dict(CALCULATOR),
-        session_id="s_usage_262",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=UserMessage(
-            text=task, turn_index=0, assembled_prompt="", slash_source="test"
-        ),
+        config=session_config(
+            driver=OllamaResponder(_DRIVER, max_tokens=200, temperature=0),
+            driver_name=_DRIVER,
+            driver_context_tokens=8192,
+            seed="You are a careful assistant. Use a tool when asked to.",
+            tools=dict(CALCULATOR),
+            session_id="s_usage_262",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=UserMessage(
+                text=task, turn_index=0, assembled_prompt="", slash_source="test"
+            ),
+        )
     )
     root = tmp_path / "record"
     result = await api.Runtime(root, persistent=True).run(topo, name="session")

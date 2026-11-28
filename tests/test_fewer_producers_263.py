@@ -26,6 +26,7 @@ from substrate.topologies.session.vocabulary import (
 from substrate.topologies.tool_loop.tools import CALCULATOR
 
 from tests.support._text import varied_text
+from tests.support.session_build import session_config
 
 
 def _um(text: str, turn_index: int = 0) -> UserMessage:
@@ -34,17 +35,18 @@ def _um(text: str, turn_index: int = 0) -> UserMessage:
 
 def _topo(tmp_path: Path, **kw: Any) -> Any:
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=8_192,
-        seed="SEED",
-        tools=dict(CALCULATOR),
-        session_id="s263",
-        workspace_path=str(tmp_path),
-        role="reviewer",
-        bundle="session",
-        first_turn_user_message=_um("hello"),
-        **kw,
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            driver_context_tokens=8_192,
+            seed="SEED",
+            tools=dict(CALCULATOR),
+            session_id="s263",
+            workspace_path=str(tmp_path),
+            role="reviewer",
+            bundle="session",
+            first_turn_user_message=_um("hello"),
+            **kw,
+        )
     )
 
 
@@ -113,14 +115,14 @@ def test_a_large_seed_warns_from_the_session_prompt_before_the_first_message(
 ) -> None:
     root = tmp_path / "rec"
     topo = session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4_096,
-        seed=varied_text(20_000),
-        tools={},
-        session_id="s263w",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=_um("hello"),
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            seed=varied_text(20_000),
+            tools={},
+            session_id="s263w",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=_um("hello"),
+        )
     )
     asyncio.run(api.Runtime(root).run(topo, name="session"))
     domain = [e for e in api.read_record(root) if not e["kind"].startswith("substrate.")]
@@ -133,14 +135,15 @@ def test_a_session_with_no_prompt_source_still_has_session_prompt(tmp_path: Path
     session, because it records every mid-session change. With no source its first run writes
     nothing, and the first message waits for it."""
     topo = session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=8_192,
-        seed="SEED",
-        tools={},
-        session_id="s263n",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=_um("hello"),
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            driver_context_tokens=8_192,
+            seed="SEED",
+            tools={},
+            session_id="s263n",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=_um("hello"),
+        )
     )
     reg = _registration(topo)
     assert PRODUCER_KIND_SESSION_PROMPT in reg.producer_kinds

@@ -21,6 +21,7 @@ from tests.support.async_respond_to import channel_respond_to
 from tests.support.plain_respond_to import plain_respond_to
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.transcript import head_block
+from tests.support.session_build import session_config
 
 STYLE = "STYLE-TEXT"
 METHOD = "METHOD-TEXT"
@@ -68,15 +69,16 @@ def _bundle(home: Path) -> None:
 def _run(root: Path, driver: Any) -> list[dict[str, Any]]:
     um = UserMessage(text="HELLO", turn_index=0, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=driver,
-        driver_name="d",
-        driver_context_tokens=100_000,
-        seed="",
-        tools={},
-        session_id="s_272",
-        workspace_path=str(root.parent),
-        bundle="styled",
-        first_turn_user_message=um,
+        config=session_config(
+            driver=driver,
+            driver_name="d",
+            driver_context_tokens=100_000,
+            tools={},
+            session_id="s_272",
+            workspace_path=str(root.parent),
+            bundle="styled",
+            first_turn_user_message=um,
+        )
     )
     asyncio.run(api.Runtime(root).run(topo, name="session"))
     return [

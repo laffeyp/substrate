@@ -20,6 +20,7 @@ from substrate.topologies.session import (
     UserMessage,
     session_topology,
 )
+from tests.support.session_build import session_config
 
 
 def _drive_session(tmp_path: Path) -> Path:
@@ -36,17 +37,16 @@ def _drive_session(tmp_path: Path) -> Path:
             slash_source="daemon",
         )
         topo = session_topology(
-            driver=driver,
-            driver_name="deterministic",
-            driver_context_tokens=8192,
-            seed="You are a helper.",
-            tools={},
-            per_turn="",
-            session_id="s_test_240",
-            workspace_path=str(tmp_path / "workspace"),
-            workspace_shape="flat",
-            bundle="session",
-            first_turn_user_message=first_turn,
+            config=session_config(
+                driver=driver,
+                driver_context_tokens=8192,
+                seed="You are a helper.",
+                tools={},
+                session_id="s_test_240",
+                workspace_path=str(tmp_path / "workspace"),
+                bundle="session",
+                first_turn_user_message=first_turn,
+            )
         )
         rt = Runtime(record_root=record_root, persistent=True)
         await rt.run(topo)

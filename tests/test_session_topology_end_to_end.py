@@ -27,6 +27,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.testing import assert_event, assert_no_event
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
+from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's
 # record_root warning (UI sprint 107 states it here instead of letting it print on every run).
@@ -40,17 +41,16 @@ def _factory(
     max_turns: int = 200,
 ) -> callable:
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="you are a companion",
-        tools=CALCULATOR,
-        per_turn="",
-        max_turns=max_turns,
-        turn_max_steps=8,
-        session_id=session_id,
-        workspace_path="/tmp/session-test",
-        script=script,
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            seed="you are a companion",
+            tools=CALCULATOR,
+            max_turns=max_turns,
+            turn_max_steps=8,
+            session_id=session_id,
+            workspace_path="/tmp/session-test",
+            script=script,
+        )
     )
 
 

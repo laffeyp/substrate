@@ -36,6 +36,7 @@ from substrate import api
 from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
+from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.realmodel
 
@@ -97,14 +98,16 @@ class _Observed(OllamaResponder):
 
 def _topology(first: UserMessage | None, workspace: Path) -> Any:
     return session_topology(
-        driver=_Observed(_MODEL, num_ctx=_WINDOW, max_tokens=800, temperature=0),
-        driver_name=_MODEL,
-        driver_context_tokens=_WINDOW,
-        seed="You are a helpful assistant.",
-        tools={},
-        session_id="s_live_compaction",
-        workspace_path=str(workspace),
-        first_turn_user_message=first,
+        config=session_config(
+            driver=_Observed(_MODEL, num_ctx=_WINDOW, max_tokens=800, temperature=0),
+            driver_name=_MODEL,
+            driver_context_tokens=_WINDOW,
+            seed="You are a helpful assistant.",
+            tools={},
+            session_id="s_live_compaction",
+            workspace_path=str(workspace),
+            first_turn_user_message=first,
+        )
     )
 
 

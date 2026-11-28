@@ -27,6 +27,7 @@ from substrate.adapters import CliResponder, OllamaResponder
 from substrate.adapters.harness_streams import CLAUDE_STREAM_JSON, CODEX_JSON, CURSOR_STREAM_JSON
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import full_suite
+from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("SUBSTRATE_LIVE_DRIVER_TESTS") != "1",
@@ -104,17 +105,19 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(tmp_path: Path, name: str)
         driver, tools, window, _ = _driver(name, work)
         um = UserMessage(text=ask, turn_index=i, assembled_prompt="", slash_source="chat")
         topo = session_topology(
-            driver=driver,
-            driver_name=name,
-            driver_context_tokens=window,
-            seed="SEED",
-            tools=tools,
-            session_id="s293",
-            workspace_path=str(work),
-            first_turn_user_message=um if i == 0 else None,
-            # Claude Code reports its 1M window live (§ S.9), which overrides `window`; a small
-            # headroom keeps its budget at the 1,800 tokens the other CLIs get from 3,000 x 0.6.
-            driver_headroom_frac=0.0018 if name == "claude" else 0.6,
+            config=session_config(
+                driver=driver,
+                driver_name=name,
+                driver_context_tokens=window,
+                seed="SEED",
+                tools=tools,
+                session_id="s293",
+                workspace_path=str(work),
+                first_turn_user_message=um if i == 0 else None,
+                # Claude Code reports its 1M window live (§ S.9), which overrides `window`; a small
+                # headroom keeps its budget at the 1,800 tokens the other CLIs get from 3,000 x 0.6.
+                driver_headroom_frac=0.0018 if name == "claude" else 0.6,
+            )
         )
         rt = api.Runtime(root, persistent=True)
         asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))

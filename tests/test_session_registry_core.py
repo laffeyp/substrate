@@ -29,6 +29,7 @@ from substrate.topologies.session_registry import (
     SessionRegistry,
     SessionStatus,
 )
+from tests.support.session_build import session_config
 
 
 def _session_factory(
@@ -36,17 +37,14 @@ def _session_factory(
 ) -> Callable[[Any], None]:
     del first_turn_user_message
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed=manifest.seed,
-        tools={},
-        per_turn="",
-        max_turns=200,
-        turn_max_steps=4,
-        session_id=manifest.session_id,
-        workspace_path=manifest.workspace,
-        script=None,
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            seed=manifest.seed,
+            tools={},
+            turn_max_steps=4,
+            session_id=manifest.session_id,
+            workspace_path=manifest.workspace,
+        )
     )
 
 

@@ -24,6 +24,7 @@ from substrate.topologies.session.vocabulary import (
     SessionEndReason,
 )
 from substrate.topologies.tool_loop.tools import CALCULATOR
+from tests.support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
 _PACKAGE = Path(__file__).resolve().parent.parent / "src/substrate/topologies/session"
@@ -42,31 +43,33 @@ def test_every_declared_trigger_id_has_the_form() -> None:
 
 def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
     session = session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=8_192,
-        seed="SEED",
-        tools=dict(CALCULATOR),
-        session_id="s264",
-        workspace_path=str(tmp_path),
-        role="reviewer",
-        first_turn_user_message=UserMessage(
-            text="hi", turn_index=0, assembled_prompt="", slash_source="chat"
-        ),
-        language=True,  # v0.11 (§ W.4): registers language-on-reply and return-on-language
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            driver_context_tokens=8_192,
+            seed="SEED",
+            tools=dict(CALCULATOR),
+            session_id="s264",
+            workspace_path=str(tmp_path),
+            role="reviewer",
+            first_turn_user_message=UserMessage(
+                text="hi", turn_index=0, assembled_prompt="", slash_source="chat"
+            ),
+            language=True,  # v0.11 (§ W.4): registers language-on-reply and return-on-language
+        )
     )
     # v0.14 (§ Z.2): a run session registers its report trigger as well (kernel sprint 329).
     from substrate.topologies.runs.run import RunSpec
 
     run = session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=8_192,
-        seed="SEED",
-        tools=dict(CALCULATOR),
-        session_id="s264r",
-        workspace_path=str(tmp_path),
-        run=RunSpec(worktree=tmp_path, base="", first_message="hi"),
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            driver_context_tokens=8_192,
+            seed="SEED",
+            tools=dict(CALCULATOR),
+            session_id="s264r",
+            workspace_path=str(tmp_path),
+            run=RunSpec(worktree=tmp_path, base="", first_message="hi"),
+        )
     )
     ids = set(_trigger_ids(session)) | set(_trigger_ids(ci_session_topology()))
     assert set(_trigger_ids(run)) - ids == set(RUN_SESSION_TRIGGER_IDS)

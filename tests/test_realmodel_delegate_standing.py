@@ -50,6 +50,7 @@ from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
+from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.realmodel
 
@@ -87,17 +88,16 @@ def _reviewer_factory(
     def factory(manifest: Any, first_turn_user_message: Any = None) -> Any:
         del manifest, first_turn_user_message  # rebuilt from the pinned closure
         return session_topology(
-            driver=OllamaResponder(_REVIEWER_DRIVER, max_tokens=32, temperature=0),
-            driver_name=_REVIEWER_DRIVER,
-            driver_context_tokens=8192,
-            seed=_REVIEWER_SEED,
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=2,
-            session_id="s_reviewer",
-            workspace_path=str(reviewer_ws),
-            script=None,
+            config=session_config(
+                driver=OllamaResponder(_REVIEWER_DRIVER, max_tokens=32, temperature=0),
+                driver_name=_REVIEWER_DRIVER,
+                driver_context_tokens=8192,
+                seed=_REVIEWER_SEED,
+                tools={},
+                turn_max_steps=2,
+                session_id="s_reviewer",
+                workspace_path=str(reviewer_ws),
+            )
         )
 
     return factory
@@ -165,40 +165,39 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     # 7B models omitted the kwarg 3/3. Kimi is the shipped daily-driver
     # default.
     parent_factory = session_topology(
-        driver=OllamaResponder(
-            _PARENT_DRIVER,
-            max_tokens=200,
-            temperature=0,
-            system=(
-                "You have access to the `delegate` tool. When the user asks "
-                "you to route work to a named standing session, use delegate "
-                "with the child_session_name kwarg set to that name."
+        config=session_config(
+            driver=OllamaResponder(
+                _PARENT_DRIVER,
+                max_tokens=200,
+                temperature=0,
+                system=(
+                    "You have access to the `delegate` tool. When the user asks "
+                    "you to route work to a named standing session, use delegate "
+                    "with the child_session_name kwarg set to that name."
+                ),
             ),
-        ),
-        driver_name=_PARENT_DRIVER,
-        driver_context_tokens=8192,
-        seed="",
-        tools={"delegate": delegate},
-        per_turn="",
-        max_turns=8,
-        turn_max_steps=4,
-        session_id="s_parent",
-        workspace_path=str(parent_workspace),
-        script=None,
-        first_turn_user_message=UserMessage(
-            text=(
-                "Delegate to the standing session called 'reviewer'. "
-                "Ask it: 'what is your name?'. Then quote exactly what "
-                "the reviewer said."
+            driver_name=_PARENT_DRIVER,
+            driver_context_tokens=8192,
+            tools={"delegate": delegate},
+            max_turns=8,
+            turn_max_steps=4,
+            session_id="s_parent",
+            workspace_path=str(parent_workspace),
+            first_turn_user_message=UserMessage(
+                text=(
+                    "Delegate to the standing session called 'reviewer'. "
+                    "Ask it: 'what is your name?'. Then quote exactly what "
+                    "the reviewer said."
+                ),
+                turn_index=0,
+                assembled_prompt=(
+                    "Delegate to the standing session called 'reviewer'. "
+                    "Ask it: 'what is your name?'. Then quote exactly what "
+                    "the reviewer said."
+                ),
+                slash_source="test",
             ),
-            turn_index=0,
-            assembled_prompt=(
-                "Delegate to the standing session called 'reviewer'. "
-                "Ask it: 'what is your name?'. Then quote exactly what "
-                "the reviewer said."
-            ),
-            slash_source="test",
-        ),
+        )
     )
     # delegate.turn_sync uses threads; we drive the parent Runtime in the
     # current loop and let the tool_loop worker call turn_sync in a thread.

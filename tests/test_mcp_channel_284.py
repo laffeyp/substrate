@@ -27,6 +27,7 @@ from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.mcp_channel import handle_jsonrpc, open_channel, tool_list
 from substrate.topologies.tool_loop.tools import full_suite
 from tests._characterization_361 import normalize, pin_or_regen
+from tests.support.session_build import session_config
 
 SID = "s_284"
 
@@ -76,15 +77,17 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
     root = tmp_path / "record"
     um = UserMessage(text="write a.txt", turn_index=0, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=driver,
-        driver_name="fake-harness",
-        driver_context_tokens=100_000,
-        seed="SEED",
-        tools=full_suite(tmp_path / "ws", owner=SID),
-        session_id=SID,
-        workspace_path=str(tmp_path / "ws"),
-        first_turn_user_message=um,
-        mcp=mcp,
+        config=session_config(
+            driver=driver,
+            driver_name="fake-harness",
+            driver_context_tokens=100_000,
+            seed="SEED",
+            tools=full_suite(tmp_path / "ws", owner=SID),
+            session_id=SID,
+            workspace_path=str(tmp_path / "ws"),
+            first_turn_user_message=um,
+            mcp=mcp,
+        )
     )
     (tmp_path / "ws").mkdir()
     asyncio.run(api.Runtime(root, persistent=True).run(topo, name="session"))

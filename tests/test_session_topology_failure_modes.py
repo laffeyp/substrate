@@ -34,6 +34,7 @@ from substrate.topologies.session import (
 )
 from substrate.topologies.tool_loop.tools import CALCULATOR, Tool
 from tests.support.async_respond_to import arespond_respond_to
+from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's
 # record_root warning (UI sprint 107 states it here instead of letting it print on every run).
@@ -86,23 +87,22 @@ def _build(
 ) -> Callable[[api.TopologyBuilder], None]:
     """Build a session_topology configured to open with a scripted first turn."""
     return session_topology(
-        driver=driver,
-        driver_name="test",
-        driver_context_tokens=4096,
-        seed="failure-mode test",
-        tools=CALCULATOR,
-        per_turn="",
-        max_turns=max_turns,
-        turn_max_steps=8,
-        session_id=session_id,
-        workspace_path=workspace,
-        script=None,
-        first_turn_user_message=UserMessage(
-            text=first_user_text,
-            turn_index=0,
-            assembled_prompt=first_user_text,
-            slash_source="test",
-        ),
+        config=session_config(
+            driver=driver,
+            driver_name="test",
+            seed="failure-mode test",
+            tools=CALCULATOR,
+            max_turns=max_turns,
+            turn_max_steps=8,
+            session_id=session_id,
+            workspace_path=workspace,
+            first_turn_user_message=UserMessage(
+                text=first_user_text,
+                turn_index=0,
+                assembled_prompt=first_user_text,
+                slash_source="test",
+            ),
+        )
     )
 
 
@@ -407,23 +407,23 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
 
     def _build_boom(*, first_text: str) -> Callable[[api.TopologyBuilder], None]:
         return session_topology(
-            driver=_FastResponder(),
-            driver_name="test",
-            driver_context_tokens=4096,
-            seed="anti-spin-per-turn",
-            tools=tools,
-            per_turn="",
-            max_turns=20,
-            turn_max_steps=8,
-            session_id="s_boom",
-            workspace_path=str(tmp_path / "ws"),
-            script=script,
-            first_turn_user_message=UserMessage(
-                text=first_text,
-                turn_index=0,
-                assembled_prompt=first_text,
-                slash_source="test",
-            ),
+            config=session_config(
+                driver=_FastResponder(),
+                driver_name="test",
+                seed="anti-spin-per-turn",
+                tools=tools,
+                max_turns=20,
+                turn_max_steps=8,
+                session_id="s_boom",
+                workspace_path=str(tmp_path / "ws"),
+                script=script,
+                first_turn_user_message=UserMessage(
+                    text=first_text,
+                    turn_index=0,
+                    assembled_prompt=first_text,
+                    slash_source="test",
+                ),
+            )
         )
 
     # Turn 1 — 3 failing calls, guard fires, driver produces a wrap_up ModelReply

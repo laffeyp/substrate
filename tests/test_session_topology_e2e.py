@@ -46,6 +46,7 @@ from substrate.testing import assert_event, assert_no_event, assert_sequence
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.ci import ci_session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
+from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's
 # record_root warning (UI sprint 107 states it here instead of letting it print on every run).
@@ -247,17 +248,14 @@ async def test_piece_a_ci_wrapper_is_replayable(tmp_path: Path) -> None:
 
 def _production_session_factory(*, session_id: str) -> Callable[[api.TopologyBuilder], None]:
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="you are a companion in a terminal session",
-        tools=CALCULATOR,
-        per_turn="",
-        max_turns=200,
-        turn_max_steps=8,
-        session_id=session_id,
-        workspace_path="/tmp/session-test",
-        script=None,
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            seed="you are a companion in a terminal session",
+            tools=CALCULATOR,
+            turn_max_steps=8,
+            session_id=session_id,
+            workspace_path="/tmp/session-test",
+        )
     )
 
 

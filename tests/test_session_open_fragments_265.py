@@ -21,6 +21,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.bundles import Bundle
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import session_prompt_producer as sp
+from tests.support.session_build import session_config
 
 
 def _bundle(name: str, extends: tuple[str, ...], methodology: str) -> Bundle:
@@ -44,15 +45,16 @@ def _um(text: str, i: int) -> UserMessage:
 
 def _topo(tmp_path: Path, first: UserMessage | None) -> Any:
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=8_192,
-        seed="SEED",
-        tools={},
-        session_id="s265",
-        workspace_path=str(tmp_path),
-        bundle="child",
-        first_turn_user_message=first,
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            driver_context_tokens=8_192,
+            seed="SEED",
+            tools={},
+            session_id="s265",
+            workspace_path=str(tmp_path),
+            bundle="child",
+            first_turn_user_message=first,
+        )
     )
 
 

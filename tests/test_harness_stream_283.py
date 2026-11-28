@@ -32,6 +32,7 @@ from substrate.adapters.harness_streams import (
 )
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
+from tests.support.session_build import session_config
 
 FIXTURES = Path(__file__).parent / "fixtures" / "harness_streams"
 
@@ -138,14 +139,16 @@ def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
     root = tmp_path / "record"
     um = UserMessage(text="make a.txt", turn_index=0, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=_replaying("cursor.jsonl", CURSOR_STREAM_JSON),
-        driver_name="cursor-agent",
-        driver_context_tokens=100_000,
-        seed="SEED",
-        tools=dict(CALCULATOR),
-        session_id="s_283",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=um,
+        config=session_config(
+            driver=_replaying("cursor.jsonl", CURSOR_STREAM_JSON),
+            driver_name="cursor-agent",
+            driver_context_tokens=100_000,
+            seed="SEED",
+            tools=dict(CALCULATOR),
+            session_id="s_283",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=um,
+        )
     )
     asyncio.run(api.Runtime(root, persistent=True).run(topo, name="session"))
     events = list(api.read_record(root, resolve_blobs=True))

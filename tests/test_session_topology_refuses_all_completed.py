@@ -18,6 +18,7 @@ import pytest
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import _refuse_all_completed, session_topology
+from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's
 # record_root warning (UI sprint 107 states it here instead of letting it print on every run).
@@ -33,13 +34,13 @@ def _open_scaffold() -> tuple[api.TopologyBuilder, "api.TerminationPolicy | None
     """
     b = api.TopologyBuilder()
     factory = session_topology(
-        driver=DeterministicResponder("x"),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="hi",
-        tools={},
-        session_id="sess-1",
-        workspace_path="/tmp/x",
+        config=session_config(
+            driver=DeterministicResponder("x"),
+            seed="hi",
+            tools={},
+            session_id="sess-1",
+            workspace_path="/tmp/x",
+        )
     )
     factory(b)
     reg = b.build()
@@ -99,13 +100,13 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
     with patch.object(session_mod.api, "any_of", lambda *args: poisoned):
         with pytest.raises(api.RegistrationError) as info:
             session_topology(
-                driver=DeterministicResponder("x"),
-                driver_name="deterministic",
-                driver_context_tokens=4096,
-                seed="hi",
-                tools={},
-                session_id="sess-1",
-                workspace_path="/tmp/x",
+                config=session_config(
+                    driver=DeterministicResponder("x"),
+                    seed="hi",
+                    tools={},
+                    session_id="sess-1",
+                    workspace_path="/tmp/x",
+                )
             )
         assert "all_completed" in str(info.value)
 

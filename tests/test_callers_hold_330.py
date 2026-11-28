@@ -23,6 +23,7 @@ from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.vocabulary import RunOutcome, RunRole, RunSession
 from substrate.topologies.tool_loop.tools import Tool, full_suite
 from substrate.topologies.workspace import ensure_repository
+from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -39,15 +40,14 @@ def _factory(tmp_path: Path, script: list[tuple[str, list[Any]]], sid: str = "s_
         ["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="",
-        tools=full_suite(repo),
-        session_id=sid,
-        workspace_path=str(repo),
-        script=script,
-        run=RunSpec(worktree=repo, base=base, first_message="add b.txt"),
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            tools=full_suite(repo),
+            session_id=sid,
+            workspace_path=str(repo),
+            script=script,
+            run=RunSpec(worktree=repo, base=base, first_message="add b.txt"),
+        )
     )
 
 
@@ -144,14 +144,13 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
 
     def caller(script: list[tuple[str, list[Any]]]) -> Any:
         return session_topology(
-            driver=DeterministicResponder(seed=0),
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="",
-            tools=tools,
-            session_id="s_caller",
-            workspace_path=str(tmp_path),
-            script=script,
+            config=session_config(
+                driver=DeterministicResponder(seed=0),
+                tools=tools,
+                session_id="s_caller",
+                workspace_path=str(tmp_path),
+                script=script,
+            )
         )
 
     original = hold.TABLE

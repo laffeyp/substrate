@@ -21,6 +21,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
+from tests.support.session_build import session_config
 
 
 def scratch_ws(name: str) -> str:
@@ -33,14 +34,13 @@ def _factory(
 ) -> Callable[[api.TopologyBuilder], None]:
     del first_turn_user_message  # delegate path uses .resume(); no first-turn opener needed
     return session_topology(
-        driver=DeterministicResponder(seed=7),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="x",
-        tools={},
-        session_id="s_x",
-        workspace_path=scratch_ws("x"),
-        script=None,
+        config=session_config(
+            driver=DeterministicResponder(seed=7),
+            seed="x",
+            tools={},
+            session_id="s_x",
+            workspace_path=scratch_ws("x"),
+        )
     )
 
 

@@ -20,6 +20,7 @@ from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.background import TABLE
 from substrate.topologies.tool_loop.tools import full_suite
+from tests.support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel]
 
@@ -67,22 +68,23 @@ async def test_model_runs_supervises_and_stops_a_background_server(tmp_path: Pat
         f"Step 4: call bash_stop with the same task_id. Then say what the file contained."
     )
     topo = session_topology(
-        driver=OllamaResponder(
-            _DRIVER, temperature=0, system="Use the tools exactly as instructed, one call per step."
-        ),
-        driver_name=_DRIVER,
-        driver_context_tokens=8192,
-        seed="",
-        tools=tools,
-        per_turn="",
-        max_turns=4,
-        turn_max_steps=10,
-        session_id=owner,
-        workspace_path=str(workspace),
-        script=None,
-        first_turn_user_message=UserMessage(
-            text=task, turn_index=0, assembled_prompt=task, slash_source="test"
-        ),
+        config=session_config(
+            driver=OllamaResponder(
+                _DRIVER,
+                temperature=0,
+                system="Use the tools exactly as instructed, one call per step.",
+            ),
+            driver_name=_DRIVER,
+            driver_context_tokens=8192,
+            tools=tools,
+            max_turns=4,
+            turn_max_steps=10,
+            session_id=owner,
+            workspace_path=str(workspace),
+            first_turn_user_message=UserMessage(
+                text=task, turn_index=0, assembled_prompt=task, slash_source="test"
+            ),
+        )
     )
     try:
         await api.Runtime(tmp_path / "record", persistent=True).run(topo)

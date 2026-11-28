@@ -15,6 +15,7 @@ import pytest
 
 from substrate.topologies.tool_loop import tools as T
 from substrate.topologies.tool_loop.background import TABLE
+from tests.support.session_build import session_config
 
 
 def _alive(pid: int) -> bool:
@@ -102,18 +103,14 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            driver=DeterministicResponder(seed=0),
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            script=None,
-            first_turn_user_message=first,
+            config=session_config(
+                driver=DeterministicResponder(seed=0),
+                tools={},
+                turn_max_steps=4,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                first_turn_user_message=first,
+            )
         )
 
     reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

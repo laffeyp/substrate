@@ -26,6 +26,7 @@ from substrate.topologies.session import (
 )
 from substrate.topologies.tool_loop.tools import CALCULATOR, full_suite
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 _FRAMING = ("substrate.", "PromptFragment", "SessionStarted", "SessionWarning")
 
@@ -45,14 +46,14 @@ def _run(root: Path, topo: Any) -> list[dict[str, Any]]:
 
 def test_a_plain_turn_writes_one_reply_and_returns(tmp_path: Path) -> None:
     topo = session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4_096,
-        seed="SEED",
-        tools={},
-        session_id="s262",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=_um("what is the capital of France?"),
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            seed="SEED",
+            tools={},
+            session_id="s262",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=_um("what is the capital of France?"),
+        )
     )
     envs = _domain(_run(tmp_path / "rec", topo))
     assert [e["kind"] for e in envs] == ["UserMessage", "PromptComposed", "ModelReply", "Returned"]
@@ -85,14 +86,15 @@ class _TextToolUser:
 
 def test_each_tool_call_follows_its_own_reply(tmp_path: Path) -> None:
     topo = session_topology(
-        driver=_TextToolUser(),
-        driver_name="text-tool-user",
-        driver_context_tokens=4_096,
-        seed="SEED",
-        tools=dict(CALCULATOR),
-        session_id="s262t",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=_um("add 2 and 3, then add 4"),
+        config=session_config(
+            driver=_TextToolUser(),
+            driver_name="text-tool-user",
+            seed="SEED",
+            tools=dict(CALCULATOR),
+            session_id="s262t",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=_um("add 2 and 3, then add 4"),
+        )
     )
     envs = _domain(_run(tmp_path / "rec", topo))
     kinds = [e["kind"] for e in envs]
@@ -134,14 +136,15 @@ class _Fails:
 
 def test_a_model_failure_returns_with_the_error(tmp_path: Path) -> None:
     topo = session_topology(
-        driver=_Fails(),
-        driver_name="fails",
-        driver_context_tokens=4_096,
-        seed="SEED",
-        tools={},
-        session_id="s262f",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=_um("hello"),
+        config=session_config(
+            driver=_Fails(),
+            driver_name="fails",
+            seed="SEED",
+            tools={},
+            session_id="s262f",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=_um("hello"),
+        )
     )
     envs = _run(tmp_path / "rec", topo)
     returned = [e["payload"] for e in envs if e["kind"] == "Returned"]
@@ -156,15 +159,15 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
     root = tmp_path / "rec"
     runtime = api.Runtime(root)
     topo = session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4_096,
-        seed="SEED",
-        tools=full_suite(tmp_path),
-        session_id="s262i",
-        workspace_path=str(tmp_path),
-        script=[("bash", ["sleep 30"])],
-        first_turn_user_message=_um("wait a while"),
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            seed="SEED",
+            tools=full_suite(tmp_path),
+            session_id="s262i",
+            workspace_path=str(tmp_path),
+            script=[("bash", ["sleep 30"])],
+            first_turn_user_message=_um("wait a while"),
+        )
     )
 
     async def _cancel_the_tool() -> None:

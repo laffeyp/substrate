@@ -18,6 +18,7 @@ from substrate.topologies.session import session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
 from substrate.topologies.tool_loop.tools import _TOOL_CANCEL_HOOKS, full_suite
+from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -32,16 +33,16 @@ def _factory(m: SessionManifest, first_turn_user_message: Any = None) -> Any:
     if m.tools:
         suite = {k: v for k, v in suite.items() if k in m.tools}
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name=m.driver,
-        driver_context_tokens=8192,
-        seed="",
-        tools=suite,
-        turn_max_steps=24,
-        session_id=m.session_id,
-        workspace_path=m.workspace,
-        script=CHILD_SCRIPT if m.composite_of else None,
-        first_turn_user_message=first_turn_user_message,
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            driver_name=m.driver,
+            driver_context_tokens=8192,
+            tools=suite,
+            session_id=m.session_id,
+            workspace_path=m.workspace,
+            script=CHILD_SCRIPT if m.composite_of else None,
+            first_turn_user_message=first_turn_user_message,
+        )
     )
 
 

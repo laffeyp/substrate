@@ -18,6 +18,7 @@ from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 
 class _Echo:
@@ -37,14 +38,16 @@ def _session(root: Path, turns: int) -> None:
             slash_source="chat",
         )
         topo = session_topology(
-            driver=_Echo(),
-            driver_name="echo",
-            driver_context_tokens=8_192,
-            seed="SEED",
-            tools={},
-            session_id="s_ticket",
-            workspace_path=str(root.parent),
-            first_turn_user_message=um if i == 0 else None,
+            config=session_config(
+                driver=_Echo(),
+                driver_name="echo",
+                driver_context_tokens=8_192,
+                seed="SEED",
+                tools={},
+                session_id="s_ticket",
+                workspace_path=str(root.parent),
+                first_turn_user_message=um if i == 0 else None,
+            )
         )
         rt = api.Runtime(root, persistent=True)
         asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))

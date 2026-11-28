@@ -26,6 +26,7 @@ from substrate.topologies.session.__init__ import _usage_of
 from substrate.adapters.models import ModelUsage
 from substrate.topologies.session.views import TurnHistory
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
+from tests.support.session_build import session_config
 
 
 def _call(input_tokens: int, cache_write: int, cache_read: int) -> str:
@@ -114,18 +115,16 @@ print(json.dumps({"type": "result", "result": "ok", "usage": dict(usage, input_t
 def _registry(tmp_path: Path, driver: CliResponder) -> SessionRegistry:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
-            driver=driver,
-            driver_name="claude",
-            driver_context_tokens=1000,
-            seed="",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=manifest.session_id,
-            workspace_path=manifest.workspace,
-            script=None,
-            first_turn_user_message=first_turn_user_message,
+            config=session_config(
+                driver=driver,
+                driver_name="claude",
+                driver_context_tokens=1000,
+                tools={},
+                turn_max_steps=4,
+                session_id=manifest.session_id,
+                workspace_path=manifest.workspace,
+                first_turn_user_message=first_turn_user_message,
+            )
         )
 
     return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

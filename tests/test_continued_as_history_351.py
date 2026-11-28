@@ -25,6 +25,7 @@ from substrate.topologies.session import (
 )
 from substrate.topologies.session.session_prompt_producer import continued_session_events
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
+from tests.support.session_build import session_config
 
 
 def _turns(n: int, size: int = 40) -> list[dict[str, Any]]:
@@ -74,19 +75,17 @@ def _registry(tmp_path: Path, context_tokens: int) -> SessionRegistry:
             else None
         )
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=context_tokens,
-            seed="SEED",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=manifest.session_id,
-            workspace_path=manifest.workspace,
-            script=None,
-            first_turn_user_message=first_turn_user_message,
-            continued_session=continued,
+            config=session_config(
+                driver=responder,
+                driver_context_tokens=context_tokens,
+                seed="SEED",
+                tools={},
+                turn_max_steps=4,
+                session_id=manifest.session_id,
+                workspace_path=manifest.workspace,
+                first_turn_user_message=first_turn_user_message,
+                continued_session=continued,
+            )
         )
 
     return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

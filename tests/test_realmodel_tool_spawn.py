@@ -40,6 +40,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology,
     make_run_topology_poll,
 )
+from tests.support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -60,25 +61,24 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
     return workspace, session_topology(
-        driver=OllamaResponder(
-            _DRIVER,
-            max_tokens=220,
-            temperature=0,
-            system="You have access to tools. Call the RIGHT one. Do EXACTLY what the user asks.",
-        ),
-        driver_name=_DRIVER,
-        driver_context_tokens=8192,
-        seed="",
-        tools=tools,
-        per_turn="",
-        max_turns=6,
-        turn_max_steps=4,
-        session_id="s_spawn_test",
-        workspace_path=str(workspace),
-        script=None,
-        first_turn_user_message=UserMessage(
-            text=first_text, turn_index=0, assembled_prompt=first_text, slash_source="test"
-        ),
+        config=session_config(
+            driver=OllamaResponder(
+                _DRIVER,
+                max_tokens=220,
+                temperature=0,
+                system="You have access to tools. Call the RIGHT one. Do EXACTLY what the user asks.",
+            ),
+            driver_name=_DRIVER,
+            driver_context_tokens=8192,
+            tools=tools,
+            max_turns=6,
+            turn_max_steps=4,
+            session_id="s_spawn_test",
+            workspace_path=str(workspace),
+            first_turn_user_message=UserMessage(
+                text=first_text, turn_index=0, assembled_prompt=first_text, slash_source="test"
+            ),
+        )
     )
 
 
@@ -116,14 +116,14 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     # K323: the child is a registry session; here it runs the deterministic stand-in.
     def _child(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            driver=DeterministicResponder(seed=0),
-            driver_name=m.driver,
-            driver_context_tokens=4096,
-            seed="",
-            tools={},
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            first_turn_user_message=first,
+            config=session_config(
+                driver=DeterministicResponder(seed=0),
+                driver_name=m.driver,
+                tools={},
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                first_turn_user_message=first,
+            )
         )
 
     registry = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=_child)

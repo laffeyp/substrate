@@ -19,6 +19,7 @@ from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 SEED = "SEED-TEXT"
 PER_TURN = "PER-TURN-TEXT"
@@ -42,15 +43,17 @@ class Capture:
 def _run(root: Path, driver: Capture, text: str, turn_index: int, tools: dict[str, Any]) -> None:
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=driver,
-        driver_name="capture",
-        driver_context_tokens=100_000,
-        seed=SEED,
-        per_turn=PER_TURN,
-        tools=tools,
-        session_id="s_261",
-        workspace_path=str(root.parent),
-        first_turn_user_message=um if turn_index == 0 else None,
+        config=session_config(
+            driver=driver,
+            driver_name="capture",
+            driver_context_tokens=100_000,
+            seed=SEED,
+            per_turn=PER_TURN,
+            tools=tools,
+            session_id="s_261",
+            workspace_path=str(root.parent),
+            first_turn_user_message=um if turn_index == 0 else None,
+        )
     )
     rt = api.Runtime(root, persistent=True)
     if turn_index == 0:
@@ -118,17 +121,19 @@ def test_a_resume_never_writes_a_second_first_message(tmp_path: Path) -> None:
     _run(root, driver, "FIRST", 0, CALCULATOR)
     um = UserMessage(text="SECOND", turn_index=1, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=driver,
-        driver_name="capture",
-        driver_context_tokens=100_000,
-        seed=SEED,
-        per_turn=PER_TURN,
-        tools=CALCULATOR,
-        session_id="s_261",
-        workspace_path=str(root.parent),
-        first_turn_user_message=UserMessage(
-            text="FIRST", turn_index=0, assembled_prompt="", slash_source="chat"
-        ),
+        config=session_config(
+            driver=driver,
+            driver_name="capture",
+            driver_context_tokens=100_000,
+            seed=SEED,
+            per_turn=PER_TURN,
+            tools=CALCULATOR,
+            session_id="s_261",
+            workspace_path=str(root.parent),
+            first_turn_user_message=UserMessage(
+                text="FIRST", turn_index=0, assembled_prompt="", slash_source="chat"
+            ),
+        )
     )
     asyncio.run(api.Runtime(root, persistent=True).resume(topo, resume_event=um))
     texts = [e["payload"]["text"] for e in api.read_record(root) if e["kind"] == "UserMessage"]

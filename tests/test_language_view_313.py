@@ -14,6 +14,7 @@ from substrate.language.drift import DEFAULT_DRIFT
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import vocabulary as v
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]
 LONG = " ".join(["This reply is much longer than every reply before it."] * 6)
@@ -37,17 +38,19 @@ def _turn(root: Path, driver: Any, turn: int, *, language: bool, length: str) ->
         text=f"Question {turn}?", turn_index=turn, assembled_prompt="", slash_source="chat"
     )
     topo = session_topology(
-        driver=driver,
-        driver_name="scripted",
-        driver_context_tokens=100_000,
-        seed="SEED",
-        tools={},
-        session_id="s_313",
-        workspace_path=str(root.parent),
-        first_turn_user_message=um if turn == 0 else None,
-        language=language,
-        length=length,
-        tone="neutral",
+        config=session_config(
+            driver=driver,
+            driver_name="scripted",
+            driver_context_tokens=100_000,
+            seed="SEED",
+            tools={},
+            session_id="s_313",
+            workspace_path=str(root.parent),
+            first_turn_user_message=um if turn == 0 else None,
+            language=language,
+            length=length,
+            tone="neutral",
+        )
     )
     rt = api.Runtime(root, persistent=True)
     asyncio.run(rt.run(topo, name="session") if turn == 0 else rt.resume(topo, resume_event=um))

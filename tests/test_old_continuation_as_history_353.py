@@ -25,6 +25,7 @@ from substrate.topologies.session import _continued_turns
 from substrate.topologies.session.transcript import _group_by_turn, _render_turns
 from substrate.topologies.session.vocabulary import PromptSource
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
+from tests.support.session_build import session_config
 
 
 def _turns(n: int) -> list[dict[str, Any]]:
@@ -83,20 +84,18 @@ def _old_form_session(
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         first = first_turn_user_message is not None
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=window,
-            seed="SEED",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=manifest.session_id,
-            workspace_path=manifest.workspace,
-            script=None,
-            first_turn_user_message=first_turn_user_message,
-            # The old build gave the topology no turns; the fragment carried them.
-            continued_session=None if first else continued,
+            config=session_config(
+                driver=responder,
+                driver_context_tokens=window,
+                seed="SEED",
+                tools={},
+                turn_max_steps=4,
+                session_id=manifest.session_id,
+                workspace_path=manifest.workspace,
+                first_turn_user_message=first_turn_user_message,
+                # The old build gave the topology no turns; the fragment carried them.
+                continued_session=None if first else continued,
+            )
         )
 
     reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

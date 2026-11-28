@@ -20,6 +20,7 @@ from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 REMINDER = "REMINDER-LINE"
 
@@ -60,16 +61,18 @@ def _turn(
 ) -> None:
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=driver,
-        driver_name=driver_name,
-        driver_context_tokens=100_000,
-        seed="SEED",
-        per_turn=per_turn,
-        tools=tools or {},
-        session_id="s_274",
-        workspace_path=str(root.parent),
-        bundle=bundle,
-        first_turn_user_message=um if turn_index == 0 else None,
+        config=session_config(
+            driver=driver,
+            driver_name=driver_name,
+            driver_context_tokens=100_000,
+            seed="SEED",
+            per_turn=per_turn,
+            tools=tools or {},
+            session_id="s_274",
+            workspace_path=str(root.parent),
+            bundle=bundle,
+            first_turn_user_message=um if turn_index == 0 else None,
+        )
     )
     rt = api.Runtime(root, persistent=True)
     if turn_index == 0:

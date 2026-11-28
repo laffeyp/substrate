@@ -31,6 +31,7 @@ from substrate.topologies.session_registry import (
     _scan_record_status,
 )
 from tests.test_resume import ApprovalGranted, pause_resume_topology
+from tests.support.session_build import session_config
 
 
 class Note(Struct, frozen=True):
@@ -194,18 +195,15 @@ class _HoldsOnCue(DeterministicResponder):
 def _registry(tmp_path: Path, responder: DeterministicResponder) -> SessionRegistry:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed=manifest.seed,
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=manifest.session_id,
-            workspace_path=manifest.workspace,
-            script=None,
-            first_turn_user_message=first_turn_user_message,
+            config=session_config(
+                driver=responder,
+                seed=manifest.seed,
+                tools={},
+                turn_max_steps=4,
+                session_id=manifest.session_id,
+                workspace_path=manifest.workspace,
+                first_turn_user_message=first_turn_user_message,
+            )
         )
 
     return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

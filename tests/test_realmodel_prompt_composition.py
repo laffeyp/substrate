@@ -31,6 +31,7 @@ from substrate import api
 from substrate.adapters import OllamaResponder
 from substrate.topologies.session import session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR
+from tests.support.session_build import session_config
 
 _MODEL = "kimi-k2.6:cloud"  # daily-driver cloud model per project convention
 _TIMEOUT = 300.0
@@ -70,20 +71,21 @@ def _run_one_turn(
         from substrate.topologies.session import UserMessage as _UM
 
         topology = session_topology(
-            driver=driver,
-            driver_name=_MODEL,
-            driver_context_tokens=131072,
-            seed="",
-            tools=CALCULATOR,
-            per_turn=per_turn,
-            max_turns=2,
-            turn_max_steps=2,
-            session_id="s_realmodel_composition",
-            workspace_path=str(tmp_path / "wsp"),
-            first_turn_user_message=_UM(
-                text=user_text, turn_index=0, assembled_prompt="", slash_source="user"
-            ),
-            role=role,
+            config=session_config(
+                driver=driver,
+                driver_name=_MODEL,
+                driver_context_tokens=131072,
+                tools=CALCULATOR,
+                per_turn=per_turn,
+                max_turns=2,
+                turn_max_steps=2,
+                session_id="s_realmodel_composition",
+                workspace_path=str(tmp_path / "wsp"),
+                first_turn_user_message=_UM(
+                    text=user_text, turn_index=0, assembled_prompt="", slash_source="user"
+                ),
+                role=role,
+            )
         )
         await api.Runtime(record_root).run(topology)
 

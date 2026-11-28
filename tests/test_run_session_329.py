@@ -18,6 +18,7 @@ from substrate.topologies.runs.run import RunSpec, write_report
 from substrate.topologies.session import session_topology
 from substrate.topologies.tool_loop.tools import full_suite
 from substrate.topologies.workspace import ensure_repository
+from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -51,15 +52,16 @@ def _run(
 ) -> list[dict[str, Any]]:
     repo, base = _repo(tmp_path)
     topo = session_topology(
-        driver=driver,
-        driver_name="d",
-        driver_context_tokens=8192,
-        seed="",
-        tools=full_suite(repo),
-        session_id="s_run",
-        workspace_path=str(repo),
-        script=script,
-        run=RunSpec(worktree=repo, base=base, first_message="add b.txt"),
+        config=session_config(
+            driver=driver,
+            driver_name="d",
+            driver_context_tokens=8192,
+            tools=full_suite(repo),
+            session_id="s_run",
+            workspace_path=str(repo),
+            script=script,
+            run=RunSpec(worktree=repo, base=base, first_message="add b.txt"),
+        )
     )
     root = tmp_path / "record"
     result = asyncio.run(api.Runtime(root).run(topo, name="session"))

@@ -29,6 +29,7 @@ from substrate.topologies.session.vocabulary import (
     TonePosition,
 )
 from substrate.topologies.session_registry import SessionRegistry
+from tests.support.session_build import session_config
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]
 BLUNT = TONE_TEXTS[TonePosition.BLUNT]
@@ -49,16 +50,18 @@ class Capture:
 def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: str | None) -> None:
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=Capture(),
-        driver_name="capture",
-        driver_context_tokens=100_000,
-        seed="SEED",
-        tools={},
-        session_id="s_296",
-        workspace_path=str(root.parent),
-        first_turn_user_message=um if turn_index == 0 else None,
-        length=length,
-        tone=tone,
+        config=session_config(
+            driver=Capture(),
+            driver_name="capture",
+            driver_context_tokens=100_000,
+            seed="SEED",
+            tools={},
+            session_id="s_296",
+            workspace_path=str(root.parent),
+            first_turn_user_message=um if turn_index == 0 else None,
+            length=length,
+            tone=tone,
+        )
     )
     rt = api.Runtime(root, persistent=True)
     if turn_index == 0:

@@ -17,6 +17,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
+from tests.support.session_build import session_config
 
 
 def _reviewer_factory(
@@ -27,17 +28,14 @@ def _reviewer_factory(
     ('reviewer says: <task>') survives across turns via the record."""
     del first_turn_user_message
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="reviewer",
-        tools={},
-        per_turn="",
-        max_turns=200,
-        turn_max_steps=2,
-        session_id=manifest.session_id,
-        workspace_path=manifest.workspace,
-        script=None,
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            seed="reviewer",
+            tools={},
+            turn_max_steps=2,
+            session_id=manifest.session_id,
+            workspace_path=manifest.workspace,
+        )
     )
 
 

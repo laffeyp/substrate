@@ -21,6 +21,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry, SessionStatus
 from tests.support.async_respond_to import arespond_respond_to
+from tests.support.session_build import session_config
 
 
 class _SlowOnCue(DeterministicResponder):
@@ -41,18 +42,15 @@ def _registry(tmp_path: Path) -> SessionRegistry:
 
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed=manifest.seed,
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=manifest.session_id,
-            workspace_path=manifest.workspace,
-            script=None,
-            first_turn_user_message=first_turn_user_message,
+            config=session_config(
+                driver=responder,
+                seed=manifest.seed,
+                tools={},
+                turn_max_steps=4,
+                session_id=manifest.session_id,
+                workspace_path=manifest.workspace,
+                first_turn_user_message=first_turn_user_message,
+            )
         )
 
     return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

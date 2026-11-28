@@ -23,6 +23,7 @@ from substrate.language.profile import LIBRARY_VERSION
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.language_lines import Pairing, Stream
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 ROOT = Path(__file__).resolve().parents[1]
 REPLIES = [
@@ -48,16 +49,18 @@ class Scripted:
 def _turn(root: Path, driver: Scripted, text: str, turn: int, slash: str, length: str) -> None:
     um = UserMessage(text=text, turn_index=turn, assembled_prompt="", slash_source=slash)
     topo = session_topology(
-        driver=driver,
-        driver_name="scripted",
-        driver_context_tokens=100_000,
-        seed="SEED",
-        tools={},
-        session_id="s_308",
-        workspace_path=str(root.parent),
-        first_turn_user_message=um if turn == 0 else None,
-        length=length,
-        tone="neutral",
+        config=session_config(
+            driver=driver,
+            driver_name="scripted",
+            driver_context_tokens=100_000,
+            seed="SEED",
+            tools={},
+            session_id="s_308",
+            workspace_path=str(root.parent),
+            first_turn_user_message=um if turn == 0 else None,
+            length=length,
+            tone="neutral",
+        )
     )
     rt = api.Runtime(root, persistent=True)
     asyncio.run(rt.run(topo, name="session") if turn == 0 else rt.resume(topo, resume_event=um))

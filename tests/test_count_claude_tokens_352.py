@@ -21,6 +21,7 @@ from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import transcript
 from substrate.topologies.session.token_count import CLAUDE_FACTOR, count_tokens
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
+from tests.support.session_build import session_config
 
 # A stand-in for Claude Code: reads the prompt on stdin and answers in its stream's shape.
 FAKE_CLAUDE = """
@@ -58,18 +59,17 @@ def _claude_session(
 
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
-            driver=driver,
-            driver_name="claude",
-            driver_context_tokens=window,
-            seed=seed,
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=manifest.session_id,
-            workspace_path=manifest.workspace,
-            script=None,
-            first_turn_user_message=first_turn_user_message,
+            config=session_config(
+                driver=driver,
+                driver_name="claude",
+                driver_context_tokens=window,
+                seed=seed,
+                tools={},
+                turn_max_steps=4,
+                session_id=manifest.session_id,
+                workspace_path=manifest.workspace,
+                first_turn_user_message=first_turn_user_message,
+            )
         )
 
     reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

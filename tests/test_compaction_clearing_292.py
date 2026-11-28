@@ -24,6 +24,7 @@ from substrate.topologies.tool_loop.tools import Tool
 
 from tests.support._text import varied_text
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 # ── the plan ─────────────────────────────────────────────────────────────────
 
@@ -133,14 +134,16 @@ def _session(root: Path, turns: int) -> None:
             text=f"request-{i}", turn_index=i, assembled_prompt="", slash_source="chat"
         )
         topo = session_topology(
-            driver=_ReadsOnce(),
-            driver_name="reads-once",
-            driver_context_tokens=8_192,
-            seed="SEED",
-            tools=dict(_TOOLS),
-            session_id="s292",
-            workspace_path=str(root.parent),
-            first_turn_user_message=um if i == 0 else None,
+            config=session_config(
+                driver=_ReadsOnce(),
+                driver_name="reads-once",
+                driver_context_tokens=8_192,
+                seed="SEED",
+                tools=dict(_TOOLS),
+                session_id="s292",
+                workspace_path=str(root.parent),
+                first_turn_user_message=um if i == 0 else None,
+            )
         )
         rt = api.Runtime(root, persistent=True)
         asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))

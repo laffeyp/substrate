@@ -33,6 +33,7 @@ from substrate.topologies.session.ci import ci_session_topology
 from substrate.topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
 from substrate.topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
 from substrate.topologies.tool_loop.tools import CALCULATOR
+from tests.support.session_build import session_config
 
 _GOLDEN = Path(__file__).parent / "golden"
 
@@ -83,16 +84,14 @@ def _name_map() -> dict[str, str]:
 def _ci_base() -> Topology:
     """The exact ``session_topology`` configuration ``ci.py`` wraps (the committed ci_mode record)."""
     return session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="you are a companion in a terminal session",
-        tools=CALCULATOR,
-        max_turns=200,
-        turn_max_steps=8,
-        session_id="s_CI",
-        workspace_path="/tmp/session-ci",  # noqa: S108 — a label on the record
-        script=None,
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            seed="you are a companion in a terminal session",
+            tools=CALCULATOR,
+            turn_max_steps=8,
+            session_id="s_CI",
+            workspace_path="/tmp/session-ci",  # noqa: S108 — a label on the record
+        )
     )
 
 

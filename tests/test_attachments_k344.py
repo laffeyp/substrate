@@ -15,6 +15,7 @@ from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import Attachment, UserMessage, session_topology
 from substrate.topologies.session.transcript import attachment_lines
+from tests.support.session_build import session_config
 
 
 def _um(text: str, attachments: tuple[Attachment, ...] = ()) -> UserMessage:
@@ -56,14 +57,15 @@ def test_the_record_holds_the_attachments_and_the_model_reads_their_text(tmp_pat
         kind="lines", label="cart.ts 85–89", ref="src/cart.ts", span=(85, 89), text="total = 0"
     )
     topo = session_topology(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=8_192,
-        seed="SEED",
-        tools={},
-        session_id="s344",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=_um("why is the total zero?", (att,)),
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            driver_context_tokens=8_192,
+            seed="SEED",
+            tools={},
+            session_id="s344",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=_um("why is the total zero?", (att,)),
+        )
     )
     root = tmp_path / "record"
     asyncio.run(api.Runtime(root).run(topo))

@@ -18,6 +18,7 @@ from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import Tool
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 _MARKS = ("MARK-ALPHA-7f3c", "MARK-BRAVO-91d2")
 
@@ -55,16 +56,18 @@ class _TwoProbes:
 
 def test_each_tool_output_appears_once_in_later_prompts(tmp_path: Path) -> None:
     topo = session_topology(
-        driver=_TwoProbes(),
-        driver_name="two-probes",
-        driver_context_tokens=100_000,
-        seed="SEED",
-        tools=dict(_PROBE),
-        session_id="s290",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=UserMessage(
-            text="probe twice", turn_index=0, assembled_prompt="", slash_source="chat"
-        ),
+        config=session_config(
+            driver=_TwoProbes(),
+            driver_name="two-probes",
+            driver_context_tokens=100_000,
+            seed="SEED",
+            tools=dict(_PROBE),
+            session_id="s290",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=UserMessage(
+                text="probe twice", turn_index=0, assembled_prompt="", slash_source="chat"
+            ),
+        )
     )
     root = tmp_path / "rec"
     asyncio.run(api.Runtime(root).run(topo, name="session"))

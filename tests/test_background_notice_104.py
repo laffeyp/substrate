@@ -18,6 +18,7 @@ from substrate.topologies.session_registry import SessionManifest, SessionRegist
 from substrate.topologies.tool_loop import tools as T
 from substrate.topologies.tool_loop.background import TABLE
 from tests.support.async_respond_to import arespond_respond_to
+from tests.support.session_build import session_config
 
 
 class _Recording(DeterministicResponder):
@@ -36,18 +37,17 @@ def _registry(tmp_path: Path, responder: Any, script: Any = None) -> SessionRegi
     def factory(m: SessionManifest, first: Any = None) -> Any:
         suite = T.full_suite(Path(m.workspace), owner=m.session_id)
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=8192,
-            seed="",
-            tools={k: suite[k] for k in ("bash", "bash_output", "bash_stop")},
-            per_turn="",
-            max_turns=50,
-            turn_max_steps=6,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            script=script,
-            first_turn_user_message=first,
+            config=session_config(
+                driver=responder,
+                driver_context_tokens=8192,
+                tools={k: suite[k] for k in ("bash", "bash_output", "bash_stop")},
+                max_turns=50,
+                turn_max_steps=6,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                script=script,
+                first_turn_user_message=first,
+            )
         )
 
     return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)

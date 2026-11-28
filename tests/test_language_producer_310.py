@@ -17,6 +17,7 @@ from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import vocabulary as v
 from tests._characterization_361 import normalize, pin_or_regen
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 
 class Scripted:
@@ -37,15 +38,17 @@ class Scripted:
 def _turn(root: Path, driver: Any, text: str, turn: int, *, language: bool = True) -> None:
     um = UserMessage(text=text, turn_index=turn, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=driver,
-        driver_name="scripted",
-        driver_context_tokens=100_000,
-        seed="SEED",
-        tools={},
-        session_id="s_310",
-        workspace_path=str(root.parent),
-        first_turn_user_message=um if turn == 0 else None,
-        language=language,
+        config=session_config(
+            driver=driver,
+            driver_name="scripted",
+            driver_context_tokens=100_000,
+            seed="SEED",
+            tools={},
+            session_id="s_310",
+            workspace_path=str(root.parent),
+            first_turn_user_message=um if turn == 0 else None,
+            language=language,
+        )
     )
     rt = api.Runtime(root, persistent=True)
     asyncio.run(rt.run(topo, name="session") if turn == 0 else rt.resume(topo, resume_event=um))

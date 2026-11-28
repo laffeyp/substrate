@@ -23,6 +23,7 @@ from substrate.topologies.session.environment import (
     render_baseline,
     session_baseline,
 )
+from tests.support.session_build import session_config
 
 DAY = dt.date(2026, 10, 10)
 
@@ -94,15 +95,16 @@ def test_the_session_records_it_and_sends_it_on_the_system_channel(tmp_path: Pat
     root = tmp_path / "record"
     um = UserMessage(text="hi", turn_index=0, assembled_prompt="", slash_source="chat")
     topo = session_topology(
-        driver=driver,
-        driver_name="channel",
-        driver_context_tokens=100_000,
-        seed="",
-        tools={},
-        session_id="s_273",
-        workspace_path=str(tmp_path),
-        first_turn_user_message=um,
-        baseline=baseline,
+        config=session_config(
+            driver=driver,
+            driver_name="channel",
+            driver_context_tokens=100_000,
+            tools={},
+            session_id="s_273",
+            workspace_path=str(tmp_path),
+            first_turn_user_message=um,
+            baseline=baseline,
+        )
     )
     asyncio.run(api.Runtime(root).run(topo, name="session"))
     envs = list(api.read_record(root))

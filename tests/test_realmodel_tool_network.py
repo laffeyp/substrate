@@ -22,6 +22,7 @@ from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import full_suite
 from tests.support._sandbox import stub_urlopen
+from tests.support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -42,25 +43,24 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
     return workspace, session_topology(
-        driver=OllamaResponder(
-            _DRIVER,
-            max_tokens=180,
-            temperature=0,
-            system="You have access to tools. Call the RIGHT one. Do EXACTLY what the user asks.",
-        ),
-        driver_name=_DRIVER,
-        driver_context_tokens=8192,
-        seed="",
-        tools=tools,
-        per_turn="",
-        max_turns=6,
-        turn_max_steps=4,
-        session_id="s_net_test",
-        workspace_path=str(workspace),
-        script=None,
-        first_turn_user_message=UserMessage(
-            text=first_text, turn_index=0, assembled_prompt=first_text, slash_source="test"
-        ),
+        config=session_config(
+            driver=OllamaResponder(
+                _DRIVER,
+                max_tokens=180,
+                temperature=0,
+                system="You have access to tools. Call the RIGHT one. Do EXACTLY what the user asks.",
+            ),
+            driver_name=_DRIVER,
+            driver_context_tokens=8192,
+            tools=tools,
+            max_turns=6,
+            turn_max_steps=4,
+            session_id="s_net_test",
+            workspace_path=str(workspace),
+            first_turn_user_message=UserMessage(
+                text=first_text, turn_index=0, assembled_prompt=first_text, slash_source="test"
+            ),
+        )
     )
 
 

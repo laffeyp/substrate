@@ -20,6 +20,7 @@ from substrate.topologies.session import transcript
 from substrate.topologies.session.token_count import count_tokens
 from substrate.topologies.session.transcript import compose_model_prompt
 from tests.support.plain_respond_to import plain_respond_to
+from tests.support.session_build import session_config
 
 
 def _turns(n: int, words: int = 1) -> list[dict[str, Any]]:
@@ -123,14 +124,16 @@ def test_a_session_that_overflows_records_the_compaction(tmp_path: Path) -> None
             slash_source="chat",
         )
         topo = session_topology(
-            driver=_Echo(),
-            driver_name="echo",
-            driver_context_tokens=8_192,
-            seed="SEED",
-            tools={},
-            session_id="s_window",
-            workspace_path=str(tmp_path),
-            first_turn_user_message=um if i == 0 else None,
+            config=session_config(
+                driver=_Echo(),
+                driver_name="echo",
+                driver_context_tokens=8_192,
+                seed="SEED",
+                tools={},
+                session_id="s_window",
+                workspace_path=str(tmp_path),
+                first_turn_user_message=um if i == 0 else None,
+            )
         )
         rt = api.Runtime(root, persistent=True)
         asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))
