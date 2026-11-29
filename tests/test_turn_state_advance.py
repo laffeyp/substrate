@@ -299,6 +299,11 @@ def test_advance_transition_table() -> None:
             Phase.SESSION_PROMPT,
         ),
         (model, _lifecycle(PRODUCER_FAILED, PRODUCER_KIND_MODEL), Phase.MODEL_STEP),
+        # the tool is the exception: it runs inside the model step, so its completion or failure
+        # resumes the step (MODEL_STEP). A cancellation is a hard interrupt that returns the turn, so
+        # it leaves the phase at TOOL for return-on-interrupt to read the cancelled subject.
+        (tool, _lifecycle(PRODUCER_COMPLETED, PRODUCER_KIND_TOOL), Phase.MODEL_STEP),
+        (tool, _lifecycle(PRODUCER_FAILED, PRODUCER_KIND_TOOL), Phase.MODEL_STEP),
         (tool, _lifecycle(PRODUCER_CANCELLED, PRODUCER_KIND_TOOL), Phase.TOOL),
         # Returned / SessionEnded re-assert the close.
         (model, _ev(RETURNED, turn_index=4, reason="replied"), Phase.RETURN),
@@ -309,6 +314,38 @@ def test_advance_transition_table() -> None:
     ]
     for state, event, expected in cases:
         assert advance(state, event).phase is expected, (event.kind, expected.name)
+
+
+def test_advance_folds_the_harness_mcp_turn_to_model_step() -> None:
+    # The path no committed record exercises and the one that card 428's B4 tripped on: the harness
+    # runs the model as one long step that calls an MCP tool and continues to its reply with no new
+    # model ProducerStarted (K286, test_harness_tool_calls_282). Fold advance over that turn's
+    # lifecycle and assert the phase at the final ModelReply is MODEL_STEP — the phase return-on-reply
+    # and return-on-model-error gate on (`_EXPECTED_PHASE`). Before the tool-completion→MODEL_STEP
+    # transition, advance left the phase at TOOL here, disagreeing with the predicate map.
+    state = TurnState(Phase.TURN_OPEN, turn_index=0, step=0)
+
+    state = advance(state, _started(PRODUCER_KIND_MODEL))
+    assert state.phase is Phase.MODEL_STEP
+    # the model emits an MCP ToolCall mid-step: still the model's step.
+    state = advance(state, _ev(TOOL_CALL, tool="read_file", args=["a.txt"], step=0, origin="mcp"))
+    assert state.phase is Phase.MODEL_STEP
+    state = advance(state, _started(PRODUCER_KIND_TOOL))
+    assert state.phase is Phase.TOOL
+    state = advance(state, _ev(TOOL_RESULT, step=0, origin="mcp", ok=False, error="no such file"))
+    assert state.phase is Phase.TOOL
+    # the tool returns to the still-running model step.
+    state = advance(state, _lifecycle(PRODUCER_COMPLETED, PRODUCER_KIND_TOOL))
+    assert state.phase is Phase.MODEL_STEP
+    # the one model step continues to its final reply — in MODEL_STEP, where return-on-reply fires.
+    state = advance(
+        state, _ev(MODEL_REPLY, text="done", stop_reason="end_turn", turn_index=0, step=0)
+    )
+    assert state.phase is Phase.MODEL_STEP
+    state = advance(state, _lifecycle(PRODUCER_COMPLETED, PRODUCER_KIND_MODEL))
+    assert state.phase is Phase.MODEL_STEP
+    state = advance(state, _started(PRODUCER_KIND_RETURN))
+    assert state.phase is Phase.RETURN
 
 
 def test_advance_tracks_step_and_turn_index_in_the_table() -> None:

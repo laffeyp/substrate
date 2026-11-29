@@ -31,7 +31,12 @@ from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
 
-from ...constants import PRODUCER_STARTED, RUN_STARTED
+from ...constants import (
+    PRODUCER_COMPLETED,
+    PRODUCER_FAILED,
+    PRODUCER_STARTED,
+    RUN_STARTED,
+)
 from ..tool_loop.kinds import TOOL_RESULT
 from .vocabulary import (
     MODEL_REPLY,
@@ -144,7 +149,14 @@ def advance(state: TurnState, event: Event) -> TurnState:
       `TOOL`, `language` → `LANGUAGE`, `return` → `RETURN`, `session_end` → `END`). A head Producer's
       `ProducerCompleted` / `ProducerFailed` / `ProducerCancelled` does NOT move the phase — the
       predicates that start the next step read `_producer_kind_from_ref` on the just-completed
-      Producer while the phase still names it; the next `ProducerStarted` advances it.
+      Producer while the phase still names it; the next `ProducerStarted` advances it. The one
+      exception is the `tool` Producer: a tool runs inside a model step, so its `ProducerCompleted`
+      or `ProducerFailed` returns the phase to `MODEL_STEP` — the step resumes. On the harness MCP
+      path (K286) the single model step calls the tool and continues to its reply with no new
+      `ProducerStarted`, so without this the phase would stay `TOOL` through the final `ModelReply`
+      and `return-on-reply`/`return-on-model-error` would fire in `TOOL`, not `MODEL_STEP`. A tool
+      `ProducerCancelled` is a hard interrupt that returns the turn, so it leaves the phase at `TOOL`
+      for `return-on-interrupt` to read the cancelled subject.
     - A `ModelReply` records this model step (`step`, `turn_index`) with the phase already
       `MODEL_STEP`; a `ToolResult` records the step reached with the phase already `TOOL`.
     - `Returned` and `SessionEnded` re-assert `RETURN` / `END` (their Producer's start set it).
@@ -168,6 +180,15 @@ def advance(state: TurnState, event: Event) -> TurnState:
     if kind == PRODUCER_STARTED:
         phase = _PHASE_BY_PRODUCER.get(_subject_kind(payload) or "")
         return state if phase is None else TurnState(phase, state.turn_index, state.step)
+
+    if kind in (PRODUCER_COMPLETED, PRODUCER_FAILED):
+        # A tool runs inside the model step; its completion or failure resumes the step (K286: the
+        # harness MCP path's one model step calls the tool and continues to its reply). Every other
+        # head Producer's completion leaves the phase naming it, so the next step's predicate reads
+        # `_producer_kind_from_ref` while the phase still names the just-completed Producer.
+        if state.phase is Phase.TOOL and _subject_kind(payload) == PRODUCER_KIND_TOOL:
+            return TurnState(Phase.MODEL_STEP, state.turn_index, state.step)
+        return state
 
     if kind == MODEL_REPLY:
         return TurnState(
