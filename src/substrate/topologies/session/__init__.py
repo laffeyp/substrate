@@ -1148,6 +1148,18 @@ _SESSION_VIEWS: tuple[View[Any], ...] = (
     _TURN_STATE,
 )
 
+
+def phase_is(phase: Phase) -> Callable[[Ctx[Any]], bool]:
+    """A pure predicate: the `turn_state` View's current phase is `phase` (card B4).
+
+    `advance` (turn.py) folds the phase the Trigger predicates used to reconstruct by hand from the
+    just-started/completed Producer and the turn-open count; this reads it back off the View, so a
+    Trigger gates on `phase_is(Phase.X)` where it used to carry a `_producer_kind_from_ref` or
+    `_turn_open` conjunct. The returned predicate reads `c[_TURN_STATE].phase` — the same TurnState
+    `TurnStateView.value()` exposes — and compares by identity, so it is pure (no I/O, no state)."""
+    return lambda c: c[_TURN_STATE].phase is phase
+
+
 # The lifecycle and daemon-written kinds the session's Triggers subscribe to but no Producer
 # emits — declared `external` so the frozen Topology validates (a RunStarted opens the run;
 # ProducerCompleted/Failed/Cancelled are the kernel's; SessionEndRequested and InterruptRequested
@@ -1426,6 +1438,11 @@ def session_topology(config: SessionConfig) -> Topology:
         return int(c[_RETURNED_TURNS]) < int(c[_USER_TURNS])
 
     def _final_reply(c: Ctx[Any]) -> bool:
+        # `_turn_open`, not `phase_is(MODEL_STEP)` (card B4): the phase at this ModelReply is not
+        # always MODEL_STEP. On the harness MCP path the model runs one long step, and each MCP
+        # ToolCall inside it starts the tool producer, so `advance` has moved the phase to TOOL by
+        # the harness's final reply. `_turn_open` reads the live-turn count, which the phase does
+        # not encode, so the two are not equivalent here and the conjunct stays.
         return getattr(c.event, "stop_reason", "") != StopReason.TOOL_USE and _turn_open(c)
 
     # ── Producers ───────────────────────────────────────────────────────────────
@@ -1665,9 +1682,8 @@ def session_topology(config: SessionConfig) -> Topology:
             on=(ProducerCompleted, ProducerFailed),
             start=skill_fragment_producer,
             when=lambda c: (
-                _producer_kind_from_ref(c) == PRODUCER_KIND_SESSION_PROMPT
+                phase_is(Phase.SESSION_PROMPT)(c)
                 and int(c[_USER_TURNS]) > 0
-                and _turn_open(c)
                 and _skill_of(_turn_message(c)) is not None
             ),
             input=lambda c: {"name": _skill_of(_turn_message(c))},
@@ -1680,9 +1696,8 @@ def session_topology(config: SessionConfig) -> Topology:
             on=(ProducerCompleted, ProducerFailed),
             start=model_producer,
             when=lambda c: (
-                _producer_kind_from_ref(c) == PRODUCER_KIND_SESSION_PROMPT
+                phase_is(Phase.SESSION_PROMPT)(c)
                 and int(c[_USER_TURNS]) > 0
-                and _turn_open(c)
                 and _skill_of(_turn_message(c)) is None
             ),
             input=lambda c: {
@@ -1701,7 +1716,7 @@ def session_topology(config: SessionConfig) -> Topology:
         Trigger(
             on=(ProducerCompleted, ProducerFailed),
             start=model_producer,
-            when=lambda c: _producer_kind_from_ref(c) == PRODUCER_KIND_SKILL_FRAGMENT,
+            when=phase_is(Phase.SKILL_FRAGMENT),
             input=lambda c: {
                 "step": 0,
                 "results": [],
@@ -1773,9 +1788,7 @@ def session_topology(config: SessionConfig) -> Topology:
             Trigger(
                 on=(ProducerCompleted, ProducerFailed),
                 start=return_producer,
-                when=lambda c: (
-                    _producer_kind_from_ref(c) == PRODUCER_KIND_LANGUAGE and _turn_open(c)
-                ),
+                when=phase_is(Phase.LANGUAGE),
                 input=lambda c: {
                     "turn_index": _turn_index(c),
                     "reason": ReturnReason.REPLIED,
@@ -1802,6 +1815,9 @@ def session_topology(config: SessionConfig) -> Topology:
         Trigger(
             on=ProducerFailed,
             start=return_producer,
+            # `_producer_kind_from_ref==MODEL`, not `phase_is(MODEL_STEP)` (card B4): on the harness
+            # MCP path a nested tool producer has moved the phase to TOOL by the time the model
+            # fails, so the phase no longer names the model — not equivalent; the conjunct stays.
             when=lambda c: _producer_kind_from_ref(c) == PRODUCER_KIND_MODEL and _turn_open(c),
             input=lambda c: {
                 "turn_index": _turn_index(c),
@@ -1819,6 +1835,10 @@ def session_topology(config: SessionConfig) -> Topology:
             start=return_producer,
             # A hard interrupt during a tool call cancels the tool, not the model; the turn ends
             # either way (lens F093: it used to end only when the model was cancelled).
+            # `_producer_kind_from_ref in (MODEL, TOOL)`, not `phase_is` (card B4): the phase cannot
+            # tell which producer was cancelled — on the harness MCP path it sits at TOOL while the
+            # model runs, and an off-path producer cancelled there would read TOOL too; the conjunct
+            # stays so a cancel of exactly the model or the tool returns the turn.
             when=lambda c: (
                 _producer_kind_from_ref(c) in (PRODUCER_KIND_MODEL, PRODUCER_KIND_TOOL)
                 and _turn_open(c)
@@ -1988,6 +2008,7 @@ from .session_prompt_producer import (  # noqa: E402
 )
 from .skills import skill_fragment_producer_factory  # noqa: E402
 from .token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
+from .turn import Phase  # noqa: E402  # card B4: the phase the Triggers read via phase_is
 from .transcript import (  # noqa: E402
     TURN_EVENT_KINDS,
     TranscriptCompacted,
