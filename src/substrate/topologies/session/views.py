@@ -14,15 +14,22 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
+from ...constants import PRODUCER_STARTED, RUN_STARTED
 from ...types import Event, Subscription
+from ..tool_loop.kinds import TOOL_RESULT
+from .turn import INITIAL_TURN_STATE, TurnState, advance
 from .vocabulary import (
     CONTROL_DEFAULTS,
+    MODEL_REPLY,
     PROMPT_COMPOSED,
     PROMPT_FRAGMENT,
+    RETURNED,
     SESSION_CHANGED,
+    SESSION_ENDED,
     SESSION_STARTED,
     SESSION_OPEN_SOURCES,
     TURN_SCOPED_SOURCES,
+    USER_MESSAGE,
     parse_prompt_source,
 )
 
@@ -272,3 +279,47 @@ class SessionSettings:
 
     def value(self) -> dict[str, str]:
         return dict(self._settings)
+
+
+class TurnStateView:
+    """The session turn machine as a reducer View (design paper r4 § "Session state machine").
+
+    Folds `advance` from `INITIAL_TURN_STATE` over the session's events and exposes the current
+    `TurnState` — its `phase` the turn's phase, `turn_index` and `step` the turn and model step.
+    The design's reducer-View idea: all state lives on the log and this View is its projection, so
+    the machine is read off the record rather than reconstructed by holding the 20 Trigger
+    predicates in mind.
+
+    It subscribes to exactly the kinds `advance` transitions on: `substrate.RunStarted` and a
+    `UserMessage` open, a `substrate.ProducerStarted` moves the phase to its subject Producer's, a
+    `ModelReply` or `ToolResult` records the step, and `Returned` / `SessionEnded` close. `advance`
+    is total — every other kind leaves the state unchanged — so an unseen kind costs no transition.
+    Deterministic (payload-derived, no wall-clock read).
+
+    No predicate reads this View yet (card B4 moves the Triggers onto `phase_is` reading it);
+    registering it adds its name to the manifest's `views` list and changes nothing else.
+    """
+
+    deterministic = True
+
+    def __init__(self) -> None:
+        self.subscription = Subscription(
+            kinds=frozenset(
+                {
+                    RUN_STARTED,
+                    USER_MESSAGE,
+                    PRODUCER_STARTED,
+                    MODEL_REPLY,
+                    TOOL_RESULT,
+                    RETURNED,
+                    SESSION_ENDED,
+                }
+            )
+        )
+        self._state = INITIAL_TURN_STATE
+
+    def update(self, event: Event) -> None:
+        self._state = advance(self._state, event)
+
+    def value(self) -> TurnState:
+        return self._state

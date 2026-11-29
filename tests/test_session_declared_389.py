@@ -74,6 +74,7 @@ _VIEWS = [
     "fragment_cohort",
     "session_settings",
     "turn_history",
+    "turn_state",
 ]
 
 

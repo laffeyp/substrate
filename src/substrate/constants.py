@@ -10,12 +10,12 @@ kernel v15 / product F-LIFE-1 / the locked vocabulary process/signals/current.js
 Two versions move independently here. The EMITTED-SIGNAL vocabulary — the twelve
 `substrate.*` lifecycle kinds and their payloads, which `RunStarted.config.vocab_version`
 stamps onto every record — is at 0.4 (`VOCAB_VERSION` below). The DECLARATION vocabulary —
-Topology, Trigger, Body, Fragment, Initial, Join as design entities — is at 0.5
-(`current.json` -> `0.5.json`). v0.5 was a design-amendment bump that changed no lifecycle
-kind, payload field or ordering rule (`process/signals/0.5-rationale.md`), so the record
-stamp stays 0.4 until a later refactor stage regenerates the committed records; bumping it
-now would mismatch the stamp the golden master pins. `tests/test_vocabulary_parity_394.py`
-gates the twelve kinds against `src/substrate/lifecycle.py`.
+Topology, Trigger, Body, Fragment, Initial, Join as design entities, plus the session View
+names — is at 0.6 (`current.json` -> `0.6.json`). v0.5 and v0.6 changed no lifecycle kind,
+payload field or ordering rule (their rationale docs); v0.6 added the `turn_state` session
+View name, which regenerated the session records' manifest `views` list but left the emitted
+stamp at 0.4. `tests/test_vocabulary_parity_394.py` gates the twelve kinds against
+`src/substrate/lifecycle.py`.
 """
 
 from __future__ import annotations
@@ -40,11 +40,11 @@ WRITER_STATS_INTERVAL_MS = 1000  # writer-observability cadence (§6.4)
 JSON_SAFE_INT_MAX = 2**53 - 1
 JSON_SAFE_INT_MIN = -(2**53 - 1)
 
-# ── the emitted-signal vocabulary version (process/signals/current.json -> 0.5.json) ──
+# ── the emitted-signal vocabulary version (process/signals/current.json -> 0.6.json) ──
 # The version of the EMITTED signal vocabulary: the twelve substrate.* lifecycle kinds and
 # their payloads. Distinct from a per-kind wire schema `<kind>@N`, and distinct from the
-# DECLARATION vocabulary (now 0.5). The lifecycle kinds last changed at 0.4; 0.5 was a
-# design-amendment bump touching no emitted kind or payload (process/signals/0.5-rationale.md),
+# DECLARATION vocabulary (now 0.6). The lifecycle kinds last changed at 0.4; 0.5 and 0.6
+# touched no emitted kind or payload (their rationale docs),
 # so the record stamp stays 0.4. Recorded in RunStarted.config.vocab_version so a record
 # self-describes the emitted vocabulary it was written against, for replay/inspection; the
 # golden master compares this field, so it changes only in a record-regeneration stage.

@@ -1096,6 +1096,7 @@ class _Vocab(StrEnum):
     V_FRAGMENT_COHORT = "fragment_cohort"
     V_SESSION_SETTINGS = "session_settings"
     V_TURN_HISTORY = "turn_history"
+    V_TURN_STATE = "turn_state"
 
 
 # The seven session Views as typed declaration handles. `make` mints the runtime View per run;
@@ -1127,6 +1128,14 @@ _SESSION_SETTINGS: View[dict[str, str]] = View(
 _TURN_HISTORY: View[Any] = View(
     ViewName(_Vocab.V_TURN_HISTORY.value), lambda: TurnHistory(TURN_EVENT_KINDS), lambda raw: raw
 )
+# The eighth View (stage 7 wave B, card B3a): the turn machine as a reducer, folding `advance`
+# (turn.py) from INITIAL_TURN_STATE over the session's events and exposing the current TurnState.
+# `decode` is identity, as for _TURN_HISTORY — a predicate reads the same TurnState `value()`
+# returns. No Trigger reads it yet (card B4); registering it adds `turn_state` to the manifest's
+# `views` list, the one record change this card lands.
+_TURN_STATE: View[Any] = View(
+    ViewName(_Vocab.V_TURN_STATE.value), lambda: TurnStateView(), lambda raw: raw
+)
 
 _SESSION_VIEWS: tuple[View[Any], ...] = (
     _RESULTS,
@@ -1136,6 +1145,7 @@ _SESSION_VIEWS: tuple[View[Any], ...] = (
     _FRAGMENT_COHORT,
     _SESSION_SETTINGS,
     _TURN_HISTORY,
+    _TURN_STATE,
 )
 
 # The lifecycle and daemon-written kinds the session's Triggers subscribe to but no Producer
@@ -1995,6 +2005,7 @@ from .views import (  # noqa: E402
     LiveUserTurns,
     SessionSettings,
     TurnHistory,
+    TurnStateView,
 )
 
 __all__ = [

@@ -375,6 +375,17 @@
       "disposition": "RATIFIED v0.5, agent-resolved 2026-11-24, sprint 364. Grounds: project (design paper; the standing rule that a name on the record is a public contract, so a pinned enum where it is one); SDD (PRINCIPLES.md commitment 1, the vocabulary's names are the contract); practice (Replace Primitive with Object; Python __set_name__/StrEnum references).",
       "ratified": true,
       "ratified_into": "0.5"
+    },
+    {
+      "id": "P-SESSION-TURN-STATE-VIEW",
+      "kind": "NEW_TAG_PROPOSED",
+      "element": "A new session-vocabulary View name on the record: `turn_state`. The session turn machine as a reducer View (design paper r4 § 'Session state machine') — a pure `advance(state, event) -> TurnState` folded from `INITIAL_TURN_STATE` over the session's log, exposing the current phase — is registered as the eighth session View beside the seven at session/__init__.py (results, user_turns, user_messages, returned_turns, fragment_cohort, session_settings, turn_history). A registered topology View's name is written to the record: runtime.py serializes `\"views\": sorted(reg.views)` into every substrate.RunStarted manifest, so `turn_state` joins the session record's `views` list. Pinned on the session's `_Vocab` StrEnum (V_TURN_STATE = 'turn_state'), snake-case like the other seven, so the name is a contract, not a derived string.",
+      "rationale": "A View registered in the topology surfaces its name on the record's RunStarted manifest, so adding the eighth session View changes the session record — a vocabulary change that, per hard rule 2 and PRINCIPLES.md commitment 1, is a typed proposal with a version bump, never a silent addition. `Phase` and `TurnState` themselves name nothing on the wire (K266; build-time types), so they need no proposal; only the manifest View name does. No substrate.* lifecycle kind, payload field or ordering rule changes; the emitted-signal stamp (constants.VOCAB_VERSION) stays 0.4, so non-session records are byte-identical and each session record gains exactly this one name.",
+      "source": "process/planning/substrate-boundary-and-runbook-2026-11-09/RESEARCH-2026-11-09-substrate-design-and-boundary-r4.md § 'Session state machine' (the reducer View); process/planning/2026-11-28-refactor-stage7-session/{REQUIREMENTS,BREAKDOWN}-2026-11-28-stage7-session.md (B-vocab, the manifest views[] name); src/substrate/kernel/runtime.py (the manifest `views` list)",
+      "layer": "1 (lexical — a session View name) / 3 (session — the RunStarted manifest's views[] list)",
+      "disposition": "RATIFIED v0.6, agent-resolved 2026-11-28, sprint 427. Grounds: project (design paper r4 § 'Session state machine' names the reducer View as the intended shape; card 389's rule that a session name on the record is a pinned contract); SDD (hard rule 2 + PRINCIPLES.md commitment 1 — no silent vocabulary change; the eight-kind taxonomy's NEW_TAG_PROPOSED for a new name on the record); practice (event-sourcing projection / Fowler Combine Functions into a reducer over the log).",
+      "ratified": true,
+      "ratified_into": "0.6"
     }
   ]
 }
