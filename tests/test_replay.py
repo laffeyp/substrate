@@ -16,6 +16,7 @@ from substrate.api import (
     replay,
     threshold_count,
 )
+from substrate.constants import BLOB_THRESHOLD_BYTES
 from substrate.projections.replay import ReplayError
 
 
@@ -149,7 +150,7 @@ async def test_level2_handles_blob_offloaded_input(tmp_path):
             subscription=Subscription(kinds=frozenset({"CountReached"})),
             predicate=lambda ctx: True,
             starts="doubler",
-            input_builder=lambda ctx: {"n": 1, "pad": "z" * (20 * 1024)},
+            input_builder=lambda ctx: {"n": 1, "pad": "z" * (BLOB_THRESHOLD_BYTES + 1)},
             policy=PerEvent(),
         )
         b.termination(quiescence())

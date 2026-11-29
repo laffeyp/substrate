@@ -543,7 +543,7 @@ def test_glob_caps_and_reports_a_huge_match(tmp_path):
 @pytest.mark.timeout(20)
 async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_marker(tmp_path):
     # r2 spike (SPIKE-2026-09-15-r2-read-file-byte-cap.md): pre-fix, a read_file whose output
-    # exceeded _MAX_RESULT_BYTES (12 KB) fell to the generic "narrow the request" stub — no
+    # exceeded _MAX_RESULT_BYTES (48 KB) fell to the generic "narrow the request" stub — no
     # verb, no cursor, no continuation call. The model repeated the same call. r2: on read_file
     # the outer wrap truncates to what fits and appends the SAME marker read_file emits when
     # its own line window doesn't reach EOF. One shape for both caps.
@@ -551,7 +551,7 @@ async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_mark
 
     big = tmp_path / "big.txt"
     # 3000 lines × ~30 bytes each ≈ 90 KB of content — the raw ToolResult (line-numbered)
-    # exceeds 12 KB many times over. read_file's own line window (_MAX_READ_LINES=2000)
+    # exceeds 48 KB many times over. read_file's own line window (_MAX_READ_LINES=2000)
     # already can't page it in one call; the byte cap trips first.
     big.write_text(
         "".join(f"the quick brown fox jumped {i}\n" for i in range(3000)), encoding="utf-8"
@@ -577,7 +577,7 @@ async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_mark
     # Truncated content is still there (line-numbered tab prefix intact).
     assert "1\tthe quick brown fox" in out
     # Under the cap (with a bit of margin for the marker).
-    assert len(out.encode("utf-8")) <= 12_000
+    assert len(out.encode("utf-8")) <= 48_000
 
 
 @pytest.mark.timeout(20)

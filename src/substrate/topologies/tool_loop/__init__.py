@@ -55,7 +55,7 @@ from .kinds import ToolCallOrigin
 from .tools import CALCULATOR, Tool, ollama_tools, parse_tool_call, required_params, suite_describe
 
 _Factory = Callable[[], Any]
-_MAX_RESULT_BYTES = 12_000  # cap a tool output well under the 16 KiB blob-offload threshold (below)
+_MAX_RESULT_BYTES = 48_000  # cap a tool output under the 64 KiB blob-offload threshold (below)
 _MAX_CONSECUTIVE_FAILS = 3  # a real model gets room to self-correct; bail if it is clearly stuck
 
 # Loop discipline handed to the model every turn — adapted (in our own words) from best-in-class
@@ -451,7 +451,7 @@ def _tool_factory(tools: dict[str, Tool]) -> _Factory:
             )
             return
         if len(raw) > _MAX_RESULT_BYTES:
-            # keep the ToolResult INLINE (under the 16 KiB blob-offload threshold). An offloaded
+            # keep the ToolResult INLINE (under the 64 KiB blob-offload threshold). An offloaded
             # payload strips the loop-control fields (step) off the frame AND hands the model a $blob
             # ref instead of the output — wedging the loop (a live glob over a big tree hit exactly
             # this). read_file has a well-defined continuation call (`read_file(path, <next_line>)`),

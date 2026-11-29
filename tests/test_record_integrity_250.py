@@ -21,6 +21,7 @@ import pytest
 from msgspec import Struct
 
 from substrate import api
+from substrate.constants import BLOB_THRESHOLD_BYTES
 from substrate.record import framing
 from substrate.record.sidecar import read_sidecar
 
@@ -141,7 +142,7 @@ def test_a_torn_last_sidecar_line_is_skipped(tmp_path: Path) -> None:
 
 async def test_narration_reads_an_offloaded_payloads_fields(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    big = "z" * (20 * 1024)  # over BLOB_THRESHOLD_BYTES (16 KiB)
+    big = "z" * (BLOB_THRESHOLD_BYTES + 1)  # over BLOB_THRESHOLD_BYTES (64 KiB)
 
     async def _big(inp: object) -> AsyncIterator[Note]:
         yield Note(text=big)

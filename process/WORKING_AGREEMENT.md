@@ -35,10 +35,10 @@
 
 | Spec | Canonical file | Draft |
 |---|---|---|
-| Kernel semantics (eight primitives, append cycle, replay) | `docs/specs/kernel_spec/v15.md` | v15 |
-| Product (requirements F-*, N-*, conformance §7, reference topologies §8, decisions D-1..D-9) | `docs/specs/product_spec/draft7.md` | DRAFT 7 |
-| Technical (byte layout, writer cycle, public API, constants §19) | `docs/specs/technical_spec/draft5.md` | DRAFT 5 |
-| Design (API ergonomics, CLI UX, error UX) | `docs/specs/design_spec/draft1.md` | DRAFT 1 |
+| Kernel semantics (append cycle, replay) | `docs/specs/kernel_spec/v17.md` | v17 |
+| Product (requirements F-*, N-*, conformance §7, reference topologies §8, decisions D-1..D-9) | `docs/specs/product_spec/draft8.md` | DRAFT 8 |
+| Technical (byte layout, writer cycle, public API, constants §19) | `docs/specs/technical_spec/draft6.md` | DRAFT 6 |
+| Design (API ergonomics, CLI UX, error UX) | `docs/specs/design_spec/draft2.md` | DRAFT 2 |
 
 Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`, `docs/specs/kernel_spec/` are audit-trail history (no deletions, hard rule 12); cite only the canonical drafts above.
 
@@ -311,4 +311,4 @@ Names carry type and date (`TYPE-YYYY-MM-DD-subject.md`, a later round adding `-
 
 ---
 
-*process/WORKING_AGREEMENT.md for Substrate. Project class backend/library + CLI. Strict validator-extras. Orchestration (teams + worktrees + best-of-N) layered on top of the kit as project techniques CT-1..CT-5, never bypassing the dual contract or vocabulary lock. Canonical specs: kernel v15, product DRAFT 7, technical DRAFT 5, design DRAFT 1.*
+*process/WORKING_AGREEMENT.md for Substrate. Project class backend/library + CLI. Strict validator-extras. Orchestration (teams + worktrees + best-of-N) layered on top of the kit as project techniques CT-1..CT-5, never bypassing the dual contract or vocabulary lock. Canonical specs: kernel v17, product DRAFT 8, technical DRAFT 6, design DRAFT 2.*

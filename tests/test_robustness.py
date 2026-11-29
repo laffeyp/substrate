@@ -22,6 +22,7 @@ from substrate.api import (
     read_record,
     threshold_count,
 )
+from substrate.constants import BLOB_THRESHOLD_BYTES
 from substrate.encoding import safe_raw, try_canonical
 from substrate.errors import BusLockedError
 from substrate.kernel.topology import RegistrationError, TopologyBuilder
@@ -167,7 +168,7 @@ class Big(Struct, frozen=True):
 
 
 async def emits_big(_input):
-    yield Big(blob="x" * (20 * 1024))  # > 16 KiB BLOB_THRESHOLD_BYTES
+    yield Big(blob="x" * (BLOB_THRESHOLD_BYTES + 1))  # > 64 KiB BLOB_THRESHOLD_BYTES
 
 
 def _big_topo(b):
@@ -185,7 +186,7 @@ async def test_oversized_payload_is_blob_offloaded(tmp_path):
     big = next(e for e in read_record(tmp_path / "run") if e["kind"] == "Big")
     assert set(big["payload"].keys()) == {"$blob", "bytes"}
     assert big["payload"]["$blob"].startswith("sha256:")
-    assert big["payload"]["bytes"] > 16 * 1024
+    assert big["payload"]["bytes"] > BLOB_THRESHOLD_BYTES
     # the blob file exists under blobs/sha256/
     blobs = list((tmp_path / "run" / "blobs" / "sha256").rglob("*"))
     assert any(p.is_file() for p in blobs)
@@ -355,7 +356,7 @@ def _big_resolved_topo(b):
         subscription=Subscription(kinds=frozenset({"Ok"})),
         predicate=lambda ctx: True,
         starts="c",
-        input_builder=lambda ctx: {"big": "y" * (20 * 1024)},
+        input_builder=lambda ctx: {"big": "y" * (BLOB_THRESHOLD_BYTES + 1)},
         policy=PerEvent(),
     )
     b.termination(quiescence())
@@ -376,7 +377,7 @@ async def test_oversized_resolved_input_uses_top_level_blob_field(tmp_path):
     assert "resolved_input" not in payload
     assert "$blob" not in payload  # not the overloaded sentinel name
     assert payload["input_blob"]["$blob"].startswith("sha256:")
-    assert payload["input_blob"]["bytes"] > 16 * 1024
+    assert payload["input_blob"]["bytes"] > BLOB_THRESHOLD_BYTES
     # input_sha256 is always present, hashing the original canonical bytes
     assert payload["input_sha256"].startswith("sha256:")
 

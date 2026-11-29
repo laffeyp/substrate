@@ -112,7 +112,7 @@ def element_localizer_factory(
     # 2026-08-09 blob-offload guard: cap the number of elements emitted per file. Pass 1 on
     # SWE-bench Verified hit `KeyError('targets')` on every big-repo case (astropy WCS-class
     # modules have 200+ methods; 5 suspect files × 200 elements × ~80 chars = ~80 KB, crossing
-    # the runtime's BLOB_THRESHOLD_BYTES=16 KiB). The kernel then rewrote the EditLocations
+    # the runtime's BLOB_THRESHOLD_BYTES=64 KiB). The kernel then rewrote the EditLocations
     # payload from the inline struct to `{"$blob": "sha256:...", "bytes": N}`, and the
     # topology's drafter trigger input_builder at assemble.py:557-573 reads
     # `ctx.views[_VIEW_EDIT_LOCATIONS].value()[-1]["targets"]` — a KeyError on the two-key blob

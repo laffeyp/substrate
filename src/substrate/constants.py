@@ -25,7 +25,7 @@ from enum import StrEnum
 # ── technical spec §19 (normative defaults; all configurable) ──────────────────
 SEGMENT_MAX_BYTES = 64 * 1024 * 1024  # 64 MiB — seal cadence vs file-count noise
 FRAME_MAX_BYTES = 1 * 1024 * 1024  # 1 MiB — larger payloads belong in the blob store
-BLOB_THRESHOLD_BYTES = 16 * 1024  # 16 KiB — frame size vs blob-store churn
+BLOB_THRESHOLD_BYTES = 64 * 1024  # 64 KiB — frame size vs blob-store churn
 ADMISSION_BOUND = 1024  # events — backpressure latency vs burst absorption
 FSYNC_INTERVAL_MS = 100  # loss window vs throughput (default policy)
 BUDGET_US = 100  # per-Predicate-call budget (N-PERF-2)

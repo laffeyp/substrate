@@ -1007,7 +1007,7 @@ release tag, every release — conformance check 15).
 |---|---|---|
 | `SEGMENT_MAX_BYTES` | 64 MiB | seal cadence vs file-count noise |
 | `FRAME_MAX_BYTES` | 1 MiB | reader buffer policy (§3.3) |
-| `BLOB_THRESHOLD_BYTES` | 16 KiB | frame size vs blob-store churn |
+| `BLOB_THRESHOLD_BYTES` | 64 KiB | frame size vs blob-store churn |
 | `ADMISSION_BOUND` | 1024 events | backpressure latency vs burst absorption |
 | `FSYNC_INTERVAL_MS` | 100 | loss window vs throughput |
 | `BUDGET_US` | 100 | N-PERF-2 |

@@ -106,10 +106,12 @@ TOOL_NAMES: Final[frozenset[str]] = frozenset(
 
 
 _MAX_READ_LINES = 2000  # read_file window cap — paginated, never a silent mid-content cut
+_MAX_LINE_CHARS = 2000  # a single line longer than this is elided (defangs minified files)
 _MAX_GREP_HITS = 100  # grep match cap — reported when hit, never a silent drop
 _MAX_GLOB_HITS = (
     200  # glob result cap — a huge match set would blob-offload the ToolResult and wedge the loop
 )
+_WEB_FETCH_MAX_BYTES = 48000  # web_fetch read cap, under the 64 KiB blob threshold
 
 
 # Sprint 513: variables the server sets at launch that a session's shell must not
@@ -223,7 +225,14 @@ def _read_file(root: Path, a: list[Any]) -> str:
         # would return a bare "" (the same ambiguity the empty-file marker kills) or a pagination
         # marker pointing back to the same offset (a re-page loop). Say what actually happened.
         return f"(no lines at offset {start}; the file has {len(lines)} line(s))"
-    out = [f"{start + i}\t{line}" for i, line in enumerate(window)]
+
+    def _render(i: int, line: str) -> str:
+        if len(line) <= _MAX_LINE_CHARS:
+            return f"{start + i}\t{line}"
+        cut = line[:_MAX_LINE_CHARS]
+        return f"{start + i}\t{cut}… [line {len(line)} chars; first {_MAX_LINE_CHARS} shown]"
+
+    out = [_render(i, line) for i, line in enumerate(window)]
     shown_end = start - 1 + len(window)
     if shown_end < len(lines):
         out.append(
@@ -349,7 +358,19 @@ def _web_fetch(a: list[Any]) -> str:  # no path arg — the workspace root doesn
         raise ValueError(f"web_fetch takes an http(s) URL, not {url!r}")  # no file:, ftp:, data:
     req = urllib.request.Request(url, headers={"User-Agent": "substrate-tool-loop"})  # noqa: S310 — scheme checked above
     with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 — scheme checked above
-        return str(r.read(20000).decode("utf-8", "replace"))
+        body: str = r.read(_WEB_FETCH_MAX_BYTES).decode("utf-8", "replace")
+        length = getattr(r, "headers", {}).get("Content-Length") if hasattr(r, "headers") else None
+        if length is not None:
+            try:
+                total = int(length)
+            except (TypeError, ValueError):
+                total = 0
+            if total > _WEB_FETCH_MAX_BYTES:
+                body += (
+                    f"\n… [page is {total} bytes; web_fetch returns the first "
+                    f"{_WEB_FETCH_MAX_BYTES}]"
+                )
+        return body
 
 
 # ── WRITE / EXEC (side effects — deterministic=False) ─────────────────────────
@@ -420,8 +441,8 @@ def kill_process_group(proc: subprocess.Popen[Any]) -> None:
 
 
 # K295: how much of a foreground command's output `bash` returns; a cut is always marked.
-_BASH_STDOUT_BYTES = 8000
-_BASH_STDERR_CHARS = 2000
+_BASH_STDOUT_BYTES = 48000
+_BASH_STDERR_CHARS = 48000
 
 
 def _bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
@@ -649,7 +670,7 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
         **CALCULATOR,
         "read_file": Tool(
             TOOL_NAME_READ_FILE,
-            "read_file(path, offset=1, limit) -> line-numbered text ('<n>\\t<line>'); offset is a 1-based line. Output is capped at ~12 KB inline; if the file is larger, the tail is a marker '… <N> more line(s); read_file(path, <next>) for the rest' — call it with that <next> offset to page.",
+            "read_file(path, offset=1, limit) -> line-numbered text ('<n>\\t<line>'); offset is a 1-based line. Output is capped at ~48 KB inline; if the file is larger, the tail is a marker '… <N> more line(s); read_file(path, <next>) for the rest' — call it with that <next> offset to page.",
             False,
             partial(_read_file, r),
         ),
