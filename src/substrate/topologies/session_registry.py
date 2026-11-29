@@ -33,6 +33,26 @@ Everything material rides the record. The manifest is recoverable from the
 record's `substrate.RunStarted` payload alone (`runtime.py:_manifest:452-532`);
 this module keeps it as a hint so a daemon boot does not need to open every
 record's writer just to enumerate what exists.
+
+Structure (sprint 429): `SessionRegistry` is a facade that owns the shared
+in-memory state and composes three services, each a job:
+
+  - `_SessionNameIndex` — the name → session_id index and the manifest catalog
+    as a set of sessions: boot_scan, create, set_name, by_name, get, list_all,
+    list_children, descendants, has_session_dir, delete (plus the by-name
+    read/write helpers and `_FlockedIndex`).
+  - `_SessionManifestStore` — one session's manifest as mutable state: set_tools,
+    set_per_turn, set_driver_params, set_bundle, set_controls, set_driver,
+    update_status, append_event, and the `_update_manifest` read-modify-write.
+  - `_SessionTurnDispatcher` — running a turn against a standing session:
+    turn_sync, try_enqueue_turn, dequeue_turn, turn_queue_cap, next_turn_index,
+    advance_turn_index, interrupt, and the worker-thread drivers.
+
+The services hold a back-reference to the facade and read and write the shared
+state on it (`_manifests`, `_by_name`, `_turn_threading_locks`,
+`_running_handles`, `_queue_depths`, …), so the state stays reachable on the
+`SessionRegistry` instance — the daemon and the tests address it there. The
+facade's public surface and this module's exported names are unchanged.
 """
 
 from __future__ import annotations
@@ -300,105 +320,20 @@ def _atomic_write_json(path: Path, data: Any) -> None:
         raise
 
 
-class SessionRegistry:
-    """The daemon's in-memory session catalog + persistent name index.
+class _SessionNameIndex:
+    """The name → session_id index and the manifest catalog as a set of sessions.
 
-    Owns three pieces of state:
-      - `_by_name`: dict[str, str] mirroring `~/.substrate/sessions/by-name.json`.
-      - `_manifests`: dict[str, SessionManifest] keyed by session_id.
-      - `_turn_threading_locks`: dict[str, threading.Lock] — one lock per
-        session for turn serialization (per product spec §6 "one turn at a
-        time per session_id"). Every caller of `turn_sync` — delegate seam
-        (tool_loop worker thread) and daemon POST /turn handler
-        (ThreadingHTTPServer worker thread) — takes the same lock. The
-        earlier `_locks: dict[str, asyncio.Lock]` map is gone (piece-C
-        review finding 3).
-
-    Not thread-safe in the general sense; the daemon runs one event loop. No
-    process-level lock refuses a second daemon on the same store: one store
-    per daemon is the caller's job (each install names its own
-    `SUBSTRATE_HOME`). `fcntl.flock` on `by-name.json` protects that file
-    against corruption from ANY writer.
+    Owns the two naming reads (`by_name`, `get`), the set views (`list_all`,
+    `list_children`, `descendants`), the on-disk lifecycle of a session's
+    directory and name entry (`create`, `set_name`, `delete`, `has_session_dir`),
+    and the boot scan that rebuilds the in-memory catalog from disk. Reads and
+    writes the shared state through `self._reg` (`_by_name`, `_manifests`,
+    `_base`, `_manifest_write_lock`); the persistent name index lives at
+    `by-name.json` under the `_FlockedIndex` lock.
     """
 
-    def __init__(
-        self,
-        base: Path | None = None,
-        *,
-        session_topology_factory: SessionTopologyFactory | None = None,
-        turn_queue_cap: int = 4,
-        auto_boot: bool = True,
-    ) -> None:
-        self._base = Path(base) if base is not None else _sessions_base_default()
-        self._by_name: dict[str, str] = {}
-        self._manifests: dict[str, SessionManifest] = {}
-        # Sprint 216: per-session queued-turn counter for the /turn queue cap.
-        # `try_enqueue_turn` increments under `_queue_depth_lock`; `dequeue_turn`
-        # decrements after the handler finishes. Depth includes the currently
-        # running turn plus every caller waiting on the per-session
-        # threading.Lock — a fifth caller against `cap=4` is refused.
-        self._turn_queue_cap = int(turn_queue_cap)
-        self._queue_depths: dict[str, int] = {}
-        self._queue_depth_lock = threading.Lock()
-        # Sprint 215b: per-session handle to the running turn's event loop +
-        # Runtime, so POST /interrupt can reach cancel_producers across the
-        # thread boundary. Populated by turn_sync under the per-session lock;
-        # read by interrupt() WITHOUT the lock (intentionally — the interrupt
-        # must not block on a turn that holds the lock while running).
-        self._running_handles: dict[str, TurnHandle] = {}
-        # F14: per-session next turn_index counter, eliminating the O(n)
-        # whole-record scan in _session_turn's _build closure. Populated at
-        # boot_scan from the record tail; incremented by turn_sync on
-        # completion. The counter lives here, not on SessionManifest, to
-        # avoid schema growth for a runtime-only optimization.
-        self._next_turn_index: dict[str, int] = {}
-        # Per-session `threading.Lock` map. Every caller of turn_sync — the delegate
-        # seam (sprint 213b, tool_loop worker thread) AND the daemon's POST
-        # /api/session/<id>/turn handler (sprint 214a, ThreadingHTTPServer worker
-        # thread) — acquires the same lock; no two Runtime.resume calls race the
-        # same record's writer.
-        #
-        # Sprint 214a folded the piece-C review's finding 3: an earlier draft held
-        # a second `asyncio.Lock` map for a hypothetical async POST /turn handler.
-        # ThreadingHTTPServer dispatches every request on its own thread, so an
-        # asyncio.Lock in that path was wrong-primitive dead weight. One lock, one
-        # primitive, one invariant.
-        self._turn_threading_locks: dict[str, threading.Lock] = {}
-        # UI sprint 107: guards manifest read-modify-writes only; never held across a turn.
-        self._manifest_write_lock = threading.Lock()
-        # Sprint 213b: the callable the daemon injects at construction time to
-        # rebuild a `session_topology` factory for a given manifest. `turn_sync`
-        # invokes it once per call. When None (default), `turn_sync` raises so
-        # the registry can be constructed in tests that never exercise the seam.
-        self._session_topology_factory: SessionTopologyFactory | None = session_topology_factory
-        self._base.mkdir(parents=True, exist_ok=True)
-        # Sprint 055: hydrate from disk at construction time. A caller who
-        # passes `auto_boot=False` keeps the old shape (empty in-memory
-        # catalog until `.boot_scan()` fires). Every production caller
-        # (substrate-ui/server.py at daemon start) called boot_scan
-        # immediately after constructing, so the auto-boot is behaviourally
-        # a no-op there. New callers (tests, CLIs, MCP clients) previously
-        # got a silent bug — the registry looked empty even when disk had
-        # sessions. `boot_scan` is idempotent; the explicit call the daemon
-        # still makes at startup is safe.
-        if auto_boot:
-            try:
-                self.boot_scan()
-            except OSError as exc:
-                # Boot at construction is best-effort. A permission-denied on
-                # the base dir, or a mid-shutdown race, must NOT abort the
-                # construction — the caller can still create fresh sessions.
-                # Report loudly via warnings so the failure is not silent.
-                import warnings
-
-                warnings.warn(
-                    f"SessionRegistry(base={self._base!r}): auto-boot scan failed "
-                    f"({type(exc).__name__}: {exc}). The in-memory catalog is "
-                    "empty; call `.boot_scan()` explicitly once the underlying "
-                    "issue is resolved. Pass `auto_boot=False` to suppress this "
-                    "path and take manual control of hydration timing.",
-                    stacklevel=2,
-                )
+    def __init__(self, reg: "SessionRegistry") -> None:
+        self._reg = reg
 
     # ── boot scan ──────────────────────────────────────────────────────────
 
@@ -423,10 +358,11 @@ class SessionRegistry:
         overwritten by the scan's older copy. The name index is pruned under its flock against
         the index as it stands at the end, so a name created mid-scan survives.
         """
+        reg = self._reg
         skipped: list[str] = []
-        with self._manifest_write_lock:
-            self._by_name = {**self._read_by_name_index(), **self._by_name}
-        for session_dir in sorted(self._base.iterdir()):
+        with reg._manifest_write_lock:
+            reg._by_name = {**self._read_by_name_index(), **reg._by_name}
+        for session_dir in sorted(reg._base.iterdir()):
             if not session_dir.is_dir():
                 continue
             if session_dir.name == "wt":  # git-worktree subtree; not a session
@@ -434,7 +370,7 @@ class SessionRegistry:
             manifest_path = session_dir / _MANIFEST_FILENAME
             if not manifest_path.exists():
                 continue
-            seen = self._manifests.get(session_dir.name)
+            seen = reg._manifests.get(session_dir.name)
             try:
                 raw = json.loads(manifest_path.read_text(encoding="utf-8"))
                 manifest = _manifest_from_dict(raw)
@@ -451,13 +387,13 @@ class SessionRegistry:
                 true_status = SessionStatus.ENDED
             else:
                 true_status = _scan_record_status(Path(manifest.record_root))
-            with self._manifest_write_lock:
-                if self._manifests.get(manifest.session_id) is not seen:
+            with reg._manifest_write_lock:
+                if reg._manifests.get(manifest.session_id) is not seen:
                     continue  # a request changed this session during the scan; its copy is newer
                 if true_status != manifest.status:
                     manifest = _replace(manifest, status=true_status)
                     _atomic_write_json(manifest_path, _manifest_to_dict(manifest))
-                self._manifests[manifest.session_id] = manifest
+                reg._manifests[manifest.session_id] = manifest
             # Sprint 094: the next turn_index is NOT derived here. Scanning
             # every record at boot cost 6.9 of 7.1 s over 3,079 sessions
             # (measured 2026-10-01) for a number only a session that takes
@@ -465,10 +401,10 @@ class SessionRegistry:
         # Prune by-name entries whose manifests dropped off disk, against the index as it stands
         # now: a name a request created during the scan is in it and its manifest is published.
         # Lock order is the write lock, then the flock, as in set_name and delete.
-        with self._manifest_write_lock, _flocked(self._base / _BY_NAME_FILENAME) as index:
-            for name in [n for n, sid in index.items() if sid not in self._manifests]:
+        with reg._manifest_write_lock, _flocked(reg._base / _BY_NAME_FILENAME) as index:
+            for name in [n for n, sid in index.items() if sid not in reg._manifests]:
                 del index[name]
-            self._by_name = dict(index)
+            reg._by_name = dict(index)
         return skipped
 
     # ── create / rename ────────────────────────────────────────────────────
@@ -509,6 +445,7 @@ class SessionRegistry:
         plain folder (a folder holding repositories, which is not one itself). A branch needs a
         repository, so the two together raise ValueError.
         """
+        reg = self._reg
         _check_controls(length, tone, handoff)
         from .workspace import ensure_repository, make_worktree
 
@@ -517,7 +454,7 @@ class SessionRegistry:
         elif branch is not None:
             raise ValueError("a branch needs a repository; make_repository=False names none")
         if branch is not None:
-            workspace = str(make_worktree(Path(workspace), branch, self._base / "wt" / session_id))
+            workspace = str(make_worktree(Path(workspace), branch, reg._base / "wt" / session_id))
             workspace_shape = WorkspaceShape.WORKTREE
         manifest = SessionManifest(
             session_id=session_id,
@@ -526,7 +463,7 @@ class SessionRegistry:
             driver=driver,
             workspace=workspace,
             workspace_shape=workspace_shape,
-            record_root=str(self._base / session_id / "record"),
+            record_root=str(reg._base / session_id / "record"),
             status=SessionStatus.RUNNING,
             bundle=bundle,
             seed=seed,
@@ -547,20 +484,20 @@ class SessionRegistry:
         # and raises KeyError before this thread finishes. Do the mkdir +
         # manifest.json + _manifests write INSIDE the flock so the whole
         # create commits atomically from a concurrent reader's perspective.
-        session_dir = self._base / session_id
+        session_dir = reg._base / session_id
         if name is not None:
-            with _flocked(self._base / _BY_NAME_FILENAME) as index:
+            with _flocked(reg._base / _BY_NAME_FILENAME) as index:
                 if name in index and index[name] != session_id:
                     raise NameCollision(name=name, existing_session_id=index[name])
                 index[name] = session_id
-                self._by_name = dict(index)
+                reg._by_name = dict(index)
                 session_dir.mkdir(parents=True, exist_ok=True)
                 _atomic_write_json(session_dir / _MANIFEST_FILENAME, _manifest_to_dict(manifest))
-                self._manifests[session_id] = manifest
+                reg._manifests[session_id] = manifest
         else:
             session_dir.mkdir(parents=True, exist_ok=True)
             _atomic_write_json(session_dir / _MANIFEST_FILENAME, _manifest_to_dict(manifest))
-            self._manifests[session_id] = manifest
+            reg._manifests[session_id] = manifest
         return manifest
 
     def set_name(self, session_id: str, name: str) -> SessionManifest:
@@ -572,25 +509,180 @@ class SessionRegistry:
         concurrent ``update_status`` (called by ``turn_sync`` on turn
         completion) does not clobber this write or vice-versa.
         """
-        if session_id not in self._manifests:
+        reg = self._reg
+        if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
-        with self._manifest_write_lock:
-            manifest = self._manifests.get(session_id)
+        with reg._manifest_write_lock:
+            manifest = reg._manifests.get(session_id)
             if manifest is None:
                 raise KeyError(f"unknown session_id {session_id!r}")
-            with _flocked(self._base / _BY_NAME_FILENAME) as index:
+            with _flocked(reg._base / _BY_NAME_FILENAME) as index:
                 if name in index and index[name] != session_id:
                     raise NameCollision(name=name, existing_session_id=index[name])
                 if manifest.name is not None and manifest.name in index:
                     del index[manifest.name]
                 index[name] = session_id
-                self._by_name = dict(index)
+                reg._by_name = dict(index)
             updated = _replace(manifest, name=name)
             _atomic_write_json(
-                self._base / session_id / _MANIFEST_FILENAME, _manifest_to_dict(updated)
+                reg._base / session_id / _MANIFEST_FILENAME, _manifest_to_dict(updated)
             )
-            self._manifests[session_id] = updated
+            reg._manifests[session_id] = updated
         return updated
+
+    # ── lookups ────────────────────────────────────────────────────────────
+
+    def by_name(self, name: str) -> str | None:
+        return self._reg._by_name.get(name)
+
+    def get(self, session_id: str) -> SessionManifest | None:
+        return self._reg._manifests.get(session_id)
+
+    def list_all(self) -> list[SessionManifest]:
+        reg = self._reg
+        with reg._manifest_write_lock:
+            return list(reg._manifests.values())
+
+    def list_children(self, parent_id: str) -> list[SessionManifest]:
+        """Sprint 225b: return every manifest whose composite_of == parent_id.
+        Used by the daemon's end/delete cascade. O(n) scan of the in-memory
+        catalog — a small n; the daemon holds sessions in the hundreds, not
+        millions."""
+        return [m for m in self._reg.list_all() if m.composite_of == parent_id]
+
+    def descendants(self, parent_id: str) -> list[SessionManifest]:
+        """Every session under `parent_id` through `composite_of`, deepest first, so ending them in
+        order ends a child before its parent (kernel K333: delegate children nest)."""
+        reg = self._reg
+        out: list[SessionManifest] = []
+        seen = {parent_id}
+
+        def walk(pid: str) -> None:
+            for child in reg.list_children(pid):
+                if child.session_id in seen:
+                    continue
+                seen.add(child.session_id)
+                walk(child.session_id)
+                out.append(child)
+
+        walk(parent_id)
+        return out
+
+    def has_session_dir(self, session_id: str) -> bool:
+        """True iff `<base>/<sid>/` exists on disk. Used to tell a
+        deleted-but-once-alive session (session dir present, manifest
+        gone — return 410) from a never-existed one (no dir — return
+        404). A never-run session's session_dir carries manifest.json
+        but no record/ subdir; after DELETE the manifest.json is
+        unlinked but the session_dir stays.
+        """
+        return (self._reg._base / session_id).exists()
+
+    def delete(self, session_id: str) -> SessionManifest:
+        """Remove a session from the registry: manifest file, by-name entry, per-
+        session lock. **The record directory stays** — SDD hard rule 12 says the
+        audit trail is the work, and the record is the durable evidence of what
+        the session did. A user who wants the record dir gone deletes it by hand
+        under `~/.substrate/sessions/<session_id>/record/`. Returns the manifest
+        that was removed; raises `KeyError` on unknown session_id.
+
+        Piece-B review finding 4: a delete during an in-flight `turn_sync`
+        used to race — the turn's tail `update_status` call would find the
+        manifest already gone and raise `KeyError` from inside the running
+        turn, surfacing to the caller as a generic 500. The fix is to hold
+        the per-session `threading.Lock` for the delete, so an in-flight
+        turn completes cleanly first. Subsequent turn_sync callers waiting
+        on the same lock find the manifest gone under the lock and get
+        ``SessionEndedMidTurn`` by the existing under-lock re-check.
+
+        Red-team finding 1 (2026-08-26): the lock acquire is bounded at
+        30s. If an in-flight turn is still holding the lock after 30s,
+        ``TimeoutError`` propagates to the caller (the server returns 500).
+        This prevents an adversary from pinning ThreadingHTTPServer worker
+        threads for 600s per DELETE by targeting busy sessions.
+        """
+        reg = self._reg
+        manifest = reg._manifests.get(session_id)
+        if manifest is None:
+            raise KeyError(f"unknown session_id {session_id!r}")
+        # UI sprint 107: turns have no time limit (UI sprint 101), so a running turn could hold
+        # the lock past the 30 s bound below and every delete mid-turn failed. Interrupt it first,
+        # as quit and `/end` do; the turn parks within milliseconds and releases the lock.
+        if manifest.status == SessionStatus.RUNNING:
+            reg.interrupt(session_id, tier="hard")
+        threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
+        if not threading_lock.acquire(timeout=30.0):
+            raise TimeoutError(
+                f"delete({session_id!r}): per-session lock not acquired within "
+                f"30s (an in-flight turn is still running)"
+            )
+        try:
+            # UI sprint 107: also under the manifest-write lock, so a setter cannot read the
+            # manifest before this removal and write it back after.
+            with reg._manifest_write_lock:
+                # Re-check under the lock: a concurrent second delete may have
+                # already removed the manifest by the time we acquire.
+                manifest = reg._manifests.get(session_id)
+                if manifest is None:
+                    raise KeyError(f"unknown session_id {session_id!r}")
+                # Remove the by-name entry under the flock so a concurrent
+                # `set_name` or `create` sees the removal atomically.
+                if manifest.name is not None:
+                    with _flocked(reg._base / _BY_NAME_FILENAME) as index:
+                        if index.get(manifest.name) == session_id:
+                            del index[manifest.name]
+                        reg._by_name = dict(index)
+                # Remove the manifest file. Leave the record dir alone.
+                manifest_path = reg._base / session_id / _MANIFEST_FILENAME
+                try:
+                    manifest_path.unlink()
+                except FileNotFoundError:
+                    pass  # already gone; idempotent
+                # Drop the in-memory catalog + lock. A turn_sync caller still
+                # waiting on the lock finds `_manifests.get(...)` returning None
+                # under the lock and raises SessionEndedMidTurn — the caller's
+                # existing 410 branch handles it.
+                reg._manifests.pop(session_id, None)
+                reg._turn_threading_locks.pop(session_id, None)
+        finally:
+            threading_lock.release()
+        _stop_background_tasks(session_id, "its session was deleted")
+        return manifest
+
+    # ── by-name index read/write ─────────────────────────────────────────────
+
+    def _read_by_name_index(self) -> dict[str, str]:
+        path = self._reg._base / _BY_NAME_FILENAME
+        if not path.exists():
+            return {}
+        try:
+            with path.open("r", encoding="utf-8") as fp:
+                fcntl.flock(fp.fileno(), fcntl.LOCK_SH)
+                try:
+                    data = json.load(fp)
+                finally:
+                    fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
+        except (OSError, json.JSONDecodeError):
+            return {}
+        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+    def _write_by_name_index(self) -> None:
+        _atomic_write_json(self._reg._base / _BY_NAME_FILENAME, dict(self._reg._by_name))
+
+
+class _SessionManifestStore:
+    """One session's manifest as mutable state.
+
+    Owns the PATCH-style setters (`set_tools`, `set_per_turn`,
+    `set_driver_params`, `set_bundle`, `set_controls`, `set_driver`), the
+    status transition (`update_status`), the application-event write
+    (`append_event`), and the `_update_manifest` read-modify-write that each of
+    them funnels through under `_manifest_write_lock`. Reads and writes the
+    shared `_manifests` catalog through `self._reg`.
+    """
+
+    def __init__(self, reg: "SessionRegistry") -> None:
+        self._reg = reg
 
     def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
         """Sprint 217e: change the session's tool allow-list. `None` and `()`
@@ -604,9 +696,10 @@ class SessionRegistry:
 
         Raises `KeyError` on unknown session_id.
         """
-        if session_id not in self._manifests:
+        reg = self._reg
+        if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
-        return self._update_manifest(session_id, tools=tools)
+        return reg._update_manifest(session_id, tools=tools)
 
     def set_per_turn(self, session_id: str, per_turn: str) -> SessionManifest:
         """Sprint 223d: change the session's per-turn prefix (spec the topology-layer contract).
@@ -616,9 +709,10 @@ class SessionRegistry:
 
         Raises `KeyError` on unknown session_id.
         """
-        if session_id not in self._manifests:
+        reg = self._reg
+        if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
-        return self._update_manifest(session_id, per_turn=per_turn)
+        return reg._update_manifest(session_id, per_turn=per_turn)
 
     def set_driver_params(self, session_id: str, params: dict[str, Any] | None) -> SessionManifest:
         """Change the per-session driver params mid-flight (piece G sprint 032c).
@@ -650,7 +744,8 @@ class SessionRegistry:
         Raises `KeyError` on unknown session_id;
         `ValueError` on unknown params key or wrong type.
         """
-        if session_id not in self._manifests:
+        reg = self._reg
+        if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         if params is not None:
             # Sprint 073: allowed-keys map keyed by DriverParamKey members
@@ -727,7 +822,7 @@ class SessionRegistry:
                     v_num = cast(float, value)
                     if v_num <= 0:
                         raise ValueError(f"driver_params.timeout must be > 0; got {v_num}")
-        return self._update_manifest(session_id, driver_params=params)
+        return reg._update_manifest(session_id, driver_params=params)
 
     def set_bundle(self, session_id: str, bundle: str | None) -> SessionManifest:
         """Change the bundle attached to a session mid-flight. In-memory
@@ -757,7 +852,8 @@ class SessionRegistry:
         Raises `KeyError` on unknown session_id;
         `substrate.bundles.BundleNotFoundError` on unknown bundle name.
         """
-        if session_id not in self._manifests:
+        reg = self._reg
+        if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         if bundle is not None:
             # Validate against the substrate bundle catalog. An unknown name
@@ -765,7 +861,7 @@ class SessionRegistry:
             from substrate.bundles import load_bundle
 
             load_bundle(bundle)
-        return self._update_manifest(session_id, bundle=bundle)
+        return reg._update_manifest(session_id, bundle=bundle)
 
     def set_controls(
         self,
@@ -779,10 +875,11 @@ class SessionRegistry:
         the model step writes `SessionChanged` for each that differs from the record, and
         `session_prompt` writes the `control` source again (§ T). Raises KeyError on an unknown
         session, ValueError on an unknown position."""
-        if session_id not in self._manifests:
+        reg = self._reg
+        if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         _check_controls(length, tone, handoff)
-        return self._update_manifest(session_id, length=length, tone=tone, handoff=handoff)
+        return reg._update_manifest(session_id, length=length, tone=tone, handoff=handoff)
 
     def set_driver(self, session_id: str, driver: str) -> SessionManifest:
         """Change the driver for a session. In-memory catalog and manifest.json
@@ -804,45 +901,122 @@ class SessionRegistry:
 
         Raises `KeyError` on unknown session_id.
         """
-        if session_id not in self._manifests:
+        reg = self._reg
+        if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
-        return self._update_manifest(session_id, driver=driver)
+        return reg._update_manifest(session_id, driver=driver)
 
-    # ── lookups ────────────────────────────────────────────────────────────
+    def append_event(
+        self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
+    ) -> dict[str, Any]:
+        """Write an application event to the session's record, during a turn or between turns
+        (editor shared item 0(d)). A view's edit is the use: the person saved a file, and the
+        record says so beside the session's own edits.
 
-    def by_name(self, name: str) -> str | None:
-        return self._by_name.get(name)
+        Between turns the per-session lock is free: the event goes through `api.append_at_rest`,
+        which appends it without starting a turn. During a turn the lock is held: the event goes
+        through the running turn's `Runtime.inject_event`, on the turn's own loop, and only while
+        the run there is still running, so an event queued as the turn pauses is not left on an
+        inbox nobody drains. In the moments a turn is starting or ending (lock held, no running
+        run), it waits for either path, up to `timeout_seconds`.
 
-    def get(self, session_id: str) -> SessionManifest | None:
-        return self._manifests.get(session_id)
+        Returns `{"written": "at_rest", "seq": <int>}` or `{"written": "live", "seq": None}` (an
+        injected event's seq is assigned by the run's writer, after this returns). Raises
+        `KeyError` for an unknown session, `api.RecordNotAtRestError` for a session with no
+        record yet, a record left mid-turn, or an ended session (its `RunFinalised` is terminal), `TimeoutError` when neither path opened in time.
+        """
+        import concurrent.futures
 
-    def list_all(self) -> list[SessionManifest]:
-        with self._manifest_write_lock:
-            return list(self._manifests.values())
+        reg = self._reg
+        manifest = reg._manifests.get(session_id)
+        if manifest is None:
+            raise KeyError(f"unknown session_id {session_id!r}")
+        record_root = Path(manifest.record_root)
+        threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            if threading_lock.acquire(blocking=False):
+                try:
+                    return {"written": "at_rest", "seq": api.append_at_rest(record_root, event)}
+                finally:
+                    threading_lock.release()
+            handle = reg._running_handles.get(session_id)
+            runtime = handle.runtime if handle is not None else None
+            loop = handle.loop if handle is not None else None
+            if runtime is not None and loop is not None:
+                fut: concurrent.futures.Future[bool] = concurrent.futures.Future()
+                live_runtime = runtime
 
-    def list_children(self, parent_id: str) -> list[SessionManifest]:
-        """Sprint 225b: return every manifest whose composite_of == parent_id.
-        Used by the daemon's end/delete cascade. O(n) scan of the in-memory
-        catalog — a small n; the daemon holds sessions in the hundreds, not
-        millions."""
-        return [m for m in self.list_all() if m.composite_of == parent_id]
+                def _inject() -> None:
+                    try:
+                        if not live_runtime.is_running():
+                            fut.set_result(False)
+                            return
+                        live_runtime.inject_event(event)
+                        fut.set_result(True)
+                    except Exception as exc:  # noqa: BLE001 — carry to the caller thread
+                        fut.set_exception(exc)
 
-    def descendants(self, parent_id: str) -> list[SessionManifest]:
-        """Every session under `parent_id` through `composite_of`, deepest first, so ending them in
-        order ends a child before its parent (kernel K333: delegate children nest)."""
-        out: list[SessionManifest] = []
-        seen = {parent_id}
+                try:
+                    loop.call_soon_threadsafe(_inject)
+                    if fut.result(timeout=1.0):
+                        return {"written": "live", "seq": None}
+                except (RuntimeError, concurrent.futures.TimeoutError):
+                    pass  # the turn's loop closed or is ending: wait for the lock below
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(
+                    f"append_event({session_id!r}): no running turn and the per-session lock "
+                    f"not acquired within {timeout_seconds}s"
+                )
+            # Wait on the lock itself, briefly, then look for a running turn again.
+            if threading_lock.acquire(timeout=min(0.05, remaining)):
+                threading_lock.release()
 
-        def walk(pid: str) -> None:
-            for child in self.list_children(pid):
-                if child.session_id in seen:
-                    continue
-                seen.add(child.session_id)
-                walk(child.session_id)
-                out.append(child)
+    # ── status transitions ────────────────────────────────────────────────
 
-        walk(parent_id)
-        return out
+    def update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
+        return self._reg._update_manifest(session_id, status=status)
+
+    def _update_manifest(self, session_id: str, **fields: Any) -> SessionManifest:
+        """One read-modify-write of a session's manifest, under `_manifest_write_lock`.
+
+        UI sprint 107: the setters used to take the per-session TURN lock for this, which a turn
+        holds for its whole run (no time limit since UI sprint 101). A rename or a driver change
+        sent mid-turn then waited for the model to finish, against their own contract ("the
+        in-flight turn completes on its prior driver; the next turn sees the new one"). Each
+        invariant now has its own lock, held only for its critical section (lock splitting;
+        Goetz et al., Java Concurrency in Practice, §11.4): the turn lock serializes turns, this
+        one makes each manifest write atomic against the others (red-team finding 4)."""
+        reg = self._reg
+        with reg._manifest_write_lock:
+            manifest = reg._manifests.get(session_id)
+            if manifest is None:
+                raise KeyError(f"unknown session_id {session_id!r}")
+            updated = _replace(manifest, **fields)
+            _atomic_write_json(
+                reg._base / session_id / _MANIFEST_FILENAME, _manifest_to_dict(updated)
+            )
+            reg._manifests[session_id] = updated
+            return updated
+
+
+class _SessionTurnDispatcher:
+    """Running a turn against a standing session.
+
+    Owns the turn seam (`turn_sync`), the queue cap (`try_enqueue_turn`,
+    `dequeue_turn`, `turn_queue_cap`), the per-session turn counter
+    (`next_turn_index`, `advance_turn_index`), and the in-flight cancel
+    (`interrupt`). The worker-thread drivers (`_run_run_sync`,
+    `_run_resume_sync`) and the cancel scheduling live at module scope; this
+    service reaches them and reads and writes the shared turn state through
+    `self._reg` (`_turn_threading_locks`, `_running_handles`, `_queue_depths`,
+    `_queue_depth_lock`, `_next_turn_index`, `_turn_queue_cap`,
+    `_session_topology_factory`).
+    """
+
+    def __init__(self, reg: "SessionRegistry") -> None:
+        self._reg = reg
 
     # ── standing-session turn (delegate path 1 + POST /api/session/<id>/turn) ─
 
@@ -879,16 +1053,17 @@ class SessionRegistry:
         promised a mid-turn `SessionEndedMidTurn` raise; the code never
         delivered one and the promise is trimmed.
         """
-        if self._session_topology_factory is None:
+        reg = self._reg
+        if reg._session_topology_factory is None:
             raise RuntimeError(
                 "SessionRegistry.turn_sync: no session_topology_factory was injected at "
                 "construction. Daemon (substrate-ui/server.py) supplies one at boot; "
                 "tests must pass one to SessionRegistry(...) explicitly."
             )
-        manifest = self._manifests.get(session_id)
+        manifest = reg._manifests.get(session_id)
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
-        threading_lock = self._turn_threading_locks.setdefault(session_id, threading.Lock())
+        threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
         # K356: `lock_timeout_seconds` bounds the wait for the lock; None waits as before.
         if not threading_lock.acquire(
             timeout=-1 if lock_timeout_seconds is None else lock_timeout_seconds
@@ -897,7 +1072,7 @@ class SessionRegistry:
                 f"session {session_id!r}: another turn held its lock past {lock_timeout_seconds}s"
             )
         try:
-            live_manifest = self._manifests.get(session_id)
+            live_manifest = reg._manifests.get(session_id)
             if live_manifest is None:
                 raise SessionEndedMidTurn(
                     f"session {session_id!r} vanished before the turn started"
@@ -907,7 +1082,7 @@ class SessionRegistry:
             # another resume from appending, so the refusal was policy. The status
             # flips to parked under the lock and Runtime.resume continues the record.
             if live_manifest.status == SessionStatus.ENDED:
-                live_manifest = self.update_status(session_id, SessionStatus.PARKED)
+                live_manifest = reg.update_status(session_id, SessionStatus.PARKED)
             record_root = Path(live_manifest.record_root)
             # Sprint 214a: `resume_event_builder` runs UNDER the lock so record-derived
             # state (like next turn_index computed from the reviewer's tail) is atomic
@@ -938,7 +1113,7 @@ class SessionRegistry:
                 # Halt in place: flip the manifest to "interrupted" so
                 # subsequent turns short-circuit instead of retrying the
                 # same dispatch and re-crashing on the same torn tail.
-                self.update_status(session_id, SessionStatus.INTERRUPTED)
+                reg.update_status(session_id, SessionStatus.INTERRUPTED)
                 raise TornRecordOnResume(session_id, record_root, torn_cause)
             is_fresh_record = record_state == "empty"
             if is_fresh_record:
@@ -953,15 +1128,15 @@ class SessionRegistry:
                         f"resume event must be a UserMessage (got "
                         f"{type(effective_resume_event).__name__!r})"
                     )
-                factory = self._session_topology_factory(live_manifest, effective_resume_event)
+                factory = reg._session_topology_factory(live_manifest, effective_resume_event)
             else:
-                factory = self._session_topology_factory(live_manifest, None)
+                factory = reg._session_topology_factory(live_manifest, None)
             # UI sprint 101: the manifest says a turn is in flight while one is. It said the
             # previous turn's `parked` until this turn ended, so no reader could tell a running
             # turn from one that died without parking.
-            self.update_status(session_id, SessionStatus.RUNNING)
+            reg.update_status(session_id, SessionStatus.RUNNING)
             turn_handle = TurnHandle()
-            self._running_handles[session_id] = turn_handle
+            reg._running_handles[session_id] = turn_handle
             try:
                 if is_fresh_record:
                     result = _run_run_sync(
@@ -980,21 +1155,21 @@ class SessionRegistry:
                     )
             except (api.RecordGapError, CRCMismatchError) as exc:
                 # The resume's own read found the record damaged past its first frame.
-                self.update_status(session_id, SessionStatus.INTERRUPTED)
+                reg.update_status(session_id, SessionStatus.INTERRUPTED)
                 raise TornRecordOnResume(session_id, record_root, exc) from exc
             except BaseException:
                 # UI sprint 101: a turn that raises (a timeout the caller set, a cancel, a kernel
                 # error) used to leave the manifest at the previous turn's status and the cached
                 # turn counter unadvanced, though the record already held this turn's UserMessage:
                 # the next turn reused its turn_index. The record decides both instead.
-                self._next_turn_index.pop(session_id, None)
+                reg._next_turn_index.pop(session_id, None)
                 try:
-                    self.update_status(session_id, _scan_record_status(record_root))
+                    reg.update_status(session_id, _scan_record_status(record_root))
                 except Exception:  # noqa: BLE001, S110 — never mask the turn's own failure
                     pass
                 raise
             finally:
-                self._running_handles.pop(session_id, None)
+                reg._running_handles.pop(session_id, None)
             status_str = getattr(result, "status", "paused")
             if status_str == api.RunStatus.FINALISED:
                 new_status: SessionStatus = SessionStatus.ENDED
@@ -1002,8 +1177,8 @@ class SessionRegistry:
                 new_status = SessionStatus.INTERRUPTED
             else:
                 new_status = SessionStatus.PARKED
-            updated = self.update_status(session_id, new_status)
-            self.advance_turn_index(session_id)
+            updated = reg.update_status(session_id, new_status)
+            reg.advance_turn_index(session_id)
             if new_status == SessionStatus.ENDED:
                 _stop_background_tasks(session_id, "its session ended")
             return updated, record_root
@@ -1019,40 +1194,44 @@ class SessionRegistry:
         successful admission with `dequeue_turn(session_id)` in a `finally`
         block, or the counter leaks.
         """
-        with self._queue_depth_lock:
-            depth = self._queue_depths.get(session_id, 0)
-            if depth >= self._turn_queue_cap:
-                return False, self._turn_queue_cap
-            self._queue_depths[session_id] = depth + 1
+        reg = self._reg
+        with reg._queue_depth_lock:
+            depth = reg._queue_depths.get(session_id, 0)
+            if depth >= reg._turn_queue_cap:
+                return False, reg._turn_queue_cap
+            reg._queue_depths[session_id] = depth + 1
             return True, depth + 1
 
     def dequeue_turn(self, session_id: str) -> None:
-        with self._queue_depth_lock:
-            new_depth = self._queue_depths.get(session_id, 0) - 1
+        reg = self._reg
+        with reg._queue_depth_lock:
+            new_depth = reg._queue_depths.get(session_id, 0) - 1
             if new_depth > 0:
-                self._queue_depths[session_id] = new_depth
+                reg._queue_depths[session_id] = new_depth
             else:
-                self._queue_depths.pop(session_id, None)
+                reg._queue_depths.pop(session_id, None)
 
     def turn_queue_cap(self) -> int:
-        return self._turn_queue_cap
+        return self._reg._turn_queue_cap
 
     def next_turn_index(self, session_id: str) -> int:
         """F14: the next turn_index for this session. The first call for a
         known session scans its record once (Sprint 094: lazy, not at
         boot); later calls read the in-memory counter. Returns 0 for
         unknown sessions."""
-        cached = self._next_turn_index.get(session_id)
+        reg = self._reg
+        cached = reg._next_turn_index.get(session_id)
         if cached is not None:
             return cached
-        manifest = self._manifests.get(session_id)
+        manifest = reg._manifests.get(session_id)
         value = _next_turn_index_from_record(Path(manifest.record_root)) if manifest else 0
-        self._next_turn_index[session_id] = value
+        reg._next_turn_index[session_id] = value
         return value
 
     def advance_turn_index(self, session_id: str) -> None:
         """F14: increment the turn counter after a successful turn."""
-        self._next_turn_index[session_id] = self.next_turn_index(session_id) + 1
+        reg = self._reg
+        reg._next_turn_index[session_id] = reg.next_turn_index(session_id) + 1
 
     def interrupt(
         self,
@@ -1091,9 +1270,10 @@ class SessionRegistry:
         """
         import concurrent.futures
 
+        reg = self._reg
         if tier not in ("soft", "hard"):
             raise ValueError(f"tier must be 'soft' or 'hard', got {tier!r}")
-        handle = self._running_handles.get(session_id)
+        handle = reg._running_handles.get(session_id)
         if handle is None:
             return None
         loop = handle.loop
@@ -1139,197 +1319,278 @@ class SessionRegistry:
             # runs when the loop frees; since K354 it then ends the turn.
             return dict(PENDING_INTERRUPT)
 
+
+class SessionRegistry:
+    """The daemon's in-memory session catalog + persistent name index.
+
+    Owns three pieces of state:
+      - `_by_name`: dict[str, str] mirroring `~/.substrate/sessions/by-name.json`.
+      - `_manifests`: dict[str, SessionManifest] keyed by session_id.
+      - `_turn_threading_locks`: dict[str, threading.Lock] — one lock per
+        session for turn serialization (per product spec §6 "one turn at a
+        time per session_id"). Every caller of `turn_sync` — delegate seam
+        (tool_loop worker thread) and daemon POST /turn handler
+        (ThreadingHTTPServer worker thread) — takes the same lock. The
+        earlier `_locks: dict[str, asyncio.Lock]` map is gone (piece-C
+        review finding 3).
+
+    Not thread-safe in the general sense; the daemon runs one event loop. No
+    process-level lock refuses a second daemon on the same store: one store
+    per daemon is the caller's job (each install names its own
+    `SUBSTRATE_HOME`). `fcntl.flock` on `by-name.json` protects that file
+    against corruption from ANY writer.
+
+    Sprint 429: the facade owns the shared state above and composes three
+    services by job — `_SessionNameIndex` (the name index and the catalog as a
+    set of sessions), `_SessionManifestStore` (one session's manifest as
+    mutable state), `_SessionTurnDispatcher` (running a turn). Each public
+    method below delegates to the service that owns it; the state stays here on
+    the facade, where the daemon and the tests reach it.
+    """
+
+    def __init__(
+        self,
+        base: Path | None = None,
+        *,
+        session_topology_factory: SessionTopologyFactory | None = None,
+        turn_queue_cap: int = 4,
+        auto_boot: bool = True,
+    ) -> None:
+        self._base = Path(base) if base is not None else _sessions_base_default()
+        self._by_name: dict[str, str] = {}
+        self._manifests: dict[str, SessionManifest] = {}
+        # Sprint 216: per-session queued-turn counter for the /turn queue cap.
+        # `try_enqueue_turn` increments under `_queue_depth_lock`; `dequeue_turn`
+        # decrements after the handler finishes. Depth includes the currently
+        # running turn plus every caller waiting on the per-session
+        # threading.Lock — a fifth caller against `cap=4` is refused.
+        self._turn_queue_cap = int(turn_queue_cap)
+        self._queue_depths: dict[str, int] = {}
+        self._queue_depth_lock = threading.Lock()
+        # Sprint 215b: per-session handle to the running turn's event loop +
+        # Runtime, so POST /interrupt can reach cancel_producers across the
+        # thread boundary. Populated by turn_sync under the per-session lock;
+        # read by interrupt() WITHOUT the lock (intentionally — the interrupt
+        # must not block on a turn that holds the lock while running).
+        self._running_handles: dict[str, TurnHandle] = {}
+        # F14: per-session next turn_index counter, eliminating the O(n)
+        # whole-record scan in _session_turn's _build closure. Populated at
+        # boot_scan from the record tail; incremented by turn_sync on
+        # completion. The counter lives here, not on SessionManifest, to
+        # avoid schema growth for a runtime-only optimization.
+        self._next_turn_index: dict[str, int] = {}
+        # Per-session `threading.Lock` map. Every caller of turn_sync — the delegate
+        # seam (sprint 213b, tool_loop worker thread) AND the daemon's POST
+        # /api/session/<id>/turn handler (sprint 214a, ThreadingHTTPServer worker
+        # thread) — acquires the same lock; no two Runtime.resume calls race the
+        # same record's writer.
+        #
+        # Sprint 214a folded the piece-C review's finding 3: an earlier draft held
+        # a second `asyncio.Lock` map for a hypothetical async POST /turn handler.
+        # ThreadingHTTPServer dispatches every request on its own thread, so an
+        # asyncio.Lock in that path was wrong-primitive dead weight. One lock, one
+        # primitive, one invariant.
+        self._turn_threading_locks: dict[str, threading.Lock] = {}
+        # UI sprint 107: guards manifest read-modify-writes only; never held across a turn.
+        self._manifest_write_lock = threading.Lock()
+        # Sprint 213b: the callable the daemon injects at construction time to
+        # rebuild a `session_topology` factory for a given manifest. `turn_sync`
+        # invokes it once per call. When None (default), `turn_sync` raises so
+        # the registry can be constructed in tests that never exercise the seam.
+        self._session_topology_factory: SessionTopologyFactory | None = session_topology_factory
+        # Sprint 429: the three services by job. They hold a back-reference to
+        # this facade and read and write the shared state above; the facade
+        # delegates each public method to the service that owns it.
+        self._names = _SessionNameIndex(self)
+        self._store = _SessionManifestStore(self)
+        self._turns = _SessionTurnDispatcher(self)
+        self._base.mkdir(parents=True, exist_ok=True)
+        # Sprint 055: hydrate from disk at construction time. A caller who
+        # passes `auto_boot=False` keeps the old shape (empty in-memory
+        # catalog until `.boot_scan()` fires). Every production caller
+        # (substrate-ui/server.py at daemon start) called boot_scan
+        # immediately after constructing, so the auto-boot is behaviourally
+        # a no-op there. New callers (tests, CLIs, MCP clients) previously
+        # got a silent bug — the registry looked empty even when disk had
+        # sessions. `boot_scan` is idempotent; the explicit call the daemon
+        # still makes at startup is safe.
+        if auto_boot:
+            try:
+                self.boot_scan()
+            except OSError as exc:
+                # Boot at construction is best-effort. A permission-denied on
+                # the base dir, or a mid-shutdown race, must NOT abort the
+                # construction — the caller can still create fresh sessions.
+                # Report loudly via warnings so the failure is not silent.
+                import warnings
+
+                warnings.warn(
+                    f"SessionRegistry(base={self._base!r}): auto-boot scan failed "
+                    f"({type(exc).__name__}: {exc}). The in-memory catalog is "
+                    "empty; call `.boot_scan()` explicitly once the underlying "
+                    "issue is resolved. Pass `auto_boot=False` to suppress this "
+                    "path and take manual control of hydration timing.",
+                    stacklevel=2,
+                )
+
+    # ── name index (delegated to _SessionNameIndex) ──────────────────────────
+
+    def boot_scan(self) -> list[str]:
+        return self._names.boot_scan()
+
+    def create(
+        self,
+        *,
+        session_id: str,
+        name: str | None,
+        driver: str,
+        workspace: str,
+        workspace_shape: str,
+        bundle: str | None,
+        seed: str,
+        role: str = "default",
+        tools: tuple[str, ...] | None = None,
+        composite_of: str | None = None,
+        created_at: float | None = None,
+        driver_params: dict[str, Any] | None = None,
+        length: str | None = None,
+        tone: str | None = None,
+        branch: str | None = None,
+        handoff: str | None = None,
+        continued_session: str | None = None,
+        make_repository: bool = True,
+    ) -> SessionManifest:
+        return self._names.create(
+            session_id=session_id,
+            name=name,
+            driver=driver,
+            workspace=workspace,
+            workspace_shape=workspace_shape,
+            bundle=bundle,
+            seed=seed,
+            role=role,
+            tools=tools,
+            composite_of=composite_of,
+            created_at=created_at,
+            driver_params=driver_params,
+            length=length,
+            tone=tone,
+            branch=branch,
+            handoff=handoff,
+            continued_session=continued_session,
+            make_repository=make_repository,
+        )
+
+    def set_name(self, session_id: str, name: str) -> SessionManifest:
+        return self._names.set_name(session_id, name)
+
+    def by_name(self, name: str) -> str | None:
+        return self._names.by_name(name)
+
+    def get(self, session_id: str) -> SessionManifest | None:
+        return self._names.get(session_id)
+
+    def list_all(self) -> list[SessionManifest]:
+        return self._names.list_all()
+
+    def list_children(self, parent_id: str) -> list[SessionManifest]:
+        return self._names.list_children(parent_id)
+
+    def descendants(self, parent_id: str) -> list[SessionManifest]:
+        return self._names.descendants(parent_id)
+
+    def has_session_dir(self, session_id: str) -> bool:
+        return self._names.has_session_dir(session_id)
+
+    def delete(self, session_id: str) -> SessionManifest:
+        return self._names.delete(session_id)
+
+    def _read_by_name_index(self) -> dict[str, str]:
+        return self._names._read_by_name_index()
+
+    def _write_by_name_index(self) -> None:
+        self._names._write_by_name_index()
+
+    # ── manifest store (delegated to _SessionManifestStore) ───────────────────
+
+    def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
+        return self._store.set_tools(session_id, tools)
+
+    def set_per_turn(self, session_id: str, per_turn: str) -> SessionManifest:
+        return self._store.set_per_turn(session_id, per_turn)
+
+    def set_driver_params(self, session_id: str, params: dict[str, Any] | None) -> SessionManifest:
+        return self._store.set_driver_params(session_id, params)
+
+    def set_bundle(self, session_id: str, bundle: str | None) -> SessionManifest:
+        return self._store.set_bundle(session_id, bundle)
+
+    def set_controls(
+        self,
+        session_id: str,
+        *,
+        length: str | None,
+        tone: str | None,
+        handoff: str | None = None,
+    ) -> SessionManifest:
+        return self._store.set_controls(session_id, length=length, tone=tone, handoff=handoff)
+
+    def set_driver(self, session_id: str, driver: str) -> SessionManifest:
+        return self._store.set_driver(session_id, driver)
+
     def append_event(
         self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
     ) -> dict[str, Any]:
-        """Write an application event to the session's record, during a turn or between turns
-        (editor shared item 0(d)). A view's edit is the use: the person saved a file, and the
-        record says so beside the session's own edits.
-
-        Between turns the per-session lock is free: the event goes through `api.append_at_rest`,
-        which appends it without starting a turn. During a turn the lock is held: the event goes
-        through the running turn's `Runtime.inject_event`, on the turn's own loop, and only while
-        the run there is still running, so an event queued as the turn pauses is not left on an
-        inbox nobody drains. In the moments a turn is starting or ending (lock held, no running
-        run), it waits for either path, up to `timeout_seconds`.
-
-        Returns `{"written": "at_rest", "seq": <int>}` or `{"written": "live", "seq": None}` (an
-        injected event's seq is assigned by the run's writer, after this returns). Raises
-        `KeyError` for an unknown session, `api.RecordNotAtRestError` for a session with no
-        record yet, a record left mid-turn, or an ended session (its `RunFinalised` is terminal), `TimeoutError` when neither path opened in time.
-        """
-        import concurrent.futures
-
-        manifest = self._manifests.get(session_id)
-        if manifest is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        record_root = Path(manifest.record_root)
-        threading_lock = self._turn_threading_locks.setdefault(session_id, threading.Lock())
-        deadline = time.monotonic() + timeout_seconds
-        while True:
-            if threading_lock.acquire(blocking=False):
-                try:
-                    return {"written": "at_rest", "seq": api.append_at_rest(record_root, event)}
-                finally:
-                    threading_lock.release()
-            handle = self._running_handles.get(session_id)
-            runtime = handle.runtime if handle is not None else None
-            loop = handle.loop if handle is not None else None
-            if runtime is not None and loop is not None:
-                fut: concurrent.futures.Future[bool] = concurrent.futures.Future()
-                live_runtime = runtime
-
-                def _inject() -> None:
-                    try:
-                        if not live_runtime.is_running():
-                            fut.set_result(False)
-                            return
-                        live_runtime.inject_event(event)
-                        fut.set_result(True)
-                    except Exception as exc:  # noqa: BLE001 — carry to the caller thread
-                        fut.set_exception(exc)
-
-                try:
-                    loop.call_soon_threadsafe(_inject)
-                    if fut.result(timeout=1.0):
-                        return {"written": "live", "seq": None}
-                except (RuntimeError, concurrent.futures.TimeoutError):
-                    pass  # the turn's loop closed or is ending: wait for the lock below
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError(
-                    f"append_event({session_id!r}): no running turn and the per-session lock "
-                    f"not acquired within {timeout_seconds}s"
-                )
-            # Wait on the lock itself, briefly, then look for a running turn again.
-            if threading_lock.acquire(timeout=min(0.05, remaining)):
-                threading_lock.release()
-
-    def has_session_dir(self, session_id: str) -> bool:
-        """True iff `<base>/<sid>/` exists on disk. Used to tell a
-        deleted-but-once-alive session (session dir present, manifest
-        gone — return 410) from a never-existed one (no dir — return
-        404). A never-run session's session_dir carries manifest.json
-        but no record/ subdir; after DELETE the manifest.json is
-        unlinked but the session_dir stays.
-        """
-        return (self._base / session_id).exists()
-
-    # ── status transitions ────────────────────────────────────────────────
+        return self._store.append_event(session_id, event, timeout_seconds=timeout_seconds)
 
     def update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
-        return self._update_manifest(session_id, status=status)
+        return self._store.update_status(session_id, status)
 
     def _update_manifest(self, session_id: str, **fields: Any) -> SessionManifest:
-        """One read-modify-write of a session's manifest, under `_manifest_write_lock`.
+        return self._store._update_manifest(session_id, **fields)
 
-        UI sprint 107: the setters used to take the per-session TURN lock for this, which a turn
-        holds for its whole run (no time limit since UI sprint 101). A rename or a driver change
-        sent mid-turn then waited for the model to finish, against their own contract ("the
-        in-flight turn completes on its prior driver; the next turn sees the new one"). Each
-        invariant now has its own lock, held only for its critical section (lock splitting;
-        Goetz et al., Java Concurrency in Practice, §11.4): the turn lock serializes turns, this
-        one makes each manifest write atomic against the others (red-team finding 4)."""
-        with self._manifest_write_lock:
-            manifest = self._manifests.get(session_id)
-            if manifest is None:
-                raise KeyError(f"unknown session_id {session_id!r}")
-            updated = _replace(manifest, **fields)
-            _atomic_write_json(
-                self._base / session_id / _MANIFEST_FILENAME, _manifest_to_dict(updated)
-            )
-            self._manifests[session_id] = updated
-            return updated
+    # ── turn dispatcher (delegated to _SessionTurnDispatcher) ─────────────────
 
-    def delete(self, session_id: str) -> SessionManifest:
-        """Remove a session from the registry: manifest file, by-name entry, per-
-        session lock. **The record directory stays** — SDD hard rule 12 says the
-        audit trail is the work, and the record is the durable evidence of what
-        the session did. A user who wants the record dir gone deletes it by hand
-        under `~/.substrate/sessions/<session_id>/record/`. Returns the manifest
-        that was removed; raises `KeyError` on unknown session_id.
+    def turn_sync(
+        self,
+        session_id: str,
+        resume_event: Any = None,
+        *,
+        timeout_seconds: float | None = None,
+        resume_event_builder: Callable[[SessionManifest, Path], Any] | None = None,
+        lock_timeout_seconds: float | None = None,
+    ) -> tuple[SessionManifest, Path]:
+        return self._turns.turn_sync(
+            session_id,
+            resume_event,
+            timeout_seconds=timeout_seconds,
+            resume_event_builder=resume_event_builder,
+            lock_timeout_seconds=lock_timeout_seconds,
+        )
 
-        Piece-B review finding 4: a delete during an in-flight `turn_sync`
-        used to race — the turn's tail `update_status` call would find the
-        manifest already gone and raise `KeyError` from inside the running
-        turn, surfacing to the caller as a generic 500. The fix is to hold
-        the per-session `threading.Lock` for the delete, so an in-flight
-        turn completes cleanly first. Subsequent turn_sync callers waiting
-        on the same lock find the manifest gone under the lock and get
-        ``SessionEndedMidTurn`` by the existing under-lock re-check.
+    def try_enqueue_turn(self, session_id: str) -> tuple[bool, int]:
+        return self._turns.try_enqueue_turn(session_id)
 
-        Red-team finding 1 (2026-08-26): the lock acquire is bounded at
-        30s. If an in-flight turn is still holding the lock after 30s,
-        ``TimeoutError`` propagates to the caller (the server returns 500).
-        This prevents an adversary from pinning ThreadingHTTPServer worker
-        threads for 600s per DELETE by targeting busy sessions.
-        """
-        manifest = self._manifests.get(session_id)
-        if manifest is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        # UI sprint 107: turns have no time limit (UI sprint 101), so a running turn could hold
-        # the lock past the 30 s bound below and every delete mid-turn failed. Interrupt it first,
-        # as quit and `/end` do; the turn parks within milliseconds and releases the lock.
-        if manifest.status == SessionStatus.RUNNING:
-            self.interrupt(session_id, tier="hard")
-        threading_lock = self._turn_threading_locks.setdefault(session_id, threading.Lock())
-        if not threading_lock.acquire(timeout=30.0):
-            raise TimeoutError(
-                f"delete({session_id!r}): per-session lock not acquired within "
-                f"30s (an in-flight turn is still running)"
-            )
-        try:
-            # UI sprint 107: also under the manifest-write lock, so a setter cannot read the
-            # manifest before this removal and write it back after.
-            with self._manifest_write_lock:
-                # Re-check under the lock: a concurrent second delete may have
-                # already removed the manifest by the time we acquire.
-                manifest = self._manifests.get(session_id)
-                if manifest is None:
-                    raise KeyError(f"unknown session_id {session_id!r}")
-                # Remove the by-name entry under the flock so a concurrent
-                # `set_name` or `create` sees the removal atomically.
-                if manifest.name is not None:
-                    with _flocked(self._base / _BY_NAME_FILENAME) as index:
-                        if index.get(manifest.name) == session_id:
-                            del index[manifest.name]
-                        self._by_name = dict(index)
-                # Remove the manifest file. Leave the record dir alone.
-                manifest_path = self._base / session_id / _MANIFEST_FILENAME
-                try:
-                    manifest_path.unlink()
-                except FileNotFoundError:
-                    pass  # already gone; idempotent
-                # Drop the in-memory catalog + lock. A turn_sync caller still
-                # waiting on the lock finds `_manifests.get(...)` returning None
-                # under the lock and raises SessionEndedMidTurn — the caller's
-                # existing 410 branch handles it.
-                self._manifests.pop(session_id, None)
-                self._turn_threading_locks.pop(session_id, None)
-        finally:
-            threading_lock.release()
-        _stop_background_tasks(session_id, "its session was deleted")
-        return manifest
+    def dequeue_turn(self, session_id: str) -> None:
+        self._turns.dequeue_turn(session_id)
 
-    # ── private ────────────────────────────────────────────────────────────
+    def turn_queue_cap(self) -> int:
+        return self._turns.turn_queue_cap()
 
-    def _read_by_name_index(self) -> dict[str, str]:
-        path = self._base / _BY_NAME_FILENAME
-        if not path.exists():
-            return {}
-        try:
-            with path.open("r", encoding="utf-8") as fp:
-                fcntl.flock(fp.fileno(), fcntl.LOCK_SH)
-                try:
-                    data = json.load(fp)
-                finally:
-                    fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
-        except (OSError, json.JSONDecodeError):
-            return {}
-        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+    def next_turn_index(self, session_id: str) -> int:
+        return self._turns.next_turn_index(session_id)
 
-    def _write_by_name_index(self) -> None:
-        _atomic_write_json(self._base / _BY_NAME_FILENAME, dict(self._by_name))
+    def advance_turn_index(self, session_id: str) -> None:
+        self._turns.advance_turn_index(session_id)
+
+    def interrupt(
+        self,
+        session_id: str,
+        *,
+        tier: str = "hard",
+        record_root: str | None = None,
+    ) -> dict[str, Any] | None:
+        return self._turns.interrupt(session_id, tier=tier, record_root=record_root)
 
 
 # ── helpers ─────────────────────────────────────────────────────────────────
