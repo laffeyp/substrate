@@ -147,11 +147,13 @@ class ModelRequest(Struct, frozen=True):
     """One model call's input, as a value (stage 6, card 395 — Branch by Abstraction over the model
     seam). `system` is a FIELD each adapter's `respond` reads: a responder with a system channel
     passes `request.system` to the provider natively, one without folds it into the prompt with
-    `joined_prompt`. Frozen and RFC-8785-encodable like the rest of the seam's records; it holds no
+    `joined_prompt`. `images` is a tuple of base64 payloads a vision-capable driver reads; empty for
+    text-only calls. Frozen and RFC-8785-encodable like the rest of the seam's records; it holds no
     run state."""
 
     prompt: str
     system: str = ""
+    images: tuple[str, ...] = ()
 
 
 class ModelResponse(Struct, frozen=True):

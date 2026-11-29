@@ -32,6 +32,7 @@ from .models import (
     Responder,
     StreamingResponder,
     ToolCallingResponder,
+    VisionCapable,
     joined_prompt,
 )
 from .rate_limit import (
@@ -98,5 +99,6 @@ __all__ = [
     "Responder",
     "StreamingResponder",
     "ToolCallingResponder",
+    "VisionCapable",
     "joined_prompt",
 ]

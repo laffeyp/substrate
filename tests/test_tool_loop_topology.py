@@ -608,3 +608,58 @@ async def test_a_huge_tool_output_cannot_wedge_the_loop(tmp_path):
     assert (
         "step" in tr["payload"] and "$blob" not in tr["payload"]
     )  # inline (capped), step on the frame
+
+
+@pytest.mark.timeout(20)
+async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
+    # vision-tools V4: image bytes go to the blob store; the record's ToolResult
+    # holds only the ref dict. A 32x16 PNG is far under the 1568-px downscale bound
+    # and under the blob threshold, so no downscale runs and the stored bytes are the
+    # original bytes. Build the PNG with the stdlib so no image dependency is needed.
+    import struct
+    import zlib
+
+    from substrate.record.blobstore import BlobStore
+    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.types import BlobRef
+
+    def _chunk(tag: bytes, data: bytes) -> bytes:
+        body = tag + data
+        return (
+            struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+        )
+
+    def _png(w: int, h: int) -> bytes:
+        ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+        raw = b"".join(b"\x00" + b"\xff\x00\x00" * w for _ in range(h))
+        return (
+            b"\x89PNG\r\n\x1a\n"
+            + _chunk(b"IHDR", ihdr)
+            + _chunk(b"IDAT", zlib.compress(raw))
+            + _chunk(b"IEND", b"")
+        )
+
+    img = tmp_path / "r.png"
+    img.write_bytes(_png(32, 16))
+
+    result = await Runtime(tmp_path / "run").run(
+        tool_loop_topology(
+            tools=FULL_SUITE,
+            deterministic=False,
+            max_steps=4,
+            script=[("read_image", [str(img)])],
+        )
+    )
+    assert result.status == "finalised"
+
+    raw = [e for e in read_record(tmp_path / "run") if e["kind"] == "ToolResult"][0]
+    out = raw["payload"]["output"]
+    # the record holds the ref dict, never the inline pixels
+    assert set(out.keys()) == {"$blob", "bytes", "width", "height"}
+    assert out["$blob"].startswith("sha256:")
+    assert out["width"] == 32 and out["height"] == 16
+    assert "PNG" not in str(out)
+
+    # the pixels live in the blob store, hash-verified on read
+    blob = BlobStore(tmp_path / "run").get(BlobRef(sha256=out["$blob"], bytes=out["bytes"]))
+    assert blob == img.read_bytes()

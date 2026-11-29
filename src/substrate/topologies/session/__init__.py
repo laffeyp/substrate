@@ -35,6 +35,7 @@ from ...adapters import (
     ModelUsage,
     StreamingResponder,
     ToolCallingResponder,
+    VisionCapable,
 )
 from ...adapters.harness_streams import CLAUDE_STREAM_JSON
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
@@ -790,7 +791,12 @@ def _model_factory(
                 reported_window = box.get("context_window")
                 first_call = box.get("first_call_prompt_tokens")
             else:
-                reply = await driver.respond(ModelRequest(prompt=prompt, system=system_text))
+                images: tuple[str, ...] = ()
+                if isinstance(driver, VisionCapable) and driver.vision_capable():
+                    images = _image_payloads(results, _own_record())
+                reply = await driver.respond(
+                    ModelRequest(prompt=prompt, system=system_text, images=images)
+                )
                 reply_text, usage = reply.text, reply.usage
             if wrap_up_reason is None and tool_mode == ToolMode.TEXT:
                 kind, chosen = parse_tool_call({"content": reply_text, "tool_calls": []}, tools)
@@ -1036,6 +1042,28 @@ def _own_record() -> Path:
     if root is None:
         raise RuntimeError("a session model step ran outside a run; it has no record to read")
     return root
+
+
+def _image_payloads(results: list[dict[str, Any]], record_root: Path) -> tuple[str, ...]:
+    """The base64 image payloads for a turn's image-bearing tool results (vision-tools, sprint
+    548). A read_image/fetch_url_image result carries {"$blob", "bytes", "width", "height"};
+    its bytes live in the record's blob store. Resolve each and base64-encode, so the tuple fits
+    ModelRequest.images (V1)."""
+    import base64
+
+    from ...record.blobstore import BlobStore
+    from ...types import BlobRef
+
+    out: list[str] = []
+    for r in results:
+        if not r.get("ok", True):
+            continue
+        o = r.get("output")
+        if not (isinstance(o, dict) and o.get("$blob") and o.get("width") and o.get("height")):
+            continue
+        data = BlobStore(record_root).get(BlobRef(sha256=o["$blob"], bytes=o["bytes"]))
+        out.append(base64.b64encode(data).decode("ascii"))
+    return tuple(out)
 
 
 def _answer_text_from_results(results: list[dict[str, Any]]) -> str:

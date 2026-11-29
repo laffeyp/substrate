@@ -178,6 +178,21 @@ class ModelIntrospection(Protocol):
     def context_tokens(self) -> int: ...
 
 
+@runtime_checkable
+class VisionCapable(Protocol):
+    """The vision capability a responder exposes for image-bearing calls (vision-tools, sprint 544):
+    `vision_capable()` — True when the driver can read base64 image payloads, False when it cannot,
+    raising `ContextTokensUnknown` when it cannot answer. Probed from `/api/show`'s `capabilities`
+    list like `context_tokens` (models.py, the live probe). `OllamaResponder` carries it;
+    `DeterministicResponder` and `CliResponder` carry neither, so `isinstance` separates the
+    vision-capable path from the text-only path.
+
+    Homed in `adapters` beside `ModelIntrospection`, NOT in `protocols.py`, which sits below
+    `adapters` in the import layering and so may not name these types (the recorded layer decision)."""
+
+    def vision_capable(self) -> bool: ...
+
+
 class DeterministicResponder:
     """A pure, seeded stand-in (CI mode). Same prompt + seed => same answer, no network — so
     the topology's WIRING is exercised reproducibly and replay/D-8 hold. It does NOT pretend
@@ -336,13 +351,19 @@ class OllamaResponder:
         return self._model
 
     def _request(
-        self, prompt: str, tools: list[dict[str, object]] | None = None, system: str = ""
+        self,
+        prompt: str,
+        tools: list[dict[str, object]] | None = None,
+        system: str = "",
+        images: tuple[str, ...] = (),
     ) -> tuple[dict[str, str], dict[str, object]]:
-        messages: list[dict[str, str]] = []
+        messages: list[dict[str, object]] = []
         system_text = system or self._system
         if system_text:
             messages.append({"role": "system", "content": system_text})
         messages.append({"role": "user", "content": prompt})
+        if images:
+            messages[-1] = {"role": "user", "content": prompt, "images": list(images)}
         options: dict[str, object] = {"num_ctx": self._num_ctx, "temperature": self._temperature}
         if self._max_tokens is not None:
             options["num_predict"] = self._max_tokens
@@ -400,7 +421,9 @@ class OllamaResponder:
             estimated=False,  # provider truth
         )
 
-    def _chat(self, prompt: str, system: str = "") -> dict[str, object]:
+    def _chat(
+        self, prompt: str, system: str = "", images: tuple[str, ...] = ()
+    ) -> dict[str, object]:
         """One POST to /api/chat with simple geometric retry, returning the parsed response dict.
         `max_retries` attempts, 1s/2s/4s backoff, then raise. Rate limits are a real error —
         halting the sweep is the honest response. The 8-attempt 429 marathon (2026-08-09) was a
@@ -415,7 +438,7 @@ class OllamaResponder:
 
         import httpx  # lazy: the openai-compat optional extra; kernel/CI need not have it
 
-        headers, payload = self._request(prompt, system=system)
+        headers, payload = self._request(prompt, system=system, images=images)
         last_exc: Exception | None = None
         last_body: str = ""
         for attempt in range(self._max_retries):
@@ -442,7 +465,11 @@ class OllamaResponder:
         )
 
     async def _achat(
-        self, prompt: str, tools: list[dict[str, object]] | None = None, system: str = ""
+        self,
+        prompt: str,
+        tools: list[dict[str, object]] | None = None,
+        system: str = "",
+        images: tuple[str, ...] = (),
     ) -> dict[str, object]:
         """Async sibling of `_chat`. Same simple geometric retry (2026-08-09 halt-on-error
         rewrite): `max_retries` attempts, 1s/2s/4s backoff, then raise. Rate-limit halting is the
@@ -451,7 +478,7 @@ class OllamaResponder:
 
         import httpx
 
-        headers, payload = self._request(prompt, tools, system)
+        headers, payload = self._request(prompt, tools, system, images=images)
         last_exc: Exception | None = None
         last_body: str = ""
         for attempt in range(self._max_retries):
@@ -486,7 +513,7 @@ class OllamaResponder:
         system text rides in `request.system` natively (no `joined_prompt` fold). One cancellable
         `/api/chat` call yields both the reply text and the provider's REAL `ModelUsage` — the token
         and latency accounting `_content` alone would throw away — wrapped as a `ModelResponse`."""
-        data = await self._achat(request.prompt, system=request.system)
+        data = await self._achat(request.prompt, system=request.system, images=request.images)
         return ModelResponse(text=self._content(data), usage=self._usage(data, self._model))
 
     async def achat_tools(
@@ -554,6 +581,41 @@ class OllamaResponder:
         raise ContextTokensUnknown(
             f"OllamaResponder.context_tokens: {self._model!r} model_info has no *.context_length key"
         )
+
+    def vision_capable(self) -> bool:
+        """Return whether the driver can read base64 image payloads (vision-tools, sprint 544).
+
+        Reads `POST <base>/api/show` with the responder's own model tag, then reads the
+        `capabilities` list. Returns True when the list contains the string `"vision"`, False
+        when it is present without `"vision"`, and raises `ContextTokensUnknown` when the
+        response carries no `capabilities` field. Same posture as `context_tokens`: probe each
+        call, cache nothing.
+        """
+        import httpx  # lazy: matches the /api/chat call site
+
+        base = self._endpoint[: -len("/api/chat")]
+        show_url = f"{base}/api/show"
+        try:
+            # metadata lookup, not model work: bounded
+            resp = httpx.post(
+                show_url, json={"name": self._model}, timeout=httpx.Timeout(30.0, connect=10.0)
+            )
+            resp.raise_for_status()
+            data = resp.json()
+        except httpx.HTTPError as exc:
+            raise DriverIntrospectionUnavailable(
+                f"OllamaResponder.vision_capable: /api/show failed for {self._model!r}: {exc}"
+            ) from exc
+        except ValueError as exc:
+            raise DriverIntrospectionUnavailable(
+                f"OllamaResponder.vision_capable: /api/show returned unparseable body: {exc}"
+            ) from exc
+        capabilities = data.get("capabilities") if isinstance(data, dict) else None
+        if capabilities is None:
+            raise ContextTokensUnknown(
+                f"OllamaResponder.vision_capable: {self._model!r} response has no capabilities field"
+            )
+        return "vision" in capabilities
 
 
 class CliResponder:

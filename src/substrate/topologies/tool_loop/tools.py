@@ -54,6 +54,7 @@ from typing import Any, Final, NamedTuple
 TOOL_NAME_ADD: Final[str] = "add"
 TOOL_NAME_MUL: Final[str] = "mul"
 TOOL_NAME_READ_FILE: Final[str] = "read_file"
+TOOL_NAME_READ_IMAGE: Final[str] = "read_image"
 TOOL_NAME_LIST_DIR: Final[str] = "list_dir"
 TOOL_NAME_GLOB: Final[str] = "glob"
 TOOL_NAME_GREP: Final[str] = "grep"
@@ -77,12 +78,14 @@ TOOL_NAME_LIST_TOPOLOGIES: Final[str] = "list_topologies"
 TOOL_NAME_LIST_APPLICATIONS: Final[str] = "list_applications"
 TOOL_NAME_RUN_TOPOLOGY: Final[str] = "run_topology"
 TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
+TOOL_NAME_FETCH_URL_IMAGE: Final[str] = "fetch_url_image"
 
 TOOL_NAMES: Final[frozenset[str]] = frozenset(
     {
         TOOL_NAME_ADD,
         TOOL_NAME_MUL,
         TOOL_NAME_READ_FILE,
+        TOOL_NAME_READ_IMAGE,
         TOOL_NAME_LIST_DIR,
         TOOL_NAME_GLOB,
         TOOL_NAME_GREP,
@@ -101,6 +104,7 @@ TOOL_NAMES: Final[frozenset[str]] = frozenset(
         TOOL_NAME_LIST_APPLICATIONS,
         TOOL_NAME_RUN_TOPOLOGY,
         TOOL_NAME_RUN_TOPOLOGY_POLL,
+        TOOL_NAME_FETCH_URL_IMAGE,
     }
 )
 
@@ -239,6 +243,116 @@ def _read_file(root: Path, a: list[Any]) -> str:
             f"… {len(lines) - shown_end} more line(s); read_file(path, {shown_end + 1}) for the rest"
         )
     return "\n".join(out)
+
+
+def _read_image(root: Path, a: list[Any]) -> dict[str, Any]:
+    """`read_image(path)` — read an image file, reject anything sips cannot read, downscale
+    the long edge to at most 1568 px, and blob-store the bytes, returning the ref dict."""
+    from ...kernel.runtime import current_record_root
+    from ...record.blobstore import BlobStore
+
+    import subprocess
+    import tempfile
+
+    path = _resolve(root, a[0])
+    probe = subprocess.run(
+        ["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    width: int | None = None
+    height: int | None = None
+    for line in probe.stdout.splitlines():
+        key, _, value = line.partition(":")
+        if key.strip() == "pixelWidth":
+            width = int(value.strip())
+        elif key.strip() == "pixelHeight":
+            height = int(value.strip())
+    if probe.returncode != 0 or width is None or height is None:
+        raise ValueError(f"read_image: {path} is not an image (sips could not read it)")
+
+    tmp: str | None = None
+    try:
+        if width > 1568 or height > 1568:
+            fd, tmp = tempfile.mkstemp(suffix=".png")
+            os.close(fd)
+            subprocess.run(
+                ["sips", "-Z", "1568", str(path), "--out", tmp],
+                check=True,
+                capture_output=True,
+            )
+            data = Path(tmp).read_bytes()
+            reprobe = subprocess.run(
+                ["sips", "-g", "pixelWidth", "-g", "pixelHeight", tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            width = height = None
+            for line in reprobe.stdout.splitlines():
+                key, _, value = line.partition(":")
+                if key.strip() == "pixelWidth":
+                    width = int(value.strip())
+                elif key.strip() == "pixelHeight":
+                    height = int(value.strip())
+            if width is None or height is None:
+                raise ValueError(f"read_image: {path} is not an image (sips could not read it)")
+        else:
+            data = path.read_bytes()
+
+        rec_root = current_record_root()
+        if rec_root is None:
+            raise RuntimeError("read_image: no active run record (the tool runs outside a run)")
+        ref = BlobStore(rec_root).put(data)
+        return {"$blob": ref.sha256, "bytes": ref.bytes, "width": width, "height": height}
+    finally:
+        if tmp is not None:
+            os.unlink(tmp)
+
+
+def _fetch_url_image(root: Path, a: list[Any]) -> dict[str, Any]:
+    """`fetch_url_image(url)` — render a URL with headless Chrome, capture to a PNG, then run
+    the same probe → downscale → blob pipeline as `read_image`."""
+    import subprocess
+    import tempfile
+
+    url = str(a[0])
+    if not (url.startswith("http://") or url.startswith("https://")):
+        raise ValueError(f"fetch_url_image takes an http(s) URL, not {url!r}")
+
+    chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    if not Path(chrome).exists():
+        raise RuntimeError(
+            "fetch_url_image: Google Chrome not found at /Applications/Google Chrome.app"
+        )
+
+    fd, tmp = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
+    try:
+        cmd = [
+            chrome,
+            "--headless",
+            "--disable-gpu",
+            f"--screenshot={tmp}",
+            "--window-size=1440,900",
+            url,
+        ]
+        r = subprocess.run(cmd, check=False, capture_output=True, timeout=60)
+        if r.returncode != 0:
+            cmd2 = [
+                chrome,
+                "--headless=new",
+                "--disable-gpu",
+                f"--screenshot={tmp}",
+                "--window-size=1440,900",
+                url,
+            ]
+            subprocess.run(cmd2, check=True, capture_output=True, timeout=60)
+        return _read_image(root, [tmp])
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 # A tool-call argument list whose only element is {ARG_ERROR_KEY: message} means the model's
@@ -674,6 +788,18 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             False,
             partial(_read_file, r),
         ),
+        "read_image": Tool(
+            TOOL_NAME_READ_IMAGE,
+            'read_image(path) -> {"$blob": ..., "bytes": n, "width": w, "height": h}',
+            False,
+            partial(_read_image, r),
+        ),
+        "fetch_url_image": Tool(
+            TOOL_NAME_FETCH_URL_IMAGE,
+            'fetch_url_image(url) -> {"$blob": ..., "bytes": n, "width": w, "height": h}',
+            False,
+            partial(_fetch_url_image, r),
+        ),
         "list_dir": Tool(
             TOOL_NAME_LIST_DIR, "list_dir(path) -> directory entries", False, partial(_list_dir, r)
         ),
@@ -776,6 +902,16 @@ _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         "type": "object",
         "properties": {"path": {"type": "string"}},
         "required": ["path"],
+    },
+    "read_image": {
+        "type": "object",
+        "properties": {"path": {"type": "string"}},
+        "required": ["path"],
+    },
+    "fetch_url_image": {
+        "type": "object",
+        "properties": {"url": {"type": "string"}},
+        "required": ["url"],
     },
     "glob": {
         "type": "object",
