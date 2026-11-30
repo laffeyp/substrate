@@ -182,6 +182,9 @@ class SessionManifest(Struct, frozen=True):
     # conversation this session continues; the topology's builder gives it to the
     # `continued_session` source. None for a session that continues nothing.
     continued_session: str | None = None
+    # Sprint 550 (language kill switch): whether the language module measures this session.
+    # True by default; False stops the per-turn LanguageProfile write and the /language view.
+    language: bool = True
 
 
 def _check_controls(length: str | None, tone: str | None, handoff: str | None = None) -> None:
@@ -881,6 +884,15 @@ class _SessionManifestStore:
         _check_controls(length, tone, handoff)
         return reg._update_manifest(session_id, length=length, tone=tone, handoff=handoff)
 
+    def set_language(self, session_id: str, language: bool) -> SessionManifest:
+        """Sprint 550: toggle the language module for a session. The next turn's topology build
+        reads `manifest.language` (substrate-ui server.py passes it to session_topology), so a
+        mid-session flip reaches the next turn. Raises KeyError on unknown session_id."""
+        reg = self._reg
+        if session_id not in reg._manifests:
+            raise KeyError(f"unknown session_id {session_id!r}")
+        return reg._update_manifest(session_id, language=language)
+
     def set_driver(self, session_id: str, driver: str) -> SessionManifest:
         """Change the driver for a session. In-memory catalog and manifest.json
         both update atomically. The next `Runtime.resume` builds
@@ -1535,6 +1547,9 @@ class SessionRegistry:
     ) -> SessionManifest:
         return self._store.set_controls(session_id, length=length, tone=tone, handoff=handoff)
 
+    def set_language(self, session_id: str, language: bool) -> SessionManifest:
+        return self._store.set_language(session_id, language)
+
     def set_driver(self, session_id: str, driver: str) -> SessionManifest:
         return self._store.set_driver(session_id, driver)
 
@@ -2049,6 +2064,7 @@ def _manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
         Control.LENGTH: m.length,
         Control.TONE: m.tone,
         Control.HANDOFF: m.handoff,
+        "language": m.language,
         # Kernel K347 (§ AD): written only when set, so a manifest that continues nothing is
         # the bytes it was before.
         **({"continued_session": m.continued_session} if m.continued_session is not None else {}),
@@ -2096,6 +2112,7 @@ def _manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
         length=str(d[Control.LENGTH]) if d.get(Control.LENGTH) is not None else None,
         tone=str(d[Control.TONE]) if d.get(Control.TONE) is not None else None,
         handoff=str(d[Control.HANDOFF]) if d.get(Control.HANDOFF) is not None else None,
+        language=bool(d.get("language", True)),
         continued_session=(
             str(d["continued_session"]) if d.get("continued_session") is not None else None
         ),
