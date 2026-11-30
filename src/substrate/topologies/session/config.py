@@ -50,7 +50,10 @@ class SessionConfig(Struct, frozen=True):
     workspace_path: str
     per_turn: str = ""
     max_turns: int = 200
-    turn_max_steps: int = 24
+    # Sprint 549 (research r3, 2026-11-29): 200, matching max_turns. The prototype-era 24 —
+    # imported from opencode's max-steps.ts — cut off a third of the installed session's real
+    # work turns; the cap stays as a distant backstop against a runaway loop, not a stoppage.
+    turn_max_steps: int = 200
     workspace_shape: str = "flat"
     bundle: str | None = None
     parent_session_id: str | None = None
