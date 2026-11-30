@@ -27,16 +27,31 @@ SHOW = 'printf "%s" "${%s-unset}"'
 
 
 @pytest.fixture
-def launch_vars_set(monkeypatch: pytest.MonkeyPatch) -> None:
+def launch_vars_set(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Absolute values under tmp_path. A relative value made the bash tool resolve
+    # its state dir into the repo cwd — the 2026-11-29 full-suite run left a
+    # `value-of-SUBSTRATE_HOME/` debris directory behind.
     for var in LAUNCH_VARS:
-        monkeypatch.setenv(var, f"value-of-{var}")
+        monkeypatch.setenv(var, str(tmp_path / f"value-of-{var}"))
+
+
+def _assert_var_not_set(stdout: str, var: str) -> None:
+    # `env | sort` prints one NAME=value per line, so the variable is set iff a line
+    # starts with "NAME=". A bare substring check is wrong: another variable's VALUE
+    # may contain the substring — running this suite from inside a Substrate session
+    # carries npm_lifecycle_script="... SUBSTRATE_HOME=$HOME/.substrate-dev electron .",
+    # which is not a leak of SUBSTRATE_HOME itself (2026-11-29, sprint 549's full-suite run).
+    lines = stdout.splitlines()
+    assert not any(line.startswith(f"{var}=") for line in lines), (
+        f"{var} leaked into the shell environment"
+    )
 
 
 def test_bash_strips_substrate_launch_vars(launch_vars_set: None, tmp_path: Path) -> None:
     out = full_suite(tmp_path)["bash"].run(["env | sort"])
     stdout = str(out.get("stdout", ""))
     for var in LAUNCH_VARS:
-        assert f"{var}=" not in stdout, f"{var} leaked into the shell environment"
+        _assert_var_not_set(stdout, var)
 
 
 def test_bash_keeps_other_variables(launch_vars_set: None, tmp_path: Path) -> None:
@@ -48,6 +63,6 @@ def test_bash_keeps_other_variables(launch_vars_set: None, tmp_path: Path) -> No
         stdout = str(out.get("stdout", ""))
         assert "KEEP_ME=still-here" in stdout
         for var in LAUNCH_VARS:
-            assert f"{var}=" not in stdout, f"{var} leaked into the shell environment"
+            _assert_var_not_set(stdout, var)
     finally:
         os.environ.pop("KEEP_ME", None)
