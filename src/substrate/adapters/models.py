@@ -28,6 +28,7 @@ there is no local-vs-cloud cost tier; the only distinction that matters is sampl
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -280,9 +281,11 @@ class OllamaResponder:
     Rebuilt to the standard a precursor orchestrator proved is REQUIRED to make open-source models
     actually work — a naive single-shot OpenAI-compat call is a toy that fails on real models:
 
-      - `think=False`: thinking-capable models (deepseek-r1, qwen3, kimi, gpt-oss, most cloud
-        reasoning models) otherwise route their whole output budget into a hidden `thinking` field
-        and return EMPTY `content`. Without this every reasoning model is silently broken.
+      - `think`: a thinking-capable model (deepseek-r1, qwen3, kimi, gpt-oss, most cloud reasoning
+        models) writes its reasoning to a `thinking` field beside `content`. That is real, separate
+        output — not a hidden budget and not a bug — and the one-shot call drops it as before.
+        `think=False` (the default) asks the provider for none; `think=True` turns it on, and the
+        session's model step streams it onto the record as `ModelThinking` (sprint 554).
       - explicit `num_ctx`: Ollama defaults the context window to **2048** regardless of the model's
         real capacity, so a long input (a growing conversation transcript) is truncated to its tail
         and the model parrots the last turn. Set it to the model's actual window.
@@ -350,6 +353,13 @@ class OllamaResponder:
         member. Read-only; `__init__` is the single writer of `_model`."""
         return self._model
 
+    @property
+    def thinking(self) -> bool:
+        """Whether this responder asks the provider for its separate `thinking` output (sprint
+        554a). The public read of the private `_think` the `/think` switch (sprint 553) writes
+        through `driver_params.think`. Read-only; `__init__` is the single writer of `_think`."""
+        return self._think
+
     def _request(
         self,
         prompt: str,
@@ -373,7 +383,7 @@ class OllamaResponder:
             "model": self._model,
             "messages": messages,
             "stream": False,
-            "think": self._think,  # force useful output into `content`, not a hidden thinking field
+            "think": self._think,  # ask for the model's separate `thinking` output (sprint 554a)
             "options": options,
         }
         if tools:  # native function-tool calling (Ollama /api/chat `tools`)
@@ -501,6 +511,74 @@ class OllamaResponder:
             f"OllamaResponder({self._model}) failed after {self._max_retries} attempts: "
             f"{last_exc!r}{body_note}"
         )
+
+    async def astream_chat(
+        self,
+        prompt: str,
+        tools: list[dict[str, object]] | None = None,
+        system: str = "",
+        images: tuple[str, ...] = (),
+    ) -> AsyncIterator[dict[str, object]]:
+        """One POST to /api/chat with `stream: true`, yielding each NDJSON chunk as a parsed dict
+        (sprint 554a). The final line carries `done: true`; `streamed_reply` assembles the reply
+        from the accumulated `content` and that line.
+
+        Same simple geometric retry as `_achat`: `max_retries` attempts, 1s/2s/4s backoff, then the
+        same RuntimeError. A stream is different in one way — once a line has been yielded a retry
+        would replay the caller's reasoning, so an error after the first yield re-raises at once.
+        Blank lines are skipped; every other line is `json.loads`-ed."""
+        import asyncio as _asyncio
+
+        import httpx
+
+        headers, payload = self._request(prompt, tools, system, images=images)
+        payload["stream"] = True
+        last_exc: Exception | None = None
+        last_body: str = ""
+        for attempt in range(self._max_retries):
+            yielded = False
+            try:
+                async with httpx.AsyncClient(
+                    timeout=httpx.Timeout(self._timeout, connect=10.0)
+                ) as client:
+                    async with client.stream(
+                        "POST", self._endpoint, headers=headers, json=payload
+                    ) as resp:
+                        if resp.status_code >= 400:
+                            last_body = (await resp.aread()).decode("utf-8", "replace")[:400]
+                        resp.raise_for_status()
+                        async for line in resp.aiter_lines():
+                            if not line.strip():
+                                continue
+                            chunk = json.loads(line)
+                            data: dict[str, object] = chunk if isinstance(chunk, dict) else {}
+                            yielded = True
+                            yield data
+                return
+            except httpx.HTTPError as exc:
+                if yielded:
+                    # A retry here would duplicate output the caller already read.
+                    raise
+                last_exc = exc
+                if attempt < self._max_retries - 1:
+                    await _asyncio.sleep(1.0 * (2**attempt))
+        body_note = f" body={last_body!r}" if last_body else ""
+        raise RuntimeError(
+            f"OllamaResponder({self._model}) failed after {self._max_retries} attempts: "
+            f"{last_exc!r}{body_note}"
+        )
+
+    def streamed_reply(self, content: str, final: dict[str, object]) -> ModelResponse:
+        """Assemble a `ModelResponse` from a streamed reply's accumulated `content` and its final
+        NDJSON line (the one with `done: true`). The final line's own `message.content` is empty —
+        the text arrives chunk by chunk — so it is replaced with `content`; everything else on the
+        line (done_reason, token counts, durations) is kept. `_content` and `_usage` do the reading,
+        so a `done_reason == "length"` reply raises the same RuntimeError a single-shot call does
+        and the token and latency fields are the provider's own."""
+        message = final.get("message")
+        base = message if isinstance(message, dict) else {}
+        merged: dict[str, object] = {**final, "message": {**base, "content": content}}
+        return ModelResponse(text=self._content(merged), usage=self._usage(merged, self._model))
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
         """Async, cancellable call (see `_achat`) — a private helper kept for callers that want the
