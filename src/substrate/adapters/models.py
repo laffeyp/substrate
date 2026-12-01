@@ -284,8 +284,8 @@ class OllamaResponder:
       - `think`: a thinking-capable model (deepseek-r1, qwen3, kimi, gpt-oss, most cloud reasoning
         models) writes its reasoning to a `thinking` field beside `content`. That is real, separate
         output — not a hidden budget and not a bug — and the one-shot call drops it as before.
-        `think=False` (the default) asks the provider for none; `think=True` turns it on, and the
-        session's model step streams it onto the record as `ModelThinking` (sprint 554).
+        `think=False` (the default) asks the provider for none; `think=True` turns it on, and
+        `astream_chat` reads the deltas as they arrive. Putting them on the record is not built.
       - explicit `num_ctx`: Ollama defaults the context window to **2048** regardless of the model's
         real capacity, so a long input (a growing conversation transcript) is truncated to its tail
         and the model parrots the last turn. Set it to the model's actual window.
