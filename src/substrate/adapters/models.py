@@ -408,6 +408,15 @@ class OllamaResponder:
         text = message.get("content", "") if isinstance(message, dict) else ""
         return str(text).strip()
 
+    def _thinking(self, data: dict[str, object]) -> str:
+        """Read the provider's separate `thinking` field off a single-shot response (sprint 554).
+        `_content` reads `message.content` and the one-shot call drops `message.thinking`; this is
+        the same read for the reasoning a thinking-capable model writes beside its content. Missing
+        or odd-typed fields degrade to "", never raise."""
+        message = data.get("message")
+        text = message.get("thinking", "") if isinstance(message, dict) else ""
+        return str(text)
+
     @staticmethod
     def _usage(data: dict[str, object], model: str) -> ModelUsage:
         """Read Ollama's native /api/chat accounting off the response — the fields `_content` used to
@@ -592,7 +601,11 @@ class OllamaResponder:
         `/api/chat` call yields both the reply text and the provider's REAL `ModelUsage` — the token
         and latency accounting `_content` alone would throw away — wrapped as a `ModelResponse`."""
         data = await self._achat(request.prompt, system=request.system, images=request.images)
-        return ModelResponse(text=self._content(data), usage=self._usage(data, self._model))
+        return ModelResponse(
+            text=self._content(data),
+            usage=self._usage(data, self._model),
+            thinking=self._thinking(data),
+        )
 
     async def achat_tools(
         self, prompt: str, tools: list[dict[str, object]], *, system: str = ""

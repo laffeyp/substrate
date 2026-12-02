@@ -163,3 +163,4 @@ class ModelResponse(Struct, frozen=True):
 
     text: str
     usage: ModelUsage
+    thinking: str = ""

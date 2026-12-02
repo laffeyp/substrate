@@ -46,6 +46,7 @@ from ..tool_loop.background import TaskStatus
 from ..tool_loop.kinds import TOOL_RESULT, ToolCallOrigin
 from ..tool_loop.tools import Tool, ollama_tools, parse_tool_call, suite_describe
 from ...language.drift import Direction
+from ...constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
     CONTINUED_SLASH_SOURCE,
     Attachment,
@@ -175,6 +176,43 @@ class ModelReply(Struct, frozen=True):
     usage: dict[str, Any]
     turn_index: int
     step: int
+
+
+class ModelThinking(Struct, frozen=True):
+    """The model's separate thinking output, written by the model producer before the step's
+    `ModelReply` (session vocabulary § AI, v0.24; sprint 554). A thinking-capable model writes its
+    reasoning to `message.thinking` beside `content`; the one-shot call used to drop it. The text
+    arrives whole on a single-shot response, so the producer emits one frame when it is under
+    `BLOB_THRESHOLD_BYTES`, and splits only when it is larger. `offset` is the running sum of prior
+    `chunk` lengths, starting at 0; exactly one frame has `eof: true` and it is last."""
+
+    turn_index: int
+    step: int
+    chunk: str
+    offset: int
+    eof: bool
+
+
+def thinking_frames(thinking: str, turn_index: int, step: int) -> list[ModelThinking]:
+    """Split the provider's thinking text into `ModelThinking` frames (§ AI). The text arrives whole
+    on a single-shot response: one frame under `BLOB_THRESHOLD_BYTES`, larger text split into
+    ≤64 KiB chunks, each carrying its running byte `offset`; the last frame has `eof: true`. An
+    empty string yields no frames, so a driver that produced no thinking writes nothing."""
+    frames: list[ModelThinking] = []
+    offset = 0
+    while offset < len(thinking):
+        end = min(offset + BLOB_THRESHOLD_BYTES, len(thinking))
+        frames.append(
+            ModelThinking(
+                turn_index=turn_index,
+                step=step,
+                chunk=thinking[offset:end],
+                offset=offset,
+                eof=end == len(thinking),
+            )
+        )
+        offset = end
+    return frames
 
 
 class BackgroundTaskEnded(Struct, frozen=True):
@@ -579,6 +617,7 @@ def _model_factory(
         | SessionChanged
         | HarnessToolCall
         | HarnessToolResult
+        | ModelThinking
     ]:
         step = int(inp.get("step", 0)) if hasattr(inp, "get") else 0
         results = list(inp.get("results", [])) if hasattr(inp, "get") else []
@@ -750,6 +789,9 @@ def _model_factory(
                 )
             return
         beside_call = ""  # what the model said beside a native tool call
+        thinking_text = (
+            ""  # § AI (K-sprint 554): the model's separate thinking, read off the one-shot response
+        )
         reported_window: int | None = None  # § S.9: a harness's own report of its window
         first_call: int | None = None  # § S.5 (K350): a harness's first call's whole input
         if wrap_up_reason is None and tool_mode == ToolMode.NATIVE:
@@ -770,6 +812,7 @@ def _model_factory(
                 )
             kind, chosen = parse_tool_call(message, tools)
             beside_call = str(message.get("content", "") or "")
+            thinking_text = str(message.get("thinking", "") or "")
         else:
             if _streams(driver):
                 # K283: a harness driver's own tool calls go on the record as they happen.
@@ -798,10 +841,13 @@ def _model_factory(
                     ModelRequest(prompt=prompt, system=system_text, images=images)
                 )
                 reply_text, usage = reply.text, reply.usage
+                thinking_text = reply.thinking
             if wrap_up_reason is None and tool_mode == ToolMode.TEXT:
                 kind, chosen = parse_tool_call({"content": reply_text, "tool_calls": []}, tools)
             else:
                 kind, chosen = "answer", reply_text
+        for frame in thinking_frames(thinking_text, turn_index, step):
+            yield frame
         if kind == "tool":
             name, call_args = chosen
             yield ModelReply(
@@ -1530,6 +1576,7 @@ def session_topology(config: SessionConfig) -> Topology:
             PromptComposed,
             HarnessToolCall,
             HarnessToolResult,
+            ModelThinking,
         ),
         name=_Vocab.MODEL,
         deterministic=model_is_deterministic,
@@ -2066,6 +2113,7 @@ __all__ = [
     "LanguageProfile",
     "FinalAnswer",
     "ModelReply",
+    "ModelThinking",
     "Park",
     "Returned",
     "PromptComposed",

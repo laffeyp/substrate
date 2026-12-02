@@ -1,3 +1,5 @@
+**Status: RATIFIED — v0.24 (2026-11-30).** Sprint 554 adds § AI: `ModelThinking`, a thinking-capable model's separate reasoning written by the model step before its `ModelReply`, read off the single-shot response's `message.thinking`. Additive: a reply without thinking writes nothing. Agent-resolved.
+
 **Status: RATIFIED — v0.20 (2026-11-14).** Sprint K350 amends § S.5: a harness driver's history scale comes from its first call's whole input, `ModelReply.usage.first_call_prompt_tokens` (§ AE). Additive: a reply without it reads as before. Agent-resolved.
 
 **Status: RATIFIED — v0.19 (2026-11-12).** Sprint K346 adds § AD: the `continued_session` prompt source, a conversation held elsewhere carried into a new session as its opening text (substrate-ui roadmap `2026-11-12-continue-a-session` r1). Additive: a session that names none writes the fragments it wrote before. Agent-resolved.
@@ -1351,3 +1353,23 @@ Every input is the record and the turns file, so the plan is the same live and o
 ### Ratification signature
 
 - **v0.23** — Sprint K353, 2026-11-14, agent-resolved on the grounds recorded on `../substrate-ui/BLACKBOARD.md`, recorded by the Agent. §§ A–AG byte-preserved.
+
+## AI. v0.24 — the model's thinking on the record (2026-11-30, sprint 554)
+
+A thinking-capable model (deepseek-r1, qwen3, kimi, gpt-oss, most cloud reasoning models) writes its reasoning to a `thinking` field beside `content` on the single-shot `/api/chat` response. Until now the one-shot call dropped it (`_content` reads `message.content` only). § AI records it.
+
+### AI.1 The event
+
+`ModelThinking` is written by the model producer inside the model step, before that step's `ModelReply`. It is an event, per occurrence — one frame when the text is under `BLOB_THRESHOLD_BYTES` (64 KiB), split into ≤64 KiB chunks only when larger. `turn_index` and `step` name the model call that produced it; `chunk` is one slice of the thinking text; `offset` is the running byte sum of prior `chunk` lengths, starting at 0; exactly one frame carries `eof: true` and it is last. The concatenation of `chunk` over one `(turn_index, step)` equals the thinking the provider returned, in order.
+
+### AI.2 When it writes
+
+The model step reads `message.thinking` off the single-shot response on both real paths — `OllamaResponder.respond` fills `ModelResponse.thinking`, and the native tool path reads `message.thinking` straight off the `achat_tools_metered` result. No `ModelThinking` is written when the driver is not an `OllamaResponder`, when the driver will not think (`think` off, or the model advertises none), or when the call returned no `message.thinking`. The deterministic driver writes none, so its golden-master records stay byte-identical.
+
+### AI.3 It never enters the prompt
+
+`ModelThinking` is not in `TURN_EVENT_KINDS`, so the history read that builds the next prompt never includes it. A turn with thinking off is the turn with no `ModelThinking` frames.
+
+### Ratification signature
+
+- **v0.24** — Sprint 554, 2026-11-30, agent-resolved on the grounds recorded on `../substrate-ui/BLACKBOARD.md`, recorded by the Agent. §§ A–AH byte-preserved.
