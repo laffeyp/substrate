@@ -217,22 +217,18 @@ class ReturnReason(StrEnum):
 def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:
     """`(seq, text)` of every turn's reply on a session record, in record order.
 
-    v0.3 records: a `ModelReply` whose `stop_reason` is not `tool_use`. Older records: the
-    `FinalAnswer` (its `ModelReply` carries no `stop_reason` and is not counted, so a reply is
-    never counted twice; a bail-out `FinalAnswer` with its own text is the turn's reply).
+    Each turn's reply is `SessionRecord.turns()`'s `(final_reply_seq, final_reply_text)` — the one
+    definition. A turn with no final reply contributes nothing. The reply rule (a `ModelReply` whose
+    `stop_reason` is not `tool_use`, or an old-record `FinalAnswer`) lives in `record.is_final_reply`,
+    which `.turns()` folds with; see its docstring for the two record shapes.
     """
+    from .record import SessionRecord
+
     replies: list[tuple[int, str]] = []
-    for env in events:
-        kind = env.get("kind")
-        payload = env.get("payload") or {}
-        if not isinstance(payload, Mapping):
-            continue
-        if kind == FINAL_ANSWER or (
-            kind == MODEL_REPLY
-            and "stop_reason" in payload
-            and payload["stop_reason"] != StopReason.TOOL_USE
-        ):
-            replies.append((int(env.get("seq", -1)), str(payload.get("text", ""))))
+    for turn in SessionRecord(events).turns():
+        seq = turn.final_reply_seq
+        if seq is not None:
+            replies.append((seq, turn.final_reply_text))
     return replies
 
 

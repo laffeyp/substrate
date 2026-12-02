@@ -17,24 +17,20 @@ from typing import Any
 
 from ... import api
 from ..tool_loop.kinds import FINAL_ANSWER
-from .vocabulary import MODEL_REPLY, StopReason
+from .record import is_final_reply
 
 
 def slice_kind_matches(env: Mapping[str, Any], kinds: set[str]) -> bool:
     """A slice filter naming `FinalAnswer` also takes a session record's turn replies: since
     vocabulary v0.3 (§ K.3) a session writes no FinalAnswer, and its reply is the ModelReply whose
-    `stop_reason` is not `tool_use`."""
+    `stop_reason` is not `tool_use` — the rule `record.is_final_reply` owns."""
     kind = env.get("kind")
     if kind in kinds:
         return True
     payload = env.get("payload") or {}
-    return (
-        FINAL_ANSWER in kinds
-        and kind == MODEL_REPLY
-        and isinstance(payload, Mapping)
-        and "stop_reason" in payload
-        and payload["stop_reason"] != StopReason.TOOL_USE
-    )
+    if not isinstance(payload, Mapping):
+        return False
+    return FINAL_ANSWER in kinds and is_final_reply(kind, payload)
 
 
 def extract_context_slice(

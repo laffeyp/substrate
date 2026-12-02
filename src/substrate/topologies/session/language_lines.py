@@ -21,9 +21,10 @@ from ...constants import RUN_STARTED
 from ...language import parse, profile, words
 from ...language import relation as rel
 from ...language.measures import MIN_WORDS_ENTROPY, MIN_WORDS_LSM
+from .record import turn_pairings
+from .vocabulary import LanguagePairing as Pairing  # noqa: F401  # re-exported: a reader names it here
 from .vocabulary import (
     DELEGATE_SLASH_SOURCE,
-    LanguagePairing as Pairing,
     LanguageStream as Stream,
     MODEL_REPLY,
     PROMPT_COMPOSED,
@@ -31,7 +32,6 @@ from .vocabulary import (
     SESSION_CHANGED,
     SESSION_STARTED,
     USER_MESSAGE,
-    StopReason,
 )
 
 # The trailing window: back to the largest one-text minimum (research round 5, "Windows").
@@ -162,18 +162,6 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
             }
     if pending is not None:
         yield from relation_lines(turns[pending])
-
-
-def turn_pairings(replies: list[tuple[str, str | None]]) -> list[tuple[Pairing, str]]:
-    """The two reply texts a turn's relation is measured against (§ W.1), from the turn's replies
-    as (text, stop reason): the final reply, and all the replies joined in order. The final reply
-    is the last whose stop reason is `end_turn` or `wrap_up`; replies recorded before ModelReply
-    carried a stop reason have none, and then the last reply is final."""
-    finals = [text for text, stop in replies if stop in (StopReason.END_TURN, StopReason.WRAP_UP)]
-    return [
-        (Pairing.FINAL, (finals or [text for text, _ in replies])[-1]),
-        (Pairing.TURN, "\n\n".join(text for text, _ in replies)),
-    ]
 
 
 def relation_values(user_text: str, reply_text: str) -> dict[str, Any]:
