@@ -2,9 +2,10 @@
 # Copyright (C) 2026 Peter Laffey
 """Phase 8 item 8 — ToolProgress emission from a streaming bash tool.
 
-The tool_loop's run_tool sets _BASH_PROGRESS_CTX = (call_id, tool, step)
-before entering asyncio.to_thread; _bash reads it, runs subprocess.Popen
-with a line-buffered stdout, and calls emit_tool_progress for each line.
+The tool_loop's run_tool passes a ToolContext (call_id, report_progress) to
+the body inside asyncio.to_thread; _bash runs subprocess.Popen with a
+line-buffered stdout and calls ctx.report_progress for each line, which
+reaches emit_tool_progress.
 emit_tool_progress reads the current Runtime from the kernel's
 _CURRENT_RUNTIME contextvar and enqueues the envelope via
 loop.call_soon_threadsafe(runtime.inject_event, ...).

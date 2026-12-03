@@ -33,7 +33,6 @@ from tests.support.tool_bytes import (
 from substrate.topologies.tool_loop import tools as T
 from substrate.topologies.tool_loop.background import TABLE, Task, TaskStatus, read_since
 from substrate.topologies.tool_loop.tools import (
-    _BASH_PROGRESS_CTX,
     _BASH_STDERR_CHARS,
     _BASH_STDOUT_BYTES,
     _SUBSTRATE_LAUNCH_VARS,
@@ -42,12 +41,33 @@ from substrate.topologies.tool_loop.tools import (
     BASH_MAX_TIMEOUT_S,
     Tool,
     _as_bool,
-    _emit_bash_progress,
     _resolve,
     full_suite,
     kill_process_group,
-    on_tool_cancel,
 )
+
+# The pre-seam `_old_bash` below called three ambient helpers that sprint 442 removed from
+# `tools.py`. They steer cancellation and progress only (side effects that write none of the
+# compared recorded bytes), so the oracle keeps local stand-ins: no progress context (`get()` is
+# None, so `_pump` returns before emitting) and a no-op cancel registration.
+
+
+class _NoProgressCtx:
+    @staticmethod
+    def get() -> None:
+        return None
+
+
+_BASH_PROGRESS_CTX = _NoProgressCtx()
+
+
+def _emit_bash_progress(ctx: Any, *, chunk: str, offset: int, eof: bool) -> None:
+    return None
+
+
+def on_tool_cancel(hook: Any) -> None:
+    return None
+
 
 # ── verbatim copies of the pre-seam list bodies (the byte reference) ──────────────────────────────
 

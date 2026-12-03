@@ -21,12 +21,25 @@ from substrate.topologies.session_registry import (
     SessionManifest,
     SessionRegistry,
 )
-from substrate.topologies.tool_loop.tools import (
-    _TOOL_CANCEL_HOOKS,
-    TOOL_NAME_DELEGATE,
-    Tool,
-    on_tool_cancel,
-)
+from substrate.topologies.tool_loop.tools import TOOL_NAME_DELEGATE, Tool
+
+# The pre-seam body read two ambient cancel-hook helpers that the contract phase (sprint 442)
+# removed from `tools.py`. Both only steer cancellation, a side effect that writes none of the
+# compared recorded bytes, so the oracle keeps local stand-ins: no hook list, registration is a no-op.
+
+
+class _NoCancelHooks:
+    @staticmethod
+    def get() -> None:
+        return None
+
+
+_TOOL_CANCEL_HOOKS = _NoCancelHooks()
+
+
+def on_tool_cancel(hook: Any) -> None:
+    return None
+
 
 # Sprint 224a — wire-error contract constant. The delegate raises a
 # ValueError containing this tag when the reviewer session ended between

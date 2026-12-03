@@ -134,38 +134,6 @@ _SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
     }
 )
 
-import contextvars as _contextvars  # noqa: E402  # kept adjacent to the _BASH_PROGRESS_CTX below
-
-# Phase 8 item 8: the tool_loop's run_tool wrapper sets this before entering
-# asyncio.to_thread with the tool body; _bash reads it to emit ToolProgress
-# per stdout line. The ctx is a small tuple (call_id, tool_name, step) —
-# everything ToolProgress needs beyond the chunk + offset. Absent when a
-# tool runs outside a substrate runtime (direct entry.run test call); the
-# tool then behaves exactly as before (no progress, full ToolResult).
-_BASH_PROGRESS_CTX: _contextvars.ContextVar[tuple[str, str, int] | None] = _contextvars.ContextVar(
-    "_BASH_PROGRESS_CTX", default=None
-)
-
-
-def _emit_bash_progress(ctx: tuple[str, str, int], *, chunk: str, offset: int, eof: bool) -> None:
-    """Post one ToolProgress envelope through the module-level helper in
-    tool_loop/__init__.py (which reads the current Runtime from the
-    kernel's _CURRENT_RUNTIME contextvar and enqueues via
-    call_soon_threadsafe on the runtime's loop). Keeping the wrapper
-    here lets _bash stay ignorant of the substrate helper's import
-    path — a future non-bash streaming tool imports the same helper."""
-    from . import emit_tool_progress
-
-    call_id, tool, step = ctx
-    emit_tool_progress(
-        call_id=call_id,
-        tool=tool,
-        step=step,
-        chunk=chunk,
-        offset=offset,
-        eof=eof,
-    )
-
 
 class _ProgressReporter(Protocol):
     def __call__(self, chunk: str, *, offset: int, eof: bool) -> None: ...
@@ -669,22 +637,6 @@ def _write_file(root: Path, args: WriteFile, ctx: ToolContext | None = None) -> 
 # (`server &`) blocked the tool, and with it the whole turn, until something outside killed it.
 BASH_DEFAULT_TIMEOUT_S: Final[float] = 120.0
 BASH_MAX_TIMEOUT_S: Final[float] = 600.0
-
-# What stops the current tool call's work. run_tool (tool_loop/__init__.py) sets a fresh list per
-# call and, when the call is cancelled (the user's interrupt, a shutdown), runs every hook in it:
-# cancelling the task that awaits `asyncio.to_thread` does not stop the thread, the processes it
-# started, or the child runs it is waiting on (UI sprints 101-102). bash registers a process-group
-# kill; delegate registers a stop for each child it starts.
-_TOOL_CANCEL_HOOKS: _contextvars.ContextVar[list[Callable[[], None]] | None] = (
-    _contextvars.ContextVar("_TOOL_CANCEL_HOOKS", default=None)
-)
-
-
-def on_tool_cancel(hook: Callable[[], None]) -> None:
-    """Register `hook` to run if the current tool call is cancelled. No-op outside run_tool."""
-    hooks = _TOOL_CANCEL_HOOKS.get()
-    if hooks is not None:
-        hooks.append(hook)
 
 
 def kill_process_group(proc: subprocess.Popen[Any]) -> None:

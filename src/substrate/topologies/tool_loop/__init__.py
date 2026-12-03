@@ -179,8 +179,7 @@ def emit_tool_progress(
 
 
 def _build_tool_context(call_id: str, tool: str, step: int, cancel_hooks: list[Any]) -> ToolContext:
-    """The `ToolContext` for ONE tool call: the same per-call state the `_BASH_PROGRESS_CTX` and
-    `_TOOL_CANCEL_HOOKS` contextvars carry, as a value. `report_progress` posts a chunk attributed
+    """The `ToolContext` for ONE tool call: its per-call state as a value. `report_progress` posts a chunk attributed
     to this call (the caller owns the offset and the eof flag); `on_cancel` appends to the call's
     own `cancel_hooks` list, which the producer runs when the call is cancelled."""
     from ...kernel.runtime import _CURRENT_RUNTIME, current_record_root
@@ -439,20 +438,10 @@ def _tool_factory(tools: dict[str, Tool]) -> _Factory:
             # synchronous; nothing about the tool contract changes.
             import asyncio as _asyncio
 
-            # Phase 8 item 8 · progress emission for streaming tools.
-            # _BASH_PROGRESS_CTX is a contextvar tools.py reads to know
-            # who to attribute chunks to; asyncio.to_thread copies the
-            # caller's Context so the value flows into the worker
-            # thread. Set for every tool call (cost is negligible); a
-            # non-streaming tool never reads it. Cleared after the run.
-            from .tools import _BASH_PROGRESS_CTX, _TOOL_CANCEL_HOOKS
-
-            _progress_token = _BASH_PROGRESS_CTX.set((call_id, tool, step))
             # UI sprints 101-102: cancelling this await (the user's interrupt) does not stop the
             # worker thread. The tool registered what does (bash: kill its process group;
             # delegate: stop its children), and the thread then returns on its own.
             cancel_hooks: list[Any] = []
-            _hooks_token = _TOOL_CANCEL_HOOKS.set(cancel_hooks)
             tool_ctx = _build_tool_context(call_id, tool, step, cancel_hooks)
             try:
                 output = await _asyncio.to_thread(entry.run, decode_args(entry, args), tool_ctx)
@@ -463,9 +452,6 @@ def _tool_factory(tools: dict[str, Tool]) -> _Factory:
                     except Exception:  # noqa: BLE001, S110 — one failed stop must not skip the others
                         pass
                 raise
-            finally:
-                _TOOL_CANCEL_HOOKS.reset(_hooks_token)
-                _BASH_PROGRESS_CTX.reset(_progress_token)
             # pre-validate encodability so a non-RFC-8785-encodable return becomes a typed failure
             # HERE, not an emit-time crash (the yield's encode runs in the runtime, outside this try).
             raw = canonical_bytes(output)
