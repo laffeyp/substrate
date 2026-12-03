@@ -31,6 +31,8 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.constants import PRODUCER_CANCELLED, RUN_FINALISED
+from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.lifecycle import ProducerCancelled
 
 
 class Tick(Struct, frozen=True):
@@ -47,47 +49,46 @@ async def _slow(_inp: object) -> AsyncIterator[Tick]:
         yield Tick(n=i)
 
 
-def _slow_topo() -> Any:
+def _slow_topo() -> Topology:
     """A topology with one slow producer that never completes on its own."""
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("slow", schemas=[Tick], schema_version=1, factory=lambda: _slow)
-        b.initial("slow", input=None)
-        b.termination(api.quiescence())
+    slow = Producer(_slow, (Tick,))
+    return Topology(
+        producers=(slow,),
+        initial=(Initial(slow, input=None),),
+        termination=api.quiescence(),
+    )
 
-    return topo
 
-
-def _park_on_cancel_topo() -> Any:
+def _park_on_cancel_topo() -> Topology:
     """A topology whose park producer fires on ProducerCancelled."""
 
     async def _park(inp: Any) -> AsyncIterator[Park]:
         reason = str(inp.get("reason", "unknown")) if hasattr(inp, "get") else "unknown"
         yield Park(reason=reason)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("slow", schemas=[Tick], schema_version=1, factory=lambda: _slow)
-        b.producer_kind("park", schemas=[Park], schema_version=1, factory=lambda: _park)
-        b.initial("slow", input=None)
-        b.trigger(
-            "park-on-cancel",
-            subscription=api.Subscription(kinds=frozenset({PRODUCER_CANCELLED})),
-            predicate=lambda ctx: True,
-            starts="park",
-            input_builder=lambda ctx: {"reason": "interrupted"},
-            policy=api.PerEvent(),
-        )
-        b.termination(
-            api.any_of(
-                api.pause_await_input(
-                    when=lambda tctx: tctx.event is not None and tctx.event.kind == "Park",
-                    resume_condition="UserMessage",
-                ),
-                api.quiescence(),
-            )
-        )
-
-    return topo
+    slow = Producer(_slow, (Tick,))
+    park = Producer(_park, (Park,))
+    return Topology(
+        producers=(slow, park),
+        initial=(Initial(slow, input=None),),
+        triggers=(
+            Trigger(
+                on=ProducerCancelled,
+                start=park,
+                input=lambda ctx: {"reason": "interrupted"},
+                policy=api.PerEvent(),
+            ),
+        ),
+        termination=api.any_of(
+            api.pause_await_input(
+                when=lambda tctx: tctx.event is not None and tctx.event.kind == "Park",
+                resume_condition="UserMessage",
+            ),
+            api.quiescence(),
+        ),
+        external=(ProducerCancelled,),
+    )
 
 
 def _live_instance(runtime: api.Runtime, kind: str) -> str | None:
@@ -243,17 +244,15 @@ async def test_cancel_producer_already_done_returns_none(tmp_path):
 async def test_cancel_producer_composes_with_wait_for_budget(tmp_path):
     runtime = api.Runtime(tmp_path / "rec")
 
-    def topo(b: api.TopologyBuilder) -> None:
-        # Wall budget of 10 seconds — plenty, so the external cancel wins the race.
-        b.producer_kind(
-            "slow",
-            schemas=[Tick],
-            schema_version=1,
-            factory=lambda: _slow,
-            budget=api.Budget(wall_seconds=api.Cap(limit=10.0, reason="cap")),
-        )
-        b.initial("slow", input=None)
-        b.termination(api.quiescence())
+    # Wall budget of 10 seconds — plenty, so the external cancel wins the race.
+    slow = Producer(
+        _slow, (Tick,), budget=api.Budget(wall_seconds=api.Cap(limit=10.0, reason="cap"))
+    )
+    topo = Topology(
+        producers=(slow,),
+        initial=(Initial(slow, input=None),),
+        termination=api.quiescence(),
+    )
 
     async def _fire():
         await asyncio.sleep(0.2)
@@ -291,19 +290,18 @@ async def test_cancel_others_policy_writes_cause_policy(tmp_path):
             await asyncio.sleep(0.5)
             yield Tick(n=i)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("winner", schemas=[Winner], schema_version=1, factory=lambda: _win)
-        b.producer_kind("loser", schemas=[Tick], schema_version=1, factory=lambda: _loser)
-        b.initial("winner", input=None)
-        b.initial("loser", input=None)
-        b.termination(
-            api.any_of(
-                api.cancel_all_others(
-                    when=lambda tctx: tctx.event is not None and tctx.event.kind == "Winner"
-                ),
-                api.quiescence(),
-            )
-        )
+    winner = Producer(_win, (Winner,))
+    loser = Producer(_loser, (Tick,))
+    topo = Topology(
+        producers=(winner, loser),
+        initial=(Initial(winner, input=None), Initial(loser, input=None)),
+        termination=api.any_of(
+            api.cancel_all_others(
+                when=lambda tctx: tctx.event is not None and tctx.event.kind == "Winner"
+            ),
+            api.quiescence(),
+        ),
+    )
 
     await runtime.run(topo)
 

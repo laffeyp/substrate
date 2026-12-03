@@ -12,6 +12,8 @@ with a finite, expected event count when properly bounded.
 The suite-wide `timeout = 30` (pyproject) is the backstop; the per-test marks below are
 tighter so a regression fails in a couple of seconds, never wedges the machine."""
 
+from enum import StrEnum
+
 import pytest
 from msgspec import Struct
 
@@ -20,10 +22,10 @@ from substrate.api import (
     PerEvent,
     PerKey,
     Runtime,
-    Subscription,
     quiescence,
     read_record,
 )
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.kernel.triggers import Logical
 
 
@@ -31,26 +33,33 @@ class Tick(Struct, frozen=True):
     n: int
 
 
+class TriggerName(StrEnum):
+    FEEDBACK = "feedback"
+
+
 # ── bounded by Once: a self-feeding Trigger fires exactly once, run terminates ─
 async def one_tick(_input):
     yield Tick(n=1)
 
 
-def _self_feed_once_topo(b):
-    # the spawned producer "echo" emits Tick — the SAME kind the trigger subscribes to.
-    # Without a bound this loops forever; the Once policy bounds it to a single firing.
-    b.producer_kind("seed", schemas=[Tick], schema_version=1, factory=lambda: one_tick)
-    b.producer_kind("echo", schemas=[Tick], schema_version=1, factory=lambda: one_tick)
-    b.initial("seed", input=None)
-    b.trigger(
-        "feedback",
-        subscription=Subscription(kinds=frozenset({"Tick"})),
-        predicate=lambda ctx: True,
-        starts="echo",
-        input_builder=lambda ctx: None,
-        policy=Once(),
-    )
-    b.termination(quiescence())
+# the spawned producer "echo" emits Tick — the SAME kind the trigger subscribes to.
+# Without a bound this loops forever; the Once policy bounds it to a single firing.
+_once_seed = Producer(one_tick, (Tick,), key="seed")
+_once_echo = Producer(one_tick, (Tick,), key="echo")
+_self_feed_once_topo = Topology(
+    producers=(_once_seed, _once_echo),
+    initial=(Initial(_once_seed, input=None),),
+    triggers=(
+        Trigger(
+            on=Tick,
+            start=_once_echo,
+            input=lambda ctx: None,
+            policy=Once(),
+            name=TriggerName.FEEDBACK,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 @pytest.mark.timeout(10)
@@ -71,24 +80,27 @@ async def emit_n(inp):
         yield Tick(n=n)
 
 
-def _self_feed_cooldown_topo(b):
-    # seed emits 3 Ticks; each spawned echo emits 1 Tick (also matching). A large cooldown
-    # caps the feedback to one firing in the window — proving the cooldown gate bounds the
-    # self-feeding loop. (This is the _cooldown_two_topo self-feeding shape the supervisor
-    # named, made bounded.)
-    b.producer_kind("seed", schemas=[Tick], schema_version=1, factory=lambda: emit_n)
-    b.producer_kind("echo", schemas=[Tick], schema_version=1, factory=lambda: one_tick)
-    b.initial("seed", input={"count": 3})
-    b.trigger(
-        "feedback",
-        subscription=Subscription(kinds=frozenset({"Tick"})),
-        predicate=lambda ctx: True,
-        starts="echo",
-        input_builder=lambda ctx: None,
-        policy=PerEvent(),
-        cooldown=Logical(10_000),  # suppresses every refire within the window
-    )
-    b.termination(quiescence())
+# seed emits 3 Ticks; each spawned echo emits 1 Tick (also matching). A large cooldown
+# caps the feedback to one firing in the window — proving the cooldown gate bounds the
+# self-feeding loop. (This is the _cooldown_two_topo self-feeding shape the supervisor
+# named, made bounded.)
+_cooldown_seed = Producer(emit_n, (Tick,), key="seed")
+_cooldown_echo = Producer(one_tick, (Tick,), key="echo")
+_self_feed_cooldown_topo = Topology(
+    producers=(_cooldown_seed, _cooldown_echo),
+    initial=(Initial(_cooldown_seed, input={"count": 3}),),
+    triggers=(
+        Trigger(
+            on=Tick,
+            start=_cooldown_echo,
+            input=lambda ctx: None,
+            policy=PerEvent(),
+            cooldown=Logical(10_000),  # suppresses every refire within the window
+            name=TriggerName.FEEDBACK,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 @pytest.mark.timeout(10)
@@ -104,22 +116,25 @@ async def test_self_feeding_trigger_bounded_by_cooldown_terminates(tmp_path):
 
 
 # ── bounded by PerKey dedup: each distinct key fires once, no runaway ──────────--
-def _self_feed_perkey_topo(b):
-    b.producer_kind("seed", schemas=[Tick], schema_version=1, factory=lambda: emit_n)
-    b.producer_kind("echo", schemas=[Tick], schema_version=1, factory=lambda: one_tick)
-    b.initial("seed", input={"count": 3})
-    # key on the Tick value; echo always emits Tick(n=1), so its feedback dedupes against
-    # the seed's Tick(n=1). Distinct keys: seed emits 0,1,2 -> 3 firings; echo's n=1 is a
-    # duplicate of seed's n=1, so no extra firing. Bounded.
-    b.trigger(
-        "feedback",
-        subscription=Subscription(kinds=frozenset({"Tick"})),
-        predicate=lambda ctx: True,
-        starts="echo",
-        input_builder=lambda ctx: None,
-        policy=PerKey(lambda event: event.payload["n"]),
-    )
-    b.termination(quiescence())
+_perkey_seed = Producer(emit_n, (Tick,), key="seed")
+_perkey_echo = Producer(one_tick, (Tick,), key="echo")
+# key on the Tick value; echo always emits Tick(n=1), so its feedback dedupes against
+# the seed's Tick(n=1). Distinct keys: seed emits 0,1,2 -> 3 firings; echo's n=1 is a
+# duplicate of seed's n=1, so no extra firing. Bounded.
+_self_feed_perkey_topo = Topology(
+    producers=(_perkey_seed, _perkey_echo),
+    initial=(Initial(_perkey_seed, input={"count": 3}),),
+    triggers=(
+        Trigger(
+            on=Tick,
+            start=_perkey_echo,
+            input=lambda ctx: None,
+            policy=PerKey(lambda event: event.payload["n"]),
+            name=TriggerName.FEEDBACK,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 @pytest.mark.timeout(10)
