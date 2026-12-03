@@ -14,7 +14,9 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.api import PerEvent, Runtime, Subscription, quiescence, read_record
+from substrate import api
+from substrate.api import PerEvent, Runtime, quiescence, read_record
+from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
 
 SEEN: dict[str, list[Any]] = {}
 
@@ -37,16 +39,17 @@ def _recorder(name: str) -> Any:
                 inp["items"].append("added")
         yield Ok(n=1)
 
-    return lambda: body
+    return body
 
 
-def _two_producers_one_input(b: Any) -> None:
-    shared = {"items": ["a", "b"], "nested": {"k": [1, 2.5]}}
-    b.producer_kind("first", schemas=[Ok], schema_version=1, factory=_recorder("first"))
-    b.producer_kind("second", schemas=[Ok], schema_version=1, factory=_recorder("second"))
-    b.initial("first", input=shared)
-    b.initial("second", input=shared)
-    b.termination(quiescence())
+_first = Producer(_recorder("first"), (Ok,), key="first")
+_second = Producer(_recorder("second"), (Ok,), key="second")
+_shared = {"items": ["a", "b"], "nested": {"k": [1, 2.5]}}
+_two_producers_one_input = Topology(
+    producers=(_first, _second),
+    initial=(Initial(_first, _shared), Initial(_second, _shared)),
+    termination=quiescence(),
+)
 
 
 async def test_each_producer_gets_a_private_plain_copy_equal_to_the_record(tmp_path: Any) -> None:
@@ -71,37 +74,35 @@ async def test_each_producer_gets_a_private_plain_copy_equal_to_the_record(tmp_p
     assert recorded == [{"items": ["a", "b"], "nested": {"k": [1, 2.5]}}] * 2
 
 
-def _view_feeds_input(b: Any) -> None:
-    from substrate.api import KindBuffer
-
-    b.producer_kind("seed", schemas=[Ok], schema_version=1, factory=lambda: _emit_two)
-    b.producer_kind("reader", schemas=[], schema_version=1, factory=_view_reader)
-    b.view("oks", KindBuffer("Ok"))
-    b.initial("seed", input=None)
-    b.trigger(
-        "t",
-        subscription=Subscription(kinds=frozenset({"Ok"})),
-        predicate=lambda ctx: True,
-        starts="reader",
-        input_builder=lambda ctx: {"oks": ctx.views["oks"].value()},
-        policy=PerEvent(),
-    )
-    b.termination(quiescence())
-
-
 async def _emit_two(_inp: Any) -> Any:
     yield Ok(n=1)
     yield Ok(n=2)
 
 
-def _view_reader() -> Any:
-    async def body(inp: Any) -> Any:
-        SEEN.setdefault("reader", []).append([dict(o) for o in inp["oks"]])
-        inp["oks"].clear()  # cannot reach the View
-        return
-        yield
+async def _view_reader(inp: Any) -> Any:
+    SEEN.setdefault("reader", []).append([dict(o) for o in inp["oks"]])
+    inp["oks"].clear()  # cannot reach the View
+    return
+    yield
 
-    return body
+
+_seed = Producer(_emit_two, (Ok,))
+_reader = Producer(_view_reader, ())
+_oks: View[Any] = View(ViewName("oks"), lambda: api.KindBuffer("Ok"), lambda raw: raw)
+_view_feeds_input = Topology(
+    producers=(_seed, _reader),
+    views=(_oks,),
+    initial=(Initial(_seed, None),),
+    triggers=(
+        Trigger(
+            on=Ok,
+            start=_reader,
+            input=lambda c: {"oks": c[_oks]},
+            policy=PerEvent(),
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_a_producer_changing_its_input_cannot_change_a_view(tmp_path: Any) -> None:
@@ -111,10 +112,12 @@ async def test_a_producer_changing_its_input_cannot_change_a_view(tmp_path: Any)
     assert sizes == [1, 2], SEEN["reader"]  # the second firing still saw both Ok events
 
 
-def _struct_input(b: Any) -> None:
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=_recorder("struct"))
-    b.initial("p", input=Order(item="tea", qty=2))
-    b.termination(quiescence())
+_struct_producer = Producer(_recorder("struct"), (Ok,))
+_struct_input = Topology(
+    producers=(_struct_producer,),
+    initial=(Initial(_struct_producer, Order(item="tea", qty=2)),),
+    termination=quiescence(),
+)
 
 
 async def test_a_frozen_struct_input_arrives_as_a_fresh_struct_of_its_type(tmp_path: Any) -> None:
@@ -124,13 +127,13 @@ async def test_a_frozen_struct_input_arrives_as_a_fresh_struct_of_its_type(tmp_p
     assert isinstance(got, Order) and got == Order(item="tea", qty=2)
 
 
-def _bad(value: Any) -> Any:
-    def topo(b: Any) -> None:
-        b.producer_kind("p", schemas=[Ok], schema_version=1, factory=_recorder("bad"))
-        b.initial("p", input={"v": value})
-        b.termination(quiescence())
-
-    return topo
+def _bad(value: Any) -> Topology:
+    p = Producer(_recorder("bad"), (Ok,))
+    return Topology(
+        producers=(p,),
+        initial=(Initial(p, {"v": value}),),
+        termination=quiescence(),
+    )
 
 
 async def test_values_with_no_canonical_form_never_start_a_producer(tmp_path: Any) -> None:
