@@ -22,6 +22,7 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.constants import BLOB_THRESHOLD_BYTES
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.record import framing
 from substrate.record.sidecar import read_sidecar
 
@@ -39,26 +40,26 @@ async def _note(inp: object) -> AsyncIterator[Note]:
     yield Note(text=text)
 
 
-def _paused_topology(b: api.TopologyBuilder) -> None:
-    """One Note at start, then a pause awaiting Ask; an Ask starts another Note."""
-    b.producer_kind(
-        "note", schemas=[Note], schema_version=1, factory=lambda: _note, deterministic=True
-    )
-    b.initial("note", input={"text": "first"})
-    b.trigger(
-        "on-ask",
-        subscription=api.Subscription(kinds=frozenset({"Ask"})),
-        predicate=lambda ctx: True,
-        starts="note",
-        input_builder=lambda ctx: {"text": ctx.event.payload["text"][:10]},
-        policy=api.PerEvent(),
-    )
-    b.termination(
-        api.pause_await_input(
-            when=lambda tctx: tctx.event is not None and tctx.event.kind == "Note",
-            resume_condition="Ask",
-        )
-    )
+_note_producer = Producer(_note, (Note,), deterministic=True)
+
+# One Note at start, then a pause awaiting Ask; an Ask starts another Note.
+_paused_topology = Topology(
+    producers=(_note_producer,),
+    initial=(Initial(_note_producer, input={"text": "first"}),),
+    triggers=(
+        Trigger(
+            on=Ask,
+            start=_note_producer,
+            input=lambda c: {"text": c.event.text[:10]},
+            policy=api.PerEvent(),
+        ),
+    ),
+    termination=api.pause_await_input(
+        when=lambda tctx: tctx.event is not None and tctx.event.kind == "Note",
+        resume_condition="Ask",
+    ),
+    external=(Ask,),
+)
 
 
 async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_path: Path) -> None:
@@ -167,12 +168,12 @@ async def test_narration_reads_an_offloaded_payloads_fields(tmp_path: Path) -> N
     async def _big(inp: object) -> AsyncIterator[Note]:
         yield Note(text=big)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "big", schemas=[Note], schema_version=1, factory=lambda: _big, deterministic=True
-        )
-        b.initial("big", input={})
-        b.termination(api.threshold_count("Note", 1))
+    big_producer = Producer(_big, (Note,), deterministic=True)
+    topo = Topology(
+        producers=(big_producer,),
+        initial=(Initial(big_producer, input={}),),
+        termination=api.threshold_count("Note", 1),
+    )
 
     await api.Runtime(root).run(topo)
     text = "\n".join(line.text for line in api.narrate(root))

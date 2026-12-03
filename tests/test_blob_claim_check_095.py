@@ -15,7 +15,6 @@ from substrate.api import (
     PerEvent,
     PerKindLatest,
     Runtime,
-    Subscription,
     any_of,
     pause_await_input,
     quiescence,
@@ -23,6 +22,7 @@ from substrate.api import (
     resolve_blob_payload,
 )
 from substrate.constants import BLOB_THRESHOLD_BYTES
+from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1  # > 64 KiB BLOB_THRESHOLD_BYTES
 
@@ -55,41 +55,46 @@ async def resumed_saw(inp):
     yield ResumedSaw(n=inp["n"])
 
 
-def _blob_len(ctx) -> int:
-    return len(ctx.views["big"].value()["blob"])  # KeyError on a stub
+_big_view = View(ViewName("big"), lambda: PerKindLatest("Big"), lambda raw: raw)
 
 
-def topo(b):
-    b.producer_kind("emit", schemas=[Big], schema_version=1, factory=lambda: emit_big)
-    b.producer_kind("live", schemas=[LiveSaw], schema_version=1, factory=lambda: live_saw)
-    b.producer_kind("resumed", schemas=[ResumedSaw], schema_version=1, factory=lambda: resumed_saw)
-    b.view("big", PerKindLatest("Big"))
-    b.initial("emit", input=None)
-    b.trigger(
-        "on-big-live",
-        subscription=Subscription(kinds=frozenset({"Big"})),
-        predicate=lambda ctx: _blob_len(ctx) == BLOB_LEN,
-        starts="live",
-        input_builder=lambda ctx: {"n": _blob_len(ctx)},
-        policy=PerEvent(),
-    )
-    b.trigger(
-        "on-go",
-        subscription=Subscription(kinds=frozenset({"Go"})),
-        predicate=lambda ctx: _blob_len(ctx) == BLOB_LEN,
-        starts="resumed",
-        input_builder=lambda ctx: {"n": _blob_len(ctx)},
-        policy=PerEvent(),
-    )
-    b.termination(
-        any_of(
-            pause_await_input(
-                lambda ctx: ctx.counts("LiveSaw") >= 1 and ctx.counts("Go") == 0,
-                resume_condition="Go",
-            ),
-            quiescence(),
-        )
-    )
+def _blob_len(c: Ctx) -> int:
+    return len(c[_big_view]["blob"])  # KeyError on a stub
+
+
+_emit = Producer(emit_big, (Big,))
+_live = Producer(live_saw, (LiveSaw,))
+_resumed = Producer(resumed_saw, (ResumedSaw,))
+
+topo = Topology(
+    producers=(_emit, _live, _resumed),
+    views=(_big_view,),
+    initial=(Initial(_emit, input=None),),
+    triggers=(
+        Trigger(
+            on=Big,
+            when=lambda c: _blob_len(c) == BLOB_LEN,
+            start=_live,
+            input=lambda c: {"n": _blob_len(c)},
+            policy=PerEvent(),
+        ),
+        Trigger(
+            on=Go,
+            when=lambda c: _blob_len(c) == BLOB_LEN,
+            start=_resumed,
+            input=lambda c: {"n": _blob_len(c)},
+            policy=PerEvent(),
+        ),
+    ),
+    termination=any_of(
+        pause_await_input(
+            lambda ctx: ctx.counts("LiveSaw") >= 1 and ctx.counts("Go") == 0,
+            resume_condition="Go",
+        ),
+        quiescence(),
+    ),
+    external=(Go,),
+)
 
 
 def _kinds(root):
