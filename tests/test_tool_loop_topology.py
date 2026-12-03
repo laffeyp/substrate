@@ -376,7 +376,9 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
     suite = dict(CALCULATOR)
     # NaN is valid Python but NOT RFC-8785-encodable (JCS rejects it) — and unlike a set, msgspec
     # won't silently coerce it to something encodable. The exact "non-encodable output" case.
-    suite["rogue"] = Tool("rogue", "rogue() -> a non-encodable NaN", False, lambda a: float("nan"))
+    suite["rogue"] = Tool(
+        "rogue", "rogue() -> a non-encodable NaN", False, lambda a, ctx=None: float("nan")
+    )
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(tools=suite, deterministic=False, script=[("rogue", [])])
     )

@@ -24,7 +24,7 @@ from msgspec import Struct
 from ..session import session_topology
 from ..session.config import SessionConfig
 from ..session.vocabulary import RunRole, RunSession
-from ..tool_loop.tools import TOOL_NAME_REVIEW, Tool, full_suite
+from ..tool_loop.tools import TOOL_NAME_REVIEW, Tool, ToolContext, full_suite
 from ..workspace import make_detached_worktree
 from .build import started_next
 from .hold import RunTable
@@ -180,7 +180,7 @@ def make_review_tool(start: Callable[[str, list[str], str], list[str]]) -> Tool:
     """The `review` tool. `start(target, styles, focus)` starts the runs for the calling session
     (the daemon binds the session, its model and its repository) and returns their run ids."""
 
-    def _run(args: ReviewArgs) -> dict[str, Any]:
+    def _run(args: ReviewArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         target = str(args.target).strip()
         if not target:
             raise ValueError("review: say what to review (target): a branch, a range or files")

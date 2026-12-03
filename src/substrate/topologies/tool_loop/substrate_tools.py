@@ -25,13 +25,14 @@ remote one (HTTP over UDS/TCP) — the seam is the same.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any, Final, Protocol
 
 from msgspec import UNSET, Struct
 
 from ...constants import RunStatus
-from .tools import Tool, positive_int
+from .tools import Tool, ToolContext, positive_int
 
 # Sprint 072 named this file as a target for TOOL_NAME_* constants; the
 # migration never landed. Drift-grooming 2026-09-02: each toolkit tool
@@ -180,7 +181,9 @@ def _require_arg(value: Any, key: str, tool_name: str) -> Any:
     return value
 
 
-def _run_topology_impl(daemon_client: DaemonClient, args: RunTopologyArgs) -> dict[str, Any]:
+def _run_topology_impl(
+    daemon_client: DaemonClient, args: RunTopologyArgs, ctx: ToolContext | None = None
+) -> dict[str, Any]:
     """Called by the Tool's `run(args)` callable. `args` is the decoded `RunTopologyArgs` (native
     tool-calling routes named args as one dict, which `decode_args` converts; text-parse pushes the
     parsed dict too)."""
@@ -229,7 +232,7 @@ def _run_topology_impl(daemon_client: DaemonClient, args: RunTopologyArgs) -> di
 
 
 def _run_topology_poll_impl(
-    daemon_client: DaemonClient, args: RunTopologyPollArgs
+    daemon_client: DaemonClient, args: RunTopologyPollArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     name = str(_require_arg(args.name, "name", TOOL_NAME_RUN_TOPOLOGY_POLL))
     run_id = str(_require_arg(args.run_id, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
@@ -272,7 +275,7 @@ def make_run_topology(daemon_client: DaemonClient) -> Tool:
             "record_root, status:'running'} when await_completion=false"
         ),
         deterministic=False,
-        run=lambda args: _run_topology_impl(daemon_client, args),
+        run=partial(_run_topology_impl, daemon_client),
         schema=_RUN_TOPOLOGY_SCHEMA,
         args_type=RunTopologyArgs,
     )
@@ -288,7 +291,7 @@ def make_run_topology_poll(daemon_client: DaemonClient) -> Tool:
             "{status, record_root, output?, elapsed_seconds}"
         ),
         deterministic=False,
-        run=lambda args: _run_topology_poll_impl(daemon_client, args),
+        run=partial(_run_topology_poll_impl, daemon_client),
         schema=_RUN_TOPOLOGY_POLL_SCHEMA,
         args_type=RunTopologyPollArgs,
     )
@@ -450,7 +453,11 @@ def _filter_events(envelopes: list[dict[str, Any]], filt: dict[str, Any]) -> lis
 
 
 def _inspect_record_impl(
-    args: InspectRecordArgs, *, hmac_key: bytes, driver_context_tokens: int | None
+    args: InspectRecordArgs,
+    ctx: ToolContext | None = None,
+    *,
+    hmac_key: bytes,
+    driver_context_tokens: int | None,
 ) -> dict[str, Any]:
     """The inspect_record tool body. Five formats + five filters + a
     budget cap. On overflow, returns `{has_more, cursor}` — the model
@@ -683,8 +690,8 @@ def make_inspect_record(
             "{format, ..., has_more?, cursor?}"
         ),
         deterministic=False,
-        run=lambda args: _inspect_record_impl(
-            args, hmac_key=key, driver_context_tokens=driver_context_tokens
+        run=partial(
+            _inspect_record_impl, hmac_key=key, driver_context_tokens=driver_context_tokens
         ),
         schema=_INSPECT_RECORD_SCHEMA,
         args_type=InspectRecordArgs,
@@ -718,7 +725,9 @@ _LIST_APPLICATIONS_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
 _LIST_SESSIONS_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
 
 
-def _make_list_records_impl(records_root: Path, args: ListRecordsArgs) -> dict[str, Any]:
+def _make_list_records_impl(
+    records_root: Path, args: ListRecordsArgs, ctx: ToolContext | None = None
+) -> dict[str, Any]:
     """Walk `<records_root>/<sid>/manifest.json` plus `<records_root>/runs/*/`;
     newest first per the card. Filters: status, since_ts, topology,
     session_name. Default limit 20.
@@ -792,14 +801,16 @@ def _make_list_records_impl(records_root: Path, args: ListRecordsArgs) -> dict[s
     return {"records": rows, "count": len(rows), "generated_at": time.time()}
 
 
-def _make_list_topologies_impl(_args: ListTopologiesArgs) -> dict[str, Any]:
+def _make_list_topologies_impl(
+    _args: ListTopologiesArgs, ctx: ToolContext | None = None
+) -> dict[str, Any]:
     from .. import bundled
 
     return {"topologies": bundled.names()}
 
 
 def _make_list_applications_impl(
-    app_registry: dict[str, Any], _args: ListApplicationsArgs
+    app_registry: dict[str, Any], _args: ListApplicationsArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     """Reads the application catalog dict piece E's `load_manifests`
     returns. Values are `ApplicationSpec` msgspec Structs; the wire
@@ -817,7 +828,9 @@ def _make_list_applications_impl(
 
 
 def _make_list_sessions_impl(
-    session_registry: _SessionRegistryLike, _args: ListSessionsArgs
+    session_registry: _SessionRegistryLike,
+    _args: ListSessionsArgs,
+    ctx: ToolContext | None = None,
 ) -> dict[str, Any]:
     """Two buckets: live + parked. Reads `SessionStatus` members off the
     manifest so a rename or a new bucket lands at import via NameError
@@ -855,7 +868,7 @@ def make_list_records(records_root: Path) -> Tool:
             "{records: [{session_id, record_root, created_at, status, name, topology}], count}"
         ),
         deterministic=False,
-        run=lambda args: _make_list_records_impl(records_root, args),
+        run=partial(_make_list_records_impl, records_root),
         schema=_LIST_RECORDS_SCHEMA,
         args_type=ListRecordsArgs,
     )
@@ -882,7 +895,7 @@ def make_list_applications(app_registry: dict[str, Any]) -> Tool:
             "{applications: [{name, description, runs, output_kind}], count}"
         ),
         deterministic=False,
-        run=lambda args: _make_list_applications_impl(app_registry, args),
+        run=partial(_make_list_applications_impl, app_registry),
         schema=_LIST_APPLICATIONS_SCHEMA,
         args_type=ListApplicationsArgs,
     )
@@ -894,7 +907,7 @@ def make_list_sessions(session_registry: _SessionRegistryLike) -> Tool:
         name=TOOL_NAME_LIST_SESSIONS,
         describe=f"{TOOL_NAME_LIST_SESSIONS}() -> {{live: [...], parked: [...]}}",
         deterministic=False,
-        run=lambda args: _make_list_sessions_impl(session_registry, args),
+        run=partial(_make_list_sessions_impl, session_registry),
         schema=_LIST_SESSIONS_SCHEMA,
         args_type=ListSessionsArgs,
     )

@@ -32,7 +32,7 @@ from substrate.topologies.session import (
     UserMessage,
     session_topology,
 )
-from substrate.topologies.tool_loop.tools import CALCULATOR, Tool
+from substrate.topologies.tool_loop.tools import CALCULATOR, Tool, ToolContext
 from tests.support.async_respond_to import arespond_respond_to
 from tests.support.session_build import session_config
 
@@ -373,7 +373,7 @@ def _boom_tool() -> dict[str, Tool]:
     turn should get 3 attempts before the guard fires.
     """
 
-    def _run(_args: list[Any]) -> Any:
+    def _run(_args: list[Any], ctx: ToolContext | None = None) -> Any:
         raise RuntimeError("boom (test-induced)")
 
     return {"boom": Tool(name="boom", describe="always fails", deterministic=True, run=_run)}

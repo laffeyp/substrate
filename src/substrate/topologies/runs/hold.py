@@ -43,7 +43,7 @@ from ..session.vocabulary import (
     SessionEndReason,
 )
 from ..tool_loop.kinds import TOOL_CALL
-from ..tool_loop.tools import TOOL_NAME_BUILD, TOOL_NAME_REVIEW, TOOL_NAME_RUN, Tool
+from ..tool_loop.tools import TOOL_NAME_BUILD, TOOL_NAME_REVIEW, TOOL_NAME_RUN, Tool, ToolContext
 
 
 @dataclass
@@ -341,7 +341,7 @@ def make_run_tool(owner: str) -> Tool:
     """The `run` tool for the session `owner`: stop, step through or replay a run it started. A
     run another session started is refused."""
 
-    def _run(args: RunArgs) -> dict[str, Any]:
+    def _run(args: RunArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         run_id, action = str(args.run_id), str(args.action)
         if action not in RUN_ACTIONS:
             raise ValueError(f"run: action must be one of {list(RUN_ACTIONS)}; got {action!r}")

@@ -22,7 +22,7 @@ from substrate.topologies.runs.hold import RunTable, make_run_tool, run_notice
 from substrate.topologies.runs.run import RunSpec
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.vocabulary import RunOutcome, RunRole, RunSession
-from substrate.topologies.tool_loop.tools import Tool, full_suite
+from substrate.topologies.tool_loop.tools import Tool, ToolContext, full_suite
 from substrate.topologies.workspace import ensure_repository
 from tests.support.session_build import session_config
 
@@ -137,7 +137,7 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
     run_root = tmp_path / "run"
     factory = _factory(tmp_path, WRITE_AND_COMMIT)
 
-    def _start(_args: Any) -> dict[str, Any]:
+    def _start(_args: Any, ctx: ToolContext | None = None) -> dict[str, Any]:
         table.start("s_caller", "r_5", "build", _session("r_5", run_root), factory, run_root)
         return {"run_id": "r_5"}
 

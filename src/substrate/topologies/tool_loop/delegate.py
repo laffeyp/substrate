@@ -35,7 +35,7 @@ from ...errors import describe_error
 from ..session.context_slice import extract_context_slice
 from ..session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
 from ..session_registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
-from .tools import _TOOL_CANCEL_HOOKS, TOOL_NAME_DELEGATE, Tool, on_tool_cancel
+from .tools import _TOOL_CANCEL_HOOKS, TOOL_NAME_DELEGATE, Tool, ToolContext, on_tool_cancel
 
 # Sprint 224a — wire-error contract constant. The delegate raises a
 # ValueError containing this tag when the reviewer session ended between
@@ -248,7 +248,7 @@ def make_delegate(
             )
         spawned["n"] += n
 
-    def run(args: DelegateArgs) -> dict[str, Any]:
+    def run(args: DelegateArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         if args.baseline is not msgspec.UNSET:
             raise ValueError(
                 "delegate: `baseline` is not taken; a child session records its own environment"

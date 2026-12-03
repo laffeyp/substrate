@@ -20,7 +20,7 @@ from substrate.topologies.session.transcript import (
     compose_model_prompt,
     plan_history,
 )
-from substrate.topologies.tool_loop.tools import Tool
+from substrate.topologies.tool_loop.tools import Tool, ToolContext
 
 from tests.support._text import varied_text
 from tests.support.plain_respond_to import plain_respond_to
@@ -99,7 +99,7 @@ def test_the_codex_case_keeps_every_turn() -> None:
 _BIG = varied_text(3_000)
 
 
-def _read(args: list[object]) -> str:
+def _read(args: list[object], ctx: ToolContext | None = None) -> str:
     return f"OUT-{args[0] if args else 0} {_BIG}"
 
 

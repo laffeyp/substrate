@@ -29,7 +29,7 @@ from ..session import session_topology
 from ..session.config import SessionConfig
 from ..session.model_class import class_variant
 from ..session.vocabulary import RunRole, RunSession
-from ..tool_loop.tools import TOOL_NAME_BUILD, Tool, full_suite
+from ..tool_loop.tools import TOOL_NAME_BUILD, Tool, ToolContext, full_suite
 from ..workspace import make_worktree
 from .hold import RunTable
 from .run import RunSpec
@@ -209,7 +209,7 @@ def make_build_tool(start: Callable[[Card], tuple[str, str]], root: Path) -> Too
     """The `build` tool. `start(card)` starts the build for the calling session (the daemon binds
     the session, its model and its repository) and returns its run id and branch."""
 
-    def _run(args: BuildArgs) -> dict[str, Any]:
+    def _run(args: BuildArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         form = {
             "task": args.task,
             "files": args.files,

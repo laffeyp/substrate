@@ -27,7 +27,7 @@ from msgspec import Struct
 
 from ...errors import describe_error
 from ...naming import check_path_component
-from ..tool_loop.tools import Tool
+from ..tool_loop.tools import Tool, ToolContext
 from . import PromptFragment, SessionWarning
 from .vocabulary import PromptSource, SessionWarningKind
 
@@ -109,7 +109,7 @@ def make_skill_tool(repo_root: Path | None, model_class: str = "") -> Tool:
     Code's skill listing does; a call returns the skill's body."""
     listing = "; ".join(f"{name}: {desc[:300]}" for name, desc in list_skills(repo_root))
 
-    def _run(args: SkillArgs) -> str:
+    def _run(args: SkillArgs, ctx: ToolContext | None = None) -> str:
         found = resolve_skill(str(args.name), repo_root, model_class)
         if found is None:
             raise ValueError(f"no skill named {args.name!r}; available: {listing or 'none'}")

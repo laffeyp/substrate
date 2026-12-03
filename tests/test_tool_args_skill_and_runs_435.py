@@ -391,14 +391,23 @@ def test_review_raw_lists_identical(raw: list[Any]) -> None:
 
 
 def test_a_bare_string_zips_into_the_first_field() -> None:
-    assert decode_args(Tool("r", "", False, lambda a: a, args_type=RunArgs), ["s"]) == RunArgs(
-        run_id="s"
-    )
     assert decode_args(
-        Tool("b", "", False, lambda a: a, {"x-args-passthrough": True}, args_type=BuildArgs),
+        Tool("r", "", False, lambda a, ctx=None: a, args_type=RunArgs), ["s"]
+    ) == RunArgs(run_id="s")
+    assert decode_args(
+        Tool(
+            "b", "", False, lambda a, ctx=None: a, {"x-args-passthrough": True}, args_type=BuildArgs
+        ),
         ["s"],
     ) == BuildArgs(task="s")
     assert decode_args(
-        Tool("v", "", False, lambda a: a, {"x-args-passthrough": True}, args_type=ReviewArgs),
+        Tool(
+            "v",
+            "",
+            False,
+            lambda a, ctx=None: a,
+            {"x-args-passthrough": True},
+            args_type=ReviewArgs,
+        ),
         ["s"],
     ) == ReviewArgs(target="s")

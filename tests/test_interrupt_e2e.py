@@ -27,7 +27,7 @@ from typing import Any
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import InterruptRequested, UserMessage, session_topology
-from substrate.topologies.tool_loop.tools import Tool
+from substrate.topologies.tool_loop.tools import Tool, ToolContext
 from tests._characterization_361 import normalize, pin_or_regen
 from tests.support.session_build import session_config
 
@@ -38,7 +38,7 @@ def _slow_add_tool() -> dict[str, Tool]:
     076 `asyncio.to_thread`) so the event loop stays free to drain the
     inbox during the sleep."""
 
-    def _add(a: list[Any]) -> int:
+    def _add(a: list[Any], ctx: ToolContext | None = None) -> int:
         time.sleep(0.15)
         return int(a[0]) + int(a[1])
 

@@ -112,7 +112,7 @@ def test_unmigrated_tool_gets_the_list_unchanged() -> None:
     # every built-in tool is migrated by sprint 433; a tool built without `args_type` (a caller-composed
     # tool) still gets the recorded list as given
     args = [1, 2]
-    t = Tool("x", "x", True, lambda a: a)
+    t = Tool("x", "x", True, lambda a, ctx=None: a)
     assert t.args_type is None
     assert decode_args(t, args) is args
 
@@ -122,7 +122,9 @@ def test_passthrough_dict_goes_to_msgspec_convert() -> None:
         model: str = "m"
         timeout_seconds: int = 5
 
-    t = Tool("x", "x", True, lambda a: a, schema={"x-args-passthrough": True}, args_type=Opts)
+    t = Tool(
+        "x", "x", True, lambda a, ctx=None: a, schema={"x-args-passthrough": True}, args_type=Opts
+    )
     assert decode_args(t, [{"timeout_seconds": 9}]) == Opts(timeout_seconds=9)
 
 

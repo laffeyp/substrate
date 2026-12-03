@@ -45,7 +45,7 @@ Case = tuple[str, dict[str, Any], list[Any] | None]
 def positional(args_type: type[Struct], args: Sequence[Any]) -> Any:
     """The body input a migrated tool receives for a recorded positional list: `decode_args` by field
     order, a `None` element of a defaulted field skipped. For a test that calls a body directly."""
-    stub = Tool(args_type.__name__, "", False, lambda a: a, args_type=args_type)
+    stub = Tool(args_type.__name__, "", False, lambda a, ctx=None: a, args_type=args_type)
     return decode_args(stub, list(args))
 
 

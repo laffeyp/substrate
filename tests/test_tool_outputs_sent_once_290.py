@@ -16,14 +16,14 @@ from typing import Any
 
 from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.tool_loop.tools import Tool
+from substrate.topologies.tool_loop.tools import Tool, ToolContext
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
 
 _MARKS = ("MARK-ALPHA-7f3c", "MARK-BRAVO-91d2")
 
 
-def _probe(args: list[Any]) -> str:
+def _probe(args: list[Any], ctx: ToolContext | None = None) -> str:
     return _MARKS[int(args[0])] if args else _MARKS[0]
 
 

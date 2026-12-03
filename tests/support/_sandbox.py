@@ -63,6 +63,7 @@ from substrate.topologies.tool_loop.tools import (
     ListDir,
     ReadFile,
     Tool,
+    ToolContext,
     WriteFile,
     _edit_file,
     _glob,
@@ -103,36 +104,36 @@ def _jail(root: Path, p: Any) -> Path:
     return resolved
 
 
-def _sandboxed_read_file(root: Path, a: ReadFile) -> str:
+def _sandboxed_read_file(root: Path, a: ReadFile, ctx: ToolContext | None = None) -> str:
     jailed = _jail(root, a.path)
     return _read_file(jailed.parent, replace(a, path=jailed.name))
 
 
-def _sandboxed_list_dir(root: Path, a: ListDir) -> list[str]:
+def _sandboxed_list_dir(root: Path, a: ListDir, ctx: ToolContext | None = None) -> list[str]:
     jailed = _jail(root, a.path)
     return _list_dir(jailed.parent, replace(a, path=jailed.name))
 
 
-def _sandboxed_glob(root: Path, a: Glob) -> list[str]:
+def _sandboxed_glob(root: Path, a: Glob, ctx: ToolContext | None = None) -> list[str]:
     # The `root` arg to glob is a subdir; jail THAT.
     if a.root != ".":
         _jail(root, a.root)
     return _glob(root, a)
 
 
-def _sandboxed_grep(root: Path, a: Grep) -> list[str]:
+def _sandboxed_grep(root: Path, a: Grep, ctx: ToolContext | None = None) -> list[str]:
     # grep's second arg is the search root; jail it.
     if a.path != ".":
         _jail(root, a.path)
     return _grep(root, a)
 
 
-def _sandboxed_edit_file(root: Path, a: EditFile) -> str:
+def _sandboxed_edit_file(root: Path, a: EditFile, ctx: ToolContext | None = None) -> str:
     _jail(root, a.path)  # jailed by side effect (raises if outside)
     return _edit_file(root, a)
 
 
-def _sandboxed_write_file(root: Path, a: WriteFile) -> str:
+def _sandboxed_write_file(root: Path, a: WriteFile, ctx: ToolContext | None = None) -> str:
     _jail(root, a.path)
     return _write_file(root, a)
 
@@ -219,7 +220,7 @@ def _sandbox_profile(root: Path) -> str:
     )
 
 
-def _sandbox_exec_bash_impl(root: Path, a: Bash) -> dict[str, Any]:
+def _sandbox_exec_bash_impl(root: Path, a: Bash, ctx: ToolContext | None = None) -> dict[str, Any]:
     """`bash` wrapped in sandbox-exec: deny default, allow reads
     everywhere, allow writes only under `root`, deny network."""
     profile = _sandbox_profile(root)

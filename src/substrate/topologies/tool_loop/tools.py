@@ -167,13 +167,26 @@ def _emit_bash_progress(ctx: tuple[str, str, int], *, chunk: str, offset: int, e
     )
 
 
+class ToolContext(Struct, frozen=True):
+    """What the producer hands a tool body for ONE call, as its optional second argument. Build-time
+    only: it carries callables and the live runtime, is never emitted, and is not a session kind.
+    `report_progress` posts one progress chunk attributed to this call; `on_cancel` registers a stop
+    for what the body started, run when the call is cancelled."""
+
+    runtime: Any
+    record_root: str | None
+    call_id: str
+    report_progress: Callable[[str], None]
+    on_cancel: Callable[[Callable[[], None]], None]
+
+
 class Tool(NamedTuple):
     name: str
     describe: str  # one line for the model's prompt — its available tool surface
     deterministic: bool
-    # run(args) -> a structured result; raise on failure. `args` is the recorded positional list for a
+    # run(args, ctx=None) -> a structured result; raise on failure. `args` is the recorded positional list for a
     # tool whose `args_type` is None, and the decoded `args_type` Struct otherwise (see `decode_args`).
-    run: Callable[[Any], Any]
+    run: Callable[[Any, ToolContext | None], Any]
     # Optional JSON-schema for the tool's parameters. A tool authored OUTSIDE tools.py (the documented
     # extension seam — a caller-composed suite) carries its schema HERE, and the schema helpers below
     # fall back to it when the tool has no `args_type`, or is `x-args-passthrough`. Without this a
@@ -299,11 +312,11 @@ class BashTasks(Struct, frozen=True):
 
 
 # ── PURE (deterministic — the CI demo) ────────────────────────────────────────
-def _add(a: Add) -> int:
+def _add(a: Add, ctx: ToolContext | None = None) -> int:
     return int(a.a) + int(a.b)
 
 
-def _mul(a: Mul) -> int:
+def _mul(a: Mul, ctx: ToolContext | None = None) -> int:
     return int(a.a) * int(a.b)
 
 
@@ -330,7 +343,7 @@ def _as_bool(v: Any) -> bool:
 
 
 # ── READ-ONLY (real I/O — deterministic=False) ────────────────────────────────
-def _read_file(root: Path, args: ReadFile) -> str:
+def _read_file(root: Path, args: ReadFile, ctx: ToolContext | None = None) -> str:
     # canonical `read`: line-numbered ("<n>\t<line>") so the model can cite and edit precise lines,
     # with an optional 1-based `offset` line and a `limit` count. No silent byte truncation — when
     # the window doesn't reach EOF, a trailing marker says how to page the rest (old code cut at 8000
@@ -366,7 +379,7 @@ def _read_file(root: Path, args: ReadFile) -> str:
     return "\n".join(out)
 
 
-def _read_image(root: Path, args: ReadImage) -> dict[str, Any]:
+def _read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> dict[str, Any]:
     """`read_image(path)` — read an image file, reject anything sips cannot read, downscale
     the long edge to at most 1568 px, and blob-store the bytes, returning the ref dict."""
     from ...kernel.runtime import current_record_root
@@ -432,7 +445,9 @@ def _read_image(root: Path, args: ReadImage) -> dict[str, Any]:
             os.unlink(tmp)
 
 
-def _fetch_url_image(root: Path, args: FetchUrlImage) -> dict[str, Any]:
+def _fetch_url_image(
+    root: Path, args: FetchUrlImage, ctx: ToolContext | None = None
+) -> dict[str, Any]:
     """`fetch_url_image(url)` — render a URL with headless Chrome, capture to a PNG, then run
     the same probe → downscale → blob pipeline as `read_image`."""
     import subprocess
@@ -499,7 +514,7 @@ def positive_int(value: Any, name: str, default: int) -> int:
     return n
 
 
-def _list_dir(root: Path, args: ListDir) -> list[str]:
+def _list_dir(root: Path, args: ListDir, ctx: ToolContext | None = None) -> list[str]:
     p = _resolve(root, args.path)
     return sorted(e.name + ("/" if e.is_dir() else "") for e in p.iterdir())
 
@@ -547,7 +562,7 @@ def _glob_parts_match(pat: list[str], parts: tuple[str, ...]) -> bool:
     )
 
 
-def _glob(root: Path, args: Glob) -> list[str]:
+def _glob(root: Path, args: Glob, ctx: ToolContext | None = None) -> list[str]:
     # canonical `glob`: fast pattern file-find (e.g. "**/*.py"), CAPPED. Uncapped, a match over a big
     # tree ("**/*.py" in a repo) returns 100s of KB, which blob-offloads the whole ToolResult payload
     # and strips the loop-control fields off the frame — wedging the loop. Cap + report instead; the
@@ -563,7 +578,7 @@ def _glob(root: Path, args: Glob) -> list[str]:
     return hits
 
 
-def _grep(root: Path, args: Grep) -> list[str]:
+def _grep(root: Path, args: Grep, ctx: ToolContext | None = None) -> list[str]:
     # canonical `grep`: a real REGEX, not a substring test. An invalid pattern is a typed failure the
     # model reads, not a crash. Files walked in sorted order so the hit list is stable across runs.
     pat_s, where = str(args.regex), _resolve(root, args.path)
@@ -587,7 +602,9 @@ def _grep(root: Path, args: Grep) -> list[str]:
     return hits
 
 
-def _web_fetch(a: WebFetch) -> str:  # no path arg — the workspace root doesn't apply
+def _web_fetch(
+    a: WebFetch, ctx: ToolContext | None = None
+) -> str:  # no path arg — the workspace root doesn't apply
     url = str(a.url)
     if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
         raise ValueError(f"web_fetch takes an http(s) URL, not {url!r}")  # no file:, ftp:, data:
@@ -609,7 +626,7 @@ def _web_fetch(a: WebFetch) -> str:  # no path arg — the workspace root doesn'
 
 
 # ── WRITE / EXEC (side effects — deterministic=False) ─────────────────────────
-def _edit_file(root: Path, args: EditFile) -> str:
+def _edit_file(root: Path, args: EditFile, ctx: ToolContext | None = None) -> str:
     # the primary code tool across all three agents: a surgical search/replace, not a full rewrite
     # (aider EditBlock / Cline edit_file). Canonical `str_replace` semantics: replace EXACTLY ONE
     # occurrence — error on 0 OR >1. A first-occurrence replace silently edits the WRONG region when
@@ -633,7 +650,7 @@ def _edit_file(root: Path, args: EditFile) -> str:
     return f"edited {path} ({n} replacement{'s' if n != 1 else ''})"
 
 
-def _write_file(root: Path, args: WriteFile) -> str:
+def _write_file(root: Path, args: WriteFile, ctx: ToolContext | None = None) -> str:
     path = _resolve(root, args.path)
     path.parent.mkdir(parents=True, exist_ok=True)  # a nested path in a fresh workspace just works
     path.write_text(str(args.text), encoding="utf-8")
@@ -680,7 +697,7 @@ _BASH_STDOUT_BYTES = 48000
 _BASH_STDERR_CHARS = 48000
 
 
-def _bash(root: Path, owner: str, args: Bash) -> dict[str, Any]:
+def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) -> dict[str, Any]:
     """Bash tool: `bash(cmd, timeout_s?, run_in_background?)` (UI sprints 101, 103).
 
     The command runs in its own process group with stdout and stderr written to files (never
@@ -752,24 +769,24 @@ def _bash(root: Path, owner: str, args: Bash) -> dict[str, Any]:
             kill_process_group(proc)
 
     on_tool_cancel(_cancel)
-    ctx = _BASH_PROGRESS_CTX.get()
+    progress = _BASH_PROGRESS_CTX.get()
     offset = 0  # bytes read from the stdout file so far
     emitted = 0  # characters already posted as ToolProgress: the next chunk's offset
     pending = ""
     deadline = time.monotonic() + timeout_s
 
     def _pump() -> None:
-        nonlocal offset, emitted, pending, ctx
+        nonlocal offset, emitted, pending, progress
         chunk, offset = read_since(out_path, offset, 1 << 20)
-        if not chunk or ctx is None:
+        if not chunk or progress is None:
             return
         pending += chunk
         *lines, pending = pending.split("\n")
         for line in lines:
             try:
-                _emit_bash_progress(ctx, chunk=line + "\n", offset=emitted, eof=False)
+                _emit_bash_progress(progress, chunk=line + "\n", offset=emitted, eof=False)
             except Exception:  # noqa: BLE001 — progress is advisory; a broken emitter must NOT sink the tool
-                ctx = None
+                progress = None
                 return
             emitted += len(line) + 1
 
@@ -787,9 +804,9 @@ def _bash(root: Path, owner: str, args: Bash) -> dict[str, Any]:
     else:
         timed_out = False
     in_foreground["yes"] = False
-    if ctx is not None and (shell_done or timed_out):
+    if progress is not None and (shell_done or timed_out):
         try:
-            _emit_bash_progress(ctx, chunk=pending, offset=emitted, eof=True)
+            _emit_bash_progress(progress, chunk=pending, offset=emitted, eof=True)
         except Exception:  # noqa: BLE001, S110 — see above
             pass
     stdout_text, _ = read_since(out_path, 0, _BASH_STDOUT_BYTES)
@@ -840,7 +857,7 @@ def _offset_arg(raw: Any, name: str) -> int:
     return value
 
 
-def _bash_output(owner: str, args: BashOutput) -> dict[str, Any]:
+def _bash_output(owner: str, args: BashOutput, ctx: ToolContext | None = None) -> dict[str, Any]:
     """`bash_output(task_id, offset=0, err_offset=0)`: a background task's status and its output
     after the given byte offsets (8 KB each at most); pass back `next_offset` to read on."""
     from .background import TABLE, read_since
@@ -864,7 +881,7 @@ def _bash_output(owner: str, args: BashOutput) -> dict[str, Any]:
     }
 
 
-def _bash_stop(owner: str, args: BashStop) -> dict[str, Any]:
+def _bash_stop(owner: str, args: BashStop, ctx: ToolContext | None = None) -> dict[str, Any]:
     """`bash_stop(task_id)`: kill the task's process group and everything it started."""
     from .background import TABLE
 
@@ -873,7 +890,9 @@ def _bash_stop(owner: str, args: BashStop) -> dict[str, Any]:
     return task.describe()
 
 
-def _bash_tasks(owner: str, args: BashTasks) -> list[dict[str, Any]]:
+def _bash_tasks(
+    owner: str, args: BashTasks, ctx: ToolContext | None = None
+) -> list[dict[str, Any]]:
     """`bash_tasks()`: this session's background tasks, running and ended."""
     from .background import TABLE
 

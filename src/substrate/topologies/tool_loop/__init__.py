@@ -55,6 +55,7 @@ from .kinds import ToolCallOrigin
 from .tools import (
     CALCULATOR,
     Tool,
+    ToolContext,
     decode_args,
     ollama_tools,
     parse_tool_call,
@@ -175,6 +176,31 @@ def emit_tool_progress(
         return
     event = ToolProgress(call_id=call_id, tool=tool, step=step, chunk=chunk, offset=offset, eof=eof)
     loop.call_soon_threadsafe(runtime.inject_event, event)
+
+
+def _build_tool_context(call_id: str, tool: str, step: int, cancel_hooks: list[Any]) -> ToolContext:
+    """The `ToolContext` for ONE tool call: the same per-call state the `_BASH_PROGRESS_CTX` and
+    `_TOOL_CANCEL_HOOKS` contextvars carry, as a value. `report_progress` posts a chunk attributed
+    to this call (its offset is the characters posted so far); `on_cancel` appends to the call's
+    own `cancel_hooks` list, which the producer runs when the call is cancelled."""
+    from ...kernel.runtime import _CURRENT_RUNTIME, current_record_root
+
+    posted = [0]
+
+    def report_progress(chunk: str) -> None:
+        emit_tool_progress(
+            call_id=call_id, tool=tool, step=step, chunk=chunk, offset=posted[0], eof=False
+        )
+        posted[0] += len(chunk)
+
+    record_root = current_record_root()
+    return ToolContext(
+        runtime=_CURRENT_RUNTIME.get(),
+        record_root=str(record_root) if record_root is not None else None,
+        call_id=call_id,
+        report_progress=report_progress,
+        on_cancel=cancel_hooks.append,
+    )
 
 
 def _last_bash_nonzero(results: list[dict[str, Any]]) -> bool:
@@ -430,8 +456,9 @@ def _tool_factory(tools: dict[str, Tool]) -> _Factory:
             # delegate: stop its children), and the thread then returns on its own.
             cancel_hooks: list[Any] = []
             _hooks_token = _TOOL_CANCEL_HOOKS.set(cancel_hooks)
+            tool_ctx = _build_tool_context(call_id, tool, step, cancel_hooks)
             try:
-                output = await _asyncio.to_thread(entry.run, decode_args(entry, args))
+                output = await _asyncio.to_thread(entry.run, decode_args(entry, args), tool_ctx)
             except _asyncio.CancelledError:
                 for hook in list(cancel_hooks):
                     try:

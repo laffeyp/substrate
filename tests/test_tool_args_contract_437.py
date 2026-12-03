@@ -71,8 +71,8 @@ def test_required_params_and_recorded_positional_list_are_unchanged() -> None:
 def test_a_tool_without_args_type_shows_its_own_schema_and_none_without_one() -> None:
     own = {"type": "object", "properties": {"q": {"type": "string"}}, "required": ["q"]}
     suite = {
-        "outside": T.Tool("outside", "o", True, lambda a: a, schema=own),
-        "bare": T.Tool("bare", "b", True, lambda a: a),
+        "outside": T.Tool("outside", "o", True, lambda a, ctx=None: a, schema=own),
+        "bare": T.Tool("bare", "b", True, lambda a, ctx=None: a),
     }
     assert _schema_for("outside", suite) == own
     assert _schema_for("bare", suite) is None
@@ -89,6 +89,6 @@ def test_passthrough_tool_shows_its_own_schema_not_the_struct_derived_one() -> N
         "properties": {"model": {"type": "string"}},
         "x-args-passthrough": True,
     }
-    suite = {"p": T.Tool("p", "p", True, lambda a: a, schema=schema, args_type=Opts)}
+    suite = {"p": T.Tool("p", "p", True, lambda a, ctx=None: a, schema=schema, args_type=Opts)}
     assert _schema_for("p", suite) is schema
     assert T._named_to_positional("p", {"model": "z"}, suite) == [{"model": "z"}]
