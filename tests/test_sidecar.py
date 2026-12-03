@@ -8,6 +8,8 @@ per-run-varying envelope field (excluded from D-8); the bit-identity comparison 
 every frame with `t` normalized out — kind, seq, schema, producer, payload, crc-modulo-t
 must be identical whether diagnostics are on or off."""
 
+from enum import StrEnum
+
 from msgspec import Struct
 
 from substrate.api import (
@@ -17,8 +19,8 @@ from substrate.api import (
     read_sidecar,
     threshold_count,
 )
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.kernel.triggers import PerEvent
-from substrate.types import Subscription
 
 
 class CountReached(Struct, frozen=True):
@@ -30,22 +32,36 @@ async def counter(_input):
         yield CountReached(n=n)
 
 
-def _topo(b):
-    # a Trigger whose predicate NEVER fires -> every evaluation is a non-firing eval the
-    # diagnostic sidecar records, while producing no bus effect (so the bus log is the same
-    # on/off — the whole point of check 14).
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.producer_kind("noop", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.initial("counter", input=None)
-    b.trigger(
-        "never",
-        subscription=Subscription(kinds=frozenset({"CountReached"})),
-        predicate=lambda ctx: False,  # never fires
-        starts="noop",
-        input_builder=lambda ctx: None,
-        policy=PerEvent(),
-    )
-    b.termination(threshold_count("substrate.ProducerCompleted", 1))
+async def noop(_input):
+    for n in range(1, 6):
+        yield CountReached(n=n)
+
+
+class _TriggerName(StrEnum):
+    NEVER = "never"  # asserted below as the sidecar's predicate_id
+
+
+_counter = Producer(counter, (CountReached,))
+_noop = Producer(noop, (CountReached,))
+
+# a Trigger whose predicate NEVER fires -> every evaluation is a non-firing eval the
+# diagnostic sidecar records, while producing no bus effect (so the bus log is the same
+# on/off — the whole point of check 14).
+_topo = Topology(
+    producers=(_counter, _noop),
+    initial=(Initial(_counter, input=None),),
+    triggers=(
+        Trigger(
+            on=CountReached,
+            when=lambda c: False,  # never fires
+            start=_noop,
+            input=lambda c: None,
+            name=_TriggerName.NEVER,
+            policy=PerEvent(),
+        ),
+    ),
+    termination=threshold_count("substrate.ProducerCompleted", 1),
+)
 
 
 def _kinds_and_payloads(root):
