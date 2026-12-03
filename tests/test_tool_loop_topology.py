@@ -389,7 +389,13 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
 def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(tmp_path):
     from substrate.topologies.tool_loop.tools import FULL_SUITE
 
-    read = FULL_SUITE["read_file"].run
+    from substrate.topologies.tool_loop.tools import decode_args
+
+    _tool = FULL_SUITE["read_file"]
+
+    def read(args):
+        return _tool.run(decode_args(_tool, args))
+
     f = tmp_path / "f.txt"
     f.write_text("".join(f"line{i}\n" for i in range(1, 6)), encoding="utf-8")  # 5 lines
     # full read: canonical "<n>\t<line>", 1-based, reaches EOF -> no marker.

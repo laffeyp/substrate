@@ -52,7 +52,15 @@ from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, View
 from ...encoding import canonical_bytes
 from ...errors import describe_error
 from .kinds import ToolCallOrigin
-from .tools import CALCULATOR, Tool, ollama_tools, parse_tool_call, required_params, suite_describe
+from .tools import (
+    CALCULATOR,
+    Tool,
+    decode_args,
+    ollama_tools,
+    parse_tool_call,
+    required_params,
+    suite_describe,
+)
 
 _Factory = Callable[[], Any]
 _MAX_RESULT_BYTES = 48_000  # cap a tool output under the 64 KiB blob-offload threshold (below)
@@ -423,7 +431,7 @@ def _tool_factory(tools: dict[str, Tool]) -> _Factory:
             cancel_hooks: list[Any] = []
             _hooks_token = _TOOL_CANCEL_HOOKS.set(cancel_hooks)
             try:
-                output = await _asyncio.to_thread(entry.run, args)
+                output = await _asyncio.to_thread(entry.run, decode_args(entry, args))
             except _asyncio.CancelledError:
                 for hook in list(cancel_hooks):
                     try:

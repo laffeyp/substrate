@@ -48,6 +48,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from msgspec.structs import replace
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -55,6 +56,7 @@ from unittest.mock import patch
 
 from substrate.topologies.tool_loop.tools import (
     FULL_SUITE,
+    ReadFile,
     Tool,
     _edit_file,
     _glob,
@@ -95,8 +97,9 @@ def _jail(root: Path, p: Any) -> Path:
     return resolved
 
 
-def _sandboxed_read_file(root: Path, a: list[Any]) -> str:
-    return _read_file(_jail(root, a[0]).parent, [_jail(root, a[0]).name, *a[1:]])
+def _sandboxed_read_file(root: Path, a: ReadFile) -> str:
+    jailed = _jail(root, a.path)
+    return _read_file(jailed.parent, replace(a, path=jailed.name))
 
 
 def _sandboxed_list_dir(root: Path, a: list[Any]) -> list[str]:
@@ -141,6 +144,7 @@ def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:
             FULL_SUITE["read_file"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_read_file, root),
+            args_type=ReadFile,
         ),
         "list_dir": Tool(
             "list_dir",

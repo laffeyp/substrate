@@ -46,7 +46,10 @@ import urllib.request
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import Any, Final, NamedTuple
+from typing import Annotated, Any, Final, NamedTuple
+
+import msgspec
+from msgspec import Meta, Struct
 
 # Sprint 072 (2026-09-02): tool-name Final[str] constants. Every tool
 # registration and every predicate that compares against a tool name
@@ -168,13 +171,29 @@ class Tool(NamedTuple):
     name: str
     describe: str  # one line for the model's prompt — its available tool surface
     deterministic: bool
-    run: Callable[[list[Any]], Any]  # run(args) -> a structured result; raise on failure
+    # run(args) -> a structured result; raise on failure. `args` is the recorded positional list for a
+    # tool whose `args_type` is None, and the decoded `args_type` Struct otherwise (see `decode_args`).
+    run: Callable[[Any], Any]
     # Optional JSON-schema for the tool's parameters. A tool authored OUTSIDE tools.py (the documented
     # extension seam — a caller-composed suite) carries its schema HERE, and the schema helpers below
     # fall back to it when the name is absent from the closed `_TOOL_SCHEMAS` literal. Without this a
     # third tool is invisible to native tool-calling (dropped by ollama_tools, args unmappable) with no
     # error — the sprint-141 delegate bug, fixed at the CLASS level this time (review C-10, Addendum D4).
     schema: dict[str, Any] | None = None
+    # Sprint 431: a migrated tool names its typed args Struct here. The recorded `ToolCall.args` stays
+    # the positional list; `decode_args` builds this Struct from that list, by field order, as the
+    # body's input. None = unmigrated: the body still takes the list.
+    args_type: type[Struct] | None = None
+
+
+class ReadFile(Struct, frozen=True):
+    """read_file's arguments, in the order of the recorded positional list. `Meta(ge=1)` states the
+    bound for the model-facing schema only; the body keeps `positive_int`, which owns the error text
+    (the seam builds the Struct without validating)."""
+
+    path: str
+    offset: Annotated[int, Meta(ge=1)] = 1
+    limit: Annotated[int, Meta(ge=1)] = _MAX_READ_LINES
 
 
 # ── PURE (deterministic — the CI demo) ────────────────────────────────────────
@@ -209,14 +228,14 @@ def _as_bool(v: Any) -> bool:
 
 
 # ── READ-ONLY (real I/O — deterministic=False) ────────────────────────────────
-def _read_file(root: Path, a: list[Any]) -> str:
+def _read_file(root: Path, args: ReadFile) -> str:
     # canonical `read`: line-numbered ("<n>\t<line>") so the model can cite and edit precise lines,
     # with an optional 1-based `offset` line and a `limit` count. No silent byte truncation — when
     # the window doesn't reach EOF, a trailing marker says how to page the rest (old code cut at 8000
     # chars mid-content and said nothing).
-    path = _resolve(root, a[0])
-    offset = positive_int(a[1] if len(a) > 1 else None, "offset", 1)
-    limit = positive_int(a[2] if len(a) > 2 else None, "limit", _MAX_READ_LINES)
+    path = _resolve(root, args.path)
+    offset = positive_int(args.offset, "offset", 1)
+    limit = positive_int(args.limit, "limit", _MAX_READ_LINES)
     lines = path.read_text(encoding="utf-8").splitlines()
     if not lines:
         # an empty read must say so — a bare "" reads as "the read failed" to the model, which then
@@ -787,6 +806,7 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             "read_file(path, offset=1, limit) -> line-numbered text ('<n>\\t<line>'); offset is a 1-based line. Output is capped at ~48 KB inline; if the file is larger, the tail is a marker '… <N> more line(s); read_file(path, <next>) for the rest' — call it with that <next> offset to page.",
             False,
             partial(_read_file, r),
+            args_type=ReadFile,
         ),
         "read_image": Tool(
             TOOL_NAME_READ_IMAGE,
@@ -970,9 +990,53 @@ _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 
+def args_schema(args_type: type[Struct]) -> dict[str, Any]:
+    """The model-facing parameter schema of an args Struct: `msgspec.json.schema` dereferenced to the
+    one object schema, with the `title`, class-docstring `description` and per-property `default` keys dropped (the model is shown
+    `{type, properties, required}`, the shape `_TOOL_SCHEMAS` has always carried)."""
+    root = msgspec.json.schema(args_type)
+    schema = dict(root["$defs"][root["$ref"].rsplit("/", 1)[-1]])
+    schema.pop("title", None)
+    schema.pop("description", None)  # the Struct docstring is for readers of the code
+    schema["properties"] = {
+        k: {pk: pv for pk, pv in v.items() if pk not in ("title", "default")}
+        for k, v in schema.get("properties", {}).items()
+    }
+    return schema
+
+
+def decode_args(tool: Tool, args: list[Any]) -> Any:
+    """The decode seam: the recorded positional args list -> the body's input. An unmigrated tool
+    (`args_type` None) gets the list unchanged. A migrated tool gets its Struct, built by field order;
+    a `None` element of an optional field is skipped so the field default applies (the
+    `_named_to_positional` gap-fill). The Struct is built WITHOUT validation: the body keeps the
+    coercion helpers (`positive_int`) that own the error text the model reads. A `x-args-passthrough`
+    tool's single `[dict]` goes to `msgspec.convert`; the `[{ARG_ERROR_KEY: ...}]` sentinel stays a
+    list (the loop reports it before any body runs)."""
+    args_type = tool.args_type
+    if args_type is None:
+        return args
+    if len(args) == 1 and isinstance(args[0], dict):
+        if ARG_ERROR_KEY in args[0]:
+            return args
+        if tool.schema is not None and tool.schema.get("x-args-passthrough"):
+            return msgspec.convert(args[0], args_type)
+    fields: tuple[str, ...] = args_type.__struct_fields__
+    required = len(fields) - len(args_type.__struct_defaults__)
+    kwargs = {
+        f: v
+        for i, (f, v) in enumerate(zip(fields, args, strict=False))
+        if v is not None or i < required
+    }
+    return args_type(**kwargs)
+
+
 def _schema_for(name: str, suite: dict[str, Tool] | None = None) -> dict[str, Any] | None:
-    """The parameter schema for a tool: the closed `_TOOL_SCHEMAS` literal first, else the tool's own
-    `schema` field (a tool authored outside tools.py — review C-10). None if neither has one."""
+    """The parameter schema for a tool: its `args_type`'s schema first (a migrated tool), else the
+    closed `_TOOL_SCHEMAS` literal, else the tool's own `schema` field (a tool authored outside
+    tools.py — review C-10). None if none has one."""
+    if suite is not None and name in suite and suite[name].args_type is not None:
+        return args_schema(suite[name].args_type)  # type: ignore[arg-type]
     if name in _TOOL_SCHEMAS:
         return _TOOL_SCHEMAS[name]
     if suite is not None and name in suite:
