@@ -13,8 +13,10 @@ from typing import Any
 
 from msgspec import Struct
 
+from substrate import api
 from substrate.api import Runtime, read_record
-from substrate.topologies.best_of_n import best_of_n_correction
+from substrate.declaration import Initial, Topology
+from substrate.topologies.best_of_n import best_of_n_fragment
 from substrate.topologies.coding_flow import Candidate, Verdict
 
 
@@ -55,8 +57,39 @@ def _validate_factory(pass_slots: set[int]):  # type: ignore[no-untyped-def]
     return lambda: validate
 
 
+def _topology(
+    *,
+    n: int,
+    max_rounds: int,
+    draft_factory: Any,
+    validate_factory: Any,
+    validator_schemas: list[type] | None = None,
+) -> Topology:
+    """The loop as a `Topology`: `best_of_n_fragment` plus the run-start Initial on the seeder and the
+    default termination (Solved | Exhausted | quiescence). The fragment takes bodies; each test factory
+    is `lambda: body`, so calling it yields the body."""
+    frag = best_of_n_fragment(
+        n=n,
+        max_rounds=max_rounds,
+        draft_body=draft_factory(),
+        validate_body=validate_factory(),
+        validator_emits=tuple(validator_schemas or [Verdict]),
+    )
+    return Topology(
+        producers=frag.producers,
+        views=frag.views,
+        triggers=frag.triggers,
+        initial=(Initial(frag.producers[0], None),),
+        termination=api.any_of(
+            api.threshold_count("Solved", 1),
+            api.threshold_count("Exhausted", 1),
+            api.quiescence(),
+        ),
+    )
+
+
 async def _run(tmp_path, **kw):  # type: ignore[no-untyped-def]
-    await Runtime(tmp_path / "run").run(lambda b: best_of_n_correction(b, **kw))
+    await Runtime(tmp_path / "run").run(_topology(**kw))
     return list(read_record(tmp_path / "run"))
 
 

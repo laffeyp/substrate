@@ -12,9 +12,11 @@ import tempfile
 from pathlib import Path
 
 from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
+from substrate import api
 from substrate.api import Runtime, read_record
+from substrate.declaration import Initial, Topology
 from substrate.reference._models import DeterministicResponder
-from substrate.topologies.best_of_n import best_of_n_correction
+from substrate.topologies.best_of_n import best_of_n_fragment
 from substrate.topologies.coding_flow import Verdict
 from substrate.topologies.swebench_solver.records import AppliedPatch
 from substrate.topologies.swebench_solver.repair import (
@@ -40,6 +42,31 @@ def _fixture_repo() -> str:
     return d
 
 
+def _topology(responders: list, *, max_rounds: int, base: str) -> Topology:
+    """The REPAIR loop as a `Topology`: `best_of_n_fragment` plus the seeder Initial and the default
+    termination. The repair factories are `lambda: body`, so calling them yields the bodies."""
+    frag = best_of_n_fragment(
+        n=1,
+        max_rounds=max_rounds,
+        draft_body=repair_drafter_factory(
+            responders, spec="make f add 1", edit_context="m.py: def f"
+        )(),
+        validate_body=repair_validate_factory(base)(),
+        validator_emits=(Verdict, AppliedPatch),
+    )
+    return Topology(
+        producers=frag.producers,
+        views=frag.views,
+        triggers=frag.triggers,
+        initial=(Initial(frag.producers[0], None),),
+        termination=api.any_of(
+            api.threshold_count("Solved", 1),
+            api.threshold_count("Exhausted", 1),
+            api.quiescence(),
+        ),
+    )
+
+
 def _applied(events: list[dict]) -> list[dict]:
     return [e["payload"] for e in events if e["kind"] == "AppliedPatch"]
 
@@ -51,16 +78,7 @@ def _outcome(events: list[dict]) -> dict | None:
 async def test_repair_applies_and_emits_applied_patch(tmp_path) -> None:  # type: ignore[no-untyped-def]
     base = _fixture_repo()
     responders = [DeterministicResponder(seed=0, menu=[_FIX])]
-    topo = lambda b: best_of_n_correction(  # noqa: E731
-        b,
-        n=1,
-        max_rounds=1,
-        draft_factory=repair_drafter_factory(
-            responders, spec="make f add 1", edit_context="m.py: def f"
-        ),
-        validate_factory=repair_validate_factory(base),
-        validator_schemas=[Verdict, AppliedPatch],
-    )
+    topo = _topology(responders, max_rounds=1, base=base)
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
 
@@ -93,16 +111,7 @@ class _CorrectingResponder:
 async def test_repair_correction_loop_fixes_a_non_applying_edit(tmp_path) -> None:  # type: ignore[no-untyped-def]
     base = _fixture_repo()
     responders = [_CorrectingResponder()]
-    topo = lambda b: best_of_n_correction(  # noqa: E731
-        b,
-        n=1,
-        max_rounds=2,
-        draft_factory=repair_drafter_factory(
-            responders, spec="make f add 1", edit_context="m.py: def f"
-        ),
-        validate_factory=repair_validate_factory(base),
-        validator_schemas=[Verdict, AppliedPatch],
-    )
+    topo = _topology(responders, max_rounds=2, base=base)
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
 

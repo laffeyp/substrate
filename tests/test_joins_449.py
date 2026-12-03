@@ -13,9 +13,9 @@ from typing import Any
 from substrate.api import Runtime, read_record
 from substrate.declaration import Ctx
 from substrate.joins import Join
-from substrate.topologies.best_of_n import VERDICTS, best_of_n_correction
+from substrate.topologies.best_of_n import VERDICTS
 from substrate.topologies.coding_flow import Verdict
-from tests.test_best_of_n import _draft_factory, _validate_factory
+from tests.test_best_of_n import _draft_factory, _topology, _validate_factory
 
 
 def _verdict(rnd: int, slot: int) -> dict[str, Any]:
@@ -77,8 +77,7 @@ def test_groups_by_key_and_keeps_view_order() -> None:
 async def test_judge_fires_once_per_round_at_the_nth_verdict(tmp_path) -> None:  # type: ignore[no-untyped-def]
     n = 3
     await Runtime(tmp_path / "run").run(
-        lambda b: best_of_n_correction(
-            b,
+        _topology(
             n=n,
             max_rounds=2,
             draft_factory=_draft_factory(2),
