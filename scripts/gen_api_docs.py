@@ -148,6 +148,7 @@ GROUPS: dict[str, list[str]] = {
         "RecordIncompleteError",
         "RecordNotAtRestError",
         "RecordGapError",
+        "UnsupportedFrameVersion",
         "describe_error",
     ],
 }

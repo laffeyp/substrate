@@ -42,6 +42,7 @@ from ulid import ULID
 
 from ..constants import (
     BLOB_THRESHOLD_BYTES,
+    LIFECYCLE_SCHEMA_VERSION,
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,
@@ -445,8 +446,20 @@ class Bus:
                 sc = try_canonical(pending.payload)
                 if sc.ok:
                     disk_payload, _ = self._maybe_offload(sc)
-                    return pending.kind, f"{pending.kind}@1", None, disk_payload, pending.payload
-            return pending.kind, f"{pending.kind}@1", None, pending.payload, pending.payload
+                    return (
+                        pending.kind,
+                        f"{pending.kind}@{LIFECYCLE_SCHEMA_VERSION}",
+                        None,
+                        disk_payload,
+                        pending.payload,
+                    )
+            return (
+                pending.kind,
+                f"{pending.kind}@{LIFECYCLE_SCHEMA_VERSION}",
+                None,
+                pending.payload,
+                pending.payload,
+            )
         # a Producer emission — validate at the bus boundary (technical §8.1)
         ref = pending.producer
         obj = pending.obj
@@ -486,7 +499,7 @@ class Bus:
         disk_wrapper = self._maybe_offload(wsc)[0] if wsc.ok else wrapper
         return (
             PRODUCER_EMITTED_INVALID,
-            f"{PRODUCER_EMITTED_INVALID}@1",
+            f"{PRODUCER_EMITTED_INVALID}@{LIFECYCLE_SCHEMA_VERSION}",
             None,
             disk_wrapper,
             wrapper,
@@ -577,7 +590,7 @@ class Bus:
             "seq": seq,
             "error": describe_error(exc),
         }
-        schema = f"{RUN_FINALISED}@1"
+        schema = f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}"
         envelope = self._append(RUN_FINALISED, schema, None, payload)
         rt._final_event = Event(
             seq=envelope["seq"],

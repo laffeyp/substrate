@@ -50,6 +50,20 @@ class RecordGapError(SubstrateError):
     proves data loss and the reader MUST report it rather than silently fold it away."""
 
 
+class UnsupportedFrameVersion(SubstrateError):
+    """A frame's schema version is newer than this reader supports (product spec F-SCHEMA-3: honest
+    refusal, not reinterpretation). Names the kind and the version the frame carries."""
+
+    def __init__(self, kind: str, version: int, supported: int) -> None:
+        self.kind = kind
+        self.version = version
+        self.supported = supported
+        super().__init__(
+            f"{kind}@{version}: this reader supports {kind} up to version {supported}; "
+            f"the record was written by a newer substrate"
+        )
+
+
 class FsyncError(SubstrateError):
     """fsync failed; the medium is untrustworthy. The writer must NOT write
     RunFinalised on it — close, crash, let recovery report the truncated tail

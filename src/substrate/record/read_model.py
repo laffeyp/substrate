@@ -30,8 +30,13 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from ..constants import INITIAL_TRIGGER_ID, PRODUCER_STARTED, TRIGGER_FIRED
-from ..errors import ProducerNotFound
+from ..constants import (
+    INITIAL_TRIGGER_ID,
+    LIFECYCLE_SCHEMA_VERSION,
+    PRODUCER_STARTED,
+    TRIGGER_FIRED,
+)
+from ..errors import ProducerNotFound, UnsupportedFrameVersion
 from ..lifecycle import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
 from ..types import Event, ProducerRef
 from .record import _read_record_raw, resolve_blob_payload
@@ -63,12 +68,27 @@ def _instance_of(producer: str) -> str:
     return producer
 
 
-def _typed(kind: str, payload: Any) -> Any:
+def _frame_version(schema: str) -> int | None:
+    """The version in a frame's `"{kind}@{version}"` schema; None when the schema carries none
+    (an envelope without one, or a non-integer suffix), which the check treats as readable."""
+    _, sep, tail = schema.rpartition("@")
+    return int(tail) if sep and tail.isdecimal() else None
+
+
+def _typed(kind: str, schema: str, payload: Any) -> Any:
     """The lifecycle Struct a `substrate.*` payload decodes to; any other payload (an application
-    kind, or a reserved kind this build has no Struct for) is returned as decoded JSON."""
+    kind, or a reserved kind this build has no Struct for) is returned as decoded JSON.
+
+    A frame at a version above `LIFECYCLE_SCHEMA_VERSION` (the version the writers stamp and the
+    Structs decode) raises `UnsupportedFrameVersion` naming the kind and version. A frame at that
+    version, or an older one, converts as before: a field a later version added takes the Struct's
+    default."""
     struct = LIFECYCLE_STRUCT_BY_KIND.get(kind)
     if struct is None:
         return payload
+    version = _frame_version(schema)
+    if version is not None and version > LIFECYCLE_SCHEMA_VERSION:
+        raise UnsupportedFrameVersion(kind, version, LIFECYCLE_SCHEMA_VERSION)
     return msgspec.convert(payload, struct)
 
 
@@ -121,7 +141,7 @@ class Record:
                 schema=event.schema,
                 producer=event.producer,
                 t=event.t,
-                payload=_typed(event.kind, payload),
+                payload=_typed(event.kind, event.schema, payload),
             )
 
     def _index(self) -> tuple[dict[str, tuple[TriggerFired, int]], dict[str, ProducerRef]]:

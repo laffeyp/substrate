@@ -81,6 +81,12 @@ PREDICATE_QUARANTINED = "substrate.PredicateQuarantined"
 TERMINATION_MATCHED = "substrate.TerminationMatched"
 RUN_FINALISED = "substrate.RunFinalised"
 
+# The version every lifecycle frame is written at (`substrate.<Kind>@1`) and the version the
+# `lifecycle.py` Structs decode. The writers (`kernel/bus.py`, `kernel/runtime.py`) and the reader
+# (`record/read_model.py`) all take it from here, so a bump moves both together. A frame written
+# at a higher version is refused by the reader (`UnsupportedFrameVersion`).
+LIFECYCLE_SCHEMA_VERSION = 1
+
 LIFECYCLE_KINDS: tuple[str, ...] = (
     RUN_STARTED,
     TRIGGER_FIRED,

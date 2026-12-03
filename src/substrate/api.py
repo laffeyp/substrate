@@ -48,6 +48,7 @@ from .errors import (
     InputTypeError,
     ProducerNotFound,
     RecordGapError,
+    UnsupportedFrameVersion,
     RecordIncompleteError,
     SequenceOutOfRange,
     SubstrateError,
@@ -227,6 +228,7 @@ __all__ = [
     "ReplayError",
     "RecordIncompleteError",
     "RecordGapError",
+    "UnsupportedFrameVersion",
     # replay (technical §12)
     "replay",
     "assert_replayable",

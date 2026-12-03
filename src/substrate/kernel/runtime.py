@@ -35,6 +35,7 @@ from ulid import ULID
 from ..constants import (
     BLOB_THRESHOLD_BYTES,
     BUDGET_US,
+    LIFECYCLE_SCHEMA_VERSION,
     HYSTERESIS_K,
     INITIAL_TRIGGER_ID,
     INPUT_BUILD_FAILED,
@@ -401,7 +402,7 @@ class Runtime:
         try:
             bus._append(  # the one append path assigns the seq and advances next_seq
                 RUN_FINALISED,
-                f"{RUN_FINALISED}@1",
+                f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}",
                 None,
                 {
                     "reason": RunFailureReason.KERNEL_ERROR,
@@ -432,7 +433,7 @@ class Runtime:
             try:
                 self._bus._append(  # the one append path assigns the seq and advances next_seq
                     RUN_FINALISED,
-                    f"{RUN_FINALISED}@1",
+                    f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}",
                     None,
                     {
                         "reason": RunFailureReason.STUCK_QUIESCENT,
@@ -857,12 +858,16 @@ def append_at_rest(record_root: str | Path, event: Any) -> int:
                 disk_payload = {"$blob": ref.sha256, "bytes": ref.bytes}
             # Outside any run, so no Bus and no next_seq — but the frame shape is the one every
             # append builds (the shared envelope constructor). Seq is taken from the record's tail.
-            record.append(build_envelope(seq, kind, f"{kind}@1", None, time.time(), disk_payload))
+            record.append(
+                build_envelope(
+                    seq, kind, f"{kind}@{LIFECYCLE_SCHEMA_VERSION}", None, time.time(), disk_payload
+                )
+            )
             record.append(
                 build_envelope(
                     seq + 1,
                     last_kind,
-                    last.get("schema", f"{last_kind}@1"),
+                    last.get("schema", f"{last_kind}@{LIFECYCLE_SCHEMA_VERSION}"),
                     None,
                     time.time(),
                     last_payload,
