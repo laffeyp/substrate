@@ -165,7 +165,16 @@ _WRONG_SHAPE: list[tuple[str, dict[str, Any]]] = [
 
 def _recording(mod: Any, monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]]) -> None:
     def fake_child(registry: Any, parent: Any, **kw: Any) -> dict[str, Any]:
-        calls.append(kw)
+        # sprint 440: the pre-seam body passes `cancel_hooks` (a list or None), the body now passes a
+        # `register_cancel` registrar; with no call context both register nothing, so both record
+        # the same `registers_cancel=False` and every other kwarg compares as before.
+        kw = dict(kw)
+        no_hooks = kw.pop("cancel_hooks", None) is None
+        no_registrar = kw.pop("register_cancel", None) in (
+            None,
+            getattr(mod, "_register_nothing", None),
+        )
+        calls.append({**kw, "registers_cancel": not (no_hooks and no_registrar)})
         return {"ok": True, "answer": "A", "session_id": "s_x", "child_root": "r"}
 
     monkeypatch.setattr(mod, "_session_child", fake_child)

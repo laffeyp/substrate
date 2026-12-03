@@ -14,6 +14,7 @@ import pytest
 
 from substrate.topologies.tool_loop import tools
 from substrate.topologies.tool_loop.tools import ToolCancelled, _glob, _grep
+from tests.support.tool_bytes import cancel_ctx
 
 
 def test_glob_from_the_filesystem_root_stops_at_the_cap() -> None:
@@ -40,13 +41,9 @@ def test_a_cancel_stops_the_walk_between_directories(tmp_path: Path) -> None:
         (tmp_path / f"d{i:02}").mkdir()
         (tmp_path / f"d{i:02}" / "f.txt").write_text("x")
     hooks: list = []
-    token = tools._TOOL_CANCEL_HOOKS.set(hooks)
-    try:
-        walk = tools._walk_files(tmp_path)
-        assert next(walk).name == "first.txt"
-        assert len(hooks) == 1, "the walk registered its stop with run_tool"
-        hooks[0]()  # what run_tool does when the user interrupts
-        with pytest.raises(ToolCancelled):
-            next(walk)
-    finally:
-        tools._TOOL_CANCEL_HOOKS.reset(token)
+    walk = tools._walk_files(tmp_path, cancel_ctx(hooks))
+    assert next(walk).name == "first.txt"
+    assert len(hooks) == 1, "the walk registered its stop with run_tool"
+    hooks[0]()  # what run_tool does when the user interrupts
+    with pytest.raises(ToolCancelled):
+        next(walk)

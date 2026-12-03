@@ -17,9 +17,9 @@ from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
-from substrate.topologies.tool_loop.tools import _TOOL_CANCEL_HOOKS, full_suite
+from substrate.topologies.tool_loop.tools import full_suite
 from tests.support.session_build import session_config
-from tests.support.tool_bytes import run_decoded
+from tests.support.tool_bytes import cancel_ctx, run_decoded
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -204,17 +204,68 @@ def test_interrupting_the_caller_interrupts_the_child(
     interrupted: list[str] = []
     monkeypatch.setattr(reg, "interrupt", lambda sid, tier="hard": interrupted.append(sid))
     hooks: list[Any] = []
-    token = _TOOL_CANCEL_HOOKS.set(hooks)
-    try:
-        result = run_decoded(
-            make_delegate(session_registry=reg, parent_session_id="s_parent"),
-            [{"task": "x"}],
-        )
-    finally:
-        _TOOL_CANCEL_HOOKS.reset(token)
+    result = run_decoded(
+        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        [{"task": "x"}],
+        cancel_ctx(hooks),
+    )
     assert len(hooks) == 1
     hooks[0]()
     assert interrupted == [result["session_id"]]
+
+
+def test_cancelling_a_fan_out_interrupts_every_child(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fan-out children run in executor threads; each registers its interrupter through the
+    `ctx.on_cancel` closure it captured, so the producer's one list holds one stop per child."""
+    reg = _registry(tmp_path)
+    interrupted: list[str] = []
+    monkeypatch.setattr(reg, "interrupt", lambda sid, tier="hard": interrupted.append(sid))
+    hooks: list[Any] = []
+    result = run_decoded(
+        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        [{"task": "", "children": [{"task": "one"}, {"task": "two"}, {"task": "three"}]}],
+        cancel_ctx(hooks),
+    )
+    assert len(hooks) == 3
+    for hook in hooks:
+        hook()
+    assert sorted(interrupted) == sorted(result["session_ids"].values())
+
+
+def test_cancelling_a_standing_session_call_interrupts_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reg = _registry(tmp_path)
+    reg.create(
+        session_id="s_standing",
+        name="standing",
+        driver="m",
+        workspace=str(tmp_path / "ws"),
+        workspace_shape="flat",
+        bundle="standard",
+        seed="",
+    )
+    interrupted: list[str] = []
+    monkeypatch.setattr(reg, "interrupt", lambda sid, tier="hard": interrupted.append(sid))
+    hooks: list[Any] = []
+    run_decoded(
+        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        [{"task": "hi", "child_session_name": "standing"}],
+        cancel_ctx(hooks),
+    )
+    assert len(hooks) == 1
+    hooks[0]()
+    assert interrupted == ["s_standing"]
+
+
+def test_a_delegate_call_with_no_context_registers_nothing(tmp_path: Path) -> None:
+    reg = _registry(tmp_path)
+    result = run_decoded(
+        make_delegate(session_registry=reg, parent_session_id="s_parent"), [{"task": "x"}]
+    )
+    assert result["answer"]
 
 
 def test_descendants_are_listed_deepest_first(tmp_path: Path) -> None:

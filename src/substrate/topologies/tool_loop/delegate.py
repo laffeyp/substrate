@@ -35,7 +35,7 @@ from ...errors import describe_error
 from ..session.context_slice import extract_context_slice
 from ..session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
 from ..session_registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
-from .tools import _TOOL_CANCEL_HOOKS, TOOL_NAME_DELEGATE, Tool, ToolContext, on_tool_cancel
+from .tools import TOOL_NAME_DELEGATE, Tool, ToolContext
 
 # Sprint 224a — wire-error contract constant. The delegate raises a
 # ValueError containing this tag when the reviewer session ended between
@@ -63,6 +63,10 @@ class DelegateArgs(Struct, frozen=True):
     timeout_seconds: Any = None
     children: Any = None
     baseline: Any = msgspec.UNSET
+
+
+def _register_nothing(hook: Callable[[], None]) -> None:
+    """The cancel registrar for a call with no `ToolContext` (a direct, non-producer call)."""
 
 
 def _interrupter(registry: SessionRegistry, session_id: str) -> Callable[[], None]:
@@ -144,7 +148,7 @@ def _session_child(
     tools: tuple[str, ...] | None,
     name: str | None,
     timeout_seconds: float | None,
-    cancel_hooks: list[Callable[[], None]] | None,
+    register_cancel: Callable[[Callable[[], None]], None],
 ) -> dict[str, Any]:
     """Open one child session under `parent`, run its first turn on `task`, and return its answer
     (`ok`, `answer` or `error`, `session_id`, `child_root`)."""
@@ -175,9 +179,8 @@ def _session_child(
         }
     from ..session import UserMessage
 
-    if cancel_hooks is not None:
-        # interrupting the parent's turn interrupts this child's turn (UI sprint 102)
-        cancel_hooks.append(_interrupter(registry, session_id))
+    # interrupting the parent's turn interrupts this child's turn (UI sprint 102)
+    register_cancel(_interrupter(registry, session_id))
     try:
         _final, record_root = registry.turn_sync(
             session_id,
@@ -265,12 +268,12 @@ def make_delegate(
         # ── a standing session ────────────────────────────────────────────
         standing = args.child_session_name
         if standing is not None:
-            return _to_standing(str(standing), task, timeout)
+            return _to_standing(str(standing), task, timeout, ctx)
 
         parent = _parent()
         # ── fan-out ───────────────────────────────────────────────────────
         if args.children is not None:
-            return _fanout(parent, args.children, timeout)
+            return _fanout(parent, args.children, timeout, ctx)
 
         # ── one child ─────────────────────────────────────────────────────
         _reserve(1)
@@ -289,7 +292,7 @@ def make_delegate(
             tools=parent.tools,
             name=None,
             timeout_seconds=timeout,
-            cancel_hooks=_TOOL_CANCEL_HOOKS.get(),
+            register_cancel=ctx.on_cancel if ctx is not None else _register_nothing,
         )
         if not child["ok"]:
             raise ValueError(f"delegate: the child session {child['session_id']}: {child['error']}")
@@ -304,7 +307,9 @@ def make_delegate(
             result["via"] = "context_slice"
         return result
 
-    def _to_standing(name: str, task: str, timeout: float | None) -> dict[str, Any]:
+    def _to_standing(
+        name: str, task: str, timeout: float | None, ctx: ToolContext | None
+    ) -> dict[str, Any]:
         resolved = session_registry.by_name(name)
         if resolved is None:
             raise ValueError(f"delegate: unknown session name: {name!r}")
@@ -334,7 +339,8 @@ def make_delegate(
                 slash_source=DELEGATE_SLASH_SOURCE,
             )
 
-        on_tool_cancel(_interrupter(session_registry, resolved))
+        if ctx is not None:
+            ctx.on_cancel(_interrupter(session_registry, resolved))
         try:
             _final, root = session_registry.turn_sync(
                 resolved, timeout_seconds=timeout, resume_event_builder=_build
@@ -359,7 +365,9 @@ def make_delegate(
             "via": f"standing_session:{name}",
         }
 
-    def _fanout(parent: SessionManifest, spec_raw: Any, timeout: float | None) -> dict[str, Any]:
+    def _fanout(
+        parent: SessionManifest, spec_raw: Any, timeout: float | None, ctx: ToolContext | None
+    ) -> dict[str, Any]:
         if not isinstance(spec_raw, (list, tuple)) or not spec_raw:
             raise ValueError("delegate: children must be a non-empty list of session specs")
         specs: list[dict[str, Any]] = []
@@ -377,7 +385,9 @@ def make_delegate(
             spec["_name"] = name
             specs.append(spec)
         _reserve(len(specs))
-        hooks = _TOOL_CANCEL_HOOKS.get()  # executor threads do not inherit context variables
+        # `ctx.on_cancel` is a bound closure over the producer's list: it crosses into the executor
+        # threads (which do not inherit context variables) as a plain value
+        register = ctx.on_cancel if ctx is not None else _register_nothing
 
         def _one(spec: dict[str, Any]) -> tuple[str, dict[str, Any]]:
             tools_raw = spec.get("tools")
@@ -392,7 +402,7 @@ def make_delegate(
                 tools=tuple(str(t) for t in tools_raw) if tools_raw else parent.tools,
                 name=str(spec["session_name"]) if spec.get("session_name") else None,
                 timeout_seconds=timeout,
-                cancel_hooks=hooks,
+                register_cancel=register,
             )
 
         with ThreadPoolExecutor(max_workers=len(specs)) as pool:

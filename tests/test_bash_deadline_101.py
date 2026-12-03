@@ -19,12 +19,11 @@ import pytest
 
 from substrate.topologies.tool_loop.background import TABLE
 from substrate.topologies.tool_loop.tools import (
-    _TOOL_CANCEL_HOOKS,
     BASH_MAX_TIMEOUT_S,
     Bash,
     _bash,
 )
-from tests.support.tool_bytes import positional
+from tests.support.tool_bytes import cancel_ctx, positional
 
 OWNER = "test:bash_deadline_101"
 
@@ -89,13 +88,12 @@ def test_a_full_stderr_pipe_does_not_deadlock(tmp_path: Path) -> None:
 
 
 def test_killing_the_registered_group_ends_the_call(tmp_path: Path) -> None:
-    # run_tool's cancel path: it runs every hook the call registered in _TOOL_CANCEL_HOOKS.
+    # run_tool's cancel path: it runs every hook the call registered through ctx.on_cancel.
     hooks: list = []
     box: dict = {}
 
     def call() -> None:
-        _TOOL_CANCEL_HOOKS.set(hooks)
-        box["out"] = _bash(tmp_path, OWNER, positional(Bash, ["sleep 30"]))
+        box["out"] = _bash(tmp_path, OWNER, positional(Bash, ["sleep 30"]), cancel_ctx(hooks))
 
     worker = threading.Thread(target=call)
     t0 = time.monotonic()

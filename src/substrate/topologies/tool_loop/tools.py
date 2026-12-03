@@ -527,18 +527,19 @@ class ToolCancelled(Exception):
     """The user's interrupt reached a walking tool (glob, grep) between two directories."""
 
 
-def _walk_files(where: Path) -> Any:
+def _walk_files(where: Path, ctx: ToolContext | None = None) -> Any:
     """Every file under `where`, lazily, in a stable sorted order, stopping when the call is
     cancelled. UI sprint 107: glob sorted the whole match set and grep sorted `rglob("*")` before
     capping, so a model's `glob("**/*", "/")` walked the entire disk; and the walk ran in a worker
     thread the interrupt could not reach. This walks one directory at a time and checks the
-    cancel event `run_tool` sets on interrupt (see `on_tool_cancel`). Symlinked dirs are not
+    cancel event `run_tool` sets on interrupt (registered through `ctx.on_cancel`). Symlinked dirs are not
     followed (no cycles); unreadable dirs are skipped."""
     import os
     import threading
 
     stop = threading.Event()
-    on_tool_cancel(stop.set)
+    if ctx is not None:
+        ctx.on_cancel(stop.set)
     if where.is_file():
         yield where
         return
@@ -574,7 +575,7 @@ def _glob(root: Path, args: Glob, ctx: ToolContext | None = None) -> list[str]:
     pattern, where = str(args.pattern), _resolve(root, args.root)
     pat = [seg for seg in pattern.split("/") if seg not in ("", ".")]
     hits: list[str] = []
-    for f in _walk_files(where):
+    for f in _walk_files(where, ctx):
         if _glob_parts_match(pat, f.relative_to(where).parts):
             if len(hits) == _MAX_GLOB_HITS:
                 return [*hits, f"… (more than {_MAX_GLOB_HITS} files; narrow the pattern or root)"]
@@ -591,7 +592,7 @@ def _grep(root: Path, args: Grep, ctx: ToolContext | None = None) -> list[str]:
     except re.error as e:
         raise ValueError(f"grep: invalid regex {pat_s!r}: {e}") from e
     hits: list[str] = []
-    for f in _walk_files(where):
+    for f in _walk_files(where, ctx):
         try:
             for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
                 if pat.search(line):
@@ -772,7 +773,8 @@ def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) ->
         if in_foreground["yes"]:
             kill_process_group(proc)
 
-    on_tool_cancel(_cancel)
+    if ctx is not None:
+        ctx.on_cancel(_cancel)
     emit_progress = ctx is not None  # a broken emitter flips this off for the rest of the run
     offset = 0  # bytes read from the stdout file so far
     emitted = 0  # characters already posted as ToolProgress: the next chunk's offset

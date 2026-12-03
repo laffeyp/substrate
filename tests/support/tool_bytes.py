@@ -23,6 +23,7 @@ from msgspec import Struct
 from substrate.topologies.tool_loop.tools import (
     ARG_ERROR_KEY,
     Tool,
+    ToolContext,
     args_schema,
     decode_args,
     ollama_tools,
@@ -49,10 +50,26 @@ def positional(args_type: type[Struct], args: Sequence[Any]) -> Any:
     return decode_args(stub, list(args))
 
 
-def run_decoded(tool: Tool, args: list[Any]) -> Any:
-    """What the loop does for one call: `tool.run(decode_args(tool, args))`. For a test that calls a
+def run_decoded(tool: Tool, args: list[Any], ctx: ToolContext | None = None) -> Any:
+    """What the loop does for one call: `tool.run(decode_args(tool, args), ctx)`. For a test that calls a
     migrated tool's body with the recorded positional list."""
-    return tool.run(decode_args(tool, args))
+    return tool.run(decode_args(tool, args), ctx)
+
+
+def cancel_ctx(hooks: list[Callable[[], None]]) -> ToolContext:
+    """A `ToolContext` whose `on_cancel` appends to `hooks`, the list the producer runs when a call
+    is cancelled; progress is dropped. For a test that drives the cancel path without a producer."""
+
+    def _drop(chunk: str, *, offset: int, eof: bool) -> None:
+        return None
+
+    return ToolContext(
+        runtime=None,
+        record_root=None,
+        call_id="c0",
+        report_progress=_drop,
+        on_cancel=hooks.append,
+    )
 
 
 def outcome(fn: Callable[[Any], Any], args: Any) -> tuple[str, str]:
