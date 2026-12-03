@@ -27,7 +27,7 @@ Names derive from the code — a Producer from its body function, a Trigger as
 from __future__ import annotations
 
 import re
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass, field, replace
 from enum import Enum, StrEnum
 from typing import Any, NewType, Protocol, overload
@@ -35,6 +35,7 @@ from typing import Any, NewType, Protocol, overload
 import msgspec
 
 from . import api
+from .kernel.composition import EmbeddedSubstrate, ExportRule
 from .kernel.topology import Budget
 from .kernel.triggers import Cooldown, FiringPolicy
 
@@ -122,6 +123,49 @@ class Producer[In, Out]:
             if self.key is not None:
                 base = f"{base}-{self.key}"
         return ProducerKind(base if self.namespace is None else f"{self.namespace}-{base}")
+
+
+@dataclass(frozen=True, kw_only=True)
+class Embedded[In, Out](Producer[In, Out]):
+    """A Producer whose body runs an inner substrate and exports only the mapped inner kinds onto
+    the outer bus (technical §20). The export map is a field of this declaration, keyed by the
+    inner Struct CLASS (``exports={Tick: OuterTick}``); the RunStarted manifest records it in wire
+    form (inner kind name -> outer schema name), read straight from ``substrate``. Build one with
+    ``Embedded.of``, which derives ``body`` from the same declaration so the map and the Producer
+    cannot disagree."""
+
+    substrate: EmbeddedSubstrate
+
+    @classmethod
+    def of(
+        cls,
+        topology: Callable[[api.TopologyBuilder], None],
+        emits: tuple[type[Out], ...],
+        *,
+        exports: Mapping[type, type | ExportRule] | None = None,
+        default_export: type | ExportRule | None = None,
+        inner_poll_ms: int = 5,
+        key: object = None,
+        deterministic: bool = False,
+        name: StrEnum | None = None,
+        namespace: str | None = None,
+        budget: Budget | None = None,
+        author_version: str | None = None,
+        schema_version: int = 1,
+    ) -> Embedded[In, Out]:
+        sub = EmbeddedSubstrate(topology, exports or {}, default_export, inner_poll_ms)
+        return cls(
+            body=sub.start(),
+            emits=emits,
+            key=key,
+            deterministic=deterministic,
+            name=name,
+            namespace=namespace,
+            budget=budget,
+            author_version=author_version,
+            schema_version=schema_version,
+            substrate=sub,
+        )
 
 
 # ── View ──────────────────────────────────────────────────────────────────────
@@ -400,6 +444,16 @@ class Topology:
                     schemas=list(p.emits),
                     schema_version=p.schema_version,
                     factory=_factory,
+                    deterministic=p.deterministic,
+                    author_version=p.author_version,
+                    budget=p.budget,
+                )
+            elif isinstance(p, Embedded):
+                b.producer_kind(
+                    p.kind,
+                    schemas=list(p.emits),
+                    schema_version=p.schema_version,
+                    embedded=p.substrate,
                     deterministic=p.deterministic,
                     author_version=p.author_version,
                     budget=p.budget,

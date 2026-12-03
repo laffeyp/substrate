@@ -44,7 +44,8 @@ Rules (§20):
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -84,18 +85,83 @@ def _default_transform(outer_type: type) -> Callable[[dict[str, Any]], Any]:
 _RUN_FINALISED = RUN_FINALISED
 
 
+def _inner_kind(inner: type) -> str:
+    """The event kind an inner Struct names on the inner bus: a lifecycle Struct carries its
+    dotted kernel kind as a `wire_kind` ClassVar (`substrate.RunFinalised`); an application Struct's
+    kind is its class name. Same rule as `declaration._wire_kind`."""
+    return str(getattr(inner, "wire_kind", inner.__name__))
+
+
+def _to_rule(rule: type | ExportRule) -> ExportRule:
+    if isinstance(rule, tuple):
+        return rule
+    return (rule, _default_transform(rule))
+
+
+@dataclass(frozen=True)
+class EmbeddedSubstrate:
+    """The declaration of an embedded substrate (technical §20; design r4 "Same-bus merge and
+    embedding"): the inner `topology`, the ExportMap `exports` keyed by the inner event's Struct
+    CLASS (value: an outer Struct type, or an `(outer_type, transform)` pair), the
+    `default_export` carrier for the inner RunFinalised, and the inner poll interval.
+
+    The export map lives HERE, on the declaration. `export_map` is its wire form
+    `{inner_kind_name -> outer_schema_name}` — what the RunStarted manifest records — and
+    `producer_kind(embedded=...)` reads it directly, so no factory is built to find it. `start()`
+    builds the Producer the declaration describes.
+
+    Inner `substrate.*` kinds NEVER cross unless explicitly mapped; unmapped application kinds
+    never cross."""
+
+    topology: Callable[[TopologyBuilder], None]
+    exports: Mapping[type, type | ExportRule] = field(default_factory=dict)
+    default_export: type | ExportRule | None = None
+    inner_poll_ms: int = 5
+
+    @property
+    def rules(self) -> dict[str, ExportRule]:
+        """The translation rules keyed by inner kind NAME (the string the inner record carries).
+        The default export installs a RunFinalised rule unless `exports` already maps it."""
+        rules: dict[str, ExportRule] = {
+            _inner_kind(k): _to_rule(v) for k, v in self.exports.items()
+        }
+        if self.default_export is not None and _RUN_FINALISED not in rules:
+            rules[_RUN_FINALISED] = _to_rule(self.default_export)
+        return rules
+
+    @property
+    def export_map(self) -> dict[str, str]:
+        """Wire form of the map: `{inner_kind_name -> outer_schema_name}`, as the manifest
+        records it."""
+        return {
+            inner: getattr(outer_type, "__name__", str(outer_type))
+            for inner, (outer_type, _t) in self.rules.items()
+        }
+
+    def start(self) -> Callable[[Any], AsyncIterator[Any]]:
+        """The Producer this declaration describes."""
+        return embedded_substrate(
+            self.topology,
+            exports=self.exports,
+            default_export=self.default_export,
+            inner_poll_ms=self.inner_poll_ms,
+        )
+
+
 def embedded_substrate(
     topology: Callable[[TopologyBuilder], None],
     *,
-    exports: dict[str, type | ExportRule] | None = None,
+    exports: Mapping[type, type | ExportRule] | None = None,
     default_export: type | ExportRule | None = None,
     inner_poll_ms: int = 5,
 ) -> Callable[[Any], AsyncIterator[Any]]:
     """Build a Producer (the `start` callable) that runs `topology` as an INNER substrate and
     exports the mapped inner kinds onto the outer bus (technical §20).
 
-    `exports` maps an inner event kind to either an outer Struct TYPE (default transform =
-    splat the inner payload) or an `(outer_type, transform)` pair. Inner `substrate.*` kinds
+    `exports` maps an inner event Struct CLASS to either an outer Struct TYPE (default transform =
+    splat the inner payload) or an `(outer_type, transform)` pair. The map is not carried by the
+    returned callable: register the Producer through an `EmbeddedSubstrate` declaration so the
+    manifest reads the map from the declaration. Inner `substrate.*` kinds
     NEVER cross unless explicitly mapped; unmapped application kinds never cross.
 
     DEFAULT EXPORT (F-COMP-1 / §20: "default export = inner RunFinalised only"): the inner
@@ -124,14 +190,7 @@ def embedded_substrate(
     InnerRootRequired, which surfaces as a recorded outer substrate.ProducerFailed (not a
     fabricated, un-citable fallback root)."""
 
-    def _to_rule(rule: type | ExportRule) -> ExportRule:
-        if isinstance(rule, tuple):
-            return rule
-        return (rule, _default_transform(rule))
-
-    rules: dict[str, ExportRule] = {k: _to_rule(v) for k, v in (exports or {}).items()}
-    if default_export is not None and _RUN_FINALISED not in rules:
-        rules[_RUN_FINALISED] = _to_rule(default_export)
+    rules = EmbeddedSubstrate(topology, exports or {}, default_export, inner_poll_ms).rules
 
     async def start(input: Any) -> AsyncIterator[Any]:
         # The inner record root comes from the input (the outer TriggerFired's resolved input
@@ -207,14 +266,6 @@ def embedded_substrate(
                 inner_root=str(inner_root),
             )
 
-    # SINGLE SOURCE OF TRUTH for the export map (no parallel hand-maintained b.export copy):
-    # attach the {inner_kind -> outer_schema_name} map the producer ACTUALLY consumes to the
-    # start callable, so the runtime can derive the RunStarted manifest's exports section from
-    # the same map the boundary translates by. The manifest can never drift from the real map.
-    start.__substrate_export_map__ = {  # type: ignore[attr-defined]
-        inner: getattr(outer_type, "__name__", str(outer_type))
-        for inner, (outer_type, _t) in rules.items()
-    }
     return start
 
 

@@ -11,7 +11,8 @@ from msgspec import Struct
 from substrate.api import (
     Runtime,
     Subscription,
-    embedded_substrate,
+    EmbeddedSubstrate,
+    TopologyBuilder,
     quiescence,
     read_record,
     threshold_count,
@@ -49,7 +50,7 @@ def _outer_topo(tmp_root):
             "embedded",
             schemas=[OuterTick],
             schema_version=1,
-            factory=lambda: embedded_substrate(_inner_topo, exports={"Tick": OuterTick}),
+            embedded=EmbeddedSubstrate(_inner_topo, exports={Tick: OuterTick}),
         )
         b.initial("embedded", input={"inner_root": str(inner_root)})
         b.termination(quiescence())
@@ -132,7 +133,7 @@ async def test_inner_failure_surfaces_as_outer_producer_failed_with_run_id(tmp_p
             "embedded",
             schemas=[OuterTick],
             schema_version=1,
-            factory=lambda: embedded_substrate(_failing_inner_topo, exports={"Tick": OuterTick}),
+            embedded=EmbeddedSubstrate(_failing_inner_topo, exports={Tick: OuterTick}),
         )
         b.initial("embedded", input={"inner_root": str(inner_root)})
         b.termination(quiescence())
@@ -177,9 +178,7 @@ async def test_inner_run_failure_surfaces_as_outer_producer_failed(tmp_path):
             "embedded",
             schemas=[OuterTick],
             schema_version=1,
-            factory=lambda: embedded_substrate(
-                _inner_run_failure_topo, exports={"Tick": OuterTick}
-            ),
+            embedded=EmbeddedSubstrate(_inner_run_failure_topo, exports={Tick: OuterTick}),
         )
         b.initial("embedded", input={"inner_root": str(inner_root)})
         b.termination(quiescence())
@@ -211,7 +210,7 @@ async def test_nested_embedding_two_levels(tmp_path):
             "embedded_inner",
             schemas=[MidTick],
             schema_version=1,
-            factory=lambda: embedded_substrate(_inner_topo, exports={"Tick": MidTick}),
+            embedded=EmbeddedSubstrate(_inner_topo, exports={Tick: MidTick}),
         )
         b.initial("embedded_inner", input={"inner_root": str(deep_root)})
         b.termination(quiescence())
@@ -221,7 +220,7 @@ async def test_nested_embedding_two_levels(tmp_path):
             "embedded_mid",
             schemas=[OuterTick],
             schema_version=1,
-            factory=lambda: embedded_substrate(_mid_topo, exports={"MidTick": OuterTick}),
+            embedded=EmbeddedSubstrate(_mid_topo, exports={MidTick: OuterTick}),
         )
         b.initial("embedded_mid", input={"inner_root": str(mid_root)})
         b.termination(quiescence())
@@ -251,7 +250,7 @@ async def test_default_export_surfaces_inner_run_finalised(tmp_path):
             "embedded",
             schemas=[RunDone],
             schema_version=1,
-            factory=lambda: embedded_substrate(
+            embedded=EmbeddedSubstrate(
                 _inner_topo,
                 default_export=RunDone,  # no per-kind exports; only the default
             ),
@@ -267,9 +266,9 @@ async def test_default_export_surfaces_inner_run_finalised(tmp_path):
     assert "Tick" not in [e["kind"] for e in outer_envs]
 
 
-# ── export map is SINGLE-SOURCE: derived from embedded_substrate(exports=), no b.export ─
+# ── export map is SINGLE-SOURCE: a field of the EmbeddedSubstrate declaration, no b.export ─
 async def test_export_map_in_manifest_derives_from_single_source(tmp_path):
-    # the export map is declared ONCE on embedded_substrate(exports=...); the manifest derives
+    # the export map is declared ONCE on EmbeddedSubstrate(exports={Tick: OuterTick}); the manifest derives
     # both the per-kind producer_kinds[].export_map AND the topology-level aggregate from it —
     # there is no separate b.export to keep in sync (the two-source-of-truth is gone).
     def outer(b):
@@ -277,7 +276,7 @@ async def test_export_map_in_manifest_derives_from_single_source(tmp_path):
             "embedded",
             schemas=[OuterTick],
             schema_version=1,
-            factory=lambda: embedded_substrate(_inner_topo, exports={"Tick": OuterTick}),
+            embedded=EmbeddedSubstrate(_inner_topo, exports={Tick: OuterTick}),
         )
         b.initial("embedded", input={"inner_root": str(tmp_path / "inner")})
         b.termination(quiescence())
@@ -312,7 +311,7 @@ async def test_default_export_plus_inner_failure_no_double_signal(tmp_path):
             "embedded",
             schemas=[RunDone2],
             schema_version=1,
-            factory=lambda: embedded_substrate(
+            embedded=EmbeddedSubstrate(
                 _inner_view_failure_topo,
                 default_export=RunDone2,  # maps substrate.RunFinalised
             ),
@@ -347,7 +346,7 @@ async def test_missing_inner_root_is_recorded_not_uncitable(tmp_path):
             "embedded",
             schemas=[OuterTick],
             schema_version=1,
-            factory=lambda: embedded_substrate(_inner_topo_named, exports={"Tick": OuterTick}),
+            embedded=EmbeddedSubstrate(_inner_topo_named, exports={Tick: OuterTick}),
         )
         b.initial("embedded", input={})  # NO inner_root
         b.termination(quiescence())
@@ -360,3 +359,73 @@ async def test_missing_inner_root_is_recorded_not_uncitable(tmp_path):
     assert "inner_root" in failed[0]["payload"]["error"]
     # no inner run was started at an un-recorded fallback root (no fabricated inner-* dir)
     assert list(tmp_path.glob("**/inner-*")) == []
+
+
+# ── the export map is read from the DECLARATION; no factory is built to find it ─────────
+def test_producer_kind_reads_the_export_map_from_the_declaration_not_a_built_factory():
+    built: list[str] = []
+
+    class Spy:
+        """A declaration that records every time its Producer is built."""
+
+        export_map = {"Tick": "OuterTick"}
+
+        def start(self):
+            built.append("start")
+
+            async def start_fn(_input):
+                yield OuterTick(n=0)
+
+            return start_fn
+
+    b = TopologyBuilder()
+    b.producer_kind("embedded", schemas=[OuterTick], schema_version=1, embedded=Spy())
+    reg = b._reg.producer_kinds["embedded"]
+    assert reg.export_map == {"Tick": "OuterTick"}
+    assert built == ["start"]  # the declaration builds its Producer once, as start= receives one
+    reg.factory()  # the per-instance factory hands back that same Producer: builds nothing new
+    assert built == ["start"]
+
+
+def test_a_producer_carrying_the_old_attribute_is_not_read_for_a_map():
+    async def start(_input):
+        yield OuterTick(n=0)
+
+    start.__substrate_export_map__ = {"Tick": "OuterTick"}  # the retired attribute
+
+    b = TopologyBuilder()
+    b.producer_kind("embedded", schemas=[OuterTick], schema_version=1, factory=lambda: start)
+    assert b._reg.producer_kinds["embedded"].export_map is None
+
+
+def test_the_declaration_derives_the_wire_map_from_struct_class_keys():
+    decl = EmbeddedSubstrate(_inner_topo, exports={Tick: OuterTick})
+    assert decl.export_map == {"Tick": "OuterTick"}
+    assert list(decl.rules) == ["Tick"]
+    carried = EmbeddedSubstrate(
+        _inner_topo,
+        exports={Tick: (OuterTick, lambda p: OuterTick(n=p["n"]))},
+        default_export=RunDone,
+    )
+    assert carried.export_map == {"Tick": "OuterTick", "substrate.RunFinalised": "RunDone"}
+
+
+async def test_conformance_basic_embedded_manifest_exports_and_crossing(tmp_path):
+    # the conformance check-7 shape, class-keyed: the manifest records the SAME
+    # {inner_kind_name: outer_schema_name} map the string-keyed form recorded, and the mapped
+    # kind crosses onto the outer bus.
+    from substrate.conformance.conformance import _BASIC, CountReached
+    from substrate.declaration import Embedded, Initial, Topology
+
+    emb = Embedded.of(_BASIC, (OuterTick,), exports={CountReached: OuterTick})
+    outer = Topology(
+        producers=(emb,),
+        initial=(Initial(emb, {"inner_root": str(tmp_path / "inner")}),),
+        termination=quiescence(),
+    )
+    await Runtime(tmp_path / "outer").run(outer)
+    envs = list(read_record(tmp_path / "outer"))
+    rs = next(e for e in envs if e["kind"] == "substrate.RunStarted")
+    assert rs["payload"]["topology"]["exports"] == {"CountReached": "OuterTick"}
+    assert any(e["kind"] == "OuterTick" for e in envs)
+    assert not any(e["kind"] == "CountReached" for e in envs)

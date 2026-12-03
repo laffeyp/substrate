@@ -238,20 +238,18 @@ def codesynth_composed_topology(
         declarations: int
 
     def outer(b: api.TopologyBuilder) -> None:
-        # the embedded-substrate Producer factory (returns the embedded `start` callable).
-        embedded: _Factory = lambda: api.embedded_substrate(  # noqa: E731
-            codesynth_inner_topology(chunks, deterministic=deterministic),
-            exports={"ArtifactReady": OuterArtifact},
-        )
+        # the embedded-substrate declaration; its export map is the single source (class-keyed),
+        # read by the manifest directly (no separate b.export declaration).
         b.producer_kind(
             "codesynth",
             schemas=[OuterArtifact],
             schema_version=1,
-            factory=embedded,
+            embedded=api.EmbeddedSubstrate(
+                codesynth_inner_topology(chunks, deterministic=deterministic),
+                exports={ArtifactReady: OuterArtifact},
+            ),
             deterministic=deterministic,
         )
-        # the export map is the single source on the embedded_substrate(exports=...) above;
-        # the manifest derives it automatically (no separate b.export declaration).
         b.initial("codesynth", input={"inner_root": inner_root})
         b.termination(api.quiescence())
 

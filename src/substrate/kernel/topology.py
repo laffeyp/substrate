@@ -10,9 +10,9 @@ that the runtime would otherwise raise at start are caught at build time (design
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 from msgspec import Struct
 
@@ -68,6 +68,19 @@ class Budget(Struct, frozen=True):
     event_counts: dict[str, Cap] | None = None
 
 
+class EmbeddedDecl(Protocol):
+    """The declaration of an embedded substrate as `producer_kind` reads it (the concrete
+    declaration is `composition.EmbeddedSubstrate`; this Protocol keeps topology free of the
+    composition module, which imports it). `export_map` is the wire form
+    `{inner_kind_name -> outer_schema_name}` the RunStarted manifest records; `start()` builds the
+    Producer the declaration describes."""
+
+    @property
+    def export_map(self) -> Mapping[str, str]: ...
+
+    def start(self) -> Producer: ...
+
+
 @dataclass(frozen=True)
 class ProducerKindReg:
     kind: str
@@ -75,8 +88,8 @@ class ProducerKindReg:
     factory: Callable[[], Producer]
     deterministic: bool
     author_version: str | None
-    # composition export map {inner_kind -> outer_schema_name}, derived from the embedded
-    # substrate's own map (the SINGLE source of truth) — None for a non-embedded kind. The
+    # composition export map {inner_kind -> outer_schema_name}, read from the embedded
+    # substrate's DECLARATION (the single source of truth) — None for a non-embedded kind. The
     # manifest reads this; there is no parallel hand-maintained copy.
     export_map: dict[str, str] | None = None
     # declared resource budget (Sprint 164, additive). None means unbounded — every
@@ -139,6 +152,7 @@ class TopologyBuilder:
         schema_version: int,
         factory: Callable[[], Producer] | None = None,
         start: Producer | None = None,
+        embedded: EmbeddedDecl | None = None,
         deterministic: bool = False,
         author_version: str | None = None,
         budget: Budget | None = None,
@@ -147,18 +161,27 @@ class TopologyBuilder:
         emit (+ schema_version), and the Producer to run. Give EITHER `start=` — the Producer
         callable itself, for the stateless case (sugar for `factory=lambda: start`) — OR
         `factory=` — a zero-arg callable returning a fresh Producer per instantiation, for the
-        stateful/configured case. Exactly one is required. Set `deterministic=True` if the same
+        stateful/configured case — OR `embedded=` — an embedded-substrate declaration
+        (`composition.EmbeddedSubstrate`), whose export map the manifest reads directly from the
+        declaration. Exactly one is required. Set `deterministic=True` if the same
         input always yields the same events (it gates Level-3a replay). Names using the reserved
         `substrate.` prefix are rejected.
 
         Optional `budget=Budget(...)` declares resource caps the runtime enforces at run time
         (roadmap v2 Sprint 1b). `None` (the default) means unbounded on every axis and
         preserves the pre-Sprint-164 behaviour. See `Budget` for the cap shapes."""
-        if (factory is None) == (start is None):
+        if sum(x is not None for x in (factory, start, embedded)) != 1:
             raise RegistrationError(
-                f'producer_kind "{kind}": provide exactly one of start= (the Producer) or '
-                f"factory= (a zero-arg callable returning one)."
+                f'producer_kind "{kind}": provide exactly one of start= (the Producer), '
+                f"factory= (a zero-arg callable returning one) or embedded= (an embedded-substrate "
+                f"declaration)."
             )
+        export_map: dict[str, str] | None = None
+        if embedded is not None:
+            # the export map is a field of the declaration: read it directly. The declaration
+            # builds its Producer once, as `start=` receives one already built.
+            export_map = dict(embedded.export_map)
+            start = embedded.start()
         if start is not None:
             captured = start  # bind for the closure; `start` is Optional at the type level
 
@@ -198,23 +221,17 @@ class TopologyBuilder:
             factory is None
         ):  # the exactly-one check above rules this out; say so if it ever does not
             raise RegistrationError(f'producer_kind "{kind}": no factory')
-        # Derive the composition export map from the embedded substrate's OWN map (single
-        # source of truth): an embedded_substrate `start` callable carries
-        # __substrate_export_map__, so the factory is built once here to read it. A factory
-        # builds a closure and runs nothing (the runtime builds one per instance), so one that
-        # raises is a broken topology, refused now; it used to be swallowed, losing the export
-        # map without a word (lens audit F028).
-        export_map: dict[str, str] | None = None
-        try:
-            built = factory()
-        except Exception as exc:  # noqa: BLE001 — any error from author code becomes a RegistrationError naming the kind
-            raise RegistrationError(
-                f'producer_kind "{kind}": its factory raised when built ({describe_error(exc)}); a factory '
-                "returns the Producer's start callable and must build without side effects"
-            ) from exc
-        raw = getattr(built, "__substrate_export_map__", None)
-        if isinstance(raw, dict):
-            export_map = dict(raw)
+        # A factory builds a closure and runs nothing (the runtime builds one per instance), so
+        # one that raises is a broken topology, refused now; it used to be swallowed (lens audit
+        # F028). The `start=`/`embedded=` forms hold a Producer already built.
+        if embedded is None and start is None:
+            try:
+                factory()
+            except Exception as exc:  # noqa: BLE001 — any error from author code becomes a RegistrationError naming the kind
+                raise RegistrationError(
+                    f'producer_kind "{kind}": its factory raised when built ({describe_error(exc)}); a factory '
+                    "returns the Producer's start callable and must build without side effects"
+                ) from exc
         self._reg.producer_kinds[kind] = ProducerKindReg(
             kind, schema_map, factory, deterministic, author_version, export_map, budget
         )
@@ -353,10 +370,10 @@ class TopologyBuilder:
         self._reg.termination = policy
 
     # NOTE: there is deliberately NO `b.export`. The composition export map is declared ONCE,
-    # at the embedded Producer kind via `embedded_substrate(exports=...)` (F-COMP-1 / §20: the
-    # ExportMap is part of the EmbeddedSubstrate kind's declaration). The RunStarted manifest
-    # DERIVES its exports section from that single source (producer_kind reads the embedded
-    # substrate's own export map), so the recorded boundary can never drift from the map the
+    # on the embedded substrate's declaration (`EmbeddedSubstrate(exports={InnerKind: Outer})`;
+    # F-COMP-1 / §20: the ExportMap is part of the EmbeddedSubstrate kind's declaration). The
+    # RunStarted manifest DERIVES its exports section from that single source (producer_kind
+    # reads the declaration's export map), so the recorded boundary can never drift from the map the
     # translator actually uses. (Earlier there was a parallel `b.export` copy — removed; it was
     # the two-source-of-truth flagged in review.)
 

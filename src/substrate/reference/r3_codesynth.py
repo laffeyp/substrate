@@ -38,7 +38,7 @@ from typing import Any
 from msgspec import Struct
 
 from .. import api
-from ..declaration import Initial, Producer, Topology, Trigger, View, ViewName
+from ..declaration import Embedded, Initial, Producer, Topology, Trigger, View, ViewName
 
 
 class CodeChunk(Struct, frozen=True):
@@ -212,12 +212,10 @@ def codesynth_composed_topology(
     pipeline, exporting ONLY ArtifactReady (composition / export map). The outer run is what
     ``substrate tail`` follows. The export map on the embedded Producer is the single source; the
     manifest derives it automatically."""
-    codesynth = Producer(
-        api.embedded_substrate(
-            codesynth_inner_topology(chunks, deterministic=deterministic),
-            exports={"ArtifactReady": OuterArtifact},
-        ),
+    codesynth: Embedded[Any, OuterArtifact] = Embedded.of(
+        codesynth_inner_topology(chunks, deterministic=deterministic),
         (OuterArtifact,),
+        exports={ArtifactReady: OuterArtifact},
         name=_OuterKind.CODESYNTH,
         deterministic=deterministic,
     )

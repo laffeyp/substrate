@@ -79,7 +79,7 @@ GROUPS: dict[str, list[str]] = {
     ],
     "Live attach (technical §13)": ["attach", "LiveRecord"],
     "Off-bus sidecars (technical §3.8 / §6.4)": ["read_sidecar"],
-    "Composition (technical §20)": ["embedded_substrate", "EmbeddedRunFailed"],
+    "Composition (technical §20)": ["embedded_substrate", "EmbeddedSubstrate", "EmbeddedRunFailed"],
     "Lifecycle kinds and vocabulary (technical §3.4)": [
         "RUN_STARTED",
         "RUN_FINALISED",

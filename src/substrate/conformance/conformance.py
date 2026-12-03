@@ -51,9 +51,8 @@ from ..constants import (
 # The check topologies are frozen `declaration.Topology` values built from typed parts (refactor
 # stage 5): a Producer derives its kind from its body, a Trigger its id as `<start>-on-<event>`,
 # so no author string names a part. `declaration.py` is untouched by this conversion.
-from ..declaration import Initial, Producer, Topology, Trigger
+from ..declaration import Embedded, Initial, Producer, Topology, Trigger
 from ..errors import BusLockedError, ProducerNotFound
-from ..kernel.composition import embedded_substrate
 from ..kernel.policies import Decision, TerminationPolicy, quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.triggers import Once, PerEvent
@@ -330,10 +329,11 @@ async def _check_7_export_boundary(root: Path) -> CheckResult:
     inner_root = root.parent / "c7-inner"
     # the inner substrate is the canonical `_BASIC` counter topology (a Topology is callable as a
     # builder, so embedded_substrate runs it unchanged); its CountReached kinds map to OuterTick,
-    # and nothing else crosses the boundary. The embedded Producer's kind derives from the
-    # `start` callable embedded_substrate returns; the export map rides on that same callable.
-    embedded = embedded_substrate(_BASIC, exports={"CountReached": OuterTick})
-    embedded_p: Producer[Any, Any] = Producer(embedded, (OuterTick,))
+    # and nothing else crosses the boundary. The export map is a field of the Embedded declaration
+    # (keyed by the inner Struct class); the embedded Producer's kind derives from its `start`.
+    embedded_p: Embedded[Any, Any] = Embedded.of(
+        _BASIC, (OuterTick,), exports={CountReached: OuterTick}
+    )
     outer = Topology(
         producers=(embedded_p,),
         initial=(Initial(embedded_p, {"inner_root": str(inner_root)}),),

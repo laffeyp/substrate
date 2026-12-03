@@ -55,7 +55,7 @@ from .errors import (
     describe_error,
 )
 from .home import substrate_home
-from .kernel.composition import EmbeddedRunFailed, embedded_substrate
+from .kernel.composition import EmbeddedRunFailed, EmbeddedSubstrate, embedded_substrate
 from .kernel.policies import (
     Decision,
     TerminationPolicy,
@@ -210,6 +210,7 @@ __all__ = [
     "read_sidecar",
     # composition — substrate as a Producer (technical §20, F-COMP)
     "embedded_substrate",
+    "EmbeddedSubstrate",
     "EmbeddedRunFailed",
     # the public exception hierarchy (design §6.3) — so an api-only consumer (the CLI is
     # the standing proof) handles errors BY TYPE, not by string-matching class names.

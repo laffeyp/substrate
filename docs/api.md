@@ -289,7 +289,7 @@ authoring surface.
 - `build(self) -> 'Registration'` — Freeze and statically validate (design §5.5).
 - `initial(self, kind: 'str', *, input: 'Any' = None) -> 'None'` — Declare an initial Producer started at run open (seq 0), with `input`.
 - `instrument(self, name: 'str', *, on: 'str', schemas: 'Sequence[type]', input_builder: 'Callable[[TriggerContext], Any]', factory: 'Callable[[], Producer] | None' = None, start: 'Producer | None' = None, schema_version: 'int' = 1, deterministic: 'bool' = False, into: 'str | None' = None, via: 'Callable[[Any], Any] | None' = None) -> 'None'` — Wire a side-Producer INSTRUMENT in one call — the common observe-(and-stage) pattern.
-- `producer_kind(self, kind: 'str', *, schemas: 'Sequence[type]', schema_version: 'int', factory: 'Callable[[], Producer] | None' = None, start: 'Producer | None' = None, deterministic: 'bool' = False, author_version: 'str | None' = None, budget: 'Budget | None' = None) -> 'None'` — Register a Producer kind: its name, the frozen msgspec Struct event schemas it may emit (+ schema_version), and the Producer to run.
+- `producer_kind(self, kind: 'str', *, schemas: 'Sequence[type]', schema_version: 'int', factory: 'Callable[[], Producer] | None' = None, start: 'Producer | None' = None, embedded: 'EmbeddedDecl | None' = None, deterministic: 'bool' = False, author_version: 'str | None' = None, budget: 'Budget | None' = None) -> 'None'` — Register a Producer kind: its name, the frozen msgspec Struct event schemas it may emit (+ schema_version), and the Producer to run.
 - `route(self, id: 'str', *, subscription: 'Subscription', slot: 'str', transform: 'Callable[[Any], Any]') -> 'None'` — Register a Route: on an event matching `subscription`, stage `transform(event)` into the named `slot` so a later Trigger's input_builder can read it (carrying context — e.g. a failure reason — forward into the Producer it starts).
 - `termination(self, policy: 'TerminationPolicy', *, scope: 'str' = 'run') -> 'None'` — Set the TerminationPolicy that decides when the run ends (see the termination recipes: quiescence, threshold_count, all_completed, pause_await_input, ...).
 - `trigger(self, id: 'str', *, subscription: 'Subscription', predicate: 'Callable[[TriggerContext], bool]', starts: 'str', input_builder: 'Callable[[TriggerContext], Any]', policy: 'FiringPolicy | None' = None, cooldown: 'Cooldown | None' = None) -> 'None'` — Register a Trigger: when an event matching `subscription` is appended and `predicate` (over the Views) holds, start a `starts` Producer with the input from `input_builder`. `policy` (default PerEvent) controls how often it fires — Once, PerEvent, PerKey, WhileTrue; `cooldown` throttles it.
@@ -516,13 +516,15 @@ Read an off-bus sidecar JSONL file into a list of records (read-only). Used by
 
 ## Composition (technical §20)
 
-### `embedded_substrate(topology: 'Callable[[TopologyBuilder], None]', *, exports: 'dict[str, type | ExportRule] | None' = None, default_export: 'type | ExportRule | None' = None, inner_poll_ms: 'int' = 5) -> 'Callable[[Any], AsyncIterator[Any]]'`
+### `embedded_substrate(topology: 'Callable[[TopologyBuilder], None]', *, exports: 'Mapping[type, type | ExportRule] | None' = None, default_export: 'type | ExportRule | None' = None, inner_poll_ms: 'int' = 5) -> 'Callable[[Any], AsyncIterator[Any]]'`
 
 Build a Producer (the `start` callable) that runs `topology` as an INNER substrate and
 exports the mapped inner kinds onto the outer bus (technical §20).
 
-`exports` maps an inner event kind to either an outer Struct TYPE (default transform =
-splat the inner payload) or an `(outer_type, transform)` pair. Inner `substrate.*` kinds
+`exports` maps an inner event Struct CLASS to either an outer Struct TYPE (default transform =
+splat the inner payload) or an `(outer_type, transform)` pair. The map is not carried by the
+returned callable: register the Producer through an `EmbeddedSubstrate` declaration so the
+manifest reads the map from the declaration. Inner `substrate.*` kinds
 NEVER cross unless explicitly mapped; unmapped application kinds never cross.
 
 DEFAULT EXPORT (F-COMP-1 / §20: "default export = inner RunFinalised only"): the inner
@@ -550,6 +552,21 @@ inner root is then unconditionally recorded in the outer TriggerFired.resolved_i
 the inner run is always citable from the outer record (§20). Omitting it raises
 InnerRootRequired, which surfaces as a recorded outer substrate.ProducerFailed (not a
 fabricated, un-citable fallback root).
+
+### `EmbeddedSubstrate(topology: 'Callable[[TopologyBuilder], None]', exports: 'Mapping[type, type | ExportRule]' = <factory>, default_export: 'type | ExportRule | None' = None, inner_poll_ms: 'int' = 5) -> None`
+
+The declaration of an embedded substrate (technical §20; design r4 "Same-bus merge and
+embedding"): the inner `topology`, the ExportMap `exports` keyed by the inner event's Struct
+CLASS (value: an outer Struct type, or an `(outer_type, transform)` pair), the
+`default_export` carrier for the inner RunFinalised, and the inner poll interval.
+
+The export map lives HERE, on the declaration. `export_map` is its wire form
+`{inner_kind_name -> outer_schema_name}` — what the RunStarted manifest records — and
+`producer_kind(embedded=...)` reads it directly, so no factory is built to find it. `start()`
+builds the Producer the declaration describes.
+
+Inner `substrate.*` kinds NEVER cross unless explicitly mapped; unmapped application kinds
+never cross.
 
 ### `EmbeddedRunFailed(message: 'str', *, inner_run_id: 'str', inner_root: 'str') -> 'None'`
 
