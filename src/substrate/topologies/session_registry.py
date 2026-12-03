@@ -79,6 +79,7 @@ from substrate import api
 from substrate.adapters import DriverParamKey
 from substrate.errors import CRCMismatchError
 from substrate.topologies.session.mcp_channel import McpChannels
+from substrate.topologies.tool_loop.background import TaskTable
 
 if TYPE_CHECKING:
     from substrate.api import TopologyBuilder
@@ -650,7 +651,7 @@ class _SessionNameIndex:
                 reg._turn_threading_locks.pop(session_id, None)
         finally:
             threading_lock.release()
-        _stop_background_tasks(session_id, "its session was deleted")
+        _stop_background_tasks(self._reg, session_id, "its session was deleted")
         return manifest
 
     # ── by-name index read/write ─────────────────────────────────────────────
@@ -1193,7 +1194,7 @@ class _SessionTurnDispatcher:
             updated = reg.update_status(session_id, new_status)
             reg.advance_turn_index(session_id)
             if new_status == SessionStatus.ENDED:
-                _stop_background_tasks(session_id, "its session ended")
+                _stop_background_tasks(self._reg, session_id, "its session ended")
             return updated, record_root
         finally:
             threading_lock.release()
@@ -1414,6 +1415,11 @@ class SessionRegistry:
         # Card 445: the MCP channels of this service's sessions, by session id. The session build
         # reaches it through `SessionConfig.channels`, the daemon's MCP endpoint through here.
         self.channels = McpChannels()
+        # Card 446: the bash tool's background tasks of this service's sessions, by session id. The
+        # session build binds it into the bash tools (`full_suite(tasks=)`) and the model step
+        # (`SessionConfig.tasks`); `_stop_background_tasks` stops a session's tasks in it when the
+        # session ends.
+        self.tasks = TaskTable()
         # Sprint 429: the three services by job. They hold a back-reference to
         # this facade and read and write the shared state above; the facade
         # delegates each public method to the service that owns it.
@@ -1660,13 +1666,13 @@ def _record_has_envelopes(record_root: Path) -> bool:
     return state == "has_envelopes"
 
 
-def _stop_background_tasks(session_id: str, because: str) -> None:
+def _stop_background_tasks(reg: "SessionRegistry", session_id: str, because: str) -> None:
     """Stop the bash tool's background tasks this session owns (UI sprint 103). The daemon builds
-    session tools with owner=session_id."""
+    session tools with owner=session_id and the registry's `tasks` (card 446), so the table read
+    here is the one the tools started them in."""
     from .runs import hold
-    from .tool_loop.background import TABLE
 
-    TABLE.stop_owner(session_id, because)
+    reg.tasks.stop_owner(session_id, because)
     # v0.14 (§ Z.1, K330): the topology runs this session started end with it.
     hold.TABLE.stop_owner(session_id)
 

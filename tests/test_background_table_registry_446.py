@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Card 446: the bash-task table is a `SessionRegistry` field, not a module global.
+
+The invariant: the bash tools a session is built with and the registry's session-end path hold the
+SAME `TaskTable`, so a background task a session starts is stopped when that session ends.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from substrate.adapters import DeterministicResponder
+from substrate.topologies.session import SessionEndRequested, UserMessage, session_topology
+from substrate.topologies.session_registry import SessionManifest, SessionRegistry
+from substrate.topologies.tool_loop import background
+from substrate.topologies.tool_loop import tools as T
+from tests.support.session_build import session_config
+
+_REGISTRIES: list[SessionRegistry] = []
+
+
+def _registry(tmp_path: Path, name: str, suites: dict[str, dict[str, Any]]) -> SessionRegistry:
+    """A registry whose sessions are built with `full_suite(tasks=reg.tasks)`; each session's suite
+    is kept in `suites` so the test can call its bash tools directly."""
+
+    def factory(m: SessionManifest, first: Any = None) -> Any:
+        suite = T.full_suite(Path(m.workspace), owner=m.session_id, tasks=reg.tasks)
+        suites[m.session_id] = suite
+        return session_topology(
+            config=session_config(
+                driver=DeterministicResponder(seed=0),
+                tools={k: suite[k] for k in ("bash", "bash_output", "bash_stop", "bash_tasks")},
+                turn_max_steps=4,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                first_turn_user_message=first,
+                tasks=reg.tasks,
+            )
+        )
+
+    reg = SessionRegistry(base=tmp_path / name, session_topology_factory=factory)
+    _REGISTRIES.append(reg)
+    return reg
+
+
+@pytest.fixture(autouse=True)
+def _cleanup() -> Any:
+    yield
+    while _REGISTRIES:
+        _REGISTRIES.pop().tasks.stop_all("test teardown")
+
+
+def _open(reg: SessionRegistry, tmp_path: Path, sid: str) -> None:
+    reg.create(
+        session_id=sid,
+        name=None,
+        driver="deterministic",
+        workspace=str(tmp_path),
+        workspace_shape="flat",
+        bundle=None,
+        seed="",
+    )
+    reg.turn_sync(
+        sid, UserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="user")
+    )
+
+
+def _start(suite: dict[str, Any], cmd: str = "sleep 30") -> str:
+    bash = suite["bash"]
+    return str(bash.run(bash.args_type(cmd, run_in_background=True))["task_id"])
+
+
+def test_the_module_global_is_gone(tmp_path: Path) -> None:
+    assert not hasattr(background, "TABLE")
+    reg = SessionRegistry(base=tmp_path / "sessions")
+    assert isinstance(reg.tasks, background.TaskTable)
+
+
+def test_a_task_a_session_starts_is_stopped_when_the_session_ends(tmp_path: Path) -> None:
+    suites: dict[str, dict[str, Any]] = {}
+    reg = _registry(tmp_path, "sessions", suites)
+    sid = "s_00000000000446e1"
+    _open(reg, tmp_path, sid)
+    task_id = _start(suites[sid])
+    task = reg.tasks.get(sid, task_id)
+    assert task.poll() == "running"
+    reg.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
+    assert task.poll() == "stopped" and task.stopped_because == "its session ended"
+
+
+def test_a_task_a_session_starts_is_stopped_when_the_session_is_deleted(tmp_path: Path) -> None:
+    suites: dict[str, dict[str, Any]] = {}
+    reg = _registry(tmp_path, "sessions", suites)
+    sid = "s_00000000000446d1"
+    _open(reg, tmp_path, sid)
+    task = reg.tasks.get(sid, _start(suites[sid]))
+    reg.delete(sid)
+    assert task.poll() == "stopped" and task.stopped_because == "its session was deleted"
+
+
+def test_bash_output_stop_and_tasks_reach_the_task_bash_started(tmp_path: Path) -> None:
+    suites: dict[str, dict[str, Any]] = {}
+    reg = _registry(tmp_path, "sessions", suites)
+    sid = "s_00000000000446f1"
+    _open(reg, tmp_path, sid)
+    suite = suites[sid]
+    task_id = _start(suite, "echo seen-446; sleep 30")
+    listed = suite["bash_tasks"].run(suite["bash_tasks"].args_type())
+    assert [t["task_id"] for t in listed] == [task_id]
+    out = suite["bash_output"].run(suite["bash_output"].args_type(task_id))
+    assert out["task_id"] == task_id and out["status"] == "running"
+    stopped = suite["bash_stop"].run(suite["bash_stop"].args_type(task_id))
+    assert stopped["status"] == "stopped" and stopped["stopped_because"] == "stopped with bash_stop"
+    assert reg.tasks.get(sid, task_id).describe()["status"] == "stopped"
+
+
+def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
+    suites_a: dict[str, dict[str, Any]] = {}
+    suites_b: dict[str, dict[str, Any]] = {}
+    reg_a = _registry(tmp_path, "a", suites_a)
+    reg_b = _registry(tmp_path, "b", suites_b)
+    assert reg_a.tasks is not reg_b.tasks
+    sid = "s_00000000000446a1"  # the same session id in both: only the table tells them apart
+    _open(reg_a, tmp_path, sid)
+    _open(reg_b, tmp_path, sid)
+    task_a = reg_a.tasks.get(sid, _start(suites_a[sid]))
+    assert reg_b.tasks.tasks_of(sid) == []
+    reg_b.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
+    assert task_a.poll() == "running", "ending the session in registry B left A's task alone"
+
+
+def test_a_suite_built_without_a_table_gets_its_own_fresh_one(tmp_path: Path) -> None:
+    one, two = T.full_suite(tmp_path, owner="o"), T.full_suite(tmp_path, owner="o")
+    task_id = _start(one)
+    try:
+        with pytest.raises(KeyError):
+            two["bash_output"].run(two["bash_output"].args_type(task_id))
+    finally:
+        one["bash_stop"].run(one["bash_stop"].args_type(task_id))

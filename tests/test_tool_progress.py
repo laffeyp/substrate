@@ -99,7 +99,10 @@ def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_resul
 ) -> None:
     """One raise in `report_progress` ends progress for that run (no further call, not even the
     eof), and the tool still returns its full result. No ctx at all (a direct call) emits nothing."""
+    from substrate.topologies.tool_loop.background import TaskTable
     from substrate.topologies.tool_loop.tools import Bash, ToolContext, _bash
+
+    tasks = TaskTable()
 
     calls: list[tuple[str, int, bool]] = []
 
@@ -115,11 +118,13 @@ def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_resul
         on_cancel=lambda hook: None,
     )
     args = Bash(cmd="echo a; echo b; echo c")
-    out = _bash(tmp_path, "owner-439", args, ctx)
+    out = _bash(tmp_path, "owner-439", tasks, args, ctx)
     assert out["stdout"] == "a\nb\nc\n" and out["exit"] == 0
     assert len(calls) == 1 and calls[0][2] is False  # one raise, then silence (no eof either)
 
-    assert _bash(tmp_path, "owner-439", args)["stdout"] == "a\nb\nc\n"  # ctx None: no progress
+    assert (
+        _bash(tmp_path, "owner-439", tasks, args)["stdout"] == "a\nb\nc\n"
+    )  # ctx None: no progress
 
 
 def test_tool_progress_struct_shape() -> None:

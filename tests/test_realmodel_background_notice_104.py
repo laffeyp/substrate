@@ -18,7 +18,7 @@ from substrate.topologies.session.vocabulary import turn_replies
 from substrate import api
 from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.tool_loop.background import TABLE
+from substrate.topologies.tool_loop.background import TaskTable
 from substrate.topologies.tool_loop.tools import full_suite
 from tests.support.session_build import session_config
 
@@ -42,7 +42,8 @@ async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     sid = "s_realmodel_notice_104"
-    suite = full_suite(workspace, owner=sid)
+    tasks = TaskTable()
+    suite = full_suite(workspace, owner=sid, tasks=tasks)
     task = (
         "Step 1: call bash with cmd 'sleep 2; echo READY-104' and run_in_background true. "
         "Step 2: call bash with cmd 'sleep 4'. "
@@ -60,6 +61,7 @@ async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
             turn_max_steps=8,
             session_id=sid,
             workspace_path=str(workspace),
+            tasks=tasks,
             first_turn_user_message=UserMessage(
                 text=task, turn_index=0, assembled_prompt=task, slash_source="test"
             ),
@@ -76,4 +78,4 @@ async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
         assert notice_seq < reply_seq
         assert "READY-104" in final, final
     finally:
-        TABLE.stop_owner(sid, "test teardown")
+        tasks.stop_owner(sid, "test teardown")

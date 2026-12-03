@@ -280,9 +280,6 @@ def _tail(path: Path, chars: int) -> str:
         return ""
 
 
-TABLE = TaskTable()
-
-
 def read_since(path: Path, offset: int, limit: int) -> tuple[str, int]:
     """Text appended to `path` after byte `offset`, at most `limit` bytes, and the next offset."""
     try:

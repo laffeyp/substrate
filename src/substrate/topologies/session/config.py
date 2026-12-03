@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
     from ...adapters import Responder
     from ..runs.run import RunSpec
+    from ..tool_loop.background import TaskTable
     from ..tool_loop.tools import Tool
     from . import UserMessage
     from .mcp_channel import McpChannels
@@ -81,3 +82,8 @@ class SessionConfig(Struct, frozen=True):
     # tool producer delivers MCP results to it. The daemon sets it from `registry.channels`; a
     # session built without MCP (`mcp=False`) never reaches it.
     channels: McpChannels | None = None
+    # The session service's bash-task table (card 446): the model step drains this session's ended
+    # tasks from it. The caller builds the session's `full_suite(tasks=...)` with the same table, so
+    # the tools that start a task and the step that reports it hold one table. None: the session
+    # has no bash tasks to report.
+    tasks: TaskTable | None = None

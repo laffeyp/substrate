@@ -109,6 +109,7 @@ from .vocabulary import (
 
 if TYPE_CHECKING:
     from .config import SessionConfig
+    from ..tool_loop.background import TaskTable
     from .mcp_channel import McpChannels
 
 
@@ -574,6 +575,7 @@ def _model_factory(
     session_id: str = "",
     mcp: bool = False,
     channels: McpChannels | None = None,
+    tasks: TaskTable | None = None,
     continued_turns: list[list[dict[str, Any]]] | None = None,
 ) -> Callable[[], Any]:
     """Model Producer body: build the prompt, record it, send it, record the reply (K261).
@@ -675,9 +677,7 @@ def _model_factory(
         # history. (Claude Code notifies its agent when a background command finishes.)
         notices: list[str] = []
         if session_id:
-            from ..tool_loop.background import TABLE as _BG_TABLE
-
-            for n in _BG_TABLE.drain_ended(session_id):
+            for n in tasks.drain_ended(session_id) if tasks is not None else ():
                 ended = BackgroundTaskEnded(
                     task_id=str(n["task_id"]),
                     command=str(n["command"]),
@@ -1300,6 +1300,7 @@ def session_topology(config: SessionConfig) -> Topology:
     model_class = config.model_class
     mcp = config.mcp
     channels = config.channels
+    tasks = config.tasks
     driver_context_source = config.driver_context_source
     length = config.length
     tone = config.tone
@@ -1579,6 +1580,7 @@ def session_topology(config: SessionConfig) -> Topology:
             session_id=session_id,
             mcp=mcp,
             channels=channels,
+            tasks=tasks,
             continued_turns=continued_turns,
         )(),
         (

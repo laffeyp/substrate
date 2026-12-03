@@ -51,6 +51,8 @@ from typing import Annotated, Any, Final, NamedTuple, Protocol
 import msgspec
 from msgspec import Meta, Struct
 
+from .background import TaskTable
+
 # Sprint 072 (2026-09-02): tool-name Final[str] constants. Every tool
 # registration and every predicate that compares against a tool name
 # imports from here. `TOOL_NAMES` frozenset covers the full set.
@@ -655,7 +657,9 @@ _BASH_STDOUT_BYTES = 48000
 _BASH_STDERR_CHARS = 48000
 
 
-def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) -> dict[str, Any]:
+def _bash(
+    root: Path, owner: str, tasks: TaskTable, args: Bash, ctx: ToolContext | None = None
+) -> dict[str, Any]:
     """Bash tool: `bash(cmd, timeout_s?, run_in_background?)` (UI sprints 101, 103).
 
     The command runs in its own process group with stdout and stderr written to files (never
@@ -674,7 +678,7 @@ def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) ->
     """
     import time
 
-    from .background import TABLE, Task, TaskStatus, read_since
+    from .background import Task, TaskStatus, read_since
 
     command = str(args.cmd)
     timeout_s = float(args.timeout_s)
@@ -683,7 +687,7 @@ def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) ->
             f"bash: timeout_s must be in (0, {BASH_MAX_TIMEOUT_S:g}], got {args.timeout_s!r}"
         )
     background = _as_bool(args.run_in_background)
-    task_id, out_path, err_path = TABLE.new_files(owner)
+    task_id, out_path, err_path = tasks.new_files(owner)
     # Sprint 513: a session's shell must not inherit the server's launch variables.
     # `SUBSTRATE_PYTHONHOME` in particular leaks to `uv run python` as `PYTHONHOME`
     # and makes it import the encodings module from the wrong home.
@@ -711,7 +715,7 @@ def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) ->
         proc=proc,
     )
     if background:
-        TABLE.add(task)
+        tasks.add(task)
         return {
             "task_id": task_id,
             "status": TaskStatus.RUNNING,
@@ -787,14 +791,14 @@ def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) ->
             f"timeout_s (max {BASH_MAX_TIMEOUT_S:g}) or run_in_background=true]"
         )
     elif not shell_done:
-        TABLE.add(task)
+        tasks.add(task)
         result.update({"exit": None, "moved_to_background": True, "task_id": task_id})
         stderr_full += (
             f"\n[bash: still running after {timeout_s:g} s; moved to the background as {task_id}. "
             "Read it with bash_output, stop it with bash_stop]"
         )
     elif task.poll() == TaskStatus.RUNNING:
-        TABLE.add(task)
+        tasks.add(task)
         result["background_task_id"] = task_id
         stderr_full += (
             f"\n[bash: the shell exited but processes it started are still running, now background "
@@ -816,12 +820,14 @@ def _offset_arg(raw: Any, name: str) -> int:
     return value
 
 
-def _bash_output(owner: str, args: BashOutput, ctx: ToolContext | None = None) -> dict[str, Any]:
+def _bash_output(
+    owner: str, tasks: TaskTable, args: BashOutput, ctx: ToolContext | None = None
+) -> dict[str, Any]:
     """`bash_output(task_id, offset=0, err_offset=0)`: a background task's status and its output
     after the given byte offsets (8 KB each at most); pass back `next_offset` to read on."""
-    from .background import TABLE, read_since
+    from .background import read_since
 
-    task = TABLE.get(owner, str(args.task_id))
+    task = tasks.get(owner, str(args.task_id))
     offset = _offset_arg(args.offset, "offset")
     err_offset = _offset_arg(args.err_offset, "err_offset")
     out, next_offset = read_since(task.stdout_file, offset, 8000)
@@ -840,23 +846,21 @@ def _bash_output(owner: str, args: BashOutput, ctx: ToolContext | None = None) -
     }
 
 
-def _bash_stop(owner: str, args: BashStop, ctx: ToolContext | None = None) -> dict[str, Any]:
+def _bash_stop(
+    owner: str, tasks: TaskTable, args: BashStop, ctx: ToolContext | None = None
+) -> dict[str, Any]:
     """`bash_stop(task_id)`: kill the task's process group and everything it started."""
-    from .background import TABLE
-
-    task = TABLE.get(owner, str(args.task_id))
-    TABLE.stop(task, "stopped with bash_stop", by_model=True)
+    task = tasks.get(owner, str(args.task_id))
+    tasks.stop(task, "stopped with bash_stop", by_model=True)
     return task.describe()
 
 
 def _bash_tasks(
-    owner: str, args: BashTasks, ctx: ToolContext | None = None
+    owner: str, tasks: TaskTable, args: BashTasks, ctx: ToolContext | None = None
 ) -> list[dict[str, Any]]:
     """`bash_tasks()`: this session's background tasks, running and ended."""
-    from .background import TABLE
-
     del args
-    return [t.describe() for t in TABLE.tasks_of(owner)]
+    return [t.describe() for t in tasks.tasks_of(owner)]
 
 
 CALCULATOR: dict[str, Tool] = {
@@ -865,16 +869,23 @@ CALCULATOR: dict[str, Tool] = {
 }
 
 
-def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str, Tool]:
+def full_suite(
+    root: Path | str = ".", *, owner: str | None = None, tasks: TaskTable | None = None
+) -> dict[str, Tool]:
     """The full tool suite rooted at a WORKSPACE directory (default: the process cwd, the old behavior).
     Relative paths and `bash` resolve against `root`; absolute paths still go where named. Pass the
     per-conversation workspace here so the agent operates inside it, the way Claude Code works in a repo.
 
     `owner` names who the bash tool's background tasks belong to (UI sprint 103): the daemon passes
     the session id, so the session's tools see only its tasks and ending the session stops them.
-    Default: the workspace path."""
+    Default: the workspace path.
+
+    `tasks` is the table those tasks live in (card 446): the session service passes its own, so the
+    tools that start a task and the session end that stops it hold the same one. Default: a fresh
+    table, for a suite no session service owns."""
     r = Path(root)
     who = owner if owner is not None else str(r.resolve())
+    table = tasks if tasks is not None else TaskTable()
     return {
         **CALCULATOR,
         "read_file": Tool(
@@ -951,7 +962,7 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             "run_in_background=true returns a task_id at once — use it for servers, watchers and "
             "long builds (SIDE EFFECT)",
             False,
-            partial(_bash, r, who),
+            partial(_bash, r, who, table),
             args_type=Bash,
         ),
         "bash_output": Tool(
@@ -959,21 +970,21 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             "bash_output(task_id, offset?=0, err_offset?=0) -> a background task's status (running | "
             "exited | stopped), exit code, and output after those byte offsets; pass back next_offset",
             False,
-            partial(_bash_output, who),
+            partial(_bash_output, who, table),
             args_type=BashOutput,
         ),
         "bash_stop": Tool(
             TOOL_NAME_BASH_STOP,
             "bash_stop(task_id) -> stop a background task and every process it started (SIDE EFFECT)",
             False,
-            partial(_bash_stop, who),
+            partial(_bash_stop, who, table),
             args_type=BashStop,
         ),
         "bash_tasks": Tool(
             TOOL_NAME_BASH_TASKS,
             "bash_tasks() -> this session's background tasks: command, status, runtime",
             False,
-            partial(_bash_tasks, who),
+            partial(_bash_tasks, who, table),
             args_type=BashTasks,
         ),
     }

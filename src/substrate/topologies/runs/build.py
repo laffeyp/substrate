@@ -29,6 +29,7 @@ from ..session import session_topology
 from ..session.config import SessionConfig
 from ..session.model_class import class_variant
 from ..session.vocabulary import RunRole, RunSession
+from ..tool_loop.background import TaskTable
 from ..tool_loop.tools import TOOL_NAME_BUILD, Tool, ToolContext, full_suite
 from ..workspace import make_worktree
 from .hold import RunTable
@@ -88,9 +89,14 @@ def start_build(
     records: Path,
     script: list[tuple[str, list[Any]]] | None = None,
     ctx: ToolContext | None = None,
+    tasks: TaskTable | None = None,
 ) -> tuple[str, str]:
     """Start the build and return (its run id, its branch) at once. `driver_for(worktree)` gives the
-    worker's model, run in its worktree. `script` is a deterministic worker's tool calls, for tests."""
+    worker's model, run in its worktree. `script` is a deterministic worker's tool calls, for tests.
+    `tasks` is the bash-task table of the session service that runs the build (card 446): the
+    worker's bash tools and its model step share it, and the service stops what is left in it when
+    it quits. A build run on its own gets a fresh table."""
+    tasks = tasks if tasks is not None else TaskTable()
     branch = build_branch(run_id)
     wt = make_worktree(Path(repo), branch, worktrees / run_id)
     base = subprocess.run(
@@ -102,7 +108,7 @@ def start_build(
         driver_name=driver_name,
         driver_context_tokens=driver_context_tokens,
         seed="",
-        tools=full_suite(wt, owner=session_id),
+        tools=full_suite(wt, owner=session_id, tasks=tasks),
         session_id=session_id,
         workspace_path=str(wt),
         bundle=bundle,
@@ -111,6 +117,7 @@ def start_build(
         model_class=model_class,
         script=script,
         run=RunSpec(worktree=wt, base=base, first_message=first_message(card, branch)),
+        tasks=tasks,
     )
     factory = session_topology(config=cfg)
     root = records / run_id

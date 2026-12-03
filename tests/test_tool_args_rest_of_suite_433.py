@@ -31,7 +31,7 @@ from tests.support.tool_bytes import (
 )
 
 from substrate.topologies.tool_loop import tools as T
-from substrate.topologies.tool_loop.background import TABLE, Task, TaskStatus, read_since
+from substrate.topologies.tool_loop.background import Task, TaskStatus, TaskTable, read_since
 from substrate.topologies.tool_loop.tools import (
     _BASH_STDERR_CHARS,
     _BASH_STDOUT_BYTES,
@@ -151,8 +151,6 @@ def _old_bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
     """
     import time
 
-    from substrate.topologies.tool_loop.background import TABLE
-
     command = str(a[0])
     timeout_s = BASH_DEFAULT_TIMEOUT_S
     if len(a) > 1 and a[1] is not None:
@@ -162,7 +160,7 @@ def _old_bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
                 f"bash: timeout_s must be in (0, {BASH_MAX_TIMEOUT_S:g}], got {a[1]!r}"
             )
     background = len(a) > 2 and a[2] is not None and _as_bool(a[2])
-    task_id, out_path, err_path = TABLE.new_files(owner)
+    task_id, out_path, err_path = TASKS.new_files(owner)
     # Sprint 513: a session's shell must not inherit the server's launch variables.
     # `SUBSTRATE_PYTHONHOME` in particular leaks to `uv run python` as `PYTHONHOME`
     # and makes it import the encodings module from the wrong home.
@@ -190,7 +188,7 @@ def _old_bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
         proc=proc,
     )
     if background:
-        TABLE.add(task)
+        TASKS.add(task)
         return {
             "task_id": task_id,
             "status": TaskStatus.RUNNING,
@@ -265,14 +263,14 @@ def _old_bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
             f"timeout_s (max {BASH_MAX_TIMEOUT_S:g}) or run_in_background=true]"
         )
     elif not shell_done:
-        TABLE.add(task)
+        TASKS.add(task)
         result.update({"exit": None, "moved_to_background": True, "task_id": task_id})
         stderr_full += (
             f"\n[bash: still running after {timeout_s:g} s; moved to the background as {task_id}. "
             "Read it with bash_output, stop it with bash_stop]"
         )
     elif task.poll() == TaskStatus.RUNNING:
-        TABLE.add(task)
+        TASKS.add(task)
         result["background_task_id"] = task_id
         stderr_full += (
             f"\n[bash: the shell exited but processes it started are still running, now background "
@@ -299,9 +297,8 @@ def _old_offset_arg(a: list[Any], i: int, name: str) -> int:
 def _old_bash_output(owner: str, a: list[Any]) -> dict[str, Any]:
     """`bash_output(task_id, offset=0, err_offset=0)`: a background task's status and its output
     after the given byte offsets (8 KB each at most); pass back `next_offset` to read on."""
-    from substrate.topologies.tool_loop.background import TABLE
 
-    task = TABLE.get(owner, str(a[0]))
+    task = TASKS.get(owner, str(a[0]))
     offset = _old_offset_arg(a, 1, "offset")
     err_offset = _old_offset_arg(a, 2, "err_offset")
     out, next_offset = read_since(task.stdout_file, offset, 8000)
@@ -322,23 +319,23 @@ def _old_bash_output(owner: str, a: list[Any]) -> dict[str, Any]:
 
 def _old_bash_stop(owner: str, a: list[Any]) -> dict[str, Any]:
     """`bash_stop(task_id)`: kill the task's process group and everything it started."""
-    from substrate.topologies.tool_loop.background import TABLE
 
-    task = TABLE.get(owner, str(a[0]))
-    TABLE.stop(task, "stopped with bash_stop", by_model=True)
+    task = TASKS.get(owner, str(a[0]))
+    TASKS.stop(task, "stopped with bash_stop", by_model=True)
     return task.describe()
 
 
 def _old_bash_tasks(owner: str, a: list[Any]) -> list[dict[str, Any]]:
     """`bash_tasks()`: this session's background tasks, running and ended."""
-    from substrate.topologies.tool_loop.background import TABLE
 
     del a
-    return [t.describe() for t in TABLE.tasks_of(owner)]
+    return [t.describe() for t in TASKS.tasks_of(owner)]
 
 
 # ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
 
+# The table the oracle bodies and the suites under test share (card 446: the suite takes its table).
+TASKS: Final[TaskTable] = TaskTable()
 OWNER: Final[str] = "test:tool_args_433"
 TASKS_OWNER: Final[str] = "test:tool_args_433:tasks"  # bash_tasks lists a whole owner
 _VOLATILE: Final[frozenset[str]] = frozenset(
@@ -349,8 +346,8 @@ _VOLATILE: Final[frozenset[str]] = frozenset(
 @pytest.fixture(autouse=True)
 def _stop_tasks() -> Any:
     yield
-    TABLE.stop_owner(OWNER, "test teardown")
-    TABLE.stop_owner(TASKS_OWNER, "test teardown")
+    TASKS.stop_owner(OWNER, "test teardown")
+    TASKS.stop_owner(TASKS_OWNER, "test teardown")
 
 
 def _norm(value: Any) -> Any:
@@ -393,7 +390,7 @@ def _stateful(ws: Path, call: Callable[[Any], Any]) -> Callable[[Any], Any]:
 
 
 def _suite(ws: Path, *, wrap: dict[str, Callable[[Any], Any]] | None = None) -> dict[str, Tool]:
-    suite = full_suite(ws, owner=OWNER)
+    suite = full_suite(ws, owner=OWNER, tasks=TASKS)
     for name, wrapper in (wrap or {}).items():
         suite[name] = suite[name]._replace(run=wrapper)
     return suite
@@ -402,9 +399,9 @@ def _suite(ws: Path, *, wrap: dict[str, Callable[[Any], Any]] | None = None) -> 
 def _fresh_task(ws: Path, owner: str = OWNER) -> str:
     """A background task that has printed `hello` and is still running."""
     r = T._bash(
-        ws, owner, positional(T.Bash, ["echo hello; sleep 30", None, True])
+        ws, owner, TASKS, positional(T.Bash, ["echo hello; sleep 30", None, True])
     )  # the migrated body, only to start a task
-    task = TABLE.get(owner, r["task_id"])
+    task = TASKS.get(owner, r["task_id"])
     end = time.monotonic() + 5
     while time.monotonic() < end and task.stdout_file.stat().st_size == 0:
         time.sleep(0.02)
@@ -415,7 +412,7 @@ def _fresh_task(ws: Path, owner: str = OWNER) -> str:
 
 
 def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
-    suite = full_suite(".")
+    suite = full_suite(".", tasks=TASKS)
     assert {n: t.args_type for n, t in suite.items() if t.args_type is not None} == {
         "read_file": T.ReadFile,
         "read_image": T.ReadImage,
@@ -677,7 +674,7 @@ def test_bash_bytes_identical(tmp_path: Path) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
     flag = ws / "flag"
-    base = full_suite(ws, owner=OWNER)["bash"]
+    base = full_suite(ws, owner=OWNER, tasks=TASKS)["bash"]
     suite = _suite(ws, wrap={"bash": lambda s: _norm(base.run(s))})
     cases: list[Case] = [
         ("echo", {"cmd": "echo hi"}, ["echo hi"]),
@@ -737,7 +734,7 @@ def _with_task(
         try:
             return _norm(call(put(a, tid)))
         finally:
-            TABLE.stop_owner(OWNER, "case over")
+            TASKS.stop_owner(OWNER, "case over")
 
     return run
 
@@ -753,7 +750,7 @@ def _put_struct(a: Any, tid: str) -> Any:
 def test_bash_output_bytes_identical(tmp_path: Path) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
-    new_tool = full_suite(ws, owner=OWNER)["bash_output"]
+    new_tool = full_suite(ws, owner=OWNER, tasks=TASKS)["bash_output"]
     suite = _suite(ws, wrap={"bash_output": _with_task(ws, new_tool.run, _put_struct)})
     cases: list[Case] = [
         ("task only", {"task_id": "TID"}, ["TID"]),
@@ -782,7 +779,7 @@ def test_bash_output_bytes_identical(tmp_path: Path) -> None:
 def test_bash_stop_bytes_identical(tmp_path: Path) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
-    new_tool = full_suite(ws, owner=OWNER)["bash_stop"]
+    new_tool = full_suite(ws, owner=OWNER, tasks=TASKS)["bash_stop"]
     suite = _suite(ws, wrap={"bash_stop": _with_task(ws, new_tool.run, _put_struct)})
     cases: list[Case] = [
         ("running task", {"task_id": "TID"}, ["TID"]),
@@ -803,7 +800,7 @@ def test_bash_stop_bytes_identical(tmp_path: Path) -> None:
 def test_bash_tasks_bytes_identical(tmp_path: Path) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
-    base = full_suite(ws, owner=TASKS_OWNER)["bash_tasks"]
+    base = full_suite(ws, owner=TASKS_OWNER, tasks=TASKS)["bash_tasks"]
     suite = _suite(ws, wrap={"bash_tasks": lambda s: _norm(base.run(s))})
     cases: list[Case] = [
         ("no tasks", {}, []),
@@ -817,7 +814,7 @@ def test_bash_tasks_bytes_identical(tmp_path: Path) -> None:
     assert_tool_bytes_identical(
         suite, "bash_tasks", lambda a: _norm(_old_bash_tasks(TASKS_OWNER, a)), cases
     )
-    assert len(TABLE.tasks_of(TASKS_OWNER)) == 2
+    assert len(TASKS.tasks_of(TASKS_OWNER)) == 2
     assert_schema_matches_literal(suite, "bash_tasks")
 
 
@@ -853,7 +850,7 @@ def test_kept_coercion_helpers_still_live_in_tools() -> None:
 def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -> None:
     """The loop's `required_params` check (`tool_loop/__init__.py`) answers a call with too few
     positional args before the body runs, so a missing required field never reaches a Struct."""
-    suite = full_suite(tmp_path, owner=OWNER)
+    suite = full_suite(tmp_path, owner=OWNER, tasks=TASKS)
     underspecified = {
         "edit_file": {"path": "p", "search": "s"},
         "write_file": {"path": "p"},

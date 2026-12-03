@@ -18,7 +18,7 @@ import pytest
 from substrate import api
 from substrate.adapters import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.tool_loop.background import TABLE
+from substrate.topologies.tool_loop.background import TaskTable
 from substrate.topologies.tool_loop.tools import full_suite
 from tests.support.session_build import session_config
 
@@ -58,7 +58,8 @@ async def test_model_runs_supervises_and_stops_a_background_server(tmp_path: Pat
     workspace.mkdir()
     (workspace / "hello.txt").write_text("HELLO-103\n")
     owner = "s_realmodel_bg_103"
-    suite = full_suite(workspace, owner=owner)
+    tasks = TaskTable()
+    suite = full_suite(workspace, owner=owner, tasks=tasks)
     tools = {k: suite[k] for k in ("bash", "bash_output", "bash_stop", "bash_tasks")}
     task = (
         f"Step 1: start a web server in the background with the bash tool: cmd "
@@ -81,6 +82,7 @@ async def test_model_runs_supervises_and_stops_a_background_server(tmp_path: Pat
             turn_max_steps=10,
             session_id=owner,
             workspace_path=str(workspace),
+            tasks=tasks,
             first_turn_user_message=UserMessage(
                 text=task, turn_index=0, assembled_prompt=task, slash_source="test"
             ),
@@ -98,6 +100,6 @@ async def test_model_runs_supervises_and_stops_a_background_server(tmp_path: Pat
         ]
         assert curl and "HELLO-103" in str(curl[-1]["output"]), f"curl results: {curl}"
         assert not _port_open(port), "the server is still listening after bash_stop"
-        assert all(t.poll() != "running" for t in TABLE.tasks_of(owner))
+        assert all(t.poll() != "running" for t in tasks.tasks_of(owner))
     finally:
-        TABLE.stop_owner(owner, "test teardown")
+        tasks.stop_owner(owner, "test teardown")

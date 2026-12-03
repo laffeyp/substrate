@@ -43,9 +43,9 @@ def _resolves(path: str, name: str) -> bool:
 
 
 def test_boundary_list_is_the_expected_shape() -> None:
-    """The committed contract is 105 distinct names across 31 substrate paths."""
-    assert len(BOUNDARY_NAMES) == 105
-    assert len(set(BOUNDARY_NAMES)) == 105
+    """The committed contract is 104 distinct names across 31 substrate paths."""
+    assert len(BOUNDARY_NAMES) == 104
+    assert len(set(BOUNDARY_NAMES)) == 104
     assert len({path for path, _ in BOUNDARY_NAMES}) == 31
 
 
