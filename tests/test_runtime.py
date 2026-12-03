@@ -10,7 +10,6 @@ from msgspec import Struct
 from substrate.api import (
     PerEvent,
     Runtime,
-    Subscription,
     assert_event,
     assert_no_event,
     assert_sequence,
@@ -18,6 +17,7 @@ from substrate.api import (
     read_record,
     threshold_count,
 )
+from substrate.declaration import Initial, Producer, Topology, Trigger
 
 
 class CountReached(Struct, frozen=True):
@@ -38,10 +38,14 @@ async def doubler(inp):
     yield Doubled(original=inp["n"], doubled=inp["n"] * 2)
 
 
-def _count_to_three(b):
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.initial("counter", input=None)
-    b.termination(threshold_count("substrate.ProducerCompleted", 1))
+_counter = Producer(counter, (CountReached,))
+_doubler = Producer(doubler, (Doubled,))
+
+_count_to_three = Topology(
+    producers=(_counter,),
+    initial=(Initial(_counter, input=None),),
+    termination=threshold_count("substrate.ProducerCompleted", 1),
+)
 
 
 async def test_count_to_three_exact_sequence(tmp_path):
@@ -70,19 +74,19 @@ async def test_count_to_three_exact_sequence(tmp_path):
     assert started["payload"]["producer"]["kind"] == "counter"
 
 
-def _doubler_topo(b):
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.producer_kind("doubler", schemas=[Doubled], schema_version=1, factory=lambda: doubler)
-    b.initial("counter", input=None)
-    b.trigger(
-        "double-each",
-        subscription=Subscription(kinds=frozenset({"CountReached"})),
-        predicate=lambda ctx: True,
-        starts="doubler",
-        input_builder=lambda ctx: {"n": ctx.event.payload["n"]},
-        policy=PerEvent(),
-    )
-    b.termination(quiescence())
+_doubler_topo = Topology(
+    producers=(_counter, _doubler),
+    initial=(Initial(_counter, input=None),),
+    triggers=(
+        Trigger(
+            on=CountReached,
+            start=_doubler,
+            input=lambda ctx: {"n": ctx.event.n},
+            policy=PerEvent(),
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_trigger_fires_a_producer_per_event(tmp_path):
@@ -109,10 +113,13 @@ async def emits_undeclared(_input):
     yield Undeclared(x=1)  # the producer only declared CountReached
 
 
-def _invalid_topo(b):
-    b.producer_kind("p", schemas=[CountReached], schema_version=1, factory=lambda: emits_undeclared)
-    b.initial("p", input=None)
-    b.termination(quiescence())
+_invalid_producer = Producer(emits_undeclared, (CountReached,))
+
+_invalid_topo = Topology(
+    producers=(_invalid_producer,),
+    initial=(Initial(_invalid_producer, input=None),),
+    termination=quiescence(),
+)
 
 
 async def test_invalid_emission_becomes_logged_event(tmp_path):
