@@ -43,6 +43,7 @@ from ..constants import INITIAL_TRIGGER_ID, PRODUCER_STARTED, RUN_STARTED, TRIGG
 from ..encoding import content_hash
 from ..errors import ProducerNotFound, SequenceOutOfRange
 from ..protocols import View
+from ..record.read_model import Explanation
 from ..record.record import load_envelopes
 from ..types import Event
 
@@ -50,25 +51,6 @@ from ..types import Event
 _TRIGGER_FIRED = TRIGGER_FIRED
 _RUN_STARTED = RUN_STARTED
 _INITIAL = INITIAL_TRIGGER_ID
-
-
-class Explanation(Struct, frozen=True):
-    """The typed cause of one Producer's existence (technical §14: explain_producer).
-
-    `cause` is one of "TriggerFired" | "RunStarted" (an initial Producer's firing
-    attributes to the run open). `at_seq` is the seq of the firing frame. `input_sha256`
-    is the resolved-input content hash recorded at the firing — the citable identity of
-    what the Producer ran with.
-    """
-
-    kind: str
-    instance: str
-    parent: str | None
-    cause: str
-    trigger_id: str | None
-    firing_key: str | None
-    input_sha256: str | None
-    at_seq: int
 
 
 class Divergence(Struct, frozen=True):

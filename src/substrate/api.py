@@ -98,7 +98,6 @@ from .projections.graph import (
 )
 from .projections.inspect import (
     Divergence,
-    Explanation,
     FrameDiff,
     all_divergences,
     decisions_between,
@@ -112,6 +111,7 @@ from .projections.narrate import NarrationLine, NarrationSummary, narrate, narra
 from .projections.replay import HashMismatch, ReplayError, ReplayResult, assert_replayable, replay
 from .protocols import Producer, ProducerFactory, Responder, TriggerContext, View
 from .record.live import LiveRecord, attach
+from .record.read_model import Explanation
 from .record.record import (
     Always,
     Interval,

@@ -1,0 +1,155 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""`Record`, the read model over a run's log (stage 10, design r4 "Reading the record").
+
+The log is the write model. `Record.open(path)` reads and CRC-checks the frames ONCE and keeps
+them, so several questions about one record cost one read (today every `projections/` function
+calls `load_envelopes` first, so a provenance question and a graph question read the file twice).
+It owns three things: the cached frames, the index of firings, and the blob resolver.
+
+Two views of the same cached frames:
+
+- `events()` yields one `types.Event` per frame, in seq order. A lifecycle frame's payload is the
+  typed Struct from `lifecycle.py` (`TriggerFired`, `ProducerStarted`, ...); an application frame's
+  payload stays the decoded JSON value. A blob-stub payload is redeemed by default, lazily, as the
+  iterator reaches the frame.
+- `events_raw()` yields the frame dicts exactly as written (blob stubs left in place), for the
+  integrity readers (torn-tail, blob-integrity, byte comparison). The dicts are the cache itself,
+  so a caller must not mutate them.
+
+`read_record` and `load_envelopes` are unchanged and keep their `resolve_blobs` flag for external
+callers; `Record` is the read surface the projections move onto, one at a time.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import msgspec
+from msgspec import Struct
+
+from ..constants import INITIAL_TRIGGER_ID, PRODUCER_STARTED, TRIGGER_FIRED
+from ..errors import ProducerNotFound
+from ..lifecycle import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
+from ..types import Event, ProducerRef
+from .record import _read_record_raw, resolve_blob_payload
+
+
+class Explanation(Struct, frozen=True):
+    """The typed cause of one Producer's existence (technical §14: explain_producer).
+
+    `cause` is one of "TriggerFired" | "RunStarted" (an initial Producer's firing
+    attributes to the run open). `at_seq` is the seq of the firing frame. `input_sha256`
+    is the resolved-input content hash recorded at the firing — the citable identity of
+    what the Producer ran with.
+    """
+
+    kind: str
+    instance: str
+    parent: str | None
+    cause: str
+    trigger_id: str | None
+    firing_key: str | None
+    input_sha256: str | None
+    at_seq: int
+
+
+def _instance_of(producer: str) -> str:
+    """Accept a bare instance id or the design `kind[instance]` form; return the instance id."""
+    if producer.endswith("]") and "[" in producer:
+        return producer[producer.index("[") + 1 : -1]
+    return producer
+
+
+def _typed(kind: str, payload: Any) -> Any:
+    """The lifecycle Struct a `substrate.*` payload decodes to; any other payload (an application
+    kind, or a reserved kind this build has no Struct for) is returned as decoded JSON."""
+    struct = LIFECYCLE_STRUCT_BY_KIND.get(kind)
+    if struct is None:
+        return payload
+    return msgspec.convert(payload, struct)
+
+
+class Record:
+    """A run's record, opened once. Build with `Record.open(path)`."""
+
+    def __init__(self, root: Path, frames: list[dict[str, Any]]) -> None:
+        self.root = root
+        self._frames = frames
+        self._firings: dict[str, tuple[TriggerFired, int]] | None = None
+        self._starts: dict[str, ProducerRef] | None = None
+
+    @classmethod
+    def open(cls, path: Path | str) -> Record:
+        """Read and verify every recoverable frame once. Raises what `read_record` raises
+        (RecordGapError, CRCMismatchError) for a lost or corrupt sealed segment."""
+        root = Path(path)
+        return cls(root, list(_read_record_raw(root)))
+
+    def events_raw(self) -> Iterator[dict[str, Any]]:
+        """Every frame as written, in seq order: blob stubs unresolved, payloads undecoded."""
+        return iter(self._frames)
+
+    def events(self, *, resolve_blobs: bool = True) -> Iterator[Event]:
+        """Every frame as a typed `Event`, in seq order. Lifecycle payloads are Structs. A
+        blob-stub payload is redeemed as the iterator reaches its frame (`resolve_blob_payload`);
+        `resolve_blobs=False` leaves the stub, which is what a caller that wants the bytes as
+        written should read through `events_raw()` instead."""
+        for env in self._frames:
+            event = Event.from_envelope(env)
+            payload = event.payload
+            if resolve_blobs:
+                payload = resolve_blob_payload(payload, self.root)
+            yield Event(
+                seq=event.seq,
+                kind=event.kind,
+                schema=event.schema,
+                producer=event.producer,
+                t=event.t,
+                payload=_typed(event.kind, payload),
+            )
+
+    def _index(self) -> tuple[dict[str, tuple[TriggerFired, int]], dict[str, ProducerRef]]:
+        """The firing index: spawned instance -> (its TriggerFired, that frame's seq), and instance
+        -> its ProducerStarted ref. Built on first use from the two lifecycle kinds only (no blob is read), then kept;
+        a later frame for the same instance replaces an earlier one."""
+        if self._firings is None or self._starts is None:
+            firings: dict[str, tuple[TriggerFired, int]] = {}
+            starts: dict[str, ProducerRef] = {}
+            for env in self._frames:
+                kind = env.get("kind")
+                if kind == TRIGGER_FIRED:
+                    fired = msgspec.convert(env["payload"], TriggerFired)
+                    firings[fired.instance] = (fired, int(env["seq"]))
+                elif kind == PRODUCER_STARTED:
+                    started = msgspec.convert(env["payload"], ProducerStarted)
+                    starts[started.producer.instance] = started.producer
+            self._firings, self._starts = firings, starts
+        return self._firings, self._starts
+
+    def explain(self, instance: str) -> Explanation:
+        """The typed cause of `instance`'s existence: the TriggerFired that scheduled it (or the
+        run open, for an initial Producer), with its resolved-input hash. Accepts a bare instance
+        id or `kind[instance]`. Raises ProducerNotFound if the instance has no firing."""
+        firings, starts = self._index()
+        instance = _instance_of(instance)
+        found = firings.get(instance)
+        if found is None:
+            raise ProducerNotFound(
+                f"no substrate.TriggerFired with instance={instance!r} in the record "
+                f"(provenance closure broken, or the id is wrong)"
+            )
+        fired, seq = found
+        ref = starts.get(instance)
+        return Explanation(
+            kind=str(fired.factory or (ref.kind if ref else "") or "<unknown>"),
+            instance=instance,
+            parent=ref.parent if ref else None,
+            cause="RunStarted" if fired.trigger_id == INITIAL_TRIGGER_ID else "TriggerFired",
+            trigger_id=fired.trigger_id,
+            firing_key=fired.firing_key,
+            input_sha256=fired.input_sha256,
+            at_seq=seq,
+        )
