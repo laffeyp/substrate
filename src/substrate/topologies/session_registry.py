@@ -78,6 +78,7 @@ from msgspec import Struct
 from substrate import api
 from substrate.adapters import DriverParamKey
 from substrate.errors import CRCMismatchError
+from substrate.topologies.session.mcp_channel import McpChannels
 
 if TYPE_CHECKING:
     from substrate.api import TopologyBuilder
@@ -1410,6 +1411,9 @@ class SessionRegistry:
         # invokes it once per call. When None (default), `turn_sync` raises so
         # the registry can be constructed in tests that never exercise the seam.
         self._session_topology_factory: SessionTopologyFactory | None = session_topology_factory
+        # Card 445: the MCP channels of this service's sessions, by session id. The session build
+        # reaches it through `SessionConfig.channels`, the daemon's MCP endpoint through here.
+        self.channels = McpChannels()
         # Sprint 429: the three services by job. They hold a back-reference to
         # this facade and read and write the shared state above; the facade
         # delegates each public method to the service that owns it.

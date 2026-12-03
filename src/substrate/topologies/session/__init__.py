@@ -109,6 +109,7 @@ from .vocabulary import (
 
 if TYPE_CHECKING:
     from .config import SessionConfig
+    from .mcp_channel import McpChannels
 
 
 def _refuse_all_completed(policy: TerminationPolicy) -> None:
@@ -572,6 +573,7 @@ def _model_factory(
     tools: dict[str, Tool],
     session_id: str = "",
     mcp: bool = False,
+    channels: McpChannels | None = None,
     continued_turns: list[list[dict[str, Any]]] | None = None,
 ) -> Callable[[], Any]:
     """Model Producer body: build the prompt, record it, send it, record the reply (K261).
@@ -828,6 +830,7 @@ def _model_factory(
                     mcp_tools=tools
                     if tool_mode == ToolMode.MCP and wrap_up_reason is None
                     else None,
+                    channels=channels,
                 ):
                     yield harness_event
                 reply_text, usage = box["text"], box["usage"]
@@ -877,11 +880,11 @@ def _answers_reply(ctx: Any) -> bool:
     return bool(ctx.event.payload.get("origin", ToolCallOrigin.REPLY) != ToolCallOrigin.MCP)
 
 
-def _session_tool_factory(tools: dict[str, Tool], session_id: str) -> Callable[[], Any]:
+def _session_tool_factory(
+    tools: dict[str, Tool], session_id: str, channels: McpChannels | None
+) -> Callable[[], Any]:
     """The tool loop's tool producer, plus one step for an MCP call (K286): once it has written
     the call's ToolResult, the result goes to the harness's waiting MCP request."""
-    from .mcp_channel import deliver
-
     inner = _tool_loop_tool_factory(tools)
 
     def factory() -> Any:
@@ -896,9 +899,13 @@ def _session_tool_factory(tools: dict[str, Tool], session_id: str) -> Callable[[
                         if isinstance(result.output, str)
                         else _json_text(result.output)
                     )
-                    deliver(
-                        session_id, result.call_id, result.ok, out if result.ok else result.error
-                    )
+                    if channels is not None:
+                        channels.deliver(
+                            session_id,
+                            result.call_id,
+                            result.ok,
+                            out if result.ok else result.error,
+                        )
 
         return run_tool
 
@@ -927,6 +934,7 @@ async def _harness_stream(
     out: dict[str, Any],
     session_id: str = "",
     mcp_tools: dict[str, Tool] | None = None,
+    channels: McpChannels | None = None,
 ) -> AsyncIterator[HarnessToolCall | HarnessToolResult | ToolCall]:
     """One call of a harness driver (session vocabulary § Q). Yields what happens as it happens:
     each of the driver's own tool calls and results, read from its stream, as `HarnessToolCall` /
@@ -947,7 +955,7 @@ async def _harness_stream(
     )
     from ...adapters.models import joined_prompt
     from ..tool_loop.tools import _named_to_positional
-    from .mcp_channel import McpCall, open_channel
+    from .mcp_channel import McpCall
 
     if system_text and driver.system_channel:
         items = driver.astream(prompt, system=system_text)
@@ -968,8 +976,12 @@ async def _harness_stream(
         else:
             await merged.put(done)
 
+    if mcp_tools is not None and channels is None:
+        raise ValueError("a session with MCP tools needs SessionConfig.channels")
     channel_cm = (
-        open_channel(session_id, mcp_tools) if mcp_tools is not None else contextlib.nullcontext()
+        channels.open(session_id, mcp_tools)
+        if channels is not None and mcp_tools is not None
+        else contextlib.nullcontext()
     )
     with channel_cm as channel:
         forward: asyncio.Task[Any] | None = None
@@ -1287,6 +1299,7 @@ def session_topology(config: SessionConfig) -> Topology:
     memory = config.memory
     model_class = config.model_class
     mcp = config.mcp
+    channels = config.channels
     driver_context_source = config.driver_context_source
     length = config.length
     tone = config.tone
@@ -1565,6 +1578,7 @@ def session_topology(config: SessionConfig) -> Topology:
             tools=tools,
             session_id=session_id,
             mcp=mcp,
+            channels=channels,
             continued_turns=continued_turns,
         )(),
         (
@@ -1587,7 +1601,7 @@ def session_topology(config: SessionConfig) -> Topology:
     # per run and sharing that body across the run's firings reproduces the builder form, where
     # the kernel reused the single factory's inner state on every firing.
     def _tool_state() -> Any:
-        return _session_tool_factory(tools, session_id)()
+        return _session_tool_factory(tools, session_id, channels)()
 
     tool_producer: Producer[Any, Any] = Producer(
         _tool_state(),

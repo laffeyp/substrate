@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from ..runs.run import RunSpec
     from ..tool_loop.tools import Tool
     from . import UserMessage
+    from .mcp_channel import McpChannels
 
 
 class SessionConfig(Struct, frozen=True):
@@ -76,3 +77,7 @@ class SessionConfig(Struct, frozen=True):
     language: bool = False
     run: RunSpec | None = None
     continued_session: dict[str, Any] | None = None
+    # The session service's MCP channels (card 445): the model step opens its channel here and the
+    # tool producer delivers MCP results to it. The daemon sets it from `registry.channels`; a
+    # session built without MCP (`mcp=False`) never reaches it.
+    channels: McpChannels | None = None

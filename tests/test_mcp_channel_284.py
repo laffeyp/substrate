@@ -24,7 +24,7 @@ from substrate.adapters.harness_streams import (
     StreamUsage,
 )
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.mcp_channel import handle_jsonrpc, open_channel, tool_list
+from substrate.topologies.session.mcp_channel import McpChannels
 from substrate.topologies.tool_loop.tools import full_suite
 from tests._characterization_361 import normalize, pin_or_regen
 from tests.support.session_build import session_config
@@ -50,7 +50,10 @@ class FakeHarness:
     system_channel = True
     command: tuple[str, ...] = ()
 
-    def __init__(self, calls: list[dict[str, Any]], echo: bool = False) -> None:
+    def __init__(
+        self, calls: list[dict[str, Any]], echo: bool = False, channels: McpChannels | None = None
+    ) -> None:
+        self.channels = channels or McpChannels()
         self._calls = calls
         self._echo = echo  # also report each call in the stream, as Claude Code and Codex do
         self.prompts: list[str] = []
@@ -65,7 +68,7 @@ class FakeHarness:
                     f"toolu_{i}", f"mcp__substrate__{params['name']}", params["arguments"]
                 )
             self.responses.append(
-                await asyncio.to_thread(handle_jsonrpc, SID, {**message, "id": i + 1})
+                await asyncio.to_thread(self.channels.handle_jsonrpc, SID, {**message, "id": i + 1})
             )
             if self._echo:
                 yield StreamToolResult(f"toolu_{i}", True, "echo")
@@ -87,6 +90,7 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
             workspace_path=str(tmp_path / "ws"),
             first_turn_user_message=um,
             mcp=mcp,
+            channels=driver.channels,
         )
     )
     (tmp_path / "ws").mkdir()
@@ -95,28 +99,35 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
 
 
 def test_initialize_and_notifications() -> None:
-    init = handle_jsonrpc(SID, {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}})
+    channels = McpChannels()
+    init = channels.handle_jsonrpc(
+        SID, {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}}
+    )
     assert init is not None
     assert init["result"]["serverInfo"]["name"] == "substrate"
     assert "tools" in init["result"]["capabilities"]
-    assert handle_jsonrpc(SID, {"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+    assert (
+        channels.handle_jsonrpc(SID, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+        is None
+    )
 
 
 def test_a_call_with_no_running_step_is_an_error() -> None:
-    reply = handle_jsonrpc("s_none", _call("write_file", {"path": "x", "text": "y"}))
+    reply = McpChannels().handle_jsonrpc("s_none", _call("write_file", {"path": "x", "text": "y"}))
     assert reply is not None and reply["error"]["code"] == -32000
 
 
 def test_tools_list_names_every_tool_with_its_schema(tmp_path: Path) -> None:
     tools = full_suite(tmp_path)
-    listed = {t["name"]: t for t in tool_list(tools)}
+    channels = McpChannels()
+    listed = {t["name"]: t for t in channels.tool_list(tools)}
     assert set(listed) == set(tools)
     assert listed["write_file"]["inputSchema"]["required"] == ["path", "text"]
 
     async def during_a_step() -> dict[str, Any] | None:
-        with open_channel(SID, tools):
+        with channels.open(SID, tools):
             return await asyncio.to_thread(
-                handle_jsonrpc, SID, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+                channels.handle_jsonrpc, SID, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
             )
 
     reply = asyncio.run(during_a_step())
@@ -210,3 +221,52 @@ def test_the_streams_copy_of_a_substrate_mcp_call_is_not_recorded_twice(tmp_path
     events = _turn(tmp_path, driver)
     assert [e["payload"]["tool"] for e in _by_kind(events, "ToolCall")] == ["write_file"]
     assert not _by_kind(events, "HarnessToolCall") and not _by_kind(events, "HarnessToolResult")
+
+
+def test_a_call_routes_by_session_id_to_the_channel_the_session_opened() -> None:
+    """The daemon's path end to end: a session opens its channel on its registry's `McpChannels`,
+    the daemon routes a `tools/call` by session id through the same object, the model step takes
+    it off the channel, and `deliver` returns the result to the request that is waiting."""
+    channels = McpChannels()
+    tools = full_suite(Path("."))
+
+    async def during_a_step() -> tuple[dict[str, Any] | None, Any]:
+        with channels.open(SID, tools) as channel:
+            waiting = asyncio.create_task(
+                asyncio.to_thread(
+                    channels.handle_jsonrpc, SID, _call("write_file", {"path": "a", "text": "b"})
+                )
+            )
+            call = await asyncio.wait_for(channel.calls.get(), timeout=10)
+            channel.pending["c1"] = call.reply
+            # the session's tool producer delivers by the same session id
+            channels.deliver(SID, "c1", True, "delivered")
+            return await waiting, call
+
+    reply, call = asyncio.run(during_a_step())
+    assert (call.tool, call.arguments) == ("write_file", {"path": "a", "text": "b"})
+    assert reply is not None
+    assert reply["result"] == {"content": [{"type": "text", "text": "delivered"}], "isError": False}
+    # the channel unregisters when the step ends: the same route now finds no running step
+    gone = channels.handle_jsonrpc(SID, _call("write_file", {"path": "a", "text": "b"}))
+    assert gone is not None and gone["error"]["code"] == -32000
+
+
+def test_two_registries_channels_are_independent() -> None:
+    one, two = McpChannels(), McpChannels()
+    tools = full_suite(Path("."))
+
+    async def during_a_step() -> tuple[Any, Any]:
+        with one.open(SID, tools):
+            return (
+                await asyncio.to_thread(
+                    one.handle_jsonrpc, SID, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+                ),
+                await asyncio.to_thread(
+                    two.handle_jsonrpc, SID, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+                ),
+            )
+
+    seen, other = asyncio.run(during_a_step())
+    assert {t["name"] for t in seen["result"]["tools"]} == set(tools)
+    assert other["result"]["tools"] == []
