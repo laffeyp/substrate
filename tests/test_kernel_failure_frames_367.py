@@ -19,11 +19,14 @@ sentinels the error repr, so these pure in-memory topologies need no normalizati
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Callable
+from enum import StrEnum
 from pathlib import Path
 
 from msgspec import Struct
 
 from substrate.api import Runtime, Subscription, all_divergences, quiescence, read_record
+from substrate.declaration import Initial, Producer, Topology, View, ViewName
 from substrate.kernel.policies import Decision, TerminationPolicy
 from tests._characterization_361 import FIXTURE_DIR, normalize, pin_or_regen
 
@@ -35,6 +38,24 @@ class Ok(Struct, frozen=True):
 async def _count_three(_input: object) -> object:
     for n in range(3):
         yield Ok(n=n)
+
+
+def _pinned_body(qualname: str) -> Callable[[object], AsyncIterator[Ok]]:
+    """`_count_three` under the body `__qualname__` the committed fixture's manifest records as
+    the producer fingerprint (the pre-declaration topologies registered a lambda factory)."""
+
+    async def body(_input: object) -> AsyncIterator[Ok]:
+        async for ok in _count_three(_input):
+            yield ok
+
+    body.__qualname__ = qualname
+    return body
+
+
+class _Kind(StrEnum):
+    """The producer kind the committed fixtures record (a contract on the frame stream)."""
+
+    P = "p"
 
 
 # ── view_failure: a View that raises in update() finalises the run (sequencer._view_failure) ──
@@ -51,11 +72,14 @@ class _BoomView:
         return None
 
 
-def _view_failure_topo(b: object) -> None:
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: _count_three)
-    b.view("boom", _BoomView())
-    b.initial("p", input=None)
-    b.termination(quiescence())
+def _view_failure_topo() -> Topology:
+    p = Producer(_pinned_body("_view_failure_topo.<locals>.<lambda>"), (Ok,), name=_Kind.P)
+    return Topology(
+        producers=(p,),
+        views=(View(ViewName("boom"), _BoomView, lambda raw: raw),),
+        initial=(Initial(p, None),),
+        termination=quiescence(),
+    )
 
 
 # ── kernel_error: a TerminationPolicy whose decide() raises (runtime._try_record_kernel_error) ──
@@ -67,24 +91,26 @@ class _RaisingPolicy(TerminationPolicy):
         raise RuntimeError("policy exploded")
 
 
-def _kernel_error_topo(b: object) -> None:
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: _count_three)
-    b.initial("p", input=None)
-    b.termination(_RaisingPolicy())
+def _kernel_error_topo() -> Topology:
+    p = Producer(_pinned_body("_kernel_error_topo.<locals>.<lambda>"), (Ok,), name=_Kind.P)
+    return Topology(producers=(p,), initial=(Initial(p, None),), termination=_RaisingPolicy())
 
 
 # ── stuck_quiescent: a policy that never finalises leaves the run quiescent forever ──
 #    (runtime._fail_stuck_quiescent). The policy name rides the RunFinalised payload, so it is
 #    fixed here ("never-finalises") to keep the pinned frame deterministic.
-def _never_finalises_topo(b: object) -> None:
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: _count_three)
-    b.initial("p", input=None)
-    b.termination(TerminationPolicy("never-finalises", lambda c: Decision.CONTINUE))
+def _never_finalises_topo() -> Topology:
+    p = Producer(_pinned_body("_never_finalises_topo.<locals>.<lambda>"), (Ok,), name=_Kind.P)
+    return Topology(
+        producers=(p,),
+        initial=(Initial(p, None),),
+        termination=TerminationPolicy("never-finalises", lambda c: Decision.CONTINUE),
+    )
 
 
 async def test_view_failure_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "view_failure"
-    result = await Runtime(root).run(_view_failure_topo)
+    result = await Runtime(root).run(_view_failure_topo())
     assert result.status == "failed"
     diffs = pin_or_regen(normalize(list(read_record(root))), "view_failure.frames.json")
     assert diffs == [], (
@@ -94,7 +120,7 @@ async def test_view_failure_frame_stream_is_pinned(tmp_path: Path) -> None:
 
 async def test_kernel_error_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "kernel_error"
-    result = await Runtime(root).run(_kernel_error_topo)
+    result = await Runtime(root).run(_kernel_error_topo())
     assert result.status == "failed"
     diffs = pin_or_regen(normalize(list(read_record(root))), "kernel_error.frames.json")
     assert diffs == [], (
@@ -104,7 +130,7 @@ async def test_kernel_error_frame_stream_is_pinned(tmp_path: Path) -> None:
 
 async def test_stuck_quiescent_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "stuck_quiescent"
-    result = await Runtime(root).run(_never_finalises_topo)
+    result = await Runtime(root).run(_never_finalises_topo())
     assert result.status == "failed"
     diffs = pin_or_regen(normalize(list(read_record(root))), "stuck_quiescent.frames.json")
     assert diffs == [], (
@@ -123,7 +149,7 @@ async def test_planted_change_to_a_failure_frame_is_caught(tmp_path: Path) -> No
     import json
 
     root = tmp_path / "planted"
-    await Runtime(root).run(_view_failure_topo)
+    await Runtime(root).run(_view_failure_topo())
     envs = normalize(list(read_record(root)))
     for env in envs:
         if env["kind"] == "substrate.RunFinalised":

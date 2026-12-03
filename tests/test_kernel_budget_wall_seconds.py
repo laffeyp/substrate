@@ -37,6 +37,7 @@ from substrate.api import (
     quiescence,
     read_record,
 )
+from substrate.declaration import Initial, Producer, Topology
 from substrate.kernel.supervisor import (
     BUDGET_EXCEEDED_AXIS_WALL_SECONDS,
     BUDGET_EXCEEDED_ERROR_TAG,
@@ -56,38 +57,31 @@ async def _fast_tick(_inp):
     yield _Tick(n=1)
 
 
-def _topology_with_wall_cap(cap_s: float, reason: str):
-    def topo(b):
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", UserWarning)
-            b.producer_kind(
-                "sleeper",
-                schemas=[_Tick],
-                schema_version=1,
-                factory=lambda: _sleeper_1s,
-                budget=Budget(wall_seconds=Cap(limit=cap_s, reason=reason)),
-            )
-        b.initial("sleeper", input=None)
-        # Quiescence terminates once the producer ends (completed / failed / cancelled) and
-        # no further events flow — covers both the wall-cap trip (ProducerFailed) and the
-        # normal-completion path (ProducerCompleted).
-        b.termination(quiescence())
-
-    return topo
-
-
-def _topology_no_budget():
-    def topo(b):
-        b.producer_kind(
-            "fast",
-            schemas=[_Tick],
-            schema_version=1,
-            factory=lambda: _fast_tick,
+def _topology_with_wall_cap(cap_s: float, reason: str) -> Topology:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        sleeper = Producer(
+            _sleeper_1s,
+            (_Tick,),
+            budget=Budget(wall_seconds=Cap(limit=cap_s, reason=reason)),
         )
-        b.initial("fast", input=None)
-        b.termination(quiescence())
+    # Quiescence terminates once the producer ends (completed / failed / cancelled) and
+    # no further events flow — covers both the wall-cap trip (ProducerFailed) and the
+    # normal-completion path (ProducerCompleted).
+    return Topology(
+        producers=(sleeper,),
+        initial=(Initial(sleeper, None),),
+        termination=quiescence(),
+    )
 
-    return topo
+
+def _topology_no_budget() -> Topology:
+    fast = Producer(_fast_tick, (_Tick,))
+    return Topology(
+        producers=(fast,),
+        initial=(Initial(fast, None),),
+        termination=quiescence(),
+    )
 
 
 async def test_wall_seconds_cap_trips_and_emits_typed_producer_failed(tmp_path):
@@ -120,10 +114,12 @@ async def test_producer_failed_without_budget_breach_has_no_budget_exceeded_bloc
         raise _Boom("bug")
         yield  # unreachable
 
-    def topo(b):
-        b.producer_kind("bugger", schemas=[_Tick], schema_version=1, factory=lambda: _bugger)
-        b.initial("bugger", input=None)
-        b.termination(quiescence())
+    bugger = Producer(_bugger, (_Tick,))
+    topo = Topology(
+        producers=(bugger,),
+        initial=(Initial(bugger, None),),
+        termination=quiescence(),
+    )
 
     await Runtime(tmp_path / "run").run(topo)
     failed = assert_event(tmp_path / "run", "substrate.ProducerFailed")
@@ -159,18 +155,12 @@ def test_declaring_only_wall_seconds_no_longer_warns():
     """Sprint 172's UserWarning fired for any Budget declaration because nothing was
     enforced. Sprint 199 lands wall_seconds enforcement, so declaring only wall_seconds
     is honest — no warning. event_counts declarations still warn (see next test)."""
-    from substrate.kernel.topology import TopologyBuilder
-
-    b = TopologyBuilder()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        b.producer_kind(
-            "wall_only",
-            schemas=[_Tick],
-            schema_version=1,
-            factory=lambda: _fast_tick,
-            budget=Budget(wall_seconds=Cap(limit=30.0, reason="test")),
+        wall_only = Producer(
+            _fast_tick, (_Tick,), budget=Budget(wall_seconds=Cap(limit=30.0, reason="test"))
         )
+        Topology(producers=(wall_only,), initial=(Initial(wall_only, None),)).to_registration()
     budget_warnings = [
         w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
     ]
@@ -182,18 +172,14 @@ def test_declaring_only_wall_seconds_no_longer_warns():
 def test_declaring_event_counts_does_not_warn():
     """event_counts is enforced since kernel sprint 251, so declaring a cap no longer warns
     that it is not."""
-    from substrate.kernel.topology import TopologyBuilder
-
-    b = TopologyBuilder()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        b.producer_kind(
-            "counted",
-            schemas=[_Tick],
-            schema_version=1,
-            factory=lambda: _fast_tick,
+        counted = Producer(
+            _fast_tick,
+            (_Tick,),
             budget=Budget(event_counts={"_Tick": Cap(limit=10, reason="test")}),
         )
+        Topology(producers=(counted,), initial=(Initial(counted, None),)).to_registration()
     matching = [
         w
         for w in caught
