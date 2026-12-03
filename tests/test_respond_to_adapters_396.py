@@ -25,7 +25,7 @@ from substrate.adapters import (
     ProviderQuota,
     RateLimitedResponder,
 )
-from substrate.adapters.rate_limit import _reset_semaphores_for_tests
+from substrate.adapters.rate_limit import SemaphorePool
 from tests.support.frozen_model_calls import call_responder_metered
 
 _PROMPT = "summarise the three retry paths and say which one failed"
@@ -81,10 +81,9 @@ async def test_ensemble_respond_cycles_round_robin_and_forwards_result() -> None
 async def test_rate_limited_respond_returns_inner_result() -> None:
     """respond forwards through the semaphore/retry gate and returns the inner responder's own
     ModelResponse unchanged (the wrapper caps concurrency, it does not rewrite the answer)."""
-    _reset_semaphores_for_tests()
     inner = _Backend("x")
     wrapped = RateLimitedResponder(
-        inner, key="test:x", quota=ProviderQuota(max_concurrent_per_model=1)
+        inner, key="test:x", quota=ProviderQuota(max_concurrent_per_model=1), gates=SemaphorePool()
     )
 
     out = await wrapped.respond(ModelRequest(prompt="hello", system="be terse"))

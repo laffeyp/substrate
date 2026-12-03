@@ -31,16 +31,14 @@ from substrate.adapters.rate_limit import (
     ProviderQuota,
     ProviderRateLimited,
     RateLimitedResponder,
-    _reset_semaphores_for_tests,
-    _semaphores,
+    SemaphorePool,
 )
 
 
-@pytest.fixture(autouse=True)
-def _clean_semaphores():
-    _reset_semaphores_for_tests()
-    yield
-    _reset_semaphores_for_tests()
+@pytest.fixture
+def gates() -> SemaphorePool:
+    """A fresh pool per test: no cross-test bleed, nothing module-global to reset."""
+    return SemaphorePool()
 
 
 class _CountingResponder:
@@ -99,11 +97,11 @@ def test_ollama_quota_tiers_match_public_docs():
     assert OllamaQuota.local().max_concurrent_per_model == 16
 
 
-def test_two_wrappers_share_semaphore_for_same_key():
+def test_two_wrappers_share_semaphore_for_same_key(gates):
     quota = ProviderQuota(max_concurrent_per_model=2)
     inner = _CountingResponder()
-    a = RateLimitedResponder(inner, key="ollama:test-model", quota=quota)
-    b = RateLimitedResponder(inner, key="ollama:test-model", quota=quota)
+    a = RateLimitedResponder(inner, key="ollama:test-model", quota=quota, gates=gates)
+    b = RateLimitedResponder(inner, key="ollama:test-model", quota=quota, gates=gates)
 
     async def _run():
         # Fire four concurrent requests split across the two wrappers. Cap is 2,
@@ -123,10 +121,10 @@ def test_two_wrappers_share_semaphore_for_same_key():
     asyncio.run(_run())
 
 
-def test_wrapper_honours_retry_after_header():
+def test_wrapper_honours_retry_after_header(gates):
     quota = ProviderQuota(max_concurrent_per_model=1, max_retries=3)
     inner = _Failing429Responder(retry_after="2")
-    wrapper = RateLimitedResponder(inner, key="ollama:rate-hit", quota=quota)
+    wrapper = RateLimitedResponder(inner, key="ollama:rate-hit", quota=quota, gates=gates)
 
     sleeps: list[float] = []
 
@@ -150,10 +148,10 @@ def test_wrapper_honours_retry_after_header():
     assert inner.attempts == 3
 
 
-def test_wrapper_raises_typed_after_exhaustion():
+def test_wrapper_raises_typed_after_exhaustion(gates):
     quota = ProviderQuota(max_concurrent_per_model=1, max_retries=2)
     inner = _Failing429Responder(retry_after="0")
-    wrapper = RateLimitedResponder(inner, key="ollama:exhausted", quota=quota)
+    wrapper = RateLimitedResponder(inner, key="ollama:exhausted", quota=quota, gates=gates)
 
     async def _run():
         with pytest.raises(ProviderRateLimited) as excinfo:
@@ -164,7 +162,7 @@ def test_wrapper_raises_typed_after_exhaustion():
     asyncio.run(_run())
 
 
-def test_semaphore_released_during_retry_sleep_lets_peer_progress():
+def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
     """F1 regression pin (Sprint 168, external review F1). The pre-fix shim wrapped the
     entire retry loop in `async with sem:`; a 429 sleep pinned the slot while nothing
     was in flight. Under sustained 429 the 2026-08-10 N=300 Pro run collapsed to 82%
@@ -180,8 +178,8 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress():
     failing = _Failing429Responder(retry_after="1")
     healthy = _CountingResponder()
 
-    a = RateLimitedResponder(failing, key="ollama:shared-slot", quota=quota)
-    b = RateLimitedResponder(healthy, key="ollama:shared-slot", quota=quota)
+    a = RateLimitedResponder(failing, key="ollama:shared-slot", quota=quota, gates=gates)
+    b = RateLimitedResponder(healthy, key="ollama:shared-slot", quota=quota, gates=gates)
 
     # Track when the healthy peer entered its inner call vs when the failing worker
     # exited (raised). If the fix is in place, the healthy peer enters DURING the
@@ -239,12 +237,12 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress():
     )
 
 
-def test_semaphore_key_isolation():
+def test_semaphore_key_isolation(gates):
     quota = ProviderQuota(max_concurrent_per_model=1)
     inner_a = _CountingResponder()
     inner_b = _CountingResponder()
-    a = RateLimitedResponder(inner_a, key="ollama:model-a", quota=quota)
-    b = RateLimitedResponder(inner_b, key="ollama:model-b", quota=quota)
+    a = RateLimitedResponder(inner_a, key="ollama:model-a", quota=quota, gates=gates)
+    b = RateLimitedResponder(inner_b, key="ollama:model-b", quota=quota, gates=gates)
 
     async def _run():
         # Different keys => independent semaphores. Both should be in-flight at once
@@ -260,6 +258,44 @@ def test_semaphore_key_isolation():
 
     asyncio.run(_run())
     # Two distinct semaphores registered.
-    assert "ollama:model-a" in _semaphores
-    assert "ollama:model-b" in _semaphores
-    assert _semaphores["ollama:model-a"] is not _semaphores["ollama:model-b"]
+    assert gates._semaphores.keys() == {"ollama:model-a", "ollama:model-b"}
+    assert gates._semaphores["ollama:model-a"] is not gates._semaphores["ollama:model-b"]
+
+
+def test_one_pool_two_wrappers_never_exceed_the_cap(gates):
+    """The shared-gate invariant: two wrappers for one key built through ONE pool hold ONE
+    semaphore, so 6 concurrent calls across both never put more than the cap in flight."""
+    cap = 2
+    quota = ProviderQuota(max_concurrent_per_model=cap)
+    inner = _CountingResponder()
+    a = RateLimitedResponder(inner, key="ollama:one-model", quota=quota, gates=gates)
+    b = RateLimitedResponder(inner, key="ollama:one-model", quota=quota, gates=gates)
+
+    async def _run():
+        tasks = [
+            asyncio.create_task((a if i % 2 == 0 else b).respond(ModelRequest(prompt=str(i))))
+            for i in range(6)
+        ]
+        await asyncio.sleep(0.05)
+        assert inner.in_flight == cap
+        inner.release()
+        await asyncio.gather(*tasks)
+        assert inner.peak_in_flight == cap
+
+    asyncio.run(_run())
+    assert list(gates._semaphores) == ["ollama:one-model"]
+
+
+def test_two_pools_are_independent():
+    """No cross-test bleed: a fresh pool holds none of another pool's gates, and the same key in
+    two pools gets two semaphores (what `_reset_semaphores_for_tests` used to guarantee)."""
+    pool_a, pool_b = SemaphorePool(), SemaphorePool()
+
+    async def _run():
+        sem_a = pool_a.semaphore_for("ollama:m", 1)
+        sem_b = pool_b.semaphore_for("ollama:m", 1)
+        assert sem_a is not sem_b
+        assert pool_a.semaphore_for("ollama:m", 5) is sem_a  # capacity-wins-first, same pool
+
+    asyncio.run(_run())
+    assert SemaphorePool()._semaphores == {}

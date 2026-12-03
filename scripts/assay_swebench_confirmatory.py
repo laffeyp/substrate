@@ -93,6 +93,7 @@ from substrate.assay.swebench import (
     timeout_for_instance,
 )
 from substrate.assay.swebench_errors import SwebenchRunnerError
+from substrate.adapters.rate_limit import SemaphorePool
 from substrate.assay.swebench_matrix import (
     container_arm,
     container_solve_and_grade_arm,
@@ -367,9 +368,11 @@ def _build_arms_for_mode() -> tuple[list[Arm], dict[str, dict[str, object]], str
     fold that hasn't landed).
     """
     strong = MODELS[0]
+    # ONE pool for every arm in the run: wrappers for one model share one gate across arms.
+    gates = SemaphorePool()
 
     if ARMS_MODE == "solver":
-        arm = swebench_solver_arm(name=ARM_NAME, role=ROLE, models=MODELS, n=N)
+        arm = swebench_solver_arm(name=ARM_NAME, role=ROLE, models=MODELS, n=N, gates=gates)
         return [arm], {ARM_NAME: {"models": MODELS, "n": N, "max_rounds": 2}}, CONTROL
 
     if ARMS_MODE == "pass1":
@@ -381,6 +384,7 @@ def _build_arms_for_mode() -> tuple[list[Arm], dict[str, dict[str, object]], str
             n=len(ENSEMBLE),
             max_rounds=2,
             role="full",
+            gates=gates,
         )
         return (
             [ens],
@@ -463,6 +467,7 @@ def _build_arms_for_mode() -> tuple[list[Arm], dict[str, dict[str, object]], str
                         dataset_name=DATASET,
                         n=int(cast(int, spec["n"])),
                         max_rounds=int(cast(int, spec["max_rounds"])),
+                        gates=gates,
                     )
                 else:
                     arm = swebench_repair_arm(
@@ -472,6 +477,7 @@ def _build_arms_for_mode() -> tuple[list[Arm], dict[str, dict[str, object]], str
                         max_rounds=int(cast(int, spec["max_rounds"])),
                         role=str(spec["role"]),
                         repro_k=REPRO_K,
+                        gates=gates,
                     )
                 params[str(spec["name"])] = {
                     "models": spec["models"],

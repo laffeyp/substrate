@@ -40,6 +40,7 @@ from .rate_limit import (
     ProviderQuota,
     ProviderRateLimited,
     RateLimitedResponder,
+    SemaphorePool,
 )
 
 
@@ -97,6 +98,7 @@ __all__ = [
     "ProviderRateLimited",
     "RateLimitedResponder",
     "Responder",
+    "SemaphorePool",
     "StreamingResponder",
     "ToolCallingResponder",
     "VisionCapable",

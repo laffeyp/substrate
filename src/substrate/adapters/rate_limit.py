@@ -98,26 +98,24 @@ class ProviderRateLimited(RuntimeError):
         self.detail = detail
 
 
-# Module-level semaphore registry: one Semaphore per key. Shared across every
-# RateLimitedResponder constructed with the same key so two wrappers for the same
-# model share ONE gate. Keys are strings like "ollama:qwen2.5-coder:7b".
-_semaphores: dict[str, asyncio.Semaphore] = {}
+class SemaphorePool:
+    """One `asyncio.Semaphore` per key, owned by the object that built the pool. Every
+    `RateLimitedResponder` constructed with the same pool and the same key shares ONE gate,
+    so two wrappers for the same model share one cap no matter which arm or topology built
+    them. Keys are strings like "ollama:qwen2.5-coder:7b". A test builds its own pool; there
+    is no process-wide table to reset."""
 
+    def __init__(self) -> None:
+        self._semaphores: dict[str, asyncio.Semaphore] = {}
 
-def _semaphore_for(key: str, capacity: int) -> asyncio.Semaphore:
-    """Return the semaphore for `key`, creating it at `capacity` on first request.
-    A subsequent request with a different capacity WINS THE FIRST ONE (the semaphore
-    is created once); log a warning if the capacities disagree. Static tier config
-    means every wrapper for one key should agree."""
-    if key not in _semaphores:
-        _semaphores[key] = asyncio.Semaphore(capacity)
-    return _semaphores[key]
-
-
-def _reset_semaphores_for_tests() -> None:
-    """Test-only: reset the module-level semaphore registry so tests can pin exact
-    counters without cross-test bleed. Not exported through `substrate.adapters`."""
-    _semaphores.clear()
+    def semaphore_for(self, key: str, capacity: int) -> asyncio.Semaphore:
+        """Return the semaphore for `key`, creating it at `capacity` on first request.
+        A later request with a different capacity silently keeps the first (the semaphore
+        is created once, and a mismatch is not detected). Static tier config means every
+        wrapper for one key should agree."""
+        if key not in self._semaphores:
+            self._semaphores[key] = asyncio.Semaphore(capacity)
+        return self._semaphores[key]
 
 
 class RateLimitedResponder:
@@ -133,10 +131,12 @@ class RateLimitedResponder:
         *,
         key: str,
         quota: ProviderQuota,
+        gates: SemaphorePool,
     ) -> None:
         self._inner = inner
         self._key = key
         self._quota = quota
+        self._gates = gates
         # Semaphore lazily on first async call — asyncio.Semaphore construction
         # requires an event loop (may not exist at __init__ time in some callers).
 
@@ -157,7 +157,7 @@ class RateLimitedResponder:
         `ProviderRateLimited` if `max_retries` attempts all rate-limit."""
         import httpx
 
-        sem = _semaphore_for(self._key, self._quota.max_concurrent_per_model)
+        sem = self._gates.semaphore_for(self._key, self._quota.max_concurrent_per_model)
         last_detail = ""
         for attempt in range(self._quota.max_retries):
             # Hold the slot ONLY around the actual in-flight call; the retry sleep happens outside
@@ -201,4 +201,5 @@ __all__ = [
     "ProviderQuota",
     "ProviderRateLimited",
     "RateLimitedResponder",
+    "SemaphorePool",
 ]

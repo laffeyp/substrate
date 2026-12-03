@@ -34,6 +34,7 @@ from ..topologies.swebench_solver.select_docker import (
 )
 from ..topologies.swebench_solver.select_exec import passed_tests
 from ..topologies.swebench_solver.select_regression import discover_test_modules
+from ..adapters.rate_limit import SemaphorePool
 from .suite import ABLATION, BASELINE, FULL, Arm, Case, Suite, Topology
 from .swebench import swebench_record_oracle
 
@@ -320,6 +321,7 @@ def swebench_solver_arm(
     n: int | None = None,
     max_rounds: int = 2,
     max_tokens: int = 2048,
+    gates: SemaphorePool | None = None,
 ) -> Arm:
     """A repair Arm over the given producer models. `build(case)` wires the light
     `swebench_repair_topology` from the prepared payload with one rate-limit-wrapped
@@ -331,13 +333,15 @@ def swebench_solver_arm(
     matrix-mode arms; the harness grades.
     """
     slots = n if n is not None else len(models)
+    # One pool per arm factory unless the caller passes one `gates` for every arm in the run.
+    pool = gates if gates is not None else SemaphorePool()
 
     def build(case: Case) -> Topology:
         from .swebench_matrix import _ollama_quota_from_env, _wrap_ollama
 
         quota = _ollama_quota_from_env()
         responders = [
-            _wrap_ollama(models[i % len(models)], quota, max_tokens) for i in range(slots)
+            _wrap_ollama(models[i % len(models)], quota, max_tokens, pool) for i in range(slots)
         ]
         payload = cast(PreparedPayload, case.payload)
         return solver_topology_from_payload(payload, responders, n=slots, max_rounds=max_rounds)
@@ -440,6 +444,7 @@ def swebench_solve_and_grade_arm(
     max_tokens: int = 2048,
     split: str = "test",
     namespace: str = "swebench",
+    gates: SemaphorePool | None = None,
 ) -> Arm:
     """Sprint 197 (roadmap v2 S6 consumer): an Arm whose `build(case)` returns
     `swebench_solve_and_grade_topology`. Grade emits `GradeResult` on the cell's record;
@@ -450,13 +455,15 @@ def swebench_solve_and_grade_arm(
     producer uses a deterministic run_id per (arm, case).
     """
     slots = n if n is not None else len(models)
+    # One pool per arm factory unless the caller passes one `gates` for every arm in the run.
+    pool = gates if gates is not None else SemaphorePool()
 
     def build(case: Case) -> Topology:
         from .swebench_matrix import _ollama_quota_from_env, _wrap_ollama
 
         quota = _ollama_quota_from_env()
         responders = [
-            _wrap_ollama(models[i % len(models)], quota, max_tokens) for i in range(slots)
+            _wrap_ollama(models[i % len(models)], quota, max_tokens, pool) for i in range(slots)
         ]
         payload = cast(PreparedPayload, case.payload)
         # instance_id comes from ground_truth (the raw swebench instance dict); the run_id

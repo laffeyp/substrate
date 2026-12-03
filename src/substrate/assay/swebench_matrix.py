@@ -24,7 +24,7 @@ from typing import Any, cast
 
 from .. import api
 from ..adapters import Responder, OllamaResponder, ProviderQuota, RateLimitedResponder
-from ..adapters.rate_limit import OllamaQuota
+from ..adapters.rate_limit import OllamaQuota, SemaphorePool
 from ..declaration import Initial, Producer, Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 from ..topologies.swebench_solver.firewall import FirewallViolation, firewall_check
@@ -63,14 +63,17 @@ def _ollama_quota_from_env() -> ProviderQuota:
     )
 
 
-def _wrap_ollama(model: str, quota: ProviderQuota, max_tokens: int) -> Responder:
+def _wrap_ollama(
+    model: str, quota: ProviderQuota, max_tokens: int, gates: SemaphorePool
+) -> Responder:
     """Return an OllamaResponder wrapped in RateLimitedResponder so the per-(provider,
     model) semaphore caps concurrent in-flight requests at the tier's declared limit.
     Every arm's construction routes through here so wrappers for the same model share
     one gate — design DESIGN-2026-08-11-responder-rate-limit.md §"Two things the
-    wrapper must do"."""
+    wrapper must do". `gates` is the one `SemaphorePool` the arm construction creates and
+    threads through every call; wrappers for one model share its one semaphore."""
     inner = OllamaResponder(model, max_tokens=max_tokens)
-    return RateLimitedResponder(inner, key=f"ollama:{model}", quota=quota)
+    return RateLimitedResponder(inner, key=f"ollama:{model}", quota=quota, gates=gates)
 
 
 def _solve_producer(solve: Callable[[], str]) -> Producer[Any, Any]:
@@ -220,6 +223,7 @@ def _build_solver_arm_from_payload(
     n: int,
     max_rounds: int,
     max_tokens: int,
+    gates: SemaphorePool,
     repro_k: int = 1,
 ) -> Topology:
     """Common body for every Sprint 159 matrix arm.
@@ -255,7 +259,7 @@ def _build_solver_arm_from_payload(
     _ = repro_k  # kept in signature for source-compat with pre-Sprint-199b callers
     quota = _ollama_quota_from_env()
     responders: list[Responder] = [
-        _wrap_ollama(models[i % len(models)], quota, max_tokens) for i in range(n)
+        _wrap_ollama(models[i % len(models)], quota, max_tokens, gates) for i in range(n)
     ]
     return swebench_repair_topology(
         responders=responders,
@@ -277,6 +281,7 @@ def swebench_repair_arm(
     role: str = "full",
     max_tokens: int = 2048,
     repro_k: int = 1,
+    gates: SemaphorePool | None = None,
 ) -> Arm:
     """The parametric SWE-bench arm factory. Every arm that wraps
     `swebench_repair_topology` at different (models, n, max_rounds) is a call to this
@@ -290,6 +295,9 @@ def swebench_repair_arm(
     reproduction-sample count per candidate (F4 fix, review 2026-08-08)."""
     if n < 1:
         raise ValueError(f"n must be >= 1; got {n}")
+    # One pool per arm factory, shared by every case this arm builds; a caller running several arms
+    # passes ONE `gates` so wrappers for one model share one gate across arms too.
+    pool = gates if gates is not None else SemaphorePool()
 
     def build(case: Case) -> Topology:
         return _build_solver_arm_from_payload(
@@ -298,6 +306,7 @@ def swebench_repair_arm(
             n=n,
             max_rounds=max_rounds,
             max_tokens=max_tokens,
+            gates=pool,
             repro_k=repro_k,
         )
 
