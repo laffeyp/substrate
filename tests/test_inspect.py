@@ -5,13 +5,14 @@
 Close conformance check 11 (provenance closure — no dangling ProducerIds),
 check 12 (view-at fidelity), check 13 (divergence localization)."""
 
+from enum import StrEnum
+
 from msgspec import Struct
 
 from substrate.api import (
     KindCount,
     PerEvent,
     Runtime,
-    Subscription,
     explain_producer,
     first_divergence,
     quiescence,
@@ -20,6 +21,7 @@ from substrate.api import (
     trace_ancestry,
     view_at,
 )
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.errors import ProducerNotFound, SequenceOutOfRange
 from substrate.projections.inspect import decisions_between
 
@@ -42,19 +44,31 @@ async def doubler(inp):
     yield Doubled(original=inp["n"], doubled=inp["n"] * 2)
 
 
-def _doubler_topo(b):
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.producer_kind("doubler", schemas=[Doubled], schema_version=1, factory=lambda: doubler)
-    b.initial("counter", input=None)
-    b.trigger(
-        "double-each",
-        subscription=Subscription(kinds=frozenset({"CountReached"})),
-        predicate=lambda ctx: True,
-        starts="doubler",
-        input_builder=lambda ctx: {"n": ctx.event.payload["n"]},
-        policy=PerEvent(),
-    )
-    b.termination(quiescence())
+class _Name(StrEnum):
+    """Names a test asserts on the record, or that two Producers over one body need to tell apart."""
+
+    COUNTER = "counter"
+    NOOP = "noop"
+    DOUBLE_EACH = "double-each"
+
+
+_counter = Producer(counter, (CountReached,))
+_doubler = Producer(doubler, (Doubled,))
+
+_doubler_topo = Topology(
+    producers=(_counter, _doubler),
+    initial=(Initial(_counter, input=None),),
+    triggers=(
+        Trigger(
+            on=CountReached,
+            start=_doubler,
+            input=lambda c: {"n": c.event.n},
+            policy=PerEvent(),
+            name=_Name.DOUBLE_EACH,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 # ── conformance check 11: provenance closure ──────────────────────────────────
@@ -176,14 +190,12 @@ async def from_list(inp):
 
 
 def _perturb_topo(values):
-    def topo(b):
-        b.producer_kind(
-            "counter", schemas=[CountReached], schema_version=1, factory=lambda: from_list
-        )
-        b.initial("counter", input={"values": values})
-        b.termination(threshold_count("substrate.ProducerCompleted", 1))
-
-    return topo
+    from_list_producer = Producer(from_list, (CountReached,), name=_Name.COUNTER)
+    return Topology(
+        producers=(from_list_producer,),
+        initial=(Initial(from_list_producer, input={"values": values}),),
+        termination=threshold_count("substrate.ProducerCompleted", 1),
+    )
 
 
 async def test_first_divergence_localizes_the_perturbed_decision(tmp_path):
@@ -216,14 +228,12 @@ async def test_first_divergence_localizes_emission_when_inputs_match(tmp_path):
             yield CountReached(n=n)
 
     def topo(factory):
-        def t(b):
-            b.producer_kind(
-                "counter", schemas=[CountReached], schema_version=1, factory=lambda: factory
-            )
-            b.initial("counter", input=None)
-            b.termination(threshold_count("substrate.ProducerCompleted", 1))
-
-        return t
+        producer = Producer(factory, (CountReached,), name=_Name.COUNTER)
+        return Topology(
+            producers=(producer,),
+            initial=(Initial(producer, input=None),),
+            termination=threshold_count("substrate.ProducerCompleted", 1),
+        )
 
     # NOTE: different factory => different manifest fingerprint => divergence at RunStarted.
     # To keep the manifest identical we drive values by input instead (see the test above);
@@ -276,19 +286,22 @@ def _slow_predicate(ctx):
     return False
 
 
-def _quarantine_topo(b):
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.producer_kind("noop", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.initial("counter", input=None)
-    b.trigger(
-        "slow",
-        subscription=Subscription(kinds=frozenset({"CountReached"})),
-        predicate=_slow_predicate,
-        starts="noop",
-        input_builder=lambda ctx: None,
-        policy=PerEvent(),
-    )
-    b.termination(quiescence())
+_quarantine_counter = Producer(counter, (CountReached,), name=_Name.COUNTER)
+_quarantine_noop = Producer(counter, (CountReached,), name=_Name.NOOP)
+_quarantine_topo = Topology(
+    producers=(_quarantine_counter, _quarantine_noop),
+    initial=(Initial(_quarantine_counter, input=None),),
+    triggers=(
+        Trigger(
+            on=CountReached,
+            when=_slow_predicate,
+            start=_quarantine_noop,
+            input=lambda c: None,
+            policy=PerEvent(),
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_first_divergence_excludes_measured_us_on_quarantine(tmp_path):
@@ -310,19 +323,20 @@ async def test_first_divergence_excludes_measured_us_on_quarantine(tmp_path):
 from substrate.kernel.policies import Decision, TerminationPolicy  # noqa: E402
 
 
-def _raising_finalisation_topo(b):
+def _raising_finalisation_topo():
     # the finalisation callback RAISES with a run-varying message (embeds a fresh object id),
     # so RunFinalised carries finalisation_payload_dropped="finalisation callback raised:
     # RuntimeError(<varying>)". That repr tail differs run to run; the D-8 sentinel must
     # normalize it (class-preserving) so two runs do not spuriously diverge.
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.initial("counter", input=None)
+    producer = Producer(counter, (CountReached,))
 
     def _boom(ctx):
         raise RuntimeError(f"boom at {uuid.uuid4()}")  # repr embeds a per-run-unique tail
 
-    b.termination(
-        TerminationPolicy(
+    return Topology(
+        producers=(producer,),
+        initial=(Initial(producer, input=None),),
+        termination=TerminationPolicy(
             "finalise_raise",
             lambda c: (
                 Decision.FINALISE_RUN
@@ -330,13 +344,13 @@ def _raising_finalisation_topo(b):
                 else Decision.CONTINUE
             ),
             finalisation=_boom,
-        )
+        ),
     )
 
 
 async def test_first_divergence_normalizes_finalisation_payload_dropped(tmp_path):
-    await Runtime(tmp_path / "a").run(_raising_finalisation_topo)
-    await Runtime(tmp_path / "b").run(_raising_finalisation_topo)
+    await Runtime(tmp_path / "a").run(_raising_finalisation_topo())
+    await Runtime(tmp_path / "b").run(_raising_finalisation_topo())
     # sanity: both recorded a dropped-payload reason whose repr tails DIFFER
     fa = [e for e in read_record(tmp_path / "a") if e["kind"] == "substrate.RunFinalised"][-1]
     fb = [e for e in read_record(tmp_path / "b") if e["kind"] == "substrate.RunFinalised"][-1]
