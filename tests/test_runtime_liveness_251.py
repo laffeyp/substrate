@@ -22,6 +22,7 @@ import pytest
 from msgspec import Struct
 
 from substrate import api
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.kernel.runstate import RunPhase
 
 
@@ -43,19 +44,14 @@ async def _slow(_inp: object) -> AsyncIterator[Tick]:
         yield Tick(n=i)
 
 
-def _parent_child(b: api.TopologyBuilder) -> None:
-    b.producer_kind("head", schemas=[Start], schema_version=1, factory=lambda: _head)
-    b.producer_kind("slow", schemas=[Tick], schema_version=1, factory=lambda: _slow)
-    b.initial("head", input=None)
-    b.trigger(
-        "start-slow",
-        subscription=api.Subscription(kinds=frozenset({"Start"})),
-        predicate=lambda ctx: True,
-        starts="slow",
-        input_builder=lambda ctx: {},
-        policy=api.PerEvent(),
-    )
-    b.termination(api.quiescence())
+_head_producer = Producer(_head, (Start,))
+_slow_producer = Producer(_slow, (Tick,))
+_parent_child = Topology(
+    producers=(_head_producer, _slow_producer),
+    initial=(Initial(_head_producer, None),),
+    triggers=(Trigger(on=Start, start=_slow_producer, input=lambda c: {}, policy=api.PerEvent()),),
+    termination=api.quiescence(),
+)
 
 
 async def _live(runtime: api.Runtime, kind: str) -> str:
@@ -93,17 +89,12 @@ async def _three_ticks(_inp: object) -> AsyncIterator[Tick]:
 async def test_event_counts_stops_a_producer_at_its_cap(tmp_path: Path) -> None:
     budget = api.Budget(event_counts={"Tick": api.Cap(limit=2, reason="two ticks at most")})
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "ticker",
-            schemas=[Tick],
-            schema_version=1,
-            factory=lambda: _three_ticks,
-            deterministic=True,
-            budget=budget,
-        )
-        b.initial("ticker", input=None)
-        b.termination(api.quiescence())
+    ticker = Producer(_three_ticks, (Tick,), deterministic=True, budget=budget)
+    topo = Topology(
+        producers=(ticker,),
+        initial=(Initial(ticker, None),),
+        termination=api.quiescence(),
+    )
 
     await api.Runtime(tmp_path / "rec").run(topo)
     envs = list(api.read_record(tmp_path / "rec"))
@@ -122,11 +113,15 @@ def test_a_factory_that_raises_is_refused_at_registration() -> None:
     def broken() -> Any:
         raise OSError("no socket at build time")
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("bad", schemas=[Tick], schema_version=1, factory=broken)
+    bad = Producer(_three_ticks, (Tick,), state=broken)
+    topo = Topology(
+        producers=(bad,),
+        initial=(Initial(bad, None),),
+        termination=api.quiescence(),
+    )
 
     with pytest.raises(api.RegistrationError, match="no socket at build time"):
-        topo(api.TopologyBuilder())
+        topo.to_registration()
 
 
 def test_one_subscription_rule() -> None:

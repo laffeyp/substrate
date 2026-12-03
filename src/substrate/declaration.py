@@ -603,7 +603,13 @@ def _producer_kind_reg(p: Producer[Any, Any]) -> ProducerKindReg:
         # it returns keeps state across the Producer's firings, so the per-instance factory must
         # hand back that SAME body every firing, not call `state` again, which would mint fresh
         # state per firing and kill the guard (prev_write).
-        body = p.state()
+        try:
+            body = p.state()
+        except Exception as exc:  # noqa: BLE001 — author code's error becomes a RegistrationError naming the kind
+            raise RegistrationError(
+                f'producer_kind "{p.kind}": its factory raised when built ({describe_error(exc)}); a factory '
+                "returns the Producer's start callable and must build without side effects"
+            ) from exc
 
         def _factory(_b: Body[Any, Any] = body) -> api.Producer:
             return _b  # type: ignore[return-value]
