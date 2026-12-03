@@ -23,7 +23,7 @@ callers; `Record` is the read surface the projections move onto, one at a time.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -75,7 +75,9 @@ def _typed(kind: str, payload: Any) -> Any:
 class Record:
     """A run's record, opened once. Build with `Record.open(path)`."""
 
-    def __init__(self, root: Path, frames: list[dict[str, Any]]) -> None:
+    def __init__(self, root: Path | None, frames: list[dict[str, Any]]) -> None:
+        # `root` is the blob store's home; None for a Record built from envelopes already in
+        # hand (`of`), which has no store to redeem a stub from.
         self.root = root
         self._frames = frames
         self._firings: dict[str, tuple[TriggerFired, int]] | None = None
@@ -87,6 +89,17 @@ class Record:
         (RecordGapError, CRCMismatchError) for a lost or corrupt sealed segment."""
         root = Path(path)
         return cls(root, list(_read_record_raw(root)))
+
+    @classmethod
+    def of(cls, source: Record | Path | str | Iterable[dict[str, Any]]) -> Record:
+        """The Record a projection reads: a `Record` as given (its cache is reused), a path
+        opened once, or envelope dicts already in hand (kept as given; no blob store, so a stub
+        in them stays a stub, as `load_envelopes` leaves it)."""
+        if isinstance(source, Record):
+            return source
+        if isinstance(source, (str, Path)):
+            return cls.open(source)
+        return cls(None, list(source))
 
     def events_raw(self) -> Iterator[dict[str, Any]]:
         """Every frame as written, in seq order: blob stubs unresolved, payloads undecoded."""
@@ -100,7 +113,7 @@ class Record:
         for env in self._frames:
             event = Event.from_envelope(env)
             payload = event.payload
-            if resolve_blobs:
+            if resolve_blobs and self.root is not None:
                 payload = resolve_blob_payload(payload, self.root)
             yield Event(
                 seq=event.seq,

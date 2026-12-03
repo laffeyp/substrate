@@ -720,13 +720,13 @@ the recomputed canonical hash of its recorded resolved input (D-5 broken).
 
 ## Inspection / provenance / divergence (technical §14)
 
-### `explain_producer(record: 'Any', producer: 'str') -> 'Explanation'`
+### `explain_producer(record: 'Record | Path | str | Iterable[dict[str, Any]]', producer: 'str') -> 'Explanation'`
 
 The typed cause of `producer`'s existence: the TriggerFired that scheduled it
 (or the run open, for an initial Producer), with its resolved-input hash. O(record)
 once. Raises ProducerNotFound if the instance has no firing on the record.
 
-### `trace_ancestry(record: 'Any', producer: 'str') -> 'tuple[Explanation, ...]'`
+### `trace_ancestry(record: 'Record | Path | str | Iterable[dict[str, Any]]', producer: 'str') -> 'tuple[Explanation, ...]'`
 
 The spawn chain from `producer` up to the root, root-LAST: index 0 is `producer`
 itself, each subsequent entry its parent, ending at the initial Producer (cause
@@ -817,13 +817,13 @@ and identity-normalized); a value absent on one side is None.
 
 ## Narration — the legible prose projection (Wave 14)
 
-### `narrate(record: 'Any', *, lifecycle: 'bool' = False) -> 'Iterator[NarrationLine]'`
+### `narrate(record: 'Record | Path | str | Iterable[dict[str, Any]]', *, lifecycle: 'bool' = False) -> 'Iterator[NarrationLine]'`
 
 Narrate a run record beat by beat. By default suppresses the lifecycle bracketing
 (ProducerStarted / ProducerCompleted / InjectionApplied); `lifecycle=True` includes it.
 Yields a NarrationLine per narrated event, in seq order (the log's total order).
 
-### `narration_summary(record: 'Any') -> 'NarrationSummary'`
+### `narration_summary(record: 'Record | Path | str | Iterable[dict[str, Any]]') -> 'NarrationSummary'`
 
 A one-glance digest of a run record: did it finalise, how many producers ran, how many
 failed, and what application events it produced. A finalised run with a nonzero failure

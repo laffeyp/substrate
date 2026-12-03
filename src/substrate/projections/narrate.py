@@ -22,15 +22,16 @@ application event says what it did, so the brackets are noise for a human reader
 `lifecycle=True` (the CLI `--lifecycle` flag) to include them and recover a complete,
 every-frame account.
 
-Like the inspect surface, every function accepts a record root path OR an iterable of
-envelope dicts (the same surface the test helpers and `read_record` speak), and the
+Like the inspect surface, every function accepts a `Record`, a record root path, OR an iterable
+of envelope dicts (the surface `substrate-ui`, the CLI and the test helpers speak), and the
 output cites sequence numbers — identification always happens by seq, never by prose
 position.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
@@ -52,7 +53,22 @@ from ..constants import (
     TRIGGER_FIRED,
 )
 from ..kernel.policies import Decision
-from ..record.record import load_envelopes
+from ..lifecycle import (
+    InjectionApplied,
+    InputBuildFailed,
+    PredicateQuarantined,
+    ProducerCancelled,
+    ProducerCompleted,
+    ProducerEmittedInvalidEvent,
+    ProducerFailed,
+    ProducerStarted,
+    RunFinalised,
+    RunStarted,
+    TerminationMatched,
+    TriggerFired,
+)
+from ..record.read_model import Record
+from ..types import Event, ProducerRef
 
 # Lifecycle bracketing suppressed by default — implied by the trigger beat + the work event.
 _LIFECYCLE_NOISE = frozenset(
@@ -113,90 +129,84 @@ def _short(value: Any, *, limit: int = 50) -> str:
     return text if len(text) <= limit else text[: limit - 3] + "..."
 
 
-def _producer_kind(ref: Any) -> str:
+def _producer_kind(ref: ProducerRef | None) -> str:
     """The legible producer identity for narration — the kind (the role), not the instance id
     (instance ids are ULIDs; the seq citation already disambiguates two beats of one kind)."""
-    if isinstance(ref, dict):
-        return str(ref.get("kind", "?"))
-    return "?"
+    return "?" if ref is None else ref.kind
 
 
-def _fields(payload: dict[str, Any], *, drop: frozenset[str] = frozenset()) -> str:
+def _fields(payload: Any, *, drop: frozenset[str] = frozenset()) -> str:
+    """The salient `k=v` fields of an application (or unknown substrate.*) payload. Such a payload
+    is arbitrary decoded JSON, so a value that is not an object has no fields to list."""
+    if not isinstance(payload, dict):
+        return ""
     bits = [f"{k}={_short(v)}" for k, v in payload.items() if k not in _ELIDE and k not in drop]
     return ", ".join(bits)
 
 
-# ── per-kind beat renderers (payload, producer_ref) -> prose ────────────────────────────────
-def _run_started(p: dict[str, Any], ref: Any) -> str:
-    rid = p.get("run_id")
-    return f"Run started (run_id={rid})." if rid else "Run started."
+# ── per-kind beat renderers (typed lifecycle payload) -> prose ──────────────────────────────
+def _run_started(p: RunStarted) -> str:
+    return f"Run started (run_id={p.run_id})." if p.run_id else "Run started."
 
 
-def _trigger_fired(p: dict[str, Any], ref: Any) -> str:
-    factory = p.get("factory", "?")
-    trigger_id = p.get("trigger_id", "?")
-    key = p.get("firing_key")
-    if trigger_id == INITIAL_TRIGGER_ID:
-        return f"Initial trigger starts {factory}."
-    on_key = "" if key in (None, INITIAL_TRIGGER_ID) else f" on key={key}"
-    return f"Trigger {trigger_id} fired{on_key} -> starts {factory}."
+def _trigger_fired(p: TriggerFired) -> str:
+    if p.trigger_id == INITIAL_TRIGGER_ID:
+        return f"Initial trigger starts {p.factory}."
+    on_key = "" if p.firing_key in (None, INITIAL_TRIGGER_ID) else f" on key={p.firing_key}"
+    return f"Trigger {p.trigger_id} fired{on_key} -> starts {p.factory}."
 
 
-def _producer_cancelled(p: dict[str, Any], ref: Any) -> str:
-    return f"{_producer_kind(p.get('producer'))} cancelled."
+def _producer_cancelled(p: ProducerCancelled) -> str:
+    return f"{_producer_kind(p.producer)} cancelled."
 
 
-def _producer_failed(p: dict[str, Any], ref: Any) -> str:
-    return f"{_producer_kind(p.get('producer'))} FAILED: {p.get('error', '?')}"
+def _producer_failed(p: ProducerFailed) -> str:
+    return f"{_producer_kind(p.producer)} FAILED: {p.error}"
 
 
-def _input_build_failed(p: dict[str, Any], ref: Any) -> str:
-    who = p.get("trigger_id") or p.get("route_id") or "?"
-    return f"Input build failed for {who}: {p.get('error', '?')}"
+def _input_build_failed(p: InputBuildFailed) -> str:
+    who = p.trigger_id or p.route_id or "?"
+    return f"Input build failed for {who}: {p.error}"
 
 
-def _predicate_quarantined(p: dict[str, Any], ref: Any) -> str:
-    tail = f" -- {p['error']}" if p.get("error") else ""
-    return (
-        f"Predicate quarantined (trigger {p.get('trigger_id', '?')}): {p.get('reason', '?')}{tail}"
-    )
+def _predicate_quarantined(p: PredicateQuarantined) -> str:
+    tail = f" -- {p.error}" if p.error else ""
+    return f"Predicate quarantined (trigger {p.trigger_id}): {p.reason}{tail}"
 
 
-def _invalid_emission(p: dict[str, Any], ref: Any) -> str:
-    at = f" at {p['at_path']}" if p.get("at_path") else ""
-    return (
-        f"{_producer_kind(p.get('producer'))} emitted an invalid event: {p.get('reason', '?')}{at}"
-    )
+def _invalid_emission(p: ProducerEmittedInvalidEvent) -> str:
+    at = f" at {p.at_path}" if p.at_path else ""
+    return f"{_producer_kind(p.producer)} emitted an invalid event: {p.reason}{at}"
 
 
-def _termination_matched(p: dict[str, Any], ref: Any) -> str:
-    decision = p.get("decision", "?")
-    if decision == Decision.PAUSE_AWAIT_INPUT.value:
+def _termination_matched(p: TerminationMatched) -> str:
+    if p.decision == Decision.PAUSE_AWAIT_INPUT.value:
         # the load-bearing fact about a pause is WHAT input it awaits (review #26) — render the
         # typed resume_condition, not a bare "pause-await-input".
-        cond = p.get("resume_condition")
+        cond = p.resume_condition
         return f"Run paused -- awaiting: {cond}." if cond else "Run paused -- awaiting input."
-    return f"Termination matched: {decision}."
+    return f"Termination matched: {p.decision}."
 
 
-def _run_finalised(p: dict[str, Any], ref: Any) -> str:
-    reason = p.get("reason")
-    return f"Run finalised ({reason})." if reason else "Run finalised."
+def _run_finalised(p: RunFinalised) -> str:
+    return f"Run finalised ({p.reason})." if p.reason else "Run finalised."
 
 
-def _producer_started(p: dict[str, Any], ref: Any) -> str:
-    return f"{_producer_kind(p.get('producer'))} started."
+def _producer_started(p: ProducerStarted) -> str:
+    return f"{_producer_kind(p.producer)} started."
 
 
-def _producer_completed(p: dict[str, Any], ref: Any) -> str:
-    return f"{_producer_kind(p.get('producer'))} completed."
+def _producer_completed(p: ProducerCompleted) -> str:
+    return f"{_producer_kind(p.producer)} completed."
 
 
-def _injection_applied(p: dict[str, Any], ref: Any) -> str:
-    return f"injection -> slot {p.get('target_input_slot', '?')} (route {p.get('route_id', '?')})."
+def _injection_applied(p: InjectionApplied) -> str:
+    return f"injection -> slot {p.target_input_slot} (route {p.route_id})."
 
 
-_BEATS: dict[str, Callable[[dict[str, Any], Any], str]] = {
+# kind -> its renderer; each takes the lifecycle Struct `Record.events()` decodes that kind to
+# (`Any` here because the table mixes twelve parameter types).
+_BEATS: dict[str, Callable[[Any], str]] = {
     RUN_STARTED: _run_started,
     TRIGGER_FIRED: _trigger_fired,
     PRODUCER_CANCELLED: _producer_cancelled,
@@ -212,36 +222,35 @@ _BEATS: dict[str, Callable[[dict[str, Any], Any], str]] = {
 }
 
 
-def _render(kind: str, payload: dict[str, Any], ref: Any) -> str:
-    beat = _BEATS.get(kind)
+def _render(event: Event) -> str:
+    beat = _BEATS.get(event.kind)
     if beat is not None:
-        return beat(payload, ref)
-    if kind.startswith("substrate."):
+        return beat(event.payload)
+    if event.kind.startswith("substrate."):
         # An unknown substrate.* kind (forward-compat): name it, summarise its payload, never
         # drop it silently.
-        fields = _fields(payload)
-        short = kind.removeprefix("substrate.")
+        fields = _fields(event.payload)
+        short = event.kind.removeprefix("substrate.")
         return f"{short} ({fields})" if fields else short
     # An application event — the work. "<producer> -> <Kind> (<salient fields>)".
-    fields = _fields(payload)
-    head = f"{_producer_kind(ref)} -> {kind}"
+    fields = _fields(event.payload)
+    head = f"{_producer_kind(event.producer)} -> {event.kind}"
     return f"{head} ({fields})" if fields else head
 
 
-def narrate(record: Any, *, lifecycle: bool = False) -> Iterator[NarrationLine]:
+def narrate(
+    record: Record | Path | str | Iterable[dict[str, Any]], *, lifecycle: bool = False
+) -> Iterator[NarrationLine]:
     """Narrate a run record beat by beat. By default suppresses the lifecycle bracketing
     (ProducerStarted / ProducerCompleted / InjectionApplied); `lifecycle=True` includes it.
     Yields a NarrationLine per narrated event, in seq order (the log's total order)."""
-    for env in load_envelopes(record, resolve_blobs=True):
-        kind = str(env.get("kind", ""))
-        if not lifecycle and kind in _LIFECYCLE_NOISE:
+    for event in Record.of(record).events():
+        if not lifecycle and event.kind in _LIFECYCLE_NOISE:
             continue
-        payload = env.get("payload")
-        text = _render(kind, payload if isinstance(payload, dict) else {}, env.get("producer"))
-        yield NarrationLine(seq=int(env.get("seq", -1)), kind=kind, text=text)
+        yield NarrationLine(seq=event.seq, kind=event.kind, text=_render(event))
 
 
-def narration_summary(record: Any) -> NarrationSummary:
+def narration_summary(record: Record | Path | str | Iterable[dict[str, Any]]) -> NarrationSummary:
     """A one-glance digest of a run record: did it finalise, how many producers ran, how many
     failed, and what application events it produced. A finalised run with a nonzero failure
     tally is a finalised-but-broken run — the count makes that legible."""
@@ -261,15 +270,14 @@ def narration_summary(record: Any) -> NarrationSummary:
     finalised = False
     final_reason: str | None = None
     total = 0
-    for env in load_envelopes(record, resolve_blobs=True):
+    for event in Record.of(record).events():
         total += 1
-        kind = str(env.get("kind", ""))
+        kind = event.kind
         if kind in counts:
             counts[kind] += 1
         elif kind == RUN_FINALISED:
             finalised = True
-            reason = (env.get("payload") or {}).get("reason")
-            final_reason = str(reason) if reason else None
+            final_reason = str(event.payload.reason) if event.payload.reason else None
         elif not kind.startswith("substrate."):
             app[kind] = app.get(kind, 0) + 1
     return NarrationSummary(

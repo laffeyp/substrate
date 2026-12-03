@@ -136,12 +136,24 @@ def test_predicate_quarantined_and_invalid_emission() -> None:
         {
             "seq": 5,
             "kind": "substrate.PredicateQuarantined",
-            "payload": {"trigger_id": "t1", "reason": "slow_predicate", "error": "took 9001us"},
+            "payload": {
+                "predicate_id": "p1",
+                "trigger_id": "t1",
+                "reason": "slow_predicate",
+                "measured_us": 9001.0,
+                "k": 3,
+                "error": "took 9001us",
+            },
         },
         {
             "seq": 6,
             "kind": "substrate.ProducerEmittedInvalidEvent",
-            "payload": {"reason": "schema_violation", "producer": _ref("writer"), "at_path": "$.n"},
+            "payload": {
+                "reason": "schema_violation",
+                "raw_payload": {"n": "x"},
+                "producer": _ref("writer"),
+                "at_path": "$.n",
+            },
         },
     ]
     quar, inval = list(narrate(env))
@@ -184,10 +196,12 @@ def test_unknown_forward_compat_substrate_kind_is_named_not_dropped() -> None:
     assert line.text == "SomethingNew (a=1)"
 
 
-def test_degrades_on_missing_or_malformed_payload() -> None:
+def test_degrades_on_missing_or_malformed_application_payload() -> None:
+    # an application payload is arbitrary decoded JSON, so a non-object one narrates without
+    # fields; a lifecycle payload is typed (`Record.events()`), so a malformed one is not tested.
     envs = [
         {"seq": 1, "kind": "CritiquePosted", "producer": _ref("r"), "payload": None},
-        {"seq": 2, "kind": "substrate.RunFinalised"},  # no payload key at all
+        {"seq": 2, "kind": "substrate.RunFinalised", "payload": {}},
         {"seq": 3, "kind": "Widget", "payload": {"x": 1}},  # application event, no producer
         {"seq": 4, "kind": "Thing", "payload": "not a dict"},
     ]
@@ -217,23 +231,27 @@ def test_pause_beat_without_condition_is_still_legible() -> None:
         {
             "seq": 3,
             "kind": "substrate.TerminationMatched",
-            "payload": {"decision": "pause-await-input"},
+            "payload": {"policy": "pause_await_input", "decision": "pause-await-input"},
         }
     ]
     (line,) = list(narrate(env))
     assert line.text == "Run paused -- awaiting input."
 
 
-def test_paused_finalise_reason_is_carried() -> None:
-    env = [{"seq": 7, "kind": "substrate.RunFinalised", "payload": {"reason": "pause_await_input"}}]
+def test_failed_finalise_reason_is_carried() -> None:
+    env = [{"seq": 7, "kind": "substrate.RunFinalised", "payload": {"reason": "view_failure"}}]
     (line,) = list(narrate(env))
-    assert line.text == "Run finalised (pause_await_input)."
-    assert narration_summary(env).final_reason == "pause_await_input"
+    assert line.text == "Run finalised (view_failure)."
+    assert narration_summary(env).final_reason == "view_failure"
 
 
 def test_summary_counts_failures_on_a_broken_run() -> None:
     env = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": {"run_id": "R1"}},
+        {
+            "seq": 0,
+            "kind": "substrate.RunStarted",
+            "payload": {"run_id": "R1", "topology": {}, "baseline": None, "config": {}},
+        },
         {
             "seq": 1,
             "kind": "substrate.ProducerFailed",
@@ -245,3 +263,43 @@ def test_summary_counts_failures_on_a_broken_run() -> None:
     assert s.finalised is True  # finalised-but-broken: the count makes that legible
     assert s.producers_failed == 1
     assert s.total_events == 3
+
+
+# ── the projections read through Record (sprint 458) ─────────────────────────────────────────
+def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanation() -> None:
+    from substrate.projections.inspect import explain_producer, trace_ancestry
+    from substrate.record.read_model import Record
+
+    rec = Record.open(REC)
+    assert list(narrate(rec, lifecycle=True)) == list(narrate(REC, lifecycle=True))
+    assert list(narrate(rec)) == list(narrate(list(api.read_record(REC))))
+    assert narration_summary(rec) == narration_summary(REC)
+    for instance in [
+        e.payload.instance for e in rec.events() if e.kind == "substrate.TriggerFired"
+    ]:
+        assert explain_producer(rec, instance) == explain_producer(REC, instance)
+        assert trace_ancestry(rec, instance) == trace_ancestry(REC, instance)
+
+
+def test_a_path_reads_the_record_once_and_a_record_not_again(monkeypatch) -> None:
+    import substrate.record.read_model as read_model
+    from substrate.projections.inspect import trace_ancestry
+    from substrate.record.read_model import Record
+
+    reads = []
+    real = read_model._read_record_raw
+    monkeypatch.setattr(
+        read_model, "_read_record_raw", lambda root: reads.append(root) or real(root)
+    )
+    instance = next(
+        e.payload.instance for e in Record.open(REC).events() if e.kind == "substrate.TriggerFired"
+    )
+    reads.clear()
+    narration_summary(REC)
+    assert len(reads) == 1
+    rec = Record.open(REC)
+    reads.clear()
+    list(narrate(rec))
+    narration_summary(rec)
+    trace_ancestry(rec, instance)
+    assert reads == []

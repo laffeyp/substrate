@@ -35,22 +35,17 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from collections.abc import Iterable
 from typing import Any
 
 from msgspec import Struct
 
-from ..constants import INITIAL_TRIGGER_ID, PRODUCER_STARTED, RUN_STARTED, TRIGGER_FIRED
 from ..encoding import content_hash
 from ..errors import ProducerNotFound, SequenceOutOfRange
 from ..protocols import View
-from ..record.read_model import Explanation
+from ..record.read_model import Explanation, Record
 from ..record.record import load_envelopes
 from ..types import Event
-
-# Producer-creating causes (F-OBS-2): a Producer traces to one of these.
-_TRIGGER_FIRED = TRIGGER_FIRED
-_RUN_STARTED = RUN_STARTED
-_INITIAL = INITIAL_TRIGGER_ID
 
 
 class Divergence(Struct, frozen=True):
@@ -91,92 +86,31 @@ class FrameDiff(Struct, frozen=True):
     value_b: Any
 
 
-def _parse_producer_id(producer: str) -> str:
-    """Accept either a bare instance id or the design `kind[instance]` form; return the
-    instance id (the unique-within-run identity that lifecycle/TriggerFired frames key on)."""
-    if producer.endswith("]") and "[" in producer:
-        return producer[producer.index("[") + 1 : -1]
-    return producer
-
-
-def _firing_index(envelopes: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Map a spawned Producer instance -> its TriggerFired payload. The TriggerFired
-    .instance field (P-TRIGGERFIRED-INSTANCE) is the spawn link used for provenance."""
-    index: dict[str, dict[str, Any]] = {}
-    for env in envelopes:
-        if env.get("kind") == _TRIGGER_FIRED:
-            payload = env.get("payload") or {}
-            inst = payload.get("instance")
-            if isinstance(inst, str):
-                index[inst] = {"payload": payload, "seq": env.get("seq")}
-    return index
-
-
-def _started_index(envelopes: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Map a Producer instance -> its ProducerStarted producer ref {kind,instance,parent}."""
-    index: dict[str, dict[str, Any]] = {}
-    for env in envelopes:
-        if env.get("kind") == PRODUCER_STARTED:
-            ref = (env.get("payload") or {}).get("producer")
-            if isinstance(ref, dict) and isinstance(ref.get("instance"), str):
-                index[ref["instance"]] = ref
-    return index
-
-
-def _explain_one(
-    instance: str,
-    firings: dict[str, dict[str, Any]],
-    starts: dict[str, dict[str, Any]],
+def explain_producer(
+    record: Record | Path | str | Iterable[dict[str, Any]], producer: str
 ) -> Explanation:
-    fired = firings.get(instance)
-    if fired is None:
-        raise ProducerNotFound(
-            f"no substrate.TriggerFired with instance={instance!r} in the record "
-            f"(provenance closure broken, or the id is wrong)"
-        )
-    payload = fired["payload"]
-    ref = starts.get(instance, {})
-    # An initial Producer fires under trigger_id "__initial__" and attributes to the run
-    # open (RunStarted); every other firing attributes to its TriggerFired.
-    trigger_id = payload.get("trigger_id")
-    cause = "RunStarted" if trigger_id == _INITIAL else "TriggerFired"
-    return Explanation(
-        kind=str(payload.get("factory") or ref.get("kind") or "<unknown>"),
-        instance=instance,
-        parent=ref.get("parent"),
-        cause=cause,
-        trigger_id=trigger_id,
-        firing_key=payload.get("firing_key"),
-        input_sha256=payload.get("input_sha256"),
-        at_seq=int(fired["seq"]),
-    )
-
-
-def explain_producer(record: Any, producer: str) -> Explanation:
     """The typed cause of `producer`'s existence: the TriggerFired that scheduled it
     (or the run open, for an initial Producer), with its resolved-input hash. O(record)
     once. Raises ProducerNotFound if the instance has no firing on the record."""
-    envelopes = load_envelopes(record)
-    instance = _parse_producer_id(producer)
-    return _explain_one(instance, _firing_index(envelopes), _started_index(envelopes))
+    return Record.of(record).explain(producer)
 
 
-def trace_ancestry(record: Any, producer: str) -> tuple[Explanation, ...]:
+def trace_ancestry(
+    record: Record | Path | str | Iterable[dict[str, Any]], producer: str
+) -> tuple[Explanation, ...]:
     """The spawn chain from `producer` up to the root, root-LAST: index 0 is `producer`
     itself, each subsequent entry its parent, ending at the initial Producer (cause
     RunStarted). Acyclic by construction; a missing link raises ProducerNotFound. The
     chain is the provenance-closure witness (conformance check 11)."""
-    envelopes = load_envelopes(record)
-    firings = _firing_index(envelopes)
-    starts = _started_index(envelopes)
+    rec = Record.of(record)
     chain: list[Explanation] = []
     seen: set[str] = set()
-    current: str | None = _parse_producer_id(producer)
+    current: str | None = producer
     while current is not None:
-        if current in seen:  # defensive: the spawn relation is acyclic, but never loop
-            raise ProducerNotFound(f"cycle detected in ancestry at instance={current!r}")
-        seen.add(current)
-        exp = _explain_one(current, firings, starts)
+        exp = rec.explain(current)
+        if exp.instance in seen:  # defensive: the spawn relation is acyclic, but never loop
+            raise ProducerNotFound(f"cycle detected in ancestry at instance={exp.instance!r}")
+        seen.add(exp.instance)
         chain.append(exp)
         current = exp.parent
     return tuple(chain)
