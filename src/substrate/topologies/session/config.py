@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from ...adapters import Responder
+    from ..runs.hold import RunTable
     from ..runs.run import RunSpec
     from ..tool_loop.background import TaskTable
     from ..tool_loop.tools import Tool
@@ -87,3 +88,8 @@ class SessionConfig(Struct, frozen=True):
     # the tools that start a task and the step that reports it hold one table. None: the session
     # has no bash tasks to report.
     tasks: TaskTable | None = None
+    # The session service's held-run table (card 447): the model step drains this session's ended
+    # runs from it. The caller builds the session's `make_run_tool(runs=)` with the same table, so
+    # the tool that starts a run and the step that reports it hold one table. None: the session
+    # has no held runs to report.
+    runs: RunTable | None = None

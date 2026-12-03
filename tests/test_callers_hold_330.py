@@ -100,13 +100,8 @@ def test_the_caller_stops_a_run_and_ending_the_caller_stops_its_runs(tmp_path: P
     _wait(table, "caller", "r_3", timeout=30)
 
 
-def test_stepping_replaying_and_the_listing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from substrate.topologies.runs import hold
-
+def test_stepping_replaying_and_the_listing(tmp_path: Path) -> None:
     table = RunTable()
-    monkeypatch.setattr(hold, "TABLE", table)  # the run tool reads the process's table
     root = tmp_path / "run"
     table.start(
         "caller", "r_4", "build", _session("r_4", root), _factory(tmp_path, WRITE_AND_COMMIT), root
@@ -116,7 +111,7 @@ def test_stepping_replaying_and_the_listing(
     _wait(table, "caller", "r_4")
     (row,) = table.listing("caller")
     assert row["running"] is False and row["outcome"] == "done"
-    tool = make_run_tool("caller")
+    tool = make_run_tool("caller", table)
     steps = run_decoded(tool, [{"run_id": "r_4", "action": "events", "from_seq": 3, "limit": 5}])[
         "events"
     ]
@@ -124,15 +119,13 @@ def test_stepping_replaying_and_the_listing(
     replay = run_decoded(tool, [{"run_id": "r_4", "action": "replay"}])
     assert replay["complete"] and not replay["mismatches"]
     with pytest.raises(ValueError, match="no run 'r_4'; this session has no runs"):
-        run_decoded(make_run_tool("someone else"), [{"run_id": "r_4", "action": "stop"}])
+        run_decoded(make_run_tool("someone else", table), [{"run_id": "r_4", "action": "stop"}])
     with pytest.raises(ValueError, match="action must be one of"):
         run_decoded(tool, [{"run_id": "r_4", "action": "pause"}])
     assert len(table.drain_ended("caller")) == 1  # the listing reported nothing
 
 
 def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) -> None:
-    from substrate.topologies.runs import hold
-
     table = RunTable()
     run_root = tmp_path / "run"
     factory = _factory(tmp_path, WRITE_AND_COMMIT)
@@ -153,32 +146,28 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
                 session_id="s_caller",
                 workspace_path=str(tmp_path),
                 script=script,
+                runs=table,
             )
         )
 
-    original = hold.TABLE
-    hold.TABLE = table
-    try:
-        root = tmp_path / "caller"
-        asyncio.run(
-            api.Runtime(root, persistent=True).resume(
-                caller([("start_run", [])]),
-                resume_event=UserMessage(
-                    text="build it", turn_index=0, assembled_prompt="", slash_source="chat"
-                ),
-            )
+    root = tmp_path / "caller"
+    asyncio.run(
+        api.Runtime(root, persistent=True).resume(
+            caller([("start_run", [])]),
+            resume_event=UserMessage(
+                text="build it", turn_index=0, assembled_prompt="", slash_source="chat"
+            ),
         )
-        _wait(table, "s_caller", "r_5")
-        asyncio.run(
-            api.Runtime(root, persistent=True).resume(
-                caller([]),
-                resume_event=UserMessage(
-                    text="and?", turn_index=1, assembled_prompt="", slash_source="chat"
-                ),
-            )
+    )
+    _wait(table, "s_caller", "r_5")
+    asyncio.run(
+        api.Runtime(root, persistent=True).resume(
+            caller([]),
+            resume_event=UserMessage(
+                text="and?", turn_index=1, assembled_prompt="", slash_source="chat"
+            ),
         )
-    finally:
-        hold.TABLE = original
+    )
     events = list(api.read_record(root, resolve_blobs=True))
     calls = [e for e in events if e["kind"] == "ToolCall"]
     starts = [e for e in events if e["kind"] == "TopologyRunStarted"]

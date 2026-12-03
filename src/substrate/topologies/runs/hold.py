@@ -304,9 +304,6 @@ def _next_moves(e: TopologyRunEnded) -> str:
     return ""
 
 
-# The process's table: one app per machine, as the background-task table.
-TABLE = RunTable()
-
 RUN_TOOL_NAME = TOOL_NAME_RUN
 RUN_ACTIONS = ("stop", "events", "replay")
 _RUN_TOOL_SCHEMA: dict[str, Any] = {
@@ -334,15 +331,18 @@ class RunArgs(Struct, frozen=True):
     limit: Any = 50
 
 
-def make_run_tool(owner: str) -> Tool:
+def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
     """The `run` tool for the session `owner`: stop, step through or replay a run it started. A
-    run another session started is refused."""
+    run another session started is refused. `runs` is the table the session service holds the
+    session's runs in (card 447): the run tool, the model step's drain, the session-end stop and
+    the daemon's run endpoints all read that one table. A tool no session service owns gets a
+    fresh table."""
+    table = runs if runs is not None else RunTable()
 
     def _run(args: RunArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         run_id, action = str(args.run_id), str(args.action)
         if action not in RUN_ACTIONS:
             raise ValueError(f"run: action must be one of {list(RUN_ACTIONS)}; got {action!r}")
-        table = TABLE
         try:
             if action == "events":
                 limit = int(args.limit)
@@ -382,7 +382,6 @@ def make_run_tool(owner: str) -> Tool:
 __all__ = [
     "RUN_ACTIONS",
     "RUN_TOOL_NAME",
-    "TABLE",
     "HeldRun",
     "RunArgs",
     "RunTable",

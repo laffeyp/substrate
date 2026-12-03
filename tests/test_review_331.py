@@ -159,7 +159,6 @@ def test_the_review_tool_reads_the_form() -> None:
 def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
     import asyncio
 
-    from substrate.topologies.runs import hold
     from substrate.topologies.session import UserMessage, session_topology
 
     repo = _repo_with_branch(tmp_path)
@@ -191,33 +190,29 @@ def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
                 session_id="s_caller",
                 workspace_path=str(repo),
                 script=script,
+                runs=table,
             )
         )
 
-    original = hold.TABLE
-    hold.TABLE = table
     root = tmp_path / "caller"
-    try:
-        asyncio.run(
-            api.Runtime(root, persistent=True).resume(
-                caller([("review", [{"target": "feature", "styles": ["defects", "design"]}])]),
-                resume_event=UserMessage(
-                    text="review it", turn_index=0, assembled_prompt="", slash_source="chat"
-                ),
-            )
+    asyncio.run(
+        api.Runtime(root, persistent=True).resume(
+            caller([("review", [{"target": "feature", "styles": ["defects", "design"]}])]),
+            resume_event=UserMessage(
+                text="review it", turn_index=0, assembled_prompt="", slash_source="chat"
+            ),
         )
-        for rid in ("r_c-defects", "r_c-design"):
-            _wait(table, "s_caller", rid)
-        asyncio.run(
-            api.Runtime(root, persistent=True).resume(
-                caller([]),
-                resume_event=UserMessage(
-                    text="and?", turn_index=1, assembled_prompt="", slash_source="chat"
-                ),
-            )
+    )
+    for rid in ("r_c-defects", "r_c-design"):
+        _wait(table, "s_caller", rid)
+    asyncio.run(
+        api.Runtime(root, persistent=True).resume(
+            caller([]),
+            resume_event=UserMessage(
+                text="and?", turn_index=1, assembled_prompt="", slash_source="chat"
+            ),
         )
-    finally:
-        hold.TABLE = original
+    )
     events = list(api.read_record(root, resolve_blobs=True))
     starts = {e["payload"]["run_id"] for e in events if e["kind"] == "TopologyRunStarted"}
     ends = {e["payload"]["run_id"]: e["payload"] for e in events if e["kind"] == "TopologyRunEnded"}

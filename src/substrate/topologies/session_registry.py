@@ -78,6 +78,7 @@ from msgspec import Struct
 from substrate import api
 from substrate.adapters import DriverParamKey
 from substrate.errors import CRCMismatchError
+from substrate.topologies.runs.hold import RunTable
 from substrate.topologies.session.mcp_channel import McpChannels
 from substrate.topologies.tool_loop.background import TaskTable
 
@@ -1420,6 +1421,11 @@ class SessionRegistry:
         # (`SessionConfig.tasks`); `_stop_background_tasks` stops a session's tasks in it when the
         # session ends.
         self.tasks = TaskTable()
+        # Card 447: the topology runs (build, review, topology_run) of this service's sessions, by
+        # session id. The session build binds it into the run tool (`make_run_tool(runs=)`) and the
+        # model step (`SessionConfig.runs`), the daemon starts and lists runs in it, and
+        # `_stop_background_tasks` stops a session's runs in it when the session ends.
+        self.runs = RunTable()
         # Sprint 429: the three services by job. They hold a back-reference to
         # this facade and read and write the shared state above; the facade
         # delegates each public method to the service that owns it.
@@ -1670,11 +1676,9 @@ def _stop_background_tasks(reg: "SessionRegistry", session_id: str, because: str
     """Stop the bash tool's background tasks this session owns (UI sprint 103). The daemon builds
     session tools with owner=session_id and the registry's `tasks` (card 446), so the table read
     here is the one the tools started them in."""
-    from .runs import hold
-
     reg.tasks.stop_owner(session_id, because)
     # v0.14 (§ Z.1, K330): the topology runs this session started end with it.
-    hold.TABLE.stop_owner(session_id)
+    reg.runs.stop_owner(session_id)
 
 
 def _cancel_step(

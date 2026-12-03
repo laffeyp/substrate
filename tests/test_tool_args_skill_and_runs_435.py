@@ -19,7 +19,6 @@ import msgspec
 import pytest
 from msgspec import Struct
 
-from substrate.topologies.runs import hold
 from substrate.topologies.runs import build as new_build
 from substrate.topologies.runs import review as new_review
 from substrate.topologies.runs.build import BuildArgs, Card
@@ -90,12 +89,12 @@ def test_passthrough_structs_are_every_schema_property_and_all_any(
 
 def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path) -> None:
     suite = {
-        "run": make_run_tool("s"),
+        "run": make_run_tool("s", _FakeTable()),
         "build": new_build.make_build_tool(lambda c, _x: ("r", "b"), tmp_path),
         "review": new_review.make_review_tool(lambda t, s, f, _x: []),
     }
     old_suite = {
-        "run": old.make_run_tool("s"),
+        "run": old.make_run_tool("s", _FakeTable()),
         "build": old.make_build_tool(lambda c: ("r", "b"), tmp_path),
         "review": old.make_review_tool(lambda t, s, f: []),
     }
@@ -228,24 +227,20 @@ _RUN_RAW: list[list[Any]] = [["stop"], [], [5], [["x"]], [None], [{}]]
 
 
 @pytest.mark.parametrize("named", _RUN_NAMED, ids=lambda n: str(n))
-def test_run_bytes_identical(monkeypatch: pytest.MonkeyPatch, named: dict[str, Any]) -> None:
-    old_t, new_t = old.make_run_tool("s_owner"), make_run_tool("s_owner")
-    old_args, new_args = _both("run", named, {"run": old_t}, {"run": new_t})
+def test_run_bytes_identical(named: dict[str, Any]) -> None:
     old_table, new_table = _FakeTable(), _FakeTable()
-    monkeypatch.setattr(hold, "TABLE", old_table)
+    old_t, new_t = old.make_run_tool("s_owner", old_table), make_run_tool("s_owner", new_table)
+    old_args, new_args = _both("run", named, {"run": old_t}, {"run": new_t})
     expected = _old_outcome(old_t, old_args)
-    monkeypatch.setattr(hold, "TABLE", new_table)
     assert _new_outcome(new_t, new_args) == expected
     assert new_table.calls == old_table.calls
 
 
 @pytest.mark.parametrize("raw", _RUN_RAW, ids=lambda r: repr(r))
-def test_run_raw_lists_identical(monkeypatch: pytest.MonkeyPatch, raw: list[Any]) -> None:
-    old_t, new_t = old.make_run_tool("s_owner"), make_run_tool("s_owner")
+def test_run_raw_lists_identical(raw: list[Any]) -> None:
     old_table, new_table = _FakeTable(), _FakeTable()
-    monkeypatch.setattr(hold, "TABLE", old_table)
+    old_t, new_t = old.make_run_tool("s_owner", old_table), make_run_tool("s_owner", new_table)
     expected = _old_outcome(old_t, raw)
-    monkeypatch.setattr(hold, "TABLE", new_table)
     assert _new_outcome(new_t, raw) == expected
     assert new_table.calls == old_table.calls
 

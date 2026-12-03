@@ -109,6 +109,7 @@ from .vocabulary import (
 
 if TYPE_CHECKING:
     from .config import SessionConfig
+    from ..runs.hold import RunTable
     from ..tool_loop.background import TaskTable
     from .mcp_channel import McpChannels
 
@@ -576,6 +577,7 @@ def _model_factory(
     mcp: bool = False,
     channels: McpChannels | None = None,
     tasks: TaskTable | None = None,
+    runs: RunTable | None = None,
     continued_turns: list[list[dict[str, Any]]] | None = None,
 ) -> Callable[[], Any]:
     """Model Producer body: build the prompt, record it, send it, record the reply (K261).
@@ -693,7 +695,7 @@ def _model_factory(
             # v0.14 (§ Z.1, K330): this session's runs that ended since the last step, each once.
             from ..runs import hold as _hold
 
-            for run_ended in _hold.TABLE.drain_ended(session_id):
+            for run_ended in runs.drain_ended(session_id) if runs is not None else ():
                 yield run_ended
                 notices.append(_hold.run_notice(run_ended))
 
@@ -1301,6 +1303,7 @@ def session_topology(config: SessionConfig) -> Topology:
     mcp = config.mcp
     channels = config.channels
     tasks = config.tasks
+    runs = config.runs
     driver_context_source = config.driver_context_source
     length = config.length
     tone = config.tone
@@ -1581,6 +1584,7 @@ def session_topology(config: SessionConfig) -> Topology:
             mcp=mcp,
             channels=channels,
             tasks=tasks,
+            runs=runs,
             continued_turns=continued_turns,
         )(),
         (

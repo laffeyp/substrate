@@ -3,7 +3,7 @@
 """Verbatim copies of the `skill`, `run`, `build` and `review` tool factories as they stood before
 sprint 435 (each body reads the recorded positional list), kept only as the old side of the byte
 comparison in `tests/test_tool_args_skill_and_runs_435.py`. Only the imports are made absolute, the
-`TABLE` read goes through the `hold` module (so a test can swap the table), and the unmigrated
+`RunTable` is passed in (card 447, as the migrated factory takes it), and the unmigrated
 Tool carries no `args_type`."""
 
 from __future__ import annotations
@@ -51,13 +51,13 @@ def make_skill_tool(repo_root: Path | None, model_class: str = "") -> Tool:
     )
 
 
-def make_run_tool(owner: str) -> Tool:
+def make_run_tool(owner: str, runs: hold.RunTable) -> Tool:
     def _run(args: list[Any]) -> dict[str, Any]:
         a = dict(args[0]) if args and isinstance(args[0], dict) else {}
         run_id, action = str(a.get("run_id", "")), str(a.get("action", ""))
         if action not in RUN_ACTIONS:
             raise ValueError(f"run: action must be one of {list(RUN_ACTIONS)}; got {action!r}")
-        table = hold.TABLE
+        table = runs
         try:
             if action == "events":
                 limit = int(a.get("limit", 50))

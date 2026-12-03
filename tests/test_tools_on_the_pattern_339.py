@@ -53,17 +53,10 @@ def test_an_ended_build_names_its_branch_moves_and_a_review_its_findings() -> No
 
 
 def test_the_run_tool_teaches_its_actions_and_lists_ids_on_a_miss() -> None:
-    from substrate.topologies.runs import hold
-
-    tool = make_run_tool("s_caller")
+    tool = make_run_tool("s_caller", RunTable())
     assert "`events` reads its record" in tool.describe and "`replay` checks" in tool.describe
-    original = hold.TABLE
-    hold.TABLE = RunTable()
-    try:
-        with pytest.raises(ValueError, match="no run 'r_x'; this session has no runs"):
-            run_decoded(tool, [{"run_id": "r_x", "action": "stop"}])
-    finally:
-        hold.TABLE = original
+    with pytest.raises(ValueError, match="no run 'r_x'; this session has no runs"):
+        run_decoded(tool, [{"run_id": "r_x", "action": "stop"}])
 
 
 def test_delegate_says_when_build_suits_better(tmp_path: Path) -> None:
