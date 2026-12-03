@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from ...adapters import Responder
+    from ...kernel.policies import TerminationPolicy
     from ..runs.hold import RunTable
     from ..runs.run import RunSpec
     from ..tool_loop.background import TaskTable
@@ -93,3 +94,8 @@ class SessionConfig(Struct, frozen=True):
     # the tool that starts a run and the step that reports it hold one table. None: the session
     # has no held runs to report.
     runs: RunTable | None = None
+    # The run's termination, chosen once where the session is built (sprint 453: a termination is
+    # set once, never overwritten). None: the session's own — `any_of(pause_await_input(Returned ->
+    # UserMessage), finalise_on(SessionEnded))` for the daemon, or the report-and-end pair for a run
+    # session. The CI path sets `threshold_count(SESSION_ENDED, 1)` so one `.run()` finalises.
+    termination: TerminationPolicy | None = None

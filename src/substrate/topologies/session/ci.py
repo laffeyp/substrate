@@ -14,9 +14,9 @@ opens the first turn on `.run()`; (3) a `driver-stepper-on-returned` trigger tha
 the next turn's `UserMessage` on every turn end (`Returned`, or `Park` on an old record)
 until the script exhausts. The
 last entry in `turns` is `/exit`, which the existing `end-on-exit` trigger
-converts to `SessionEnded(reason="user_exit")`; `session_topology`'s
-termination is then overwritten with `threshold_count("SessionEnded", 1)` so
-the run finalises cleanly on that event.
+converts to `SessionEnded(reason="user_exit")`; the `SessionConfig` carries
+`termination=threshold_count("SessionEnded", 1)`, so `session_topology` sets that termination once
+and the run finalises cleanly on that event.
 
 Everything else — the Structs, producers, triggers, views and the `_refuse_all_completed`
 guard — comes from `session_topology` unchanged. The CI record is a byte-stable proof of the
@@ -109,6 +109,7 @@ def ci_session_topology(
             role_repo_root=role_repo_root,
             bundle=bundle,
             parent_context=parent_context,
+            termination=api.threshold_count(SESSION_ENDED, 1),
         )
         return session_topology(config=cfg)
 
@@ -132,8 +133,5 @@ def ci_session_topology(
             },
             policy=api.PerEvent(),
         )
-        # Overwrite session_topology's pause_await_input termination: the CI run
-        # drives itself turn-by-turn and finalises on the /exit-produced SessionEnded.
-        b.termination(api.threshold_count(SESSION_ENDED, 1))
 
     return topo

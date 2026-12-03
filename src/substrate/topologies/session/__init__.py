@@ -2049,6 +2049,7 @@ def session_topology(config: SessionConfig) -> Topology:
     if language_producer is not None:
         producers.append(language_producer)
 
+    termination = config.termination  # the caller's choice is the one set (sprint 453)
     if run is not None:
         # v0.14 (§ Z.2): a run session reports when its turn ends, and finalises on the report
         # instead of pausing for a person. `compose_run` returns the report Producer and its
@@ -2058,8 +2059,11 @@ def session_topology(config: SessionConfig) -> Topology:
         run_fragment = compose_run(run, own_record=_own_record)
         producers.extend(run_fragment.producers)
         triggers.extend(run_fragment.triggers)
-        termination = api.any_of(api.finalise_on(REPORT_WRITTEN), api.finalise_on(SESSION_ENDED))
-    else:
+        if termination is None:
+            termination = api.any_of(
+                api.finalise_on(REPORT_WRITTEN), api.finalise_on(SESSION_ENDED)
+            )
+    elif termination is None:
         termination = api.any_of(
             api.pause_await_input(
                 when=lambda tctx: tctx.event is not None and tctx.event.kind == RETURNED,

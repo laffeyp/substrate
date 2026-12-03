@@ -361,11 +361,17 @@ class TopologyBuilder:
         quiescence, threshold_count, all_completed, pause_await_input, ...). Only
         run-scoped termination ships; per-Producer / subtree scoping is deferred post-1.0 (product
         amendment A3.2). A non-"run" scope RAISES rather than being silently ignored (it used to be
-        a no-op trap — the caller thought they had scoped termination and didn't)."""
+        a no-op trap — the caller thought they had scoped termination and didn't). A second call RAISES
+        too: a termination is set once, never overwritten (sprint 453)."""
         if scope != "run":
             raise RegistrationError(
                 f"termination scope={scope!r} is not supported — only run-scoped termination ships; "
                 "per-Producer / subtree scoping is deferred to post-1.0 (product amendment A3.2)"
+            )
+        if self._reg.termination is not None:
+            raise RegistrationError(
+                "termination is already set — a run has one termination, set once where the whole "
+                "topology is built; a second b.termination() call would silently replace the first"
             )
         self._reg.termination = policy
 
