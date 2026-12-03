@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.tool_bytes import run_decoded
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.runs.hold import RunTable
@@ -139,14 +140,14 @@ def test_the_review_tool_reads_the_form() -> None:
         return [f"r-{s}" for s in styles]
 
     tool = make_review_tool(_start)
-    out = tool.run([{"target": "feature"}])
+    out = run_decoded(tool, [{"target": "feature"}])
     assert (out["runs"], out["styles"]) == (["r-defects"], ["defects"]) and "report comes" in out[
         "next"
     ]
-    tool.run([{"target": "main..x", "styles": ["design"], "focus": "names"}])
+    run_decoded(tool, [{"target": "main..x", "styles": ["design"], "focus": "names"}])
     assert calls[-1] == ("main..x", ["design"], "names")
     with pytest.raises(ValueError, match="target"):
-        tool.run([{}])
+        run_decoded(tool, [{}])
     assert tool.schema is not None and set(REVIEW_TOOLS) == {
         "read_file",
         "list_dir",
@@ -237,9 +238,9 @@ def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) 
     review = make_review_tool(lambda t, s, f: seen.append((t, s, f)) or ["r"])
     run = make_run_tool("s_nobody")
     suite = {"review": review, "run": run}
-    review.run(_named_to_positional("review", {"target": "feature", "focus": "x"}, suite))
+    run_decoded(review, _named_to_positional("review", {"target": "feature", "focus": "x"}, suite))
     assert seen == [("feature", ["defects"], "x")]
     with pytest.raises(
         ValueError, match="no run 'r_none'; this session has no runs"
     ):  # read, then refused
-        run.run(_named_to_positional("run", {"run_id": "r_none", "action": "stop"}, suite))
+        run_decoded(run, _named_to_positional("run", {"run_id": "r_none", "action": "stop"}, suite))

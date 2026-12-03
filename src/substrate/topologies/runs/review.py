@@ -19,6 +19,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+from msgspec import Struct
+
 from ..session import session_topology
 from ..session.config import SessionConfig
 from ..session.vocabulary import RunRole, RunSession
@@ -163,23 +165,27 @@ _REVIEW_SCHEMA: dict[str, Any] = {
 }
 
 
+class ReviewArgs(Struct, frozen=True):
+    """review's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
+    carries `x-args-passthrough`); `decode_args` converts that dict, or field-order-zips a bare
+    `[s]` into `target`. Every field is `Any`: the body owns the coercion and the error text the
+    model reads; the Struct is only the named decode target."""
+
+    target: Any = ""
+    styles: Any = None
+    focus: Any = ""
+
+
 def make_review_tool(start: Callable[[str, list[str], str], list[str]]) -> Tool:
     """The `review` tool. `start(target, styles, focus)` starts the runs for the calling session
     (the daemon binds the session, its model and its repository) and returns their run ids."""
 
-    def _run(args: list[Any]) -> dict[str, Any]:
-        a = (
-            dict(args[0])
-            if args and isinstance(args[0], dict)
-            else {"target": str(args[0])}
-            if args
-            else {}
-        )
-        target = str(a.get("target", "")).strip()
+    def _run(args: ReviewArgs) -> dict[str, Any]:
+        target = str(args.target).strip()
         if not target:
             raise ValueError("review: say what to review (target): a branch, a range or files")
-        styles = [str(s) for s in (a.get("styles") or [DEFAULT_STYLE])]
-        runs = start(target, styles, str(a.get("focus", "")))
+        styles = [str(s) for s in (args.styles or [DEFAULT_STYLE])]
+        runs = start(target, styles, str(args.focus))
         return {"runs": runs, "styles": styles, "next": started_next(runs, "reviewer")}
 
     return Tool(
@@ -193,6 +199,7 @@ def make_review_tool(start: Callable[[str, list[str], str], list[str]]) -> Tool:
         deterministic=False,
         run=_run,
         schema=_REVIEW_SCHEMA,
+        args_type=ReviewArgs,
     )
 
 
@@ -201,6 +208,7 @@ __all__ = [
     "REVIEW_STYLES",
     "REVIEW_TOOLS",
     "REVIEW_TOOL_NAME",
+    "ReviewArgs",
     "first_message",
     "make_review_tool",
     "resolve_target",

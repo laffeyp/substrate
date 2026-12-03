@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from tests.support.tool_bytes import run_decoded
 from substrate import api
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.skills import list_skills, make_skill_tool, resolve_skill
@@ -97,9 +98,9 @@ def test_an_unknown_skill_warns_and_the_turn_still_answers(tmp_path: Path) -> No
 def test_the_tool_returns_the_body_and_lists_the_skills(tmp_path: Path) -> None:
     tool = make_skill_tool(tmp_path)
     assert "dellm: Rewrite or draft prose" in tool.describe
-    assert tool.run(["dellm"]).startswith("---\nname: dellm")
+    assert run_decoded(tool, ["dellm"]).startswith("---\nname: dellm")
     with pytest.raises(ValueError, match="no skill named 'nope'"):
-        tool.run(["nope"])
+        run_decoded(tool, ["nope"])
 
 
 def test_a_repo_skill_shadows_the_shipped_one(tmp_path: Path) -> None:

@@ -23,6 +23,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from msgspec import Struct
+
 from ..session import session_topology
 from ..session.config import SessionConfig
 from ..session.model_class import class_variant
@@ -189,16 +191,33 @@ def started_next(run_ids: list[str], who: str) -> str:
     )
 
 
+class BuildArgs(Struct, frozen=True):
+    """build's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
+    carries `x-args-passthrough`); `decode_args` converts that dict, or field-order-zips a bare
+    `[s]` into `task`. Every field is `Any`: `card_from_form` owns the coercion and the error text
+    the model reads; the Struct is only the named decode target."""
+
+    task: Any = None
+    files: Any = None
+    read_first: Any = None
+    notes: Any = None
+    card: Any = None
+    card_file: Any = None
+
+
 def make_build_tool(start: Callable[[Card], tuple[str, str]], root: Path) -> Tool:
     """The `build` tool. `start(card)` starts the build for the calling session (the daemon binds
     the session, its model and its repository) and returns its run id and branch."""
 
-    def _run(args: list[Any]) -> dict[str, Any]:
-        form = (
-            dict(args[0])
-            if args and isinstance(args[0], dict)
-            else {"task": str(args[0]) if args else ""}
-        )
+    def _run(args: BuildArgs) -> dict[str, Any]:
+        form = {
+            "task": args.task,
+            "files": args.files,
+            "read_first": args.read_first,
+            "notes": args.notes,
+            "card": args.card,
+            "card_file": args.card_file,
+        }
         run_id, branch = start(card_from_form(form, root))
         return {"run_id": run_id, "branch": branch, "next": started_next([run_id], "builder")}
 
@@ -215,12 +234,14 @@ def make_build_tool(start: Callable[[Card], tuple[str, str]], root: Path) -> Too
         deterministic=False,
         run=_run,
         schema=_BUILD_SCHEMA,
+        args_type=BuildArgs,
     )
 
 
 __all__ = [
     "BUILD_ROLE",
     "BUILD_TOOL_NAME",
+    "BuildArgs",
     "Card",
     "build_branch",
     "card_from_form",

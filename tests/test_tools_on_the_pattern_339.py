@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.tool_bytes import run_decoded
 from substrate.topologies.runs.build import make_build_tool
 from substrate.topologies.runs.hold import RunTable, make_run_tool, run_notice
 from substrate.topologies.runs.review import make_review_tool
@@ -26,12 +27,15 @@ def _ended(topology: str, branch: str | None) -> TopologyRunEnded:
 
 
 def test_a_started_build_or_review_says_what_comes_next(tmp_path: Path) -> None:
-    built = make_build_tool(lambda _card: ("r_1", "build/r_1"), tmp_path).run(["add b.txt"])
+    built = run_decoded(
+        make_build_tool(lambda _card: ("r_1", "build/r_1"), tmp_path), ["add b.txt"]
+    )
     assert built["branch"] == "build/r_1"
     assert "report comes to you once" in built["next"]
     assert "run(run_id='r_1', action='stop')" in built["next"]
-    reviewed = make_review_tool(lambda _t, styles, _f: ["r_2", "r_3"][: len(styles)]).run(
-        [{"target": "main", "styles": ["defects", "design"]}]
+    reviewed = run_decoded(
+        make_review_tool(lambda _t, styles, _f: ["r_2", "r_3"][: len(styles)]),
+        [{"target": "main", "styles": ["defects", "design"]}],
     )
     assert reviewed["next"].startswith("each reviewer's report comes to you once")
     assert "<one of r_2, r_3>" in reviewed["next"]
@@ -57,7 +61,7 @@ def test_the_run_tool_teaches_its_actions_and_lists_ids_on_a_miss() -> None:
     hold.TABLE = RunTable()
     try:
         with pytest.raises(ValueError, match="no run 'r_x'; this session has no runs"):
-            tool.run([{"run_id": "r_x", "action": "stop"}])
+            run_decoded(tool, [{"run_id": "r_x", "action": "stop"}])
     finally:
         hold.TABLE = original
 

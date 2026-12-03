@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from tests.support.tool_bytes import run_decoded
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.runs.build import Card, card_from_form, make_build_tool, start_build
@@ -119,17 +120,17 @@ def test_every_field_given_reaches_the_builder(tmp_path: Path) -> None:
 def test_the_tool_takes_a_task_alone_or_a_card(tmp_path: Path) -> None:
     started: list[Card] = []
     tool = make_build_tool(lambda c: started.append(c) or ("r", "build/r"), tmp_path)
-    out = tool.run([{"task": "add b.txt"}])
+    out = run_decoded(tool, [{"task": "add b.txt"}])
     assert (out["run_id"], out["branch"]) == ("r", "build/r") and "report comes" in out["next"]
     assert started[-1] == Card(task="add b.txt")
-    tool.run(["add c.txt"])  # a bare string is the task
+    run_decoded(tool, ["add c.txt"])  # a bare string is the task
     assert started[-1].task == "add c.txt"
     (tmp_path / "card.md").write_text("## scope\nadd d.txt\n")
     assert card_from_form({"task": "d", "card_file": "card.md"}, tmp_path).text.startswith(
         "## scope"
     )
     with pytest.raises(ValueError, match="task"):
-        tool.run([{"files": ["x"]}])
+        run_decoded(tool, [{"files": ["x"]}])
     with pytest.raises(ValueError, match="outside the workspace"):
         card_from_form({"task": "x", "card_file": "../card.md"}, tmp_path / "sub")
     assert tool.schema["required"] == ["task"]

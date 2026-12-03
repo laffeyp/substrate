@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import msgspec
+from msgspec import Struct
 
 from ... import api
 from ...errors import describe_error
@@ -324,20 +325,31 @@ _RUN_TOOL_SCHEMA: dict[str, Any] = {
 }
 
 
+class RunArgs(Struct, frozen=True):
+    """run's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
+    carries `x-args-passthrough`); `decode_args` converts that dict, or field-order-zips a bare
+    `[s]` into `run_id`. Every field is `Any`: the body owns the coercion and the error text the
+    model reads; the Struct is only the named decode target."""
+
+    run_id: Any = ""
+    action: Any = ""
+    from_seq: Any = 0
+    limit: Any = 50
+
+
 def make_run_tool(owner: str) -> Tool:
     """The `run` tool for the session `owner`: stop, step through or replay a run it started. A
     run another session started is refused."""
 
-    def _run(args: list[Any]) -> dict[str, Any]:
-        a = dict(args[0]) if args and isinstance(args[0], dict) else {}
-        run_id, action = str(a.get("run_id", "")), str(a.get("action", ""))
+    def _run(args: RunArgs) -> dict[str, Any]:
+        run_id, action = str(args.run_id), str(args.action)
         if action not in RUN_ACTIONS:
             raise ValueError(f"run: action must be one of {list(RUN_ACTIONS)}; got {action!r}")
         table = TABLE
         try:
             if action == "events":
-                limit = int(a.get("limit", 50))
-                rows = table.events(owner, run_id, int(a.get("from_seq", 0)), limit)
+                limit = int(args.limit)
+                rows = table.events(owner, run_id, int(args.from_seq), limit)
                 out: dict[str, Any] = {"events": rows}
                 if len(rows) == limit:
                     out["next"] = (
@@ -366,6 +378,7 @@ def make_run_tool(owner: str) -> Tool:
         deterministic=False,
         run=_run,
         schema=_RUN_TOOL_SCHEMA,
+        args_type=RunArgs,
     )
 
 
@@ -374,6 +387,7 @@ __all__ = [
     "RUN_TOOL_NAME",
     "TABLE",
     "HeldRun",
+    "RunArgs",
     "RunTable",
     "make_run_tool",
     "run_notice",

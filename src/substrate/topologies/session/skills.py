@@ -23,6 +23,8 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
+from msgspec import Struct
+
 from ...errors import describe_error
 from ...naming import check_path_component
 from ..tool_loop.tools import Tool
@@ -30,6 +32,14 @@ from . import PromptFragment, SessionWarning
 from .vocabulary import PromptSource, SessionWarningKind
 
 SKILL_PRECEDENCE = 40
+
+
+class SkillArgs(Struct, frozen=True):
+    """skill's arguments, in the order of the recorded positional list: the one skill name."""
+
+    name: str
+
+
 TOOL_NAME_SKILL = "skill"
 
 
@@ -99,12 +109,10 @@ def make_skill_tool(repo_root: Path | None, model_class: str = "") -> Tool:
     Code's skill listing does; a call returns the skill's body."""
     listing = "; ".join(f"{name}: {desc[:300]}" for name, desc in list_skills(repo_root))
 
-    def _run(args: list[Any]) -> str:
-        if not args:
-            raise ValueError("skill(name): name is required")
-        found = resolve_skill(str(args[0]), repo_root, model_class)
+    def _run(args: SkillArgs) -> str:
+        found = resolve_skill(str(args.name), repo_root, model_class)
         if found is None:
-            raise ValueError(f"no skill named {args[0]!r}; available: {listing or 'none'}")
+            raise ValueError(f"no skill named {args.name!r}; available: {listing or 'none'}")
         return found[0]
 
     return Tool(
@@ -114,6 +122,7 @@ def make_skill_tool(repo_root: Path | None, model_class: str = "") -> Tool:
         True,
         _run,
         schema={"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
+        args_type=SkillArgs,
     )
 
 
@@ -154,6 +163,7 @@ def skill_fragment_producer_factory(
 
 __all__ = [
     "TOOL_NAME_SKILL",
+    "SkillArgs",
     "list_skills",
     "make_skill_tool",
     "resolve_skill",

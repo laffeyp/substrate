@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from tests.support.tool_bytes import run_decoded
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.runs.hold import RunTable, make_run_tool, run_notice
@@ -116,14 +117,16 @@ def test_stepping_replaying_and_the_listing(
     (row,) = table.listing("caller")
     assert row["running"] is False and row["outcome"] == "done"
     tool = make_run_tool("caller")
-    steps = tool.run([{"run_id": "r_4", "action": "events", "from_seq": 3, "limit": 5}])["events"]
+    steps = run_decoded(tool, [{"run_id": "r_4", "action": "events", "from_seq": 3, "limit": 5}])[
+        "events"
+    ]
     assert [e["seq"] for e in steps] == [3, 4, 5, 6, 7]
-    replay = tool.run([{"run_id": "r_4", "action": "replay"}])
+    replay = run_decoded(tool, [{"run_id": "r_4", "action": "replay"}])
     assert replay["complete"] and not replay["mismatches"]
     with pytest.raises(ValueError, match="no run 'r_4'; this session has no runs"):
-        make_run_tool("someone else").run([{"run_id": "r_4", "action": "stop"}])
+        run_decoded(make_run_tool("someone else"), [{"run_id": "r_4", "action": "stop"}])
     with pytest.raises(ValueError, match="action must be one of"):
-        tool.run([{"run_id": "r_4", "action": "pause"}])
+        run_decoded(tool, [{"run_id": "r_4", "action": "pause"}])
     assert len(table.drain_ended("caller")) == 1  # the listing reported nothing
 
 
