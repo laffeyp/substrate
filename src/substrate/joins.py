@@ -30,16 +30,21 @@ from .declaration import Ctx, View
 __all__ = ["Join"]
 
 
+def _whole_view(_event: Mapping[str, Any]) -> Hashable:
+    """The default key: every event in one group, so the join counts the whole View."""
+    return None
+
+
 @dataclass(frozen=True)
 class Join:
     """`on`: the event type counted. `view`: the declaration View over those events (items are
-    payload mappings, in arrival order). `key`: groups an event payload. `count`: the group size at
-    which the join is ready."""
+    payload mappings or typed Structs, in arrival order). `count`: the group size at which the join
+    is ready. `key`: groups an event payload mapping; omitted, the whole View is one group."""
 
     on: type
     view: View[Any]
-    key: Callable[[Mapping[str, Any]], Hashable]
     count: int
+    key: Callable[[Mapping[str, Any]], Hashable] = _whole_view
 
     @property
     def kind(self) -> str:
@@ -47,7 +52,13 @@ class Join:
         return self.on.__name__
 
     def _select(self, items: Iterable[Mapping[str, Any]], group: Hashable) -> list[Any]:
-        return [v for v in items if self.key(v) == group]
+        # A typed View (`kind_buffer`) holds Structs; `key` always reads a payload mapping, so a
+        # Struct is converted for the key test only and the original item is returned.
+        return [
+            v
+            for v in items
+            if self.key(v if isinstance(v, Mapping) else msgspec.to_builtins(v)) == group
+        ]
 
     def group(self, ctx: api.TriggerContext) -> list[Any]:
         """The events in the current event's group, in view order (raw trigger API)."""

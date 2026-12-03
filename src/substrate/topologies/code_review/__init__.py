@@ -31,6 +31,7 @@ from msgspec import Struct
 from ... import api
 from ...adapters import Responder, ModelRequest, ModelUsage
 from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName, completed
+from ...joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body`
 # Protocol is positional-only, so a body whose single parameter is named `_input` still matches
@@ -188,12 +189,13 @@ def code_review_topology(
     judge_producer: Producer[Any, Any] = Producer(
         _judge_factory(judge), (VerdictRendered, ModelUsage), deterministic=deterministic
     )
+    critiques_in = Join(on=CritiquePosted, view=CRITIQUES, count=quorum)
     adjudicate: Trigger[CritiquePosted, Any] = Trigger(
         on=CritiquePosted,
         start=judge_producer,
         # the Bus-view predicate gates on the critique count — the "≥ quorum critiques in" fan-in.
-        when=lambda c: len(c[CRITIQUES]) >= quorum,
-        input=lambda c: {"critiques": list(c[CRITIQUES])},
+        when=critiques_in.ready_in,
+        input=lambda c: {"critiques": critiques_in.group_in(c)},
         policy=api.Once(),  # exactly one adjudication
         name=_Vocab.ADJUDICATE,
     )

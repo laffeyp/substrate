@@ -62,6 +62,7 @@ from ...adapters import (
     OllamaResponder,
 )
 from ...declaration import Initial, Producer, Topology, Trigger, kind_buffer
+from ...joins import Join
 from ..coding_flow.gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from ..coding_flow.task import CodingTask, kvstore_task
 
@@ -332,6 +333,8 @@ def code_evolution_topology(
     def _breed_input(c: Any) -> dict[str, Any]:
         return {"gen": c.event.gen, "population": _population(c[genomes], c[fitness])}
 
+    generation_done = Join(on=Fitness, view=fitness, key=lambda f: f["gen"], count=n)
+
     return Topology(
         producers=(seeder, mutator, evaluator, breeder),
         views=(genomes, fitness),
@@ -344,7 +347,7 @@ def code_evolution_topology(
             Trigger(
                 on=Fitness,
                 start=breeder,
-                when=lambda c: sum(1 for f in c[fitness] if f.gen == c.event.gen) >= n,
+                when=lambda c: generation_done.ready_in(c),
                 input=_breed_input,
                 policy=api.PerEvent(),
             ),

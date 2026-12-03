@@ -32,6 +32,7 @@ from msgspec import Struct
 from ... import api
 from ...adapters import Responder, ModelRequest, ModelUsage
 from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName
+from ...joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol is
 # positional-only, so a body whose single parameter is named `_inp` / `inp` still matches; the kind
@@ -239,12 +240,13 @@ def research_sweep_topology(
         policy=api.PerEvent(),
         name=_Vocab.READ,
     )
+    findings_in = Join(on=Finding, view=FINDINGS, count=n)
     # fan-in: when all N findings are in, the critic fires ONCE (code_review's quorum shape).
     critique: Trigger[Finding, Any] = Trigger(
         on=Finding,
         start=critic_producer,
-        when=lambda c: len(c[FINDINGS]) >= n,
-        input=lambda c: {"findings": list(c[FINDINGS])},
+        when=findings_in.ready_in,
+        input=lambda c: {"findings": findings_in.group_in(c)},
         policy=api.Once(),
         name=_Vocab.CRITIQUE,
     )
