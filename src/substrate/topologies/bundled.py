@@ -19,6 +19,7 @@ from pathlib import Path
 
 from .. import api
 from ..adapters import DeterministicResponder
+from ..declaration import Topology
 from .adversarial_pair import adversarial_pair_topology
 from .applications.best_of_n_verified import best_of_n_verified_topology
 from .applications.fanout_review import fanout_review_topology
@@ -35,7 +36,7 @@ from .session.ci import ci_session_topology
 from .swebench_solver.bundled import swebench_repair_ci
 from .tool_loop import tool_loop_topology
 
-_Topo = Callable[[api.TopologyBuilder], None]
+_Topo = Topology
 
 
 def _code_review() -> _Topo:

@@ -17,10 +17,9 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Callable
 from pathlib import Path
 
-from ... import api
+from ...declaration import Topology
 from .assemble import swebench_repair_topology
 
 
@@ -62,7 +61,7 @@ def _ensure_fixture(root: Path) -> None:
         )
 
 
-def swebench_repair_ci() -> Callable[[api.TopologyBuilder], None]:
+def swebench_repair_ci() -> Topology:
     """Zero-arg factory returning the CI-configured `swebench_repair_topology`. Registered in
     `topologies/bundled.py`; drives `substrate run --topology swebench_repair` and the committed
     `records/ci_mode.record`.
