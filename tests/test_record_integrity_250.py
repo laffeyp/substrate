@@ -111,7 +111,23 @@ def test_a_resumed_session_mid_turn_is_not_paused() -> None:
     a = {"kind": "note", "instance": "a"}
     b = {"kind": "note", "instance": "b"}
     envs = [
-        _env(0, api.RUN_STARTED, {"run_id": "R", "topology": {}, "baseline": None, "config": {}}),
+        _env(
+            0,
+            api.RUN_STARTED,
+            {
+                "run_id": "R",
+                "topology": {
+                    "producer_kinds": [],
+                    "triggers": [],
+                    "routes": [],
+                    "views": [],
+                    "policies": [],
+                    "exports": {},
+                },
+                "baseline": None,
+                "config": {},
+            },
+        ),
         _env(1, api.PRODUCER_STARTED, {"producer": a}),
         _env(2, api.PRODUCER_COMPLETED, {"producer": a}),
         _env(

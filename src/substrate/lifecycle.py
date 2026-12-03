@@ -61,6 +61,7 @@ from .constants import (
     InvalidReason,
     RunFailureReason,
 )
+from .manifest import TopologyManifest
 from .types import ProducerRef
 
 
@@ -68,13 +69,14 @@ class RunStarted(Struct, frozen=True, omit_defaults=True):
     """substrate.RunStarted — frame 0 (seq 0) of every record (`runtime._manifest`).
 
     `name` is present only on a named run (`{**({"name": named} if named is not None …)}`);
-    absent otherwise, so it defaults to `UNSET`. `topology`, `baseline` and `config` are the
-    manifest sub-dicts, always present (`baseline` may be `null`)."""
+    absent otherwise, so it defaults to `UNSET`. `topology` is the `TopologyManifest` Struct
+    (`manifest.py`); `baseline` and `config` are the manifest sub-dicts, always present
+    (`baseline` may be `null`)."""
 
     wire_kind: ClassVar[str] = RUN_STARTED
 
     run_id: str
-    topology: Any
+    topology: TopologyManifest
     baseline: Any
     config: Any
     name: str | UnsetType = UNSET

@@ -29,6 +29,7 @@ import pytest
 
 from substrate.api import Runtime, all_divergences, read_record
 from substrate.topologies import bundled
+from tests.support.manifest_field import without_initial_producers
 
 # the pre-conversion committed records, frozen verbatim as the "old" side of the equivalence.
 _OLD = Path(__file__).parent / "support" / "pre377_records"
@@ -54,7 +55,7 @@ async def test_declaration_equals_pre_conversion_record(name: str, tmp_path: Pat
     await Runtime(new).run(bundled.BUNDLED[name]())
     # same number of frames on both sides (a pure rename never adds or drops a frame).
     assert len(list(read_record(str(old)))) == len(list(read_record(str(new))))
-    diffs = all_divergences(str(old), str(new), _name_map(name))
+    diffs = without_initial_producers(all_divergences(str(old), str(new), _name_map(name)))
     assert diffs == [], f"{name}: {[(d.seq, d.field, d.value_a, d.value_b) for d in diffs]}"
 
 

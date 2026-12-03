@@ -5,7 +5,8 @@
 The log is the write model. `Record.open(path)` reads and CRC-checks the frames ONCE and keeps
 them, so several questions about one record cost one read (today every `projections/` function
 calls `load_envelopes` first, so a provenance question and a graph question read the file twice).
-It owns three things: the cached frames, the index of firings, and the blob resolver.
+It owns four things: the cached frames, the index of firings, the run's `TopologyManifest`, and
+the blob resolver.
 
 Two views of the same cached frames:
 
@@ -28,16 +29,18 @@ from pathlib import Path
 from typing import Any
 
 import msgspec
-from msgspec import Struct
+from msgspec import UNSET, Struct
 
 from ..constants import (
     INITIAL_TRIGGER_ID,
     LIFECYCLE_SCHEMA_VERSION,
     PRODUCER_STARTED,
+    RUN_STARTED,
     TRIGGER_FIRED,
 )
-from ..errors import ProducerNotFound, UnsupportedFrameVersion
+from ..errors import ProducerNotFound, RecordIncompleteError, UnsupportedFrameVersion
 from ..lifecycle import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
+from ..manifest import TopologyManifest
 from ..types import Event, ProducerRef
 from .record import _read_record_raw, resolve_blob_payload
 
@@ -102,6 +105,7 @@ class Record:
         self._frames = frames
         self._firings: dict[str, tuple[TriggerFired, int]] | None = None
         self._starts: dict[str, ProducerRef] | None = None
+        self._manifest: TopologyManifest | None = None
 
     @classmethod
     def open(cls, path: Path | str) -> Record:
@@ -161,6 +165,42 @@ class Record:
                     starts[started.producer.instance] = started.producer
             self._firings, self._starts = firings, starts
         return self._firings, self._starts
+
+    def topology(self) -> TopologyManifest:
+        """The run's `TopologyManifest`, decoded from the seq-0 `substrate.RunStarted` frame (a
+        blob-stubbed manifest is redeemed first). The same Struct `Runtime` writes. A manifest
+        that states `initial_producers` (vocabulary v0.7 and later) is returned as recorded. An
+        older record lacks the key, so its initial kinds are read from the `__initial__`
+        TriggerFired frames, which is where they were recorded before the field existed; the field
+        is absent there, not empty (a run with no initials writes `[]`). Raises
+        `RecordIncompleteError` when the record has no RunStarted frame."""
+        if self._manifest is None:
+            for event in self.events():
+                if event.kind == RUN_STARTED:
+                    manifest: TopologyManifest = event.payload.topology
+                    if manifest.initial_producers is UNSET:
+                        manifest = msgspec.structs.replace(
+                            manifest, initial_producers=self._initial_firings()
+                        )
+                    self._manifest = manifest
+                    break
+            else:
+                # a typed SubstrateError so an api-only consumer can catch it by type, like the
+                # rest of the read surface; a manifest-less record is incomplete.
+                raise RecordIncompleteError(
+                    "no substrate.RunStarted manifest in record; cannot project a topology"
+                )
+        return self._manifest
+
+    def _initial_firings(self) -> list[str]:
+        """The Producer kinds started under trigger_id `__initial__`, in seq order."""
+        return [
+            str(env["payload"]["factory"])
+            for env in self._frames
+            if env.get("kind") == TRIGGER_FIRED
+            and env["payload"].get("trigger_id") == INITIAL_TRIGGER_ID
+            and isinstance(env["payload"].get("factory"), str)
+        ]
 
     def explain(self, instance: str) -> Explanation:
         """The typed cause of `instance`'s existence: the TriggerFired that scheduled it (or the

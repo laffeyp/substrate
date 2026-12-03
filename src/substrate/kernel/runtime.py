@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 import msgspec
-from msgspec import Struct
+from msgspec import UNSET, Struct
 from ulid import ULID
 
 from ..constants import (
@@ -54,6 +54,14 @@ from ..constants import (
 )
 from ..encoding import to_canonical_builtins, try_canonical
 from ..errors import FsyncError, describe_error
+from ..lifecycle import RunStarted
+from ..manifest import (
+    Fingerprint,
+    ProducerKindManifest,
+    RouteManifest,
+    TopologyManifest,
+    TriggerManifest,
+)
 from ..record import locking
 from ..record.record import (
     FsyncPolicy,
@@ -546,63 +554,67 @@ class Runtime:
                 return [_no_desc(x) for x in obj]
             return obj
 
-        producer_kinds = []
+        producer_kinds: list[ProducerKindManifest] = []
         for pk in reg.producer_kinds.values():
             schemas = {
                 name: _no_desc(msgspec.json.schema(t)) for name, (t, _v) in pk.schemas.items()
             }
             version = next(iter(pk.schemas.values()))[1] if pk.schemas else 1
-            pk_entry: dict[str, Any] = {
-                "kind": pk.kind,
-                "schema_version": version,
-                "schemas": schemas,
-                # the author's determinism flag — load-bearing for the Level-3(a) replay
-                # precondition (F-RPLY-1; replay._producer_kinds_deterministic).
-                "deterministic": pk.deterministic,
-                "fingerprint": {
-                    "qualname": getattr(pk.factory, "__qualname__", repr(pk.factory)),
-                    "author_version": pk.author_version,
-                },
-            }
-            # composition export map (F-COMP-1 / §20): for an EMBEDDED-substrate kind, record
-            # the {inner_kind -> outer_schema} map — DERIVED from the embedded substrate's OWN
-            # map (the single source of truth), so the recorded boundary can never drift from
-            # the map the translator uses. Absent for a non-embedded kind. Makes the boundary
-            # observable in RunStarted (conformance check 7).
-            if pk.export_map is not None:
-                pk_entry["export_map"] = dict(pk.export_map)
-            producer_kinds.append(pk_entry)
+            producer_kinds.append(
+                ProducerKindManifest(
+                    kind=pk.kind,
+                    schema_version=version,
+                    schemas=schemas,
+                    # the author's determinism flag — load-bearing for the Level-3(a) replay
+                    # precondition (F-RPLY-1; replay._producer_kinds_deterministic).
+                    deterministic=pk.deterministic,
+                    fingerprint=Fingerprint(
+                        qualname=getattr(pk.factory, "__qualname__", repr(pk.factory)),
+                        author_version=pk.author_version,
+                    ),
+                    # composition export map (F-COMP-1 / §20): for an EMBEDDED-substrate kind,
+                    # record the {inner_kind -> outer_schema} map — DERIVED from the embedded
+                    # substrate's OWN map (the single source of truth), so the recorded boundary
+                    # can never drift from the map the translator uses. None (omitted from the
+                    # wire) for a non-embedded kind. Makes the boundary observable in RunStarted
+                    # (conformance check 7).
+                    export_map=dict(pk.export_map) if pk.export_map is not None else None,
+                )
+            )
         named = getattr(self, "_run_name", None)
-        return {
-            "run_id": self._run_id,
-            **({"name": named} if named is not None else {}),
-            "topology": {
-                "producer_kinds": producer_kinds,
-                "triggers": [
-                    {
-                        "id": t.id,
-                        "subscription": sorted(t.subscription.kinds),
-                        "firing_policy": type(t.policy).__name__,
-                        "starts": t.starts,
-                    }
+        manifest = RunStarted(
+            run_id=self._run_id,
+            name=named if named is not None else UNSET,
+            topology=TopologyManifest(
+                producer_kinds=producer_kinds,
+                triggers=[
+                    TriggerManifest(
+                        id=t.id,
+                        subscription=sorted(t.subscription.kinds),
+                        firing_policy=type(t.policy).__name__,
+                        starts=t.starts,
+                    )
                     for t in reg.triggers
                 ],
-                "routes": [{"id": r.id, "slot": r.slot} for r in reg.routes],
-                "views": sorted(reg.views),
-                "policies": [self._termination.name],
+                routes=[RouteManifest(id=r.id, slot=r.slot) for r in reg.routes],
+                views=sorted(reg.views),
+                policies=[self._termination.name],
                 # topology-level union of every embedded kind's export map — a convenience
                 # aggregate DERIVED from the per-kind producer_kinds[].export_map (the single
                 # source); empty when the topology embeds no substrate. (Observability per
                 # check 7; the authoritative per-kind maps are on the producer_kinds entries.)
-                "exports": {
+                exports={
                     inner: outer
                     for pk in reg.producer_kinds.values()
                     if pk.export_map
                     for inner, outer in pk.export_map.items()
                 },
-            },
-            "baseline": reg.baseline,
-            "config": {
+                # the initial Producer kinds, from the same registration the `__initial__`
+                # firings in `_bootstrap` come from (vocabulary v0.7).
+                initial_producers=[init.kind for init in reg.initials],
+            ),
+            baseline=reg.baseline,
+            config={
                 "fsync": type(self._fsync).__name__,
                 "admission": self._admission_bound,
                 "budget_us": self._budget_us,
@@ -613,7 +625,8 @@ class Runtime:
                 # added TriggerFired.instance/factory + input_blob).
                 "vocab_version": VOCAB_VERSION,
             },
-        }
+        )
+        return msgspec.to_builtins(manifest)  # type: ignore[no-any-return]
 
     # ── producer tasks & the writer loop ─────────────────────────────────────--
     def _flush_scheduled(self) -> None:

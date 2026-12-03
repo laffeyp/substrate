@@ -15,6 +15,7 @@ import pytest
 import substrate.api as api
 from substrate.constants import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
 from substrate.errors import SubstrateError, UnsupportedFrameVersion
+from substrate.manifest import TopologyManifest
 from substrate.lifecycle import RunStarted
 from substrate.record.read_model import Record
 
@@ -30,7 +31,19 @@ def _frame(kind: str, schema: str, payload: Any, seq: int = 0) -> dict[str, Any]
     }
 
 
-_RUN_STARTED = {"run_id": "r1", "topology": {}, "baseline": None, "config": {}}
+_RUN_STARTED = {
+    "run_id": "r1",
+    "topology": {
+        "producer_kinds": [],
+        "triggers": [],
+        "routes": [],
+        "views": [],
+        "policies": [],
+        "exports": {},
+    },
+    "baseline": None,
+    "config": {},
+}
 
 
 def test_a_newer_frame_raises_the_typed_error_naming_kind_and_version():
@@ -61,7 +74,14 @@ def test_a_supported_version_frame_decodes_to_its_struct():
         [_frame(RUN_STARTED, f"{RUN_STARTED}@{LIFECYCLE_SCHEMA_VERSION}", _RUN_STARTED)]
     )
     (event,) = record.events()
-    assert event.payload == RunStarted(run_id="r1", topology={}, baseline=None, config={})
+    assert event.payload == RunStarted(
+        run_id="r1",
+        topology=TopologyManifest(
+            producer_kinds=[], triggers=[], routes=[], views=[], policies=[], exports={}
+        ),
+        baseline=None,
+        config={},
+    )
 
 
 def test_an_older_shape_decodes_through_the_struct_default():

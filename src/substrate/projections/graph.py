@@ -33,28 +33,22 @@ from typing import Any
 from msgspec import Struct
 
 from ..constants import (
-    INITIAL_TRIGGER_ID,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
     RUN_FINALISED,
-    RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
     RunFailureReason,
     RunStatus,
 )
-from ..errors import RecordIncompleteError
 from ..kernel.policies import Decision
 from ..lifecycle import TriggerFired
 from ..record.read_model import Record
-from ..record.record import load_envelopes
 from ..types import ProducerRef
 
-_RUN_STARTED = RUN_STARTED
 _TRIGGER_FIRED = TRIGGER_FIRED
-_INITIAL = INITIAL_TRIGGER_ID
 
 
 class ProducerStatus(StrEnum):
@@ -84,9 +78,8 @@ class ProducerNode(Struct, frozen=True):
 
     `is_initial` is NOT "no Trigger starts it": in a cyclic topology (e.g. a round-robin where
     `after-N` wraps to start speaker-1), an entry Producer is also a Trigger's target, so the
-    only reliable signal is whether it actually fired at run open — recorded as a TriggerFired
-    with trigger_id `__initial__`. The manifest does not record initials; this is read from
-    those firings."""
+    only reliable signal is the manifest's `initial_producers` (the topology's initial Producer
+    kinds, vocabulary v0.7), not the Trigger graph."""
 
     kind: str
     emits: tuple[str, ...]
@@ -126,61 +119,32 @@ class TopologyGraph(Struct, frozen=True):
     termination: tuple[str, ...]
 
 
-def topology_graph(record: Any) -> TopologyGraph:
+def topology_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> TopologyGraph:
     """The STATIC topology structure, from the RunStarted manifest (the only place a run records
-    its topology). Producer kinds are nodes (with what they emit and whether any Trigger starts
-    them — `is_initial`); Triggers and Routes are the edges. Raises ValueError if the record has no
-    RunStarted manifest (an empty or truncated record has no topology to project)."""
-    envelopes = load_envelopes(record)
-    manifest: dict[str, Any] | None = None
-    initial_kinds: set[str] = set()
-    for env in envelopes:
-        kind = env.get("kind")
-        if kind == _RUN_STARTED and manifest is None:
-            manifest = (env.get("payload") or {}).get("topology")
-        elif kind == _TRIGGER_FIRED:
-            p = env.get("payload") or {}
-            # an initial Producer fires at run open under trigger_id __initial__ — the only
-            # reliable record of which kinds are entry points (the manifest omits initials).
-            if p.get("trigger_id") == _INITIAL and isinstance(p.get("factory"), str):
-                initial_kinds.add(p["factory"])
-    if not isinstance(manifest, dict):
-        # a typed SubstrateError (not a bare ValueError) so an api-only consumer can catch it by
-        # type, like the rest of the read surface (review #29); a manifest-less record is incomplete.
-        raise RecordIncompleteError(
-            "no substrate.RunStarted manifest in record; cannot project a topology"
-        )
-
-    triggers = tuple(
-        TriggerEdge(
-            id=str(t.get("id", "?")),
-            policy=str(t.get("firing_policy", "?")),
-            on=tuple(str(x) for x in (t.get("subscription") or [])),
-            starts=str(t.get("starts", "?")),
-        )
-        for t in manifest.get("triggers", [])
-    )
-    producers = tuple(
-        ProducerNode(
-            kind=str(pk.get("kind", "?")),
-            emits=tuple(sorted((pk.get("schemas") or {}).keys())),
-            deterministic=bool(pk.get("deterministic", False)),
-            is_initial=str(pk.get("kind", "?")) in initial_kinds,
-        )
-        for pk in manifest.get("producer_kinds", [])
-    )
-    routes = tuple(
-        RouteEdge(id=str(r.get("id", "?")), slot=str(r.get("slot", "?")))
-        for r in manifest.get("routes", [])
-    )
-    views = tuple(str(v) for v in manifest.get("views", []))
-    termination = tuple(str(p) for p in manifest.get("policies", []))
+    its topology). Producer kinds are nodes (with what they emit and whether the run starts them at
+    open — `is_initial`, from the manifest's `initial_producers`); Triggers and Routes are the
+    edges. Reads `Record.topology()`, so a path, an opened `Record` or an envelope iterable all
+    work. Raises `RecordIncompleteError` if the record has no RunStarted manifest (an empty or
+    truncated record has no topology to project)."""
+    manifest = Record.of(record).topology()
+    initial = frozenset(manifest.initial_kinds())
     return TopologyGraph(
-        producers=producers,
-        triggers=triggers,
-        routes=routes,
-        views=views,
-        termination=termination,
+        producers=tuple(
+            ProducerNode(
+                kind=pk.kind,
+                emits=tuple(sorted(pk.schemas)),
+                deterministic=pk.deterministic,
+                is_initial=pk.kind in initial,
+            )
+            for pk in manifest.producer_kinds
+        ),
+        triggers=tuple(
+            TriggerEdge(id=t.id, policy=t.firing_policy, on=tuple(t.subscription), starts=t.starts)
+            for t in manifest.triggers
+        ),
+        routes=tuple(RouteEdge(id=r.id, slot=r.slot) for r in manifest.routes),
+        views=tuple(manifest.views),
+        termination=tuple(manifest.policies),
     )
 
 

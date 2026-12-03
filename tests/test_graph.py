@@ -138,7 +138,19 @@ def test_run_graph_spans_encode_concurrency() -> None:
 
 
 # A lifecycle payload carries the fields `lifecycle.py` requires (the typed read decodes it).
-_RUN_STARTED_PAYLOAD = {"run_id": "R", "topology": {}, "baseline": None, "config": {}}
+_RUN_STARTED_PAYLOAD = {
+    "run_id": "R",
+    "topology": {
+        "producer_kinds": [],
+        "triggers": [],
+        "routes": [],
+        "views": [],
+        "policies": [],
+        "exports": {},
+    },
+    "baseline": None,
+    "config": {},
+}
 
 
 def _fired(instance: str, factory: str) -> dict[str, object]:

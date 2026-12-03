@@ -11,9 +11,12 @@
     "replay_ceiling": "3a",
     "vocab_version": "0.4"
    },
-   "run_id": "01M86TGD8TJ96WH5HQ09JZNKR7",
+   "run_id": "01M8YFAH2QZKQRDYCQBPXQZGN3",
    "topology": {
     "exports": {},
+    "initial_producers": [
+     "p"
+    ],
     "policies": [
      "raising"
     ],
@@ -55,7 +58,7 @@
   "producer": null,
   "schema": "substrate.RunStarted@1",
   "seq": 0,
-  "t": 1795525457.178402
+  "t": 1796319036.503444
  },
  {
   "kind": "substrate.TriggerFired",
@@ -63,20 +66,20 @@
    "factory": "p",
    "firing_key": "__initial__",
    "input_sha256": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-   "instance": "01M86TGD8TJ96WH5HQ09JZNKR8",
+   "instance": "01M8YFAH2QZKQRDYCQBPXQZGN4",
    "resolved_input": null,
    "trigger_id": "__initial__"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 1,
-  "t": 1795525457.178483
+  "t": 1796319036.503594
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01M86TGD8TJ96WH5HQ09JZNKR8",
+    "instance": "01M8YFAH2QZKQRDYCQBPXQZGN4",
     "kind": "p",
     "parent": null
    }
@@ -84,7 +87,7 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 2,
-  "t": 1795525457.178572
+  "t": 1796319036.503715
  },
  {
   "kind": "substrate.RunFinalised",
@@ -95,6 +98,6 @@
   "producer": null,
   "schema": "substrate.RunFinalised@1",
   "seq": 3,
-  "t": 1795525457.1785989
+  "t": 1796319036.503772
  }
 ]

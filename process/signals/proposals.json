@@ -386,6 +386,17 @@
       "disposition": "RATIFIED v0.6, agent-resolved 2026-11-28, sprint 427. Grounds: project (design paper r4 § 'Session state machine' names the reducer View as the intended shape; card 389's rule that a session name on the record is a pinned contract); SDD (hard rule 2 + PRINCIPLES.md commitment 1 — no silent vocabulary change; the eight-kind taxonomy's NEW_TAG_PROPOSED for a new name on the record); practice (event-sourcing projection / Fowler Combine Functions into a reducer over the log).",
       "ratified": true,
       "ratified_into": "0.6"
+    },
+    {
+      "id": "P-MANIFEST-INITIAL-PRODUCERS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "element": "An `initial_producers` field on the substrate.RunStarted manifest (the `topology` descriptor): a list of the initial Producer kinds (`Topology.initial`, in declared order), beside `producer_kinds`/`triggers`/`routes`/`views`/`policies`. One `TopologyManifest` Struct (src/substrate/manifest.py) is written by `Runtime._manifest` and decoded by `Record.topology()`; `topology_graph` reads the field instead of inferring is_initial from the `__initial__` TriggerFired frames.",
+      "rationale": "The initials are already in the record (the `__initial__` TriggerFired frames); surfacing them in the manifest removes the inference and lets the writer and reader share one Struct.",
+      "source": "process/planning/substrate-boundary-and-runbook-2026-11-09/RESEARCH-2026-11-09-substrate-design-and-boundary-r4.md :837 ('Initial Producers, which the manifest omits today and `topology_graph` has to infer from `__initial__` firings, become a field, which is a stated addition to the record'); P-INITIAL (v0.5) already named the manifest addition as 'made at a later code stage'",
+      "layer": "the run record's self-description (the RunStarted manifest; layer 2 payload / 3 session)",
+      "disposition": "RATIFIED v0.7, agent-resolved 2026-12-03, sprint 461. Grounds: project (design r4:837 and the stage-10 done-when); SDD (hard rule 2, the PAYLOAD_FIELD_PROPOSED kind in grammar/PRINCIPLES.md); practice (a self-describing manifest; removing an inference the writer can state). The emitted stamp constants.VOCAB_VERSION stays 0.4: the field is derived and additive, so every record differs only by it.",
+      "ratified": true,
+      "ratified_into": "0.7"
     }
   ]
 }

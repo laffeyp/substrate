@@ -11,9 +11,12 @@
     "replay_ceiling": "3a",
     "vocab_version": "0.4"
    },
-   "run_id": "01M85J9YVQMZXPJF4FPQNXBG6V",
+   "run_id": "01M8YFAFVBYFW2QR7JKCA5B6CC",
    "topology": {
     "exports": {},
+    "initial_producers": [
+     "pinger"
+    ],
     "policies": [
      "quiescence"
     ],
@@ -55,7 +58,7 @@
   "producer": null,
   "schema": "substrate.RunStarted@1",
   "seq": 0,
-  "t": 1795483302.775105
+  "t": 1796319035.243565
  },
  {
   "kind": "substrate.TriggerFired",
@@ -63,20 +66,20 @@
    "factory": "pinger",
    "firing_key": "__initial__",
    "input_sha256": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-   "instance": "01M85J9YVQMZXPJF4FPQNXBG6W",
+   "instance": "01M8YFAFVBYFW2QR7JKCA5B6CD",
    "resolved_input": null,
    "trigger_id": "__initial__"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 1,
-  "t": 1795483302.775171
+  "t": 1796319035.243648
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01M85J9YVQMZXPJF4FPQNXBG6W",
+    "instance": "01M8YFAFVBYFW2QR7JKCA5B6CD",
     "kind": "pinger",
     "parent": null
    }
@@ -84,14 +87,14 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 2,
-  "t": 1795483302.77524
+  "t": 1796319035.243732
  },
  {
   "kind": "substrate.ProducerFailed",
   "payload": {
    "error": "RuntimeError: boom",
    "producer": {
-    "instance": "01M85J9YVQMZXPJF4FPQNXBG6W",
+    "instance": "01M8YFAFVBYFW2QR7JKCA5B6CD",
     "kind": "pinger",
     "parent": null
    }
@@ -99,7 +102,7 @@
   "producer": null,
   "schema": "substrate.ProducerFailed@1",
   "seq": 3,
-  "t": 1795483302.7752588
+  "t": 1796319035.2437608
  },
  {
   "kind": "substrate.TerminationMatched",
@@ -110,7 +113,7 @@
   "producer": null,
   "schema": "substrate.TerminationMatched@1",
   "seq": 4,
-  "t": 1795483302.7863538
+  "t": 1796319035.255869
  },
  {
   "kind": "substrate.RunFinalised",
@@ -118,6 +121,6 @@
   "producer": null,
   "schema": "substrate.RunFinalised@1",
   "seq": 5,
-  "t": 1795483302.7864
+  "t": 1796319035.255923
  }
 ]

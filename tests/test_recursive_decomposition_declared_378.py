@@ -31,6 +31,7 @@ from pathlib import Path
 from substrate.api import Runtime, all_divergences, read_record
 from substrate.reference._models import DeterministicResponder
 from substrate.topologies.recursive_decomposition import recursive_decomposition_topology
+from tests.support.manifest_field import without_initial_producers
 
 # the pre-conversion committed record, frozen verbatim as the "old" side of the equivalence.
 _OLD = Path(__file__).parent / "support" / "pre378_records" / "recursive_decomposition"
@@ -59,7 +60,7 @@ async def test_declaration_equals_pre_conversion_record(tmp_path: Path) -> None:
     await Runtime(new).run(_ci_topology())  # type: ignore[arg-type]
     # same number of frames on both sides (a pure rename never adds or drops a frame).
     assert len(list(read_record(str(_OLD)))) == len(list(read_record(str(new))))
-    diffs = all_divergences(str(_OLD), str(new), _name_map())
+    diffs = without_initial_producers(all_divergences(str(_OLD), str(new), _name_map()))
     assert diffs == [], f"{[(d.seq, d.field, d.value_a, d.value_b) for d in diffs]}"
 
 

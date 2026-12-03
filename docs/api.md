@@ -844,12 +844,14 @@ non-substrate.* kind to its count — the work the topology actually produced.
 
 ## Graph projections — structure + run-as-graph (Wave 12 prep)
 
-### `topology_graph(record: 'Any') -> 'TopologyGraph'`
+### `topology_graph(record: 'Record | Path | str | Iterable[dict[str, Any]]') -> 'TopologyGraph'`
 
 The STATIC topology structure, from the RunStarted manifest (the only place a run records
-its topology). Producer kinds are nodes (with what they emit and whether any Trigger starts
-them — `is_initial`); Triggers and Routes are the edges. Raises ValueError if the record has no
-RunStarted manifest (an empty or truncated record has no topology to project).
+its topology). Producer kinds are nodes (with what they emit and whether the run starts them at
+open — `is_initial`, from the manifest's `initial_producers`); Triggers and Routes are the
+edges. Reads `Record.topology()`, so a path, an opened `Record` or an envelope iterable all
+work. Raises `RecordIncompleteError` if the record has no RunStarted manifest (an empty or
+truncated record has no topology to project).
 
 ### `run_graph(record: 'Record | Path | str | Iterable[dict[str, Any]]') -> 'RunGraph'`
 
@@ -873,9 +875,8 @@ schemas); `is_initial` is True when the run starts this kind at open (an entry p
 
 `is_initial` is NOT "no Trigger starts it": in a cyclic topology (e.g. a round-robin where
 `after-N` wraps to start speaker-1), an entry Producer is also a Trigger's target, so the
-only reliable signal is whether it actually fired at run open — recorded as a TriggerFired
-with trigger_id `__initial__`. The manifest does not record initials; this is read from
-those firings.
+only reliable signal is the manifest's `initial_producers` (the topology's initial Producer
+kinds, vocabulary v0.7), not the Trigger graph.
 
 ### `TriggerEdge(id: str, policy: str, on: tuple[str, ...], starts: str)`
 

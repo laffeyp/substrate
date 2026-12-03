@@ -250,7 +250,19 @@ def test_summary_counts_failures_on_a_broken_run() -> None:
         {
             "seq": 0,
             "kind": "substrate.RunStarted",
-            "payload": {"run_id": "R1", "topology": {}, "baseline": None, "config": {}},
+            "payload": {
+                "run_id": "R1",
+                "topology": {
+                    "producer_kinds": [],
+                    "triggers": [],
+                    "routes": [],
+                    "views": [],
+                    "policies": [],
+                    "exports": {},
+                },
+                "baseline": None,
+                "config": {},
+            },
         },
         {
             "seq": 1,
