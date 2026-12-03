@@ -19,7 +19,7 @@ import pytest
 
 from substrate import api
 from substrate.declaration import Embedded, Initial, Producer, Topology
-from substrate.kernel.topology import Registration, as_registrable
+from substrate.kernel.topology import Registration
 from substrate.topologies import bundled
 
 
@@ -80,15 +80,6 @@ def _via_builder(topo: Topology) -> Registration:
     return b.build()
 
 
-_BUILDER_FUNCTION_TOPOLOGIES = frozenset({"session", "daily"})
-
-
-def _via_builder_fn(fn: Any) -> Registration:
-    b = api.TopologyBuilder()
-    fn(b)
-    return b.build()
-
-
 def _assert_equal(topo: Topology) -> tuple[Registration, Registration]:
     direct = topo.to_registration()
     built = _via_builder(topo)
@@ -100,16 +91,7 @@ def _assert_equal(topo: Topology) -> tuple[Registration, Registration]:
 @pytest.mark.parametrize("key", bundled.names())
 def test_bundled_topology_registration_equal(key: str) -> None:
     topo = bundled.BUNDLED[key]()
-    if not isinstance(topo, Topology):
-        # `session` and `daily` are builder functions (`ci_session_topology` wraps the session
-        # topology with builder calls), not declarations: the Runtime reads them through the
-        # builder-function adapter, which runs the very builder path compared against here.
-        assert key in _BUILDER_FUNCTION_TOPOLOGIES, f"{key}: unexpected {type(topo)}"
-        assert callable(topo)
-        assert not hasattr(topo, "to_registration")
-        reg = as_registrable(topo).to_registration()
-        assert list(reg.producer_kinds) == list(_via_builder_fn(topo).producer_kinds)
-        return
+    assert isinstance(topo, Topology), f"{key}: {type(topo)} is not a declaration"
     direct, built = _assert_equal(topo)
     assert list(direct.producer_kinds) == list(built.producer_kinds)
     assert [t.id for t in direct.triggers] == [t.id for t in built.triggers]

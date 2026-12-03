@@ -25,20 +25,21 @@ wiring end to end.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 from ... import api
 from ...adapters import DeterministicResponder
+from ...declaration import Ctx, Initial, Producer, Topology, Trigger
 from ..tool_loop.tools import CALCULATOR
-from . import UserMessage, session_topology
+from . import Park, Returned, UserMessage, session_topology
 from .config import SessionConfig
 from .vocabulary import (
     PRODUCER_KIND_DRIVER_STEPPER,
     SESSION_ENDED,
     TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
-    TURN_END_KINDS,
 )
 
 _CI_SESSION_ID = "s_CI"
@@ -51,7 +52,15 @@ _CI_TURNS_DEFAULT: tuple[str, ...] = (
 )
 
 
-def _ci_stepper_factory(turns: tuple[str, ...]) -> Callable[[], Any]:
+class _CiVocab(StrEnum):
+    """The driver_stepper Producer kind and its Trigger id, pinned to the committed record: the
+    constants in `vocabulary.py` that the session tests and the daemon read by name."""
+
+    DRIVER_STEPPER = PRODUCER_KIND_DRIVER_STEPPER
+    T_DRIVER_STEPPER_ON_RETURNED = TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED
+
+
+def _ci_stepper_factory(turns: tuple[str, ...]) -> Any:
     async def _stepper(inp: Any) -> AsyncIterator[UserMessage]:
         turn_index = int(inp.get("turn_index", 0)) if hasattr(inp, "get") else 0
         if turn_index >= len(turns):
@@ -64,7 +73,12 @@ def _ci_stepper_factory(turns: tuple[str, ...]) -> Callable[[], Any]:
             slash_source="ci",
         )
 
-    return lambda: _stepper
+    # The committed `session`/`daily` records fingerprint this kind by the qualname of the factory
+    # lambda the builder form registered. The manifest reads a declared Producer's qualname from its
+    # body, so the body carries that qualname to keep both records byte-identical. Renaming it is a
+    # record regeneration, a separate change.
+    _stepper.__qualname__ = "_ci_stepper_factory.<locals>.<lambda>"
+    return _stepper
 
 
 def ci_session_topology(
@@ -76,7 +90,7 @@ def ci_session_topology(
     role_repo_root: Path | None = None,
     bundle: str | None = None,
     parent_context: dict[str, Any] | None = None,
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """Build a CI-mode wrapper around `session_topology` that finalises in one `.run()`.
 
     `turns` is the ordered list of `UserMessage.text` values the driver_stepper
@@ -92,46 +106,57 @@ def ci_session_topology(
             "the CI record needs a clean finalisation via end-on-exit → SessionEnded."
         )
 
-    def _ci_base() -> Any:
-        cfg = SessionConfig(
-            driver=DeterministicResponder(seed=0),
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed=_CI_SEED,
-            tools=CALCULATOR,
-            per_turn=per_turn,
-            max_turns=200,
-            turn_max_steps=8,
-            session_id=session_id,
-            workspace_path=_CI_WORKSPACE,
-            script=None,
-            role=role,
-            role_repo_root=role_repo_root,
-            bundle=bundle,
-            parent_context=parent_context,
-            termination=api.threshold_count(SESSION_ENDED, 1),
-        )
-        return session_topology(config=cfg)
+    cfg = SessionConfig(
+        driver=DeterministicResponder(seed=0),
+        driver_name="deterministic",
+        driver_context_tokens=4096,
+        seed=_CI_SEED,
+        tools=CALCULATOR,
+        per_turn=per_turn,
+        max_turns=200,
+        turn_max_steps=8,
+        session_id=session_id,
+        workspace_path=_CI_WORKSPACE,
+        script=None,
+        role=role,
+        role_repo_root=role_repo_root,
+        bundle=bundle,
+        parent_context=parent_context,
+        termination=api.threshold_count(SESSION_ENDED, 1),
+    )
+    base = session_topology(config=cfg)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        _ci_base()(b)
-        b.producer_kind(
-            PRODUCER_KIND_DRIVER_STEPPER,
-            schemas=[UserMessage],
-            schema_version=1,
-            factory=_ci_stepper_factory(turns),
-            deterministic=True,
-        )
-        b.initial(PRODUCER_KIND_DRIVER_STEPPER, input={"turn_index": 0})
-        b.trigger(
-            TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
-            subscription=api.Subscription(kinds=TURN_END_KINDS),
-            predicate=lambda ctx: int(ctx.event.payload.get("turn_index", 0)) + 1 < len(turns),
-            starts=PRODUCER_KIND_DRIVER_STEPPER,
-            input_builder=lambda ctx: {
-                "turn_index": int(ctx.event.payload.get("turn_index", 0)) + 1
-            },
-            policy=api.PerEvent(),
-        )
+    # `_stepper` reads `turn_index` from its input and keeps no state across firings, so it is a
+    # plain body, not a `state` factory.
+    driver_stepper: Producer[Any, Any] = Producer(
+        _ci_stepper_factory(turns),
+        (UserMessage,),
+        name=_CiVocab.DRIVER_STEPPER,
+        deterministic=True,
+    )
 
-    return topo
+    # A turn end is `Returned`, or `Park` on a record written before v0.3. Both carry
+    # `turn_index`; the event decodes as `Returned` (the first of `on`), which reads it.
+    def _more_turns(c: Ctx[Returned]) -> bool:
+        return c.event.turn_index + 1 < len(turns)
+
+    returned_trigger: Trigger[Returned, Any] = Trigger(
+        on=(Returned, Park),
+        start=driver_stepper,
+        when=_more_turns,
+        input=lambda c: {"turn_index": c.event.turn_index + 1},
+        name=_CiVocab.T_DRIVER_STEPPER_ON_RETURNED,
+        policy=api.PerEvent(),
+    )
+
+    return Topology(
+        producers=base.producers + (driver_stepper,),
+        views=base.views,
+        triggers=base.triggers + (returned_trigger,),
+        routes=base.routes,
+        initial=base.initial + (Initial(driver_stepper, {"turn_index": 0}),),
+        termination=base.termination,
+        baseline=base.baseline,
+        # `Park` is read from a pre-v0.3 record only; no Producer emits it, so it is declared external.
+        external=base.external + (Park,),
+    )
