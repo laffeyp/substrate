@@ -181,17 +181,14 @@ def emit_tool_progress(
 def _build_tool_context(call_id: str, tool: str, step: int, cancel_hooks: list[Any]) -> ToolContext:
     """The `ToolContext` for ONE tool call: the same per-call state the `_BASH_PROGRESS_CTX` and
     `_TOOL_CANCEL_HOOKS` contextvars carry, as a value. `report_progress` posts a chunk attributed
-    to this call (its offset is the characters posted so far); `on_cancel` appends to the call's
+    to this call (the caller owns the offset and the eof flag); `on_cancel` appends to the call's
     own `cancel_hooks` list, which the producer runs when the call is cancelled."""
     from ...kernel.runtime import _CURRENT_RUNTIME, current_record_root
 
-    posted = [0]
-
-    def report_progress(chunk: str) -> None:
+    def report_progress(chunk: str, *, offset: int, eof: bool) -> None:
         emit_tool_progress(
-            call_id=call_id, tool=tool, step=step, chunk=chunk, offset=posted[0], eof=False
+            call_id=call_id, tool=tool, step=step, chunk=chunk, offset=offset, eof=eof
         )
-        posted[0] += len(chunk)
 
     record_root = current_record_root()
     return ToolContext(

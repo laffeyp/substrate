@@ -71,6 +71,56 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
     assert "one\n" in full_stdout and "two\n" in full_stdout and "three\n" in full_stdout
 
 
+@pytest.mark.timeout(30)
+async def test_bash_progress_stream_is_byte_identical_to_the_contextvar_era(tmp_path: Path) -> None:
+    """Sprint 439: bash reports through `ctx.report_progress`. The exact envelope sequence
+    (captured at the commit before the move) is pinned: the caller owns the offset, the final
+    unterminated text rides the `eof=True` chunk."""
+    root = tmp_path / "rec"
+    cmd = "echo one; sleep 0.2; echo two; sleep 0.2; printf 'tail-no-newline'"
+    await api.Runtime(root).run(
+        tool_loop_topology(
+            tools=FULL_SUITE, deterministic=False, max_steps=4, script=[("bash", [cmd])]
+        )
+    )
+    payloads = [e["payload"] for e in api.read_record(root) if e.get("kind") == "ToolProgress"]
+    base = {"call_id": "c0", "tool": "bash", "step": 0}
+    assert payloads == [
+        {**base, "chunk": "one\n", "offset": 0, "eof": False},
+        {**base, "chunk": "two\n", "offset": 4, "eof": False},
+        {**base, "chunk": "tail-no-newline", "offset": 8, "eof": True},
+    ]
+
+
+@pytest.mark.timeout(30)
+def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_result(
+    tmp_path: Path,
+) -> None:
+    """One raise in `report_progress` ends progress for that run (no further call, not even the
+    eof), and the tool still returns its full result. No ctx at all (a direct call) emits nothing."""
+    from substrate.topologies.tool_loop.tools import Bash, ToolContext, _bash
+
+    calls: list[tuple[str, int, bool]] = []
+
+    def broken(chunk: str, *, offset: int, eof: bool) -> None:
+        calls.append((chunk, offset, eof))
+        raise RuntimeError("emitter down")
+
+    ctx = ToolContext(
+        runtime=None,
+        record_root=None,
+        call_id="c0",
+        report_progress=broken,
+        on_cancel=lambda hook: None,
+    )
+    args = Bash(cmd="echo a; echo b; echo c")
+    out = _bash(tmp_path, "owner-439", args, ctx)
+    assert out["stdout"] == "a\nb\nc\n" and out["exit"] == 0
+    assert len(calls) == 1 and calls[0][2] is False  # one raise, then silence (no eof either)
+
+    assert _bash(tmp_path, "owner-439", args)["stdout"] == "a\nb\nc\n"  # ctx None: no progress
+
+
 def test_tool_progress_struct_shape() -> None:
     """The Struct carries the six documented fields; eof defaults to False."""
     p = ToolProgress(call_id="c0", tool="bash", step=0, chunk="hello\n", offset=0)

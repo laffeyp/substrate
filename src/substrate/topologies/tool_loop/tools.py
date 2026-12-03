@@ -46,7 +46,7 @@ import urllib.request
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import Annotated, Any, Final, NamedTuple
+from typing import Annotated, Any, Final, NamedTuple, Protocol
 
 import msgspec
 from msgspec import Meta, Struct
@@ -167,6 +167,10 @@ def _emit_bash_progress(ctx: tuple[str, str, int], *, chunk: str, offset: int, e
     )
 
 
+class _ProgressReporter(Protocol):
+    def __call__(self, chunk: str, *, offset: int, eof: bool) -> None: ...
+
+
 class ToolContext(Struct, frozen=True):
     """What the producer hands a tool body for ONE call, as its optional second argument. Build-time
     only: it carries callables and the live runtime, is never emitted, and is not a session kind.
@@ -176,7 +180,7 @@ class ToolContext(Struct, frozen=True):
     runtime: Any
     record_root: str | None
     call_id: str
-    report_progress: Callable[[str], None]
+    report_progress: _ProgressReporter
     on_cancel: Callable[[Callable[[], None]], None]
 
 
@@ -769,24 +773,24 @@ def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) ->
             kill_process_group(proc)
 
     on_tool_cancel(_cancel)
-    progress = _BASH_PROGRESS_CTX.get()
+    emit_progress = ctx is not None  # a broken emitter flips this off for the rest of the run
     offset = 0  # bytes read from the stdout file so far
     emitted = 0  # characters already posted as ToolProgress: the next chunk's offset
     pending = ""
     deadline = time.monotonic() + timeout_s
 
     def _pump() -> None:
-        nonlocal offset, emitted, pending, progress
+        nonlocal offset, emitted, pending, emit_progress
         chunk, offset = read_since(out_path, offset, 1 << 20)
-        if not chunk or progress is None:
+        if not chunk or not emit_progress or ctx is None:  # `ctx is None` only narrows the type
             return
         pending += chunk
         *lines, pending = pending.split("\n")
         for line in lines:
             try:
-                _emit_bash_progress(progress, chunk=line + "\n", offset=emitted, eof=False)
+                ctx.report_progress(chunk=line + "\n", offset=emitted, eof=False)
             except Exception:  # noqa: BLE001 — progress is advisory; a broken emitter must NOT sink the tool
-                progress = None
+                emit_progress = False
                 return
             emitted += len(line) + 1
 
@@ -804,9 +808,9 @@ def _bash(root: Path, owner: str, args: Bash, ctx: ToolContext | None = None) ->
     else:
         timed_out = False
     in_foreground["yes"] = False
-    if progress is not None and (shell_done or timed_out):
+    if emit_progress and ctx is not None and (shell_done or timed_out):
         try:
-            _emit_bash_progress(progress, chunk=pending, offset=emitted, eof=True)
+            ctx.report_progress(chunk=pending, offset=emitted, eof=True)
         except Exception:  # noqa: BLE001, S110 — see above
             pass
     stdout_text, _ = read_since(out_path, 0, _BASH_STDOUT_BYTES)

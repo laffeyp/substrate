@@ -3,7 +3,7 @@
 """Sprint 438 — the producer builds a `ToolContext` per call and passes it as the body's second
 argument, beside the contextvars it still sets. Nothing reads `ctx` in the suite yet; this probe
 body does, to pin what B1-B3 will read: `call_id`, `runtime`, `record_root`, and that
-`report_progress` / `on_cancel` reach the same chunk emit and `cancel_hooks` list the contextvars
+`report_progress` / `on_cancel` reach the same chunk emit (the caller passes the offset and eof) and `cancel_hooks` list the contextvars
 carry."""
 
 from __future__ import annotations
@@ -39,8 +39,8 @@ async def test_producer_builds_tool_context_wired_to_the_contextvars(tmp_path: P
         seen["root_var"] = current_record_root()
         ctx.on_cancel(hook)
         seen["hooks_var"] = list(_TOOL_CANCEL_HOOKS.get() or [])
-        ctx.report_progress("ab")
-        ctx.report_progress("cde")
+        ctx.report_progress("ab", offset=0, eof=False)
+        ctx.report_progress("cde", offset=2, eof=False)
         return "ok"
 
     suite = {"probe": Tool("probe", "probe() -> ok", False, probe)}
