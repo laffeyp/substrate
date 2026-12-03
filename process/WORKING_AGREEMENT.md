@@ -62,7 +62,7 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | Firing policies (`Once`, `PerEvent`, `PerKey`, `WhileTrue`), cooldowns (`Logical`, `WallClock`) | `substrate/kernel/triggers.py` | Tech §10. |
 | Standard Views (`BufferView`, `KindBuffer`, `KindCount`, `PerKindLatest`, started/completed counts) | `substrate/kernel/views.py` | F-VIEW-2. |
 | Standard policies (`cancel_all_others`, `quiescence`, `threshold_count`, `all_completed`, `pause_await_input`, `any_of`, `all_of`) | `substrate/kernel/policies.py` | F-LIFE-2. *(`let_finish` REMOVED pre-1.0 — dead no-op path, audit #8; `subtree_cancellation` DEFERRED post-1.0 — vocab-blocked; both in the CONTRIBUTING deferral list.)* |
-| Composition (`embedded_substrate`, `EmbeddedRunFailed`) | `substrate/kernel/composition.py` | Tech §20; F-COMP. |
+| Composition (`embedded_substrate`, `EmbeddedRunFailed`, `EmbeddedInput`) | `substrate/kernel/composition.py` | Tech §20; F-COMP. `EmbeddedInput(inner_root: str)` is the typed input an embedding topology fires the embedded Producer with (sprint 454); it records as the same `{"inner_root": ...}` object the bare dict did. |
 | Canonical encoding (RFC 8785 pipeline, type whitelist, `B_hash`/`B_disk`) | `substrate/encoding.py` | Tech §4. |
 | Run record on disk (segments, sealing, frame/CRC, manifest, blob store, recovery, locking, sidecars) | `substrate/record/` (`record.py`, `framing.py`, `blobstore.py`, `sealing.py`, `locking.py`, `sidecar.py`) | Tech §3, §5. |
 | Replay engine (Levels 1–3b) | `substrate/projections/replay.py` | Tech §12. |

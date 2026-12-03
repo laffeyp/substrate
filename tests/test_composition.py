@@ -429,3 +429,54 @@ async def test_conformance_basic_embedded_manifest_exports_and_crossing(tmp_path
     assert rs["payload"]["topology"]["exports"] == {"CountReached": "OuterTick"}
     assert any(e["kind"] == "OuterTick" for e in envs)
     assert not any(e["kind"] == "CountReached" for e in envs)
+
+
+# ── EmbeddedInput: the typed input records the same resolved_input the dict did ─────────
+async def _embedded_resolved_input_and_kinds(tmp_path, input_for):
+    from substrate.declaration import Embedded, Initial, Topology
+
+    emb = Embedded.of(_inner_topo, (OuterTick,), exports={Tick: OuterTick})
+    inner_root = str(tmp_path / "inner")
+    outer = Topology(
+        producers=(emb,),
+        initial=(Initial(emb, input_for(inner_root)),),
+        termination=quiescence(),
+    )
+    await Runtime(tmp_path / "outer").run(outer)
+    envs = list(read_record(tmp_path / "outer"))
+    fired = next(e for e in envs if e["kind"] == "substrate.TriggerFired")
+    return fired["payload"]["resolved_input"], [e["kind"] for e in envs if e["kind"] == "OuterTick"]
+
+
+async def test_embedded_input_records_the_same_resolved_input_as_the_dict(tmp_path):
+    from substrate.kernel.composition import EmbeddedInput
+
+    typed_dir, dict_dir = tmp_path / "typed", tmp_path / "dict"
+    typed_dir.mkdir()
+    dict_dir.mkdir()
+    typed_in, typed_kinds = await _embedded_resolved_input_and_kinds(
+        typed_dir, lambda root: EmbeddedInput(inner_root=root)
+    )
+    dict_in, dict_kinds = await _embedded_resolved_input_and_kinds(
+        dict_dir, lambda root: {"inner_root": root}
+    )
+    assert typed_in == {"inner_root": str(typed_dir / "inner")}
+    assert list(typed_in) == ["inner_root"]  # no field beyond the dict's one key
+    assert typed_in == {"inner_root": dict_in["inner_root"].replace("dict", "typed")}
+    assert typed_kinds == dict_kinds == ["OuterTick"] * 3
+
+
+def test_inner_root_from_input_reads_the_typed_field_and_refuses_when_absent():
+    import pytest
+
+    from substrate.kernel.composition import (
+        EmbeddedInput,
+        InnerRootRequired,
+        _inner_root_from_input,
+    )
+
+    assert str(_inner_root_from_input(EmbeddedInput(inner_root="/x/y"))) == "/x/y"
+    assert str(_inner_root_from_input({"inner_root": "/x/y"})) == "/x/y"
+    for bad in (EmbeddedInput(inner_root=""), {}, {"inner_root": ""}, None):
+        with pytest.raises(InnerRootRequired):
+            _inner_root_from_input(bad)

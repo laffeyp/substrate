@@ -39,6 +39,7 @@ from msgspec import Struct
 
 from .. import api
 from ..declaration import Embedded, Initial, Producer, Topology, Trigger, View, ViewName
+from ..kernel.composition import EmbeddedInput
 
 
 class CodeChunk(Struct, frozen=True):
@@ -221,6 +222,6 @@ def codesynth_composed_topology(
     )
     return Topology(
         producers=(codesynth,),
-        initial=(Initial(codesynth, {"inner_root": inner_root}),),
+        initial=(Initial(codesynth, EmbeddedInput(inner_root=inner_root)),),
         termination=api.quiescence(),
     )

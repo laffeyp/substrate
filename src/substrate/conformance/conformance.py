@@ -53,6 +53,7 @@ from ..constants import (
 # so no author string names a part. `declaration.py` is untouched by this conversion.
 from ..declaration import Embedded, Initial, Producer, Topology, Trigger
 from ..errors import BusLockedError, ProducerNotFound
+from ..kernel.composition import EmbeddedInput
 from ..kernel.policies import Decision, TerminationPolicy, quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.triggers import Once, PerEvent
@@ -336,7 +337,7 @@ async def _check_7_export_boundary(root: Path) -> CheckResult:
     )
     outer = Topology(
         producers=(embedded_p,),
-        initial=(Initial(embedded_p, {"inner_root": str(inner_root)}),),
+        initial=(Initial(embedded_p, EmbeddedInput(inner_root=str(inner_root))),),
         termination=quiescence(),
     )
     await Runtime(root).run(outer)

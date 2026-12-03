@@ -541,11 +541,11 @@ wording assumes an outer carrier; that the carrier must be author-named is a tec
 flow-back — see BLACKBOARD.)
 
 The returned callable is the Producer `start`: the outer runtime calls it with the
-resolved input (which carries the inner record root under input["inner_root"]) and
+resolved input (which carries the inner record root as `EmbeddedInput.inner_root`) and
 consumes the translated outer events under outer admission.
 
 CONTRACT — every embedded-substrate topology MUST thread `inner_root` in the embedded
-Producer's resolved input (e.g. `b.initial("embedded", input={"inner_root": str(path)})`,
+Producer's resolved input (e.g. `Initial(embedded, EmbeddedInput(inner_root=str(path)))`,
 or a trigger input_builder that supplies it). This is a deliberately STRICTER contract
 than an optional fallback: it is the correct trade for run-granularity provenance — the
 inner root is then unconditionally recorded in the outer TriggerFired.resolved_input, so

@@ -49,6 +49,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from msgspec import Struct
+
 from ..constants import RUN_FINALISED, RUN_STARTED, RunStatus
 from ..errors import SubstrateError
 from ..record.live import LiveRecord
@@ -178,11 +180,11 @@ def embedded_substrate(
     flow-back — see BLACKBOARD.)
 
     The returned callable is the Producer `start`: the outer runtime calls it with the
-    resolved input (which carries the inner record root under input["inner_root"]) and
+    resolved input (which carries the inner record root as `EmbeddedInput.inner_root`) and
     consumes the translated outer events under outer admission.
 
     CONTRACT — every embedded-substrate topology MUST thread `inner_root` in the embedded
-    Producer's resolved input (e.g. `b.initial("embedded", input={"inner_root": str(path)})`,
+    Producer's resolved input (e.g. `Initial(embedded, EmbeddedInput(inner_root=str(path)))`,
     or a trigger input_builder that supplies it). This is a deliberately STRICTER contract
     than an optional fallback: it is the correct trade for run-granularity provenance — the
     inner root is then unconditionally recorded in the outer TriggerFired.resolved_input, so
@@ -278,17 +280,35 @@ class InnerRootRequired(ValueError):
     Producer; surfaces as a recorded outer event (ProducerFailed/InputBuildFailed)."""
 
 
+class EmbeddedInput(Struct, frozen=True):
+    """The typed input an embedded substrate's Producer is fired with: the inner record root.
+    msgspec encodes it to the `{"inner_root": "<path>"}` object the recorded
+    TriggerFired.resolved_input carries (§20 run-granularity provenance), so the record bytes
+    are those of the bare dict it replaces. Embedding topologies build this; a mapping with the
+    same key (a replayed or parked record, the `b.initial(..., input={...})` builder) is still
+    read by `_inner_root_from_input`."""
+
+    inner_root: str
+
+
+_INNER_ROOT_MESSAGE = (
+    "embedded substrate input must carry 'inner_root' (the inner record root, recorded in "
+    "the outer TriggerFired.resolved_input for run-granularity provenance — §20)"
+)
+
+
 def _inner_root_from_input(input: Any) -> Path:
     """The inner record root, read REQUIRED from the resolved input (the outer TriggerFired
     records it, §20 — that recording IS the run-granularity provenance link). Refuse if
     absent: a fabricated fallback root would be citable from nowhere on the outer record.
-    The input is typically a mapping."""
+    The input is an `EmbeddedInput`, or a mapping carrying `inner_root`."""
+    if isinstance(input, EmbeddedInput):
+        if input.inner_root:
+            return Path(input.inner_root)
+        raise InnerRootRequired(_INNER_ROOT_MESSAGE)
     get = getattr(input, "get", None)
     if callable(get):
         root = get("inner_root")
         if root:
             return Path(root)
-    raise InnerRootRequired(
-        "embedded substrate input must carry 'inner_root' (the inner record root, recorded in "
-        "the outer TriggerFired.resolved_input for run-granularity provenance — §20)"
-    )
+    raise InnerRootRequired(_INNER_ROOT_MESSAGE)
