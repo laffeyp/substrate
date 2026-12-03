@@ -27,7 +27,7 @@ import pytest
 
 from substrate.adapters import OllamaResponder
 from substrate.topologies.session.transcript import (
-    _context_cache,
+    DriverContextCache,
     resolve_driver_context_tokens,
 )
 
@@ -53,9 +53,9 @@ def _require(*models: str) -> None:
         pytest.skip(f"realmodel context lookup skipped — model(s) absent: {', '.join(missing)}")
 
 
-@pytest.fixture(autouse=True)
-def _clear_context_cache() -> None:
-    _context_cache.clear()
+@pytest.fixture()
+def cache() -> DriverContextCache:
+    return DriverContextCache()
 
 
 def _api_show_context_length(tag: str) -> int:
@@ -75,29 +75,29 @@ def _api_show_context_length(tag: str) -> int:
     raise AssertionError(f"/api/show for {tag} exposed no *.context_length key")
 
 
-def test_resolve_matches_api_show_for_llama3_2_1b() -> None:
+def test_resolve_matches_api_show_for_llama3_2_1b(cache: DriverContextCache) -> None:
     _require(_FAST)
     expected = _api_show_context_length(_FAST)
     r = OllamaResponder(_FAST)
-    got = resolve_driver_context_tokens("llama3.2:1b", r)
+    got = resolve_driver_context_tokens("llama3.2:1b", r, cache=cache)
     assert got == expected > 0
 
 
-def test_resolve_matches_api_show_for_qwen25_coder_7b() -> None:
+def test_resolve_matches_api_show_for_qwen25_coder_7b(cache: DriverContextCache) -> None:
     _require(_CODE_7B)
     expected = _api_show_context_length(_CODE_7B)
     r = OllamaResponder(_CODE_7B)
-    got = resolve_driver_context_tokens("qwen2-coder", r)
+    got = resolve_driver_context_tokens("qwen2-coder", r, cache=cache)
     assert got == expected > 0
 
 
-def test_second_resolve_within_ttl_hits_cache_not_daemon() -> None:
+def test_second_resolve_within_ttl_hits_cache_not_daemon(cache: DriverContextCache) -> None:
     """The 60-s TTL cache holds within one test's lifetime — a second resolve
     returns without a second `/api/show`. Verified indirectly: the value stays
     stable, and manual timing shows the second call is sub-millisecond.
     """
     _require(_FAST)
     r = OllamaResponder(_FAST)
-    first = resolve_driver_context_tokens("llama3.2:1b", r)
-    second = resolve_driver_context_tokens("llama3.2:1b", r)
+    first = resolve_driver_context_tokens("llama3.2:1b", r, cache=cache)
+    second = resolve_driver_context_tokens("llama3.2:1b", r, cache=cache)
     assert first == second > 0

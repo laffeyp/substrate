@@ -22,7 +22,11 @@ from substrate.topologies.session.context_windows import (
     model_from_command,
     resolve_cli_context,
 )
-from substrate.topologies.session.transcript import TURN_EVENT_KINDS, resolve_driver_context
+from substrate.topologies.session.transcript import (
+    TURN_EVENT_KINDS,
+    DriverContextCache,
+    resolve_driver_context,
+)
 from substrate.topologies.session.views import TurnHistory
 from substrate.types import Event
 
@@ -89,7 +93,9 @@ def test_an_undocumented_model_falls_to_the_config_then_the_default(tmp_path: Pa
 
 def test_resolve_driver_context_reads_the_responders_command(tmp_path: Path) -> None:
     r = CliResponder(["claude", "-p", "--model", "claude-haiku-4-5"], name="claude")
-    assert resolve_driver_context("claude", r, config_path=tmp_path / "none.toml") == (
+    assert resolve_driver_context(
+        "claude", r, config_path=tmp_path / "none.toml", cache=DriverContextCache()
+    ) == (
         200_000,
         CONTEXT_SOURCE_DOCUMENTED,
     )

@@ -18,12 +18,15 @@ from substrate.adapters import CliResponder
 from substrate.topologies.session.context_windows import (
     DEFAULT_CLI_CONTEXT_TOKENS as _CLI_CONTEXT_DEFAULT_TOKENS,
 )
-from substrate.topologies.session.transcript import _context_cache, resolve_driver_context_tokens
+from substrate.topologies.session.transcript import (
+    DriverContextCache,
+    resolve_driver_context_tokens,
+)
 
 
-@pytest.fixture(autouse=True)
-def _clear_context_cache() -> None:
-    _context_cache.clear()
+@pytest.fixture()
+def cache() -> DriverContextCache:
+    return DriverContextCache()
 
 
 def _write_config(path: Path, body: str) -> None:
@@ -31,53 +34,63 @@ def _write_config(path: Path, body: str) -> None:
     path.write_text(body, encoding="utf-8")
 
 
-def test_claude_cli_reads_configured_context_tokens(tmp_path: Path) -> None:
+def test_claude_cli_reads_configured_context_tokens(
+    tmp_path: Path, cache: DriverContextCache
+) -> None:
     config = tmp_path / "config.toml"
     _write_config(config, "[driver.claude]\ncontext_tokens = 200000\n")
     r = CliResponder(["claude", "-p"], name="claude")
-    assert resolve_driver_context_tokens("claude", r, config_path=config) == 200_000
+    assert resolve_driver_context_tokens("claude", r, config_path=config, cache=cache) == 200_000
 
 
-def test_gemini_cli_reads_configured_context_tokens(tmp_path: Path) -> None:
+def test_gemini_cli_reads_configured_context_tokens(
+    tmp_path: Path, cache: DriverContextCache
+) -> None:
     config = tmp_path / "config.toml"
     _write_config(config, "[driver.gemini]\ncontext_tokens = 1000000\n")
     r = CliResponder(["gemini", "-p"], name="gemini")
-    assert resolve_driver_context_tokens("gemini", r, config_path=config) == 1_000_000
+    assert resolve_driver_context_tokens("gemini", r, config_path=config, cache=cache) == 1_000_000
 
 
-def test_missing_driver_entry_falls_back_to_default(tmp_path: Path) -> None:
+def test_missing_driver_entry_falls_back_to_default(
+    tmp_path: Path, cache: DriverContextCache
+) -> None:
     config = tmp_path / "config.toml"
     _write_config(config, "[driver.codex]\ncontext_tokens = 128000\n")
     r = CliResponder(["claude", "-p"], name="claude")
     assert (
-        resolve_driver_context_tokens("claude", r, config_path=config)
+        resolve_driver_context_tokens("claude", r, config_path=config, cache=cache)
         == _CLI_CONTEXT_DEFAULT_TOKENS
     )
 
 
-def test_missing_config_file_falls_back_to_default(tmp_path: Path) -> None:
+def test_missing_config_file_falls_back_to_default(
+    tmp_path: Path, cache: DriverContextCache
+) -> None:
     r = CliResponder(["claude", "-p"], name="claude")
     assert (
-        resolve_driver_context_tokens("claude", r, config_path=tmp_path / "nope.toml")
+        resolve_driver_context_tokens("claude", r, config_path=tmp_path / "nope.toml", cache=cache)
         == _CLI_CONTEXT_DEFAULT_TOKENS
     )
 
 
-def test_malformed_toml_falls_back_to_default(tmp_path: Path) -> None:
+def test_malformed_toml_falls_back_to_default(tmp_path: Path, cache: DriverContextCache) -> None:
     config = tmp_path / "config.toml"
     _write_config(config, "this is not valid toml [[[\n")
     r = CliResponder(["claude", "-p"], name="claude")
     assert (
-        resolve_driver_context_tokens("claude", r, config_path=config)
+        resolve_driver_context_tokens("claude", r, config_path=config, cache=cache)
         == _CLI_CONTEXT_DEFAULT_TOKENS
     )
 
 
-def test_non_positive_context_tokens_falls_back_to_default(tmp_path: Path) -> None:
+def test_non_positive_context_tokens_falls_back_to_default(
+    tmp_path: Path, cache: DriverContextCache
+) -> None:
     config = tmp_path / "config.toml"
     _write_config(config, "[driver.claude]\ncontext_tokens = 0\n")
     r = CliResponder(["claude", "-p"], name="claude")
     assert (
-        resolve_driver_context_tokens("claude", r, config_path=config)
+        resolve_driver_context_tokens("claude", r, config_path=config, cache=cache)
         == _CLI_CONTEXT_DEFAULT_TOKENS
     )

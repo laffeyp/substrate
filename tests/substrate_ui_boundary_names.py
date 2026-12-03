@@ -3,8 +3,8 @@
 """The substrate names substrate-ui's import boundary depends on.
 
 Each pair is `(path, name)`: substrate-ui's `substrate_boundary.py` does
-`from <path> import <name>`. The 105 pairs below were copied once, by hand,
-from that module's import statements (substrate-ui card 540) — 105 names across
+`from <path> import <name>`. The 106 pairs below were copied once, by hand,
+from that module's import statements (substrate-ui card 540) — 106 names across
 32 substrate paths. This is a consumer-driven contract fixture: substrate owns
 the list and the check (`test_substrate_ui_boundary_contract.py`), so a substrate
 rename that would break substrate-ui fails substrate's own gate first.
@@ -21,7 +21,7 @@ the contract protects the attribute substrate actually exposes.
 
 from __future__ import annotations
 
-# (substrate path, imported name). 105 pairs, 32 paths. Order follows
+# (substrate path, imported name). 106 pairs, 32 paths. Order follows
 # substrate_boundary.py's import statements.
 BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate", "api"),
@@ -95,6 +95,7 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.topologies.session.model_class", "guidance_level"),
     ("substrate.topologies.session.roles", "resolve_role_prompt"),
     ("substrate.topologies.session.skills", "make_skill_tool"),
+    ("substrate.topologies.session.transcript", "DriverContextCache"),
     ("substrate.topologies.session.transcript", "resolve_driver_context"),
     ("substrate.topologies.session.vocabulary", "Attachment"),
     ("substrate.topologies.session.vocabulary", "Control"),

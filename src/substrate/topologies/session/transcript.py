@@ -61,11 +61,31 @@ from .vocabulary import (
 _CONTEXT_CACHE_TTL_SECONDS = 60.0
 _DETERMINISTIC_CONTEXT_TOKENS = 4096
 
-# One process-wide cache keyed by (driver_class, model_tag). Ollama's /api/show
-# result is stable across the session's lifetime; a 60-second TTL lets a model
-# reload after a config change without a session restart, and keeps a cluster of
-# session opens on the same tag to a single HTTP call.
-_context_cache: dict[tuple[str, str], tuple[float, int]] = {}
+
+class DriverContextCache:
+    """A driver's advertised context-token count, keyed by (driver_class, model_tag).
+
+    Ollama's /api/show result is stable across a session's lifetime; a 60-second TTL lets a model
+    reload after a config change without a session restart, and keeps a cluster of session opens
+    on the same tag to a single HTTP call. The daemon's `App` holds one and passes it to
+    `resolve_driver_context`; a test builds its own.
+    """
+
+    def __init__(self) -> None:
+        self._entries: dict[tuple[str, str], tuple[float, int]] = {}
+
+    def get(self, key: tuple[str, str], clock: float) -> int | None:
+        """The cached count for `key`, or None when absent or expired at `clock`."""
+        cached = self._entries.get(key)
+        if cached is None:
+            return None
+        expires_at, value = cached
+        return value if clock < expires_at else None
+
+    def put(self, key: tuple[str, str], clock: float, value: int) -> None:
+        """Cache `value` for `key` for `_CONTEXT_CACHE_TTL_SECONDS` from `clock`."""
+        self._entries[key] = (clock + _CONTEXT_CACHE_TTL_SECONDS, value)
+
 
 # § S.1: the newest tool results always render whole; § S.5: the estimate's scale is clamped.
 KEEP_WHOLE_TOOL_OUTPUTS = 3
@@ -125,6 +145,7 @@ def resolve_driver_context(
     *,
     config_path: Path | None = None,
     now: float | None = None,
+    cache: DriverContextCache,
 ) -> tuple[int, str]:
     """The driver's context window in tokens, and where it came from (§ S.9).
 
@@ -136,7 +157,8 @@ def resolve_driver_context(
     |                                      | settings, the documented window, the config, 100,000  |
 
     A CLI's live window, reported on a call, overrides this from the next step (`TurnHistory`).
-    On a failed live probe, an adapter falls back to the CLI chain. `now` is injectable for tests.
+    On a failed live probe, an adapter falls back to the CLI chain. `now` is injectable for tests;
+    `cache` is the caller's `DriverContextCache` (the daemon's `App` holds one).
     """
     from substrate.api import substrate_home
 
@@ -157,16 +179,14 @@ def resolve_driver_context(
         model_tag = responder.model or driver_name
         cache_key = (responder_class, model_tag)
         clock = now if now is not None else time.monotonic()
-        cached = _context_cache.get(cache_key)
+        cached = cache.get(cache_key, clock)
         if cached is not None:
-            expires_at, value = cached
-            if clock < expires_at:
-                return value, CONTEXT_SOURCE_PROBED
+            return cached, CONTEXT_SOURCE_PROBED
         try:
             value = int(responder.context_tokens())
         except (ContextTokensUnknown, DriverIntrospectionUnavailable):
             return resolve_cli_context(driver_name, command, config_path=config)
-        _context_cache[cache_key] = (clock + _CONTEXT_CACHE_TTL_SECONDS, value)
+        cache.put(cache_key, clock, value)
         return value, CONTEXT_SOURCE_PROBED
     return resolve_cli_context(driver_name, command, config_path=config)
 
@@ -177,9 +197,12 @@ def resolve_driver_context_tokens(
     *,
     config_path: Path | None = None,
     now: float | None = None,
+    cache: DriverContextCache,
 ) -> int:
     """`resolve_driver_context`'s window alone."""
-    return resolve_driver_context(driver_name, responder, config_path=config_path, now=now)[0]
+    return resolve_driver_context(
+        driver_name, responder, config_path=config_path, now=now, cache=cache
+    )[0]
 
 
 def _group_by_turn(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
