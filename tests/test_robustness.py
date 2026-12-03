@@ -6,6 +6,7 @@ registration guard. These cover the external-review findings — every ingestion
 that accepts user values must record an event or sanitize, never crash the writer."""
 
 import math
+from enum import StrEnum
 
 import pytest
 from msgspec import Struct
@@ -24,8 +25,19 @@ from substrate.api import (
 )
 from substrate.constants import BLOB_THRESHOLD_BYTES
 from substrate.encoding import safe_raw, try_canonical
+from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
 from substrate.errors import BusLockedError
-from substrate.kernel.topology import RegistrationError, TopologyBuilder
+from substrate.kernel.topology import RegistrationError
+
+
+# kinds and ids the tests assert on, pinned to the strings the record carries
+class Kind(StrEnum):
+    A = "a"
+    C = "c"
+
+
+class TrigId(StrEnum):
+    T = "t"
 
 
 # ── shared encoding helper (try_canonical / safe_raw) ──────────────────────────
@@ -75,10 +87,12 @@ async def emits_bad_int(_input):
     yield BadInt(big=2**60)  # declared, but out of JCS-safe range -> non_canonical_value
 
 
-def _bad_int_topo(b):
-    b.producer_kind("p", schemas=[BadInt], schema_version=1, factory=lambda: emits_bad_int)
-    b.initial("p", input=None)
-    b.termination(quiescence())
+_emits_bad_int = Producer(emits_bad_int, (BadInt,))
+_bad_int_topo = Topology(
+    producers=(_emits_bad_int,),
+    initial=(Initial(_emits_bad_int, None),),
+    termination=quiescence(),
+)
 
 
 async def test_emission_non_canonical_value_is_logged_not_crashed(tmp_path):
@@ -97,20 +111,23 @@ async def producer_ok(_input):
     yield Ok(n=1)
 
 
-def _bad_resolved_input_topo(b):
-    b.producer_kind("a", schemas=[Ok], schema_version=1, factory=lambda: producer_ok)
-    b.producer_kind("c", schemas=[Ok], schema_version=1, factory=lambda: producer_ok)
-    b.initial("a", input=None)
-    # the input_builder returns a non-canonical value (out-of-range int) -> InputBuildFailed
-    b.trigger(
-        "t",
-        subscription=Subscription(kinds=frozenset({"Ok"})),
-        predicate=lambda ctx: True,
-        starts="c",
-        input_builder=lambda ctx: {"big": 2**60},
-        policy=PerEvent(),
-    )
-    b.termination(quiescence())
+_producer_a = Producer(producer_ok, (Ok,), name=Kind.A)
+_producer_c = Producer(producer_ok, (Ok,), name=Kind.C)
+_bad_resolved_input_topo = Topology(
+    producers=(_producer_a, _producer_c),
+    initial=(Initial(_producer_a, None),),
+    # the input builder returns a non-canonical value (out-of-range int) -> InputBuildFailed
+    triggers=(
+        Trigger(
+            on=Ok,
+            start=_producer_c,
+            input=lambda c: {"big": 2**60},
+            policy=PerEvent(),
+            name=TrigId.T,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_non_canonical_resolved_input_becomes_input_build_failed(tmp_path):
@@ -125,10 +142,12 @@ async def test_non_canonical_resolved_input_becomes_input_build_failed(tmp_path)
     assert starts == []
 
 
-def _bad_initial_input_topo(b):
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: producer_ok)
-    b.initial("p", input={"big": 2**60})  # non-canonical initial input
-    b.termination(quiescence())
+_producer_ok = Producer(producer_ok, (Ok,))
+_bad_initial_input_topo = Topology(
+    producers=(_producer_ok,),
+    initial=(Initial(_producer_ok, {"big": 2**60}),),  # non-canonical initial input
+    termination=quiescence(),
+)
 
 
 async def test_non_canonical_initial_input_becomes_input_build_failed(tmp_path):
@@ -139,20 +158,21 @@ async def test_non_canonical_initial_input_becomes_input_build_failed(tmp_path):
     assert result.status in ("finalised", "failed")
 
 
-def _bad_perkey_topo(b):
-    b.producer_kind("a", schemas=[Ok], schema_version=1, factory=lambda: producer_ok)
-    b.producer_kind("c", schemas=[Ok], schema_version=1, factory=lambda: producer_ok)
-    b.initial("a", input=None)
+_bad_perkey_topo = Topology(
+    producers=(_producer_a, _producer_c),
+    initial=(Initial(_producer_a, None),),
     # the PerKey key fn returns a non-canonical value (an out-of-JCS-range int)
-    b.trigger(
-        "t",
-        subscription=Subscription(kinds=frozenset({"Ok"})),
-        predicate=lambda ctx: True,
-        starts="c",
-        input_builder=lambda ctx: None,
-        policy=PerKey(lambda event: 2**60),
-    )
-    b.termination(quiescence())
+    triggers=(
+        Trigger(
+            on=Ok,
+            start=_producer_c,
+            input=lambda c: None,
+            policy=PerKey(lambda event: 2**60),
+            name=TrigId.T,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_non_canonical_perkey_firing_key_does_not_crash(tmp_path):
@@ -171,10 +191,12 @@ async def emits_big(_input):
     yield Big(blob="x" * (BLOB_THRESHOLD_BYTES + 1))  # > 64 KiB BLOB_THRESHOLD_BYTES
 
 
-def _big_topo(b):
-    b.producer_kind("p", schemas=[Big], schema_version=1, factory=lambda: emits_big)
-    b.initial("p", input=None)
-    b.termination(quiescence())
+_emits_big = Producer(emits_big, (Big,))
+_big_topo = Topology(
+    producers=(_emits_big,),
+    initial=(Initial(_emits_big, None),),
+    termination=quiescence(),
+)
 
 
 async def test_oversized_payload_is_blob_offloaded(tmp_path):
@@ -224,29 +246,32 @@ async def count_three(_input):
         yield Ok(n=n)
 
 
-def _count_to_three_ok(b):
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: count_three)
-    b.initial("p", input=None)
-    b.termination(threshold_count("substrate.ProducerCompleted", 1))
+_count_three = Producer(count_three, (Ok,))
+_count_to_three_ok = Topology(
+    producers=(_count_three,),
+    initial=(Initial(_count_three, None),),
+    termination=threshold_count("substrate.ProducerCompleted", 1),
+)
 
 
 # ── trigger-level logical cooldown (technical §10) ─────────────────────────────
-def _cooldown_topo(b):
-    b.producer_kind("src", schemas=[Ok], schema_version=1, factory=lambda: count_three)
-    b.producer_kind("c", schemas=[Ok], schema_version=1, factory=lambda: producer_ok)
-    b.initial("src", input=None)
+_cooldown_topo = Topology(
+    producers=(_count_three, _producer_c),
+    initial=(Initial(_count_three, None),),
     # PerEvent would fire on every Ok (3 of them); a cooldown of 5 appends suppresses
     # all but the first firing within the window.
-    b.trigger(
-        "t",
-        subscription=Subscription(kinds=frozenset({"Ok"})),
-        predicate=lambda ctx: True,
-        starts="c",
-        input_builder=lambda ctx: None,
-        policy=PerEvent(),
-        cooldown=Logical(100),
-    )
-    b.termination(quiescence())
+    triggers=(
+        Trigger(
+            on=Ok,
+            start=_producer_c,
+            input=lambda c: None,
+            policy=PerEvent(),
+            cooldown=Logical(100),
+            name=TrigId.T,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_trigger_logical_cooldown_suppresses_rapid_refire(tmp_path):
@@ -270,25 +295,28 @@ async def spawned_producer(_input):
     yield Spawned(tag=1)
 
 
-def _cooldown_two_topo(b):
-    # the spawned producer "c" emits a DIFFERENT kind (Spawned), so its emissions do not
-    # feed back as further trigger matches — the firing count is a clean function of the
-    # 4 source Ok appends.
-    b.producer_kind("src", schemas=[Ok], schema_version=1, factory=lambda: emit_four)
-    b.producer_kind("c", schemas=[Spawned], schema_version=1, factory=lambda: spawned_producer)
-    b.initial("src", input=None)
+# the spawned producer emits a DIFFERENT kind (Spawned), so its emissions do not
+# feed back as further trigger matches — the firing count is a clean function of the
+# 4 source Ok appends.
+_emit_four = Producer(emit_four, (Ok,))
+_spawned = Producer(spawned_producer, (Spawned,))
+_cooldown_two_topo = Topology(
+    producers=(_emit_four, _spawned),
+    initial=(Initial(_emit_four, None),),
     # cooldown counted in SUBSCRIPTION-MATCHING appends (kernel §6): with 4 Ok events and
     # Logical(2), the trigger fires on matched-append 1 and 3 (not 2 or 4) -> 2 firings.
-    b.trigger(
-        "t",
-        subscription=Subscription(kinds=frozenset({"Ok"})),
-        predicate=lambda ctx: True,
-        starts="c",
-        input_builder=lambda ctx: None,
-        policy=PerEvent(),
-        cooldown=Logical(2),
-    )
-    b.termination(quiescence())
+    triggers=(
+        Trigger(
+            on=Ok,
+            start=_spawned,
+            input=lambda c: None,
+            policy=PerEvent(),
+            cooldown=Logical(2),
+            name=TrigId.T,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_logical_cooldown_counts_subscription_matched_appends(tmp_path):
@@ -309,26 +337,28 @@ async def emit_keys(inp):
         yield Ok(n=n)
 
 
-def _perkey_cooldown_topo(b):
-    b.producer_kind("src", schemas=[Ok], schema_version=1, factory=lambda: emit_keys)
-    b.producer_kind("c", schemas=[Spawned], schema_version=1, factory=lambda: spawned_producer)
-    b.initial("src", input={"keys": [1, 2, 9, 9, 9, 2]})
+_emit_keys = Producer(emit_keys, (Ok,))
+_perkey_cooldown_topo = Topology(
+    producers=(_emit_keys, _spawned),
+    initial=(Initial(_emit_keys, {"keys": [1, 2, 9, 9, 9, 2]}),),
     # PerKey on the value, cooldown of 2 matching appends. Walk (match#, key, cd-check):
     #   m1 k1: fire (last=1)              m4 k9: 4-3<2 suppress
     #   m2 k2: 2-1<2 suppress             m5 k9: 5-3>=2 pass, dedup -> no fire
     #   m3 k9: 3-1>=2 pass, fire (last=3) m6 k2: 6-3>=2 pass, fire IFF k2 not consumed
     # BUG (admit before cooldown): m2 consumes k2 -> m6 dedupes -> k2 lost -> 2 firings.
     # FIX (cooldown before admit): m2 does not consume k2 -> m6 fires k2 -> 3 firings.
-    b.trigger(
-        "t",
-        subscription=Subscription(kinds=frozenset({"Ok"})),
-        predicate=lambda ctx: True,
-        starts="c",
-        input_builder=lambda ctx: None,
-        policy=PerKey(lambda event: event.payload["n"]),
-        cooldown=Logical(2),
-    )
-    b.termination(quiescence())
+    triggers=(
+        Trigger(
+            on=Ok,
+            start=_spawned,
+            input=lambda c: None,
+            policy=PerKey(lambda event: event.payload["n"]),
+            cooldown=Logical(2),
+            name=TrigId.T,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_perkey_cooldown_does_not_consume_a_suppressed_key(tmp_path):
@@ -347,19 +377,20 @@ async def test_perkey_cooldown_does_not_consume_a_suppressed_key(tmp_path):
 
 
 # ── oversized resolved input -> input_blob field, not inside resolved_input (D-5) ──--
-def _big_resolved_topo(b):
-    b.producer_kind("src", schemas=[Ok], schema_version=1, factory=lambda: producer_ok)
-    b.producer_kind("c", schemas=[Spawned], schema_version=1, factory=lambda: spawned_producer)
-    b.initial("src", input=None)
-    b.trigger(
-        "t",
-        subscription=Subscription(kinds=frozenset({"Ok"})),
-        predicate=lambda ctx: True,
-        starts="c",
-        input_builder=lambda ctx: {"big": "y" * (BLOB_THRESHOLD_BYTES + 1)},
-        policy=PerEvent(),
-    )
-    b.termination(quiescence())
+_big_resolved_topo = Topology(
+    producers=(_producer_ok, _spawned),
+    initial=(Initial(_producer_ok, None),),
+    triggers=(
+        Trigger(
+            on=Ok,
+            start=_spawned,
+            input=lambda c: {"big": "y" * (BLOB_THRESHOLD_BYTES + 1)},
+            policy=PerEvent(),
+            name=TrigId.T,
+        ),
+    ),
+    termination=quiescence(),
+)
 
 
 async def test_oversized_resolved_input_uses_top_level_blob_field(tmp_path):
@@ -396,11 +427,12 @@ class BoomView:
         return None
 
 
-def _view_failure_topo(b):
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: count_three)
-    b.view("boom", BoomView())
-    b.initial("p", input=None)
-    b.termination(quiescence())
+_view_failure_topo = Topology(
+    producers=(_count_three,),
+    views=(View(ViewName("boom"), BoomView, lambda raw: raw),),
+    initial=(Initial(_count_three, None),),
+    termination=quiescence(),
+)
 
 
 async def test_view_failure_finalises_and_reports_failed(tmp_path):
@@ -434,11 +466,12 @@ class BoomOnControlView:
         return None
 
 
-def _view_failure_midcascade_topo(b):
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: count_three)
-    b.view("boom", BoomOnControlView())
-    b.initial("p", input=None)
-    b.termination(quiescence())
+_view_failure_midcascade_topo = Topology(
+    producers=(_count_three,),
+    views=(View(ViewName("boom"), BoomOnControlView, lambda raw: raw),),
+    initial=(Initial(_count_three, None),),
+    termination=quiescence(),
+)
 
 
 async def test_view_failure_midcascade_appends_nothing_after_terminal(tmp_path):
@@ -466,9 +499,13 @@ def test_empty_view_subscription_rejected():
         def value(self):
             return None
 
-    b = TopologyBuilder()
+    topology = Topology(
+        producers=(_count_three,),
+        views=(View(ViewName("empty"), Empty, lambda raw: raw),),
+        initial=(Initial(_count_three, None),),
+    )
     with pytest.raises(RegistrationError, match="subscription is empty"):
-        b.view("empty", Empty())
+        topology.to_registration()
 
 
 # ── finalisation payload flows policy -> RunFinalised -> RunResult (Priority B item 6) ──
@@ -487,10 +524,11 @@ def _final_payload_policy():
     )
 
 
-def _final_payload_topo(b):
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: count_three)
-    b.initial("p", input=None)
-    b.termination(_final_payload_policy())
+_final_payload_topo = Topology(
+    producers=(_count_three,),
+    initial=(Initial(_count_three, None),),
+    termination=_final_payload_policy(),
+)
 
 
 async def test_finalisation_payload_flows_to_record_and_result(tmp_path):
@@ -503,10 +541,7 @@ async def test_finalisation_payload_flows_to_record_and_result(tmp_path):
     assert fin["payload"]["finalisation_payload"] == {"summary": "done", "ticks": 3}
 
 
-def _no_payload_topo(b):
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: count_three)
-    b.initial("p", input=None)
-    b.termination(threshold_count("substrate.ProducerCompleted", 1))
+_no_payload_topo = _count_to_three_ok
 
 
 async def test_no_finalisation_payload_is_none_not_empty_promise(tmp_path):
@@ -518,20 +553,19 @@ async def test_no_finalisation_payload_is_none_not_empty_promise(tmp_path):
     assert "finalisation_payload" not in fin["payload"]
 
 
-def _bad_final_payload_topo(b):
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: count_three)
-    b.initial("p", input=None)
-    b.termination(
-        TerminationPolicy(
-            "finalise_bad_payload",
-            lambda c: (
-                Decision.FINALISE_RUN
-                if c.counts("substrate.ProducerCompleted") >= 1
-                else Decision.CONTINUE
-            ),
-            finalisation=lambda c: {"big": 2**60},  # non-canonical (out-of-JCS-range int)
-        )
-    )
+_bad_final_payload_topo = Topology(
+    producers=(_count_three,),
+    initial=(Initial(_count_three, None),),
+    termination=TerminationPolicy(
+        "finalise_bad_payload",
+        lambda c: (
+            Decision.FINALISE_RUN
+            if c.counts("substrate.ProducerCompleted") >= 1
+            else Decision.CONTINUE
+        ),
+        finalisation=lambda c: {"big": 2**60},  # non-canonical (out-of-JCS-range int)
+    ),
+)
 
 
 async def test_non_canonical_finalisation_payload_drop_is_recorded_not_silent(tmp_path):
@@ -560,10 +594,11 @@ class _RaisingPolicy(TerminationPolicy):
         raise RuntimeError("policy exploded")
 
 
-def _kernel_error_topo(b):
-    b.producer_kind("p", schemas=[Ok], schema_version=1, factory=lambda: count_three)
-    b.initial("p", input=None)
-    b.termination(_RaisingPolicy())
+_kernel_error_topo = Topology(
+    producers=(_count_three,),
+    initial=(Initial(_count_three, None),),
+    termination=_RaisingPolicy(),
+)
 
 
 async def test_kernel_error_is_recorded_not_silent(tmp_path):
