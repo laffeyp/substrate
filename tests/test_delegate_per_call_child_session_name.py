@@ -18,6 +18,7 @@ from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
 from tests.support.session_build import session_config
+from tests.support.tool_bytes import run_decoded
 
 
 def _reviewer_factory(
@@ -83,7 +84,7 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
         session_registry=registry,
         parent_session_id="s_parent",
     )
-    result = d.run([{"task": "please review", "child_session_name": "reviewer"}])
+    result = run_decoded(d, [{"task": "please review", "child_session_name": "reviewer"}])
 
     assert result["via"] == "standing_session:reviewer", result
     assert Path(result["child_root"]) == reviewer_record, result

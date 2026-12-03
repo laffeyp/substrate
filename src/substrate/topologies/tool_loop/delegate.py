@@ -27,6 +27,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+import msgspec
+from msgspec import Struct
+
 from ... import api
 from ...errors import describe_error
 from ..session.context_slice import extract_context_slice
@@ -43,6 +46,23 @@ from .tools import _TOOL_CANCEL_HOOKS, TOOL_NAME_DELEGATE, Tool, on_tool_cancel
 SESSION_ENDED_MID_DELEGATE = "session_ended_mid_delegate"
 
 _CONTEXT_SLICE_CAP_BYTES = 8192  # the tech spec explicit cap
+
+
+class DelegateArgs(Struct, frozen=True):
+    """delegate's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
+    carries `x-args-passthrough`); `decode_args` converts that dict, or field-order-zips a bare
+    `[task]`. Every field is `Any`: the body owns the coercion and the error text the model reads;
+    the Struct is only the named decode target. `baseline` is no schema property; it is kept so a
+    call carrying it is still refused by the body (an unknown key would otherwise be dropped by the
+    decode)."""
+
+    task: Any = ""
+    model: Any = ""
+    child_session_name: Any = None
+    context: Any = None
+    timeout_seconds: Any = None
+    children: Any = None
+    baseline: Any = msgspec.UNSET
 
 
 def _interrupter(registry: SessionRegistry, session_id: str) -> Callable[[], None]:
@@ -228,19 +248,13 @@ def make_delegate(
             )
         spawned["n"] += n
 
-    def run(a: list[Any]) -> dict[str, Any]:
-        if a and isinstance(a[0], Mapping):
-            args = dict(a[0])
-        elif a:
-            args = {"task": str(a[0])}
-        else:
-            args = {"task": ""}
-        if "baseline" in args:
+    def run(args: DelegateArgs) -> dict[str, Any]:
+        if args.baseline is not msgspec.UNSET:
             raise ValueError(
                 "delegate: `baseline` is not taken; a child session records its own environment"
             )
-        task = str(args.get("task", ""))
-        raw_timeout = args.get("timeout_seconds")
+        task = str(args.task)
+        raw_timeout = args.timeout_seconds
         timeout = float(raw_timeout) if raw_timeout is not None else timeout_seconds
         depth = len(_ancestors(session_registry, parent_session_id))
         if depth >= max_depth:
@@ -249,21 +263,21 @@ def make_delegate(
             )
 
         # ── a standing session ────────────────────────────────────────────
-        standing = args.get("child_session_name")
+        standing = args.child_session_name
         if standing is not None:
             return _to_standing(str(standing), task, timeout)
 
         parent = _parent()
         # ── fan-out ───────────────────────────────────────────────────────
-        if args.get("children") is not None:
-            return _fanout(parent, args["children"], timeout)
+        if args.children is not None:
+            return _fanout(parent, args.children, timeout)
 
         # ── one child ─────────────────────────────────────────────────────
         _reserve(1)
-        context = args.get("context")
+        context = args.context
         if isinstance(context, dict) and parent_record_root is not None:
             task = prefix_context_slice(Path(parent_record_root), task, context)
-        model = args.get("model")
+        model = args.model
         child = _session_child(
             session_registry,
             parent,
@@ -490,7 +504,8 @@ def make_delegate(
             "required": ["task"],
             "x-args-passthrough": True,
         },
+        args_type=DelegateArgs,
     )
 
 
-__all__ = ["SESSION_ENDED_MID_DELEGATE", "make_delegate", "prefix_context_slice"]
+__all__ = ["SESSION_ENDED_MID_DELEGATE", "DelegateArgs", "make_delegate", "prefix_context_slice"]

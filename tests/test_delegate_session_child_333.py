@@ -19,6 +19,7 @@ from substrate.topologies.session_registry import SessionManifest, SessionRegist
 from substrate.topologies.tool_loop.delegate import make_delegate
 from substrate.topologies.tool_loop.tools import _TOOL_CANCEL_HOOKS, full_suite
 from tests.support.session_build import session_config
+from tests.support.tool_bytes import run_decoded
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -71,8 +72,9 @@ def _child_events(result: dict[str, Any]) -> list[dict[str, Any]]:
 def test_a_child_is_a_session_on_the_callers_model(tmp_path: Path) -> None:
     reg = _registry(tmp_path, length="terse", tone="blunt", tools=("list_dir", "read_file"))
     parent = reg.get("s_parent")
-    result = make_delegate(session_registry=reg, parent_session_id="s_parent").run(
-        [{"task": "list the folder"}]
+    result = run_decoded(
+        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        [{"task": "list the folder"}],
     )
     child = reg.get(result["session_id"])
     assert child is not None and child.composite_of == "s_parent"
@@ -88,8 +90,9 @@ def test_a_child_is_a_session_on_the_callers_model(tmp_path: Path) -> None:
 
 def test_a_childs_turn_is_not_capped_at_six_steps(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
-    result = make_delegate(session_registry=reg, parent_session_id="s_parent").run(
-        [{"task": "look around"}]
+    result = run_decoded(
+        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        [{"task": "look around"}],
     )
     calls = [e for e in _child_events(result) if e["kind"] == "ToolCall"]
     assert len(calls) == 8
@@ -97,8 +100,9 @@ def test_a_childs_turn_is_not_capped_at_six_steps(tmp_path: Path) -> None:
 
 def test_the_call_can_name_another_model(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
-    result = make_delegate(session_registry=reg, parent_session_id="s_parent").run(
-        [{"task": "x", "model": "other-model"}]
+    result = run_decoded(
+        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        [{"task": "x", "model": "other-model"}],
     )
     assert reg.get(result["session_id"]).driver == "other-model"
     assert result["via"] == "different_driver:other-model"
@@ -131,15 +135,16 @@ def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> No
     parent_root = tmp_path / "parent-record"
     asyncio.run(api.Runtime(parent_root).run(parent_topology))
     reg = _registry(tmp_path)
-    result = make_delegate(
-        session_registry=reg, parent_session_id="s_parent", parent_record_root=parent_root
-    ).run(
+    result = run_decoded(
+        make_delegate(
+            session_registry=reg, parent_session_id="s_parent", parent_record_root=parent_root
+        ),
         [
             {
                 "task": "continue the parent's thought",
                 "context": {"parent_seq_range": [0, 20], "kinds": ["ParentReply"]},
             }
-        ]
+        ],
     )
     assert result["via"] == "context_slice"
     first = next(e for e in _child_events(result) if e["kind"] == "UserMessage")["payload"]
@@ -150,8 +155,9 @@ def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> No
 
 def test_fan_out_children_run_on_the_callers_model(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
-    result = make_delegate(session_registry=reg, parent_session_id="s_parent").run(
-        [{"task": "", "children": [{"task": "one"}, {"task": "two", "driver": "third-model"}]}]
+    result = run_decoded(
+        make_delegate(session_registry=reg, parent_session_id="s_parent"),
+        [{"task": "", "children": [{"task": "one"}, {"task": "two", "driver": "third-model"}]}],
     )
     assert result["ok"] and set(result["answers"]) == {"c0", "c1"}
     drivers = {n: reg.get(sid).driver for n, sid in result["session_ids"].items()}
@@ -174,20 +180,21 @@ def test_depth_counts_the_callers_ancestors(tmp_path: Path) -> None:
         )
         parent = f"s_d{i}"
     with pytest.raises(ValueError, match="max delegation depth"):
-        make_delegate(session_registry=reg, parent_session_id=parent, max_depth=2).run(
-            [{"task": "x"}]
+        run_decoded(
+            make_delegate(session_registry=reg, parent_session_id=parent, max_depth=2),
+            [{"task": "x"}],
         )
 
 
 def test_the_caps_refuse_the_extra_child(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     d = make_delegate(session_registry=reg, parent_session_id="s_parent", max_children=1)
-    d.run([{"task": "first"}])
+    run_decoded(d, [{"task": "first"}])
     with pytest.raises(ValueError, match="max_children=1"):
-        d.run([{"task": "second"}])
+        run_decoded(d, [{"task": "second"}])
     d2 = make_delegate(session_registry=reg, parent_session_id="s_parent", max_total_children=1)
     with pytest.raises(ValueError, match="tree budget"):
-        d2.run([{"task": "third"}])  # the tree already holds one child
+        run_decoded(d2, [{"task": "third"}])  # the tree already holds one child
 
 
 def test_interrupting_the_caller_interrupts_the_child(
@@ -199,8 +206,9 @@ def test_interrupting_the_caller_interrupts_the_child(
     hooks: list[Any] = []
     token = _TOOL_CANCEL_HOOKS.set(hooks)
     try:
-        result = make_delegate(session_registry=reg, parent_session_id="s_parent").run(
-            [{"task": "x"}]
+        result = run_decoded(
+            make_delegate(session_registry=reg, parent_session_id="s_parent"),
+            [{"task": "x"}],
         )
     finally:
         _TOOL_CANCEL_HOOKS.reset(token)

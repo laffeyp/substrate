@@ -37,6 +37,7 @@ from substrate.topologies.session.vocabulary import turn_replies
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
 from tests.support.session_build import session_config
+from tests.support.tool_bytes import run_decoded
 
 
 def scratch_ws(name: str) -> str:
@@ -109,7 +110,9 @@ async def test_delegate_routes_into_standing_session(tmp_path: Path) -> None:
     loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(
         None,
-        lambda: d.run([{"task": "please review this diff", "child_session_name": "reviewer"}]),
+        lambda: run_decoded(
+            d, [{"task": "please review this diff", "child_session_name": "reviewer"}]
+        ),
     )
     assert result["via"] == "standing_session:reviewer"
     assert Path(result["child_root"]) == reviewer_record
@@ -186,7 +189,7 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
     loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(
         None,
-        lambda: d.run([{"task": "hi via delegate", "child_session_name": "reviewer"}]),
+        lambda: run_decoded(d, [{"task": "hi via delegate", "child_session_name": "reviewer"}]),
     )
     assert result["via"] == "standing_session:reviewer"
     user_msgs = [e for e in api.read_record(reviewer_record) if e["kind"] == "UserMessage"]
@@ -244,7 +247,9 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(
         None,
-        lambda: d.run([{"task": "the delegated question", "child_session_name": "reviewer"}]),
+        lambda: run_decoded(
+            d, [{"task": "the delegated question", "child_session_name": "reviewer"}]
+        ),
     )
     # The delegated turn's reply sits at a seq > prior_last_final_seq.
     all_finals = turn_replies(api.read_record(reviewer_record))
@@ -291,8 +296,9 @@ async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path)
 
     def _call(idx: int, tool: object, text: str) -> None:
         try:
-            results[idx] = tool.run(  # type: ignore[attr-defined]
-                [{"task": text, "child_session_name": "reviewer"}]
+            results[idx] = run_decoded(
+                tool,  # type: ignore[arg-type]
+                [{"task": text, "child_session_name": "reviewer"}],
             )
         except BaseException as exc:  # noqa: BLE001 — a worker thread: any failure is collected and asserted on the main thread
             errors.append(exc)

@@ -22,6 +22,7 @@ from substrate.topologies.session import session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
 from tests.support.session_build import session_config
+from tests.support.tool_bytes import run_decoded
 
 
 def scratch_ws(name: str) -> str:
@@ -108,7 +109,7 @@ def test_unknown_session_name_raises_typed_failure(tmp_path: Path) -> None:
         parent_session_id="s_parent",
     )
     with pytest.raises(ValueError, match="unknown session name"):
-        d.run([{"task": "hi", "child_session_name": "no-such-name"}])
+        run_decoded(d, [{"task": "hi", "child_session_name": "no-such-name"}])
 
 
 def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:

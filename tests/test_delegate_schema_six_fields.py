@@ -30,6 +30,7 @@ import pytest
 from substrate.topologies.session_registry import SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
 from substrate.topologies.tool_loop.tools import _named_to_positional, ollama_tools
+from tests.support.tool_bytes import run_decoded
 
 
 def _suite(root: Path) -> dict:
@@ -120,4 +121,4 @@ def test_a_call_with_baseline_is_refused(tmp_path: Path) -> None:
     """K323: a child session records its own environment; a baseline override has no target."""
     suite = _suite(tmp_path)
     with pytest.raises(ValueError, match="baseline"):
-        suite["delegate"].run([{"task": "hi", "baseline": {"foo": "bar"}}])
+        run_decoded(suite["delegate"], [{"task": "hi", "baseline": {"foo": "bar"}}])

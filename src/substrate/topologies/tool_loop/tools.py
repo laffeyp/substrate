@@ -1154,7 +1154,14 @@ def _schema_for(name: str, suite: dict[str, Tool] | None = None) -> dict[str, An
     """The parameter schema for a tool: its `args_type`'s schema first (a migrated tool), else the
     closed `_TOOL_SCHEMAS` literal, else the tool's own `schema` field (a tool authored outside
     tools.py — review C-10). None if none has one."""
-    if suite is not None and name in suite and suite[name].args_type is not None:
+    if (
+        suite is not None
+        and name in suite
+        and suite[name].args_type is not None
+        and not (suite[name].schema or {}).get(
+            "x-args-passthrough"
+        )  # a passthrough tool shows its own
+    ):
         return args_schema(suite[name].args_type)  # type: ignore[arg-type]
     if name in _TOOL_SCHEMAS:
         return _TOOL_SCHEMAS[name]

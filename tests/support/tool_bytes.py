@@ -38,6 +38,12 @@ def positional(args_type: type[Struct], args: Sequence[Any]) -> Any:
     return decode_args(stub, list(args))
 
 
+def run_decoded(tool: Tool, args: list[Any]) -> Any:
+    """What the loop does for one call: `tool.run(decode_args(tool, args))`. For a test that calls a
+    migrated tool's body with the recorded positional list."""
+    return tool.run(decode_args(tool, args))
+
+
 def outcome(fn: Callable[[Any], Any], args: Any) -> tuple[str, str]:
     """What the loop would record for one body call: the encoded result, or the exception's type and
     text (the loop records `str(e)`)."""
