@@ -117,10 +117,11 @@ TOOL_NAMES: Final[frozenset[str]] = frozenset(
 _MAX_READ_LINES = 2000  # read_file window cap — paginated, never a silent mid-content cut
 _MAX_LINE_CHARS = 2000  # a single line longer than this is elided (defangs minified files)
 _MAX_GREP_HITS = 100  # grep match cap — reported when hit, never a silent drop
-_MAX_GLOB_HITS = (
-    200  # glob result cap — a huge match set would blob-offload the ToolResult and wedge the loop
-)
-_WEB_FETCH_MAX_BYTES = 48000  # web_fetch read cap, under the 64 KiB blob threshold
+# glob result cap — the model reads the ToolResult, so a huge match set would flood its context
+# and bloat the record
+_MAX_GLOB_HITS = 200
+# web_fetch read cap — a page body is read by the model, so the cap bounds context and record size
+_WEB_FETCH_MAX_BYTES = 48000
 
 
 # Sprint 513: variables the server sets at launch that a session's shell must not
@@ -540,9 +541,9 @@ def _glob_parts_match(pat: list[str], parts: tuple[str, ...]) -> bool:
 
 def _glob(root: Path, args: Glob, ctx: ToolContext | None = None) -> list[str]:
     # canonical `glob`: fast pattern file-find (e.g. "**/*.py"), CAPPED. Uncapped, a match over a big
-    # tree ("**/*.py" in a repo) returns 100s of KB, which blob-offloads the whole ToolResult payload
-    # and strips the loop-control fields off the frame — wedging the loop. Cap + report instead; the
-    # walk stops at the cap (UI sprint 107), so the cost is bounded by the hits, not the tree.
+    # tree ("**/*.py" in a repo) returns 100s of KB, which the model then reads as context and the
+    # record stores whole. Cap + report instead; the walk stops at the cap (UI sprint 107), so the
+    # cost is bounded by the hits, not the tree.
     pattern, where = str(args.pattern), _resolve(root, args.root)
     pat = [seg for seg in pattern.split("/") if seg not in ("", ".")]
     hits: list[str] = []
