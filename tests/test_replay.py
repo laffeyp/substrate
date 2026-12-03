@@ -3,13 +3,14 @@
 """Replay engine tests (technical §12): Level 1 (stream/counts), Level 2 (input-hash
 verification, D-5), Level 3(a) precondition gate (honest refusal), Level 3(b) deferred."""
 
+from enum import StrEnum
+
 import pytest
 from msgspec import Struct
 
 from substrate.api import (
     PerEvent,
     Runtime,
-    Subscription,
     assert_replayable,
     quiescence,
     read_record,
@@ -17,6 +18,7 @@ from substrate.api import (
     threshold_count,
 )
 from substrate.constants import BLOB_THRESHOLD_BYTES
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.projections.replay import ReplayError
 
 
@@ -38,39 +40,38 @@ async def doubler(inp):
     yield Doubled(original=inp["n"], doubled=inp["n"] * 2)
 
 
-def _det_topo(b):
-    # both kinds author-flagged deterministic, no wall-clock cooldown -> ceiling 3a
-    b.producer_kind(
-        "counter",
-        schemas=[CountReached],
-        schema_version=1,
-        factory=lambda: counter,
-        deterministic=True,
-    )
-    b.producer_kind(
-        "doubler",
-        schemas=[Doubled],
-        schema_version=1,
-        factory=lambda: doubler,
-        deterministic=True,
-    )
-    b.initial("counter", input=None)
-    b.trigger(
-        "double-each",
-        subscription=Subscription(kinds=frozenset({"CountReached"})),
-        predicate=lambda ctx: True,
-        starts="doubler",
-        input_builder=lambda ctx: {"n": ctx.event.payload["n"]},
-        policy=PerEvent(),
-    )
-    b.termination(quiescence())
+class _TriggerId(StrEnum):
+    DOUBLE_EACH = "double-each"
+    BIG = "big"
 
 
-def _nondet_topo(b):
-    # counter NOT flagged deterministic -> Level 3a must refuse
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.initial("counter", input=None)
-    b.termination(threshold_count("substrate.ProducerCompleted", 1))
+# both kinds author-flagged deterministic, no wall-clock cooldown -> ceiling 3a
+_counter = Producer(counter, (CountReached,), deterministic=True)
+_doubler = Producer(doubler, (Doubled,), deterministic=True)
+
+_det_topo = Topology(
+    producers=(_counter, _doubler),
+    initial=(Initial(_counter, input=None),),
+    triggers=(
+        Trigger(
+            on=CountReached,
+            when=lambda ctx: True,
+            start=_doubler,
+            input=lambda ctx: {"n": ctx.event.n},
+            policy=PerEvent(),
+            name=_TriggerId.DOUBLE_EACH,
+        ),
+    ),
+    termination=quiescence(),
+)
+
+# counter NOT flagged deterministic -> Level 3a must refuse
+_nondet_counter = Producer(counter, (CountReached,))
+_nondet_topo = Topology(
+    producers=(_nondet_counter,),
+    initial=(Initial(_nondet_counter, input=None),),
+    termination=threshold_count("substrate.ProducerCompleted", 1),
+)
 
 
 # ── Level 1 ───────────────────────────────────────────────────────────────────
@@ -129,31 +130,21 @@ async def test_level2_flags_a_malformed_firing_missing_both_input_fields(tmp_pat
 async def test_level2_handles_blob_offloaded_input(tmp_path):
     # a >16 KiB resolved input is blob-offloaded; Level 2 must re-hash the blob bytes and
     # match input_sha256.
-    def _big_topo(b):
-        b.producer_kind(
-            "counter",
-            schemas=[CountReached],
-            schema_version=1,
-            factory=lambda: counter,
-            deterministic=True,
-        )
-        b.producer_kind(
-            "doubler",
-            schemas=[Doubled],
-            schema_version=1,
-            factory=lambda: doubler,
-            deterministic=True,
-        )
-        b.initial("counter", input=None)
-        b.trigger(
-            "big",
-            subscription=Subscription(kinds=frozenset({"CountReached"})),
-            predicate=lambda ctx: True,
-            starts="doubler",
-            input_builder=lambda ctx: {"n": 1, "pad": "z" * (BLOB_THRESHOLD_BYTES + 1)},
-            policy=PerEvent(),
-        )
-        b.termination(quiescence())
+    _big_topo = Topology(
+        producers=(_counter, _doubler),
+        initial=(Initial(_counter, input=None),),
+        triggers=(
+            Trigger(
+                on=CountReached,
+                when=lambda ctx: True,
+                start=_doubler,
+                input=lambda ctx: {"n": 1, "pad": "z" * (BLOB_THRESHOLD_BYTES + 1)},
+                policy=PerEvent(),
+                name=_TriggerId.BIG,
+            ),
+        ),
+        termination=quiescence(),
+    )
 
     await Runtime(tmp_path / "run").run(_big_topo)
     # confirm at least one TriggerFired used the blob form

@@ -11,6 +11,8 @@ object that knows nothing of the paused run except its on-disk record (the F-PER
 a paused run survives on a named persistent root, resumable by a process that did not start
 it)."""
 
+from enum import StrEnum
+
 import pytest
 from msgspec import Struct
 
@@ -18,13 +20,14 @@ from substrate.api import (
     PerEvent,
     RegistrationError,
     Runtime,
-    Subscription,
     all_completed,
     any_of,
     pause_await_input,
     quiescence,
     read_record,
+    threshold_count,
 )
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from tests._characterization_361 import normalize, pin_or_regen
 
 
@@ -60,25 +63,41 @@ def _paused_when(ctx):
     return ctx.counts("Stage1Done") >= 1 and ctx.counts("ApprovalGranted") == 0
 
 
-def pause_resume_topology(b):
-    b.producer_kind("stage1", schemas=[Stage1Done], schema_version=1, factory=lambda: stage1)
-    b.producer_kind("stage2", schemas=[Stage2Done], schema_version=1, factory=lambda: stage2)
-    b.initial("stage1", input=None)
+class _TriggerId(StrEnum):
+    ON_APPROVAL = "on-approval"
+
+
+# The pin reproduces the old `factory=lambda:` qualname the committed resume.frames.json records,
+# keeping that fixture byte-identical; an honest rename needs a deliberate fixture regeneration.
+stage1.__qualname__ = "pause_resume_topology.<locals>.<lambda>"
+stage2.__qualname__ = "pause_resume_topology.<locals>.<lambda>"
+
+_stage1 = Producer(stage1, (Stage1Done,))
+_stage2 = Producer(stage2, (Stage2Done,))
+
+
+def _on_approval_trigger() -> Trigger:
     # the resume Trigger: subscribed to the external ApprovalGranted, fires the continuation.
-    b.trigger(
-        "on-approval",
-        subscription=Subscription(kinds=frozenset({"ApprovalGranted"})),
-        predicate=lambda ctx: bool(ctx.event.payload.get("approved")),
-        starts="stage2",
-        input_builder=lambda ctx: {"value": 1},
+    return Trigger(
+        on=ApprovalGranted,
+        when=lambda ctx: bool(ctx.event.approved),
+        start=_stage2,
+        input=lambda ctx: {"value": 1},
         policy=PerEvent(),
+        name=_TriggerId.ON_APPROVAL,
     )
-    b.termination(
-        any_of(
-            pause_await_input(_paused_when, resume_condition="ApprovalGranted"),
-            quiescence(),
-        )
-    )
+
+
+pause_resume_topology = Topology(
+    producers=(_stage1, _stage2),
+    initial=(Initial(_stage1, input=None),),
+    triggers=(_on_approval_trigger(),),
+    termination=any_of(
+        pause_await_input(_paused_when, resume_condition="ApprovalGranted"),
+        quiescence(),
+    ),
+    external=(ApprovalGranted,),
+)
 
 
 def make_approval():
@@ -163,14 +182,12 @@ async def _v_producer(_input):
 
 
 def _versioned_topology(ver):
-    def topo(b):
-        b.producer_kind("p", schemas=[_Versioned], schema_version=ver, factory=lambda: _v_producer)
-        b.initial("p", input=None)
-        from substrate.api import threshold_count
-
-        b.termination(threshold_count("substrate.ProducerCompleted", 1))
-
-    return topo
+    p = Producer(_v_producer, (_Versioned,), schema_version=ver)
+    return Topology(
+        producers=(p,),
+        initial=(Initial(p, input=None),),
+        termination=threshold_count("substrate.ProducerCompleted", 1),
+    )
 
 
 async def test_f_schema_2_each_run_interprets_via_its_own_manifest(tmp_path):
@@ -235,25 +252,17 @@ async def test_resume_rejects_reserved_kind_event(tmp_path):
 #    HANG on resume — the pause leaves stage1 started-but-not-ended, so restored started>ended
 #    and completed>=started is unmeetable. The guard turns that silent hang into a loud,
 #    recorded failure rather than spinning forever. ─────────────────────────────────────────
-def _all_completed_pause_topology(b):
-    b.producer_kind("stage1", schemas=[Stage1Done], schema_version=1, factory=lambda: stage1)
-    b.producer_kind("stage2", schemas=[Stage2Done], schema_version=1, factory=lambda: stage2)
-    b.initial("stage1", input=None)
-    b.trigger(
-        "on-approval",
-        subscription=Subscription(kinds=frozenset({"ApprovalGranted"})),
-        predicate=lambda ctx: bool(ctx.event.payload.get("approved")),
-        starts="stage2",
-        input_builder=lambda ctx: {"value": 1},
-        policy=PerEvent(),
-    )
+_all_completed_pause_topology = Topology(
+    producers=(_stage1, _stage2),
+    initial=(Initial(_stage1, input=None),),
+    triggers=(_on_approval_trigger(),),
     # WRONG terminal for a resumable run: all_completed compares restored started/ended counts.
-    b.termination(
-        any_of(
-            pause_await_input(_paused_when, resume_condition="ApprovalGranted"),
-            all_completed(),
-        )
-    )
+    termination=any_of(
+        pause_await_input(_paused_when, resume_condition="ApprovalGranted"),
+        all_completed(),
+    ),
+    external=(ApprovalGranted,),
+)
 
 
 @pytest.mark.timeout(10)
