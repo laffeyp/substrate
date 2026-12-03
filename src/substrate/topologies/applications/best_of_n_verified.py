@@ -24,6 +24,7 @@ from typing import Any
 from ... import api
 from ...adapters import ModelRequest, ModelUsage, Responder
 from ...declaration import Initial, Topology
+from ...failure import on_failure
 from ..best_of_n import Candidate, Verdict, best_of_n_fragment
 
 # A deterministic verify: given the candidate text, return (passed, reason). The substrate-preferred
@@ -49,26 +50,34 @@ def _verdict_passed(text: str) -> tuple[bool, str]:
     return False, f"(unparseable verdict — no PASS/FAIL token: {reason[:120]})"
 
 
+def _slot_of(inp: Any) -> tuple[int, int]:
+    """The (round, slot) a Draft or Candidate input carries; (1, 0) for an input with no `get`."""
+    rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
+    slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
+    return rnd, slot
+
+
+def _draft_failed(inp: Any, exc: Exception) -> Candidate:
+    rnd, slot = _slot_of(inp)
+    return Candidate(round=rnd, slot=slot, response=f"(draft failed: {type(exc).__name__})")
+
+
 def _drafter_body(task: str, drafter: Responder) -> Callable[[Any], AsyncIterator[Any]]:
     async def draft(inp: Any) -> AsyncIterator[Any]:
-        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
-        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
+        rnd, slot = _slot_of(inp)
         context = str(inp.get("context", "")) if hasattr(inp, "get") else ""
         prompt = task
         if context:
             prompt += f"\n\nA PRIOR attempt was REJECTED. Address the feedback and answer again:\n{context}"
-        # death-resilience as a SET (F-4 / KIT_DIARY #16): a failed drafter call must still emit a
-        # Candidate — otherwise this slot produces no Verdict, the judge never sees n verdicts, and the
-        # round stalls to the silent-no-answer terminal. A failed draft becomes a failing candidate.
-        try:
-            reply = await drafter.respond(ModelRequest(prompt=prompt))
-            response, usage = reply.text, reply.usage
-            yield usage  # metered onto the record (inert) — only on a real call
-        except Exception as exc:  # noqa: BLE001 — a model failure becomes a recorded candidate; K254 retires this (ledger F127, F189)
-            response = f"(draft failed: {type(exc).__name__})"
-        yield Candidate(round=rnd, slot=slot, response=response)
+        reply = await drafter.respond(ModelRequest(prompt=prompt))
+        yield reply.usage  # metered onto the record (inert) — only on a real call
+        yield Candidate(round=rnd, slot=slot, response=reply.text)
 
-    return draft
+    # death-resilience as a SET (F-4 / KIT_DIARY #16): a failed drafter call must still emit a
+    # Candidate — otherwise this slot produces no Verdict, the judge never sees n verdicts, and the
+    # round stalls to the silent-no-answer terminal. A failed draft becomes a failing candidate.
+    # K254 retires this (ledger F127, F189): the swallow becomes propagation, and this wrap goes.
+    return on_failure(draft, emit=_draft_failed)
 
 
 def _verify_prompt(task: str, response: str) -> str:
@@ -83,29 +92,26 @@ def _verify_prompt(task: str, response: str) -> str:
 def _validator_body(
     task: str, verify: Check | Responder
 ) -> Callable[[Any], AsyncIterator[Verdict | ModelUsage]]:
+    # a deterministic check (no model, no usage) or an INDEPENDENT judge model (finding #42:
+    # judge-family disjoint from the drafter). C-5: the verdict's `source` marks which, so
+    # returncode reads as a proxy, not an exit code.
+    is_check = callable(verify) and not isinstance(verify, Responder)
+    source = "check" if is_check else "model"
+
     async def validate(inp: Any) -> AsyncIterator[Verdict | ModelUsage]:
-        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
-        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
+        rnd, slot = _slot_of(inp)
         response = str(inp.get("response", "")) if hasattr(inp, "get") else ""
-        # the verify seam gets the SET guard too: a raising check or a failed judge call still emits a
-        # Verdict (a failed one), so the judge always sees n verdicts and the round never stalls.
-        source = "check"
-        try:
-            if callable(verify) and not isinstance(verify, Responder):
-                passed, reason = verify(response)  # deterministic check — no model, no usage
-            else:
-                # an INDEPENDENT judge model (finding #42: judge-family disjoint from the drafter). Metered
-                # onto the record (F-18) so BOTH the draft and the verify model calls are assayable — the
-                # "verified with an independent judge" claim is then checkable from the record itself.
-                source = (
-                    "model"  # C-5: mark the verdict source so returncode reads as a proxy, not exit
-                )
-                reply = await verify.respond(ModelRequest(prompt=_verify_prompt(task, response)))
-                verdict_text, usage = reply.text, reply.usage
-                yield usage
-                passed, reason = _verdict_passed(verdict_text)
-        except Exception as exc:  # noqa: BLE001 — a model failure becomes a recorded candidate; K254 retires this (ledger F127, F189)
-            passed, reason = False, f"(verify failed: {type(exc).__name__})"
+        if is_check:
+            passed, reason = verify(response)  # type: ignore[operator]  # deterministic check
+        else:
+            # metered onto the record (F-18) so BOTH the draft and the verify model calls are
+            # assayable — the "verified with an independent judge" claim is then checkable from the
+            # record itself.
+            reply = await verify.respond(  # type: ignore[union-attr]
+                ModelRequest(prompt=_verify_prompt(task, response))
+            )
+            yield reply.usage
+            passed, reason = _verdict_passed(reply.text)
         yield Verdict(
             round=rnd,
             slot=slot,
@@ -115,7 +121,21 @@ def _validator_body(
             source=source,
         )
 
-    return validate
+    def verify_failed(inp: Any, exc: Exception) -> Verdict:
+        rnd, slot = _slot_of(inp)
+        return Verdict(
+            round=rnd,
+            slot=slot,
+            passed=False,
+            returncode=1,
+            summary=f"(verify failed: {type(exc).__name__})",
+            source=source,
+        )
+
+    # the verify seam gets the SET guard too: a raising check or a failed judge call still emits a
+    # Verdict (a failed one), so the judge always sees n verdicts and the round never stalls.
+    # K254 retires this (ledger F127, F189).
+    return on_failure(validate, emit=verify_failed)
 
 
 def best_of_n_verified_topology(
