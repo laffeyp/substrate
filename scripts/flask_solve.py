@@ -111,11 +111,10 @@ def main() -> None:
     # === STAGE 2: run the full pipeline with the known fix, then grade with the oracle ===
     import asyncio
 
+    from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
     from substrate.api import Runtime, read_record
     from substrate.assay.swebench import make_prediction, read_resolved, run_swebench
-    from substrate.topologies.swebench_solver.assemble import (
-        swebench_solver_topology_with_test_selection,
-    )
+    from substrate.topologies.swebench_solver.assemble import swebench_repair_topology
 
     files = (
         subprocess.run(["git", "-C", base, "ls-files"], capture_output=True, text=True)
@@ -127,23 +126,23 @@ def main() -> None:
     gold_list = sorted(gold_files)
 
     class _GoldResponder:
-        def respond(self, prompt: str) -> str:
-            return ("\n".join(gold_list) + "\n") if "suspect file" in prompt else sr
+        async def respond(self, request: ModelRequest) -> ModelResponse:
+            text = ("\n".join(gold_list) + "\n") if "suspect file" in request.prompt else sr
+            usage = ModelUsage(
+                model="gold",
+                prompt_tokens=len(request.prompt.split()),
+                completion_tokens=len(text.split()),
+                wall_ms=0,
+                estimated=True,
+            )
+            return ModelResponse(text=text, usage=usage)
 
-    class _PassRunner:
-        def run(
-            self, model_patch: str, test_command: str, extra_files: dict[str, str] | None = None
-        ) -> tuple[int, str]:
-            return (0, "1 passed in 0.0s")
-
-    topo = swebench_solver_topology_with_test_selection(
+    topo = swebench_repair_topology(
         responders=[_GoldResponder()],
         base_checkout=base,
         issue=inst["problem_statement"][:4000],
         repo_skeleton=skeleton,
         known_files=known,
-        runner=_PassRunner(),
-        regression_command="true",
         n=1,
         max_rounds=1,
     )

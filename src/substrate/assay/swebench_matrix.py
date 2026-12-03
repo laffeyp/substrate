@@ -236,10 +236,8 @@ def _build_solver_arm_from_payload(
     harness reports; the topology produces a candidate patch, nothing more.
 
     Sprint 199b (roadmap v2 S7b) retired the `include_test_selection=True` opt-in.
-    The heavy topology `swebench_solver_topology_with_test_selection` lives on under
-    `_deprecated/` for the record; no live caller reaches it. `swebench_solver_arm`
-    (pre-Sprint-197 arm) still uses the heavy path via `solver_topology_from_payload`
-    directly — the S7b fold does not touch that separate module boundary.
+    The heavy retired solver topology was removed in sprint 451; its history is in
+    `topologies/swebench_solver/_deprecated/README.md`. No caller reaches it.
 
     Requires the Case to have gone through `prepare_swebench_case` upstream so
     `case.payload` is a populated PreparedPayload. Firewall check at build is a third
@@ -289,7 +287,7 @@ def swebench_repair_arm(
     factories because they build a different topology shape.
 
     Sprint 199b (roadmap v2 S7b) removed the `include_test_selection` parameter — the
-    heavy `swebench_solver_topology_with_test_selection` opt-in is retired.
+    heavy test-selection opt-in is retired.
 
     `n` must be >= 1 — a zero-slot arm has nothing to draft. `repro_k` is the parallel
     reproduction-sample count per candidate (F4 fix, review 2026-08-08)."""

@@ -290,8 +290,8 @@ def solver_topology_from_payload(
     for a prepared Case payload — localize + best-of-N repair + emit the first patch that
     applied. The harness grades.
 
-    Pre-Sprint-199c this function built `swebench_solver_topology_with_test_selection` (the
-    heavy topology with in-topology `select_exec` + reproduction planner). That path duplicated
+    Pre-Sprint-199c this function built the heavy retired solver topology (in-topology
+    `select_exec` + reproduction planner), since removed (sprint 451). That path duplicated
     the grader's work in-topology, doubled per-cell Docker minutes, and produced the 517-silent-
     fails shape the 2026-08-10 postmortem records. Sprint 199b retired the matrix-arm opt-in
     (`include_test_selection=True`); Sprint 199c migrates the last live callers (`swebench_solver_arm`
@@ -328,7 +328,7 @@ def swebench_solver_arm(
     Ollama responder per slot. `n` defaults to len(models).
 
     Sprint 199c (roadmap v2 S7b close): migrated off the heavy
-    `swebench_solver_topology_with_test_selection` — the topology's job is producing a
+    retired solver topology (removed in sprint 451) — the topology's job is producing a
     candidate patch, not grading it. Same wire-shape and Arm contract as Sprint 199b's
     matrix-mode arms; the harness grades.
     """
