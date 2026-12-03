@@ -56,6 +56,9 @@ from unittest.mock import patch
 
 from substrate.topologies.tool_loop.tools import (
     FULL_SUITE,
+    Glob,
+    Grep,
+    ListDir,
     ReadFile,
     Tool,
     _edit_file,
@@ -102,21 +105,22 @@ def _sandboxed_read_file(root: Path, a: ReadFile) -> str:
     return _read_file(jailed.parent, replace(a, path=jailed.name))
 
 
-def _sandboxed_list_dir(root: Path, a: list[Any]) -> list[str]:
-    return _list_dir(_jail(root, a[0]).parent, [_jail(root, a[0]).name])
+def _sandboxed_list_dir(root: Path, a: ListDir) -> list[str]:
+    jailed = _jail(root, a.path)
+    return _list_dir(jailed.parent, replace(a, path=jailed.name))
 
 
-def _sandboxed_glob(root: Path, a: list[Any]) -> list[str]:
+def _sandboxed_glob(root: Path, a: Glob) -> list[str]:
     # The `root` arg to glob is a subdir; jail THAT.
-    if len(a) > 1:
-        _jail(root, a[1])
+    if a.root != ".":
+        _jail(root, a.root)
     return _glob(root, a)
 
 
-def _sandboxed_grep(root: Path, a: list[Any]) -> list[str]:
+def _sandboxed_grep(root: Path, a: Grep) -> list[str]:
     # grep's second arg is the search root; jail it.
-    if len(a) > 1:
-        _jail(root, a[1])
+    if a.path != ".":
+        _jail(root, a.path)
     return _grep(root, a)
 
 
@@ -151,18 +155,21 @@ def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:
             FULL_SUITE["list_dir"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_list_dir, root),
+            args_type=ListDir,
         ),
         "glob": Tool(
             "glob",
             FULL_SUITE["glob"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_glob, root),
+            args_type=Glob,
         ),
         "grep": Tool(
             "grep",
             FULL_SUITE["grep"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_grep, root),
+            args_type=Grep,
         ),
         "edit_file": Tool(
             "edit_file",

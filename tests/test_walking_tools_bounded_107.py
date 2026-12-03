@@ -18,7 +18,7 @@ from substrate.topologies.tool_loop.tools import ToolCancelled, _glob, _grep
 
 def test_glob_from_the_filesystem_root_stops_at_the_cap() -> None:
     t0 = time.monotonic()
-    hits = _glob(Path("/"), ["**/*", "/"])
+    hits = _glob(Path("/"), tools.Glob("**/*", "/"))
     assert time.monotonic() - t0 < 10
     assert len(hits) == tools._MAX_GLOB_HITS + 1
     assert hits[-1].startswith("… (more than")
@@ -27,7 +27,7 @@ def test_glob_from_the_filesystem_root_stops_at_the_cap() -> None:
 def test_grep_stops_at_the_cap(tmp_path: Path) -> None:
     for i in range(30):
         (tmp_path / f"f{i:02}.txt").write_text("needle\n" * 10)
-    hits = _grep(tmp_path, ["needle"])
+    hits = _grep(tmp_path, tools.Grep("needle"))
     assert len(hits) == tools._MAX_GREP_HITS + 1
     assert hits[-1].startswith("… (capped at")
 

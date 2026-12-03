@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Byte-comparison proof for a tool migrated to a typed args Struct (sprints 431, 432).
+
+A migrated tool's recorded `ToolCall.args` stays the positional list and its `ToolResult` payload
+stays the same bytes. `assert_tool_bytes_identical` runs each model named-dict input through
+`parse_tool_call`, then compares, between a verbatim copy of the pre-seam list body and
+`tool.run(decode_args(tool, args))`, the encoded result or the exception type and text.
+`assert_schema_matches_literal` pins `args_schema(tool.args_type)` to the tool's `_TOOL_SCHEMAS` entry.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import Any
+
+import msgspec
+
+from substrate.topologies.tool_loop.tools import (
+    _TOOL_SCHEMAS,
+    ARG_ERROR_KEY,
+    Tool,
+    args_schema,
+    decode_args,
+    ollama_tools,
+    parse_tool_call,
+)
+
+# one input: (label, the model's named arguments, the recorded positional list or None to skip that check)
+Case = tuple[str, dict[str, Any], list[Any] | None]
+
+
+def outcome(fn: Callable[[Any], Any], args: Any) -> tuple[str, str]:
+    """What the loop would record for one body call: the encoded result, or the exception's type and
+    text (the loop records `str(e)`)."""
+    try:
+        return "ok", msgspec.json.encode(fn(args)).decode()
+    except Exception as e:  # noqa: BLE001 - the loop records str(e); compare the type and text
+        return type(e).__name__, str(e)
+
+
+def assert_tool_bytes_identical(
+    suite: dict[str, Tool],
+    name: str,
+    old_body: Callable[[list[Any]], Any],
+    cases: Sequence[Case],
+) -> None:
+    """For each case: the recorded args list (and, when given, its expected value) and the body
+    outcome of `old_body(list)` equal `tool.run(decode_args(tool, list))`. A `[{ARG_ERROR_KEY}]`
+    sentinel never reaches a body, so it is checked as the loop sees it: left a list by the decode."""
+    tool = suite[name]
+    assert tool.args_type is not None, f"{name} is not migrated"
+    for label, named, expected_args in cases:
+        kind, (called, args) = parse_tool_call(
+            {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
+        )
+        assert kind == "tool" and called == name, label
+        if expected_args is not None:
+            assert args == expected_args, (
+                label
+            )  # the recorded list is the positional list, unchanged
+        recorded = msgspec.json.encode(args)
+        if len(args) == 1 and isinstance(args[0], dict) and ARG_ERROR_KEY in args[0]:
+            assert decode_args(tool, list(args)) == args, label
+            continue
+        old = outcome(old_body, list(args))
+        new = outcome(lambda a: tool.run(decode_args(tool, a)), list(args))
+        assert new == old, (label, old, new)
+        assert msgspec.json.encode(args) == recorded, label  # decode did not mutate the record
+
+
+def assert_schema_matches_literal(suite: dict[str, Tool], name: str) -> None:
+    """`args_schema(tool.args_type)` equals the `_TOOL_SCHEMAS` entry, is dereferenced, and is what
+    `ollama_tools` shows the model, byte for byte."""
+    tool = suite[name]
+    assert tool.args_type is not None, f"{name} is not migrated"
+    derived = args_schema(tool.args_type)
+    assert derived == _TOOL_SCHEMAS[name], name
+    assert list(derived["properties"]) == list(_TOOL_SCHEMAS[name]["properties"]), name
+    flat = msgspec.json.encode(derived).decode()
+    assert "$ref" not in flat and "$defs" not in flat and "title" not in flat, name
+    shown = next(
+        t["function"]["parameters"] for t in ollama_tools(suite) if t["function"]["name"] == name
+    )
+    assert msgspec.json.encode(shown) == msgspec.json.encode(_TOOL_SCHEMAS[name]), name

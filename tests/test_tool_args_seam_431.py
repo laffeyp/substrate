@@ -11,6 +11,11 @@ from typing import Any
 
 import msgspec
 import pytest
+from tests.support.tool_bytes import (
+    assert_schema_matches_literal,
+    assert_tool_bytes_identical,
+    outcome,
+)
 
 from substrate.topologies.tool_loop.tools import (
     _MAX_READ_LINES,
@@ -23,7 +28,6 @@ from substrate.topologies.tool_loop.tools import (
     args_schema,
     decode_args,
     full_suite,
-    ollama_tools,
     parse_tool_call,
     positive_int,
 )
@@ -50,13 +54,6 @@ def _old_read_file(root: Path, a: list[Any]) -> str:
     return "\n".join(out)
 
 
-def _outcome(fn: Any, args: Any) -> tuple[str, str]:
-    try:
-        return "ok", msgspec.json.encode(fn(args)).decode()
-    except Exception as e:  # noqa: BLE001 - the loop records str(e); compare the type and text
-        return type(e).__name__, str(e)
-
-
 def _cases(p: str) -> list[tuple[str, dict[str, Any], list[Any]]]:
     return [
         ("path", {"path": p}, [p]),
@@ -76,26 +73,17 @@ def test_recorded_args_and_result_bytes_identical_to_the_list_body(tmp_path: Pat
     f = tmp_path / "f.txt"
     f.write_text("".join(f"line{i}\n" for i in range(1, 8)), encoding="utf-8")
     suite = full_suite(tmp_path)
-    tool = suite["read_file"]
-    assert tool.args_type is ReadFile
-    for label, named, expected_args in _cases(str(f)):
-        kind, (name, args) = parse_tool_call(
-            {"tool_calls": [{"function": {"name": "read_file", "arguments": named}}]}, suite
-        )
-        assert kind == "tool" and name == "read_file", label
-        assert args == expected_args, label  # the recorded list is the positional list, unchanged
-        recorded = msgspec.json.encode(args)
-        old = _outcome(lambda a: _old_read_file(tmp_path, a), list(args))
-        new = _outcome(lambda a: tool.run(decode_args(tool, a)), list(args))
-        assert new == old, (label, old, new)
-        assert msgspec.json.encode(args) == recorded, label  # decode did not mutate the record
+    assert suite["read_file"].args_type is ReadFile
+    assert_tool_bytes_identical(
+        suite, "read_file", lambda a: _old_read_file(tmp_path, a), _cases(str(f))
+    )
 
 
 def test_offset_zero_error_text_is_positive_ints(tmp_path: Path) -> None:
     f = tmp_path / "f.txt"
     f.write_text("a\nb\n", encoding="utf-8")
     tool = full_suite(tmp_path)["read_file"]
-    kind, text = _outcome(lambda a: tool.run(decode_args(tool, a)), [str(f), 0])
+    kind, text = outcome(lambda a: tool.run(decode_args(tool, a)), [str(f), 0])
     assert (kind, text) == ("ValueError", "offset must be >= 1 (got 0); omit it for 1")
 
 
@@ -126,7 +114,15 @@ def test_unmigrated_tool_gets_the_list_unchanged() -> None:
     for t in CALCULATOR.values():
         assert t.args_type is None
         assert decode_args(t, args) is args
-    others = [t for n, t in full_suite(".").items() if n != "read_file"]
+    migrated = {
+        "read_file",
+        "read_image",
+        "fetch_url_image",
+        "list_dir",
+        "glob",
+        "grep",
+    }  # 431, 432
+    others = [t for n, t in full_suite(".").items() if n not in migrated]
     assert others and all(t.args_type is None for t in others)
 
 
@@ -142,17 +138,8 @@ def test_passthrough_dict_goes_to_msgspec_convert() -> None:
 def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
     derived = args_schema(ReadFile)
     assert derived == _TOOL_SCHEMAS["read_file"]
-    flat = msgspec.json.encode(derived).decode()
-    assert "$ref" not in flat and "$defs" not in flat and "title" not in flat
     assert list(derived["properties"]) == ["path", "offset", "limit"]
-    # what the model is shown is byte-identical to the literal's
-    suite = full_suite(".")
-    shown = next(
-        t["function"]["parameters"]
-        for t in ollama_tools(suite)
-        if t["function"]["name"] == "read_file"
-    )
-    assert msgspec.json.encode(shown) == msgspec.json.encode(_TOOL_SCHEMAS["read_file"])
+    assert_schema_matches_literal(full_suite("."), "read_file")
 
 
 @pytest.mark.parametrize("default", [1])

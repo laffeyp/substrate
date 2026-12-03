@@ -196,6 +196,40 @@ class ReadFile(Struct, frozen=True):
     limit: Annotated[int, Meta(ge=1)] = _MAX_READ_LINES
 
 
+class ReadImage(Struct, frozen=True):
+    """read_image's arguments, in the order of the recorded positional list."""
+
+    path: str
+
+
+class FetchUrlImage(Struct, frozen=True):
+    """fetch_url_image's arguments, in the order of the recorded positional list."""
+
+    url: str
+
+
+class ListDir(Struct, frozen=True):
+    """list_dir's arguments, in the order of the recorded positional list."""
+
+    path: str
+
+
+class Glob(Struct, frozen=True):
+    """glob's arguments, in the order of the recorded positional list. An absent `root` is the
+    workspace root (`_resolve(root, ".")` is the workspace root)."""
+
+    pattern: str
+    root: str = "."
+
+
+class Grep(Struct, frozen=True):
+    """grep's arguments, in the order of the recorded positional list. An absent `path` is the
+    workspace root (`_resolve(root, ".")` is the workspace root)."""
+
+    regex: str
+    path: str = "."
+
+
 # ── PURE (deterministic — the CI demo) ────────────────────────────────────────
 def _add(a: list[Any]) -> int:
     return int(a[0]) + int(a[1])
@@ -264,7 +298,7 @@ def _read_file(root: Path, args: ReadFile) -> str:
     return "\n".join(out)
 
 
-def _read_image(root: Path, a: list[Any]) -> dict[str, Any]:
+def _read_image(root: Path, args: ReadImage) -> dict[str, Any]:
     """`read_image(path)` — read an image file, reject anything sips cannot read, downscale
     the long edge to at most 1568 px, and blob-store the bytes, returning the ref dict."""
     from ...kernel.runtime import current_record_root
@@ -273,7 +307,7 @@ def _read_image(root: Path, a: list[Any]) -> dict[str, Any]:
     import subprocess
     import tempfile
 
-    path = _resolve(root, a[0])
+    path = _resolve(root, args.path)
     probe = subprocess.run(
         ["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(path)],
         capture_output=True,
@@ -330,13 +364,13 @@ def _read_image(root: Path, a: list[Any]) -> dict[str, Any]:
             os.unlink(tmp)
 
 
-def _fetch_url_image(root: Path, a: list[Any]) -> dict[str, Any]:
+def _fetch_url_image(root: Path, args: FetchUrlImage) -> dict[str, Any]:
     """`fetch_url_image(url)` — render a URL with headless Chrome, capture to a PNG, then run
     the same probe → downscale → blob pipeline as `read_image`."""
     import subprocess
     import tempfile
 
-    url = str(a[0])
+    url = str(args.url)
     if not (url.startswith("http://") or url.startswith("https://")):
         raise ValueError(f"fetch_url_image takes an http(s) URL, not {url!r}")
 
@@ -368,7 +402,7 @@ def _fetch_url_image(root: Path, a: list[Any]) -> dict[str, Any]:
                 url,
             ]
             subprocess.run(cmd2, check=True, capture_output=True, timeout=60)
-        return _read_image(root, [tmp])
+        return _read_image(root, ReadImage(tmp))
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
@@ -397,8 +431,8 @@ def positive_int(value: Any, name: str, default: int) -> int:
     return n
 
 
-def _list_dir(root: Path, a: list[Any]) -> list[str]:
-    p = _resolve(root, a[0]) if a else root
+def _list_dir(root: Path, args: ListDir) -> list[str]:
+    p = _resolve(root, args.path)
     return sorted(e.name + ("/" if e.is_dir() else "") for e in p.iterdir())
 
 
@@ -445,12 +479,12 @@ def _glob_parts_match(pat: list[str], parts: tuple[str, ...]) -> bool:
     )
 
 
-def _glob(root: Path, a: list[Any]) -> list[str]:
+def _glob(root: Path, args: Glob) -> list[str]:
     # canonical `glob`: fast pattern file-find (e.g. "**/*.py"), CAPPED. Uncapped, a match over a big
     # tree ("**/*.py" in a repo) returns 100s of KB, which blob-offloads the whole ToolResult payload
     # and strips the loop-control fields off the frame — wedging the loop. Cap + report instead; the
     # walk stops at the cap (UI sprint 107), so the cost is bounded by the hits, not the tree.
-    pattern, where = str(a[0]), (_resolve(root, a[1]) if len(a) > 1 and a[1] is not None else root)
+    pattern, where = str(args.pattern), _resolve(root, args.root)
     pat = [seg for seg in pattern.split("/") if seg not in ("", ".")]
     hits: list[str] = []
     for f in _walk_files(where):
@@ -461,10 +495,10 @@ def _glob(root: Path, a: list[Any]) -> list[str]:
     return hits
 
 
-def _grep(root: Path, a: list[Any]) -> list[str]:
+def _grep(root: Path, args: Grep) -> list[str]:
     # canonical `grep`: a real REGEX, not a substring test. An invalid pattern is a typed failure the
     # model reads, not a crash. Files walked in sorted order so the hit list is stable across runs.
-    pat_s, where = str(a[0]), (_resolve(root, a[1]) if len(a) > 1 and a[1] is not None else root)
+    pat_s, where = str(args.regex), _resolve(root, args.path)
     try:
         pat = re.compile(pat_s)
     except re.error as e:
@@ -813,27 +847,35 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             'read_image(path) -> {"$blob": ..., "bytes": n, "width": w, "height": h}',
             False,
             partial(_read_image, r),
+            args_type=ReadImage,
         ),
         "fetch_url_image": Tool(
             TOOL_NAME_FETCH_URL_IMAGE,
             'fetch_url_image(url) -> {"$blob": ..., "bytes": n, "width": w, "height": h}',
             False,
             partial(_fetch_url_image, r),
+            args_type=FetchUrlImage,
         ),
         "list_dir": Tool(
-            TOOL_NAME_LIST_DIR, "list_dir(path) -> directory entries", False, partial(_list_dir, r)
+            TOOL_NAME_LIST_DIR,
+            "list_dir(path) -> directory entries",
+            False,
+            partial(_list_dir, r),
+            args_type=ListDir,
         ),
         "glob": Tool(
             TOOL_NAME_GLOB,
             "glob(pattern, root='.') -> file paths matching a glob like '**/*.py' (sorted)",
             False,
             partial(_glob, r),
+            args_type=Glob,
         ),
         "grep": Tool(
             TOOL_NAME_GREP,
             "grep(regex, path='.') -> matching 'file:line: text' (a real regex, not a substring)",
             False,
             partial(_grep, r),
+            args_type=Grep,
         ),
         "web_fetch": Tool(
             TOOL_NAME_WEB_FETCH, "web_fetch(url) -> the page text", False, _web_fetch

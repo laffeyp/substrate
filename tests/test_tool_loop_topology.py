@@ -431,7 +431,13 @@ def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(t
 def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
     from substrate.topologies.tool_loop.tools import FULL_SUITE
 
-    grep = FULL_SUITE["grep"].run
+    from substrate.topologies.tool_loop.tools import decode_args
+
+    _grep = FULL_SUITE["grep"]
+
+    def grep(args):
+        return _grep.run(decode_args(_grep, args))
+
     f = tmp_path / "code.py"
     f.write_text("foo = 1\nbar = 22\nfoo_bar = 3\n", encoding="utf-8")
     # a regex (anchored digits) — a substring test could not express this.
@@ -447,7 +453,13 @@ def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
 def test_glob_matches_files_by_pattern_sorted(tmp_path):
     from substrate.topologies.tool_loop.tools import FULL_SUITE
 
-    glob = FULL_SUITE["glob"].run
+    from substrate.topologies.tool_loop.tools import decode_args
+
+    _glob = FULL_SUITE["glob"]
+
+    def glob(args):
+        return _glob.run(decode_args(_glob, args))
+
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "a.py").write_text("", encoding="utf-8")
     (tmp_path / "pkg" / "b.py").write_text("", encoding="utf-8")
@@ -542,7 +554,10 @@ def test_glob_caps_and_reports_a_huge_match(tmp_path):
 
     for i in range(250):
         (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
-    hits = FULL_SUITE["glob"].run(["**/*.py", str(tmp_path)])
+    from substrate.topologies.tool_loop.tools import decode_args
+
+    glob = FULL_SUITE["glob"]
+    hits = glob.run(decode_args(glob, ["**/*.py", str(tmp_path)]))
     assert len(hits) == 201 and "more" in hits[-1]
 
 
