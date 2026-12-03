@@ -37,6 +37,7 @@ from typing import Any
 
 from ... import api
 from ...errors import describe_error
+from ...failure import on_failure
 from ...adapters import (
     DeterministicResponder,
     Responder,
@@ -85,23 +86,24 @@ def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
         # drafting is the ONLY model work — meter it: emit the provider's token/latency accounting as
         # a ModelUsage on the record (inert — no Trigger subscribes to it), so the harness can sum
         # per-run tokens/inference instead of reading zeros.
-        try:
-            reply = await responders[slot % len(responders)].respond(ModelRequest(prompt=prompt))
-            response, usage = reply.text, reply.usage
-        except Exception as exc:  # noqa: BLE001 — a failed model call is a failed CANDIDATE
-            # A drafter that raised left its slot without a Verdict; the round never reached n
-            # verdicts and the run ended on the watchdog with no Solved/Exhausted (UI sprint 097:
-            # deepseek-r1 hit its token cap). The same rule run_gate follows — a crashing candidate
-            # must not take the run down — applies to drafting: the slot gets a Candidate with no
-            # files, the gate grades it "no artifacts", and the round completes.
-            yield Candidate(
-                round=rnd, slot=slot, response=f"[model call failed: {describe_error(exc)}]"
-            )
-            return
-        yield usage
-        yield Candidate(round=rnd, slot=slot, response=response)
+        reply = await responders[slot % len(responders)].respond(ModelRequest(prompt=prompt))
+        yield reply.usage
+        yield Candidate(round=rnd, slot=slot, response=reply.text)
 
-    return draft
+    def draft_failed(inp: Any, exc: Exception) -> Candidate:
+        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
+        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
+        return Candidate(
+            round=rnd, slot=slot, response=f"[model call failed: {describe_error(exc)}]"
+        )
+
+    # A failed model call is a failed CANDIDATE. A drafter that raised left its slot without a Verdict;
+    # the round never reached n verdicts and the run ended on the watchdog with no Solved/Exhausted
+    # (UI sprint 097: deepseek-r1 hit its token cap). The same rule run_gate follows — a crashing
+    # candidate must not take the run down — applies to drafting: the slot gets a Candidate with no
+    # files, the gate grades it "no artifacts", and the round completes.
+    # K254 retires this (ledger F127, F189): the swallow becomes propagation, and this wrap goes.
+    return on_failure(draft, emit=draft_failed)
 
 
 def _validator_body(task: CodingTask, timeout: float) -> _Body:
