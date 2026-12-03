@@ -3,7 +3,7 @@
 """Sprint 432: read_image, fetch_url_image, list_dir, glob and grep read typed args Structs decoded
 from the UNCHANGED recorded positional list. For each, a verbatim copy of the pre-seam list body is
 the byte reference: the recorded ToolCall.args, the ToolResult payload bytes, the error type and text
-are identical, and args_schema(Struct) equals the tool's _TOOL_SCHEMAS entry."""
+are identical, and args_schema(Struct) equals the tool's pre-437 schema literal entry."""
 
 from __future__ import annotations
 
@@ -20,13 +20,13 @@ from tests.support.tool_bytes import (
     Case,
     assert_schema_matches_literal,
     assert_tool_bytes_identical,
+    golden_tool_schema,
 )
 
 from substrate.topologies.tool_loop import tools as T
 from substrate.topologies.tool_loop.tools import (
     _MAX_GLOB_HITS,
     _MAX_GREP_HITS,
-    _TOOL_SCHEMAS,
     FetchUrlImage,
     Glob,
     Grep,
@@ -369,8 +369,8 @@ def test_schemas_are_the_literals_and_no_minimum_is_invented() -> None:
         ("glob", Glob),
         ("grep", Grep),
     ):
-        assert args_schema(args_cls) == _TOOL_SCHEMAS[name], name
-        assert "minimum" not in str(_TOOL_SCHEMAS[name])  # no Meta(ge=) on these Structs
+        assert args_schema(args_cls) == golden_tool_schema(name), name
+        assert "minimum" not in str(args_schema(args_cls))  # no Meta(ge=) on these Structs
 
 
 def test_as_bool_still_lives_in_tools() -> None:

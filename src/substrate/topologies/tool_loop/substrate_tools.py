@@ -12,7 +12,7 @@ module ships them in three sprints:
 
 Every tool carries its own JSON schema on `Tool.schema` per
 `tools.py:64`, so native tool-calling sees it via `ollama_tools` at
-`tools.py:357` without touching the closed `_TOOL_SCHEMAS` literal.
+`tools.py:357` through `_schema_for`'s fallback to the Tool's own schema.
 
 `daemon_client` is injected — the module receives an object whose
 methods match `substrate._daemon`'s wire client (`run_topology`,

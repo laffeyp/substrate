@@ -14,12 +14,12 @@ import pytest
 from tests.support.tool_bytes import (
     assert_schema_matches_literal,
     assert_tool_bytes_identical,
+    golden_tool_schema,
     outcome,
 )
 
 from substrate.topologies.tool_loop.tools import (
     _MAX_READ_LINES,
-    _TOOL_SCHEMAS,
     ARG_ERROR_KEY,
     ReadFile,
     Tool,
@@ -128,7 +128,7 @@ def test_passthrough_dict_goes_to_msgspec_convert() -> None:
 
 def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
     derived = args_schema(ReadFile)
-    assert derived == _TOOL_SCHEMAS["read_file"]
+    assert derived == golden_tool_schema("read_file")
     assert list(derived["properties"]) == ["path", "offset", "limit"]
     assert_schema_matches_literal(full_suite("."), "read_file")
 

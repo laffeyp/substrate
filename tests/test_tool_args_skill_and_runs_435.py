@@ -28,7 +28,6 @@ from substrate.topologies.runs.review import ReviewArgs
 from substrate.topologies.session import skills as new_skills
 from substrate.topologies.session.skills import SkillArgs
 from substrate.topologies.tool_loop.tools import (
-    _TOOL_SCHEMAS,
     Tool,
     _schema_for,
     args_schema,
@@ -106,7 +105,6 @@ def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path)
         assert tool.schema is not None and tool.schema["x-args-passthrough"] is True
         assert _schema_for(name, suite) == old_suite[name].schema
         assert list(tool.schema["properties"]) == list(tool.args_type.__struct_fields__)
-        assert name not in _TOOL_SCHEMAS
     shown = {t["function"]["name"]: t["function"]["parameters"] for t in ollama_tools(suite)}
     old_shown = {
         t["function"]["name"]: t["function"]["parameters"] for t in ollama_tools(old_suite)

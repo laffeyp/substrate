@@ -176,7 +176,7 @@ class Tool(NamedTuple):
     run: Callable[[Any], Any]
     # Optional JSON-schema for the tool's parameters. A tool authored OUTSIDE tools.py (the documented
     # extension seam — a caller-composed suite) carries its schema HERE, and the schema helpers below
-    # fall back to it when the name is absent from the closed `_TOOL_SCHEMAS` literal. Without this a
+    # fall back to it when the tool has no `args_type`, or is `x-args-passthrough`. Without this a
     # third tool is invisible to native tool-calling (dropped by ollama_tools, args unmappable) with no
     # error — the sprint-141 delegate bug, fixed at the CLASS level this time (review C-10, Addendum D4).
     schema: dict[str, Any] | None = None
@@ -1011,106 +1011,16 @@ def suite_describe(suite: dict[str, Tool]) -> str:
 
 
 # ── native tool-calling: per-tool JSON schemas + a robust dual-path parser ────────────────────────
-# Per-tool input schemas (canonical function-tool `parameters`). PROPERTY ORDER IS THE ARG ORDER: a
-# model tool-call arrives as a NAMED dict, and `_named_to_positional` maps it back to the positional
-# `run(args)` list in this order. Required params are always the leading, contiguous ones.
-_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
-    "add": {
-        "type": "object",
-        "properties": {"a": {"type": "number"}, "b": {"type": "number"}},
-        "required": ["a", "b"],
-    },
-    "mul": {
-        "type": "object",
-        "properties": {"a": {"type": "number"}, "b": {"type": "number"}},
-        "required": ["a", "b"],
-    },
-    "read_file": {
-        "type": "object",
-        "properties": {
-            "path": {"type": "string"},
-            "offset": {"type": "integer", "minimum": 1},
-            "limit": {"type": "integer", "minimum": 1},
-        },
-        "required": ["path"],
-    },
-    "list_dir": {
-        "type": "object",
-        "properties": {"path": {"type": "string"}},
-        "required": ["path"],
-    },
-    "read_image": {
-        "type": "object",
-        "properties": {"path": {"type": "string"}},
-        "required": ["path"],
-    },
-    "fetch_url_image": {
-        "type": "object",
-        "properties": {"url": {"type": "string"}},
-        "required": ["url"],
-    },
-    "glob": {
-        "type": "object",
-        "properties": {"pattern": {"type": "string"}, "root": {"type": "string"}},
-        "required": ["pattern"],
-    },
-    "grep": {
-        "type": "object",
-        "properties": {"regex": {"type": "string"}, "path": {"type": "string"}},
-        "required": ["regex"],
-    },
-    "web_fetch": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]},
-    "edit_file": {
-        "type": "object",
-        "properties": {
-            "path": {"type": "string"},
-            "search": {"type": "string"},
-            "replace": {"type": "string"},
-            "replace_all": {"type": "boolean"},
-        },
-        "required": ["path", "search", "replace"],
-    },
-    "write_file": {
-        "type": "object",
-        "properties": {"path": {"type": "string"}, "text": {"type": "string"}},
-        "required": ["path", "text"],
-    },
-    # UI sprint 103: timeout_s (sprint 101) was missing here, so a native tool call could not pass it.
-    "bash": {
-        "type": "object",
-        "properties": {
-            "cmd": {"type": "string"},
-            "timeout_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 600},
-            "run_in_background": {"type": "boolean"},
-        },
-        "required": ["cmd"],
-    },
-    "bash_output": {
-        "type": "object",
-        "properties": {
-            "task_id": {"type": "string"},
-            "offset": {"type": "integer", "minimum": 0},
-            "err_offset": {"type": "integer", "minimum": 0},
-        },
-        "required": ["task_id"],
-    },
-    "bash_stop": {
-        "type": "object",
-        "properties": {"task_id": {"type": "string"}},
-        "required": ["task_id"],
-    },
-    "bash_tasks": {"type": "object", "properties": {}},
-    # tools authored OUTSIDE this module (e.g. delegate — make_delegate) do NOT register here; they carry
-    # their schema on the Tool itself and the helpers above fall back to it (review C-10). This literal is
-    # only the built-in suite; it deliberately does not know about caller-composed tools.
-}
-
-
+# Per-tool input schemas (canonical function-tool `parameters`), derived from each tool's `args_type`
+# by `args_schema`. PROPERTY ORDER IS THE ARG ORDER: a model tool-call arrives as a NAMED dict, and
+# `_named_to_positional` maps it back to the positional `run(args)` list in this order. Required
+# params are always the leading, contiguous ones. A tool authored outside tools.py (delegate, the
+# substrate tools) carries its schema on the Tool itself.
 def args_schema(args_type: type[Struct]) -> dict[str, Any]:
     """The model-facing parameter schema of an args Struct: `msgspec.json.schema` dereferenced to the
     one object schema, with the `title`, class-docstring `description`, an empty `required` and
     per-property `default` keys dropped (the model is shown `{type, properties, required}`, the
-    shape `_TOOL_SCHEMAS` has always carried)."""
+    shape the schema literal carried before the args Structs replaced it)."""
     root = msgspec.json.schema(args_type)
     schema = dict(root["$defs"][root["$ref"].rsplit("/", 1)[-1]])
     schema.pop("title", None)
@@ -1151,9 +1061,9 @@ def decode_args(tool: Tool, args: list[Any]) -> Any:
 
 
 def _schema_for(name: str, suite: dict[str, Tool] | None = None) -> dict[str, Any] | None:
-    """The parameter schema for a tool: its `args_type`'s schema first (a migrated tool), else the
-    closed `_TOOL_SCHEMAS` literal, else the tool's own `schema` field (a tool authored outside
-    tools.py — review C-10). None if none has one."""
+    """The parameter schema for a tool: its `args_type`'s schema (a migrated, non-passthrough tool),
+    else the tool's own `schema` field (a passthrough tool, or one authored outside tools.py —
+    review C-10). None if it has neither."""
     if (
         suite is not None
         and name in suite
@@ -1163,8 +1073,6 @@ def _schema_for(name: str, suite: dict[str, Tool] | None = None) -> dict[str, An
         )  # a passthrough tool shows its own
     ):
         return args_schema(suite[name].args_type)  # type: ignore[arg-type]
-    if name in _TOOL_SCHEMAS:
-        return _TOOL_SCHEMAS[name]
     if suite is not None and name in suite:
         return suite[name].schema
     return None
@@ -1172,7 +1080,7 @@ def _schema_for(name: str, suite: dict[str, Tool] | None = None) -> dict[str, An
 
 def ollama_tools(suite: dict[str, Tool]) -> list[dict[str, Any]]:
     """The suite as Ollama `/api/chat` function tools — name + one-line description + JSON schema. A tool
-    with no schema (neither in `_TOOL_SCHEMAS` nor on the Tool) is skipped — it cannot be presented for
+    with no schema (no `args_type` and no `schema` on the Tool) is skipped — it cannot be presented for
     native tool-calling — rather than silently dropped with no trace."""
     out: list[dict[str, Any]] = []
     for t in suite.values():

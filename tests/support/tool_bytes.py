@@ -6,19 +6,21 @@ A migrated tool's recorded `ToolCall.args` stays the positional list and its `To
 stays the same bytes. `assert_tool_bytes_identical` runs each model named-dict input through
 `parse_tool_call`, then compares, between a verbatim copy of the pre-seam list body and
 `tool.run(decode_args(tool, args))`, the encoded result or the exception type and text.
-`assert_schema_matches_literal` pins `args_schema(tool.args_type)` to the tool's `_TOOL_SCHEMAS` entry.
+`assert_schema_matches_literal` pins `args_schema(tool.args_type)` to the tool's entry in
+`tests/fixtures/tool_schemas_437.json`, the schema literal as it stood before sprint 437 removed it.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any
 
 import msgspec
 from msgspec import Struct
 
 from substrate.topologies.tool_loop.tools import (
-    _TOOL_SCHEMAS,
     ARG_ERROR_KEY,
     Tool,
     args_schema,
@@ -26,6 +28,15 @@ from substrate.topologies.tool_loop.tools import (
     ollama_tools,
     parse_tool_call,
 )
+
+_GOLDEN_SCHEMAS = Path(__file__).resolve().parent.parent / "fixtures" / "tool_schemas_437.json"
+
+
+def golden_tool_schema(name: str) -> dict[str, Any]:
+    """The model-facing schema of a built-in tool as the module-level schema literal held it at sprint 436."""
+    schemas: dict[str, dict[str, Any]] = json.loads(_GOLDEN_SCHEMAS.read_text())
+    return schemas[name]
+
 
 # one input: (label, the model's named arguments, the recorded positional list or None to skip that check)
 Case = tuple[str, dict[str, Any], list[Any] | None]
@@ -84,16 +95,17 @@ def assert_tool_bytes_identical(
 
 
 def assert_schema_matches_literal(suite: dict[str, Tool], name: str) -> None:
-    """`args_schema(tool.args_type)` equals the `_TOOL_SCHEMAS` entry, is dereferenced, and is what
+    """`args_schema(tool.args_type)` equals the pre-437 literal entry (the golden fixture), is dereferenced, and is what
     `ollama_tools` shows the model, byte for byte."""
     tool = suite[name]
     assert tool.args_type is not None, f"{name} is not migrated"
     derived = args_schema(tool.args_type)
-    assert derived == _TOOL_SCHEMAS[name], name
-    assert list(derived["properties"]) == list(_TOOL_SCHEMAS[name]["properties"]), name
+    golden = golden_tool_schema(name)
+    assert derived == golden, name
+    assert list(derived["properties"]) == list(golden["properties"]), name
     flat = msgspec.json.encode(derived).decode()
     assert "$ref" not in flat and "$defs" not in flat and "title" not in flat, name
     shown = next(
         t["function"]["parameters"] for t in ollama_tools(suite) if t["function"]["name"] == name
     )
-    assert msgspec.json.encode(shown) == msgspec.json.encode(_TOOL_SCHEMAS[name]), name
+    assert msgspec.json.encode(shown) == msgspec.json.encode(golden), name

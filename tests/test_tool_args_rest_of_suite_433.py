@@ -4,7 +4,7 @@
 read typed args Structs decoded from the UNCHANGED recorded positional list. For each, a verbatim copy of
 the pre-seam list body (from HEAD before this sprint) is the byte reference: the recorded ToolCall.args,
 the ToolResult payload bytes, the error type and text are identical, and args_schema(Struct) equals the
-tool's _TOOL_SCHEMAS entry. Bodies that write or start tasks run against a fresh fixture per call and
+tool's pre-437 schema literal entry (tests/fixtures/tool_schemas_437.json). Bodies that write or start tasks run against a fresh fixture per call and
 compare the resulting file tree as well as the return value."""
 
 from __future__ import annotations
