@@ -34,6 +34,7 @@ from typing import Any
 from ... import api
 from ...adapters import ModelUsage
 from ...declaration import Ctx, Fragment, Producer, Trigger, View, ViewName
+from ...joins import Join
 from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
 
 __all__ = [
@@ -85,10 +86,6 @@ def select_first_judge_factory(n: int, max_rounds: int) -> _Factory:
             yield Exhausted(rounds=rnd)
 
     return lambda: judge
-
-
-def _round_verdicts(ctx: api.TriggerContext, rnd: int) -> list[dict[str, Any]]:
-    return [v for v in ctx.views["verdicts"].value() if int(v["round"]) == rnd]
 
 
 def best_of_n_correction(
@@ -196,14 +193,15 @@ def best_of_n_correction(
         policy=api.PerEvent(),
     )
     # a round is done when all N of its verdicts are in; the judge fires ONCE per round at that point.
+    round_done = _round_done(n)
     b.trigger(
         "judge",
-        subscription=api.Subscription(kinds=frozenset({"Verdict"})),
-        predicate=lambda ctx: len(_round_verdicts(ctx, int(ctx.event.payload["round"]))) >= n,
+        subscription=api.Subscription(kinds=frozenset({round_done.kind})),
+        predicate=round_done.ready,
         starts="judge",
         input_builder=lambda ctx: {
             "round": int(ctx.event.payload["round"]),
-            "verdicts": _round_verdicts(ctx, int(ctx.event.payload["round"])),
+            "verdicts": round_done.group(ctx),
         },
         policy=api.PerEvent(),
     )
@@ -260,6 +258,12 @@ VERDICTS: View[tuple[dict[str, Any], ...]] = View(
 )
 
 
+def _round_done(n: int) -> Join:
+    """The fan-in the judge Trigger gates on: a round's N verdicts are in. Grouped by the verdict's
+    round; the group is that round's verdicts in arrival order."""
+    return Join(on=Verdict, view=VERDICTS, key=lambda v: int(v["round"]), count=n)
+
+
 def _seeder_body(n: int) -> _Body:
     """The seed round body: fan out N Drafts (round 1, empty context). The declaration twin of
     `seeder_factory`'s inner generator (kept separate so `best_of_n_correction`'s factory qualname —
@@ -295,10 +299,6 @@ def _select_first_judge_body(n: int, max_rounds: int) -> _Body:
             yield Exhausted(rounds=rnd)
 
     return judge
-
-
-def _round_verdicts_in(c: Ctx[Verdict], rnd: int) -> list[dict[str, Any]]:
-    return [v for v in c[VERDICTS] if int(v["round"]) == rnd]
 
 
 def best_of_n_fragment(
@@ -379,13 +379,14 @@ def best_of_n_fragment(
         name=_Trig.VALIDATE,
     )
     # a round is done when all N of its verdicts are in; the judge fires ONCE per round at that point.
+    round_done = _round_done(n)
     judge_trigger: Trigger[Verdict, Any] = Trigger(
         on=Verdict,
         start=judge,
-        when=lambda c: len(_round_verdicts_in(c, c.event.round)) >= n,
+        when=round_done.ready_in,
         input=lambda c: {
             "round": c.event.round,
-            "verdicts": _round_verdicts_in(c, c.event.round),
+            "verdicts": round_done.group_in(c),
         },
         policy=api.PerEvent(),
         name=_Trig.JUDGE,
