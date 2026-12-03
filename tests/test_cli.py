@@ -15,6 +15,7 @@ from click.testing import CliRunner
 from msgspec import Struct
 
 from substrate.api import Runtime, register_topology, threshold_count
+from substrate.declaration import Initial, Producer, Topology
 from substrate.cli import (
     EXIT_CONFIG,
     EXIT_FAILED,
@@ -27,9 +28,8 @@ from substrate.cli import (
 # event factory) via `path/to/module.py:func` — the documented resume invocation (F-CLI).
 _PAUSE_RESUME_MODULE = """
 from msgspec import Struct
-from substrate.api import (
-    PerEvent, Subscription, any_of, pause_await_input, quiescence,
-)
+from substrate.api import PerEvent, any_of, pause_await_input, quiescence
+from substrate.declaration import Initial, Producer, Topology, Trigger
 
 
 class S1(Struct, frozen=True):
@@ -56,24 +56,27 @@ def _pause_when(ctx):
     return ctx.counts("S1") >= 1 and ctx.counts("Approve") == 0
 
 
-def topo(b):
-    b.producer_kind("s1", schemas=[S1], schema_version=1, factory=lambda: s1)
-    b.producer_kind("s2", schemas=[S2], schema_version=1, factory=lambda: s2)
-    b.initial("s1", input=None)
-    b.trigger(
-        "on-approve",
-        subscription=Subscription(kinds=frozenset({"Approve"})),
-        predicate=lambda ctx: bool(ctx.event.payload.get("ok")),
-        starts="s2",
-        input_builder=lambda ctx: None,
-        policy=PerEvent(),
-    )
-    b.termination(
-        any_of(
-            pause_await_input(_pause_when, resume_condition="Approve"),
-            quiescence(),
-        )
-    )
+_s1 = Producer(s1, (S1,))
+_s2 = Producer(s2, (S2,))
+
+topo = Topology(
+    producers=(_s1, _s2),
+    initial=(Initial(_s1, input=None),),
+    triggers=(
+        Trigger(
+            on=Approve,
+            when=lambda ctx: bool(ctx.event.ok),
+            start=_s2,
+            input=lambda ctx: None,
+            policy=PerEvent(),
+        ),
+    ),
+    termination=any_of(
+        pause_await_input(_pause_when, resume_condition="Approve"),
+        quiescence(),
+    ),
+    external=(Approve,),
+)
 
 
 def approve():
@@ -217,10 +220,13 @@ async def counter(_input):
         yield CountReached(n=n)
 
 
-def _topo(b):
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.initial("counter", input=None)
-    b.termination(threshold_count("substrate.ProducerCompleted", 1))
+_counter = Producer(counter, (CountReached,))
+
+_topo = Topology(
+    producers=(_counter,),
+    initial=(Initial(_counter, input=None),),
+    termination=threshold_count("substrate.ProducerCompleted", 1),
+)
 
 
 def _run_record(tmp_path):
@@ -281,14 +287,17 @@ def test_run_topology_module_with_future_annotations_and_dataclass(tmp_path):
         "from __future__ import annotations\n"
         "from dataclasses import dataclass\n"
         "from msgspec import Struct\n"
-        "from substrate.api import TopologyBuilder, threshold_count\n"
+        "from substrate.api import threshold_count\n"
+        "from substrate.declaration import Initial, Producer, Topology\n"
         "class Ping(Struct, frozen=True):\n    n: int\n"
         "@dataclass\nclass Config:\n    reps: int = 3\n"
         "async def pinger(_i):\n    yield Ping(n=1)\n"
-        "def topo(b: TopologyBuilder) -> None:\n"
-        "    b.producer_kind('pinger', schemas=[Ping], schema_version=1, factory=lambda: pinger)\n"
-        "    b.initial('pinger', input=None)\n"
-        "    b.termination(threshold_count('substrate.ProducerCompleted', 1))\n"
+        "_pinger = Producer(pinger, (Ping,))\n"
+        "topo = Topology(\n"
+        "    producers=(_pinger,),\n"
+        "    initial=(Initial(_pinger, input=None),),\n"
+        "    termination=threshold_count('substrate.ProducerCompleted', 1),\n"
+        ")\n"
     )
     root = tmp_path / "out"
     res = CliRunner().invoke(main, ["run", "--topology-module", f"{mod}:topo", "--root", str(root)])
@@ -378,12 +387,15 @@ def test_validate_module(tmp_path):
     mod.write_text(
         "from msgspec import Struct\n"
         "from substrate.api import threshold_count\n"
+        "from substrate.declaration import Initial, Producer, Topology\n"
         "class E(Struct, frozen=True):\n    n: int\n"
         "async def p(_):\n    yield E(n=1)\n"
-        "def topo(b):\n"
-        "    b.producer_kind('p', schemas=[E], schema_version=1, factory=lambda: p)\n"
-        "    b.initial('p', input=None)\n"
-        "    b.termination(threshold_count('substrate.ProducerCompleted', 1))\n"
+        "_p = Producer(p, (E,))\n"
+        "topo = Topology(\n"
+        "    producers=(_p,),\n"
+        "    initial=(Initial(_p, input=None),),\n"
+        "    termination=threshold_count('substrate.ProducerCompleted', 1),\n"
+        ")\n"
     )
     runner = CliRunner()
     res = runner.invoke(main, ["validate", "--topology-module", f"{mod}:topo"])
@@ -434,18 +446,24 @@ def test_stats_reads_writer_stats_sidecar(tmp_path):
 _VALIDATE_MODULE = """
 from msgspec import Struct
 from substrate import api
+from substrate.declaration import Initial, Producer, Topology, Trigger
 class Note(Struct, frozen=True):
     text: str
-async def _p(inp):
+class FailEvent(Struct, frozen=True):
+    pass
+async def w(inp):
     yield Note(text="x")
-def _common(b, kind):
-    b.producer_kind("w", schemas=[Note], schema_version=1, factory=lambda: _p)
-    b.initial("w", input=None)
-    b.trigger("t", subscription=api.Subscription(kinds=frozenset({kind})),
-              predicate=lambda ctx: True, starts="w", input_builder=lambda ctx: None, policy=api.Once())
-    b.termination(api.all_completed())
-def good(b): _common(b, "Note")
-def bad(b): _common(b, "FailEvent")  # no Producer declares FailEvent
+_w = Producer(w, (Note,))
+def _common(kind, external=()):
+    return Topology(
+        producers=(_w,),
+        initial=(Initial(_w, input=None),),
+        triggers=(Trigger(on=kind, start=_w, input=lambda ctx: None, policy=api.Once()),),
+        termination=api.all_completed(),
+        external=external,
+    )
+good = _common(Note)
+bad = _common(FailEvent, external=(FailEvent,))  # declared external, but no Producer emits FailEvent
 """
 
 

@@ -15,6 +15,7 @@ from tests._characterization_361 import normalize, pin_or_regen
 
 _BROKEN = """
 from substrate.api import quiescence
+from substrate.declaration import Initial, Producer, Topology
 from msgspec import Struct
 
 
@@ -27,10 +28,14 @@ async def pinger(inp):
     yield Ping(n=1)  # unreachable; makes this an async generator
 
 
-def build(b):
-    b.producer_kind("pinger", schemas=[Ping], schema_version=1, factory=lambda: pinger)
-    b.initial("pinger", input=None)
-    b.termination(quiescence())
+# the committed cli_failure.frames.json pins the recorded fingerprint qualname
+pinger.__qualname__ = "build.<locals>.<lambda>"
+_pinger = Producer(pinger, (Ping,))
+build = Topology(
+    producers=(_pinger,),
+    initial=(Initial(_pinger, input=None),),
+    termination=quiescence(),
+)
 """
 
 
