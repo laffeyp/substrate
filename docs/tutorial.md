@@ -18,27 +18,30 @@ Save each snippet below to `first.py` and run `python3 first.py`.
 
 ## 1. A single Producer
 
-A Producer is a callable. It takes typed input and yields typed Events — msgspec `Struct`s. The smallest topology is one Producer:
+A Producer is an async generator. It takes typed input and yields typed Events — msgspec `Struct`s. A topology is a frozen `Topology` value built from typed pieces. The smallest one is a single Producer:
 
 ```python
 import asyncio
 from msgspec import Struct
-from substrate.api import Runtime, TopologyBuilder, threshold_count
+from substrate.api import Runtime, threshold_count
+from substrate.declaration import Initial, Producer, Topology
 
 
 class CountReached(Struct, frozen=True):
     n: int
 
 
-async def counter(_input):
+async def counter(_: None, /):
     for n in range(1, 4):
         yield CountReached(n=n)
 
 
-def topology(b: TopologyBuilder) -> None:
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.initial("counter", input=None)                 # start one counter at run open
-    b.termination(threshold_count("substrate.ProducerCompleted", 1))  # end after it completes
+count = Producer(counter, (CountReached,))           # the Producer, from its body and event types
+topology = Topology(
+    producers=(count,),
+    initial=(Initial(count, None),),                 # start one counter at run open
+    termination=threshold_count("substrate.ProducerCompleted", 1),  # end after it completes
+)
 
 
 async def main():
@@ -53,9 +56,11 @@ It prints `finalised runs/first`. That directory is a **run record** — the log
 
 What you declared:
 
-- `producer_kind` registers a Producer KIND. It takes a name, the event `schemas` it may emit, a `schema_version`, and a `factory` that returns the `start` callable.
+- `Producer(body, emits)` declares a Producer. `emits` is the tuple of Struct classes the body may yield. The kind on the record derives from the body's function name: `counter`. `schema_version` (default 1), `deterministic`, and `budget` are optional fields.
+- `Topology(producers=..., views=..., triggers=..., routes=..., initial=..., termination=...)` is a frozen dataclass. Its constructor refuses a malformed topology before any run: two Producers deriving one kind, a Trigger starting a Producer not in `producers`, a Trigger or Route on a kind no Producer emits, no `initial`.
 - Every event schema is `frozen=True`. Producer inputs are isolated differently: each Producer receives its own copy of its recorded input, decoded from the record's bytes (F-PROD-3, amended 2026-10-09).
-- `b.initial(kind, input=...)` schedules one Producer of that kind at run open.
+- `Initial(producer, input)` starts one Producer at run open.
+- `Runtime.run(topology)` takes the `Topology` itself. The declaration holds no run state, so one value runs many times.
 - A `TerminationPolicy` decides when the run ends. `threshold_count(kind, n)` finalises after `n` events of `kind`; here, after the counter's one `substrate.ProducerCompleted`.
 
 ## 2. Add a Trigger and a second Producer
@@ -63,7 +68,8 @@ What you declared:
 A Trigger creates new Producers when a Predicate over the bus holds. Fire a `doubler` on each `CountReached`:
 
 ```python
-from substrate.api import PerEvent, Subscription, quiescence
+from substrate.api import quiescence
+from substrate.declaration import Trigger
 
 
 class Doubled(Struct, frozen=True):
@@ -71,73 +77,89 @@ class Doubled(Struct, frozen=True):
     doubled: int
 
 
-async def doubler(inp):
-    yield Doubled(original=inp["n"], doubled=inp["n"] * 2)
+class Double(Struct, frozen=True):
+    n: int
 
 
-def topology(b: TopologyBuilder) -> None:
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.producer_kind("doubler", schemas=[Doubled], schema_version=1, factory=lambda: doubler)
-    b.initial("counter", input=None)
-    b.trigger(
-        "double-each",
-        subscription=Subscription(kinds=frozenset({"CountReached"})),   # what it watches
-        predicate=lambda ctx: True,                                     # fire on every match
-        starts="doubler",                                               # the kind it creates
-        input_builder=lambda ctx: {"n": ctx.event.payload["n"]},        # the input
-        policy=PerEvent(),                                              # once per matching event
-    )
-    b.termination(quiescence())                  # end when work settles
+async def doubler(inp: Double, /):
+    yield Doubled(original=inp.n, doubled=inp.n * 2)
+
+
+dbl = Producer(doubler, (Doubled,))
+topology = Topology(
+    producers=(count, dbl),
+    triggers=(
+        Trigger(
+            on=CountReached,                      # the event kind it watches
+            start=dbl,                            # the Producer it creates
+            input=lambda c: Double(n=c.event.n),  # the typed input; c.event is a CountReached
+        ),                                        # policy defaults to PerEvent: once per matching event
+    ),
+    initial=(Initial(count, None),),
+    termination=quiescence(),                     # end when work settles
+)
 ```
 
-A Trigger takes five pieces: a `subscription` (which event kinds or producers it watches), a `predicate` (a cheap boolean over the context), an `input_builder` (builds the new Producer's input), the `starts` kind, and a firing `policy` — `PerEvent`, `Once`, `PerKey`, or `WhileTrue`. This run emits three `CountReached`, three `Doubled`, goes quiescent, and finalises.
+A Trigger takes `on` (the event Struct class, or a tuple of them), `start` (the declared Producer to create), `input` (builds the new Producer's input from the context), and optionally `when` (a cheap boolean over the context, default always true), `policy` (`PerEvent` by default, or `Once`, `PerKey`, `WhileTrue`) and `cooldown`. The Trigger's id on the record derives as `<what-it-starts>-on-<event>`: `doubler-on-count-reached`. This run emits three `CountReached`, three `Doubled`, goes quiescent, and finalises.
 
-Both callbacks take one argument, a `TriggerContext`, called `ctx` by convention:
+`when` and `input` take one argument, a `Ctx` called `c` by convention:
 
-- `ctx.event` — the event that matched the subscription.
-- `ctx.views` — the named Views. Read `ctx.views["name"].value()`.
-- `ctx.staged` — the Route slots staged for this firing. See §2.6.
+- `c.event` — the matching event's payload, decoded to the Trigger's `on` type.
+- `c[view]` — a declared View's typed value. See §2.5.
+- `c[slot]` — a declared Route slot's staged value, or `None` if empty. See §2.6.
+- `c.seq` and `c.producer` — the matching event's sequence number and emitting Producer.
 
 > **`finalised` is not "it worked."** A run finalises whenever it reaches a terminal, even if a Producer raised, an `input_builder` raised, or a predicate quarantined. Failures are on the record as `substrate.ProducerFailed`, `InputBuildFailed`, or `PredicateQuarantined`, and the CLI prints `WARNING: N ProducerFailed` on `run`. `result.status` is still `finalised`. Inspect the record, or assert with `assert_event` / `assert_no_event`. `substrate run --strict` turns any such failure into a nonzero exit.
 
 ## 2.5 Gate on accumulated state (Views + Predicates)
 
-A predicate that returns `True` fires on every event. Views gate on accumulated state — "fire once three are in":
+A `when` that is always true fires on every event. Views gate on accumulated state — "fire once three are in":
 
 ```python
-from substrate.api import KindCount
+from substrate.api import Once
+from substrate.declaration import kind_buffer
+
+seen = kind_buffer(CountReached)             # a View over every CountReached, decoded to a tuple
 
 
-def topology(b: TopologyBuilder) -> None:
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.producer_kind("doubler", schemas=[Doubled], schema_version=1, factory=lambda: doubler)
-    b.initial("counter", input=None)
-    b.view("seen", KindCount("CountReached"))                       # a deterministic projection
-    b.trigger(
-        "when-three",
-        subscription=Subscription(kinds=frozenset({"CountReached"})),
-        predicate=lambda ctx: ctx.views["seen"].value() >= 3,       # gate on the View
-        starts="doubler",
-        input_builder=lambda ctx: {"n": ctx.views["seen"].value()},
-        policy=PerEvent(),
-    )
-    b.termination(quiescence())
+def three_in(c) -> bool:
+    return len(c[seen]) >= 3                 # gate on the View
+
+
+topology = Topology(
+    producers=(count, dbl),
+    views=(seen,),
+    triggers=(
+        Trigger(
+            on=CountReached,
+            when=three_in,
+            start=dbl,
+            input=lambda c: Double(n=len(c[seen])),
+            policy=Once(),                   # fire once, not on every CountReached after the third
+        ),
+    ),
+    initial=(Initial(count, None),),
+    termination=quiescence(),
+)
 ```
 
-A View is a deterministic incremental projection over the bus. The shipped ones are `KindCount`, `KindBuffer`, and `PerKindLatest`. The predicate reads `ctx.views[name].value()`. Forget the `.value()` and you read the View object itself — the predicate quarantines and the `WARNING` above surfaces.
+A View is a deterministic incremental projection over the bus, declared in `views=` and read as `c[view]`. `kind_buffer(Struct)` is the shipped constructor; its name derives from the type (`kind-buffer-count-reached`). A named `when` function qualifies the Trigger's id (`doubler-three-in-on-count-reached`), which tells two Triggers on one event and Producer apart; a lambda adds no qualifier. A View read through `c[...]` but missing from `views=` raises `KeyError`; from `input` that records `substrate.InputBuildFailed` and the `WARNING` above surfaces.
 
 ## 2.6 Carry context forward (Route + `staged`)
 
-A Route stages data from an event into a named slot. A later Trigger's `input_builder` reads it as `ctx.staged`. That is how context flows into a Producer's next instantiation. A Route's own `transform` takes the event directly, since it runs per event before any Trigger:
+A Route stages data from an event into a typed `Slot`. A later Trigger's `input` reads it as `c[slot]`, which is `None` until the Route has staged a value. That is how context flows into a Producer's next instantiation. A Route's `transform` takes the typed event payload directly, since it runs per event before any Trigger:
 
 ```python
-b.route(
-    "carry",
-    subscription=Subscription(kinds=frozenset({"Doubled"})),
-    slot="last_doubled",
-    transform=lambda event: event.payload["doubled"],
-)
-# ... a later input_builder reads it:  ctx.staged.get("last_doubled")
+from substrate.declaration import Route, Slot
+
+
+class LastDoubled(Struct, frozen=True):
+    value: int
+
+
+last = Slot(LastDoubled)                     # the slot's name derives from its type: last-doubled
+carry = Route(on=Doubled, into=last, transform=lambda e: LastDoubled(e.doubled))
+# Topology(..., routes=(carry,)); a later Trigger's input reads it:  c[last]
 ```
 
 The staging lands as `substrate.InjectionApplied` on the record. Context that reached a Producer is on the log. The bundled `pair_coding` topology is the worked example — a navigator's suggestion Routed into the driver's next chunk.
@@ -165,7 +187,7 @@ $ substrate narrate ./runs/first
 seq     0  Run started (run_id=01J...).
 seq     1  Initial trigger starts counter.
 seq     3  counter -> CountReached (n=1)
-seq     4  Trigger double-each fired -> starts doubler.
+seq     4  Trigger doubler-on-count-reached fired -> starts doubler.
 seq    14  doubler -> Doubled (original=2, doubled=4)
 seq    20  Run finalised.
 ```
@@ -189,7 +211,7 @@ producer=doubler[01J...]
 parent=01J...
 caused_by:
   seq=4  TriggerFired
-    trigger=double-each
+    trigger=doubler-on-count-reached
     firing_key=None
 ```
 
@@ -218,6 +240,7 @@ Levels 1, 2, and 3(a) ship in v1.0, along with **D-8 log-equivalence** for diffi
 ## Next
 
 - The pieces in depth: `docs/specs/kernel_spec/v15.md`.
+- Packaging a topology as a reusable factory, running it from the CLI, dual-mode, and the bundled catalogue: `docs/adding-a-topology.md`.
 - Worked reference topologies (ensemble + adjudicator, error cascade, composed code-synth) with real local-LLM runs: `docs/walkthroughs/README.md`.
 - The full public API: `docs/api.md`.
 - Evolving event schemas without breaking old records: `docs/schema-evolution.md`.

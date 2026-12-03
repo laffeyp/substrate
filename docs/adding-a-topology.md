@@ -1,81 +1,118 @@
 # Adding a topology
 
-The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: packaging a real topology as a reusable factory, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/topologies/code_review/__init__.py` is a working template alongside.
+The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/topologies/code_review/__init__.py` is a working template alongside.
 
-Prerequisites: the tutorial's mental model. Producers emit typed Events. A Trigger fires a Producer when its Predicate holds over the Views. A TerminationPolicy ends the run.
+Prerequisites: the tutorial's mental model. Producers emit typed Events. A Trigger fires a Producer when its `when` predicate holds over the Views. A TerminationPolicy ends the run.
 
-## A topology is a function of the builder
+## A topology is a `Topology` value
 
-One function: `topology(b: TopologyBuilder) -> None`. It registers Producer kinds with their event schemas, Triggers, Routes, Views, and a TerminationPolicy on `b`. That is the contract. The runtime calls it once at run start to freeze the registration set, then runs.
+A topology is one frozen dataclass, `substrate.declaration.Topology`, built from typed pieces:
+
+| Field | Holds | Piece |
+|---|---|---|
+| `producers` | every Producer the run may start | `Producer(body, emits, ...)` |
+| `views` | running projections the predicates read | `View`, from `kind_buffer(Struct)` |
+| `triggers` | when a Producer starts, and with what input | `Trigger(on, start, input, when, policy)` |
+| `routes` | event data staged into a typed slot for a later Trigger | `Route(on, into, transform)`, `Slot(Struct)` |
+| `initial` | the Producers started at run open | `Initial(producer, input)` |
+| `termination` | when the run ends | a `TerminationPolicy` |
+
+`baseline` and `external` are optional: `baseline` is a dict recorded in `RunStarted`; `external` is the tuple of event Structs that arrive from outside the topology, so a Trigger may subscribe to a kind no Producer emits. A reusable bundle of Producers, Views, Triggers and Routes with no initials or termination is a `Fragment`; `topology.as_fragment()` extracts one, and `fragment.namespaced(member)` prefixes every piece name with a closed-enum value so two copies compose without colliding.
+
+`Runtime("./run").run(topology)` takes the value. The constructor validates it before any run and raises `ValueError` for two Producers deriving one kind, two Triggers deriving one id, a Trigger starting a Producer outside `producers`, a Trigger or Route on a kind nothing emits and `external` does not name, and an empty `initial`. The declaration holds no run state: each run mints fresh Views and firing policies, so one value runs many times.
+
+Names are derived, never typed. A Producer's kind comes from its body function (`review` plus `key="alice"` gives `review-alice`; `pin name=` to a closed `StrEnum` where the kind is a contract on the record). A Trigger's id is `<what-it-starts>-on-<event>`. A View's name comes from its type (`kind-buffer-note`).
 
 Here is a minimal one. Two reviewers each emit a `Note`; once both are in, a summarizer fires. Save as `review_poll.py`:
 
 ```python
+from collections.abc import AsyncIterator
+
 from msgspec import Struct
 
 from substrate import api
-from substrate.reference._models import DeterministicResponder, Responder, call_responder
+from substrate.adapters import DeterministicResponder, ModelRequest, Responder
+from substrate.declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
+
 
 # 1. The events. Producer event schemas are frozen msgspec Structs. The bus validates every
-#    emission against the kind's declared schema, so a typo or a wrong type becomes a logged
+#    emission against the Producer's declared `emits`, so a wrong type becomes a logged
 #    ProducerEmittedInvalidEvent, not silent corruption.
 class Note(Struct, frozen=True):
     reviewer: str
     text: str
 
+
 class Summary(Struct, frozen=True):
     text: str
 
-# The MODEL SEAM. Topologies are written against a Responder (`respond(prompt) -> str`), never a
-# specific model. CI hands it a DeterministicResponder (seeded, no network); a walkthrough hands it
-# a real OllamaResponder. `call_responder` runs the call off the event loop so concurrent Producers
-# actually overlap (a DeterministicResponder stays synchronous, preserving CI determinism).
-_responder: Responder = DeterministicResponder(seed=0)
 
-# 2. The Producers. A factory is a zero-arg callable returning the `start` async generator. Config
-#    (here the reviewer's name) is closed over; it is topology configuration, not Producer input.
-def _reviewer(name: str):
-    async def review(_inp):
-        text = await call_responder(_responder, f"review as {name}")
-        yield Note(reviewer=name, text=text[:60])
-    return lambda: review
+# The summarizer's typed input: the Notes gathered so far. The Trigger's `input` builds it and
+# the body reads typed fields.
+class Summarize(Struct, frozen=True):
+    notes: tuple[Note, ...]
 
-def _summarizer():
-    async def summarize(inp):
-        notes = inp.get("notes", []) if hasattr(inp, "get") else []
-        text = await call_responder(_responder, "summarize " + " ".join(n["reviewer"] for n in notes))
-        yield Summary(text=text[:60])
-    return lambda: summarize
 
-# 3. The topology. Register the kinds, start the two reviewers, and wire one Trigger that fires the
-#    summarizer once two Notes are on the bus.
-def review_poll(b: api.TopologyBuilder) -> None:
-    for name in ("alice", "bob"):
-        b.producer_kind(f"reviewer-{name}", schemas=[Note], schema_version=1,
-                        factory=_reviewer(name), deterministic=True)
-        b.initial(f"reviewer-{name}", input=None)          # an initial Producer starts at run begin
-    b.producer_kind("summarizer", schemas=[Summary], schema_version=1,
-                    factory=_summarizer(), deterministic=True)
-    b.view("notes", api.KindBuffer("Note"))                # a running list of every Note payload
-    b.trigger(
-        "summarize",
-        subscription=api.Subscription(kinds=frozenset({"Note"})),   # only consulted on a Note
-        predicate=lambda ctx: len(ctx.views["notes"].value()) >= 2,  # both reviewers in
-        starts="summarizer",
-        input_builder=lambda ctx: {"notes": list(ctx.views["notes"].value())},  # recorded; the Producer gets its own copy
-        policy=api.Once(),                                  # fire once, not per Note
+# 2. The Producers. A body is an async generator taking one positional input and yielding payload
+#    Structs. The MODEL SEAM: bodies are written against a Responder (`respond(request)`),
+#    never a specific model. CI hands in a DeterministicResponder (seeded, no network); a
+#    walkthrough hands in a real OllamaResponder. Config (the reviewer's name, the responder) is
+#    closed over by the function that builds the Producer.
+def reviewer(name: str, responder: Responder) -> Producer[None, Note]:
+    async def review(_: None, /) -> AsyncIterator[Note]:
+        reply = await responder.respond(ModelRequest(prompt=f"review as {name}"))
+        yield Note(reviewer=name, text=reply.text[:60])
+
+    return Producer(review, (Note,), key=name, deterministic=True)  # kind: review-<name>
+
+
+def summarizer(responder: Responder) -> Producer[Summarize, Summary]:
+    async def summarize(inp: Summarize, /) -> AsyncIterator[Summary]:
+        names = " ".join(n.reviewer for n in inp.notes)
+        reply = await responder.respond(ModelRequest(prompt=f"summarize {names}"))
+        yield Summary(text=reply.text[:60])
+
+    return Producer(summarize, (Summary,), deterministic=True)  # kind: summarize
+
+
+# 3. The topology. Declare the Producers, start the two reviewers, and add one Trigger that
+#    fires the summarizer once two Notes are on the bus.
+def review_poll(responder: Responder | None = None) -> Topology:
+    r = responder or DeterministicResponder(seed=0)
+    reviewers = tuple(reviewer(n, r) for n in ("alice", "bob"))
+    summ = summarizer(r)
+    notes = kind_buffer(Note)                       # a running tuple of every Note payload
+    return Topology(
+        producers=(*reviewers, summ),
+        views=(notes,),
+        triggers=(
+            Trigger(
+                on=Note,                            # only consulted on a Note
+                start=summ,
+                when=lambda c: len(c[notes]) >= 2,  # both reviewers in
+                input=lambda c: Summarize(c[notes]),  # recorded; the Producer gets its own copy
+                policy=api.Once(),                  # fire once, not per Note
+            ),
+        ),
+        initial=tuple(Initial(p, None) for p in reviewers),  # initial Producers start at run begin
+        termination=api.any_of(                     # finalise when the summarizer completes
+            api.cancel_all_others(completed(summ)),  # (and cancel anything still running),
+            api.all_completed(),                    # or when every Producer has ended
+        ),
     )
-    b.termination(api.all_completed())                      # finalise when every Producer has ended
+
+
+topology = review_poll()
 ```
 
-A Trigger is `(subscription, predicate, starts, input_builder, policy)`. The subscription pre-filters which events consult the predicate; that is what keeps predicate evaluation cheap. Predicate and input_builder both take one `ctx`. `ctx.event` is the event that fired it; `ctx.views` reads Views by name; `ctx.staged` holds messages Routes staged. The input_builder's return value is sealed — frozen at instantiation, recorded in the `TriggerFired` event — so replay knows exactly what the summarizer was given.
+A Trigger is `(on, start, input, when, policy)`. `on` pre-filters which events consult `when`, which keeps predicate evaluation cheap. `when` and `input` both take one `Ctx`, `c`. `c.event` is the typed payload of the event that fired it; `c[view]` reads a declared View's typed value; `c[slot]` reads a Route slot's staged value or `None`; `c.seq` and `c.producer` are the envelope's fields. The `input` return value is sealed: frozen at instantiation and recorded in the `TriggerFired` event, so replay knows exactly what the summarizer was given.
 
 ## Run it and read the record
 
-No registration needed to run a module directly:
+No registration needed to run a module directly. `--topology-module` names a module attribute that is a `Topology`:
 
 ```
-$ substrate run --topology-module review_poll.py:review_poll --root ./run
+$ substrate run --topology-module review_poll.py:topology --root ./run
 [finalised] ./run
 $ substrate tail ./run --kind Note,Summary
 ```
@@ -83,43 +120,42 @@ $ substrate tail ./run --kind Note,Summary
 The record is the point. Every consequential step is a typed, numbered event:
 
 ```
-seq=1   substrate.TriggerFired   factory=reviewer-alice   trigger=__initial__
+seq=1   substrate.TriggerFired   factory=review-alice   firing_key=__initial__
 seq=4   Note                     reviewer=alice  text=stub[0]:261360c13c09
 seq=7   Note                     reviewer=bob    text=stub[0]:5b8305e9b9c0
-seq=8   substrate.TriggerFired   trigger=summarize  resolved_input={notes:[alice, bob]}
+seq=8   substrate.TriggerFired   factory=summarize  firing_key=None
 seq=11  Summary                  text=stub[0]:a164e81ab55a
 seq=14  substrate.RunFinalised
 ```
 
 `stub[0]:...` is the DeterministicResponder. The wiring runs reproducibly, no model.
 
-Ask the record why the summarizer started. `--producer` takes the full instance id (`summarizer[01J...]`, copied from `tail` or `narrate`), not the bare kind name:
+Ask the record why the summarizer started. `--producer` takes the full instance id (`summarize[01J...]`, copied from `tail` or `narrate`), not the bare kind name:
 
 ```
-substrate inspect ./run --producer "summarizer[01J...]" --why
+substrate inspect ./run --producer "summarize[01J...]" --why
 ```
 
-It points at the firing at seq 8 and the exact notes it resolved.
+It points at the firing at seq 8, trigger `summarize-on-note`, and the input hash it resolved.
 
 ## Make it dual-mode (real models)
 
 CI proves the wiring. It does not prove the claim — a deterministic stub does not review anything. Product spec §8 requires every topology to be **dual-mode**: the same topology, handed real models, demonstrates what it exists for.
 
-The only change is which Responder the Producers get. Take the Responder as a parameter instead of hard-coding one:
+The only change is which Responder the Producers get. `review_poll` above already takes the Responder as a parameter and defaults to the seeded stub:
 
 ```python
-def review_poll(b, *, responder=None):
-    r = responder or DeterministicResponder(seed=0)   # CI default
-    # ... pass `r` into the factories instead of the module-level _responder ...
+topology = review_poll()                                # CI default: DeterministicResponder(seed=0)
+live = review_poll(OllamaResponder("llama3.2:1b"))      # a walkthrough: the same declaration, a real model
 ```
 
-A walkthrough hands it `OllamaResponder("llama3.2:1b")`. The rebuilt adapter sets `think=False` plus `num_ctx` plus retry so real local models work. `code_review.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `src/substrate/reference/walkthrough.py` runs the three reference topologies for real.
+`OllamaResponder` is in `substrate.adapters`. The rebuilt adapter sets `think=False` plus `num_ctx` plus retry so real local models work. `code_review.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `src/substrate/reference/walkthrough.py` runs the three reference topologies for real.
 
 The catalogue's rule of thumb: a Producer is a **model** only where the work is generative or judgement — a reviewer, a writer, a debater. Everything deterministic (a validator, a payoff calculator, a typechecker, a transform) is plain code. Producers are heterogeneous by design. Reaching for a model to do a deterministic job is the wrong tool.
 
 ## Add it to the catalogue
 
-To make it runnable by name (`substrate run --topology review_poll`), register it in `src/substrate/topologies/bundled.py`. Add a zero-arg factory returning the CI-configured topology to the `BUNDLED` dict. The registry is the single source: the committed CI record and the live run come from the same factory, so `demo replay <name>` always matches `demo run <name>`.
+To make it runnable by name (`substrate run --topology review_poll`), register it in `src/substrate/topologies/bundled.py`. Add a zero-arg factory returning the CI-configured `Topology` to the `BUNDLED` dict (`lambda: review_poll()`). The registry is the single source: the committed CI record and the live run come from the same factory, so `demo replay <name>` always matches `demo run <name>`.
 
 Three mechanical steps follow, mirroring every shipped topology.
 
@@ -131,5 +167,7 @@ Three mechanical steps follow, mirroring every shipped topology.
 
 - `src/substrate/topologies/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
 - `src/substrate/topologies/bundled.py` — how topologies register.
+- `src/substrate/declaration.py` — `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
+- `src/substrate/topologies/applications/fanout_review.py` — a `Topology` composed from another through `as_fragment()`.
 - `docs/api.md` — the full public surface: `Subscription`, the firing policies, the standard Views and policies, the record/inspection functions.
 - `docs/specs/product_spec/draft7.md` §8 — the dual-mode discipline, normatively.
