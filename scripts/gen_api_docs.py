@@ -61,7 +61,6 @@ GROUPS: dict[str, list[str]] = {
         "Budget",
         "Cap",
         "current_record_root",
-        "find_active_runtime",
         "append_at_rest",
     ],
     "Records & encoding": [

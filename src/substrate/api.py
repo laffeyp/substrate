@@ -74,7 +74,6 @@ from .kernel.runtime import (
     Runtime,
     append_at_rest,
     current_record_root,
-    find_active_runtime,
 )
 from .kernel.topology import (
     Budget,
@@ -196,7 +195,6 @@ __all__ = [
     "list_bundles",
     "load_bundle",
     "current_record_root",
-    "find_active_runtime",
     "append_at_rest",
     "RecordNotAtRestError",
     "recover_open_segment",

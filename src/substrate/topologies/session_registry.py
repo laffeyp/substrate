@@ -292,13 +292,22 @@ class TurnHandle:
     before the loop existed, as (session_id, tier) (K355); the worker schedules it on the loop it
     creates."""
 
-    __slots__ = ("loop", "task", "runtime", "pending")
+    __slots__ = ("loop", "task", "runtime", "pending", "record_root_key")
 
     def __init__(self) -> None:
+        # The run's record root as `record_root_key` normalises it, so a descent-scope interrupt
+        # reaches this turn by the path the caller holds (`SessionRegistry.running_handle_at`).
+        self.record_root_key: str | None = None
         self.loop: asyncio.AbstractEventLoop | None = None
         self.task: asyncio.Task[Any] | None = None
         self.runtime: api.Runtime | None = None
         self.pending: tuple[str, str] | None = None
+
+
+def record_root_key(record_root: str | Path) -> str:
+    """The key for a record root: the resolved absolute path, so a relative and an absolute
+    spelling of one root reach the same running turn (lens audit F018)."""
+    return str(Path(record_root).resolve())
 
 
 SessionTopologyFactory = Callable[
@@ -1151,6 +1160,7 @@ class _SessionTurnDispatcher:
             # turn from one that died without parking.
             reg.update_status(session_id, SessionStatus.RUNNING)
             turn_handle = TurnHandle()
+            turn_handle.record_root_key = record_root_key(record_root)
             reg._running_handles[session_id] = turn_handle
             try:
                 if is_fresh_record:
@@ -1302,16 +1312,14 @@ class _SessionTurnDispatcher:
                     _schedule_cancel(session_id, handle.runtime, handle.loop, tier)
                 return dict(PENDING_INTERRUPT)
             return None
-        # Phase 8 item 9 descent-scope routing: when the caller names a
-        # `record_root`, look up the child runtime the parent's delegate
-        # spawn published on the process-global registry. The parent's
-        # SessionRegistry does not keep child handles itself — the child
-        # runs on a worker thread inside asyncio.run — so the discovery
-        # path is Runtime.find_active_runtime(record_root).
+        # Phase 8 item 9 descent-scope routing: when the caller names a `record_root`, reach the
+        # child's running handle by that path. A delegate child runs through `turn_sync`, so the
+        # registry holds its handle (and the `Runtime` it made) in `_running_handles`.
         if record_root is not None:
-            from substrate.api import find_active_runtime
-
-            child_runtime = find_active_runtime(record_root)
+            child_handle = reg.running_handle_at(record_root)
+            if child_handle is None:
+                return None
+            child_runtime = child_handle.runtime
             if child_runtime is None:
                 return None
             runtime = child_runtime
@@ -1610,6 +1618,16 @@ class SessionRegistry:
 
     def next_turn_index(self, session_id: str) -> int:
         return self._turns.next_turn_index(session_id)
+
+    def running_handle_at(self, record_root: str | Path) -> TurnHandle | None:
+        """The running turn whose record root is `record_root`, or `None` when no turn runs at
+        that path. A delegate child runs through `turn_sync`, so the daemon reaches its runtime
+        for a descent-scope interrupt through this handle. Lock-free, like `interrupt`."""
+        key = record_root_key(record_root)
+        for handle in list(self._running_handles.values()):
+            if handle.record_root_key == key:
+                return handle
+        return None
 
     def advance_turn_index(self, session_id: str) -> None:
         self._turns.advance_turn_index(session_id)

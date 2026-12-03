@@ -378,14 +378,6 @@ A Producer reads seqs of its own record by a ticket that names only the range
 depend on where the record sits. Set for every coroutine and worker thread of the run, like
 `_CURRENT_RUNTIME`.
 
-### `find_active_runtime(record_root: 'str | Path') -> "'Runtime | None'"`
-
-Return the live Runtime for `record_root`, or `None` when no run is
-active at that path in this process. Reads are lock-free (Python's GIL
-covers the dict access); callers cross-thread should NOT cache the
-reference — a run that has just finalised will be unregistered from
-the map even if the caller still holds the object.
-
 ### `append_at_rest(record_root: 'str | Path', event: 'Any') -> 'int'`
 
 Append an APPLICATION event to a record whose run is paused, without resuming it. Returns

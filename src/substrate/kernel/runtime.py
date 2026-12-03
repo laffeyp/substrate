@@ -89,25 +89,6 @@ class RunResult(Struct, frozen=True):
     finalisation_payload: Any | None
 
 
-# Process-global map of record_root → live Runtime, populated when a run
-# opens the record for append and cleared when the run finalises. Peer to
-# `SessionRegistry._running_handles` on the daemon side: the daemon holds
-# handles to session-level runtimes it started; this map lets ANY caller
-# on the same process reach a runtime by its record path — most importantly,
-# the parent's daemon reaching a delegate child's runtime for a descent-
-# scope interrupt. The child spawns on the tool producer's worker thread
-# via `asyncio.run(Runtime(child_root).run(...))`; the child's `_drive`
-# registers itself here on start and unregisters in the finally block,
-# so the child's runtime is reachable exactly while it is alive.
-_ACTIVE_RUNTIMES_BY_RECORD_ROOT: dict[str, "Runtime"] = {}
-
-
-def _root_key(record_root: str | Path) -> str:
-    """The map's key for a record root: the resolved absolute path, so a relative and an absolute
-    spelling of one root find the same runtime (lens audit F018)."""
-    return str(Path(record_root).resolve())
-
-
 # ContextVar set at _drive entry; readable from any coroutine or worker
 # thread the runtime spawns. Phase 8 item 8 uses this so a tool body
 # running in `asyncio.to_thread` can emit `ToolProgress` mid-execution
@@ -120,15 +101,6 @@ import contextvars  # noqa: E402  # kept adjacent to the ContextVar definition
 _CURRENT_RUNTIME: contextvars.ContextVar["Runtime | None"] = contextvars.ContextVar(
     "substrate._CURRENT_RUNTIME", default=None
 )
-
-
-def find_active_runtime(record_root: str | Path) -> "Runtime | None":
-    """Return the live Runtime for `record_root`, or `None` when no run is
-    active at that path in this process. Reads are lock-free (Python's GIL
-    covers the dict access); callers cross-thread should NOT cache the
-    reference — a run that has just finalised will be unregistered from
-    the map even if the caller still holds the object."""
-    return _ACTIVE_RUNTIMES_BY_RECORD_ROOT.get(_root_key(record_root))
 
 
 def current_record_root() -> Path | None:
@@ -326,13 +298,12 @@ class Runtime:
             # the Bus for the admission inbox, the schedule queue and the in-flight count, and
             # submits a Producer's emissions through the Bus. Built after the Bus.
             self._supervisor = ProducerSupervisor(reg, self._bus)
-            # Publish this runtime (and attach the live loop) only now the Bus and supervisor
-            # exist, so a cross-thread daemon call that finds it — Phase 8 item 9 descent-scope
+            # Attach the live loop only now the Bus and supervisor
+            # exist, so a cross-thread daemon call — Phase 8 item 9 descent-scope
             # interrupt — or a test polling `is_running()` sees the inject/cancel paths ready.
             # The attached loop is the liveness signal (`is_running()` reads it); it is cleared
             # in the finally, so a paused or finalised run reads as not-live.
             self._loop = asyncio.get_running_loop()
-            _ACTIVE_RUNTIMES_BY_RECORD_ROOT[_root_key(self._record_root)] = self
             if resuming:
                 self._resume_bootstrap(reg, resume_event)
             else:
@@ -388,13 +359,6 @@ class Runtime:
                         pass
             if lock_fd is not None:
                 locking.release_lock(lock_fd)
-            # Unpublish under the record_root ONLY when the entry still
-            # points at this runtime — a re-entrant call at the same
-            # record_root would have overwritten it, and clobbering that
-            # entry here would strand the live re-entrant handle.
-            _key = _root_key(self._record_root)
-            if _ACTIVE_RUNTIMES_BY_RECORD_ROOT.get(_key) is self:
-                del _ACTIVE_RUNTIMES_BY_RECORD_ROOT[_key]
             self._loop = None
             try:
                 _CURRENT_RUNTIME.reset(_ctx_token)

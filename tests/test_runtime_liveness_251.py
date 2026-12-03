@@ -85,23 +85,6 @@ async def test_cancel_producer_returns_the_real_parent(tmp_path: Path) -> None:
     assert got["ref"]["parent"] == head["instance"]
 
 
-async def test_a_relative_root_finds_the_live_runtime(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    runtime = api.Runtime(Path("rec"))
-    found: dict[str, Any] = {}
-
-    async def _look() -> None:
-        inst = await _live(runtime, "slow")
-        found["abs"] = api.find_active_runtime(tmp_path / "rec")
-        found["rel"] = api.find_active_runtime("rec")
-        runtime.cancel_producer(inst)
-
-    await asyncio.gather(runtime.run(_parent_child), _look())
-    assert found["abs"] is runtime and found["rel"] is runtime
-
-
 async def _three_ticks(_inp: object) -> AsyncIterator[Tick]:
     for i in range(3):
         yield Tick(n=i)
