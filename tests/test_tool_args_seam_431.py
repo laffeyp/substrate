@@ -21,7 +21,6 @@ from substrate.topologies.tool_loop.tools import (
     _MAX_READ_LINES,
     _TOOL_SCHEMAS,
     ARG_ERROR_KEY,
-    CALCULATOR,
     ReadFile,
     Tool,
     _resolve,
@@ -110,20 +109,12 @@ def test_none_skips_only_optional_fields() -> None:
 
 
 def test_unmigrated_tool_gets_the_list_unchanged() -> None:
+    # every built-in tool is migrated by sprint 433; a tool built without `args_type` (a caller-composed
+    # tool) still gets the recorded list as given
     args = [1, 2]
-    for t in CALCULATOR.values():
-        assert t.args_type is None
-        assert decode_args(t, args) is args
-    migrated = {
-        "read_file",
-        "read_image",
-        "fetch_url_image",
-        "list_dir",
-        "glob",
-        "grep",
-    }  # 431, 432
-    others = [t for n, t in full_suite(".").items() if n not in migrated]
-    assert others and all(t.args_type is None for t in others)
+    t = Tool("x", "x", True, lambda a: a)
+    assert t.args_type is None
+    assert decode_args(t, args) is args
 
 
 def test_passthrough_dict_goes_to_msgspec_convert() -> None:

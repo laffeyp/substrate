@@ -21,8 +21,10 @@ from substrate.topologies.tool_loop.background import TABLE
 from substrate.topologies.tool_loop.tools import (
     _TOOL_CANCEL_HOOKS,
     BASH_MAX_TIMEOUT_S,
+    Bash,
     _bash,
 )
+from tests.support.tool_bytes import positional
 
 OWNER = "test:bash_deadline_101"
 
@@ -38,7 +40,7 @@ def _alive(pid: int) -> bool:
 def test_background_child_holding_the_pipe_does_not_block(tmp_path: Path) -> None:
     pidfile = tmp_path / "child.pid"
     t0 = time.monotonic()
-    out = _bash(tmp_path, OWNER, [f"sleep 30 & echo $! > {pidfile}; echo hi"])
+    out = _bash(tmp_path, OWNER, positional(Bash, [f"sleep 30 & echo $! > {pidfile}; echo hi"]))
     elapsed = time.monotonic() - t0
     child = int(pidfile.read_text())
     try:
@@ -54,7 +56,11 @@ def test_background_child_holding_the_pipe_does_not_block(tmp_path: Path) -> Non
 def test_deadline_kills_the_command_and_everything_it_started(tmp_path: Path) -> None:
     pidfile = tmp_path / "child.pid"
     t0 = time.monotonic()
-    out = _bash(tmp_path, OWNER, [f"sleep 30 & echo $! > {pidfile}; echo started; sleep 30", 1])
+    out = _bash(
+        tmp_path,
+        OWNER,
+        positional(Bash, [f"sleep 30 & echo $! > {pidfile}; echo started; sleep 30", 1]),
+    )
     elapsed = time.monotonic() - t0
     assert elapsed < 5, f"a 1 s deadline took {elapsed:.1f} s"
     assert out["timed_out"] is True
@@ -67,7 +73,7 @@ def test_deadline_kills_the_command_and_everything_it_started(tmp_path: Path) ->
 def test_timeout_bounds(tmp_path: Path) -> None:
     for bad in (0, -1, BASH_MAX_TIMEOUT_S + 1):
         with pytest.raises(ValueError, match="timeout_s"):
-            _bash(tmp_path, OWNER, ["true", bad])
+            _bash(tmp_path, OWNER, positional(Bash, ["true", bad]))
 
 
 def test_a_full_stderr_pipe_does_not_deadlock(tmp_path: Path) -> None:
@@ -75,7 +81,9 @@ def test_a_full_stderr_pipe_does_not_deadlock(tmp_path: Path) -> None:
     out = _bash(
         tmp_path,
         OWNER,
-        ["python3 -c \"import sys; sys.stderr.write('x' * 200000); print('done')\""],
+        positional(
+            Bash, ["python3 -c \"import sys; sys.stderr.write('x' * 200000); print('done')\""]
+        ),
     )
     assert out["exit"] == 0 and out["stdout"] == "done\n"
 
@@ -87,7 +95,7 @@ def test_killing_the_registered_group_ends_the_call(tmp_path: Path) -> None:
 
     def call() -> None:
         _TOOL_CANCEL_HOOKS.set(hooks)
-        box["out"] = _bash(tmp_path, OWNER, ["sleep 30"])
+        box["out"] = _bash(tmp_path, OWNER, positional(Bash, ["sleep 30"]))
 
     worker = threading.Thread(target=call)
     t0 = time.monotonic()

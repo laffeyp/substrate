@@ -13,7 +13,7 @@ import pytest
 
 from substrate.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
 from substrate.topologies.coding_flow.gate import _gate_env
-from substrate.topologies.tool_loop.tools import full_suite
+from substrate.topologies.tool_loop.tools import Bash, full_suite
 
 BUNDLE = "/Applications/Substrate.app/Contents/Resources/python"
 SHOW = 'printf "%s" "${PYTHONHOME-unset}"'
@@ -35,7 +35,7 @@ def test_the_release_moves_the_home_aside(released: None) -> None:
 
 
 def test_a_sessions_bash_gets_no_home(released: None, tmp_path: Path) -> None:
-    out = full_suite(tmp_path)["bash"].run([SHOW])
+    out = full_suite(tmp_path)["bash"].run(Bash(SHOW))
     assert "unset" in str(out) and BUNDLE not in str(out)
 
 

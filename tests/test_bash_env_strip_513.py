@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.tool_loop.tools import full_suite
+from substrate.topologies.tool_loop.tools import Bash, full_suite
 
 LAUNCH_VARS = (
     "SUBSTRATE_PYTHONHOME",
@@ -48,7 +48,7 @@ def _assert_var_not_set(stdout: str, var: str) -> None:
 
 
 def test_bash_strips_substrate_launch_vars(launch_vars_set: None, tmp_path: Path) -> None:
-    out = full_suite(tmp_path)["bash"].run(["env | sort"])
+    out = full_suite(tmp_path)["bash"].run(Bash("env | sort"))
     stdout = str(out.get("stdout", ""))
     for var in LAUNCH_VARS:
         _assert_var_not_set(stdout, var)
@@ -59,7 +59,7 @@ def test_bash_keeps_other_variables(launch_vars_set: None, tmp_path: Path) -> No
 
     os.environ["KEEP_ME"] = "still-here"
     try:
-        out = full_suite(tmp_path)["bash"].run(["env | sort"])
+        out = full_suite(tmp_path)["bash"].run(Bash("env | sort"))
         stdout = str(out.get("stdout", ""))
         assert "KEEP_ME=still-here" in stdout
         for var in LAUNCH_VARS:

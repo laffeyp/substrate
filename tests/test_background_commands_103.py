@@ -16,6 +16,7 @@ import pytest
 from substrate.topologies.tool_loop import tools as T
 from substrate.topologies.tool_loop.background import TABLE
 from tests.support.session_build import session_config
+from tests.support.tool_bytes import positional
 
 
 def _alive(pid: int) -> bool:
@@ -46,27 +47,35 @@ def test_1_run_in_background_returns_at_once_and_output_is_read_later(
     tmp_path: Path, owner: str
 ) -> None:
     t0 = time.monotonic()
-    r = T._bash(tmp_path, owner, ["sleep 1; echo built", None, True])
+    r = T._bash(tmp_path, owner, positional(T.Bash, ["sleep 1; echo built", None, True]))
     assert time.monotonic() - t0 < 2
     assert r["status"] == "running" and r["task_id"].startswith("bg_")
-    assert _wait(lambda: T._bash_output(owner, [r["task_id"]])["status"] == "exited")
-    out = T._bash_output(owner, [r["task_id"]])
+    assert _wait(
+        lambda: (
+            T._bash_output(owner, positional(T.BashOutput, [r["task_id"]]))["status"] == "exited"
+        )
+    )
+    out = T._bash_output(owner, positional(T.BashOutput, [r["task_id"]]))
     assert out["exit"] == 0 and out["stdout"] == "built\n"
-    nxt = T._bash_output(owner, [r["task_id"], out["next_offset"]])
+    nxt = T._bash_output(owner, positional(T.BashOutput, [r["task_id"], out["next_offset"]]))
     assert nxt["stdout"] == "", "reading from next_offset returns only new output"
 
 
 def test_2_foreground_timeout_moves_to_background_except_sleep(tmp_path: Path, owner: str) -> None:
-    killed = T._bash(tmp_path, owner, ["sleep 5; echo never", 1])
+    killed = T._bash(tmp_path, owner, positional(T.Bash, ["sleep 5; echo never", 1]))
     assert killed.get("timed_out") is True and "never" not in killed["stdout"]
 
     moved = T._bash(
-        tmp_path, owner, ["python3 -c \"import time; time.sleep(3); print('done')\"", 1]
+        tmp_path,
+        owner,
+        positional(T.Bash, ["python3 -c \"import time; time.sleep(3); print('done')\"", 1]),
     )
     assert moved["moved_to_background"] is True and moved["exit"] is None
     tid = moved["task_id"]
-    assert _wait(lambda: T._bash_output(owner, [tid])["status"] == "exited", 15)
-    assert T._bash_output(owner, [tid])["stdout"] == "done\n"
+    assert _wait(
+        lambda: T._bash_output(owner, positional(T.BashOutput, [tid]))["status"] == "exited", 15
+    )
+    assert T._bash_output(owner, positional(T.BashOutput, [tid]))["stdout"] == "done\n"
 
 
 def test_3_stop_kills_the_group_and_a_descendant_that_left_it(tmp_path: Path, owner: str) -> None:
@@ -74,11 +83,11 @@ def test_3_stop_kills_the_group_and_a_descendant_that_left_it(tmp_path: Path, ow
     cmd = (
         f'python3 -c "import os,time; os.setsid(); time.sleep(60)" & echo $! > {pidfile}; sleep 60'
     )
-    r = T._bash(tmp_path, owner, [cmd, None, True])
+    r = T._bash(tmp_path, owner, positional(T.Bash, [cmd, None, True]))
     assert _wait(lambda: pidfile.exists() and pidfile.read_text().strip() != "")
     escapee = int(pidfile.read_text())
     assert _wait(lambda: _alive(escapee))
-    stopped = T._bash_stop(owner, [r["task_id"]])
+    stopped = T._bash_stop(owner, positional(T.BashStop, [r["task_id"]]))
     assert stopped["status"] == "stopped"
     assert _wait(lambda: not _alive(escapee), 5), "a child that called setsid() survived bash_stop"
 
@@ -86,11 +95,11 @@ def test_3_stop_kills_the_group_and_a_descendant_that_left_it(tmp_path: Path, ow
 def test_4_leftover_children_become_a_task_the_owner_stops(tmp_path: Path, owner: str) -> None:
     pidfile = tmp_path / "child.pid"
     t0 = time.monotonic()
-    r = T._bash(tmp_path, owner, [f"sleep 30 & echo $! > {pidfile}; echo hi"])
+    r = T._bash(tmp_path, owner, positional(T.Bash, [f"sleep 30 & echo $! > {pidfile}; echo hi"]))
     assert time.monotonic() - t0 < 3, "a backgrounded child held the call open"
     assert r["exit"] == 0 and r["stdout"] == "hi\n"
     tid = r["background_task_id"]
-    assert T._bash_output(owner, [tid])["status"] == "running"
+    assert T._bash_output(owner, positional(T.BashOutput, [tid]))["status"] == "running"
     child = int(pidfile.read_text())
     assert TABLE.stop_owner(owner, "session ended") == 1
     assert _wait(lambda: not _alive(child), 5), "the leftover child outlived its owner"
@@ -127,7 +136,7 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
         reg.turn_sync(
             sid, UserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="user")
         )
-        r = T._bash(tmp_path, sid, ["sleep 30", None, True])
+        r = T._bash(tmp_path, sid, positional(T.Bash, ["sleep 30", None, True]))
         if how == "end":
             reg.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
             because = "its session ended"
@@ -143,9 +152,14 @@ def test_7_output_over_the_cap_stops_the_task(
 ) -> None:
     monkeypatch.setattr(TABLE, "_cap", 20_000)
     cmd = "python3 -c \"import sys,time\nwhile True:\n sys.stdout.write('x'*1000); sys.stdout.flush(); time.sleep(0.005)\""
-    r = T._bash(tmp_path, owner, [cmd, None, True])
-    assert _wait(lambda: T._bash_output(owner, [r["task_id"]])["status"] == "stopped", 10)
-    out = T._bash_output(owner, [r["task_id"]])
+    r = T._bash(tmp_path, owner, positional(T.Bash, [cmd, None, True]))
+    assert _wait(
+        lambda: (
+            T._bash_output(owner, positional(T.BashOutput, [r["task_id"]]))["status"] == "stopped"
+        ),
+        10,
+    )
+    out = T._bash_output(owner, positional(T.BashOutput, [r["task_id"]]))
     assert "output passed 20000 bytes" in (out["stopped_because"] or "")
     assert (
         "output passed 20000 bytes" in Path(TABLE.get(owner, r["task_id"]).stderr_file).read_text()
@@ -153,17 +167,25 @@ def test_7_output_over_the_cap_stops_the_task(
 
 
 def test_8_status_never_says_running_after_the_end(tmp_path: Path, owner: str) -> None:
-    done = T._bash(tmp_path, owner, ["true", None, True])
-    stopped = T._bash(tmp_path, owner, ["sleep 30", None, True])
-    T._bash_stop(owner, [stopped["task_id"]])
-    assert _wait(lambda: T._bash_output(owner, [done["task_id"]])["status"] == "exited")
-    assert T._bash_output(owner, [stopped["task_id"]])["status"] == "stopped"
-    statuses = {t["task_id"]: t["status"] for t in T._bash_tasks(owner, [])}
+    done = T._bash(tmp_path, owner, positional(T.Bash, ["true", None, True]))
+    stopped = T._bash(tmp_path, owner, positional(T.Bash, ["sleep 30", None, True]))
+    T._bash_stop(owner, positional(T.BashStop, [stopped["task_id"]]))
+    assert _wait(
+        lambda: (
+            T._bash_output(owner, positional(T.BashOutput, [done["task_id"]]))["status"] == "exited"
+        )
+    )
+    assert (
+        T._bash_output(owner, positional(T.BashOutput, [stopped["task_id"]]))["status"] == "stopped"
+    )
+    statuses = {
+        t["task_id"]: t["status"] for t in T._bash_tasks(owner, positional(T.BashTasks, []))
+    }
     assert statuses == {done["task_id"]: "exited", stopped["task_id"]: "stopped"}
 
 
 def test_another_owner_cannot_see_or_stop_a_task(tmp_path: Path, owner: str) -> None:
-    r = T._bash(tmp_path, owner, ["sleep 30", None, True])
+    r = T._bash(tmp_path, owner, positional(T.Bash, ["sleep 30", None, True]))
     with pytest.raises(KeyError):
-        T._bash_stop("someone-else", [r["task_id"]])
-    assert T._bash_tasks("someone-else", []) == []
+        T._bash_stop("someone-else", positional(T.BashStop, [r["task_id"]]))
+    assert T._bash_tasks("someone-else", positional(T.BashTasks, [])) == []

@@ -297,7 +297,12 @@ def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
     # waived when the caller asks for it, and the count is reported honestly.
     from substrate.topologies.tool_loop.tools import FULL_SUITE
 
-    edit = FULL_SUITE["edit_file"].run
+    from substrate.topologies.tool_loop.tools import EditFile
+    from tests.support.tool_bytes import positional
+
+    def edit(a):
+        return FULL_SUITE["edit_file"].run(positional(EditFile, a))
+
     f = tmp_path / "code.py"
     f.write_text("old = 1\nold = old + old\n", encoding="utf-8")  # "old" appears 4x
     # without replace_all a non-unique search still errors and leaves the file untouched.
@@ -319,7 +324,12 @@ def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
 
     from substrate.topologies.tool_loop.tools import FULL_SUITE
 
-    edit = FULL_SUITE["edit_file"].run
+    from substrate.topologies.tool_loop.tools import EditFile
+    from tests.support.tool_bytes import positional
+
+    def edit(a):
+        return FULL_SUITE["edit_file"].run(positional(EditFile, a))
+
     f = tmp_path / "code.py"
     original = "old = 1\nold = old\n"  # "old" is non-unique
     for falsey in ("false", "False", "0", "no", "", "off"):

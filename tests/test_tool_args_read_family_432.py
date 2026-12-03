@@ -221,7 +221,7 @@ def _suite(root: Path) -> dict[str, Tool]:
 # ── the five tools, old vs new ────────────────────────────────────────────────────────────────────
 
 
-def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
+def test_read_family_tools_carry_their_structs() -> None:
     suite = full_suite(".")
     expected = {
         "read_file": T.ReadFile,
@@ -231,7 +231,9 @@ def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
         "glob": Glob,
         "grep": Grep,
     }
-    assert {n: t.args_type for n, t in suite.items() if t.args_type is not None} == expected
+    # sprint 433 migrates the rest of the suite; the 432 set is a subset of the migrated tools
+    migrated = {n: t.args_type for n, t in suite.items() if t.args_type is not None}
+    assert {n: migrated[n] for n in expected} == expected
 
 
 def test_read_image_bytes_identical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

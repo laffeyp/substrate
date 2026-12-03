@@ -230,13 +230,81 @@ class Grep(Struct, frozen=True):
     path: str = "."
 
 
+class Add(Struct, frozen=True):
+    """add's arguments, in the order of the recorded positional list. The `float` type states the
+    schema's `number`; the body keeps `int()`, which owns the coercion."""
+
+    a: float
+    b: float
+
+
+class Mul(Struct, frozen=True):
+    """mul's arguments, in the order of the recorded positional list (see `Add`)."""
+
+    a: float
+    b: float
+
+
+class WebFetch(Struct, frozen=True):
+    """web_fetch's arguments, in the order of the recorded positional list."""
+
+    url: str
+
+
+class EditFile(Struct, frozen=True):
+    """edit_file's arguments, in the order of the recorded positional list. `replace_all` is typed
+    `bool` for the model-facing schema only; the body keeps `_as_bool`, because a small model
+    stringifies it ("false") and the seam builds the Struct without validating."""
+
+    path: str
+    search: str
+    replace: str
+    replace_all: bool = False
+
+
+class WriteFile(Struct, frozen=True):
+    """write_file's arguments, in the order of the recorded positional list."""
+
+    path: str
+    text: str
+
+
+class Bash(Struct, frozen=True):
+    """bash's arguments, in the order of the recorded positional list. `Meta` states the
+    `timeout_s` bound for the model-facing schema only; the body keeps its own range check, which
+    owns the error text."""
+
+    cmd: str
+    timeout_s: Annotated[float, Meta(gt=0, le=600)] = 120.0
+    run_in_background: bool = False
+
+
+class BashOutput(Struct, frozen=True):
+    """bash_output's arguments, in the order of the recorded positional list. The body keeps
+    `_offset_arg`, which owns the `>= 0` error text."""
+
+    task_id: str
+    offset: Annotated[int, Meta(ge=0)] = 0
+    err_offset: Annotated[int, Meta(ge=0)] = 0
+
+
+class BashStop(Struct, frozen=True):
+    """bash_stop's arguments, in the order of the recorded positional list."""
+
+    task_id: str
+
+
+class BashTasks(Struct, frozen=True):
+    """bash_tasks takes no arguments."""
+
+
 # ── PURE (deterministic — the CI demo) ────────────────────────────────────────
-def _add(a: list[Any]) -> int:
-    return int(a[0]) + int(a[1])
+def _add(a: Add) -> int:
+    return int(a.a) + int(a.b)
 
 
-def _mul(a: list[Any]) -> int:
-    return int(a[0]) * int(a[1])
+def _mul(a: Mul) -> int:
+    return int(a.a) * int(a.b)
 
 
 # ── the workspace root ────────────────────────────────────────────────────────
@@ -519,8 +587,8 @@ def _grep(root: Path, args: Grep) -> list[str]:
     return hits
 
 
-def _web_fetch(a: list[Any]) -> str:  # no path arg — the workspace root doesn't apply
-    url = str(a[0])
+def _web_fetch(a: WebFetch) -> str:  # no path arg — the workspace root doesn't apply
+    url = str(a.url)
     if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
         raise ValueError(f"web_fetch takes an http(s) URL, not {url!r}")  # no file:, ftp:, data:
     req = urllib.request.Request(url, headers={"User-Agent": "substrate-tool-loop"})  # noqa: S310 — scheme checked above
@@ -541,15 +609,15 @@ def _web_fetch(a: list[Any]) -> str:  # no path arg — the workspace root doesn
 
 
 # ── WRITE / EXEC (side effects — deterministic=False) ─────────────────────────
-def _edit_file(root: Path, a: list[Any]) -> str:
+def _edit_file(root: Path, args: EditFile) -> str:
     # the primary code tool across all three agents: a surgical search/replace, not a full rewrite
     # (aider EditBlock / Cline edit_file). Canonical `str_replace` semantics: replace EXACTLY ONE
     # occurrence — error on 0 OR >1. A first-occurrence replace silently edits the WRONG region when
     # `search` is not unique (the `y = 1` corrupting `y = 1234` class); rejecting is the fix the
     # swebench applier already made (KIT_DIARY #15). A missing/ambiguous search is a typed failure,
     # not a crash and not a silent mis-splice.
-    path, search, replace = _resolve(root, a[0]), str(a[1]), str(a[2])
-    replace_all = _as_bool(a[3]) if len(a) > 3 and a[3] is not None else False
+    path, search, replace = _resolve(root, args.path), str(args.search), str(args.replace)
+    replace_all = _as_bool(args.replace_all)
     text = path.read_text(encoding="utf-8")
     n = text.count(search)
     if n == 0:
@@ -565,11 +633,11 @@ def _edit_file(root: Path, a: list[Any]) -> str:
     return f"edited {path} ({n} replacement{'s' if n != 1 else ''})"
 
 
-def _write_file(root: Path, a: list[Any]) -> str:
-    path = _resolve(root, a[0])
+def _write_file(root: Path, args: WriteFile) -> str:
+    path = _resolve(root, args.path)
     path.parent.mkdir(parents=True, exist_ok=True)  # a nested path in a fresh workspace just works
-    path.write_text(str(a[1]), encoding="utf-8")
-    return f"wrote {len(str(a[1]))} bytes to {path}"
+    path.write_text(str(args.text), encoding="utf-8")
+    return f"wrote {len(str(args.text))} bytes to {path}"
 
 
 # UI sprint 101: bash's deadline. Claude Code's Bash tool is the reference: each call takes an
@@ -612,7 +680,7 @@ _BASH_STDOUT_BYTES = 48000
 _BASH_STDERR_CHARS = 48000
 
 
-def _bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
+def _bash(root: Path, owner: str, args: Bash) -> dict[str, Any]:
     """Bash tool: `bash(cmd, timeout_s?, run_in_background?)` (UI sprints 101, 103).
 
     The command runs in its own process group with stdout and stderr written to files (never
@@ -633,15 +701,13 @@ def _bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
 
     from .background import TABLE, Task, TaskStatus, read_since
 
-    command = str(a[0])
-    timeout_s = BASH_DEFAULT_TIMEOUT_S
-    if len(a) > 1 and a[1] is not None:
-        timeout_s = float(a[1])
-        if not 0 < timeout_s <= BASH_MAX_TIMEOUT_S:
-            raise ValueError(
-                f"bash: timeout_s must be in (0, {BASH_MAX_TIMEOUT_S:g}], got {a[1]!r}"
-            )
-    background = len(a) > 2 and a[2] is not None and _as_bool(a[2])
+    command = str(args.cmd)
+    timeout_s = float(args.timeout_s)
+    if not 0 < timeout_s <= BASH_MAX_TIMEOUT_S:
+        raise ValueError(
+            f"bash: timeout_s must be in (0, {BASH_MAX_TIMEOUT_S:g}], got {args.timeout_s!r}"
+        )
+    background = _as_bool(args.run_in_background)
     task_id, out_path, err_path = TABLE.new_files(owner)
     # Sprint 513: a session's shell must not inherit the server's launch variables.
     # `SUBSTRATE_PYTHONHOME` in particular leaks to `uv run python` as `PYTHONHOME`
@@ -767,23 +833,21 @@ def _bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
     return result
 
 
-def _offset_arg(a: list[Any], i: int, name: str) -> int:
-    if len(a) <= i or a[i] is None:
-        return 0
-    value = int(a[i])
+def _offset_arg(raw: Any, name: str) -> int:
+    value = int(raw)
     if value < 0:
-        raise ValueError(f"bash_output: {name} must be >= 0, got {a[i]!r}")
+        raise ValueError(f"bash_output: {name} must be >= 0, got {raw!r}")
     return value
 
 
-def _bash_output(owner: str, a: list[Any]) -> dict[str, Any]:
+def _bash_output(owner: str, args: BashOutput) -> dict[str, Any]:
     """`bash_output(task_id, offset=0, err_offset=0)`: a background task's status and its output
     after the given byte offsets (8 KB each at most); pass back `next_offset` to read on."""
     from .background import TABLE, read_since
 
-    task = TABLE.get(owner, str(a[0]))
-    offset = _offset_arg(a, 1, "offset")
-    err_offset = _offset_arg(a, 2, "err_offset")
+    task = TABLE.get(owner, str(args.task_id))
+    offset = _offset_arg(args.offset, "offset")
+    err_offset = _offset_arg(args.err_offset, "err_offset")
     out, next_offset = read_since(task.stdout_file, offset, 8000)
     err, next_err = read_since(task.stderr_file, err_offset, 8000)
     info = task.describe()
@@ -800,26 +864,26 @@ def _bash_output(owner: str, a: list[Any]) -> dict[str, Any]:
     }
 
 
-def _bash_stop(owner: str, a: list[Any]) -> dict[str, Any]:
+def _bash_stop(owner: str, args: BashStop) -> dict[str, Any]:
     """`bash_stop(task_id)`: kill the task's process group and everything it started."""
     from .background import TABLE
 
-    task = TABLE.get(owner, str(a[0]))
+    task = TABLE.get(owner, str(args.task_id))
     TABLE.stop(task, "stopped with bash_stop", by_model=True)
     return task.describe()
 
 
-def _bash_tasks(owner: str, a: list[Any]) -> list[dict[str, Any]]:
+def _bash_tasks(owner: str, args: BashTasks) -> list[dict[str, Any]]:
     """`bash_tasks()`: this session's background tasks, running and ended."""
     from .background import TABLE
 
-    del a
+    del args
     return [t.describe() for t in TABLE.tasks_of(owner)]
 
 
 CALCULATOR: dict[str, Tool] = {
-    "add": Tool(TOOL_NAME_ADD, "add(a, b) -> a+b", True, _add),
-    "mul": Tool(TOOL_NAME_MUL, "mul(a, b) -> a*b", True, _mul),
+    "add": Tool(TOOL_NAME_ADD, "add(a, b) -> a+b", True, _add, args_type=Add),
+    "mul": Tool(TOOL_NAME_MUL, "mul(a, b) -> a*b", True, _mul, args_type=Mul),
 }
 
 
@@ -878,7 +942,11 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             args_type=Grep,
         ),
         "web_fetch": Tool(
-            TOOL_NAME_WEB_FETCH, "web_fetch(url) -> the page text", False, _web_fetch
+            TOOL_NAME_WEB_FETCH,
+            "web_fetch(url) -> the page text",
+            False,
+            _web_fetch,
+            args_type=WebFetch,
         ),
         "edit_file": Tool(
             TOOL_NAME_EDIT_FILE,
@@ -889,12 +957,14 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             "`search` minimal (1-3 lines, just enough to be unique) (SIDE EFFECT)",
             False,
             partial(_edit_file, r),
+            args_type=EditFile,
         ),
         "write_file": Tool(
             TOOL_NAME_WRITE_FILE,
             "write_file(path, text) -> create/overwrite a file (SIDE EFFECT)",
             False,
             partial(_write_file, r),
+            args_type=WriteFile,
         ),
         "bash": Tool(
             TOOL_NAME_BASH,
@@ -904,6 +974,7 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             "long builds (SIDE EFFECT)",
             False,
             partial(_bash, r, who),
+            args_type=Bash,
         ),
         "bash_output": Tool(
             TOOL_NAME_BASH_OUTPUT,
@@ -911,18 +982,21 @@ def full_suite(root: Path | str = ".", *, owner: str | None = None) -> dict[str,
             "exited | stopped), exit code, and output after those byte offsets; pass back next_offset",
             False,
             partial(_bash_output, who),
+            args_type=BashOutput,
         ),
         "bash_stop": Tool(
             TOOL_NAME_BASH_STOP,
             "bash_stop(task_id) -> stop a background task and every process it started (SIDE EFFECT)",
             False,
             partial(_bash_stop, who),
+            args_type=BashStop,
         ),
         "bash_tasks": Tool(
             TOOL_NAME_BASH_TASKS,
             "bash_tasks() -> this session's background tasks: command, status, runtime",
             False,
             partial(_bash_tasks, who),
+            args_type=BashTasks,
         ),
     }
 
@@ -1034,12 +1108,15 @@ _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 
 def args_schema(args_type: type[Struct]) -> dict[str, Any]:
     """The model-facing parameter schema of an args Struct: `msgspec.json.schema` dereferenced to the
-    one object schema, with the `title`, class-docstring `description` and per-property `default` keys dropped (the model is shown
-    `{type, properties, required}`, the shape `_TOOL_SCHEMAS` has always carried)."""
+    one object schema, with the `title`, class-docstring `description`, an empty `required` and
+    per-property `default` keys dropped (the model is shown `{type, properties, required}`, the
+    shape `_TOOL_SCHEMAS` has always carried)."""
     root = msgspec.json.schema(args_type)
     schema = dict(root["$defs"][root["$ref"].rsplit("/", 1)[-1]])
     schema.pop("title", None)
     schema.pop("description", None)  # the Struct docstring is for readers of the code
+    if not schema.get("required"):
+        schema.pop("required", None)  # a Struct with no required field (bash_tasks): no empty list
     schema["properties"] = {
         k: {pk: pv for pk, pv in v.items() if pk not in ("title", "default")}
         for k, v in schema.get("properties", {}).items()

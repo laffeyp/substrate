@@ -56,11 +56,14 @@ from unittest.mock import patch
 
 from substrate.topologies.tool_loop.tools import (
     FULL_SUITE,
+    Bash,
+    EditFile,
     Glob,
     Grep,
     ListDir,
     ReadFile,
     Tool,
+    WriteFile,
     _edit_file,
     _glob,
     _grep,
@@ -124,13 +127,13 @@ def _sandboxed_grep(root: Path, a: Grep) -> list[str]:
     return _grep(root, a)
 
 
-def _sandboxed_edit_file(root: Path, a: list[Any]) -> str:
-    _jail(root, a[0])  # jailed by side effect (raises if outside)
+def _sandboxed_edit_file(root: Path, a: EditFile) -> str:
+    _jail(root, a.path)  # jailed by side effect (raises if outside)
     return _edit_file(root, a)
 
 
-def _sandboxed_write_file(root: Path, a: list[Any]) -> str:
-    _jail(root, a[0])
+def _sandboxed_write_file(root: Path, a: WriteFile) -> str:
+    _jail(root, a.path)
     return _write_file(root, a)
 
 
@@ -176,12 +179,14 @@ def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:
             FULL_SUITE["edit_file"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_edit_file, root),
+            args_type=EditFile,
         ),
         "write_file": Tool(
             "write_file",
             FULL_SUITE["write_file"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_write_file, root),
+            args_type=WriteFile,
         ),
     }
 
@@ -214,7 +219,7 @@ def _sandbox_profile(root: Path) -> str:
     )
 
 
-def _sandbox_exec_bash_impl(root: Path, a: list[Any]) -> dict[str, Any]:
+def _sandbox_exec_bash_impl(root: Path, a: Bash) -> dict[str, Any]:
     """`bash` wrapped in sandbox-exec: deny default, allow reads
     everywhere, allow writes only under `root`, deny network."""
     profile = _sandbox_profile(root)
@@ -224,7 +229,7 @@ def _sandbox_exec_bash_impl(root: Path, a: list[Any]) -> dict[str, Any]:
         profile,
         "/bin/sh",
         "-c",
-        str(a[0]),
+        str(a.cmd),
     ]
     proc = subprocess.run(  # noqa: S603 — controlled arg vector
         cmd, capture_output=True, text=True, timeout=60, cwd=str(root)
@@ -248,6 +253,7 @@ def sandbox_exec_bash(root: Path) -> Tool:
         "bash(cmd) -> {exit, stdout, stderr}",
         False,
         partial(_sandbox_exec_bash_impl, root),
+        args_type=Bash,
     )
 
 

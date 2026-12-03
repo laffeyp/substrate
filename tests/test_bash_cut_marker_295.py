@@ -12,11 +12,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from substrate.topologies.tool_loop.tools import full_suite
+from substrate.topologies.tool_loop.tools import Bash, full_suite
 
 
 def _bash(root: Path, command: str) -> dict[str, object]:
-    out = full_suite(root, owner="t295")["bash"].run([command])
+    out = full_suite(root, owner="t295")["bash"].run(Bash(command))
     assert isinstance(out, dict)
     return out
 

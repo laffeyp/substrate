@@ -19,6 +19,7 @@ from substrate.topologies.tool_loop import tools as T
 from substrate.topologies.tool_loop.background import TABLE
 from tests.support.async_respond_to import arespond_respond_to
 from tests.support.session_build import session_config
+from tests.support.tool_bytes import positional
 
 
 class _Recording(DeterministicResponder):
@@ -116,7 +117,7 @@ def test_2_and_4_a_task_that_ends_while_parked_is_told_once_at_the_next_turn(
     reg = _registry(tmp_path, responder)
     sid = _session(reg, tmp_path, "s_00000000000001a4")
     _turn(reg, sid, "first")
-    r = T._bash(tmp_path, sid, ["sleep 0.2; echo BUILT-104", None, True])
+    r = T._bash(tmp_path, sid, positional(T.Bash, ["sleep 0.2; echo BUILT-104", None, True]))
     deadline = time.monotonic() + 5
     while TABLE.get(sid, r["task_id"]).poll() == "running" and time.monotonic() < deadline:
         time.sleep(0.05)
@@ -135,9 +136,9 @@ def test_3_a_stop_the_model_asked_for_is_not_reported_but_an_owner_rule_stop_is(
     reg = _registry(tmp_path, DeterministicResponder(seed=0))
     sid = _session(reg, tmp_path, "s_00000000000001b4")
     root = _turn(reg, sid, "first")
-    asked = T._bash(tmp_path, sid, ["sleep 30", None, True])
-    T._bash_stop(sid, [asked["task_id"]])
-    ruled = T._bash(tmp_path, sid, ["sleep 30", None, True])
+    asked = T._bash(tmp_path, sid, positional(T.Bash, ["sleep 30", None, True]))
+    T._bash_stop(sid, positional(T.BashStop, [asked["task_id"]]))
+    ruled = T._bash(tmp_path, sid, positional(T.Bash, ["sleep 30", None, True]))
     TABLE.stop(TABLE.get(sid, ruled["task_id"]), "its delegated run ended")
     _turn(reg, sid, "second")
     told = [e["payload"]["task_id"] for e in _ended_events(root)]
