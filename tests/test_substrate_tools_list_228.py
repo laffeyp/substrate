@@ -19,6 +19,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_list_sessions,
     make_list_topologies,
 )
+from tests.support.tool_bytes import run_decoded
 
 
 class _StubManifest:
@@ -49,7 +50,7 @@ def test_list_topologies_returns_bundled_names() -> None:
     from substrate.topologies import bundled
 
     tool = make_list_topologies()
-    out = tool.run([{}])
+    out = run_decoded(tool, [{}])
     assert "topologies" in out
     assert set(bundled.names()) <= set(out["topologies"])
 
@@ -58,7 +59,7 @@ def test_list_applications_returns_shipped_specs() -> None:
     from substrate.topologies.applications.registry import load_manifests
 
     tool = make_list_applications(load_manifests())
-    out = tool.run([{}])
+    out = run_decoded(tool, [{}])
     names = {entry["name"] for entry in out["applications"]}
     assert {"code_review", "best_of_n_verified", "research_sweep", "daily", "pair_coding"} <= names
 
@@ -72,7 +73,7 @@ def test_list_sessions_buckets_live_and_parked() -> None:
         ]
     )
     tool = make_list_sessions(registry)
-    out = tool.run([{}])
+    out = run_decoded(tool, [{}])
     assert [entry["session_id"] for entry in out["live"]] == ["s_a"]
     assert [entry["session_id"] for entry in out["parked"]] == ["s_b"]
 
@@ -95,7 +96,7 @@ def test_list_records_walks_sessions_directory(tmp_path: Path) -> None:
             encoding="utf-8",
         )
     tool = make_list_records(tmp_path)
-    out = tool.run([{"limit": 20}])
+    out = run_decoded(tool, [{"limit": 20}])
     session_ids = [row["session_id"] for row in out["records"]]
     assert session_ids == ["s_new", "s_old"]
 
@@ -109,7 +110,7 @@ def test_list_records_status_filter(tmp_path: Path) -> None:
             encoding="utf-8",
         )
     tool = make_list_records(tmp_path)
-    out = tool.run([{"status": "parked"}])
+    out = run_decoded(tool, [{"status": "parked"}])
     assert {row["session_id"] for row in out["records"]} == {"s_a", "s_c"}
 
 
@@ -124,7 +125,7 @@ def test_list_records_limit_caps_result(tmp_path: Path) -> None:
             encoding="utf-8",
         )
     tool = make_list_records(tmp_path)
-    out = tool.run([{}])  # default limit = 20
+    out = run_decoded(tool, [{}])  # default limit = 20
     assert len(out["records"]) == 20
     # Newest first: s_029 down.
     assert out["records"][0]["session_id"] == "s_029"
@@ -139,5 +140,5 @@ def test_list_tool_schemas_declared() -> None:
 
 def test_missing_records_root_returns_empty(tmp_path: Path) -> None:
     tool = make_list_records(tmp_path / "does-not-exist")
-    out = tool.run([{}])
+    out = run_decoded(tool, [{}])
     assert out == {"records": [], "count": 0}

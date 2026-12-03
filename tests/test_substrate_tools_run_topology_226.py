@@ -24,6 +24,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology,
     make_run_topology_poll,
 )
+from tests.support.tool_bytes import run_decoded
 
 
 class _StubClient:
@@ -93,13 +94,14 @@ def test_run_topology_sync_flattens_to_output_child_root_run_id(tmp_path: Path) 
         "application": "code_review",
     }
     tool = make_run_topology(client)
-    result = tool.run(
+    result = run_decoded(
+        tool,
         [
             {
                 "name": "code_review",
                 "inputs": {"repo": "/tmp/x"},
             }
-        ]
+        ],
     )
     assert result["run_id"] == "s_topo_abc"
     assert result["child_root"] == str(record)
@@ -116,14 +118,15 @@ def test_run_topology_async_returns_running_shape(tmp_path: Path) -> None:
         "application": "code_review",
     }
     tool = make_run_topology(client)
-    result = tool.run(
+    result = run_decoded(
+        tool,
         [
             {
                 "name": "code_review",
                 "inputs": {"repo": "/tmp/x"},
                 "await_completion": False,
             }
-        ]
+        ],
     )
     assert result == {
         "run_id": "s_topo_async",
@@ -138,7 +141,8 @@ def test_run_topology_passes_bundle_baseline_context(tmp_path: Path) -> None:
     client = _StubClient()
     client.run_response = {"run_id": "s_topo_x", "record_root": str(tmp_path), "status": "running"}
     tool = make_run_topology(client)
-    tool.run(
+    run_decoded(
+        tool,
         [
             {
                 "name": "code_review",
@@ -147,7 +151,7 @@ def test_run_topology_passes_bundle_baseline_context(tmp_path: Path) -> None:
                 "baseline": {"foo": 1},
                 "context": {"parent_seq_range": [0, 10]},
             }
-        ]
+        ],
     )
     _method, _args, kwargs = client.calls[0]
     assert kwargs["bundle"] == "reviewer"
@@ -166,7 +170,7 @@ def test_run_topology_poll_passes_through_daemon_response(tmp_path: Path) -> Non
         "output": {"answer": "42"},
     }
     tool = make_run_topology_poll(client)
-    result = tool.run([{"name": "code_review", "run_id": "s_topo_p"}])
+    result = run_decoded(tool, [{"name": "code_review", "run_id": "s_topo_p"}])
     assert result == client.status_response
 
 
@@ -178,19 +182,19 @@ def test_run_topology_missing_name_raises_typed_valueerror() -> None:
     model can recover on retry."""
     tool = make_run_topology(_StubClient())
     with pytest.raises(ValueError, match=r"run_topology: missing required argument 'name'"):
-        tool.run([{"inputs": {"repo": "."}}])
+        run_decoded(tool, [{"inputs": {"repo": "."}}])
 
 
 def test_run_topology_missing_inputs_raises_typed_valueerror() -> None:
     tool = make_run_topology(_StubClient())
     with pytest.raises(ValueError, match=r"run_topology: missing required argument 'inputs'"):
-        tool.run([{"name": "code_review"}])
+        run_decoded(tool, [{"name": "code_review"}])
 
 
 def test_run_topology_poll_missing_run_id_raises_typed_valueerror() -> None:
     tool = make_run_topology_poll(_StubClient())
     with pytest.raises(ValueError, match=r"run_topology_poll: missing required argument 'run_id'"):
-        tool.run([{"name": "code_review"}])
+        run_decoded(tool, [{"name": "code_review"}])
 
 
 def test_run_topology_schema_is_declared_on_the_tool() -> None:

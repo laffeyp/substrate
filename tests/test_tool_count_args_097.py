@@ -19,6 +19,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_inspect_record,
     make_list_records,
 )
+from tests.support.tool_bytes import run_decoded
 from substrate.topologies.tool_loop.tools import positive_int
 
 
@@ -43,9 +44,9 @@ def test_list_records_rejects_limit_zero_and_honors_a_valid_limit(tmp_path: Path
     _seed(tmp_path, 3)
     tool = make_list_records(tmp_path)
     with pytest.raises(ValueError, match="limit must be >= 1"):
-        tool.run([{"limit": 0}])
-    assert tool.run([{"limit": 2}])["count"] == 2
-    assert tool.run([{}])["count"] == 3
+        run_decoded(tool, [{"limit": 0}])
+    assert run_decoded(tool, [{"limit": 2}])["count"] == 2
+    assert run_decoded(tool, [{}])["count"] == 3
 
 
 def test_schemas_declare_the_minimum() -> None:
@@ -72,12 +73,12 @@ async def test_inspect_record_pages_by_limit(tmp_path: Path) -> None:
     root = tmp_path / "run"
     await Runtime(root).run(_topo)
     tool = make_inspect_record(driver_context_tokens=1_000_000)
-    page = tool.run(
-        [{"record": str(root), "format": "events", "filter": {"kinds": ["Tick"]}, "limit": 2}]
+    page = run_decoded(
+        tool, [{"record": str(root), "format": "events", "filter": {"kinds": ["Tick"]}, "limit": 2}]
     )
     assert [e["payload"]["n"] for e in page["events"]] == [0, 1]
     assert page["has_more"] is True
-    nxt = tool.run([{"continue_from": page["cursor"], "format": "events", "limit": 2}])
+    nxt = run_decoded(tool, [{"continue_from": page["cursor"], "format": "events", "limit": 2}])
     assert [e["payload"]["n"] for e in nxt["events"]] == [2, 3]
 
 
@@ -124,5 +125,5 @@ async def test_run_name_is_recorded_and_list_records_filters_on_it(tmp_path: Pat
         await Runtime(root).run(_topo, name=name)
     assert read_first_envelope(sessions / "s_a" / "record")["payload"]["name"] == "game_of_life"
     assert "name" not in read_first_envelope(sessions / "s_b" / "record")["payload"]  # byte-stable
-    out = make_list_records(sessions).run([{"topology": "game_of_life"}])
+    out = run_decoded(make_list_records(sessions), [{"topology": "game_of_life"}])
     assert [r["session_id"] for r in out["records"]] == ["s_a"]

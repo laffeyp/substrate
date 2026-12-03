@@ -21,6 +21,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     _verify_cursor,
     make_inspect_record,
 )
+from tests.support.tool_bytes import run_decoded
 
 
 @pytest.fixture(scope="module")
@@ -34,7 +35,7 @@ def record() -> Path:
 
 def test_summary_returns_counts_shape(record: Path) -> None:
     tool = make_inspect_record()
-    out = tool.run([{"record": str(record)}])
+    out = run_decoded(tool, [{"record": str(record)}])
     assert out["format"] == "summary"
     assert isinstance(out["total_events"], int) and out["total_events"] > 0
     assert isinstance(out["application_events"], dict)
@@ -42,7 +43,9 @@ def test_summary_returns_counts_shape(record: Path) -> None:
 
 def test_events_filtered_by_kinds(record: Path) -> None:
     tool = make_inspect_record()
-    out = tool.run([{"record": str(record), "format": "events", "filter": {"kinds": ["Verdict"]}}])
+    out = run_decoded(
+        tool, [{"record": str(record), "format": "events", "filter": {"kinds": ["Verdict"]}}]
+    )
     assert out["format"] == "events"
     for envelope in out["events"]:
         assert envelope["kind"] == "Verdict"
@@ -50,14 +53,15 @@ def test_events_filtered_by_kinds(record: Path) -> None:
 
 def test_events_filtered_by_seq_range(record: Path) -> None:
     tool = make_inspect_record()
-    out = tool.run(
+    out = run_decoded(
+        tool,
         [
             {
                 "record": str(record),
                 "format": "events",
                 "filter": {"seq_range": [0, 5]},
             }
-        ]
+        ],
     )
     for envelope in out["events"]:
         seq = int(envelope["seq"])
@@ -70,11 +74,13 @@ def test_events_pagination_with_hmac_cursor(record: Path) -> None:
     page. Cap = min(1024, 0.25 * 200) = 50 tokens, small enough to
     fit only a couple envelopes per page."""
     tool = make_inspect_record(driver_context_tokens=200)
-    first = tool.run([{"record": str(record), "format": "events"}])
+    first = run_decoded(tool, [{"record": str(record), "format": "events"}])
     if not first.get("has_more"):
         pytest.skip("record too small to exercise cursor pagination at this cap")
     cursor = first["cursor"]
-    second = tool.run([{"record": str(record), "continue_from": cursor, "format": "events"}])
+    second = run_decoded(
+        tool, [{"record": str(record), "continue_from": cursor, "format": "events"}]
+    )
     assert second["format"] == "events"
     first_seqs = {env["seq"] for env in first["events"]}
     second_seqs = {env["seq"] for env in second["events"]}
@@ -83,21 +89,22 @@ def test_events_pagination_with_hmac_cursor(record: Path) -> None:
 
 def test_tampered_cursor_returns_typed_failure(record: Path) -> None:
     tool = make_inspect_record()
-    out = tool.run(
+    out = run_decoded(
+        tool,
         [
             {
                 "record": str(record),
                 "continue_from": "not-a-valid-cursor",
                 "format": "events",
             }
-        ]
+        ],
     )
     assert out == {"ok": False, "error": "inspect_record: invalid cursor"}
 
 
 def test_run_graph_format_returns_instances(record: Path) -> None:
     tool = make_inspect_record()
-    out = tool.run([{"record": str(record), "format": "run_graph"}])
+    out = run_decoded(tool, [{"record": str(record), "format": "run_graph"}])
     assert out["format"] == "run_graph"
     assert out["status"] in ("finalised", "failed", "paused", "incomplete")
     assert isinstance(out["producers"], list)
@@ -109,7 +116,7 @@ def test_run_graph_format_returns_instances(record: Path) -> None:
 
 def test_narrate_format_returns_text(record: Path) -> None:
     tool = make_inspect_record()
-    out = tool.run([{"record": str(record), "format": "narrate"}])
+    out = run_decoded(tool, [{"record": str(record), "format": "narrate"}])
     assert out["format"] == "narrate"
     assert isinstance(out["text"], str)
 
@@ -170,13 +177,13 @@ def test_inspect_record_missing_record_raises_typed_valueerror() -> None:
     giving the model no tool context. Now typed."""
     tool = make_inspect_record()
     with pytest.raises(ValueError, match=r"inspect_record: missing required argument 'record'"):
-        tool.run([{}])
+        run_decoded(tool, [{}])
 
 
 def test_inspect_record_unknown_format_raises_typed_valueerror(record: Path) -> None:
     tool = make_inspect_record()
     with pytest.raises(ValueError, match=r"inspect_record: unknown format 'bogus'"):
-        tool.run([{"record": str(record), "format": "bogus"}])
+        run_decoded(tool, [{"record": str(record), "format": "bogus"}])
 
 
 def test_inspect_record_first_divergence_missing_compare_raises(record: Path) -> None:
@@ -185,7 +192,7 @@ def test_inspect_record_first_divergence_missing_compare_raises(record: Path) ->
         ValueError,
         match=r"inspect_record: format='first_divergence' requires `compare_record`",
     ):
-        tool.run([{"record": str(record), "format": "first_divergence"}])
+        run_decoded(tool, [{"record": str(record), "format": "first_divergence"}])
 
 
 @pytest.mark.parametrize("fmt", ["summary", "narrate", "events", "run_graph"])
@@ -196,7 +203,7 @@ def test_missing_record_is_an_error_not_an_empty_record(tmp_path: Path, fmt: str
     tool = make_inspect_record()
     for path in (tmp_path / "nope", tmp_path):
         with pytest.raises(ValueError, match="no record at"):
-            tool.run([{"record": str(path), "format": fmt}])
+            run_decoded(tool, [{"record": str(path), "format": fmt}])
 
 
 def test_a_missing_record_names_the_records_near_it(tmp_path: Path, record: Path) -> None:
@@ -209,25 +216,25 @@ def test_a_missing_record_names_the_records_near_it(tmp_path: Path, record: Path
     (tmp_path / "workspace").mkdir()
     tool = make_inspect_record()
     with pytest.raises(ValueError) as under:
-        tool.run([{"record": str(tmp_path)}])
+        run_decoded(tool, [{"record": str(tmp_path)}])
     seeded = str(tmp_path / "seeded")
     assert str(under.value) == (
         f"inspect_record: no record at {tmp_path}; it holds one record. To read it, call"
         f" inspect_record again with record={seeded!r}"
     )
     with pytest.raises(ValueError) as above:
-        tool.run([{"record": str(tmp_path / "seede" / "x")}])
+        run_decoded(tool, [{"record": str(tmp_path / "seede" / "x")}])
     assert str(above.value).endswith(
         f"the nearest folder that exists, {tmp_path}, holds one record. To read it, call"
         f" inspect_record again with record={seeded!r}"
     )
     shutil.copytree(record, tmp_path / "second")
     with pytest.raises(ValueError) as two:
-        tool.run([{"record": str(tmp_path)}])
+        run_decoded(tool, [{"record": str(tmp_path)}])
     assert str(two.value).endswith(
         f"; it holds 2 records: {tmp_path / 'second'}, {seeded}. Call inspect_record again"
         " with record set to the one you meant"
     )
     with pytest.raises(ValueError) as none:
-        tool.run([{"record": str(tmp_path / "workspace")}])
+        run_decoded(tool, [{"record": str(tmp_path / "workspace")}])
     assert str(none.value) == f"inspect_record: no record at {tmp_path / 'workspace'}"

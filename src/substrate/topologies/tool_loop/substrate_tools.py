@@ -28,6 +28,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final, Protocol
 
+from msgspec import UNSET, Struct
+
 from ...constants import RunStatus
 from .tools import Tool, positive_int
 
@@ -91,8 +93,8 @@ _RUN_TOPOLOGY_SCHEMA: dict[str, Any] = {
     "required": ["name", "inputs"],
     # Sprint 049: pass named args through as ONE dict (delegate's shape).
     # Without this the tool_loop's _named_to_positional walks the schema
-    # in property order and hands run() a positional list, and the impl
-    # here (`args[0]` must be a dict) raises ValueError on every call.
+    # in property order and hands run() a positional list, which does not
+    # decode to the named fields `RunTopologyArgs` reads.
     "x-args-passthrough": True,
 }
 
@@ -108,28 +110,82 @@ _RUN_TOPOLOGY_POLL_SCHEMA: dict[str, Any] = {
 }
 
 
-def _require_key(payload: Mapping[str, Any], key: str, tool_name: str) -> Any:
-    """Return payload[key] or raise ValueError naming the tool + the
-    missing key. The tool_loop layer catches ValueError and wraps it as
-    `ToolResult(ok=False, error=<msg>)`; a typed message is what the
-    model reads on the wire. A bare KeyError from `payload["k"]` would
-    surface as `error="'k'"` — cryptic, no tool context."""
-    if key not in payload:
+class RunTopologyArgs(Struct, frozen=True):
+    """run_topology's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the
+    schema carries `x-args-passthrough`); `decode_args` converts that dict. Every field is `Any`: the
+    body owns the coercion and the error text the model reads; the Struct is only the named decode
+    target. A field the body tests for presence (`name`, `inputs`, `await_completion`,
+    `timeout_seconds`) defaults to `UNSET`, so an absent key and an explicit null stay distinct."""
+
+    name: Any = UNSET
+    inputs: Any = UNSET
+    bundle: Any = None
+    baseline: Any = None
+    context: Any = None
+    await_completion: Any = UNSET
+    timeout_seconds: Any = UNSET
+
+
+class RunTopologyPollArgs(Struct, frozen=True):
+    """run_topology_poll's arguments, loose like `RunTopologyArgs`: the body owns the
+    required-argument check and its error text."""
+
+    name: Any = UNSET
+    run_id: Any = UNSET
+
+
+class InspectRecordArgs(Struct, frozen=True):
+    """inspect_record's arguments, loose like `RunTopologyArgs`. `record` defaults to `UNSET` (the
+    body names it as missing unless `continue_from` is given); `format` defaults to the body's
+    "summary"; the rest default to `None`, which the body reads as absent."""
+
+    record: Any = UNSET
+    format: Any = "summary"
+    filter: Any = None
+    limit: Any = None
+    continue_from: Any = None
+    compare_record: Any = None
+
+
+class ListRecordsArgs(Struct, frozen=True):
+    """list_records' arguments, loose like `RunTopologyArgs`. `since_ts` defaults to `UNSET`: the body
+    converts it with `float()` whenever the key is present, so a present null still raises."""
+
+    status: Any = None
+    since_ts: Any = UNSET
+    topology: Any = None
+    session_name: Any = None
+    limit: Any = None
+
+
+class ListTopologiesArgs(Struct, frozen=True):
+    """list_topologies takes no arguments."""
+
+
+class ListApplicationsArgs(Struct, frozen=True):
+    """list_applications takes no arguments."""
+
+
+class ListSessionsArgs(Struct, frozen=True):
+    """list_sessions takes no arguments."""
+
+
+def _require_arg(value: Any, key: str, tool_name: str) -> Any:
+    """Return `value` or raise ValueError naming the tool + the missing key (`value` is `UNSET` when
+    the model sent no such key). The tool_loop layer catches ValueError and wraps it as
+    `ToolResult(ok=False, error=<msg>)`; a typed message is what the model reads on the wire. A bare
+    KeyError would surface as `error="'k'"` — cryptic, no tool context."""
+    if value is UNSET:
         raise ValueError(f"{tool_name}: missing required argument {key!r}")
-    return payload[key]
+    return value
 
 
-def _run_topology_impl(daemon_client: DaemonClient, args: list[Any]) -> dict[str, Any]:
-    """Called by the Tool's `run(args)` callable. args[0] is the tool-call
-    dict (native tool-calling routes named args as one dict argument;
-    text-parse pushes the parsed dict too, positional index 0)."""
-    if not args or not isinstance(args[0], Mapping):
-        raise ValueError(f"{TOOL_NAME_RUN_TOPOLOGY} expects one dict argument")
-    payload: dict[str, Any] = dict(args[0])
-    name = str(_require_key(payload, "name", TOOL_NAME_RUN_TOPOLOGY))
-    payload.pop("name", None)
-    inputs = _require_key(payload, "inputs", TOOL_NAME_RUN_TOPOLOGY)
-    payload.pop("inputs", None)
+def _run_topology_impl(daemon_client: DaemonClient, args: RunTopologyArgs) -> dict[str, Any]:
+    """Called by the Tool's `run(args)` callable. `args` is the decoded `RunTopologyArgs` (native
+    tool-calling routes named args as one dict, which `decode_args` converts; text-parse pushes the
+    parsed dict too)."""
+    name = str(_require_arg(args.name, "name", TOOL_NAME_RUN_TOPOLOGY))
+    inputs = _require_arg(args.inputs, "inputs", TOOL_NAME_RUN_TOPOLOGY)
     # `inputs` must be an object. Sprint 052 widened the check to Mapping when inputs arrived
     # sealed (MappingProxyType); since K267 a Producer's input is a plain decode of the record,
     # and `dict(...)` is the daemon call's own copy.
@@ -139,16 +195,16 @@ def _run_topology_impl(daemon_client: DaemonClient, args: list[Any]) -> dict[str
         )
     inputs = dict(inputs)
     kwargs: dict[str, Any] = {}
-    if "bundle" in payload and payload["bundle"] is not None:
-        kwargs["bundle"] = str(payload["bundle"])
-    if "baseline" in payload and payload["baseline"] is not None:
-        kwargs["baseline"] = payload["baseline"]
-    if "context" in payload and payload["context"] is not None:
-        kwargs["context"] = payload["context"]
-    if "await_completion" in payload:
-        kwargs["await_completion"] = bool(payload["await_completion"])
-    if "timeout_seconds" in payload:
-        kwargs["timeout_seconds"] = float(payload["timeout_seconds"])
+    if args.bundle is not None:
+        kwargs["bundle"] = str(args.bundle)
+    if args.baseline is not None:
+        kwargs["baseline"] = args.baseline
+    if args.context is not None:
+        kwargs["context"] = args.context
+    if args.await_completion is not UNSET:
+        kwargs["await_completion"] = bool(args.await_completion)
+    if args.timeout_seconds is not UNSET:
+        kwargs["timeout_seconds"] = float(args.timeout_seconds)
     response = daemon_client.run_topology(name, inputs, **kwargs)
     # Normalize to the shape the tech spec names: {output, child_root, run_id}
     # for finalised; {run_id, record_root, status} for async.
@@ -172,12 +228,11 @@ def _run_topology_impl(daemon_client: DaemonClient, args: list[Any]) -> dict[str
     }
 
 
-def _run_topology_poll_impl(daemon_client: DaemonClient, args: list[Any]) -> dict[str, Any]:
-    if not args or not isinstance(args[0], Mapping):
-        raise ValueError(f"{TOOL_NAME_RUN_TOPOLOGY_POLL} expects one dict argument")
-    payload = dict(args[0])
-    name = str(_require_key(payload, "name", TOOL_NAME_RUN_TOPOLOGY_POLL))
-    run_id = str(_require_key(payload, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
+def _run_topology_poll_impl(
+    daemon_client: DaemonClient, args: RunTopologyPollArgs
+) -> dict[str, Any]:
+    name = str(_require_arg(args.name, "name", TOOL_NAME_RUN_TOPOLOGY_POLL))
+    run_id = str(_require_arg(args.run_id, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
     response = daemon_client.topology_status(name, run_id)
     # Pass-through: the daemon side already shapes {status, record_root,
     # elapsed_seconds, output?}.
@@ -219,6 +274,7 @@ def make_run_topology(daemon_client: DaemonClient) -> Tool:
         deterministic=False,
         run=lambda args: _run_topology_impl(daemon_client, args),
         schema=_RUN_TOPOLOGY_SCHEMA,
+        args_type=RunTopologyArgs,
     )
 
 
@@ -234,6 +290,7 @@ def make_run_topology_poll(daemon_client: DaemonClient) -> Tool:
         deterministic=False,
         run=lambda args: _run_topology_poll_impl(daemon_client, args),
         schema=_RUN_TOPOLOGY_POLL_SCHEMA,
+        args_type=RunTopologyPollArgs,
     )
 
 
@@ -393,7 +450,7 @@ def _filter_events(envelopes: list[dict[str, Any]], filt: dict[str, Any]) -> lis
 
 
 def _inspect_record_impl(
-    args: list[Any], *, hmac_key: bytes, driver_context_tokens: int | None
+    args: InspectRecordArgs, *, hmac_key: bytes, driver_context_tokens: int | None
 ) -> dict[str, Any]:
     """The inspect_record tool body. Five formats + five filters + a
     budget cap. On overflow, returns `{has_more, cursor}` — the model
@@ -406,18 +463,15 @@ def _inspect_record_impl(
 
     from ... import api
 
-    if not args or not isinstance(args[0], Mapping):
-        raise ValueError(f"{TOOL_NAME_INSPECT_RECORD} expects one dict argument")
-    payload = dict(args[0])
-    format_name = str(payload.get("format", "summary"))
-    filt = payload.get("filter") or {}
+    format_name = str(args.format)
+    filt = args.filter or {}
     if not isinstance(filt, dict):
         raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: `filter` must be an object")
-    continue_from = payload.get("continue_from")
+    continue_from = args.continue_from
     cap_tokens = _cap_tokens(driver_context_tokens)
     # `limit` caps events per page (format="events"). The schema advertised it and the code
     # never read it until UI sprint 097.
-    page_limit = positive_int(payload.get("limit"), "limit", 10**9)
+    page_limit = positive_int(args.limit, "limit", 10**9)
 
     if continue_from is not None:
         cursor_data = _verify_cursor(str(continue_from), hmac_key)
@@ -432,7 +486,7 @@ def _inspect_record_impl(
         }
         start_seq = int(cursor_data["next_seq"])
     else:
-        record_root_str = str(_require_key(payload, "record", TOOL_NAME_INSPECT_RECORD))
+        record_root_str = str(_require_arg(args.record, "record", TOOL_NAME_INSPECT_RECORD))
         start_seq = -1
 
     record_root = Path(record_root_str)
@@ -483,7 +537,7 @@ def _inspect_record_impl(
         }
 
     if format_name == "first_divergence":
-        compare_record = payload.get("compare_record")
+        compare_record = args.compare_record
         if not compare_record:
             raise ValueError(
                 f"{TOOL_NAME_INSPECT_RECORD}: format='first_divergence' requires `compare_record`"
@@ -633,6 +687,7 @@ def make_inspect_record(
             args, hmac_key=key, driver_context_tokens=driver_context_tokens
         ),
         schema=_INSPECT_RECORD_SCHEMA,
+        args_type=InspectRecordArgs,
     )
 
 
@@ -655,7 +710,7 @@ _LIST_RECORDS_SCHEMA: dict[str, Any] = {
         "session_name": {"type": "string"},
         "limit": {"type": "integer", "minimum": 1},
     },
-    "x-args-passthrough": True,  # sprint 049 — the impl reads args[0] as a dict.
+    "x-args-passthrough": True,  # sprint 049 — the Struct is decoded from the one dict.
 }
 
 _LIST_TOPOLOGIES_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
@@ -663,7 +718,7 @@ _LIST_APPLICATIONS_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
 _LIST_SESSIONS_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
 
 
-def _make_list_records_impl(records_root: Path, args: list[Any]) -> dict[str, Any]:
+def _make_list_records_impl(records_root: Path, args: ListRecordsArgs) -> dict[str, Any]:
     """Walk `<records_root>/<sid>/manifest.json` plus `<records_root>/runs/*/`;
     newest first per the card. Filters: status, since_ts, topology,
     session_name. Default limit 20.
@@ -677,12 +732,11 @@ def _make_list_records_impl(records_root: Path, args: list[Any]) -> dict[str, An
     import json
     import time
 
-    filt = args[0] if args and isinstance(args[0], Mapping) else {}
-    status_want = filt.get("status")
-    since_ts = float(filt["since_ts"]) if "since_ts" in filt else None
-    topology_want = filt.get("topology")
-    session_name_want = filt.get("session_name")
-    limit = positive_int(filt.get("limit"), "limit", 20)
+    status_want = args.status
+    since_ts = float(args.since_ts) if args.since_ts is not UNSET else None
+    topology_want = args.topology
+    session_name_want = args.session_name
+    limit = positive_int(args.limit, "limit", 20)
 
     rows: list[dict[str, Any]] = []
     if not records_root.is_dir():
@@ -738,13 +792,15 @@ def _make_list_records_impl(records_root: Path, args: list[Any]) -> dict[str, An
     return {"records": rows, "count": len(rows), "generated_at": time.time()}
 
 
-def _make_list_topologies_impl(_args: list[Any]) -> dict[str, Any]:
+def _make_list_topologies_impl(_args: ListTopologiesArgs) -> dict[str, Any]:
     from .. import bundled
 
     return {"topologies": bundled.names()}
 
 
-def _make_list_applications_impl(app_registry: dict[str, Any], _args: list[Any]) -> dict[str, Any]:
+def _make_list_applications_impl(
+    app_registry: dict[str, Any], _args: ListApplicationsArgs
+) -> dict[str, Any]:
     """Reads the application catalog dict piece E's `load_manifests`
     returns. Values are `ApplicationSpec` msgspec Structs; the wire
     shape returns their names + descriptions (a browsing surface)."""
@@ -761,7 +817,7 @@ def _make_list_applications_impl(app_registry: dict[str, Any], _args: list[Any])
 
 
 def _make_list_sessions_impl(
-    session_registry: _SessionRegistryLike, _args: list[Any]
+    session_registry: _SessionRegistryLike, _args: ListSessionsArgs
 ) -> dict[str, Any]:
     """Two buckets: live + parked. Reads `SessionStatus` members off the
     manifest so a rename or a new bucket lands at import via NameError
@@ -801,6 +857,7 @@ def make_list_records(records_root: Path) -> Tool:
         deterministic=False,
         run=lambda args: _make_list_records_impl(records_root, args),
         schema=_LIST_RECORDS_SCHEMA,
+        args_type=ListRecordsArgs,
     )
 
 
@@ -812,6 +869,7 @@ def make_list_topologies() -> Tool:
         deterministic=True,
         run=_make_list_topologies_impl,
         schema=_LIST_TOPOLOGIES_SCHEMA,
+        args_type=ListTopologiesArgs,
     )
 
 
@@ -826,6 +884,7 @@ def make_list_applications(app_registry: dict[str, Any]) -> Tool:
         deterministic=False,
         run=lambda args: _make_list_applications_impl(app_registry, args),
         schema=_LIST_APPLICATIONS_SCHEMA,
+        args_type=ListApplicationsArgs,
     )
 
 
@@ -837,6 +896,7 @@ def make_list_sessions(session_registry: _SessionRegistryLike) -> Tool:
         deterministic=False,
         run=lambda args: _make_list_sessions_impl(session_registry, args),
         schema=_LIST_SESSIONS_SCHEMA,
+        args_type=ListSessionsArgs,
     )
 
 
