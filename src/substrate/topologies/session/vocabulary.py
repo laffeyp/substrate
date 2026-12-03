@@ -225,7 +225,7 @@ def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:
     from .record import SessionRecord
 
     replies: list[tuple[int, str]] = []
-    for turn in SessionRecord(events).turns():
+    for turn in SessionRecord.of(events).turns():
         seq = turn.final_reply_seq
         if seq is not None:
             replies.append((seq, turn.final_reply_text))

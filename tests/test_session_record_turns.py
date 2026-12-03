@@ -68,7 +68,7 @@ def _events(root: Path) -> list[dict[str, Any]]:
 @pytest.mark.parametrize("name", sorted(_COMMITTED_RECORDS))
 def test_turns_final_reply_reproduces_turn_replies(name: str) -> None:
     events = _events(_COMMITTED_RECORDS[name])
-    turns = SessionRecord(events).turns()
+    turns = SessionRecord.of(events).turns()
     derived = [
         (t.final_reply_seq, t.final_reply_text) for t in turns if t.final_reply_seq is not None
     ]
@@ -79,7 +79,7 @@ def test_turns_final_reply_reproduces_turn_replies(name: str) -> None:
 
 def test_turns_carry_the_user_message_text_in_record_order(name: str = "session_ci_mode") -> None:
     events = _events(_COMMITTED_RECORDS[name])
-    turns = SessionRecord(events).turns()
+    turns = SessionRecord.of(events).turns()
     user_texts = [
         str((e.get("payload") or {}).get("text", ""))
         for e in events
@@ -107,7 +107,7 @@ def test_turn_folds_thinking_and_keeps_every_step_reply() -> None:
             4, MODEL_REPLY, text="here is the answer", stop_reason="end_turn", turn_index=0, step=1
         ),
     ]
-    (turn,) = SessionRecord(events).turns()
+    (turn,) = SessionRecord.of(events).turns()
 
     # Every step's reply is kept, in order, with its stop reason — what turn_pairings reads.
     assert turn.replies == (
@@ -127,7 +127,7 @@ def test_turn_folds_thinking_and_keeps_every_step_reply() -> None:
         _env(3, MODEL_THINKING, chunk="part two", offset=9, eof=True, turn_index=0, step=0),
         _env(4, MODEL_REPLY, text="a", stop_reason="end_turn", turn_index=0, step=0),
     ]
-    (split_turn,) = SessionRecord(split).turns()
+    (split_turn,) = SessionRecord.of(split).turns()
     assert split_turn.thinking == ("part one ", "part two")
 
 
@@ -139,7 +139,7 @@ def test_old_record_final_answer_is_the_turns_reply() -> None:
         _env(2, MODEL_REPLY, text="thinking out loud", turn_index=0, step=0),  # no stop_reason
         _env(3, FINAL_ANSWER, text="the answer", steps=1),
     ]
-    (turn,) = SessionRecord(events).turns()
+    (turn,) = SessionRecord.of(events).turns()
     assert (turn.final_reply_seq, turn.final_reply_text) == (3, "the answer")
     assert turn_replies(events) == [(3, "the answer")]
 
@@ -150,7 +150,7 @@ def test_turn_pairings_reads_the_turns_replies() -> None:
         _env(2, MODEL_REPLY, text="step zero", stop_reason="tool_use", turn_index=0, step=0),
         _env(3, MODEL_REPLY, text="final text", stop_reason="end_turn", turn_index=0, step=1),
     ]
-    (turn,) = SessionRecord(events).turns()
+    (turn,) = SessionRecord.of(events).turns()
     assert turn.pairings == turn_pairings([(t, s) for _seq, t, s in turn.replies])
     assert turn.pairings == [
         (LanguagePairing.FINAL, "final text"),
@@ -173,3 +173,44 @@ def test_is_final_reply_is_the_one_rule() -> None:
 def test_turn_is_build_time_only() -> None:
     assert Turn.__name__ not in SESSION_KINDS
     assert "Turn" not in SESSION_KINDS
+
+
+# ── 4. SessionRecord is the kernel Record (sprint 462) ───────────────────────────────────────────
+
+
+@pytest.mark.parametrize("name", sorted(_COMMITTED_RECORDS))
+def test_session_record_of_a_path_gives_the_turns_the_resolved_iterable_gave(name: str) -> None:
+    from substrate.record.read_model import Record
+
+    root = _COMMITTED_RECORDS[name]
+    from_path = SessionRecord.of(root)
+    assert isinstance(from_path, Record)
+    assert not hasattr(from_path, "_events")
+    expected = SessionRecord.of(_events(root)).turns()
+    assert from_path.turns() == expected
+    # A Record already open is shared, not re-read: its frames are the SessionRecord's frames.
+    shared = SessionRecord.of(Record.open(root))
+    assert shared.turns() == expected
+    assert [
+        (t.final_reply_seq, t.final_reply_text) for t in expected if t.final_reply_seq is not None
+    ] == (turn_replies(_events(root)))
+
+
+def test_a_blob_stubbed_model_reply_reads_as_the_resolved_text(tmp_path: Path) -> None:
+    import json
+
+    from substrate.constants import BLOB_THRESHOLD_BYTES
+    from substrate.record.blobstore import BlobStore
+
+    big = "z" * (BLOB_THRESHOLD_BYTES + 1)
+    payload = {"text": big, "stop_reason": StopReason.END_TURN}
+    ref = BlobStore(tmp_path).put(json.dumps(payload).encode())
+    stub = {"$blob": ref.sha256, "bytes": ref.bytes}
+    frames = [_env(0, USER_MESSAGE, text="q", turn_index=0), _env(1, MODEL_REPLY, **payload)]
+    stubbed = [frames[0], {**frames[1], "payload": stub}]
+    old = SessionRecord.of(frames).turns()  # the iterable-of-resolved-envelopes behaviour
+    new = SessionRecord(tmp_path, stubbed).turns()  # a record with a store redeems the stub
+    assert new == old
+    assert new[0].final_reply_text == big
+    # Envelopes handed in with no store stay as given (a stub is a stub), as the old iterable did.
+    assert SessionRecord.of(stubbed).turns()[0].final_reply_text == ""

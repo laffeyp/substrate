@@ -15,17 +15,20 @@ appears once, here.
 Build-time types, not record vocabulary (K266): `Turn` names nothing on the wire — no Producer emits
 it and no record carries it — so it stays out of `SESSION_KINDS` and out of the `session/__init__.py`
 namespace the vocabulary test enumerates, the same treatment `turn.py`'s `Phase` / `TurnState` take.
-`SessionRecord` wraps an iterable of on-disk envelope dicts (`api.read_record` shape); it does not yet
-subclass the kernel `Record` (stage 10).
+`SessionRecord` is the kernel `Record` with `.turns()`: it shares the record's cached frames and
+blob resolver, and is built from a `Record`, a path or envelope dicts by `SessionRecord.of`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from pathlib import Path
+from typing import Any, cast
 
 from msgspec import Struct
 
+from ...record.read_model import Record
+from ...record.record import resolve_blob_payload
 from ..tool_loop.kinds import FINAL_ANSWER
 from .vocabulary import (
     MODEL_REPLY,
@@ -100,17 +103,33 @@ class _TurnBuilder:
         )
 
 
-class SessionRecord:
-    """A session record as an event iterable, with `.turns()` the one turn definition.
+class SessionRecord(Record):
+    """A session record: the kernel `Record` with `.turns()`, the one turn definition.
 
-    Wraps the on-disk envelope dicts a session record yields (`api.read_record` shape). Does not yet
-    subclass the kernel `Record` — the rebase is stage 10.
+    Shares `Record`'s cached frames and blob resolver. Built by `SessionRecord.of` from a `Record`
+    (its frames reused), a path (opened once; a blob-stub payload is redeemed when `turns()` reads
+    it), or envelope dicts already in hand (no blob store, so a stub stays a stub, as it was when
+    this class held the iterable itself).
     """
 
-    __slots__ = ("_events",)
+    @classmethod
+    def of(cls, source: Record | Path | str | Iterable[Mapping[str, Any]]) -> SessionRecord:
+        if isinstance(source, Record) and not isinstance(source, cls):
+            return cls(source.root, source._frames)
+        # `Record.of` builds `cls(...)` for a path or an iterable, so this is a SessionRecord.
+        return cast(
+            "SessionRecord",
+            super().of(cast("Record | Path | str | Iterable[dict[str, Any]]", source)),
+        )
 
-    def __init__(self, events: Iterable[Mapping[str, Any]]) -> None:
-        self._events = events
+    def _envelopes(self) -> Iterator[Mapping[str, Any]]:
+        """The record's frames as envelope dicts, a stub payload redeemed when the record has a
+        blob store (`root`); with none, the frames exactly as given."""
+        for env in self.events_raw():
+            if self.root is None:
+                yield env
+            else:
+                yield {**env, "payload": resolve_blob_payload(env.get("payload"), self.root)}
 
     def turns(self) -> list[Turn]:
         """The record's turns, in record order.
@@ -129,7 +148,7 @@ class SessionRecord:
             builders.append(b)
             return b
 
-        for env in self._events:
+        for env in self._envelopes():
             kind = env.get("kind")
             payload_raw = env.get("payload") or {}
             payload: Mapping[str, Any] = payload_raw if isinstance(payload_raw, Mapping) else {}
