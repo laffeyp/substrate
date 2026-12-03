@@ -312,8 +312,8 @@ Executes one topology and produces one run record (single-use).
 - `inject_event(self, event: 'Any') -> 'None'` — Inject an APPLICATION event onto a live run's inbox from OUTSIDE any Producer.
 - `is_running(self) -> 'bool'` — True while this run is live and still RUNNING — not before it starts, not once it has paused, finalised or failed.
 - `live_instances(self) -> 'dict[str, str]'` — instance_id -> producer kind for every live Producer, in schedule order; `{}` before a run starts.
-- `resume(self, topology: 'Callable[[TopologyBuilder], None]', *, resume_event: 'Any') -> 'RunResult'` — Resume a PAUSED persistent-bus run at its existing record (F-TERM-3 / F-PERS-2).
-- `run(self, topology: 'Callable[[TopologyBuilder], None]', *, name: 'str | None' = None) -> 'RunResult'` — Run a topology to a fresh run record.
+- `resume(self, topology: 'Registrable | Callable[[TopologyBuilder], None]', *, resume_event: 'Any') -> 'RunResult'` — Resume a PAUSED persistent-bus run at its existing record (F-TERM-3 / F-PERS-2).
+- `run(self, topology: 'Registrable | Callable[[TopologyBuilder], None]', *, name: 'str | None' = None) -> 'RunResult'` — Run a topology to a fresh run record.
 
 ### `RunResult(run_id: str, record_root: str, status: substrate.constants.RunStatus, final_event: substrate.types.Event | None, elapsed_seconds: float, finalisation_payload: Any | None)`
 

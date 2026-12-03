@@ -401,6 +401,35 @@ class TopologyBuilder:
         return self._reg
 
 
+class Registrable(Protocol):
+    """What the Runtime drives from: anything that can produce the run's `Registration`. A
+    `declaration.Topology` is one (`to_registration()` reads its fields directly)."""
+
+    def to_registration(self) -> Registration: ...
+
+
+class BuilderFunction:
+    """A builder-function topology (`def topo(b: TopologyBuilder) -> None`) presented as a
+    `Registrable`: `to_registration()` runs the function on a fresh `TopologyBuilder` and
+    builds. It carries the callers not yet converted to a `Topology` declaration; stage 11
+    wave B removes it with the builder."""
+
+    def __init__(self, fn: Callable[[TopologyBuilder], None]) -> None:
+        self._fn = fn
+
+    def to_registration(self) -> Registration:
+        b = TopologyBuilder()
+        self._fn(b)
+        return b.build()
+
+
+def as_registrable(topology: Registrable | Callable[[TopologyBuilder], None]) -> Registrable:
+    """`topology` as something the Runtime can read a `Registration` from."""
+    if hasattr(topology, "to_registration"):
+        return topology
+    return BuilderFunction(topology)
+
+
 # ── registry (CLI looks topologies up by name) ─────────────────────────────────
 _REGISTRY: dict[str, Callable[[TopologyBuilder], None]] = {}
 

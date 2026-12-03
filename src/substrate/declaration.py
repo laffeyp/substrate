@@ -36,8 +36,18 @@ import msgspec
 
 from . import api
 from .kernel.composition import EmbeddedSubstrate, ExportRule
-from .kernel.topology import Budget
-from .kernel.triggers import Cooldown, FiringPolicy
+from .constants import is_reserved
+from .errors import describe_error
+from .kernel.topology import (
+    Budget,
+    InitialReg,
+    ProducerKindReg,
+    Registration,
+    RegistrationError,
+    RouteReg,
+    TriggerReg,
+)
+from .kernel.triggers import Cooldown, FiringPolicy, Logical, PerEvent, WallClock, WhileTrue
 
 # ── identifier types ────────────────────────────────────────────────────────--
 # Names that appear on the record are a public contract. These NewTypes mark the strings
@@ -424,6 +434,78 @@ class Topology:
         its own (the compose-a-complete-topology-into-another form)."""
         return Fragment(self.producers, self.views, self.triggers, self.routes)
 
+    def to_registration(self) -> Registration:
+        """The run structure the Runtime drives, built straight from this declaration's frozen
+        fields: no ``TopologyBuilder`` is made. It yields what ``__call__`` plus
+        ``TopologyBuilder.build`` yield (same lowering, same refusals), so the manifest and the
+        driving are unchanged. Called once per run: a fresh View, a fresh default firing policy
+        and, for a Producer with ``state``, one state body per run are minted here."""
+        reg = Registration()
+        for p in self.producers:
+            reg.producer_kinds[p.kind] = _producer_kind_reg(p)
+        for i in self.initial:
+            reg.initials.append(InitialReg(i.producer.kind, i.input))
+        for v in self.views:
+            view = v.make()
+            if view.subscription.is_empty():
+                raise RegistrationError(
+                    f'view "{v.wire_name}": subscription is empty; subscribe to a kind/producer '
+                    f"(both empty is never an implicit subscribe-to-everything)."
+                )
+            reg.views[v.wire_name] = view
+        for t in self.triggers:
+            kinds = frozenset(_wire_kind(k) for k in t._on_kinds)
+            event_type = t.on if not isinstance(t.on, tuple) else t._on_kinds[0]
+            subscription = api.Subscription(kinds=kinds)
+            if subscription.is_empty():
+                raise RegistrationError(
+                    f'trigger "{t.id}": subscription is empty; subscribe to a kind/producer.'
+                )
+            policy = t.policy or PerEvent()
+            # one cooldown enforcement point: a WhileTrue policy's own cooldown lifts to the
+            # trigger level when no explicit cooldown is given
+            cooldown = t.cooldown
+            if cooldown is None and isinstance(policy, WhileTrue):
+                cooldown = policy.cooldown
+            cooldown = cooldown or Logical(0)
+            if isinstance(cooldown, WallClock):
+                reg.has_wall_clock_cooldown = True
+            reg.triggers.append(
+                TriggerReg(
+                    t.id,
+                    subscription,
+                    _lower(t.when, event_type),
+                    t.start.kind,
+                    _lower(t.input, event_type),
+                    policy,
+                    cooldown,
+                )
+            )
+        for r in self.routes:
+            kinds = frozenset(_wire_kind(k) for k in r._on_kinds)
+            subscription = api.Subscription(kinds=kinds)
+            if subscription.is_empty():
+                raise RegistrationError(f'route "{r.id}": subscription is empty.')
+            reg.routes.append(
+                RouteReg(
+                    r.id,
+                    subscription,
+                    r.into.wire_name,
+                    _lower_transform(r.transform, r._on_kinds[0], r.into.of),
+                )
+            )
+        reg.baseline.update(self.baseline)
+        reg.termination = self.termination
+        for treg in reg.triggers:
+            if treg.starts not in reg.producer_kinds:
+                raise RegistrationError(
+                    f'trigger "{treg.id}": starts="{treg.starts}" — unknown Producer kind.'
+                )
+        for init in reg.initials:
+            if init.kind not in reg.producer_kinds:
+                raise RegistrationError(f'initial "{init.kind}" — unknown Producer kind.')
+        return reg
+
     def __call__(self, b: api.TopologyBuilder) -> None:
         for p in self.producers:
             if p.state is not None:
@@ -499,6 +581,80 @@ class Topology:
 
 
 # ── translation helpers ────────────────────────────────────────────────────────
+def _fixed_factory(start: Any) -> Callable[[], api.Producer]:
+    """A factory that hands back `start`, carrying its identity onto the factory so the
+    RunStarted manifest names the actual producer rather than an opaque wrapper."""
+
+    def _factory() -> api.Producer:
+        return start  # type: ignore[no-any-return]
+
+    _factory.__qualname__ = getattr(start, "__qualname__", _factory.__qualname__)
+    _factory.__name__ = getattr(start, "__name__", _factory.__name__)
+    return _factory
+
+
+def _producer_kind_reg(p: Producer[Any, Any]) -> ProducerKindReg:
+    """One Producer declaration as the kernel's registration of its kind, with the refusals
+    ``TopologyBuilder.producer_kind`` applies."""
+    export_map: dict[str, str] | None = None
+    validate_factory = False
+    if p.state is not None:
+        # `state` is a factory called ONCE per run (to_registration runs once per run). The body
+        # it returns keeps state across the Producer's firings, so the per-instance factory must
+        # hand back that SAME body every firing, not call `state` again, which would mint fresh
+        # state per firing and kill the guard (prev_write).
+        body = p.state()
+
+        def _factory(_b: Body[Any, Any] = body) -> api.Producer:
+            return _b  # type: ignore[return-value]
+
+        _factory.__qualname__ = getattr(body, "__qualname__", _factory.__qualname__)
+        factory: Callable[[], api.Producer] = _factory
+        validate_factory = True
+    else:
+        if isinstance(p, Embedded):
+            export_map = dict(p.substrate.export_map)
+            factory = _fixed_factory(p.substrate.start())
+        else:
+            factory = _fixed_factory(p.body)
+    kind = str(p.kind)
+    if is_reserved(kind):
+        raise RegistrationError(
+            f'producer_kind "{kind}": Producer kinds MUST NOT use the reserved '
+            f'"substrate." prefix (F-OBS-5).'
+        )
+    schema_map: dict[str, tuple[type, int]] = {}
+    for s in p.emits:
+        if not (isinstance(s, type) and issubclass(s, msgspec.Struct)):
+            raise RegistrationError(
+                f'producer_kind "{kind}": schema {s!r} is not a msgspec Struct.'
+            )
+        if not getattr(s, "__struct_config__").frozen:
+            raise RegistrationError(
+                f'producer_kind "{kind}".schemas: {s.__name__} is not frozen.\n'
+                f"  Producer event schemas must be declared with frozen=True so the\n"
+                f"  runtime can enforce input immutability by construction (F-PROD-3)."
+            )
+        if is_reserved(s.__name__):
+            raise RegistrationError(
+                f'producer_kind "{kind}": event kind "{s.__name__}" collides with the '
+                f"reserved namespace."
+            )
+        schema_map[s.__name__] = (s, p.schema_version)
+    if validate_factory:
+        # a factory builds a closure and runs nothing; one that raises is a broken topology
+        try:
+            factory()
+        except Exception as exc:  # noqa: BLE001 — author code's error becomes a RegistrationError naming the kind
+            raise RegistrationError(
+                f'producer_kind "{kind}": its factory raised when built ({describe_error(exc)}); a factory '
+                "returns the Producer's start callable and must build without side effects"
+            ) from exc
+    return ProducerKindReg(
+        kind, schema_map, factory, p.deterministic, p.author_version, export_map, p.budget
+    )
+
+
 def _lower[E, R](f: Callable[[Ctx[E]], R], on: type[E]) -> Callable[[api.TriggerContext], R]:
     """Wrap a context callback written against ``Ctx[E]`` so the kernel can call it with the raw
     ``TriggerContext``."""
