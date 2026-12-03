@@ -28,13 +28,13 @@ def _ended(topology: str, branch: str | None) -> TopologyRunEnded:
 
 def test_a_started_build_or_review_says_what_comes_next(tmp_path: Path) -> None:
     built = run_decoded(
-        make_build_tool(lambda _card: ("r_1", "build/r_1"), tmp_path), ["add b.txt"]
+        make_build_tool(lambda _card, _x: ("r_1", "build/r_1"), tmp_path), ["add b.txt"]
     )
     assert built["branch"] == "build/r_1"
     assert "report comes to you once" in built["next"]
     assert "run(run_id='r_1', action='stop')" in built["next"]
     reviewed = run_decoded(
-        make_review_tool(lambda _t, styles, _f: ["r_2", "r_3"][: len(styles)]),
+        make_review_tool(lambda _t, styles, _f, _x: ["r_2", "r_3"][: len(styles)]),
         [{"target": "main", "styles": ["defects", "design"]}],
     )
     assert reviewed["next"].startswith("each reviewer's report comes to you once")

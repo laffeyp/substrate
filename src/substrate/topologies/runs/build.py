@@ -87,6 +87,7 @@ def start_build(
     worktrees: Path,
     records: Path,
     script: list[tuple[str, list[Any]]] | None = None,
+    ctx: ToolContext | None = None,
 ) -> tuple[str, str]:
     """Start the build and return (its run id, its branch) at once. `driver_for(worktree)` gives the
     worker's model, run in its worktree. `script` is a deterministic worker's tool calls, for tests."""
@@ -114,7 +115,7 @@ def start_build(
     factory = session_topology(config=cfg)
     root = records / run_id
     session = RunSession(session_id=session_id, role=RunRole.WORKER, record_root=str(root))
-    table.start(owner, run_id, BUILD_TOOL_NAME, [session], factory, root)
+    table.start(owner, run_id, BUILD_TOOL_NAME, [session], factory, root, ctx)
     return run_id, branch
 
 
@@ -205,8 +206,10 @@ class BuildArgs(Struct, frozen=True):
     card_file: Any = None
 
 
-def make_build_tool(start: Callable[[Card], tuple[str, str]], root: Path) -> Tool:
-    """The `build` tool. `start(card)` starts the build for the calling session (the daemon binds
+def make_build_tool(
+    start: Callable[[Card, ToolContext | None], tuple[str, str]], root: Path
+) -> Tool:
+    """The `build` tool. `start(card, ctx)` starts the build for the calling session (the daemon binds
     the session, its model and its repository) and returns its run id and branch."""
 
     def _run(args: BuildArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
@@ -218,7 +221,7 @@ def make_build_tool(start: Callable[[Card], tuple[str, str]], root: Path) -> Too
             "card": args.card,
             "card_file": args.card_file,
         }
-        run_id, branch = start(card_from_form(form, root))
+        run_id, branch = start(card_from_form(form, root), ctx)
         return {"run_id": run_id, "branch": branch, "next": started_next([run_id], "builder")}
 
     return Tool(

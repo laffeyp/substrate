@@ -15,11 +15,13 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+import msgspec
 import pytest
 from tests.support.tool_bytes import (
     Case,
     assert_schema_matches_literal,
     assert_tool_bytes_identical,
+    cancel_ctx,
     golden_tool_schema,
 )
 
@@ -254,8 +256,15 @@ def test_read_image_bytes_identical(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     suite = _suite(tmp_path)
     # outside a run: the body raises "no active run record"; inside one it blob-stores
     assert_tool_bytes_identical(suite, "read_image", lambda a: _old_read_image(tmp_path, a), cases)
-    monkeypatch.setattr("substrate.kernel.runtime.current_record_root", lambda: blobs)
-    assert_tool_bytes_identical(suite, "read_image", lambda a: _old_read_image(tmp_path, a), cases)
+    monkeypatch.setattr(
+        "substrate.kernel.runtime.current_record_root", lambda: blobs
+    )  # the old body
+    ctx = msgspec.structs.replace(
+        cancel_ctx([]), record_root=str(blobs)
+    )  # the new body reads it from ctx
+    assert_tool_bytes_identical(
+        suite, "read_image", lambda a: _old_read_image(tmp_path, a), cases, ctx
+    )
     assert_schema_matches_literal(suite, "read_image")
 
 

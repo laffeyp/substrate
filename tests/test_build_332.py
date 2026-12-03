@@ -119,7 +119,7 @@ def test_every_field_given_reaches_the_builder(tmp_path: Path) -> None:
 
 def test_the_tool_takes_a_task_alone_or_a_card(tmp_path: Path) -> None:
     started: list[Card] = []
-    tool = make_build_tool(lambda c: started.append(c) or ("r", "build/r"), tmp_path)
+    tool = make_build_tool(lambda c, _x: started.append(c) or ("r", "build/r"), tmp_path)
     out = run_decoded(tool, [{"task": "add b.txt"}])
     assert (out["run_id"], out["branch"]) == ("r", "build/r") and "report comes" in out["next"]
     assert started[-1] == Card(task="add b.txt")

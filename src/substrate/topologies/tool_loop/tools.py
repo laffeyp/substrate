@@ -386,7 +386,6 @@ def _read_file(root: Path, args: ReadFile, ctx: ToolContext | None = None) -> st
 def _read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> dict[str, Any]:
     """`read_image(path)` — read an image file, reject anything sips cannot read, downscale
     the long edge to at most 1568 px, and blob-store the bytes, returning the ref dict."""
-    from ...kernel.runtime import current_record_root
     from ...record.blobstore import BlobStore
 
     import subprocess
@@ -439,7 +438,9 @@ def _read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> 
         else:
             data = path.read_bytes()
 
-        rec_root = current_record_root()
+        rec_root = (
+            Path(ctx.record_root) if ctx is not None and ctx.record_root is not None else None
+        )
         if rec_root is None:
             raise RuntimeError("read_image: no active run record (the tool runs outside a run)")
         ref = BlobStore(rec_root).put(data)

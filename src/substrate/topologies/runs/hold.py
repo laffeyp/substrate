@@ -61,18 +61,14 @@ class HeldRun:
     reported: bool = False
 
 
-def _caller_call_seq() -> tuple[Any, int] | None:
-    """The caller's runtime and the seq of the ToolCall whose tool is running now, when this runs
-    inside a caller's tool; None outside one."""
-    from ...kernel.runtime import _CURRENT_RUNTIME
-    from ..tool_loop.tools import _BASH_PROGRESS_CTX
-
-    runtime = _CURRENT_RUNTIME.get()
-    call = _BASH_PROGRESS_CTX.get()
-    root = api.current_record_root()
-    if runtime is None or call is None or root is None:
+def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
+    """The caller's runtime and the seq of the ToolCall whose tool is running now, read from the
+    `ctx` that tool was passed; None when there is no `ctx` (outside a caller's tool)."""
+    if ctx is None or ctx.runtime is None or ctx.record_root is None:
         return None
-    call_id = call[0]
+    call_id = ctx.call_id
+    root = Path(ctx.record_root)
+    runtime = ctx.runtime
     seq = -1
     for env in api.read_record(root):
         if env.get("kind") == TOOL_CALL and (env.get("payload") or {}).get("call_id") == call_id:
@@ -95,9 +91,10 @@ class RunTable:
         sessions: list[RunSession],
         factory: Callable[[api.TopologyBuilder], None],
         record_root: Path,
+        ctx: ToolContext | None = None,
     ) -> HeldRun:
         """Start the run and return at once. Posts `TopologyRunStarted` into the caller's record when
-        called from inside the caller's tool."""
+        called from inside the caller's tool (`ctx` is that tool's context; None outside one)."""
         held = HeldRun(
             owner=owner,
             run_id=run_id,
@@ -112,7 +109,7 @@ class RunTable:
                 raise ValueError(f"session {owner!r} already holds a run {run_id!r}")
             runs[run_id] = held
         self._run_on_thread(held, lambda runtime: runtime.run(factory, name=topology))
-        caller = _caller_call_seq()
+        caller = _caller_call_seq(ctx)
         if caller is not None:
             runtime, call_seq = caller
             started = TopologyRunStarted(

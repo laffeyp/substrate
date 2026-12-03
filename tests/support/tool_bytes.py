@@ -86,10 +86,12 @@ def assert_tool_bytes_identical(
     name: str,
     old_body: Callable[[list[Any]], Any],
     cases: Sequence[Case],
+    ctx: ToolContext | None = None,
 ) -> None:
     """For each case: the recorded args list (and, when given, its expected value) and the body
     outcome of `old_body(list)` equal `tool.run(decode_args(tool, list))`. A `[{ARG_ERROR_KEY}]`
-    sentinel never reaches a body, so it is checked as the loop sees it: left a list by the decode."""
+    sentinel never reaches a body, so it is checked as the loop sees it: left a list by the decode.
+    `ctx` is the context the body is passed (None: outside a call)."""
     tool = suite[name]
     assert tool.args_type is not None, f"{name} is not migrated"
     for label, named, expected_args in cases:
@@ -106,7 +108,14 @@ def assert_tool_bytes_identical(
             assert decode_args(tool, list(args)) == args, label
             continue
         old = outcome(old_body, list(args))
-        new = outcome(lambda a: tool.run(decode_args(tool, a)), list(args))
+        new = outcome(
+            lambda a: (
+                tool.run(decode_args(tool, a))
+                if ctx is None
+                else tool.run(decode_args(tool, a), ctx)
+            ),
+            list(args),
+        )
         assert new == old, (label, old, new)
         assert msgspec.json.encode(args) == recorded, label  # decode did not mutate the record
 

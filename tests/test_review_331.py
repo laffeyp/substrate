@@ -135,7 +135,7 @@ def test_an_unknown_style_starts_nothing(tmp_path: Path) -> None:
 def test_the_review_tool_reads_the_form() -> None:
     calls: list[tuple[str, list[str], str]] = []
 
-    def _start(target: str, styles: list[str], focus: str) -> list[str]:
+    def _start(target: str, styles: list[str], focus: str, _ctx: object = None) -> list[str]:
         calls.append((target, styles, focus))
         return [f"r-{s}" for s in styles]
 
@@ -165,7 +165,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
     repo = _repo_with_branch(tmp_path)
     table = RunTable()
     tool = make_review_tool(
-        lambda target, styles, focus: start_review(
+        lambda target, styles, focus, ctx: start_review(
             table,
             owner="s_caller",
             run_id="r_c",
@@ -178,6 +178,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
             driver_context_tokens=8192,
             worktrees=tmp_path / "wt",
             records=tmp_path / "records",
+            ctx=ctx,
         )
     )
 
@@ -235,7 +236,7 @@ def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) 
     from substrate.topologies.tool_loop.tools import _named_to_positional
 
     seen: list[tuple[str, list[str], str]] = []
-    review = make_review_tool(lambda t, s, f: seen.append((t, s, f)) or ["r"])
+    review = make_review_tool(lambda t, s, f, _c: seen.append((t, s, f)) or ["r"])
     run = make_run_tool("s_nobody")
     suite = {"review": review, "run": run}
     run_decoded(review, _named_to_positional("review", {"target": "feature", "focus": "x"}, suite))

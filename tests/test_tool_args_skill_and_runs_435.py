@@ -91,8 +91,8 @@ def test_passthrough_structs_are_every_schema_property_and_all_any(
 def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path) -> None:
     suite = {
         "run": make_run_tool("s"),
-        "build": new_build.make_build_tool(lambda c: ("r", "b"), tmp_path),
-        "review": new_review.make_review_tool(lambda t, s, f: []),
+        "build": new_build.make_build_tool(lambda c, _x: ("r", "b"), tmp_path),
+        "review": new_review.make_review_tool(lambda t, s, f, _x: []),
     }
     old_suite = {
         "run": old.make_run_tool("s"),
@@ -259,7 +259,7 @@ def _build_pair(
     old_cards: list[Card] = []
     new_cards: list[Card] = []
     old_t = old.make_build_tool(lambda c: old_cards.append(c) or ("r", "build/r"), root)
-    new_t = new_build.make_build_tool(lambda c: new_cards.append(c) or ("r", "build/r"), root)
+    new_t = new_build.make_build_tool(lambda c, _x: new_cards.append(c) or ("r", "build/r"), root)
     return old_t, new_t, old_cards, new_cards
 
 
@@ -334,7 +334,7 @@ def _review_pair() -> tuple[Tool, Tool, list[tuple[str, list[str], str]], list[A
         old_seen.append((t, s, f))
         return [f"r-{x}" for x in s]
 
-    def start_new(t: str, s: list[str], f: str) -> list[str]:
+    def start_new(t: str, s: list[str], f: str, _x: object = None) -> list[str]:
         new_seen.append((t, s, f))
         return [f"r-{x}" for x in s]
 

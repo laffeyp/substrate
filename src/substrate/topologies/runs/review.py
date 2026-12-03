@@ -106,6 +106,7 @@ def start_review(
     driver_context_tokens: int,
     worktrees: Path,
     records: Path,
+    ctx: ToolContext | None = None,
 ) -> list[str]:
     """Start one reviewer per style and return their run ids at once (`<run_id>-<style>`).
     `driver_for(worktree)` gives the reviewer's model, run in its worktree."""
@@ -134,7 +135,7 @@ def start_review(
         factory = session_topology(config=cfg)
         root = records / rid
         session = RunSession(session_id=f"s_{rid}", role=RunRole.REVIEWER, record_root=str(root))
-        table.start(owner, rid, REVIEW_TOOL_NAME, [session], factory, root)
+        table.start(owner, rid, REVIEW_TOOL_NAME, [session], factory, root, ctx)
         run_ids.append(rid)
     return run_ids
 
@@ -176,8 +177,10 @@ class ReviewArgs(Struct, frozen=True):
     focus: Any = ""
 
 
-def make_review_tool(start: Callable[[str, list[str], str], list[str]]) -> Tool:
-    """The `review` tool. `start(target, styles, focus)` starts the runs for the calling session
+def make_review_tool(
+    start: Callable[[str, list[str], str, ToolContext | None], list[str]],
+) -> Tool:
+    """The `review` tool. `start(target, styles, focus, ctx)` starts the runs for the calling session
     (the daemon binds the session, its model and its repository) and returns their run ids."""
 
     def _run(args: ReviewArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
@@ -185,7 +188,7 @@ def make_review_tool(start: Callable[[str, list[str], str], list[str]]) -> Tool:
         if not target:
             raise ValueError("review: say what to review (target): a branch, a range or files")
         styles = [str(s) for s in (args.styles or [DEFAULT_STYLE])]
-        runs = start(target, styles, str(args.focus))
+        runs = start(target, styles, str(args.focus), ctx)
         return {"runs": runs, "styles": styles, "next": started_next(runs, "reviewer")}
 
     return Tool(

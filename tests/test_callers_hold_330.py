@@ -138,7 +138,7 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
     factory = _factory(tmp_path, WRITE_AND_COMMIT)
 
     def _start(_args: Any, ctx: ToolContext | None = None) -> dict[str, Any]:
-        table.start("s_caller", "r_5", "build", _session("r_5", run_root), factory, run_root)
+        table.start("s_caller", "r_5", "build", _session("r_5", run_root), factory, run_root, ctx)
         return {"run_id": "r_5"}
 
     tools = {
