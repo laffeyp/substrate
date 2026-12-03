@@ -116,7 +116,7 @@ def trace_ancestry(
     return tuple(chain)
 
 
-def view_at(record: Any, seq: int, view: View) -> Any:
+def view_at(record: Record | Path | str | Iterable[dict[str, Any]], seq: int, view: View) -> Any:
     """Reconstruct a View's state as observed at sequence `seq` (Level-1 replay truncated
     at seq): fold every matching event with seq <= `seq` into the provided View instance
     and return its value() (technical §14, conformance check 12 — view-at fidelity).
@@ -129,31 +129,31 @@ def view_at(record: Any, seq: int, view: View) -> Any:
 
     Blob Claim Checks are redeemed before folding (Sprint 095), so view_at at a seq equals the
     live View value at that seq. An already-loaded envelope iterable is folded as given."""
-    envelopes = load_envelopes(record, resolve_blobs=True)
-    max_seq = max((int(e["seq"]) for e in envelopes if "seq" in e), default=-1)
+    rec = Record.of(record)
+    max_seq = max((int(e["seq"]) for e in rec.events_raw() if "seq" in e), default=-1)
     if seq < 0 or seq > max_seq:
         raise SequenceOutOfRange(
             f"seq {seq} is outside the record [0, {max_seq}] (view_at fidelity, §14)"
         )
     sub = view.subscription
-    for env in envelopes:
-        if int(env.get("seq", -1)) > seq:
-            break  # envelopes are yielded in dense seq order; nothing further qualifies
-        event = Event.from_envelope(env)
+    for event in rec.events():
+        if event.seq > seq:
+            break  # events are yielded in dense seq order; nothing further qualifies
         if sub.matches(event):
             view.update(event)
     return view.value()
 
 
-def decisions_between(record: Any, a: int, b: int) -> tuple[Any, ...]:
+def decisions_between(
+    record: Record | Path | str | Iterable[dict[str, Any]], a: int, b: int
+) -> tuple[Any, ...]:
     """Every runtime decision (substrate.* frame) with a <= seq <= b, in seq order, as
     reconstructed Event objects (technical §14). The kernel's decision record over a
     sequence window — Level-2 reads, no re-execution."""
     if a > b:
         raise SequenceOutOfRange(f"decisions_between: a={a} > b={b}")
-    envelopes = load_envelopes(record)
     out: list[Any] = []
-    for env in envelopes:
+    for env in Record.of(record).events_raw():  # as written: a decision's payload stays its dict
         s = int(env.get("seq", -1))
         if a <= s <= b and str(env.get("kind", "")).startswith("substrate."):
             out.append(Event.from_envelope(env))

@@ -137,14 +137,29 @@ def test_run_graph_spans_encode_concurrency() -> None:
     assert max_concurrent > 1  # at least two producers overlap in time
 
 
+# A lifecycle payload carries the fields `lifecycle.py` requires (the typed read decodes it).
+_RUN_STARTED_PAYLOAD = {"run_id": "R", "topology": {}, "baseline": None, "config": {}}
+
+
+def _fired(instance: str, factory: str) -> dict[str, object]:
+    return {
+        "trigger_id": "__initial__",
+        "firing_key": None,
+        "factory": factory,
+        "instance": instance,
+        "input_sha256": "0" * 64,
+        "resolved_input": None,
+    }
+
+
 def test_run_graph_running_instance_has_no_end() -> None:
     # a producer that started but has no lifecycle-end event is "running", ended_seq None.
     envs = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": {"run_id": "R"}},
+        {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
         {
             "seq": 1,
             "kind": "substrate.TriggerFired",
-            "payload": {"instance": "i1", "factory": "worker", "trigger_id": "__initial__"},
+            "payload": _fired("i1", "worker"),
         },
         {
             "seq": 2,
@@ -165,11 +180,15 @@ def test_run_graph_paused_run_is_distinct_from_running() -> None:
     # review #29: the outcome surface needs paused (awaiting input) distinguished from
     # still-running, with WHAT it awaits.
     envs = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": {"run_id": "R"}},
+        {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
         {
             "seq": 1,
             "kind": "substrate.TerminationMatched",
-            "payload": {"decision": "pause-await-input", "resume_condition": "OperatorOverride"},
+            "payload": {
+                "policy": "p",
+                "decision": "pause-await-input",
+                "resume_condition": "OperatorOverride",
+            },
         },
         # no RunFinalised — the run is paused, not finished
     ]
@@ -183,11 +202,11 @@ def test_run_graph_started_not_ended_is_interrupted_in_a_finished_run() -> None:
     # paused), is "interrupted" — it will never complete (e.g. cut off by a pause). NOT "running"
     # (a finished run must not show live work). "running" stays reserved for incomplete runs.
     env = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": {"run_id": "R"}},
+        {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
         {
             "seq": 1,
             "kind": "substrate.TriggerFired",
-            "payload": {"instance": "i1", "factory": "w", "trigger_id": "__initial__"},
+            "payload": _fired("i1", "w"),
         },
         {
             "seq": 2,
@@ -207,7 +226,7 @@ def test_run_graph_run_level_failure_is_status_failed() -> None:
     # is status="failed", NOT "finalised" — else the outcome surface renders it green (§7.2).
     for reason in ("kernel_error", "stuck_quiescent", "view_failure"):
         env = [
-            {"seq": 0, "kind": "substrate.RunStarted", "payload": {"run_id": "R"}},
+            {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
             {"seq": 1, "kind": "substrate.RunFinalised", "payload": {"reason": reason}},
         ]
         g = run_graph(env)
@@ -219,11 +238,11 @@ def test_run_graph_clean_finalise_with_producer_failures_is_still_finalised() ->
     # the OTHER failure notion (finished != worked): the RUN finalised cleanly but a Producer
     # failed inside it. That is status="finalised" + a failed instance — not run-level "failed".
     env = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": {"run_id": "R"}},
+        {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
         {
             "seq": 1,
             "kind": "substrate.TriggerFired",
-            "payload": {"instance": "i1", "factory": "w", "trigger_id": "__initial__"},
+            "payload": _fired("i1", "w"),
         },
         {
             "seq": 2,

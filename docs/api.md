@@ -685,7 +685,7 @@ else ``Path.home() / ".substrate"``.
 
 ## Replay (technical §12)
 
-### `replay(record: 'Any', level: 'ReplayLevel' = '1') -> 'ReplayResult'`
+### `replay(record: 'Record | Path | str | Iterable[dict[str, Any]]', level: 'ReplayLevel' = '1') -> 'ReplayResult'`
 
 Replay a record at the given honesty tier (technical §12).
 
@@ -700,7 +700,7 @@ streams). Fine for normal records (a few-thousand-frame record replays in tens o
 very large (multi-GB) record, stream over `read_record` / `LiveRecord.follow` instead, or
 treat the record size as bounded for the analysis tools.
 
-### `assert_replayable(record: 'Any', level: 'ReplayLevel') -> 'ReplayResult'`
+### `assert_replayable(record: 'Record | Path | str | Iterable[dict[str, Any]]', level: 'ReplayLevel') -> 'ReplayResult'`
 
 Run the replay and raise if it is not honestly supported at `level`: a Level-2
 hash mismatch or a failed Level-3(a) precondition raises ReplayError (honest refusal,
@@ -733,7 +733,7 @@ itself, each subsequent entry its parent, ending at the initial Producer (cause
 RunStarted). Acyclic by construction; a missing link raises ProducerNotFound. The
 chain is the provenance-closure witness (conformance check 11).
 
-### `view_at(record: 'Any', seq: 'int', view: 'View') -> 'Any'`
+### `view_at(record: 'Record | Path | str | Iterable[dict[str, Any]]', seq: 'int', view: 'View') -> 'Any'`
 
 Reconstruct a View's state as observed at sequence `seq` (Level-1 replay truncated
 at seq): fold every matching event with seq <= `seq` into the provided View instance
@@ -748,7 +748,7 @@ flow-back in BLACKBOARD.) The View should be fresh; folding is not idempotent.
 Blob Claim Checks are redeemed before folding (Sprint 095), so view_at at a seq equals the
 live View value at that seq. An already-loaded envelope iterable is folded as given.
 
-### `decisions_between(record: 'Any', a: 'int', b: 'int') -> 'tuple[Any, ...]'`
+### `decisions_between(record: 'Record | Path | str | Iterable[dict[str, Any]]', a: 'int', b: 'int') -> 'tuple[Any, ...]'`
 
 Every runtime decision (substrate.* frame) with a <= seq <= b, in seq order, as
 reconstructed Event objects (technical §14). The kernel's decision record over a
@@ -851,13 +851,14 @@ its topology). Producer kinds are nodes (with what they emit and whether any Tri
 them — `is_initial`); Triggers and Routes are the edges. Raises ValueError if the record has no
 RunStarted manifest (an empty or truncated record has no topology to project).
 
-### `run_graph(record: 'Any') -> 'RunGraph'`
+### `run_graph(record: 'Record | Path | str | Iterable[dict[str, Any]]') -> 'RunGraph'`
 
 The DYNAMIC run-as-graph: every Producer instance with its spawn link, lifecycle span,
 status, and emitted events — the concurrent, causal shape of how the run grew. Built from the
 TriggerFired / ProducerStarted-Completed-Failed-Cancelled lifecycle events (the same instance/
 parent links the inspect provenance surface uses). Instances are returned in spawn order
-(by started_seq).
+(by started_seq). Reads the typed events of a `Record` (a path, an opened `Record`, or an
+envelope iterable all work); a lifecycle frame missing a required field raises.
 
 ### `TopologyGraph(producers: tuple[substrate.projections.graph.ProducerNode, ...], triggers: tuple[substrate.projections.graph.TriggerEdge, ...], routes: tuple[substrate.projections.graph.RouteEdge, ...], views: tuple[str, ...], termination: tuple[str, ...])`
 

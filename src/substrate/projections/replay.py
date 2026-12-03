@@ -28,6 +28,7 @@ iterable of envelope dicts (Level 1/2 only — no blob resolution, no manifest).
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Literal
 
@@ -37,7 +38,7 @@ from ..constants import RUN_FINALISED, RUN_STARTED, TRIGGER_FIRED
 from ..encoding import content_hash, sha256_hex
 from ..errors import CRCMismatchError, RecordIncompleteError, SubstrateError
 from ..record.blobstore import BlobStore
-from ..record.record import load_envelopes
+from ..record.read_model import Record
 from ..types import BlobRef
 
 ReplayLevel = Literal["1", "2", "3a", "3b"]
@@ -78,10 +79,13 @@ class ReplayResult(Struct, frozen=True):
     refusal_reason: str | None = None
 
 
-def _load(record: Any) -> tuple[list[dict[str, Any]], Path | None]:
-    """The envelopes, raw (the hashes compare recorded builtins), and the root when there is one."""
-    root = Path(record) if isinstance(record, (str, Path)) else None
-    return load_envelopes(record), root
+def _load(
+    record: Record | Path | str | Iterable[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], Path | None]:
+    """The frames as written (`events_raw`: the hashes compare recorded builtins and a blob stub
+    stays a stub), and the root when there is one (None for an envelope iterable)."""
+    rec = Record.of(record)
+    return list(rec.events_raw()), rec.root
 
 
 def _level1(envelopes: list[dict[str, Any]]) -> tuple[dict[str, int], bool]:
@@ -195,7 +199,9 @@ def _producer_kinds_deterministic(envelopes: list[dict[str, Any]]) -> tuple[bool
     return False, []
 
 
-def replay(record: Any, level: ReplayLevel = "1") -> ReplayResult:
+def replay(
+    record: Record | Path | str | Iterable[dict[str, Any]], level: ReplayLevel = "1"
+) -> ReplayResult:
     """Replay a record at the given honesty tier (technical §12).
 
     Level 1: stream + counts. Level 2: + verify every TriggerFired input hash (D-5).
@@ -271,7 +277,9 @@ def replay(record: Any, level: ReplayLevel = "1") -> ReplayResult:
     raise ReplayError(f"unknown replay level {level!r}; expected one of 1, 2, 3a, 3b")
 
 
-def assert_replayable(record: Any, level: ReplayLevel) -> ReplayResult:
+def assert_replayable(
+    record: Record | Path | str | Iterable[dict[str, Any]], level: ReplayLevel
+) -> ReplayResult:
     """Run the replay and raise if it is not honestly supported at `level`: a Level-2
     hash mismatch or a failed Level-3(a) precondition raises ReplayError (honest refusal,
     F-RPLY-1). Returns the ReplayResult on success."""

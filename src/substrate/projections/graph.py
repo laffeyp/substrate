@@ -25,7 +25,9 @@ inspect provenance surface uses).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
@@ -45,7 +47,10 @@ from ..constants import (
 )
 from ..errors import RecordIncompleteError
 from ..kernel.policies import Decision
+from ..lifecycle import TriggerFired
+from ..record.read_model import Record
 from ..record.record import load_envelopes
+from ..types import ProducerRef
 
 _RUN_STARTED = RUN_STARTED
 _TRIGGER_FIRED = TRIGGER_FIRED
@@ -233,15 +238,15 @@ class RunGraph(Struct, frozen=True):
     paused_on: str | None
 
 
-def run_graph(record: Any) -> RunGraph:
+def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGraph:
     """The DYNAMIC run-as-graph: every Producer instance with its spawn link, lifecycle span,
     status, and emitted events — the concurrent, causal shape of how the run grew. Built from the
     TriggerFired / ProducerStarted-Completed-Failed-Cancelled lifecycle events (the same instance/
     parent links the inspect provenance surface uses). Instances are returned in spawn order
-    (by started_seq)."""
-    envelopes = load_envelopes(record)
-    fired: dict[str, dict[str, Any]] = {}  # instance -> TriggerFired payload (+ its seq)
-    started: dict[str, dict[str, Any]] = {}  # instance -> {ref, seq}
+    (by started_seq). Reads the typed events of a `Record` (a path, an opened `Record`, or an
+    envelope iterable all work); a lifecycle frame missing a required field raises."""
+    fired: dict[str, tuple[TriggerFired, int]] = {}  # instance -> (its TriggerFired, seq)
+    started: dict[str, tuple[ProducerRef, int]] = {}  # instance -> (its ref, seq)
     ended: dict[str, tuple[ProducerStatus, int]] = {}  # instance -> (status, end seq)
     emitted: dict[str, list[str]] = {}  # instance -> app event kinds, seq order
     finalised = False
@@ -251,38 +256,26 @@ def run_graph(record: Any) -> RunGraph:
     paused_resume_condition: str | None = None
     last_seq = -1
 
-    for env in envelopes:
-        kind = str(env.get("kind", ""))
-        payload = env.get("payload") or {}
-        seq = int(env.get("seq", -1))
+    for event in Record.of(record).events():
+        kind = event.kind
+        payload = event.payload
+        seq = event.seq
         last_seq = max(last_seq, seq)
         if kind == _TRIGGER_FIRED:
-            inst = payload.get("instance")
-            if isinstance(inst, str):
-                fired[inst] = {**payload, "_seq": seq}
+            fired[payload.instance] = (payload, seq)
         elif kind == PRODUCER_STARTED:
-            ref = payload.get("producer")
-            if isinstance(ref, dict) and isinstance(ref.get("instance"), str):
-                started[ref["instance"]] = {"ref": ref, "seq": seq}
+            started[payload.producer.instance] = (payload.producer, seq)
         elif kind in _END_KINDS:
-            ref = payload.get("producer")
-            if isinstance(ref, dict) and isinstance(ref.get("instance"), str):
-                ended[ref["instance"]] = (_END_KINDS[kind], seq)
+            ended[payload.producer.instance] = (_END_KINDS[kind], seq)
         elif kind == RUN_FINALISED:
             finalised = True
-            reason = payload.get("reason")
-            final_reason = str(reason) if reason else None
-        elif (
-            kind == TERMINATION_MATCHED
-            and payload.get("decision") == Decision.PAUSE_AWAIT_INPUT.value
-        ):
+            final_reason = str(payload.reason) if payload.reason else None
+        elif kind == TERMINATION_MATCHED and payload.decision == Decision.PAUSE_AWAIT_INPUT.value:
             paused_at = seq
-            rc = payload.get("resume_condition")
+            rc = payload.resume_condition
             paused_resume_condition = str(rc) if rc else None
-        elif not kind.startswith("substrate."):
-            ref = env.get("producer")
-            if isinstance(ref, dict) and isinstance(ref.get("instance"), str):
-                emitted.setdefault(ref["instance"], []).append(kind)
+        elif not kind.startswith("substrate.") and event.producer is not None:
+            emitted.setdefault(event.producer.instance, []).append(kind)
 
     # A pause is the run's state only while nothing follows it: a session pauses at the end of
     # every turn and resumes on the next, so a pause that a resume followed is history (lens
@@ -290,9 +283,10 @@ def run_graph(record: Any) -> RunGraph:
     paused = paused_at is not None and paused_at == last_seq
     instances: list[ProducerInstance] = []
     for inst in set(fired) | set(started):  # the union: a firing and/or a start witnesses it
-        f = fired.get(inst, {})
+        f = fired.get(inst)
+        fire, fired_seq = f if f else (None, None)
         s = started.get(inst)
-        ref = s["ref"] if s else {}
+        ref, start_seq = s if s else (None, None)
         end = ended.get(inst)
         if end is not None:
             status, end_seq = end
@@ -304,17 +298,18 @@ def run_graph(record: Any) -> RunGraph:
                 (ProducerStatus.INTERRUPTED if (finalised or paused) else ProducerStatus.RUNNING),
                 None,
             )
-        started_seq = s["seq"] if s else f.get("_seq")
         instances.append(
             ProducerInstance(
-                kind=str(f.get("factory") or ref.get("kind") or "<unknown>"),
+                kind=str(
+                    (fire.factory if fire else None) or (ref.kind if ref else None) or "<unknown>"
+                ),
                 instance=inst,
-                parent=ref.get("parent"),
-                trigger_id=f.get("trigger_id"),
-                firing_key=f.get("firing_key"),
-                input_sha256=f.get("input_sha256"),
-                fired_seq=f.get("_seq"),
-                started_seq=started_seq,
+                parent=ref.parent if ref else None,
+                trigger_id=fire.trigger_id if fire else None,
+                firing_key=fire.firing_key if fire else None,
+                input_sha256=fire.input_sha256 if fire else None,
+                fired_seq=fired_seq,
+                started_seq=start_seq if s else fired_seq,
                 ended_seq=end_seq,
                 status=status,
                 emitted=tuple(emitted.get(inst, [])),

@@ -111,10 +111,14 @@ def test_a_resumed_session_mid_turn_is_not_paused() -> None:
     a = {"kind": "note", "instance": "a"}
     b = {"kind": "note", "instance": "b"}
     envs = [
-        _env(0, api.RUN_STARTED, {"config": {}}),
+        _env(0, api.RUN_STARTED, {"run_id": "R", "topology": {}, "baseline": None, "config": {}}),
         _env(1, api.PRODUCER_STARTED, {"producer": a}),
         _env(2, api.PRODUCER_COMPLETED, {"producer": a}),
-        _env(3, api.TERMINATION_MATCHED, {"decision": api.Decision.PAUSE_AWAIT_INPUT.value}),
+        _env(
+            3,
+            api.TERMINATION_MATCHED,
+            {"policy": "p", "decision": api.Decision.PAUSE_AWAIT_INPUT.value},
+        ),
         _env(4, "Ask", {"text": "go"}),
         _env(5, api.PRODUCER_STARTED, {"producer": b}),
     ]
