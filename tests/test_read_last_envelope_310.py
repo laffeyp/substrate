@@ -8,6 +8,7 @@ from pathlib import Path
 from msgspec import Struct
 
 from substrate import api
+from substrate.declaration import Initial, Producer, Topology
 from substrate.record import framing
 
 
@@ -20,12 +21,13 @@ async def _ticks(_inp: object) -> AsyncIterator[Tick]:
         yield Tick(n=n)
 
 
-def _topo(b: api.TopologyBuilder) -> None:
-    b.producer_kind(
-        "t", schemas=[Tick], schema_version=1, factory=lambda: _ticks, deterministic=True
-    )
-    b.initial("t", input={})
-    b.termination(api.threshold_count("Tick", 5))
+_ticker = Producer(_ticks, (Tick,), deterministic=True)
+
+_topo = Topology(
+    producers=(_ticker,),
+    initial=(Initial(_ticker, input={}),),
+    termination=api.threshold_count("Tick", 5),
+)
 
 
 async def test_the_last_envelope_is_read_records_last(tmp_path: Path) -> None:

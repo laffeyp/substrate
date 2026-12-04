@@ -18,13 +18,13 @@ from substrate.api import (
     PerEvent,
     PerKindLatest,
     Runtime,
-    Subscription,
     any_of,
     explain_producer,
     quiescence,
     read_record,
 )
 from substrate.constants import BLOB_THRESHOLD_BYTES, LIFECYCLE_KINDS
+from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
 from substrate.errors import ProducerNotFound
 from substrate.lifecycle import (
     LIFECYCLE_STRUCT_BY_KIND,
@@ -119,20 +119,25 @@ async def _saw(inp):
     yield Saw(n=inp["n"])
 
 
-def _topo(b):
-    b.producer_kind("emit", schemas=[Big], schema_version=1, factory=lambda: _emit_big)
-    b.producer_kind("saw", schemas=[Saw], schema_version=1, factory=lambda: _saw)
-    b.view("big", PerKindLatest("Big"))
-    b.initial("emit", input=None)
-    b.trigger(
-        "on-big",
-        subscription=Subscription(kinds=frozenset({"Big"})),
-        predicate=lambda ctx: len(ctx.views["big"].value()["blob"]) == BLOB_LEN,
-        starts="saw",
-        input_builder=lambda ctx: {"n": BLOB_LEN},
-        policy=PerEvent(),
-    )
-    b.termination(any_of(quiescence()))
+_emit = Producer(_emit_big, (Big,))
+_saw_producer = Producer(_saw, (Saw,))
+_big_view = View(ViewName("big"), lambda: PerKindLatest("Big"), lambda raw: raw)
+
+_topo = Topology(
+    producers=(_emit, _saw_producer),
+    views=(_big_view,),
+    initial=(Initial(_emit, input=None),),
+    triggers=(
+        Trigger(
+            on=Big,
+            when=lambda c: len(c[_big_view]["blob"]) == BLOB_LEN,
+            start=_saw_producer,
+            input=lambda c: {"n": BLOB_LEN},
+            policy=PerEvent(),
+        ),
+    ),
+    termination=any_of(quiescence()),
+)
 
 
 async def test_blob_stub_resolves_by_default_and_is_raw_through_the_raw_path(tmp_path):

@@ -22,6 +22,7 @@ from msgspec import Struct
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.constants import BLOB_THRESHOLD_BYTES
+from substrate.declaration import Initial, Producer, Topology
 from substrate.topologies.session import FileWritten, UserMessage, session_topology
 from tests.support.async_respond_to import arespond_respond_to
 from substrate.topologies.session_registry import (
@@ -114,16 +115,9 @@ async def test_refusals_leave_the_record_unchanged(tmp_path: Path) -> None:
     assert list(api.read_record(root)) == before
 
     finalised = tmp_path / "fin"
+    stage1 = Producer(_stage1, (api_stage1_done(),))
     result = await api.Runtime(finalised, persistent=True).run(
-        lambda b: (
-            b.producer_kind(
-                "stage1",
-                schemas=[api_stage1_done()],
-                schema_version=1,
-                factory=lambda: _stage1,
-            ),
-            b.initial("stage1", input=None),
-        )
+        Topology(producers=(stage1,), initial=(Initial(stage1, input=None),))
     )
     assert result.status == "finalised"
     ended = list(api.read_record(finalised))
@@ -157,11 +151,10 @@ async def test_a_live_run_holds_the_lock(tmp_path: Path) -> None:
         await release.wait()
         yield Stage1Done(value=1)
 
-    def topology(b: api.TopologyBuilder) -> None:
-        from tests.test_resume import Stage1Done
+    from tests.test_resume import Stage1Done
 
-        b.producer_kind("stage1", schemas=[Stage1Done], schema_version=1, factory=lambda: _waits)
-        b.initial("stage1", input=None)
+    waits = Producer(_waits, (Stage1Done,))
+    topology = Topology(producers=(waits,), initial=(Initial(waits, input=None),))
 
     task = asyncio.create_task(api.Runtime(root, persistent=True).run(topology))
     await asyncio.wait_for(entered.wait(), timeout=10)

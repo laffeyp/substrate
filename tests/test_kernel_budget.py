@@ -25,7 +25,8 @@ from __future__ import annotations
 from msgspec import Struct
 
 from substrate import api
-from substrate.kernel.topology import ProducerKindReg, TopologyBuilder
+from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import ProducerKindReg
 
 
 class _Note(Struct, frozen=True):
@@ -41,26 +42,24 @@ async def _noop_producer(_inp):  # type: ignore[no-untyped-def]
         yield
 
 
+def _registration(budget: api.Budget | None = None) -> ProducerKindReg:
+    """Declare a single Producer carrying `budget` and return its kernel registration."""
+    noop = Producer(_noop_producer, (_Note,), budget=budget)
+    topology = Topology(producers=(noop,), initial=(Initial(noop, input=None),))
+    return topology.to_registration().producer_kinds[noop.kind]
+
+
 def _build(*, budget: api.Budget | None = None) -> ProducerKindReg:
-    """Register a single producer_kind on a fresh TopologyBuilder and return its Reg.
+    """Register a single Producer on a fresh declaration and return its Reg.
     Suppresses the Sprint 172 UserWarning about unenforced Budget declarations — the
     per-test suppression keeps every existing budget-carrying test quiet; the dedicated
     warning-emission test at `test_budget_declaration_warns_until_enforcement_ships`
     exercises the warning path explicitly."""
     import warnings
 
-    b = TopologyBuilder()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
-        b.producer_kind(
-            "noop",
-            schemas=[_Note],
-            schema_version=1,
-            start=_noop_producer,
-            budget=budget,
-        )
-    reg = b._reg
-    return reg.producer_kinds["noop"]
+        return _registration(budget)
 
 
 def test_producer_kind_without_budget_stores_none() -> None:
@@ -179,16 +178,9 @@ def test_wall_seconds_budget_no_longer_warns_after_sprint_199() -> None:
     (emit-time per-kind counter) is a later sprint."""
     import warnings
 
-    b = TopologyBuilder()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        b.producer_kind(
-            "wall_only",
-            schemas=[_Note],
-            schema_version=1,
-            start=_noop_producer,
-            budget=api.Budget(wall_seconds=api.Cap(limit=1.0, reason="test")),
-        )
+        _registration(api.Budget(wall_seconds=api.Cap(limit=1.0, reason="test")))
     budget_warnings = [
         w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
     ]
@@ -202,16 +194,9 @@ def test_event_counts_budget_registers_without_a_warning() -> None:
     so declaring one no longer warns that it is not."""
     import warnings
 
-    b = TopologyBuilder()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        b.producer_kind(
-            "counted",
-            schemas=[_Note],
-            schema_version=1,
-            start=_noop_producer,
-            budget=api.Budget(event_counts={"_Note": api.Cap(limit=6, reason="test")}),
-        )
+        _registration(api.Budget(event_counts={"_Note": api.Cap(limit=6, reason="test")}))
     matching = [
         w
         for w in caught
@@ -225,15 +210,9 @@ def test_no_warning_when_no_budget_declared() -> None:
     every existing producer_kind call in the tree would emit noise on import."""
     import warnings
 
-    b = TopologyBuilder()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        b.producer_kind(
-            "plain",
-            schemas=[_Note],
-            schema_version=1,
-            start=_noop_producer,
-        )
+        _registration()
     budget_warnings = [
         w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
     ]
