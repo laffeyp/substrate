@@ -56,7 +56,7 @@ from .kernel.errors import (
     describe_error,
 )
 from .home import substrate_home
-from .kernel.composition import EmbeddedRunFailed, EmbeddedSubstrate, embedded_substrate
+from .composition import EmbeddedRunFailed, EmbeddedSubstrate, embedded_substrate
 from .kernel.policies import (
     Decision,
     TerminationPolicy,
@@ -84,7 +84,7 @@ from .kernel.topology import (
     register_topology,
 )
 from .kernel.triggers import Logical, Once, PerEvent, PerKey, WallClock, WhileTrue
-from .kernel.views import BufferView, KindBuffer, KindCount, PerKindLatest, StartedCompletedCounts
+from .views import BufferView, KindBuffer, KindCount, PerKindLatest, StartedCompletedCounts
 from .projections.graph import (
     ProducerInstance,
     ProducerNode,

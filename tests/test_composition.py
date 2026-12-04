@@ -416,7 +416,7 @@ async def _embedded_resolved_input_and_kinds(tmp_path, input_for):
 
 
 async def test_embedded_input_records_the_same_resolved_input_as_the_dict(tmp_path):
-    from substrate.kernel.composition import EmbeddedInput
+    from substrate.composition import EmbeddedInput
 
     typed_dir, dict_dir = tmp_path / "typed", tmp_path / "dict"
     typed_dir.mkdir()
@@ -436,7 +436,7 @@ async def test_embedded_input_records_the_same_resolved_input_as_the_dict(tmp_pa
 def test_inner_root_from_input_reads_the_typed_field_and_refuses_when_absent():
     import pytest
 
-    from substrate.kernel.composition import (
+    from substrate.composition import (
         EmbeddedInput,
         InnerRootRequired,
         _inner_root_from_input,

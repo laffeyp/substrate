@@ -34,7 +34,7 @@ from typing import Any, NewType, Protocol, overload
 import msgspec
 
 from . import api
-from .kernel.composition import EmbeddedSubstrate, ExportRule
+from .composition import EmbeddedSubstrate, ExportRule
 from .kernel.constants import is_reserved
 from .kernel.errors import describe_error
 from .kernel.topology import (

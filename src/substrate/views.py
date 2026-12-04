@@ -12,13 +12,13 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Any
 
-from .constants import (
+from .kernel.constants import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
 )
-from ..types import Event, Subscription
+from .types import Event, Subscription
 
 
 class BufferView:

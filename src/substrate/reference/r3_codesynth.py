@@ -39,7 +39,7 @@ from msgspec import Struct
 
 from .. import api
 from ..declaration import Embedded, Initial, Producer, Topology, Trigger, View, ViewName
-from ..kernel.composition import EmbeddedInput
+from ..composition import EmbeddedInput
 
 
 class CodeChunk(Struct, frozen=True):

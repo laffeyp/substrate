@@ -53,11 +53,11 @@ from ..kernel.constants import (
 # so no author string names a part. `declaration.py` is untouched by this conversion.
 from ..declaration import Embedded, Initial, Producer, Topology, Trigger
 from ..kernel.errors import BusLockedError, ProducerNotFound
-from ..kernel.composition import EmbeddedInput
+from ..composition import EmbeddedInput
 from ..kernel.policies import Decision, TerminationPolicy, quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.triggers import Once, PerEvent
-from ..kernel.views import KindCount
+from ..views import KindCount
 from ..lifecycle import ProducerFailed
 from ..projections.inspect import first_divergence, trace_ancestry, view_at
 from ..projections.replay import replay

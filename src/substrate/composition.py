@@ -51,11 +51,11 @@ from typing import Any
 
 from msgspec import Struct
 
-from .constants import RUN_FINALISED, RUN_STARTED, RunStatus
-from .errors import SubstrateError
-from .record.live import LiveRecord
-from .runtime import Runtime
-from .topology import Registrable
+from .kernel.constants import RUN_FINALISED, RUN_STARTED, RunStatus
+from .kernel.errors import SubstrateError
+from .kernel.record.live import LiveRecord
+from .kernel.runtime import Runtime
+from .kernel.topology import Registrable
 
 # An export rule: the outer Struct type to emit for a given inner kind, plus a transform
 # that builds it from the inner frame's payload dict. The transform defaults to splatting
