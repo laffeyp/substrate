@@ -14,6 +14,7 @@ import pytest
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
+from substrate.declaration import Initial, Producer, Topology
 from substrate.topologies.session import session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
@@ -121,16 +122,12 @@ def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> No
     async def _emit(_inp: Any) -> AsyncIterator[ParentReply]:
         yield ParentReply(text="parent said HELLO WORLD")
 
-    def parent_topology(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "emitter",
-            schemas=[ParentReply],
-            schema_version=1,
-            factory=lambda: _emit,
-            deterministic=True,
-        )
-        b.initial("emitter", input={})
-        b.termination(api.threshold_count("ParentReply", 1))
+    emitter = Producer(_emit, (ParentReply,), deterministic=True)
+    parent_topology = Topology(
+        producers=(emitter,),
+        initial=(Initial(emitter, input={}),),
+        termination=api.threshold_count("ParentReply", 1),
+    )
 
     parent_root = tmp_path / "parent-record"
     asyncio.run(api.Runtime(parent_root).run(parent_topology))

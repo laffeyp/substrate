@@ -22,13 +22,13 @@ from __future__ import annotations
 import asyncio
 import os
 import threading
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
+from substrate.declaration import Initial, Producer, Topology
 from substrate.topologies.session import (
     UserMessage,
     session_topology,
@@ -47,12 +47,12 @@ def scratch_ws(name: str) -> str:
 
 def _reviewer_factory(
     manifest: SessionManifest, first_turn_user_message: object = None
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     del first_turn_user_message  # delegate path never opens a fresh record via .run()
     return _reviewer_topology(Path(manifest.record_root))
 
 
-def _reviewer_topology(record_root: Path) -> Callable[[api.TopologyBuilder], None]:
+def _reviewer_topology(record_root: Path) -> Topology:
     """Rebuild the reviewer's session_topology from its manifest. The daemon
     (substrate-ui/server.py, sprint 214) does this with the driver registry
     + role prompts; here we use DeterministicResponder + no tools so the CI
@@ -166,16 +166,12 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
         for i in range(46):
             yield Tick(n=i)
 
-    def parent_topology(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "emitter",
-            schemas=[Tick],
-            schema_version=1,
-            factory=lambda: _emit,
-            deterministic=True,
-        )
-        b.initial("emitter", input={})
-        b.termination(api.threshold_count("Tick", 46))
+    emitter = Producer(_emit, (Tick,), deterministic=True)
+    parent_topology = Topology(
+        producers=(emitter,),
+        initial=(Initial(emitter, input={}),),
+        termination=api.threshold_count("Tick", 46),
+    )
 
     await api.Runtime(parent_record).run(parent_topology)
 

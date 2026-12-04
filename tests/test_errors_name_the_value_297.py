@@ -17,6 +17,7 @@ import pytest
 from msgspec import Struct
 
 from substrate import api
+from substrate.declaration import Initial, Producer, Topology
 from substrate.adapters.models import CliResponder, ModelRequest
 from substrate.errors import describe_error
 from substrate.projections.inspect import _error_sentinel
@@ -67,10 +68,10 @@ async def test_producer_failed_names_the_path(tmp_path: Path) -> None:
         missing.read_text()
         yield Tick(n=1)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("reader", schemas=[Tick], schema_version=1, factory=lambda: _reads)
-        b.initial("reader", input=None)
-        b.termination(api.quiescence())
+    reader = Producer(_reads, (Tick,))
+    topo = Topology(
+        producers=(reader,), initial=(Initial(reader, input=None),), termination=api.quiescence()
+    )
 
     await api.Runtime(tmp_path / "rec").run(topo)
     failed = [
