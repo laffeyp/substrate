@@ -22,7 +22,7 @@ truly needed."""
 from __future__ import annotations
 
 from .bundles import BundleError, BundleNotFoundError, list_bundles, load_bundle
-from .constants import (
+from .kernel.constants import (
     FAILURE_KINDS,
     INITIAL_TRIGGER_ID,
     INJECTION_APPLIED,
@@ -41,8 +41,8 @@ from .constants import (
     RunFailureReason,
     RunStatus,
 )
-from .encoding import canonical_bytes, content_hash
-from .errors import (
+from .kernel.encoding import canonical_bytes, content_hash
+from .kernel.errors import (
     BusLockedError,
     FsyncError,
     InputTypeError,
@@ -110,9 +110,9 @@ from .projections.inspect import (
 from .projections.narrate import NarrationLine, NarrationSummary, narrate, narration_summary
 from .projections.replay import HashMismatch, ReplayError, ReplayResult, assert_replayable, replay
 from .protocols import Producer, ProducerFactory, Responder, TriggerContext, View
-from .record.live import LiveRecord, attach
-from .record.read_model import Explanation
-from .record.record import (
+from .kernel.record.live import LiveRecord, attach
+from .kernel.record.read_model import Explanation
+from .kernel.record.record import (
     Always,
     Interval,
     NoFsync,
@@ -124,7 +124,7 @@ from .record.record import (
     recover_open_segment,
     resolve_blob_payload,
 )
-from .record.sidecar import read_sidecar
+from .kernel.record.sidecar import read_sidecar
 from .testing import assert_event, assert_no_event, assert_sequence
 from .types import BlobRef, Event, ProducerRef, Subscription
 

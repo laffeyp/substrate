@@ -31,7 +31,7 @@ import msgspec
 from msgspec import Struct
 
 from ... import api
-from ...errors import describe_error
+from ...kernel.errors import describe_error
 from ..session.context_slice import extract_context_slice
 from ..session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
 from ..session_registry import SessionEndedMidTurn, SessionManifest, SessionRegistry

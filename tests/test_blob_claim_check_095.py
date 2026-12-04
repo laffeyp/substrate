@@ -21,7 +21,7 @@ from substrate.api import (
     read_record,
     resolve_blob_payload,
 )
-from substrate.constants import BLOB_THRESHOLD_BYTES
+from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1  # > 64 KiB BLOB_THRESHOLD_BYTES

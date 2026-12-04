@@ -31,7 +31,7 @@ import msgspec
 from msgspec import UNSET, Struct
 from ulid import ULID
 
-from ..constants import (
+from .constants import (
     BLOB_THRESHOLD_BYTES,
     BUDGET_US,
     LIFECYCLE_SCHEMA_VERSION,
@@ -51,8 +51,8 @@ from ..constants import (
     RunStatus,
     is_reserved,
 )
-from ..encoding import to_canonical_builtins, try_canonical
-from ..errors import FsyncError, describe_error
+from .encoding import to_canonical_builtins, try_canonical
+from .errors import FsyncError, describe_error
 from ..lifecycle import RunStarted
 from ..manifest import (
     Fingerprint,
@@ -61,8 +61,8 @@ from ..manifest import (
     TopologyManifest,
     TriggerManifest,
 )
-from ..record import locking
-from ..record.record import (
+from .record import locking
+from .record.record import (
     FsyncPolicy,
     Interval,
     RecordWriter,
@@ -70,7 +70,7 @@ from ..record.record import (
     recover_and_read,
     recover_open_segment,
 )
-from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
+from .record.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..types import Event
 from .policies import Decision, TermContext, quiescence
 from .runstate import RunPhase

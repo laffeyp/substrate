@@ -280,7 +280,7 @@ def test_summary_counts_failures_on_a_broken_run() -> None:
 # ── the projections read through Record (sprint 458) ─────────────────────────────────────────
 def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanation() -> None:
     from substrate.projections.inspect import explain_producer, trace_ancestry
-    from substrate.record.read_model import Record
+    from substrate.kernel.record.read_model import Record
 
     rec = Record.open(REC)
     assert list(narrate(rec, lifecycle=True)) == list(narrate(REC, lifecycle=True))
@@ -294,9 +294,9 @@ def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanati
 
 
 def test_a_path_reads_the_record_once_and_a_record_not_again(monkeypatch) -> None:
-    import substrate.record.read_model as read_model
+    import substrate.kernel.record.read_model as read_model
     from substrate.projections.inspect import trace_ancestry
-    from substrate.record.read_model import Record
+    from substrate.kernel.record.read_model import Record
 
     reads = []
     real = read_model._read_record_raw

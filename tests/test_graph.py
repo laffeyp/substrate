@@ -10,7 +10,7 @@ the spawn forest with lifecycle spans, the concurrency the spans encode, and the
 import pathlib
 
 from substrate import api
-from substrate.errors import RecordIncompleteError, SubstrateError
+from substrate.kernel.errors import RecordIncompleteError, SubstrateError
 from substrate.projections.graph import run_graph, topology_graph
 from substrate.topologies import bundled
 

@@ -40,7 +40,7 @@ import msgspec
 from msgspec import Struct
 from ulid import ULID
 
-from ..constants import (
+from .constants import (
     BLOB_THRESHOLD_BYTES,
     LIFECYCLE_SCHEMA_VERSION,
     INJECTION_APPLIED,
@@ -57,17 +57,17 @@ from ..constants import (
     RunFailureReason,
     is_reserved,
 )
-from ..encoding import SafeCanonical, content_hash, safe_raw, try_canonical
-from ..errors import InputTypeError, ReentrantAppendError, describe_error
-from ..record.inputs import check_input
+from .encoding import SafeCanonical, content_hash, safe_raw, try_canonical
+from .errors import InputTypeError, ReentrantAppendError, describe_error
+from .record.inputs import check_input
 from ..protocols import TriggerContext
-from ..record.sidecar import DiagnosticSidecar
+from .record.sidecar import DiagnosticSidecar
 from ..types import Event, ProducerRef, Subscription
 from .runstate import RunPhase
 from .triggers import Logical
 
 if TYPE_CHECKING:
-    from ..record.record import RecordWriter
+    from .record.record import RecordWriter
     from .runtime import Runtime
     from .topology import Registration
 

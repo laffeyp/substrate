@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.constants import INITIAL_TRIGGER_ID, RUN_STARTED, TRIGGER_FIRED
+from substrate.kernel.constants import INITIAL_TRIGGER_ID, RUN_STARTED, TRIGGER_FIRED
 from substrate.topologies import bundled
 
 REPO = Path(__file__).resolve().parent.parent

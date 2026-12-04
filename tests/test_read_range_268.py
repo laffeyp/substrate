@@ -10,9 +10,9 @@ from typing import Any
 import pytest
 
 from substrate.api import read_range
-from substrate.errors import RecordGapError
-from substrate.record import record as record_mod
-from substrate.record.record import RecordWriter, read_record, sealed_segments
+from substrate.kernel.errors import RecordGapError
+from substrate.kernel.record import record as record_mod
+from substrate.kernel.record.record import RecordWriter, read_record, sealed_segments
 
 
 def _write(root: Path, n: int, monkeypatch: pytest.MonkeyPatch) -> None:

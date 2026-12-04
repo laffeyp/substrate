@@ -38,7 +38,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..constants import PRODUCER_FAILED
+from ..kernel.constants import PRODUCER_FAILED
 from ..interpreter import own_interpreter_env
 from .oracle import EXTERNAL_GRADER, LOG_PROJECTION, ExternalGraderOracle, Result, Verdict
 

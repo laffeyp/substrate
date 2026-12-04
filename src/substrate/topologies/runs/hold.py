@@ -29,7 +29,7 @@ from msgspec import Struct
 
 from ... import api
 from ...declaration import Topology
-from ...errors import describe_error
+from ...kernel.errors import describe_error
 from ..session import (
     ReportWritten,
     SessionEndRequested,

@@ -17,7 +17,7 @@ from typing import Any, Protocol
 
 from msgspec import Struct
 
-from ..errors import SubstrateError
+from .errors import SubstrateError
 from ..protocols import Producer, TriggerContext, View
 from ..types import Subscription
 from .policies import TerminationPolicy

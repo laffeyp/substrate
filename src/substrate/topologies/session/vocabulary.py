@@ -15,7 +15,7 @@ Every reference to a session-vocabulary kind name inside
 `tests/test_trigger_names_264.py` scans the package for raw kind strings.
 
 The kernel-side reserved lifecycle kinds (RunStarted, RunFinalised, …)
-live in `substrate.constants`; that side is enforced by the same rule
+live in `substrate.kernel.constants`; that side is enforced by the same rule
 via `is_reserved(kind)`. The two vocabularies do not overlap by design.
 """
 

@@ -77,7 +77,7 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.adapters import DriverParamKey
-from substrate.errors import CRCMismatchError
+from substrate.kernel.errors import CRCMismatchError
 from substrate.topologies.runs.hold import RunTable
 from substrate.topologies.session.mcp_channel import McpChannels
 from substrate.topologies.tool_loop.background import TaskTable

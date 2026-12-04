@@ -13,7 +13,7 @@ import msgspec
 import pytest
 from msgspec import Struct
 
-import substrate.record.read_model as read_model
+import substrate.kernel.record.read_model as read_model
 from substrate.api import (
     PerEvent,
     PerKindLatest,
@@ -23,9 +23,9 @@ from substrate.api import (
     quiescence,
     read_record,
 )
-from substrate.constants import BLOB_THRESHOLD_BYTES, LIFECYCLE_KINDS
+from substrate.kernel.constants import BLOB_THRESHOLD_BYTES, LIFECYCLE_KINDS
 from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
-from substrate.errors import ProducerNotFound
+from substrate.kernel.errors import ProducerNotFound
 from substrate.lifecycle import (
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerCompleted,
@@ -33,7 +33,7 @@ from substrate.lifecycle import (
     RunStarted,
     TriggerFired,
 )
-from substrate.record.read_model import Record
+from substrate.kernel.record.read_model import Record
 from substrate.types import Event
 
 CI_RECORD = (

@@ -36,7 +36,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..constants import (
+from ..kernel.constants import (
     FAILURE_KINDS,
     INITIAL_TRIGGER_ID,
     INJECTION_APPLIED,
@@ -67,7 +67,7 @@ from ..lifecycle import (
     TerminationMatched,
     TriggerFired,
 )
-from ..record.read_model import Record
+from ..kernel.record.read_model import Record
 from ..types import Event, ProducerRef
 
 # Lifecycle bracketing suppressed by default — implied by the trigger beat + the work event.

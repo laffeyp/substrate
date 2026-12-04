@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final, Protocol
 
-from substrate.constants import RunStatus
+from substrate.kernel.constants import RunStatus
 from substrate.topologies.tool_loop.tools import Tool, positive_int
 
 # Sprint 072 named this file as a target for TOOL_NAME_* constants; the

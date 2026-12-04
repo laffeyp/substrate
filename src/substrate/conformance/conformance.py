@@ -34,7 +34,7 @@ from msgspec import Struct
 
 # Direct concrete-module imports (NOT via substrate.api): conformance is an internal module,
 # and importing api here would form a cycle (api re-exports run_conformance for the CLI).
-from ..constants import (
+from ..kernel.constants import (
     INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,
     PRODUCER_COMPLETED,
@@ -52,7 +52,7 @@ from ..constants import (
 # stage 5): a Producer derives its kind from its body, a Trigger its id as `<start>-on-<event>`,
 # so no author string names a part. `declaration.py` is untouched by this conversion.
 from ..declaration import Embedded, Initial, Producer, Topology, Trigger
-from ..errors import BusLockedError, ProducerNotFound
+from ..kernel.errors import BusLockedError, ProducerNotFound
 from ..kernel.composition import EmbeddedInput
 from ..kernel.policies import Decision, TerminationPolicy, quiescence, threshold_count
 from ..kernel.runtime import Runtime
@@ -61,7 +61,7 @@ from ..kernel.views import KindCount
 from ..lifecycle import ProducerFailed
 from ..projections.inspect import first_divergence, trace_ancestry, view_at
 from ..projections.replay import replay
-from ..record.record import read_record
+from ..kernel.record.record import read_record
 
 
 class Status(enum.StrEnum):
@@ -416,7 +416,7 @@ async def _check_9_determinism(root: Path) -> CheckResult:
 
 
 async def _check_10_locking(root: Path) -> CheckResult:
-    from ..record import locking
+    from ..kernel.record import locking
 
     persist = root.parent / "c10-persist"
     fd = locking.acquire_lock(persist, start_time=time.time())

@@ -25,7 +25,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...errors import describe_error
+from ...kernel.errors import describe_error
 from ...naming import check_path_component
 from ..tool_loop.tools import Tool, ToolContext
 from . import PromptFragment, SessionWarning

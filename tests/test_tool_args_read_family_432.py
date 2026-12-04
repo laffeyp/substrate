@@ -49,7 +49,7 @@ from substrate.topologies.tool_loop.tools import (
 
 def _old_read_image(root: Path, a: list[Any]) -> dict[str, Any]:
     from substrate.kernel.runtime import current_record_root
-    from substrate.record.blobstore import BlobStore
+    from substrate.kernel.record.blobstore import BlobStore
 
     import tempfile
 

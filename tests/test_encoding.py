@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from substrate.encoding import (
+from substrate.kernel.encoding import (
     NonCanonicalValueError,
     canonical_bytes,
     content_hash,

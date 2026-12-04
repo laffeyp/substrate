@@ -49,8 +49,8 @@ from msgspec import Struct
 from ... import api
 from ...adapters import Responder, ModelRequest, ToolCallingResponder
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
-from ...encoding import canonical_bytes
-from ...errors import describe_error
+from ...kernel.encoding import canonical_bytes
+from ...kernel.errors import describe_error
 from .kinds import ToolCallOrigin
 from .tools import (
     CALCULATOR,

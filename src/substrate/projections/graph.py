@@ -32,7 +32,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..constants import (
+from ..kernel.constants import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
@@ -45,7 +45,7 @@ from ..constants import (
 )
 from ..kernel.policies import Decision
 from ..lifecycle import TriggerFired
-from ..record.read_model import Record
+from ..kernel.record.read_model import Record
 from ..types import ProducerRef
 
 _TRIGGER_FIRED = TRIGGER_FIRED

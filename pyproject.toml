@@ -187,9 +187,9 @@ allow_indirect_imports = true
 # registry, bundles, _daemon and reference, and the CLI reached topologies through importlib).
 forbidden_modules = [
   "substrate._daemon", "substrate.adapters", "substrate.assay", "substrate.bundles",
-  "substrate.conformance", "substrate.constants", "substrate.encoding", "substrate.errors",
+  "substrate.conformance",
   "substrate.home", "substrate.kernel", "substrate.naming", "substrate.projections",
-  "substrate.protocols", "substrate.record", "substrate.reference", "substrate.testing",
+  "substrate.protocols", "substrate.reference", "substrate.testing",
   "substrate.topologies", "substrate.types", "substrate.language",
 ]
 
@@ -208,7 +208,6 @@ layers = [
   "substrate.api",
   "substrate.bundles | substrate.projections | substrate.testing",
   "substrate.kernel | substrate.naming | substrate.home",
-  "substrate.record",
-  "substrate.encoding | substrate.protocols | substrate.errors",
-  "substrate.constants | substrate.types | substrate.language",
+  "substrate.protocols",
+  "substrate.types | substrate.language",
 ]

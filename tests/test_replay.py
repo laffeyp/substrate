@@ -17,7 +17,7 @@ from substrate.api import (
     replay,
     threshold_count,
 )
-from substrate.constants import BLOB_THRESHOLD_BYTES
+from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.projections.replay import ReplayError
 

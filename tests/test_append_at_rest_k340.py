@@ -21,7 +21,7 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
-from substrate.constants import BLOB_THRESHOLD_BYTES
+from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.declaration import Initial, Producer, Topology
 from substrate.topologies.session import FileWritten, UserMessage, session_topology
 from tests.support.async_respond_to import arespond_respond_to

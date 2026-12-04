@@ -40,11 +40,11 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..encoding import content_hash
-from ..errors import ProducerNotFound, SequenceOutOfRange
+from ..kernel.encoding import content_hash
+from ..kernel.errors import ProducerNotFound, SequenceOutOfRange
 from ..protocols import View
-from ..record.read_model import Explanation, Record
-from ..record.record import load_envelopes
+from ..kernel.record.read_model import Explanation, Record
+from ..kernel.record.record import load_envelopes
 from ..types import Event
 
 

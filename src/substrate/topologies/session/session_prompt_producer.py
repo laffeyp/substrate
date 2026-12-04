@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from ...bundles import Bundle, resolve_extends
-from ...errors import describe_error
+from ...kernel.errors import describe_error
 from ..tool_loop.tools import Tool, suite_describe
 from . import PromptFragment, SessionChanged, SessionWarning
 from .context_slice import extract_context_slice

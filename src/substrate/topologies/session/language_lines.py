@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from ... import api
-from ...constants import RUN_STARTED
+from ...kernel.constants import RUN_STARTED
 from ...language import parse, profile, words
 from ...language import relation as rel
 from ...language.measures import MIN_WORDS_ENTROPY, MIN_WORDS_LSM

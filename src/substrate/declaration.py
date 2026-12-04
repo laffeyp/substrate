@@ -35,8 +35,8 @@ import msgspec
 
 from . import api
 from .kernel.composition import EmbeddedSubstrate, ExportRule
-from .constants import is_reserved
-from .errors import describe_error
+from .kernel.constants import is_reserved
+from .kernel.errors import describe_error
 from .kernel.topology import (
     Budget,
     InitialReg,

@@ -17,7 +17,7 @@ import msgspec
 import pytest
 
 from substrate import lifecycle
-from substrate.constants import (
+from substrate.kernel.constants import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     LIFECYCLE_KINDS,
@@ -34,7 +34,7 @@ from substrate.constants import (
     InvalidReason,
     RunFailureReason,
 )
-from substrate.encoding import canonical_bytes
+from substrate.kernel.encoding import canonical_bytes
 from substrate.types import ProducerRef
 
 # A representative subject Producer, as both the hand-built dict the emit sites pass and

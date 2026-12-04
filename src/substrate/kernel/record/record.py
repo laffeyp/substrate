@@ -37,7 +37,7 @@ from msgspec import Struct
 
 from ..constants import SEGMENT_MAX_BYTES
 from ..errors import CRCMismatchError, FsyncError, RecordGapError, TornFrameError
-from ..types import BlobRef
+from ...types import BlobRef
 from . import framing
 from .blobstore import BlobStore, fsync_dir
 

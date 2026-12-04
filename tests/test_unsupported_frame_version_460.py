@@ -13,11 +13,11 @@ import msgspec
 import pytest
 
 import substrate.api as api
-from substrate.constants import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
-from substrate.errors import SubstrateError, UnsupportedFrameVersion
+from substrate.kernel.constants import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
+from substrate.kernel.errors import SubstrateError, UnsupportedFrameVersion
 from substrate.manifest import TopologyManifest
 from substrate.lifecycle import RunStarted
-from substrate.record.read_model import Record
+from substrate.kernel.record.read_model import Record
 
 
 def _frame(kind: str, schema: str, payload: Any, seq: int = 0) -> dict[str, Any]:

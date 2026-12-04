@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
 
-from ...constants import (
+from ...kernel.constants import (
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,

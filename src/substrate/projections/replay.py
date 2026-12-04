@@ -34,11 +34,11 @@ from typing import Any, Literal
 
 from msgspec import Struct
 
-from ..constants import RUN_FINALISED, RUN_STARTED, TRIGGER_FIRED
-from ..encoding import content_hash, sha256_hex
-from ..errors import CRCMismatchError, RecordIncompleteError, SubstrateError
-from ..record.blobstore import BlobStore
-from ..record.read_model import Record
+from ..kernel.constants import RUN_FINALISED, RUN_STARTED, TRIGGER_FIRED
+from ..kernel.encoding import content_hash, sha256_hex
+from ..kernel.errors import CRCMismatchError, RecordIncompleteError, SubstrateError
+from ..kernel.record.blobstore import BlobStore
+from ..kernel.record.read_model import Record
 from ..types import BlobRef
 
 ReplayLevel = Literal["1", "2", "3a", "3b"]

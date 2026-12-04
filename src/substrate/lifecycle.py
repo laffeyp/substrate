@@ -45,7 +45,7 @@ from typing import Any, ClassVar
 
 from msgspec import UNSET, Struct, UnsetType
 
-from .constants import (
+from .kernel.constants import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,

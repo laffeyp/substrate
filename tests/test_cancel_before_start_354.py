@@ -24,7 +24,7 @@ from msgspec import Struct
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.declaration import Initial, Producer, Topology
-from substrate.constants import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
+from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
 from substrate.kernel.runtime import Runtime
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry

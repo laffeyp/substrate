@@ -46,7 +46,7 @@ from ..tool_loop.background import TaskStatus
 from ..tool_loop.kinds import TOOL_RESULT, ToolCallOrigin
 from ..tool_loop.tools import Tool, ollama_tools, parse_tool_call, suite_describe
 from ...language.drift import Direction
-from ...constants import BLOB_THRESHOLD_BYTES
+from ...kernel.constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
     SessionProducerKind,
     SessionTriggerId,
@@ -1084,7 +1084,7 @@ def _image_payloads(results: list[dict[str, Any]], record_root: Path) -> tuple[s
     ModelRequest.images (V1)."""
     import base64
 
-    from ...record.blobstore import BlobStore
+    from ...kernel.record.blobstore import BlobStore
     from ...types import BlobRef
 
     out: list[str] = []

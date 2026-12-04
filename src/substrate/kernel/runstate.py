@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import enum
 
-from ..constants import RunStatus
+from .constants import RunStatus
 
 
 class RunPhase(enum.StrEnum):

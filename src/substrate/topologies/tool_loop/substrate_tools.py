@@ -31,7 +31,7 @@ from typing import Any, Final, Protocol
 
 from msgspec import UNSET, Struct
 
-from ...constants import RunStatus
+from ...kernel.constants import RunStatus
 from .tools import Tool, ToolContext, positive_int
 
 # Sprint 072 named this file as a target for TOOL_NAME_* constants; the

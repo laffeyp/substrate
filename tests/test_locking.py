@@ -4,8 +4,8 @@
 
 import pytest
 
-from substrate.errors import BusLockedError
-from substrate.record.locking import acquire_lock, release_lock
+from substrate.kernel.errors import BusLockedError
+from substrate.kernel.record.locking import acquire_lock, release_lock
 
 
 def test_second_runtime_against_locked_root_fails_fast(tmp_path):

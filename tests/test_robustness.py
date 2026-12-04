@@ -23,10 +23,10 @@ from substrate.api import (
     read_record,
     threshold_count,
 )
-from substrate.constants import BLOB_THRESHOLD_BYTES
-from substrate.encoding import safe_raw, try_canonical
+from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
+from substrate.kernel.encoding import safe_raw, try_canonical
 from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
-from substrate.errors import BusLockedError
+from substrate.kernel.errors import BusLockedError
 from substrate.kernel.topology import RegistrationError
 
 
@@ -221,7 +221,7 @@ async def test_persistent_lock_blocks_a_second_runtime(tmp_path):
     # against the same root must fail fast.
     import time as _time
 
-    from substrate.record import locking
+    from substrate.kernel.record import locking
 
     fd = locking.acquire_lock(root, start_time=_time.time())
     try:

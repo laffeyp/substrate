@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from ...constants import PRODUCER_STARTED, RUN_STARTED
+from ...kernel.constants import PRODUCER_STARTED, RUN_STARTED
 from ...types import Event, Subscription
 from ..tool_loop.kinds import TOOL_RESULT
 from .turn import INITIAL_TURN_STATE, TurnState, advance

@@ -652,7 +652,7 @@ async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
     import struct
     import zlib
 
-    from substrate.record.blobstore import BlobStore
+    from substrate.kernel.record.blobstore import BlobStore
     from substrate.topologies.tool_loop.tools import FULL_SUITE
     from substrate.types import BlobRef
 

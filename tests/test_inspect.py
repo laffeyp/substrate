@@ -22,7 +22,7 @@ from substrate.api import (
     view_at,
 )
 from substrate.declaration import Initial, Producer, Topology, Trigger
-from substrate.errors import ProducerNotFound, SequenceOutOfRange
+from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
 from substrate.projections.inspect import decisions_between
 
 

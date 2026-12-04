@@ -12,8 +12,8 @@ import datetime
 import pytest
 from msgspec import Struct
 
-from substrate.errors import InputTypeError
-from substrate.record.inputs import check_input
+from substrate.kernel.errors import InputTypeError
+from substrate.kernel.record.inputs import check_input
 from substrate.types import BlobRef
 
 

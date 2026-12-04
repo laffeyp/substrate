@@ -36,7 +36,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.constants import (
+from substrate.kernel.constants import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,

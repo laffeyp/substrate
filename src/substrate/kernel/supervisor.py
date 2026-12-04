@@ -24,14 +24,14 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from ..constants import (
+from .constants import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
     TERMINATION_MATCHED,
 )
-from ..errors import describe_error
+from .errors import describe_error
 from ..types import Event
 from .bus import Bus, _Lifecycle
 from .policies import Decision

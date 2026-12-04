@@ -298,7 +298,7 @@ Executes one topology and produces one run record (single-use).
 - `resume(self, topology: 'Registrable', *, resume_event: 'Any') -> 'RunResult'` — Resume a PAUSED persistent-bus run at its existing record (F-TERM-3 / F-PERS-2).
 - `run(self, topology: 'Registrable', *, name: 'str | None' = None) -> 'RunResult'` — Run a topology to a fresh run record.
 
-### `RunResult(run_id: str, record_root: str, status: substrate.constants.RunStatus, final_event: substrate.types.Event | None, elapsed_seconds: float, finalisation_payload: Any | None)`
+### `RunResult(run_id: str, record_root: str, status: substrate.kernel.constants.RunStatus, final_event: substrate.types.Event | None, elapsed_seconds: float, finalisation_payload: Any | None)`
 
 What `Runtime.run()` / `.resume()` returns: the run's outcome and where its record lives.
 
@@ -873,7 +873,7 @@ A Route: stages data forward into `slot` for a later Trigger's input. The manife
 the route's id and target slot (the citable identity); the source subscription and transform
 are code, surfaced at runtime as the InjectionApplied events in the run-as-graph.
 
-### `RunGraph(instances: tuple[substrate.projections.graph.ProducerInstance, ...], status: substrate.constants.RunStatus, final_reason: str | None, paused_on: str | None)`
+### `RunGraph(instances: tuple[substrate.projections.graph.ProducerInstance, ...], status: substrate.kernel.constants.RunStatus, final_reason: str | None, paused_on: str | None)`
 
 The dynamic run-as-graph: every Producer instance (the spawn forest, in spawn-seq order)
 with its span and emitted events, plus the run-level outcome the handoff's outcome surface

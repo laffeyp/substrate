@@ -6,8 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-import substrate.record.framing as framing
-from substrate.errors import CRCMismatchError, FrameTooLargeError, TornFrameError
+import substrate.kernel.record.framing as framing
+from substrate.kernel.errors import CRCMismatchError, FrameTooLargeError, TornFrameError
 
 
 def _env(seq, payload=None):
@@ -85,7 +85,7 @@ def test_crc_splice_is_byte_identical_to_full_reencode():
     # envelope shape, across payloads exercising key-sort order and nested structures.
     import rfc8785
 
-    from substrate.encoding import to_canonical_builtins
+    from substrate.kernel.encoding import to_canonical_builtins
 
     cases = [
         {
