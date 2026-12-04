@@ -29,7 +29,8 @@ from substrate.assay import (
     run_suite,
 )
 from substrate.adapters import ModelRequest
-from substrate.reference._models import DeterministicResponder
+from substrate.declaration import Initial, Producer, Topology
+from substrate.reference._models import DeterministicResponder, ModelUsage
 
 
 class _Final(Struct, frozen=True):
@@ -41,29 +42,18 @@ def _answer_topology(answer: str):
     aggregation) and then a _Final carrying a CONTROLLED answer string (so pass/fail is deterministic)."""
     responder = DeterministicResponder(seed=0)
 
-    def _factory():
-        async def producer(_inp):
-            _resp = await responder.respond(ModelRequest(prompt="decide"))
-            _text, usage = _resp.text, _resp.usage
-            yield usage
-            yield _Final(text=answer)
+    async def answerer(_inp):
+        _resp = await responder.respond(ModelRequest(prompt="decide"))
+        _text, usage = _resp.text, _resp.usage
+        yield usage
+        yield _Final(text=answer)
 
-        return lambda: producer
-
-    def topo(b: api.TopologyBuilder) -> None:
-        from substrate.reference._models import ModelUsage
-
-        b.producer_kind(
-            "answerer",
-            schemas=[ModelUsage, _Final],
-            schema_version=1,
-            factory=_factory(),
-            deterministic=True,
-        )
-        b.initial("answerer", input=None)
-        b.termination(api.all_completed())
-
-    return topo
+    producer = Producer(answerer, (ModelUsage, _Final), deterministic=True)
+    return Topology(
+        producers=(producer,),
+        initial=(Initial(producer, input=None),),
+        termination=api.all_completed(),
+    )
 
 
 def _final_text(envelopes):

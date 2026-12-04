@@ -30,6 +30,7 @@ from substrate.assay import (
     run_suite,
 )
 from substrate.adapters import ModelRequest
+from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import ModelUsage, OllamaResponder
 
 pytestmark = pytest.mark.realmodel
@@ -80,28 +81,20 @@ def _real_metered_topology(model_name: str):  # noqa: ANN201
     """A one-Producer topology that calls the metered seam against a REAL model and emits its usage +
     answer onto the record — the shape an assay arm uses to land real provider accounting on its run."""
 
-    def _factory():  # noqa: ANN202
-        async def producer(_inp):  # noqa: ANN001, ANN202
-            r = OllamaResponder(model_name, max_tokens=32)
-            _resp = await r.respond(ModelRequest(prompt="Reply with a single word: ready"))
-            text, usage = _resp.text, _resp.usage
-            yield usage
-            yield _Answer(text=text)
+    async def answerer(_inp):  # noqa: ANN001, ANN202
+        r = OllamaResponder(model_name, max_tokens=32)
+        _resp = await r.respond(ModelRequest(prompt="Reply with a single word: ready"))
+        text, usage = _resp.text, _resp.usage
+        yield usage
+        yield _Answer(text=text)
 
-        return lambda: producer
-
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "answerer",
-            schemas=[ModelUsage, _Answer],
-            schema_version=1,
-            factory=_factory(),
-            deterministic=False,  # a real model is not author-deterministic
-        )
-        b.initial("answerer", input=None)
-        b.termination(api.all_completed())
-
-    return topo
+    # deterministic=False: a real model is not author-deterministic
+    producer = Producer(answerer, (ModelUsage, _Answer), deterministic=False)
+    return Topology(
+        producers=(producer,),
+        initial=(Initial(producer, input=None),),
+        termination=api.all_completed(),
+    )
 
 
 @pytest.mark.timeout(180)

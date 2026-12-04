@@ -21,6 +21,7 @@ from msgspec import Struct
 from substrate import api
 from substrate.api import Runtime, first_divergence, read_record
 from substrate.adapters import ModelRequest
+from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import (
     DeterministicResponder,
     ModelUsage,
@@ -39,27 +40,18 @@ def _metered_topology(seed: int = 0):
     ModelUsage for the call — the shape every assay Arm uses to land accounting on its inner record."""
     responder = DeterministicResponder(seed=seed)
 
-    def _factory():
-        async def model(_inp):
-            _resp = await responder.respond(ModelRequest(prompt=_PROMPT))
-            text, usage = _resp.text, _resp.usage
-            yield usage
-            yield _Answer(text=text)
+    async def model(_inp):
+        _resp = await responder.respond(ModelRequest(prompt=_PROMPT))
+        text, usage = _resp.text, _resp.usage
+        yield usage
+        yield _Answer(text=text)
 
-        return lambda: model
-
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "model",
-            schemas=[ModelUsage, _Answer],
-            schema_version=1,
-            factory=_factory(),
-            deterministic=True,
-        )
-        b.initial("model", input=None)
-        b.termination(api.all_completed())
-
-    return topo
+    producer = Producer(model, (ModelUsage, _Answer), deterministic=True)
+    return Topology(
+        producers=(producer,),
+        initial=(Initial(producer, input=None),),
+        termination=api.all_completed(),
+    )
 
 
 async def test_model_usage_lands_on_the_record(tmp_path):
