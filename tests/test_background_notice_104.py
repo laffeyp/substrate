@@ -16,6 +16,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop import tools as T
+from substrate.topologies.tool_loop.background import TaskTable
 from tests.support.async_respond_to import arespond_respond_to
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import positional
@@ -33,9 +34,13 @@ class _Recording(DeterministicResponder):
         return self._canned(prompt)
 
 
-def _registry(tmp_path: Path, responder: Any, script: Any = None) -> SessionRegistry:
+def _registry(
+    tmp_path: Path, responder: Any, script: Any = None
+) -> tuple[SessionRegistry, TaskTable]:
+    tasks = TaskTable()
+
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        suite = T.full_suite(Path(m.workspace), owner=m.session_id, tasks=reg.tasks)
+        suite = T.full_suite(Path(m.workspace), owner=m.session_id, tasks=tasks)
         return session_topology(
             config=session_config(
                 driver=responder,
@@ -47,13 +52,14 @@ def _registry(tmp_path: Path, responder: Any, script: Any = None) -> SessionRegi
                 workspace_path=m.workspace,
                 script=script,
                 first_turn_user_message=first,
-                tasks=reg.tasks,
+                tasks=tasks,
             )
         )
 
     reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
-    _REGISTRIES.append(reg)
-    return reg
+    reg.register_on_session_end(lambda sid, because: tasks.stop_owner(sid, because))
+    _TABLES.append(tasks)
+    return reg, tasks
 
 
 def _session(reg: SessionRegistry, tmp_path: Path, sid: str) -> str:
@@ -87,19 +93,19 @@ def _ended_events(root: Path) -> list[dict[str, Any]]:
     return [e for e in api.read_record(root) if e["kind"] == "BackgroundTaskEnded"]
 
 
-_REGISTRIES: list[SessionRegistry] = []
+_TABLES: list[TaskTable] = []
 
 
 @pytest.fixture(autouse=True)
 def _cleanup() -> Any:
     yield
-    while _REGISTRIES:
-        _REGISTRIES.pop().tasks.stop_all("test teardown")
+    while _TABLES:
+        _TABLES.pop().stop_all("test teardown")
 
 
 def test_1_a_task_that_ends_mid_turn_is_recorded_before_the_next_step(tmp_path: Path) -> None:
     script = [("bash", ["sleep 0.3; echo hi", None, True]), ("bash", ["sleep 1.5"])]
-    reg = _registry(tmp_path, DeterministicResponder(seed=0), script=script)
+    reg, tasks = _registry(tmp_path, DeterministicResponder(seed=0), script=script)
     sid = _session(reg, tmp_path, "s_0000000000000104")
     root = _turn(reg, sid, "go")
     envs = list(api.read_record(root))
@@ -119,14 +125,12 @@ def test_2_and_4_a_task_that_ends_while_parked_is_told_once_at_the_next_turn(
     tmp_path: Path,
 ) -> None:
     responder = _Recording()
-    reg = _registry(tmp_path, responder)
+    reg, tasks = _registry(tmp_path, responder)
     sid = _session(reg, tmp_path, "s_00000000000001a4")
     _turn(reg, sid, "first")
-    r = T._bash(
-        tmp_path, sid, reg.tasks, positional(T.Bash, ["sleep 0.2; echo BUILT-104", None, True])
-    )
+    r = T._bash(tmp_path, sid, tasks, positional(T.Bash, ["sleep 0.2; echo BUILT-104", None, True]))
     deadline = time.monotonic() + 5
-    while reg.tasks.get(sid, r["task_id"]).poll() == "running" and time.monotonic() < deadline:
+    while tasks.get(sid, r["task_id"]).poll() == "running" and time.monotonic() < deadline:
         time.sleep(0.05)
     n_before = len(responder.prompts)
     root = _turn(reg, sid, "second")
@@ -140,13 +144,13 @@ def test_2_and_4_a_task_that_ends_while_parked_is_told_once_at_the_next_turn(
 def test_3_a_stop_the_model_asked_for_is_not_reported_but_an_owner_rule_stop_is(
     tmp_path: Path,
 ) -> None:
-    reg = _registry(tmp_path, DeterministicResponder(seed=0))
+    reg, tasks = _registry(tmp_path, DeterministicResponder(seed=0))
     sid = _session(reg, tmp_path, "s_00000000000001b4")
     root = _turn(reg, sid, "first")
-    asked = T._bash(tmp_path, sid, reg.tasks, positional(T.Bash, ["sleep 30", None, True]))
-    T._bash_stop(sid, reg.tasks, positional(T.BashStop, [asked["task_id"]]))
-    ruled = T._bash(tmp_path, sid, reg.tasks, positional(T.Bash, ["sleep 30", None, True]))
-    reg.tasks.stop(reg.tasks.get(sid, ruled["task_id"]), "its delegated run ended")
+    asked = T._bash(tmp_path, sid, tasks, positional(T.Bash, ["sleep 30", None, True]))
+    T._bash_stop(sid, tasks, positional(T.BashStop, [asked["task_id"]]))
+    ruled = T._bash(tmp_path, sid, tasks, positional(T.Bash, ["sleep 30", None, True]))
+    tasks.stop(tasks.get(sid, ruled["task_id"]), "its delegated run ended")
     _turn(reg, sid, "second")
     told = [e["payload"]["task_id"] for e in _ended_events(root)]
     assert told == [ruled["task_id"]], told

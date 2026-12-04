@@ -78,9 +78,7 @@ from msgspec import Struct
 from substrate import api
 from substrate.adapters import DriverParamKey
 from substrate.kernel.errors import CRCMismatchError
-from substrate.topologies.runs.hold import RunTable
 from substrate.topologies.session.mcp_channel import McpChannels
-from substrate.topologies.tool_loop.background import TaskTable
 
 if TYPE_CHECKING:
     from substrate.declaration import Topology
@@ -1424,16 +1422,12 @@ class SessionRegistry:
         # Card 445: the MCP channels of this service's sessions, by session id. The session build
         # reaches it through `SessionConfig.channels`, the daemon's MCP endpoint through here.
         self.channels = McpChannels()
-        # Card 446: the bash tool's background tasks of this service's sessions, by session id. The
-        # session build binds it into the bash tools (`full_suite(tasks=)`) and the model step
-        # (`SessionConfig.tasks`); `_stop_background_tasks` stops a session's tasks in it when the
-        # session ends.
-        self.tasks = TaskTable()
-        # Card 447: the topology runs (build, review, topology_run) of this service's sessions, by
-        # session id. The session build binds it into the run tool (`make_run_tool(runs=)`) and the
-        # model step (`SessionConfig.runs`), the daemon starts and lists runs in it, and
-        # `_stop_background_tasks` stops a session's runs in it when the session ends.
-        self.runs = RunTable()
+        # Cause 4 (design r4:570, r4:577): the service takes a list of end-of-session callbacks,
+        # registered by whoever owns the table. The daemon owns the bash tool's task table and the
+        # topology runs' hold table, builds the session tools and model step with those same
+        # instances, and registers a callback per table that stops a session's tasks or runs there
+        # when the session ends or is deleted. The registry holds no table.
+        self._on_session_end: list[Callable[[str, str], None]] = []
         # Sprint 429: the three services by job. They hold a back-reference to
         # this facade and read and write the shared state above; the facade
         # delegates each public method to the service that owns it.
@@ -1641,6 +1635,12 @@ class SessionRegistry:
     ) -> dict[str, Any] | None:
         return self._turns.interrupt(session_id, tier=tier, record_root=record_root)
 
+    def register_on_session_end(self, callback: Callable[[str, str], None]) -> None:
+        """Run `callback(session_id, because)` when a session ends or is deleted. `because` is the
+        reason text (`"its session ended"`, `"its session was deleted"`). Callbacks run in
+        registration order; a callback stops operational work (threads, runs) and writes no record."""
+        self._on_session_end.append(callback)
+
 
 # ── helpers ─────────────────────────────────────────────────────────────────
 
@@ -1691,12 +1691,11 @@ def _record_has_envelopes(record_root: Path) -> bool:
 
 
 def _stop_background_tasks(reg: "SessionRegistry", session_id: str, because: str) -> None:
-    """Stop the bash tool's background tasks this session owns (UI sprint 103). The daemon builds
-    session tools with owner=session_id and the registry's `tasks` (card 446), so the table read
-    here is the one the tools started them in."""
-    reg.tasks.stop_owner(session_id, because)
-    # v0.14 (§ Z.1, K330): the topology runs this session started end with it.
-    reg.runs.stop_owner(session_id)
+    """Run the end-of-session callbacks the daemon registered (design r4:577). They stop the bash
+    tool's background tasks (UI sprint 103) and the topology runs (§ Z.1, K330) the session owns, in
+    the tables the daemon built the session's tools with."""
+    for callback in reg._on_session_end:
+        callback(session_id, because)
 
 
 def _cancel_step(
