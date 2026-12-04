@@ -21,7 +21,7 @@ from .interpreter import release_python_home
 from .templates.interpolate import parse_template_header
 from .templates.interpolate import render as render_template
 from .topologies import bundled
-from .topologies import workspace
+from .topologies.session import workspace
 from .topologies.runs import build
 from .topologies.runs import hold as run_hold
 from .topologies.runs import review

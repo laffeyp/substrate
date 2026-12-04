@@ -25,7 +25,7 @@ from ..session import session_topology
 from ..session.config import SessionConfig
 from ..session.vocabulary import RunRole, RunSession
 from ..tool_loop.tools import TOOL_NAME_REVIEW, Tool, ToolContext, full_suite
-from ..workspace import make_detached_worktree
+from ..session.workspace import make_detached_worktree
 from .build import started_next
 from .hold import RunTable
 from ..session.run import RunSpec

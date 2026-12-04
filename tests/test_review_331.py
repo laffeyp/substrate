@@ -24,7 +24,7 @@ from substrate.topologies.runs.review import (
     style_text,
 )
 from substrate.topologies.session.vocabulary import RunOutcome
-from substrate.topologies.workspace import ensure_repository
+from substrate.topologies.session.workspace import ensure_repository
 from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

@@ -17,7 +17,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.topologies.session.run import RunSpec, write_report
 from substrate.topologies.session import session_topology
 from substrate.topologies.tool_loop.tools import full_suite
-from substrate.topologies.workspace import ensure_repository
+from substrate.topologies.session.workspace import ensure_repository
 from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

@@ -460,7 +460,7 @@ class _SessionNameIndex:
         """
         reg = self._reg
         _check_controls(length, tone, handoff)
-        from ..workspace import ensure_repository, make_worktree
+        from .workspace import ensure_repository, make_worktree
 
         if make_repository:
             ensure_repository(Path(workspace))

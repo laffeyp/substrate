@@ -23,7 +23,7 @@ from substrate.topologies.session.run import RunSpec
 from substrate.topologies.session import UserMessage, run_notice, session_topology
 from substrate.topologies.session.vocabulary import RunOutcome, RunRole, RunSession
 from substrate.topologies.tool_loop.tools import Tool, ToolContext, full_suite
-from substrate.topologies.workspace import ensure_repository
+from substrate.topologies.session.workspace import ensure_repository
 from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

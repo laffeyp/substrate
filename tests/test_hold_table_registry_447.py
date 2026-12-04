@@ -23,7 +23,7 @@ from substrate.topologies.session import SessionEndRequested, UserMessage, sessi
 from substrate.topologies.session.vocabulary import RunRole, RunSession
 from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.tools import full_suite
-from substrate.topologies.workspace import ensure_repository
+from substrate.topologies.session.workspace import ensure_repository
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import run_decoded
 

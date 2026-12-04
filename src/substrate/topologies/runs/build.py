@@ -31,7 +31,7 @@ from ..session.model_class import class_variant
 from ..session.vocabulary import RunRole, RunSession
 from ..tool_loop.background import TaskTable
 from ..tool_loop.tools import TOOL_NAME_BUILD, Tool, ToolContext, full_suite
-from ..workspace import make_worktree
+from ..session.workspace import make_worktree
 from .hold import RunTable
 from ..session.run import RunSpec
 
