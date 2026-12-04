@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 510
-status: pending
+status: closed
 phase: substrate-refactor-record (sequence stage 12 — module organization, Card D tail)
 pass_kind: architecture
 depends_on: [508]
