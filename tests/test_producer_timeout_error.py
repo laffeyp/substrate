@@ -16,6 +16,7 @@ from pathlib import Path
 from msgspec import Struct
 
 from substrate import api
+from substrate.declaration import Initial, Producer, Topology
 
 
 class Never(Struct, frozen=True):
@@ -27,20 +28,13 @@ async def _times_out(_inp: object) -> AsyncIterator[Never]:
     yield Never(n=0)  # pragma: no cover — makes this an async generator
 
 
-def _topology(budget: api.Budget | None) -> object:
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "fetcher",
-            schemas=[Never],
-            schema_version=1,
-            factory=lambda: _times_out,
-            deterministic=True,
-            budget=budget,
-        )
-        b.initial("fetcher", input={})
-        b.termination(api.quiescence())
-
-    return topo
+def _topology(budget: api.Budget | None) -> Topology:
+    fetcher = Producer(_times_out, (Never,), deterministic=True, budget=budget)
+    return Topology(
+        producers=(fetcher,),
+        initial=(Initial(fetcher, input={}),),
+        termination=api.quiescence(),
+    )
 
 
 def _failed(root: Path) -> list[dict]:

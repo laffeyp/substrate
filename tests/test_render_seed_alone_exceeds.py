@@ -13,11 +13,13 @@ trigger re-fires it.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
+from substrate.declaration import Initial, Producer, Topology
 from substrate.testing import assert_event
 from substrate.topologies.session import SessionWarning, session_topology
 from substrate.topologies.session.vocabulary import PRODUCER_KIND_SESSION_PROMPT
@@ -37,8 +39,7 @@ def _open(
     per_turn: str = "",
     session_id: str = "sess-1",
 ) -> api.Registration:
-    b = api.TopologyBuilder()
-    factory = session_topology(
+    return session_topology(
         config=session_config(
             driver=DeterministicResponder("x"),
             driver_context_tokens=driver_context_tokens,
@@ -48,9 +49,7 @@ def _open(
             session_id=session_id,
             workspace_path="/tmp/x",
         )
-    )
-    factory(b)
-    return b.build()
+    ).to_registration()
 
 
 def test_small_seed_still_arms_the_initial() -> None:
@@ -90,20 +89,18 @@ async def test_session_prompt_emits_exactly_one_warning_and_completes(tmp_path: 
     )
     warning_reg = reg.producer_kinds[PRODUCER_KIND_SESSION_PROMPT]
 
-    def solo_topo(b: api.TopologyBuilder) -> None:
-        # Register with `[SessionWarning]` directly rather than destructuring
-        # `warning_reg.schemas.values()` — reaching into ProducerKindReg's tuple shape
-        # would rot if the substrate ever grew the tuple. With no prompt source, SessionWarning
-        # is the one Struct the session_prompt producer emits.
-        b.producer_kind(
-            PRODUCER_KIND_SESSION_PROMPT,
-            schemas=[SessionWarning],
-            schema_version=1,
-            factory=warning_reg.factory,
-            deterministic=True,
-        )
-        b.initial(PRODUCER_KIND_SESSION_PROMPT, input={})
-        b.termination(api.threshold_count("SessionWarning", 1))
+    # Declare `[SessionWarning]` directly rather than destructuring
+    # `warning_reg.schemas.values()` — reaching into ProducerKindReg's tuple shape
+    # would rot if the substrate ever grew the tuple. With no prompt source, SessionWarning
+    # is the one Struct the session_prompt producer emits.
+    session_prompt: Producer[Any, Any] = Producer(
+        warning_reg.factory(), (SessionWarning,), deterministic=True
+    )
+    solo_topo = Topology(
+        producers=(session_prompt,),
+        initial=(Initial(session_prompt, input={}),),
+        termination=api.threshold_count("SessionWarning", 1),
+    )
 
     record_root = tmp_path / "sess-warn"
     await api.Runtime(record_root).run(solo_topo)

@@ -21,13 +21,10 @@ from typing import Any
 from msgspec import Struct
 
 from substrate import api
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.topologies.session import InterruptRequested, PromptFragment
 from substrate.topologies.session.interrupt_fragment_producer import (
     interrupt_fragment_producer_factory,
-)
-from substrate.topologies.session.vocabulary import (
-    PRODUCER_KIND_INTERRUPT_FRAGMENT,
-    TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
 )
 
 
@@ -41,36 +38,30 @@ async def _pulse(_inp: object) -> AsyncIterator[Beat]:
         yield Beat(n=i)
 
 
-def _minimal_interrupt_topology() -> Any:
+def _minimal_interrupt_topology() -> Topology:
     """A pulse producer holds the run open long enough for an external
     injection; the emit-interrupt-fragment trigger fires the interrupt
     fragment producer on any InterruptRequested envelope; quiescence
     finalises once both settle."""
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("pulse", schemas=[Beat], schema_version=1, factory=lambda: _pulse)
-        b.producer_kind(
-            PRODUCER_KIND_INTERRUPT_FRAGMENT,
-            schemas=[PromptFragment],
-            schema_version=1,
-            factory=interrupt_fragment_producer_factory(),
-            deterministic=True,
-        )
-        b.initial("pulse", input=None)
-        b.trigger(
-            TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
-            subscription=api.Subscription(kinds=frozenset({"InterruptRequested"})),
-            predicate=lambda ctx: True,
-            starts=PRODUCER_KIND_INTERRUPT_FRAGMENT,
-            input_builder=lambda ctx: {
-                "tier": ctx.event.payload.get("tier", ""),
-                "source": ctx.event.payload.get("source", ""),
-            },
-            policy=api.PerEvent(),
-        )
-        b.termination(api.quiescence())
-
-    return topo
+    pulse = Producer(_pulse, (Beat,))
+    interrupt_fragment: Producer[Any, Any] = Producer(
+        interrupt_fragment_producer_factory()(), (PromptFragment,), deterministic=True
+    )
+    return Topology(
+        producers=(pulse, interrupt_fragment),
+        initial=(Initial(pulse, input=None),),
+        triggers=(
+            Trigger(
+                on=InterruptRequested,
+                start=interrupt_fragment,
+                input=lambda c: {"tier": c.event.tier, "source": c.event.source},
+                policy=api.PerEvent(),
+            ),
+        ),
+        termination=api.quiescence(),
+        external=(InterruptRequested,),
+    )
 
 
 def test_injected_interrupt_produces_a_fragment_with_the_directive(tmp_path):
