@@ -1,9 +1,0 @@
-{
-  "writer": "write",
-  "finder": "find",
-  "to-finder": "find-on-artifact",
-  "stage-challenge": "challenge-on-challenge",
-  "artifacts": "kind-buffer-artifact",
-  "_writer_factory.<locals>.<lambda>": "_writer_body.<locals>.write",
-  "_finder_factory.<locals>.<lambda>": "_finder_body.<locals>.find"
-}

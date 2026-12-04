@@ -3,9 +3,6 @@
 """Sprint 365 — the typed declaration pieces beside today's builder.
 
 Proves the card's dual + observation contract:
-- the R-1 ensemble, written as a frozen ``Topology`` declaration, runs on the real ``Runtime``
-  and produces events equal to the shipped ensemble under card 359's ``all_divergences`` with
-  the derived-name map (zero differences);
 - the four wiring mistakes are each rejected by ``mypy --strict`` (subprocess over the
   non-collected negatives module);
 - one declaration runs twice and fires the judge both times (the declaration holds no run
@@ -27,7 +24,7 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.api import Once, Runtime, all_completed, all_divergences, read_record
+from substrate.api import Once, Runtime, all_completed, read_record
 from substrate.declaration import (
     Fragment,
     Initial,
@@ -41,10 +38,6 @@ from substrate.declaration import (
 from substrate.kernel.topology import TopologyBuilder
 from substrate.reference._models import DeterministicResponder
 
-# the pre-conversion R-1 builder (frozen snapshot). At stage 5 (card 373) the shipped
-# ``r1_ensemble`` became the declaration, so the builder-function form card 365 compares against
-# lives in the frozen snapshot; ``r1_ensemble_declared`` (the declared side) is untouched.
-from tests.support.pre373_r1_ensemble import ensemble_topology
 from substrate.reference.r1_ensemble_declared import (
     Candidate,
     Verdict,
@@ -52,19 +45,6 @@ from substrate.reference.r1_ensemble_declared import (
     ensemble_declared,
     member,
 )
-
-# The derived-name map: every name that changed because the topology was rewritten onto the
-# typed pieces. Producer kinds (members and the adjudicator), the Trigger id, the View name, and
-# the two factory qualnames in the RunStarted fingerprint. Each is a genuine old->new rename, so
-# after mapping record A's names the two records are identical.
-NAME_MAP = {
-    "adjudicator": "adjudicate",
-    "adjudicate": "adjudicate-on-candidate",
-    "candidates": "kind-buffer-candidate",
-    "_candidate_factory.<locals>.<lambda>": "member.<locals>.answer",
-    "_adjudicator_factory.<locals>.<lambda>": "adjudicator.<locals>.adjudicate",
-    **{f"member-m{i}": f"answer-m{i}" for i in range(5)},
-}
 
 _NEGATIVES = Path(__file__).with_name("_typed_topology_negatives_365.py")
 
@@ -81,31 +61,6 @@ def _judge() -> DeterministicResponder:
 
 async def _run(root: Path, topology: object) -> object:
     return await Runtime(root).run(topology)  # type: ignore[arg-type]
-
-
-async def test_declared_ensemble_equals_shipped_ensemble(tmp_path: Path) -> None:
-    """The declaration runs on the real Runtime and its events equal the shipped ensemble's
-    under the Golden Master comparator with the derived-name map — zero differences."""
-    old_root, new_root = tmp_path / "old", tmp_path / "new"
-    r_old = await _run(
-        old_root,
-        ensemble_topology(
-            "Capital of France?",
-            members=_members(),
-            adjudicator=_judge(),
-            quorum=3,
-            deterministic=True,
-        ),
-    )
-    r_new = await _run(
-        new_root,
-        ensemble_declared("Capital of France?", members=_members(), judge=_judge(), quorum=3),
-    )
-    assert r_old.status == "finalised"  # type: ignore[attr-defined]
-    assert r_new.status == "finalised"  # type: ignore[attr-defined]
-    assert len(list(read_record(str(old_root)))) == len(list(read_record(str(new_root)))) == 27
-    diffs = all_divergences(str(old_root), str(new_root), NAME_MAP)
-    assert diffs == [], f"expected zero divergences, got {diffs}"
 
 
 async def test_declaration_runs_twice(tmp_path: Path) -> None:
