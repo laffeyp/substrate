@@ -24,7 +24,7 @@ from substrate.topologies.session.model_class import (
 )
 from substrate.topologies.session.session_prompt_producer import session_prompt_sources
 from substrate.topologies.session.skills import list_skills, resolve_skill
-from substrate.topologies.session.token_count import count_tokens
+from substrate.language.token_count import count_tokens
 from substrate.topologies.session.transcript import head_block
 
 

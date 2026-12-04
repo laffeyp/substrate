@@ -2050,7 +2050,7 @@ from .session_prompt_producer import (  # noqa: E402
     session_prompt_sources,
 )
 from .skills import skill_fragment_producer_factory  # noqa: E402
-from .token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
+from ...language.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
 from .turn import Phase  # noqa: E402  # card B4: the phase the Triggers read via phase_is
 from .transcript import (  # noqa: E402
     TURN_EVENT_KINDS,

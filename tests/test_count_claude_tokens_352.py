@@ -19,7 +19,7 @@ from substrate import api
 from substrate.adapters.models import CliResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import transcript
-from substrate.topologies.session.token_count import CLAUDE_FACTOR, count_tokens
+from substrate.language.token_count import CLAUDE_FACTOR, count_tokens
 from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 from tests.support.session_build import session_config
 

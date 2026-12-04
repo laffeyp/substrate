@@ -351,9 +351,9 @@ def _cap_tokens(driver_context_tokens: int | None) -> int:
 
 
 def _estimate_tokens(text: str) -> int:
-    """`session.token_count.count_tokens`, imported at call time (§ AG, K352): this module
+    """`language.token_count.count_tokens`, imported at call time (§ AG, K352): this module
     loads before the session package; the indirection also lets tests substitute a count."""
-    from ..session.token_count import count_tokens
+    from ...language.token_count import count_tokens
 
     return count_tokens(text)
 

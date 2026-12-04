@@ -33,7 +33,7 @@ from ...adapters import (
 from ...bundles import LEGACY_BUNDLE_NAMES
 from ..tool_loop.kinds import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
 from .model_class import LEVEL_BUNDLES
-from .token_count import count_tokens
+from ...language.token_count import count_tokens
 from .vocabulary import (
     BACKGROUND_TASK_ENDED,
     DRIVER_SLASH_SOURCE,
