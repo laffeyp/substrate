@@ -47,6 +47,7 @@ import pytest
 from substrate.topologies.session.vocabulary import turn_replies
 from substrate import api
 from substrate.adapters import OllamaResponder
+from substrate.declaration import Topology
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session_registry import SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
@@ -77,7 +78,7 @@ def _require_models() -> None:
 
 def _reviewer_factory(
     tmp_path: Path,
-) -> Callable[[Any, Any], Callable[[api.TopologyBuilder], None]]:
+) -> Callable[[Any, Any], Callable[..., Topology]]:
     """Return a factory `(manifest, first_turn_user_message) -> topology`
     that the SessionRegistry calls to rebuild the reviewer topology on
     every turn. The reviewer's driver + seed are pinned in this closure;

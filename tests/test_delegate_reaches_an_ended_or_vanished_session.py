@@ -11,13 +11,12 @@ when a delegate reaches it after it ended or vanished.
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from substrate import api
 from substrate.adapters import DeterministicResponder
+from substrate.declaration import Topology
 from substrate.topologies.session import session_topology
 from substrate.topologies.session_registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
@@ -30,9 +29,7 @@ def scratch_ws(name: str) -> str:
     return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
 
 
-def _factory(
-    manifest: SessionManifest, first_turn_user_message: object = None
-) -> Callable[[api.TopologyBuilder], None]:
+def _factory(manifest: SessionManifest, first_turn_user_message: object = None) -> Topology:
     del first_turn_user_message  # delegate path uses .resume(); no first-turn opener needed
     return session_topology(
         config=session_config(

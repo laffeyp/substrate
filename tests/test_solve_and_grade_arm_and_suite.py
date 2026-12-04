@@ -72,11 +72,10 @@ def test_solve_and_grade_arm_build_returns_a_topology(tmp_path):
 
 
 def test_solve_and_grade_arm_registers_grader_producer(tmp_path):
-    """Building the arm's topology on a fresh TopologyBuilder registers the grader
+    """Lowering the arm's `Topology` declaration to its registration yields the grader
     producer kind — the piece Sprint 195 landed that emits `GradeResult`."""
     from substrate.assay.suite import FULL
     from substrate.assay.swebench_suite import swebench_solve_and_grade_arm
-    from substrate.kernel.topology import TopologyBuilder
 
     arm = swebench_solve_and_grade_arm(
         name="solve_grade_test",
@@ -90,9 +89,7 @@ def test_solve_and_grade_arm_registers_grader_producer(tmp_path):
     )
     case = _fixture_case()
     topo = arm.build(case)
-    b = TopologyBuilder()
-    topo(b)
-    kinds = b._reg.producer_kinds
+    kinds = topo.to_registration().producer_kinds
     assert "grader" in kinds, f"expected 'grader' producer kind; got {sorted(kinds)}"
     assert "GradeResult" in kinds["grader"].schemas
 

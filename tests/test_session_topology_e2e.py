@@ -34,7 +34,6 @@ Two discharge paths per the sprint 210 closure review 2026-08-26:
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +41,7 @@ import pytest
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
+from substrate.declaration import Topology
 from substrate.testing import assert_event, assert_no_event, assert_sequence
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.ci import ci_session_topology
@@ -246,7 +246,7 @@ async def test_piece_a_ci_wrapper_is_replayable(tmp_path: Path) -> None:
     api.assert_replayable(record_root, "3a")
 
 
-def _production_session_factory(*, session_id: str) -> Callable[[api.TopologyBuilder], None]:
+def _production_session_factory(*, session_id: str) -> Topology:
     return session_topology(
         config=session_config(
             driver=DeterministicResponder(seed=0),

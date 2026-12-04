@@ -9,7 +9,7 @@ TECH-SPEC-2026-08-25-round6 §5:
   - `model` (string, optional) — driver override
   - `child_session_name` (string, optional) — standing-session routing
   - `context` (object, optional) — parent-record slice
-  - `baseline` (object, optional) — child TopologyBuilder baseline override
+  - `baseline` (object, optional) — child `Topology` baseline override
   - `timeout_seconds` (number, optional) — per-call wall-clock cap
 
 Plus the sprint 212-only `x-args-passthrough: true` extension key on the schema

@@ -21,13 +21,13 @@ drives subsequent turns. That mirrors the daemon path at
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from substrate import api
+from substrate.declaration import Topology
 from substrate.topologies.session import (
     UserMessage,
     session_topology,
@@ -84,7 +84,7 @@ def _build(
     session_id: str,
     workspace: str,
     max_turns: int = 200,
-) -> Callable[[api.TopologyBuilder], None]:
+) -> Topology:
     """Build a session_topology configured to open with a scripted first turn."""
     return session_topology(
         config=session_config(
@@ -405,7 +405,7 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
     # turn's guard (turn_max_steps=8 caps the turn independently).
     script = [("boom", [])] * 20
 
-    def _build_boom(*, first_text: str) -> Callable[[api.TopologyBuilder], None]:
+    def _build_boom(*, first_text: str) -> Topology:
         return session_topology(
             config=session_config(
                 driver=_FastResponder(),
