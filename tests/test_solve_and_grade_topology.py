@@ -37,12 +37,11 @@ def _fixture_repo() -> str:
 
 
 def test_solve_and_grade_topology_builds(tmp_path):
-    """The topology function returns a callable that the TopologyBuilder consumes without
+    """The topology function returns a Topology whose registration lowers without
     error. Registers the grader producer with the correct schemas (GradeResult)."""
     from substrate.assay.swebench_solve_and_grade import swebench_solve_and_grade_topology
-    from substrate.kernel.topology import TopologyBuilder
 
-    build = swebench_solve_and_grade_topology(
+    topo = swebench_solve_and_grade_topology(
         base_checkout=_fixture_repo(),
         issue="off by one",
         repo_skeleton="m.py\n",
@@ -56,11 +55,10 @@ def test_solve_and_grade_topology_builds(tmp_path):
         n=1,
         max_rounds=1,
     )
-    b = TopologyBuilder()
-    build(b)
+    reg = topo.to_registration()
 
     # Grader is registered as a producer kind alongside the repair-topology producers.
-    kinds = b._reg.producer_kinds
+    kinds = reg.producer_kinds
     assert "grader" in kinds, f"expected 'grader' producer_kind; got {sorted(kinds)}"
     grader_reg = kinds["grader"]
     assert "GradeResult" in grader_reg.schemas

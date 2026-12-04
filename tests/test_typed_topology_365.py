@@ -35,7 +35,6 @@ from substrate.declaration import (
     Trigger,
     kind_buffer,
 )
-from substrate.kernel.topology import TopologyBuilder
 from substrate.reference._models import DeterministicResponder
 
 from substrate.reference.r1_ensemble_declared import (
@@ -207,10 +206,8 @@ async def test_route_slot_and_external_translate_and_run(tmp_path: Path) -> None
         external=(Outside,),  # a kind that would arrive from outside the run
         termination=all_completed(),
     )
-    # it translates onto today's builder without error, and the Route/Trigger register
-    b = TopologyBuilder()
-    topo(b)
-    reg = b.build()
+    # it lowers to a Registration without error, and the Route/Trigger register
+    reg = topo.to_registration()
     assert [r.slot for r in reg.routes] == ["ping"]
     assert {t.id for t in reg.triggers} == {"ponger-on-ping-pong"}
     # and it runs on the real Runtime

@@ -17,6 +17,7 @@ import pytest
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
+from substrate.declaration import Topology
 from substrate.topologies.session import _refuse_all_completed, session_topology
 from tests.support.session_build import session_config
 
@@ -25,15 +26,14 @@ from tests.support.session_build import session_config
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
 
-def _open_scaffold() -> tuple[api.TopologyBuilder, "api.TerminationPolicy | None"]:
+def _open_scaffold() -> tuple[Topology, "api.TerminationPolicy | None"]:
     """Build the session topology and return the composed termination policy.
 
     The scaffold's `_refuse_all_completed` is called against a policy that this
     test constructs; the topology's own good termination is used to prove the
     refusal fires only on `all_completed` and lets the built-in composition pass.
     """
-    b = api.TopologyBuilder()
-    factory = session_topology(
+    topo = session_topology(
         config=session_config(
             driver=DeterministicResponder("x"),
             seed="hi",
@@ -42,9 +42,8 @@ def _open_scaffold() -> tuple[api.TopologyBuilder, "api.TerminationPolicy | None
             workspace_path="/tmp/x",
         )
     )
-    factory(b)
-    reg = b.build()
-    return b, reg.termination
+    reg = topo.to_registration()
+    return topo, reg.termination
 
 
 def test_scaffold_termination_passes_refusal() -> None:

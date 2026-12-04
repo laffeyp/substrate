@@ -19,7 +19,6 @@ from typing import Any
 
 import msgspec
 
-from substrate import api
 from substrate import declaration as decl
 
 
@@ -41,15 +40,12 @@ def _stateful_body_factory() -> decl.Body[Any, _Tick]:
 
 
 def _registered_tick_factory() -> Any:
-    """Translate a one-Producer Topology onto a real builder and return the registered factory
-    for the stateful producer (a fresh translation each call — i.e. a fresh run)."""
+    """Lower a one-Producer Topology to its Registration and return the registered factory
+    for the stateful producer (a fresh lowering each call — i.e. a fresh run)."""
     p = decl.Producer(body=_stateful_body_factory(), emits=(_Tick,), state=_stateful_body_factory)
     topo = decl.Topology(producers=(p,), initial=(decl.Initial(p, None),))
-    b = api.TopologyBuilder()
-    topo(b)
-    reg = b.build()
-    kinds = reg.producer_kinds  # type: ignore[attr-defined]
-    (only,) = [v for v in kinds.values()] if isinstance(kinds, dict) else [kinds[0]]
+    reg = topo.to_registration()
+    (only,) = reg.producer_kinds.values()
     return only.factory
 
 
