@@ -78,29 +78,6 @@ def test_swebench_repair_arm_default_role_is_full():
     assert arm.role == "full"
 
 
-class _RecordingBuilder:
-    """A stub TopologyBuilder that records every producer_kind name registered against it.
-    Used to inspect what a topology declares without wiring the real substrate runtime."""
-
-    def __init__(self):
-        self.producer_kinds: list[str] = []
-
-    def producer_kind(self, name, **_kw):
-        self.producer_kinds.append(name)
-
-    def initial(self, *_a, **_kw):
-        pass
-
-    def view(self, *_a, **_kw):
-        pass
-
-    def trigger(self, *_a, **_kw):
-        pass
-
-    def termination(self, *_a, **_kw):
-        pass
-
-
 def _payload_for_test():
     # Minimal PreparedPayload the light topology needs. `base_checkout` and `repo_skeleton`
     # can be strings the topology never dereferences at build time (only at run time).
@@ -143,9 +120,8 @@ def test_matrix_arms_dispatch_light_topology_producer_kinds_omit_select_exec():
     ]
     for arm in arms:
         topo = arm.build(case)
-        b = _RecordingBuilder()
-        topo(b)
-        assert "select_exec" not in b.producer_kinds, (
+        kinds = list(topo.to_registration().producer_kinds)
+        assert "select_exec" not in kinds, (
             f"arm {arm.name!r} declared a select_exec producer — the heavy topology leaked "
             "back into the matrix. Design v3 §'The five-arm matrix' forbids this at the gate."
         )
@@ -161,10 +137,9 @@ def test_container_arm_dispatches_distinct_topology_shape():
     arm = container_arm("tool_loop_container", role="ablation", model="m", max_steps=8)
     case = _case_for_test()
     topo = arm.build(case)  # build is pure — Docker fires only when the topology RUNS
-    b = _RecordingBuilder()
-    topo(b)
-    assert b.producer_kinds == ["solve"], (
-        f"container_arm should declare exactly the 'solve' producer; got {b.producer_kinds}. "
+    kinds = list(topo.to_registration().producer_kinds)
+    assert kinds == ["solve"], (
+        f"container_arm should declare exactly the 'solve' producer; got {kinds}. "
         "A leak of repair topology producers here means the matrix's structurally distinct arm "
         "silently became another parameterized wrapper — F8 regressed."
     )

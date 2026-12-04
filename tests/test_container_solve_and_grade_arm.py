@@ -21,63 +21,11 @@ Tests pin the extracted contract:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
-
 from substrate.assay.suite import Case
 from substrate.assay.swebench_matrix import (
     _backend_topology_with_grade,
     container_solve_and_grade_arm,
 )
-
-
-class _RecordingBuilder:
-    """Minimal builder that records producer_kind, trigger, and termination for shape assertions.
-    Same pattern as tests/test_assay_swebench_matrix.py's fixture."""
-
-    def __init__(self) -> None:
-        self.producer_kinds: dict[str, dict[str, Any]] = {}
-        self.initials: list[tuple[str, Any]] = []
-        self.triggers: list[dict[str, Any]] = []
-        self.termination_str: str = ""
-
-    def producer_kind(
-        self,
-        kind: str,
-        *,
-        schemas,
-        schema_version,
-        factory=None,
-        start=None,
-        deterministic=False,
-        author_version=None,
-        budget=None,
-    ) -> None:
-        self.producer_kinds[kind] = {
-            "schemas": [s.__name__ for s in schemas],
-            "deterministic": deterministic,
-        }
-
-    def initial(self, kind: str, *, input: Any) -> None:
-        self.initials.append((kind, input))
-
-    def trigger(
-        self, tid: str, *, subscription, predicate, starts, input_builder, policy, cooldown=None
-    ) -> None:
-        self.triggers.append(
-            {
-                "id": tid,
-                "kinds": sorted(subscription.kinds),
-                "starts": starts,
-                "policy": type(policy).__name__,
-            }
-        )
-
-    def termination(self, policy: Any) -> None:
-        # TerminationPolicy carries a `.name` attribute; `threshold_count("GradeResult", 1)`
-        # names itself `"threshold_count(GradeResult,1)"` and `any_of(a, b)` composes both
-        # names in its own. Read that instead of repr(policy), which is the default
-        # `<TerminationPolicy object at 0x...>`.
-        self.termination_str = getattr(policy, "name", repr(policy))
 
 
 def _dummy_solve() -> str:
@@ -94,12 +42,11 @@ def test_backend_topology_with_grade_declares_solve_and_grader():
         report_dir=Path("/tmp/does-not-matter"),
         grade_timeout_seconds=60,
     )
-    b = _RecordingBuilder()
-    topo(b)
-    assert "solve" in b.producer_kinds, "solve producer missing"
-    assert "grader" in b.producer_kinds, "grader producer missing"
-    assert b.producer_kinds["solve"]["schemas"] == ["SelectedPatch"]
-    assert b.producer_kinds["grader"]["schemas"] == ["GradeResult"]
+    kinds = topo.to_registration().producer_kinds
+    assert "solve" in kinds, "solve producer missing"
+    assert "grader" in kinds, "grader producer missing"
+    assert list(kinds["solve"].schemas) == ["SelectedPatch"]
+    assert list(kinds["grader"].schemas) == ["GradeResult"]
 
 
 def test_backend_topology_with_grade_triggers_grader_on_selected_patch():
@@ -112,12 +59,11 @@ def test_backend_topology_with_grade_triggers_grader_on_selected_patch():
         report_dir=Path("/tmp/does-not-matter"),
         grade_timeout_seconds=60,
     )
-    b = _RecordingBuilder()
-    topo(b)
-    grade_triggers = [t for t in b.triggers if t["starts"] == "grader"]
-    assert len(grade_triggers) == 1, f"expected one grade trigger; got {b.triggers}"
-    assert "SelectedPatch" in grade_triggers[0]["kinds"]
-    assert grade_triggers[0]["policy"] == "Once"
+    triggers = topo.to_registration().triggers
+    grade_triggers = [t for t in triggers if t.starts == "grader"]
+    assert len(grade_triggers) == 1, f"expected one grade trigger; got {triggers}"
+    assert "SelectedPatch" in grade_triggers[0].subscription.kinds
+    assert type(grade_triggers[0].policy).__name__ == "Once"
 
 
 def test_backend_topology_with_grade_terminates_on_grade_result():
@@ -130,16 +76,16 @@ def test_backend_topology_with_grade_terminates_on_grade_result():
         report_dir=Path("/tmp/does-not-matter"),
         grade_timeout_seconds=60,
     )
-    b = _RecordingBuilder()
-    topo(b)
+    termination = topo.to_registration().termination
+    termination_str = getattr(termination, "name", repr(termination))
     # Termination is `any_of(threshold_count("GradeResult", 1), quiescence(...))`.
-    assert "GradeResult" in b.termination_str, (
+    assert "GradeResult" in termination_str, (
         f"termination policy must wait for GradeResult, not just SelectedPatch; "
-        f"got: {b.termination_str}"
+        f"got: {termination_str}"
     )
-    assert "quiescence" in b.termination_str, (
+    assert "quiescence" in termination_str, (
         f"termination must include quiescence fallback for the no-patch path; "
-        f"got: {b.termination_str}"
+        f"got: {termination_str}"
     )
 
 
@@ -158,11 +104,10 @@ def test_container_solve_and_grade_arm_build_returns_topology_with_grader():
         ground_truth={"instance_id": "pallets__flask-4045"},
     )
     topo = arm.build(case)
-    b = _RecordingBuilder()
-    topo(b)
-    assert "grader" in b.producer_kinds, (
+    reg = topo.to_registration()
+    assert "grader" in reg.producer_kinds, (
         "container_solve_and_grade_arm must build a topology declaring the grader kind — "
         "otherwise it cannot join SWEBENCH_ARMS=solve_and_grade mode."
     )
-    assert "solve" in b.producer_kinds
-    assert "GradeResult" in b.termination_str
+    assert "solve" in reg.producer_kinds
+    assert "GradeResult" in getattr(reg.termination, "name", repr(reg.termination))
