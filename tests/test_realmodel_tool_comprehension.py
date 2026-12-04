@@ -266,7 +266,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
 
 
 class _FakeRegistry:
-    """Duck-type of substrate.topologies.session_registry.SessionRegistry.list_all,
+    """Duck-type of substrate.topologies.session.registry.SessionRegistry.list_all,
     kept in-file so the test does not import the daemon."""
 
     def __init__(self, rows: list[Any]) -> None:

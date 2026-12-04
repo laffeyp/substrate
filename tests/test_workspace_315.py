@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.session_registry import SessionRegistry
+from substrate.topologies.session.registry import SessionRegistry
 from substrate.topologies.workspace import ensure_repository, make_worktree, worktree_diff
 
 

@@ -78,7 +78,7 @@ from msgspec import Struct
 from substrate import api
 from substrate.adapters import DriverParamKey
 from substrate.kernel.errors import CRCMismatchError
-from substrate.topologies.session.mcp_channel import McpChannels
+from .mcp_channel import McpChannels
 
 if TYPE_CHECKING:
     from substrate.declaration import Topology
@@ -191,7 +191,7 @@ class SessionManifest(Struct, frozen=True):
 def _check_controls(length: str | None, tone: str | None, handoff: str | None = None) -> None:
     """Refuse an unknown Length, Tone or Handoff position (§ T, § Y): ValueError, a 400 at the
     daemon."""
-    from .session.vocabulary import HandoffPosition, LengthPosition, TonePosition
+    from .vocabulary import HandoffPosition, LengthPosition, TonePosition
 
     if handoff is not None:
         try:
@@ -460,7 +460,7 @@ class _SessionNameIndex:
         """
         reg = self._reg
         _check_controls(length, tone, handoff)
-        from .workspace import ensure_repository, make_worktree
+        from ..workspace import ensure_repository, make_worktree
 
         if make_repository:
             ensure_repository(Path(workspace))
@@ -1126,7 +1126,7 @@ class _SessionTurnDispatcher:
             # two primitives: `.run()` on empty (with a `first_message` producer
             # that emits the first UserMessage from an initial), `.resume()`
             # otherwise. Neither `Runtime.run` nor `Runtime.resume` changes.
-            from substrate.topologies.session import UserMessage
+            from . import UserMessage
 
             record_state, torn_cause = _record_state(record_root)
             if record_state == "torn":
@@ -1746,7 +1746,7 @@ def _cancel_step(
                 # synthetic ref reports "the request was received" so the
                 # client renders "the model will stop after this tool"
                 # instead of "no turn in flight."
-                from .session import InterruptRequested
+                from . import InterruptRequested
 
                 runtime.inject_event(
                     InterruptRequested(
@@ -2047,7 +2047,7 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
 def _next_turn_index_from_record(record_root: Path) -> int:
     """Scan the record for the highest UserMessage.turn_index + 1. Used once at
     boot_scan; afterward the in-memory counter is incremented per turn."""
-    from substrate.topologies.session.vocabulary import USER_MESSAGE
+    from .vocabulary import USER_MESSAGE
 
     if not record_root.exists():
         return 0
@@ -2066,7 +2066,7 @@ def _next_turn_index_from_record(record_root: Path) -> int:
 
 
 def _manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
-    from .session.vocabulary import Control  # local: the session package imports this module
+    from .vocabulary import Control  # local: the session package imports this module
 
     return {
         "session_id": m.session_id,
@@ -2108,7 +2108,7 @@ _VALID_STATUS: frozenset[str] = frozenset(
 
 
 def _manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
-    from .session.vocabulary import Control  # local: the session package imports this module
+    from .vocabulary import Control  # local: the session package imports this module
 
     status_raw = str(d["status"])
     if status_raw not in _VALID_STATUS:

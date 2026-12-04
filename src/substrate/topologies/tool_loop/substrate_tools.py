@@ -702,7 +702,7 @@ def make_inspect_record(
 
 
 class _SessionRegistryLike(Protocol):
-    """The subset of substrate.topologies.session_registry.SessionRegistry
+    """The subset of substrate.topologies.session.registry.SessionRegistry
     substrate_tools reaches. Duck-typed for testability."""
 
     def list_all(self) -> list[Any]: ...
@@ -836,7 +836,7 @@ def _make_list_sessions_impl(
     manifest so a rename or a new bucket lands at import via NameError
     instead of drifting silently on the wire (sprint 070 promoted
     STATUS_* constants to a StrEnum)."""
-    from ..session_registry import SessionStatus
+    from ..session.registry import SessionStatus
 
     live: list[dict[str, Any]] = []
     parked: list[dict[str, Any]] = []

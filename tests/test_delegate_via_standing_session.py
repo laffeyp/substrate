@@ -34,7 +34,7 @@ from substrate.topologies.session import (
     session_topology,
 )
 from substrate.topologies.session.vocabulary import turn_replies
-from substrate.topologies.session_registry import SessionManifest, SessionRegistry
+from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop.delegate import make_delegate
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import run_decoded

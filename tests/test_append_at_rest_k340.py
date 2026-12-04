@@ -25,7 +25,7 @@ from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.declaration import Initial, Producer, Topology
 from substrate.topologies.session import FileWritten, UserMessage, session_topology
 from tests.support.async_respond_to import arespond_respond_to
-from substrate.topologies.session_registry import (
+from substrate.topologies.session.registry import (
     SessionManifest,
     SessionRegistry,
     SessionStatus,

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.session_registry import SessionRegistry
+from substrate.topologies.session.registry import SessionRegistry
 
 
 def _mk(base: Path, session_id: str, name: str | None) -> None:

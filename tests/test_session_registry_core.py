@@ -23,7 +23,7 @@ import pytest
 
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import session_topology
-from substrate.topologies.session_registry import (
+from substrate.topologies.session.registry import (
     NameCollision,
     SessionManifest,
     SessionRegistry,

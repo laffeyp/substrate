@@ -24,7 +24,7 @@ from substrate.topologies.session import PromptFragment, UserMessage, session_to
 from substrate.topologies.session import _continued_turns
 from substrate.topologies.session.transcript import _group_by_turn, _render_turns
 from substrate.topologies.session.vocabulary import PromptSource
-from substrate.topologies.session_registry import SessionManifest, SessionRegistry
+from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 from tests.support.session_build import session_config
 
 

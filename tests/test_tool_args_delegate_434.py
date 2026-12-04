@@ -17,7 +17,7 @@ from typing import Any
 import msgspec
 import pytest
 
-from substrate.topologies.session_registry import SessionRegistry
+from substrate.topologies.session.registry import SessionRegistry
 from substrate.topologies.tool_loop import delegate as new_mod
 from substrate.topologies.tool_loop.delegate import DelegateArgs, make_delegate
 from substrate.topologies.tool_loop.tools import (

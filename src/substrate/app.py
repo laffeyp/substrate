@@ -31,7 +31,7 @@ from .topologies.session.handoff import handoff_calls
 from .topologies.session.language_lines import language_lines, line_json
 from .topologies.session.language_view import language_view
 from .topologies.session.vocabulary import MODEL_REPLY
-from .topologies.session_registry import (
+from .topologies.session.registry import (
     FreshSessionRequiresUserMessage,
     NameCollision,
     SessionBusy,

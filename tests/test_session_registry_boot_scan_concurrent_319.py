@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies import session_registry as sr
-from substrate.topologies.session_registry import SessionRegistry
+from substrate.topologies.session import registry as sr
+from substrate.topologies.session.registry import SessionRegistry
 
 
 def _create(reg: SessionRegistry, sid: str, name: str | None, tmp_path: Path) -> None:

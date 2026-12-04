@@ -24,7 +24,7 @@ from substrate.topologies.session import (
     session_topology,
 )
 from substrate.topologies.session.session_prompt_producer import continued_session_events
-from substrate.topologies.session_registry import SessionManifest, SessionRegistry
+from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 from tests.support.session_build import session_config
 
 

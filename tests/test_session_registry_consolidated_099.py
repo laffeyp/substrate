@@ -21,7 +21,7 @@ import pytest
 from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session_registry import SessionManifest, SessionRegistry, SessionStatus
+from substrate.topologies.session.registry import SessionManifest, SessionRegistry, SessionStatus
 from tests.support.session_build import session_config
 
 
@@ -126,7 +126,7 @@ def test_script_is_a_list_of_tool_and_args_pairs(tmp_path: Path) -> None:
 def test_boot_scan_reads_no_record_for_turn_indexes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate.topologies import session_registry as sr
+    from substrate.topologies.session import registry as sr
 
     reg = _registry(tmp_path, _RecordingResponder())
     sid = _create(reg, tmp_path)
@@ -146,7 +146,7 @@ def test_app_and_module_export_the_same_classes() -> None:
     """The registry's public names are `substrate.app`'s (lens audit K258 moved them off `api`,
     which is the kernel surface)."""
     from substrate import app
-    from substrate.topologies import session_registry as sr
+    from substrate.topologies.session import registry as sr
 
     for name in sr.__all__:
         assert getattr(app, name) is getattr(sr, name), name

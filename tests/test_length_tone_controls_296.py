@@ -28,7 +28,7 @@ from substrate.topologies.session.vocabulary import (
     PromptSource,
     TonePosition,
 )
-from substrate.topologies.session_registry import SessionRegistry
+from substrate.topologies.session.registry import SessionRegistry
 from tests.support.session_build import session_config
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]

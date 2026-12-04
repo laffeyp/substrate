@@ -16,7 +16,7 @@ from substrate import api
 from substrate.kernel.errors import describe_error
 from substrate.topologies.session.context_slice import extract_context_slice
 from substrate.topologies.session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
-from substrate.topologies.session_registry import (
+from substrate.topologies.session.registry import (
     SessionEndedMidTurn,
     SessionManifest,
     SessionRegistry,

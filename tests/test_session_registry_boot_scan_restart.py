@@ -27,7 +27,7 @@ import pytest
 
 from substrate import api
 from substrate.topologies.session.ci import ci_session_topology
-from substrate.topologies.session_registry import (
+from substrate.topologies.session.registry import (
     SessionManifest,
     SessionRegistry,
     _manifest_to_dict,

@@ -34,7 +34,7 @@ from ... import api
 from ...kernel.errors import describe_error
 from ..session.context_slice import extract_context_slice
 from ..session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
-from ..session_registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
+from ..session.registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
 from .tools import TOOL_NAME_DELEGATE, Tool, ToolContext
 
 # Sprint 224a — wire-error contract constant. The delegate raises a

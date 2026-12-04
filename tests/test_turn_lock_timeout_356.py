@@ -18,7 +18,7 @@ import pytest
 
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session_registry import SessionBusy, SessionManifest, SessionRegistry
+from substrate.topologies.session.registry import SessionBusy, SessionManifest, SessionRegistry
 from tests.support.session_build import session_config
 
 SID = "s_00000000000000e3"
