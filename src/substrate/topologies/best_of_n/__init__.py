@@ -43,7 +43,6 @@ __all__ = [
     "Verdict",
     "Solved",
     "Exhausted",
-    "best_of_n_correction",
     "best_of_n_fragment",
     "seeder_factory",
     "select_first_judge_factory",
@@ -88,137 +87,9 @@ def select_first_judge_factory(n: int, max_rounds: int) -> _Factory:
     return lambda: judge
 
 
-def best_of_n_correction(
-    b: api.TopologyBuilder,
-    *,
-    n: int,
-    max_rounds: int,
-    draft_factory: _Factory,
-    validate_factory: _Factory,
-    judge_factory: _Factory | None = None,
-    validator_schemas: list[type] | None = None,
-    judge_schemas: list[type] | None = None,
-    termination: Any | None = None,
-    deterministic: bool = False,
-    seed_on: str | None = None,
-    draft_input_extra: Any | None = None,
-) -> None:
-    """Wire the shared seeder / drafter / validator / judge loop onto `b`.
-
-    The caller provides the work: `draft_factory` (a Draft -> a Candidate [+ ModelUsage]; the ONLY model
-    work) and `validate_factory` (a Candidate -> a Verdict [+ any extra records, e.g. swebench's
-    AppliedPatch — declare them in `validator_schemas`]). Optionally override `judge_factory` (the
-    terminal policy; default selects the first passing candidate), `judge_schemas`, and `termination`
-    (default: Solved | Exhausted | quiescence — a consumer that runs phases AFTER the loop, like swebench
-    SELECT, passes its own termination so the loop's Solved is an internal hand-off, not the run terminal).
-
-    Sprint 191 (roadmap v2 S3): two additive kwargs for consumers with pre-loop phases (swebench's
-    LOCALIZE gates the drafter on `EditLocations`). Both default to the coding_flow shape.
-    - `seed_on=None`: seeder is registered as `initial` and fires at run start (coding_flow).
-      `seed_on="<kind>"`: seeder becomes a triggered producer that fires on the named kind
-      (swebench_repair: `seed_on="EditLocations"` waits for the localizer's output).
-    - `draft_input_extra=None`: draft trigger's input_builder returns `{round, slot, context}` only.
-      When set, must be a callable `(TriggerContext) -> dict` whose result merges into the draft input
-      (swebench_repair passes `edit_context` from the localizer's EditLocations view)."""
-    b.producer_kind(
-        "seeder",
-        schemas=[Draft],
-        schema_version=1,
-        factory=seeder_factory(n),
-        deterministic=deterministic,
-    )
-    b.producer_kind(
-        "drafter",
-        schemas=[Candidate, ModelUsage],
-        schema_version=1,
-        factory=draft_factory,
-        deterministic=deterministic,
-    )
-    b.producer_kind(
-        "validator",
-        schemas=validator_schemas or [Verdict],
-        schema_version=1,
-        factory=validate_factory,
-        deterministic=deterministic,
-    )
-    b.producer_kind(
-        "judge",
-        schemas=judge_schemas or [Solved, Draft, Exhausted],
-        schema_version=1,
-        factory=judge_factory or select_first_judge_factory(n, max_rounds),
-        deterministic=deterministic,
-    )
-    b.view("verdicts", api.KindBuffer("Verdict"))
-    if seed_on is None:
-        b.initial("seeder", input=None)
-    else:
-        b.trigger(
-            "seed",
-            subscription=api.Subscription(kinds=frozenset({seed_on})),
-            predicate=lambda ctx: True,
-            starts="seeder",
-            input_builder=lambda ctx: None,
-            policy=api.PerEvent(),
-        )
-
-    def _draft_input(ctx: api.TriggerContext) -> dict[str, Any]:
-        base: dict[str, Any] = {
-            "round": int(ctx.event.payload["round"]),
-            "slot": int(ctx.event.payload["slot"]),
-            "context": ctx.event.payload["context"],
-        }
-        if draft_input_extra is not None:
-            base.update(draft_input_extra(ctx))
-        return base
-
-    # one Trigger drafts a candidate per Draft (seed OR correction) — the recursive best-of-N loop.
-    b.trigger(
-        "draft",
-        subscription=api.Subscription(kinds=frozenset({"Draft"})),
-        predicate=lambda ctx: True,
-        starts="drafter",
-        input_builder=_draft_input,
-        policy=api.PerEvent(),
-    )
-    b.trigger(
-        "validate",
-        subscription=api.Subscription(kinds=frozenset({"Candidate"})),
-        predicate=lambda ctx: True,
-        starts="validator",
-        input_builder=lambda ctx: {
-            "round": int(ctx.event.payload["round"]),
-            "slot": int(ctx.event.payload["slot"]),
-            "response": ctx.event.payload["response"],
-        },
-        policy=api.PerEvent(),
-    )
-    # a round is done when all N of its verdicts are in; the judge fires ONCE per round at that point.
-    round_done = _round_done(n)
-    b.trigger(
-        "judge",
-        subscription=api.Subscription(kinds=frozenset({round_done.kind})),
-        predicate=round_done.ready,
-        starts="judge",
-        input_builder=lambda ctx: {
-            "round": int(ctx.event.payload["round"]),
-            "verdicts": round_done.group(ctx),
-        },
-        policy=api.PerEvent(),
-    )
-    b.termination(
-        termination
-        or api.any_of(
-            api.threshold_count("Solved", 1),
-            api.threshold_count("Exhausted", 1),
-            api.quiescence(),
-        )
-    )
-
-
 # ── the declaration (Fragment) form ─────────────────────────────────────────────
 # Stage 5 (topology conversion). `best_of_n_fragment` is the loop as a frozen declaration
-# `Fragment`, the Strangler-Fig sibling of `best_of_n_correction(b, ...)` above (which stays until
-# its last caller — swebench_repair — converts). It takes the drafter and validator BODIES (the
+# `Fragment`. It takes the drafter and validator BODIES (the
 # async generators the kernel drives), not caller factories, because a Producer declared from its
 # body records that body's `fingerprint.qualname` (BLACKBOARD 2026-11-25): a declaration composed
 # through `Topology.__call__` cannot pin a caller's lambda qualname, so the record regenerates under
@@ -266,8 +137,7 @@ def _round_done(n: int) -> Join:
 
 def _seeder_body(n: int) -> _Body:
     """The seed round body: fan out N Drafts (round 1, empty context). The declaration twin of
-    `seeder_factory`'s inner generator (kept separate so `best_of_n_correction`'s factory qualname —
-    swebench_repair's committed record — is untouched)."""
+    `seeder_factory`'s inner generator."""
 
     async def seed(_inp: Any) -> AsyncIterator[Draft]:
         for i in range(n):
@@ -320,8 +190,7 @@ def best_of_n_fragment(
     declared in `validator_emits`]). `judge_body` overrides the terminal policy (default: select the
     first passing candidate). The seeder and the default judge are the loop's own bodies.
 
-    `draft_input_extra` is the declaration twin of `best_of_n_correction`'s kwarg of the same name:
-    a consumer with a PRE-loop phase (swebench_repair's LOCALIZE) merges extra fields into each draft
+    `draft_input_extra`: a consumer with a PRE-loop phase (swebench_repair's LOCALIZE) merges extra fields into each draft
     input. Default `None` keeps the draft input `{round, slot, context}`; when set, its result dict is
     merged on top (swebench_repair passes `edit_context` read from its `edit_locations` View). The draft
     input is hashed onto the record (`substrate.TriggerFired.input_sha256`), so a consumer that fed the

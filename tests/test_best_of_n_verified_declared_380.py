@@ -3,9 +3,7 @@
 """Sprint 380 — best_of_n_verified converted to compose ``best_of_n_fragment``.
 
 Stage 5, group 5 of the substrate refactor. ``best_of_n`` grows a declaration ``Fragment`` form
-(``best_of_n_fragment``) beside the unchanged ``best_of_n_correction(b, ...)`` builder; swebench_repair
-keeps calling the old builder (Strangler Fig), so only best_of_n_verified converts and only its one
-record changes.
+(``best_of_n_fragment``); only best_of_n_verified converts here and only its one record changes.
 
 best_of_n_verified has a committed ``ci_mode`` record, so the equivalence compares a fresh CI run of
 the converted declaration against the OLD committed record under a committed old->new name map
@@ -65,13 +63,6 @@ def test_best_of_n_verified_is_a_topology_composing_the_fragment() -> None:
     topo = _best_of_n_verified_ci()
     assert isinstance(topo, Topology)
     assert len(topo.initial) == 1 and topo.initial[0].producer.kind == "seeder"
-
-
-async def test_best_of_n_correction_builder_is_unchanged() -> None:
-    """The old builder function stays — swebench_repair keeps calling it until its own card."""
-    from substrate.topologies.best_of_n import best_of_n_correction
-
-    assert callable(best_of_n_correction)
 
 
 async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
