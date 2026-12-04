@@ -50,15 +50,9 @@ def _topo(tmp_path: Path, **kw: Any) -> Any:
     )
 
 
-def _registration(topo: Any) -> api.Registration:
-    b = api.TopologyBuilder()
-    topo(b)
-    return b.build()
-
-
 def test_the_session_registers_nine_producer_kinds(tmp_path: Path) -> None:
     """Eight after K263; K277 added skill_fragment, which loads a skill the operator asked for."""
-    reg = _registration(_topo(tmp_path))
+    reg = _topo(tmp_path).to_registration()
     assert set(reg.producer_kinds) == {
         "session_started",
         "model",
@@ -145,7 +139,7 @@ def test_a_session_with_no_prompt_source_still_has_session_prompt(tmp_path: Path
             first_turn_user_message=_um("hello"),
         )
     )
-    reg = _registration(topo)
+    reg = topo.to_registration()
     assert PRODUCER_KIND_SESSION_PROMPT in reg.producer_kinds
     assert [i.kind for i in reg.initials] == [PRODUCER_KIND_SESSION_PROMPT]
 

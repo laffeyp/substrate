@@ -13,8 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from substrate import api
 from substrate.adapters import DeterministicResponder
+from substrate.declaration import Topology
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.ci import ci_session_topology
 from substrate.topologies.session.vocabulary import (
@@ -30,10 +30,8 @@ _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
 _PACKAGE = Path(__file__).resolve().parent.parent / "src/substrate/topologies/session"
 
 
-def _trigger_ids(topo: object) -> list[str]:
-    b = api.TopologyBuilder()
-    topo(b)  # type: ignore[operator]
-    return [t.id for t in b.build().triggers]
+def _trigger_ids(topo: Topology) -> list[str]:
+    return [t.id for t in topo.to_registration().triggers]
 
 
 def test_every_declared_trigger_id_has_the_form() -> None:
