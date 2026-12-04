@@ -14,7 +14,7 @@ from substrate.topologies.runs.hold import RunTable, make_run_tool, run_notice
 from substrate.topologies.runs.review import make_review_tool
 from substrate.topologies.session import ReportWritten, TopologyRunEnded
 from substrate.topologies.session.vocabulary import RunOutcome
-from substrate.topologies.tool_loop.delegate import make_delegate
+from substrate.topologies.session.delegate import make_delegate
 
 
 def _ended(topology: str, branch: str | None) -> TopologyRunEnded:

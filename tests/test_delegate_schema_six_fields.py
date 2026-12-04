@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 from substrate.topologies.session.registry import SessionRegistry
-from substrate.topologies.tool_loop.delegate import make_delegate
+from substrate.topologies.session.delegate import make_delegate
 from substrate.topologies.tool_loop.tools import _named_to_positional, ollama_tools
 from tests.support.tool_bytes import run_decoded
 

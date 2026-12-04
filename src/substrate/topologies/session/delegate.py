@@ -32,10 +32,10 @@ from msgspec import Struct
 
 from ... import api
 from ...kernel.errors import describe_error
-from ..session.context_slice import extract_context_slice
-from ..session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
-from ..session.registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
-from .tools import TOOL_NAME_DELEGATE, Tool, ToolContext
+from ..tool_loop.tools import TOOL_NAME_DELEGATE, Tool, ToolContext
+from .context_slice import extract_context_slice
+from .registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
+from .vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
 
 # Sprint 224a — wire-error contract constant. The delegate raises a
 # ValueError containing this tag when the reviewer session ended between
@@ -177,7 +177,7 @@ def _session_child(
             "session_id": session_id,
             "child_root": "",
         }
-    from ..session import UserMessage
+    from . import UserMessage
 
     # interrupting the parent's turn interrupts this child's turn (UI sprint 102)
     register_cancel(_interrupter(registry, session_id))
@@ -313,8 +313,8 @@ def make_delegate(
         resolved = session_registry.by_name(name)
         if resolved is None:
             raise ValueError(f"delegate: unknown session name: {name!r}")
-        from ..session import UserMessage
-        from ..session.vocabulary import USER_MESSAGE
+        from . import UserMessage
+        from .vocabulary import USER_MESSAGE
 
         # The standing session's turn_index and tail seq are read under its turn lock (the
         # builder runs inside turn_sync): read before it, two callers delegating at once got the
