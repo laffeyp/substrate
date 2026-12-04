@@ -11,7 +11,7 @@ from typing import Any
 
 from substrate import api, app
 from substrate.language.drift import DEFAULT_DRIFT
-from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session import LanguageDrift, UserMessage, session_topology
 from substrate.topologies.session import vocabulary as v
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
@@ -78,7 +78,7 @@ def test_warm_up_mean_sd_and_deviations(tmp_path: Path) -> None:
 def test_shifts_and_changes_carry_their_turns(tmp_path: Path) -> None:
     root = _record(tmp_path)
     view = app.language_view(root)
-    drifts = [e for e in api.read_record(root) if e["kind"] == v.LANGUAGE_DRIFT]
+    drifts = [e for e in api.read_record(root) if e["kind"] == LanguageDrift.__name__]
     assert [s["seq"] for s in view["shifts"]] == [e["seq"] for e in drifts]
     words = next(s for s in view["shifts"] if s["measure"] == "words" and s["stream"] == "model")
     assert words["turn"] == 22 and words["direction"] == "up"

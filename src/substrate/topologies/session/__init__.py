@@ -41,7 +41,7 @@ from ...kernel.policies import TerminationPolicy
 from ...lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from ..tool_loop import _tool_factory as _tool_loop_tool_factory
 from ..tool_loop.background import TaskStatus
-from ..tool_loop.kinds import TOOL_RESULT, ToolCallOrigin
+from ..tool_loop.kinds import ToolCallOrigin
 from ..tool_loop.tools import (
     TOOL_NAME_BUILD,
     TOOL_NAME_REVIEW,
@@ -56,7 +56,6 @@ from .vocabulary import (
     SessionTriggerId,
     CONTINUED_SLASH_SOURCE,
     Attachment,
-    REPORT_WRITTEN,
     RunOutcome,
     Control,
     PromptSource,
@@ -68,11 +67,8 @@ from .vocabulary import (
     SKILL_SLASH_PREFIX,
     DRIVER_SLASH_SOURCE,
     SYSTEM_SOURCES,
-    RETURNED,
     PROMPT_STRATEGY_MODEL_INPUT,
-    SESSION_ENDED,
     SESSION_CHANGE_FIELDS,
-    USER_MESSAGE,
     ReturnReason,
     StopReason,
     SessionEndReason,
@@ -102,6 +98,7 @@ from .structs import (
     ReportWritten,
     TopologyRunStarted,
     TopologyRunEnded,
+    TranscriptCompacted,
 )
 
 
@@ -942,18 +939,22 @@ class _Vocab(StrEnum):
 # TurnHistory) resolve lazily inside the `make` lambda, so they bind at run time though they are
 # imported at the foot of this module.
 _RESULTS: View[list[dict[str, Any]]] = View(
-    ViewName(_Vocab.V_RESULTS.value), lambda: api.KindBuffer(TOOL_RESULT), lambda raw: list(raw)
+    ViewName(_Vocab.V_RESULTS.value),
+    lambda: api.KindBuffer(ToolResult.__name__),
+    lambda raw: list(raw),
 )
 _USER_TURNS: View[int] = View(
     ViewName(_Vocab.V_USER_TURNS.value), lambda: LiveUserTurns(), lambda raw: int(raw)
 )
 _USER_MESSAGES: View[list[dict[str, Any]]] = View(
     ViewName(_Vocab.V_USER_MESSAGES.value),
-    lambda: api.KindBuffer(USER_MESSAGE),
+    lambda: api.KindBuffer(UserMessage.__name__),
     lambda raw: list(raw),
 )
 _RETURNED_TURNS: View[int] = View(
-    ViewName(_Vocab.V_RETURNED_TURNS.value), lambda: api.KindCount(RETURNED), lambda raw: int(raw)
+    ViewName(_Vocab.V_RETURNED_TURNS.value),
+    lambda: api.KindCount(Returned.__name__),
+    lambda raw: int(raw),
 )
 _FRAGMENT_COHORT: View[list[tuple[int, dict[str, Any]]]] = View(
     ViewName(_Vocab.V_FRAGMENT_COHORT.value), lambda: FragmentCohort(), lambda raw: list(raw)
@@ -1814,17 +1815,17 @@ def session_topology(config: SessionConfig) -> Topology:
         triggers.extend(run_fragment.triggers)
         if termination is None:
             termination = api.any_of(
-                api.finalise_on(REPORT_WRITTEN), api.finalise_on(SESSION_ENDED)
+                api.finalise_on(ReportWritten.__name__), api.finalise_on(SessionEnded.__name__)
             )
     elif termination is None:
         termination = api.any_of(
             api.pause_await_input(
-                when=lambda tctx: tctx.event is not None and tctx.event.kind == RETURNED,
-                resume_condition=USER_MESSAGE,
+                when=lambda tctx: tctx.event is not None and tctx.event.kind == Returned.__name__,
+                resume_condition=UserMessage.__name__,
             ),
-            # Not threshold_count(SESSION_ENDED, 1): a resume restores counts from the whole
+            # Not threshold_count(SessionEnded.__name__, 1): a resume restores counts from the whole
             # record, so an ended-then-resumed session would finalise on its next event.
-            api.finalise_on(SESSION_ENDED),
+            api.finalise_on(SessionEnded.__name__),
         )
     _refuse_all_completed(termination)
 
@@ -1863,7 +1864,6 @@ from ...language.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
 from .turn import Phase  # noqa: E402  # card B4: the phase the Triggers read via phase_is
 from .transcript import (  # noqa: E402
     TURN_EVENT_KINDS,
-    TranscriptCompacted,
     _group_by_turn,
     compose_model_prompt,
     head_block,

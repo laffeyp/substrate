@@ -32,18 +32,17 @@ from ...declaration import Topology
 from ...kernel.errors import describe_error
 from ..session import (
     ReportWritten,
+    SessionEnded,
     SessionEndRequested,
     TopologyRunEnded,
     TopologyRunStarted,
 )
 from ..session.vocabulary import (
-    REPORT_WRITTEN,
-    SESSION_ENDED,
     RunOutcome,
     RunSession,
     SessionEndReason,
 )
-from ..tool_loop.kinds import TOOL_CALL
+from ..tool_loop import ToolCall
 from ..tool_loop.tools import TOOL_NAME_RUN, Tool, ToolContext
 
 
@@ -72,7 +71,10 @@ def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
     runtime = ctx.runtime
     seq = -1
     for env in api.read_record(root):
-        if env.get("kind") == TOOL_CALL and (env.get("payload") or {}).get("call_id") == call_id:
+        if (
+            env.get("kind") == ToolCall.__name__
+            and (env.get("payload") or {}).get("call_id") == call_id
+        ):
             seq = int(env["seq"])
     return runtime, seq
 
@@ -244,11 +246,11 @@ class RunTable:
         except Exception:  # noqa: BLE001 — an unreadable record is a failed run, said so below
             events = []
         for env in events:
-            if env.get("kind") == REPORT_WRITTEN:
+            if env.get("kind") == ReportWritten.__name__:
                 report = msgspec.convert(env["payload"], ReportWritten)
                 report_seq = int(env["seq"])
             elif (
-                env.get("kind") == SESSION_ENDED
+                env.get("kind") == SessionEnded.__name__
                 and (env.get("payload") or {}).get("reason") == SessionEndReason.CALLER_STOP
             ):
                 stopped = True

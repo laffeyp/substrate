@@ -9,13 +9,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from ..tool_loop.kinds import TOOL_CALL
+from ..tool_loop import ToolCall
+from .structs import SessionChanged, SessionStarted, UserMessage
 from .vocabulary import (
     HANDOFF_DEFAULT,
     HANDOFF_TOOLS,
-    SESSION_CHANGED,
-    SESSION_STARTED,
-    USER_MESSAGE,
     Control,
 )
 
@@ -29,10 +27,13 @@ def handoff_calls(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     for e in events:
         kind = e.get("kind")
         payload = e.get("payload") or {}
-        if kind == SESSION_STARTED:
+        if kind == SessionStarted.__name__:
             position = str(payload.get("handoff") or HANDOFF_DEFAULT)
             model = str(payload.get("driver_model") or "")
-        elif kind == SESSION_CHANGED and payload.get("field") in (Control.HANDOFF, "driver"):
+        elif kind == SessionChanged.__name__ and payload.get("field") in (
+            Control.HANDOFF,
+            "driver",
+        ):
             # A change is recorded at its turn's first model step, after the turn's message: it
             # applies to the turn already open (§ P.4).
             key = "position" if payload.get("field") == Control.HANDOFF else "model"
@@ -43,12 +44,12 @@ def handoff_calls(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
                 model = value
             if rows:
                 rows[-1][key] = value
-        elif kind == USER_MESSAGE:
+        elif kind == UserMessage.__name__:
             turn = int(payload.get("turn_index", len(rows)))
             rows.append(
                 {"turn": turn, "position": position, "model": model, "calls": 0, "tools": []}
             )
-        elif kind == TOOL_CALL and rows and payload.get("tool") in HANDOFF_TOOLS:
+        elif kind == ToolCall.__name__ and rows and payload.get("tool") in HANDOFF_TOOLS:
             rows[-1]["calls"] += 1
             rows[-1]["tools"].append(str(payload.get("tool")))
     return rows

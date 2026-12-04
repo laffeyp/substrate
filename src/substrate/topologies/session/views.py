@@ -16,20 +16,23 @@ from typing import Any, NamedTuple
 
 from ...kernel.constants import PRODUCER_STARTED, RUN_STARTED
 from ...types import Event, Subscription
-from ..tool_loop.kinds import TOOL_RESULT
+from ..tool_loop import ToolResult
+from .structs import (
+    ModelReply,
+    PromptComposed,
+    PromptFragment,
+    Returned,
+    SessionChanged,
+    SessionEnded,
+    SessionStarted,
+    TranscriptCompacted,
+    UserMessage,
+)
 from .turn import INITIAL_TURN_STATE, TurnState, advance
 from .vocabulary import (
     CONTROL_DEFAULTS,
-    MODEL_REPLY,
-    PROMPT_COMPOSED,
-    PROMPT_FRAGMENT,
-    RETURNED,
-    SESSION_CHANGED,
-    SESSION_ENDED,
-    SESSION_STARTED,
     SESSION_OPEN_SOURCES,
     TURN_SCOPED_SOURCES,
-    USER_MESSAGE,
     parse_prompt_source,
 )
 
@@ -66,9 +69,7 @@ class LiveUserTurns:
     deterministic = True
 
     def __init__(self) -> None:
-        from .vocabulary import USER_MESSAGE
-
-        self.subscription = Subscription(kinds=frozenset({USER_MESSAGE}))
+        self.subscription = Subscription(kinds=frozenset({UserMessage.__name__}))
         self._n = 0
 
     def update(self, event: Event) -> None:
@@ -97,7 +98,7 @@ class TurnHistory:
     deterministic = True
 
     def __init__(self, kinds: frozenset[str]) -> None:
-        self.subscription = Subscription(kinds=kinds | {PROMPT_COMPOSED})
+        self.subscription = Subscription(kinds=kinds | {PromptComposed.__name__})
         self._turns: list[list[Any]] = []  # [from_seq, to_seq, cost, savings]
         # K357: the current turn's rendering state; each event's count is added as it arrives.
         self._render: Any = None
@@ -119,18 +120,17 @@ class TurnHistory:
             measured_scale,
             turn_header_cost,
         )
-        from .vocabulary import MODEL_REPLY, TRANSCRIPT_COMPACTED, USER_MESSAGE
 
         payload = event.payload if isinstance(event.payload, dict) else {}
-        if event.kind == PROMPT_COMPOSED:
+        if event.kind == PromptComposed.__name__:
             self._last_estimate = int(payload.get("total_tokens") or 0)
             return
-        if event.kind == TRANSCRIPT_COMPACTED:
+        if event.kind == TranscriptCompacted.__name__:
             cleared = payload.get("cleared_through_seq")
             dropped = payload.get("dropped_seq_range")
             self._cleared = int(cleared) if isinstance(cleared, int) else None
             self._dropped = (int(dropped[0]), int(dropped[1])) if dropped else None
-        elif event.kind == MODEL_REPLY:
+        elif event.kind == ModelReply.__name__:
             usage = payload.get("usage")
             if isinstance(usage, dict) and isinstance(usage.get("context_window"), int):
                 self._window = int(usage["context_window"])
@@ -143,7 +143,7 @@ class TurnHistory:
                     int(usage["first_call_prompt_tokens"]), self._last_estimate
                 )
         env = {"seq": event.seq, "kind": event.kind, "payload": event.payload}
-        if event.kind == USER_MESSAGE:
+        if event.kind == UserMessage.__name__:
             self._render, self._tools = TurnRender(), {}
             self._driver_turn = is_driver_turn([env])
             header = 0 if self._driver_turn else turn_header_cost([env])
@@ -192,13 +192,15 @@ class FragmentCohort:
     deterministic = True
 
     def __init__(self) -> None:
-        self.subscription = Subscription(kinds=frozenset({PROMPT_FRAGMENT, PROMPT_COMPOSED}))
+        self.subscription = Subscription(
+            kinds=frozenset({PromptFragment.__name__, PromptComposed.__name__})
+        )
         self._session_open: list[tuple[int, dict[str, Any]]] = []
         self._turn: list[tuple[int, dict[str, Any]]] = []
 
     def update(self, event: Event) -> None:
         payload = event.payload if isinstance(event.payload, dict) else {}
-        if event.kind == PROMPT_COMPOSED:
+        if event.kind == PromptComposed.__name__:
             self._turn.clear()
             return
         raw_source = payload.get("source")
@@ -254,13 +256,15 @@ class SessionSettings:
 
     def __init__(self) -> None:
         self.subscription = Subscription(
-            kinds=frozenset({SESSION_STARTED, PROMPT_FRAGMENT, SESSION_CHANGED})
+            kinds=frozenset(
+                {SessionStarted.__name__, PromptFragment.__name__, SessionChanged.__name__}
+            )
         )
         self._settings: dict[str, str] = {}
 
     def update(self, event: Event) -> None:
         payload = event.payload if isinstance(event.payload, dict) else {}
-        if event.kind == SESSION_STARTED:
+        if event.kind == SessionStarted.__name__:
             self._settings["driver"] = str(payload.get("driver_model") or "")
             self._settings["bundle"] = str(payload.get("bundle") or "")
             self._settings.setdefault("per_turn", "")
@@ -271,10 +275,10 @@ class SessionSettings:
             # at the defaults, so a control set on it later is still seen as a change.
             for control, default in CONTROL_DEFAULTS.items():
                 self._settings[control] = str(payload.get(control) or default)
-        elif event.kind == PROMPT_FRAGMENT:
+        elif event.kind == PromptFragment.__name__:
             if parse_prompt_source(str(payload.get("source", ""))) == "per_turn":
                 self._settings["per_turn"] = str(payload.get("text", ""))
-        elif event.kind == SESSION_CHANGED:
+        elif event.kind == SessionChanged.__name__:
             self._settings[str(payload.get("field", ""))] = str(payload.get("new", ""))
 
     def value(self) -> dict[str, str]:
@@ -307,12 +311,12 @@ class TurnStateView:
             kinds=frozenset(
                 {
                     RUN_STARTED,
-                    USER_MESSAGE,
+                    UserMessage.__name__,
                     PRODUCER_STARTED,
-                    MODEL_REPLY,
-                    TOOL_RESULT,
-                    RETURNED,
-                    SESSION_ENDED,
+                    ModelReply.__name__,
+                    ToolResult.__name__,
+                    Returned.__name__,
+                    SessionEnded.__name__,
                 }
             )
         )

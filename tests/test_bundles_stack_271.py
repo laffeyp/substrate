@@ -4,15 +4,16 @@
 
 from __future__ import annotations
 
+from substrate.topologies.session import PromptFragment
 from substrate.topologies.session.views import FragmentCohort
-from substrate.topologies.session.vocabulary import PROMPT_FRAGMENT, parse_prompt_source
+from substrate.topologies.session.vocabulary import parse_prompt_source
 from substrate.types import Event
 
 
 def _fragment(seq: int, source: str) -> Event:
     return Event(
         seq=seq,
-        kind=PROMPT_FRAGMENT,
+        kind=PromptFragment.__name__,
         schema="",
         producer=None,
         t=0.0,

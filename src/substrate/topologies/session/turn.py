@@ -37,8 +37,9 @@ from ...kernel.constants import (
     PRODUCER_STARTED,
     RUN_STARTED,
 )
-from ..tool_loop.kinds import TOOL_RESULT
-from .vocabulary import SessionProducerKind, MODEL_REPLY, RETURNED, SESSION_ENDED, USER_MESSAGE
+from ..tool_loop import ToolResult
+from .structs import ModelReply, Returned, SessionEnded, UserMessage
+from .vocabulary import SessionProducerKind
 
 if TYPE_CHECKING:
     from ...types import Event
@@ -158,7 +159,7 @@ def advance(state: TurnState, event: Event) -> TurnState:
     if kind == RUN_STARTED:
         return TurnState(phase=Phase.SESSION_PROMPT, turn_index=0, step=0)
 
-    if kind == USER_MESSAGE:
+    if kind == UserMessage.__name__:
         return TurnState(
             phase=Phase.TURN_OPEN,
             turn_index=int(payload.get("turn_index", state.turn_index)),
@@ -178,24 +179,24 @@ def advance(state: TurnState, event: Event) -> TurnState:
             return TurnState(Phase.MODEL_STEP, state.turn_index, state.step)
         return state
 
-    if kind == MODEL_REPLY:
+    if kind == ModelReply.__name__:
         return TurnState(
             phase=state.phase,
             turn_index=int(payload.get("turn_index", state.turn_index)),
             step=int(payload.get("step", state.step)),
         )
 
-    if kind == TOOL_RESULT:
+    if kind == ToolResult.__name__:
         return TurnState(
             phase=state.phase,
             turn_index=state.turn_index,
             step=int(payload.get("step", state.step)),
         )
 
-    if kind == RETURNED:
+    if kind == Returned.__name__:
         return TurnState(Phase.RETURN, state.turn_index, state.step)
 
-    if kind == SESSION_ENDED:
+    if kind == SessionEnded.__name__:
         return TurnState(Phase.END, state.turn_index, state.step)
 
     return state

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from ... import api
-from ..tool_loop.kinds import FINAL_ANSWER
+from ..tool_loop import FinalAnswer
 from .record import is_final_reply
 
 
@@ -30,7 +30,7 @@ def slice_kind_matches(env: Mapping[str, Any], kinds: set[str]) -> bool:
     payload = env.get("payload") or {}
     if not isinstance(payload, Mapping):
         return False
-    return FINAL_ANSWER in kinds and is_final_reply(kind, payload)
+    return FinalAnswer.__name__ in kinds and is_final_reply(kind, payload)
 
 
 def extract_context_slice(

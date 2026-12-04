@@ -13,7 +13,14 @@ from typing import Any
 import pytest
 
 from substrate import api, app
-from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session import (
+    LanguageDrift,
+    LanguageProfile,
+    ModelReply,
+    Returned,
+    UserMessage,
+    session_topology,
+)
 from substrate.topologies.session import vocabulary as v
 from tests._characterization_361 import normalize, pin_or_regen
 from tests.support.plain_respond_to import plain_respond_to
@@ -69,13 +76,17 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
     events = _events(root)
     for turn in (0, 1):
         reply = next(
-            e for e in events if e["kind"] == v.MODEL_REPLY and e["payload"]["turn_index"] == turn
+            e
+            for e in events
+            if e["kind"] == ModelReply.__name__ and e["payload"]["turn_index"] == turn
         )
         returned = next(
-            e for e in events if e["kind"] == v.RETURNED and e["payload"]["turn_index"] == turn
+            e
+            for e in events
+            if e["kind"] == Returned.__name__ and e["payload"]["turn_index"] == turn
         )
         between = [e for e in events if reply["seq"] < e["seq"] < returned["seq"]]
-        profiles = [e["payload"] for e in between if e["kind"] == v.LANGUAGE_PROFILE]
+        profiles = [e["payload"] for e in between if e["kind"] == LanguageProfile.__name__]
         assert [(p["stream"], p["pairing"]) for p in profiles] == [
             ("user", None),
             ("model", None),
@@ -88,7 +99,7 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
     fired = [e["payload"]["trigger_id"] for e in events if e["kind"] == api.TRIGGER_FIRED]
     assert v.SessionTriggerId.RETURN_ON_REPLY not in fired
     assert fired.count(v.SessionTriggerId.RETURN_ON_LANGUAGE) == 2
-    assert sum(1 for e in events if e["kind"] == v.RETURNED) == 2
+    assert sum(1 for e in events if e["kind"] == Returned.__name__) == 2
 
 
 def test_live_values_equal_the_command(tmp_path: Path) -> None:
@@ -98,7 +109,7 @@ def test_live_values_equal_the_command(tmp_path: Path) -> None:
     _turn(root, driver, "And the host?", 1)
     lines = list(app.language_lines(root))
     by_seq = {(x["seq"], x["stream"]): x for x in lines if x["stream"] in ("user", "model")}
-    live = [e for e in _events(root) if e["kind"] == v.LANGUAGE_PROFILE]
+    live = [e for e in _events(root) if e["kind"] == LanguageProfile.__name__]
     for e in live:
         p = e["payload"]
         if p["stream"] == "relation":
@@ -120,7 +131,7 @@ def test_language_off_records_no_language_event(tmp_path: Path) -> None:
     root = tmp_path / "record"
     _turn(root, Scripted(lambda n: REPLIES[n]), "What port does it use?", 0, language=False)
     kinds = {e["kind"] for e in _events(root)}
-    assert v.LANGUAGE_PROFILE not in kinds and v.RETURNED in kinds
+    assert LanguageProfile.__name__ not in kinds and Returned.__name__ in kinds
 
 
 def test_a_failed_measurement_still_returns_the_turn(
@@ -137,7 +148,7 @@ def test_a_failed_measurement_still_returns_the_turn(
     events = _events(root)
     failed = [e for e in events if e["kind"] == api.PRODUCER_FAILED]
     assert failed and "measure failed" in str(failed[0]["payload"])
-    assert any(e["kind"] == v.RETURNED for e in events)
+    assert any(e["kind"] == Returned.__name__ for e in events)
 
 
 def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
@@ -147,7 +158,7 @@ def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
     driver = Scripted(lambda n: short[n % 3] if n < 22 else long_reply)
     for turn in range(26):
         _turn(root, driver, f"Question {turn}?", turn)
-    drifts = [e for e in _events(root) if e["kind"] == v.LANGUAGE_DRIFT]
+    drifts = [e for e in _events(root) if e["kind"] == LanguageDrift.__name__]
     words = [
         e["payload"]
         for e in drifts
@@ -157,7 +168,7 @@ def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
     jump = next(
         e["seq"]
         for e in _events(root)
-        if e["kind"] == v.MODEL_REPLY and e["payload"]["turn_index"] == 22
+        if e["kind"] == ModelReply.__name__ and e["payload"]["turn_index"] == 22
     )
     assert words[0]["source_seq"] == jump
 
@@ -183,4 +194,4 @@ def test_a_model_error_turn_is_not_measured(tmp_path: Path) -> None:
     root = tmp_path / "record"
     _turn(root, Scripted(fail), "What port does it use?", 0)
     kinds = [e["kind"] for e in _events(root)]
-    assert v.LANGUAGE_PROFILE not in kinds and v.RETURNED in kinds
+    assert LanguageProfile.__name__ not in kinds and Returned.__name__ in kinds

@@ -25,9 +25,6 @@ from .language_lines import relation_values
 from .record import turn_pairings
 from .vocabulary import (
     DELEGATE_SLASH_SOURCE,
-    LANGUAGE_PROFILE,
-    MODEL_REPLY,
-    USER_MESSAGE,
     LanguagePairing,
     LanguageStream,
 )
@@ -63,12 +60,12 @@ def language_producer_factory(own_record: Callable[[], Path]) -> Callable[[], An
         root = own_record()
         turn, first, last = int(inp[_TURN_INDEX]), int(inp[_FROM_SEQ]), int(inp[_TO_SEQ])
         envelopes = list(api.read_range(root, first, last, resolve_blobs=True))
-        message_env = next(e for e in envelopes if e["kind"] == USER_MESSAGE)
+        message_env = next(e for e in envelopes if e["kind"] == UserMessage.__name__)
         message = msgspec.convert(message_env["payload"], UserMessage)
         replies = [
             (int(e["seq"]), msgspec.convert(e["payload"], ModelReply))
             for e in envelopes
-            if e["kind"] == MODEL_REPLY
+            if e["kind"] == ModelReply.__name__
         ]
 
         def measured(stream: LanguageStream, seq: int, text: str, step: int | None) -> Any:
@@ -112,7 +109,7 @@ def language_producer_factory(own_record: Callable[[], Path]) -> Callable[[], An
         earlier = [
             msgspec.convert(e["payload"], LanguageProfile)
             for e in api.read_range(root, 0, first - 1)
-            if e["kind"] == LANGUAGE_PROFILE
+            if e["kind"] == LanguageProfile.__name__
         ]
         # The final reply is the turn's last: `language-on-reply` fires on it.
         newest = {LanguageStream.MODEL: reply_profiles[-1]}

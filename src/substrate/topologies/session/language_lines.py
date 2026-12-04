@@ -26,13 +26,9 @@ from .vocabulary import LanguagePairing as Pairing  # noqa: F401  # re-exported:
 from .vocabulary import (
     DELEGATE_SLASH_SOURCE,
     LanguageStream as Stream,
-    MODEL_REPLY,
-    PROMPT_COMPOSED,
     SESSION_CHANGE_FIELDS,
-    SESSION_CHANGED,
-    SESSION_STARTED,
-    USER_MESSAGE,
 )
+from .structs import ModelReply, PromptComposed, SessionChanged, SessionStarted, UserMessage
 
 # The trailing window: back to the largest one-text minimum (research round 5, "Windows").
 WINDOW_WORDS = MIN_WORDS_ENTROPY
@@ -107,12 +103,12 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
     pending: int | None = None  # the turn whose relation lines are due
     for e in events:
         kind, p = e["kind"], e["payload"]
-        if pending is not None and kind == USER_MESSAGE:
+        if pending is not None and kind == UserMessage.__name__:
             yield from relation_lines(turns[pending])
             pending = None
         if kind == RUN_STARTED:
             keys["topology"] = p.get("name")
-        elif kind == SESSION_STARTED:
+        elif kind == SessionStarted.__name__:
             keys.update(
                 session_id=p["session_id"],
                 driver_model=p["driver_model"],
@@ -121,9 +117,9 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
             )
             settings.update({f: p[f] for f in SESSION_CHANGE_FIELDS if f in p})
             settings["driver"] = p["driver_model"]
-        elif kind == SESSION_CHANGED and p["field"] in SESSION_CHANGE_FIELDS:
+        elif kind == SessionChanged.__name__ and p["field"] in SESSION_CHANGE_FIELDS:
             settings[p["field"]] = p["new"]
-        elif kind == PROMPT_COMPOSED:
+        elif kind == PromptComposed.__name__:
             system = p.get("system", "")
             guidance = hashlib.sha256(system.encode("utf-8")).hexdigest()
             text_profile, system_profile = profile(p["text"]), profile(system)
@@ -132,7 +128,7 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
                 **text_profile.provenance(),
                 "values": {"text": text_profile.measures, "system": system_profile.measures},
             }
-        elif kind == USER_MESSAGE:
+        elif kind == UserMessage.__name__:
             delegate = p.get("slash_source") == DELEGATE_SLASH_SOURCE
             stream = Stream.DELEGATE if delegate else Stream.USER
             if not delegate:
@@ -144,7 +140,7 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
                 "turn": p["turn_index"],
                 "slash_source": p.get("slash_source"),
             }
-        elif kind == MODEL_REPLY:
+        elif kind == ModelReply.__name__:
             windows[Stream.MODEL].add(p["text"])
             turn = turns.setdefault(
                 p["turn_index"], {"turn": p["turn_index"], "text": "", "replies": []}

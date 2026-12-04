@@ -4,7 +4,7 @@
 v0.1 of 2026-08-25 through the § O addendum). Every Struct is frozen; every kind name is
 application-scoped (no reserved `substrate.` prefix) and listed in `vocabulary.SESSION_KINDS`.
 
-This module holds the 22 session event Structs so a leaf module can import them without loading
+This module holds the 23 session event Structs so a leaf module can import them without loading
 `session/__init__.py`, which imports those leaves at its foot. `session/__init__.py` re-exports
 every name, so `substrate.topologies.session.SessionStarted` is the same class object as
 `substrate.topologies.session.structs.SessionStarted`.
@@ -267,6 +267,28 @@ class TopologyRunEnded(Struct, frozen=True):
     report: ReportWritten | None
 
 
+class TranscriptCompacted(Struct, frozen=True):
+    """Vocabulary lock at `substrate/process/signals/session-vocabulary.md` §D.
+
+    Canonical Python home for the Struct. `session/__init__.py` imports it from here
+    and registers it under the `model` producer's schema list, so exactly one Python
+    type carries the wire name. `transcript.py` re-imports it.
+    """
+
+    strategy: str
+    kept_seq_start: int
+    reason: str
+    tokens_before: int
+    tokens_after: int
+    # v0.7 (§ S.4): None when no whole turn dropped; every record before v0.7 carries a range.
+    dropped_seq_range: tuple[int, int] | None = None
+    # v0.7: tool-output bodies at or below this seq, outside the newest kept whole, render as
+    # placeholders. None: nothing cleared.
+    cleared_through_seq: int | None = None
+    # v0.7 (§ S.5): the factor the count was multiplied by (§ AG: 1.5 for a Claude Code session).
+    token_scale: float = 1.0
+
+
 __all__ = [
     "SessionStarted",
     "UserMessage",
@@ -290,4 +312,5 @@ __all__ = [
     "ReportWritten",
     "TopologyRunStarted",
     "TopologyRunEnded",
+    "TranscriptCompacted",
 ]

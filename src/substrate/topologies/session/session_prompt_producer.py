@@ -277,21 +277,17 @@ def continued_session_events(continued: dict[str, Any]) -> list[Any]:
     from . import HarnessToolCall, HarnessToolResult, ModelReply, UserMessage
     from .vocabulary import (
         CONTINUED_SLASH_SOURCE,
-        HARNESS_TOOL_CALL,
-        HARNESS_TOOL_RESULT,
-        MODEL_REPLY,
-        USER_MESSAGE,
     )
 
     events = [e for e in continued.get("turns") or [] if isinstance(e, dict)]
     tool = str((continued.get("provenance") or {}).get("tool", "continued"))
-    messages = sum(1 for e in events if e.get("kind") == USER_MESSAGE)
+    messages = sum(1 for e in events if e.get("kind") == UserMessage.__name__)
     index = -messages - 1
     out: list[Any] = []
     for event in events:
         kind = event.get("kind")
         payload = event.get("payload") or {}
-        if kind == USER_MESSAGE:
+        if kind == UserMessage.__name__:
             index += 1
             text = str(payload.get("text", ""))
             out.append(
@@ -304,7 +300,7 @@ def continued_session_events(continued: dict[str, Any]) -> list[Any]:
             )
         elif index < -messages:
             continue  # before the first message
-        elif kind == MODEL_REPLY:
+        elif kind == ModelReply.__name__:
             out.append(
                 ModelReply(
                     text=str(payload.get("text", "")),
@@ -320,7 +316,7 @@ def continued_session_events(continued: dict[str, Any]) -> list[Any]:
                     step=0,
                 )
             )
-        elif kind == HARNESS_TOOL_CALL:
+        elif kind == HarnessToolCall.__name__:
             out.append(
                 HarnessToolCall(
                     call_id=str(payload.get("call_id", "")),
@@ -330,7 +326,7 @@ def continued_session_events(continued: dict[str, Any]) -> list[Any]:
                     turn_index=index,
                 )
             )
-        elif kind == HARNESS_TOOL_RESULT:
+        elif kind == HarnessToolResult.__name__:
             out.append(
                 HarnessToolResult(
                     call_id=str(payload.get("call_id", "")),

@@ -15,15 +15,13 @@ import msgspec
 from substrate.topologies.session import HarnessToolCall, HarnessToolResult
 from substrate.topologies.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
 from substrate.topologies.session.vocabulary import (
-    HARNESS_TOOL_CALL,
-    HARNESS_TOOL_RESULT,
     SESSION_KINDS,
     ToolMode,
 )
 
 
 def test_the_kinds_are_session_kinds_and_turn_events() -> None:
-    for kind in (HARNESS_TOOL_CALL, HARNESS_TOOL_RESULT):
+    for kind in (HarnessToolCall.__name__, HarnessToolResult.__name__):
         assert kind in SESSION_KINDS
         assert kind in TURN_EVENT_KINDS
     assert {m.value for m in ToolMode} == {"none", "native", "text", "mcp"}
@@ -52,14 +50,14 @@ def test_history_shows_the_calls_between_the_message_and_the_reply() -> None:
         _env(1, "UserMessage", text="make a.txt", turn_index=0),
         _env(
             2,
-            HARNESS_TOOL_CALL,
+            HarnessToolCall.__name__,
             call_id="c1",
             tool="Bash",
             args={"command": "printf ok > a.txt"},
             step=0,
             turn_index=0,
         ),
-        _env(3, HARNESS_TOOL_RESULT, call_id="c1", ok=True, output=""),
+        _env(3, HarnessToolResult.__name__, call_id="c1", ok=True, output=""),
         _env(
             4,
             "ToolCall",

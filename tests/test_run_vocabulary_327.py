@@ -8,11 +8,8 @@ import msgspec
 
 from substrate.topologies.session import ReportWritten, TopologyRunEnded, TopologyRunStarted
 from substrate.topologies.session.vocabulary import (
-    REPORT_WRITTEN,
     RUN_SLASH_SOURCE,
     SESSION_KINDS,
-    TOPOLOGY_RUN_ENDED,
-    TOPOLOGY_RUN_STARTED,
     RunOutcome,
     RunRole,
     RunSession,
@@ -23,7 +20,11 @@ def test_the_outcomes_and_roles() -> None:
     assert [o.value for o in RunOutcome] == ["done", "failed", "stopped"]
     assert [r.value for r in RunRole] == ["worker", "reviewer"]
     assert RUN_SLASH_SOURCE == "run"
-    assert {TOPOLOGY_RUN_STARTED, TOPOLOGY_RUN_ENDED, REPORT_WRITTEN} <= SESSION_KINDS
+    assert {
+        TopologyRunStarted.__name__,
+        TopologyRunEnded.__name__,
+        ReportWritten.__name__,
+    } <= SESSION_KINDS
 
 
 def test_the_events_round_trip() -> None:

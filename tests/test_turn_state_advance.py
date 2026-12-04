@@ -49,14 +49,9 @@ from substrate.topologies.session.turn import (
     TurnState,
     advance,
 )
-from substrate.topologies.session.vocabulary import (
-    SessionProducerKind,
-    MODEL_REPLY,
-    RETURNED,
-    SESSION_ENDED,
-    USER_MESSAGE,
-)
-from substrate.topologies.tool_loop.kinds import TOOL_CALL, TOOL_RESULT
+from substrate.topologies.session import ModelReply, Returned, SessionEnded, UserMessage
+from substrate.topologies.session.vocabulary import SessionProducerKind
+from substrate.topologies.tool_loop import ToolCall, ToolResult
 from substrate.types import Event
 
 _REPO = Path(__file__).resolve().parents[1]
@@ -78,10 +73,10 @@ _LIFECYCLE_END = (PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_CANCELLED)
 _TRIGGER_INPUT_KINDS = frozenset(
     {
         RUN_STARTED,
-        USER_MESSAGE,
-        MODEL_REPLY,
-        TOOL_CALL,
-        TOOL_RESULT,
+        UserMessage.__name__,
+        ModelReply.__name__,
+        ToolCall.__name__,
+        ToolResult.__name__,
         PRODUCER_COMPLETED,
         PRODUCER_FAILED,
         PRODUCER_CANCELLED,
@@ -109,7 +104,7 @@ _TURN_PHASE_FACTORIES = frozenset(
 _EXPECTED_PHASE: dict[tuple[str, str, str | None], Phase] = {
     # model starts on: a fresh UserMessage; a settings-change run completing (no skill); a skill
     # fragment completing; a ToolResult within budget.
-    (SessionProducerKind.MODEL, USER_MESSAGE, None): Phase.TURN_OPEN,
+    (SessionProducerKind.MODEL, UserMessage.__name__, None): Phase.TURN_OPEN,
     (
         SessionProducerKind.MODEL,
         PRODUCER_COMPLETED,
@@ -130,10 +125,10 @@ _EXPECTED_PHASE: dict[tuple[str, str, str | None], Phase] = {
         PRODUCER_FAILED,
         SessionProducerKind.SKILL_FRAGMENT,
     ): Phase.SKILL_FRAGMENT,
-    (SessionProducerKind.MODEL, TOOL_RESULT, None): Phase.TOOL,
+    (SessionProducerKind.MODEL, ToolResult.__name__, None): Phase.TOOL,
     # return starts on: a final reply (language off); the language measurement completing; a model
     # failure; a model/tool cancellation.
-    (SessionProducerKind.RETURN, MODEL_REPLY, None): Phase.MODEL_STEP,
+    (SessionProducerKind.RETURN, ModelReply.__name__, None): Phase.MODEL_STEP,
     (SessionProducerKind.RETURN, PRODUCER_COMPLETED, SessionProducerKind.LANGUAGE): Phase.LANGUAGE,
     (SessionProducerKind.RETURN, PRODUCER_FAILED, SessionProducerKind.LANGUAGE): Phase.LANGUAGE,
     (SessionProducerKind.RETURN, PRODUCER_FAILED, SessionProducerKind.MODEL): Phase.MODEL_STEP,
@@ -141,8 +136,8 @@ _EXPECTED_PHASE: dict[tuple[str, str, str | None], Phase] = {
     (SessionProducerKind.RETURN, PRODUCER_CANCELLED, SessionProducerKind.TOOL): Phase.TOOL,
     # session_prompt (a change run) and skill_fragment start on a UserMessage opening the turn;
     # skill_fragment also after a change run completes.
-    (SessionProducerKind.SESSION_PROMPT, USER_MESSAGE, None): Phase.TURN_OPEN,
-    (SessionProducerKind.SKILL_FRAGMENT, USER_MESSAGE, None): Phase.TURN_OPEN,
+    (SessionProducerKind.SESSION_PROMPT, UserMessage.__name__, None): Phase.TURN_OPEN,
+    (SessionProducerKind.SKILL_FRAGMENT, UserMessage.__name__, None): Phase.TURN_OPEN,
     (SessionProducerKind.SKILL_FRAGMENT, PRODUCER_COMPLETED, SessionProducerKind.SESSION_PROMPT): (
         Phase.SESSION_PROMPT
     ),
@@ -150,11 +145,11 @@ _EXPECTED_PHASE: dict[tuple[str, str, str | None], Phase] = {
         Phase.SESSION_PROMPT
     ),
     # tool starts on a model's ToolCall — the phase is still the model's step.
-    (SessionProducerKind.TOOL, TOOL_CALL, None): Phase.MODEL_STEP,
+    (SessionProducerKind.TOOL, ToolCall.__name__, None): Phase.MODEL_STEP,
     # language starts on the final reply.
-    (SessionProducerKind.LANGUAGE, MODEL_REPLY, None): Phase.MODEL_STEP,
+    (SessionProducerKind.LANGUAGE, ModelReply.__name__, None): Phase.MODEL_STEP,
     # session_end starts on an exit-sentinel message or the (max_turns+1)th; the turn is open.
-    (SessionProducerKind.SESSION_END, USER_MESSAGE, None): Phase.TURN_OPEN,
+    (SessionProducerKind.SESSION_END, UserMessage.__name__, None): Phase.TURN_OPEN,
 }
 
 
@@ -193,9 +188,9 @@ def test_advance_agrees_with_predicates_over_committed_record(name: str) -> None
         state = advance(state, Event.from_envelope(env))
         phase_after_seq[int(env["seq"])] = state
 
-        if kind == USER_MESSAGE:
+        if kind == UserMessage.__name__:
             user_turns += 1
-        elif kind == RETURNED:
+        elif kind == Returned.__name__:
             returned += 1
 
         if kind == PRODUCER_STARTED and _subject(payload) == SessionProducerKind.SESSION_STARTED:
@@ -256,7 +251,7 @@ def test_step_and_turn_index_track_the_record() -> None:
         state = INITIAL_TURN_STATE
         for env in _envelopes(root):
             state = advance(state, Event.from_envelope(env))
-            if env["kind"] == MODEL_REPLY:
+            if env["kind"] == ModelReply.__name__:
                 pl = env["payload"]
                 assert state.step == int(pl["step"]), name
                 assert state.turn_index == int(pl["turn_index"]), name
@@ -286,7 +281,7 @@ def test_advance_transition_table() -> None:
         # run open → session prompt (and turn_index/step reset).
         (TurnState(Phase.END, 9, 9), _ev(RUN_STARTED), Phase.SESSION_PROMPT),
         # a UserMessage opens the next turn from the paused RETURN state.
-        (ret, _ev(USER_MESSAGE, turn_index=4), Phase.TURN_OPEN),
+        (ret, _ev(UserMessage.__name__, turn_index=4), Phase.TURN_OPEN),
         # each head Producer's start selects its phase.
         (
             TurnState(Phase.TURN_OPEN),
@@ -323,10 +318,10 @@ def test_advance_transition_table() -> None:
         (tool, _lifecycle(PRODUCER_FAILED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
         (tool, _lifecycle(PRODUCER_CANCELLED, SessionProducerKind.TOOL), Phase.TOOL),
         # Returned / SessionEnded re-assert the close.
-        (model, _ev(RETURNED, turn_index=4, reason="replied"), Phase.RETURN),
-        (model, _ev(SESSION_ENDED, reason="user_exit", total_turns=5), Phase.END),
+        (model, _ev(Returned.__name__, turn_index=4, reason="replied"), Phase.RETURN),
+        (model, _ev(SessionEnded.__name__, reason="user_exit", total_turns=5), Phase.END),
         # a tool call is still the model's step; an unrelated kind is a no-op.
-        (model, _ev(TOOL_CALL, tool="read", step=1), Phase.MODEL_STEP),
+        (model, _ev(ToolCall.__name__, tool="read", step=1), Phase.MODEL_STEP),
         (model, _ev("PromptComposed", text="x"), Phase.MODEL_STEP),
     ]
     for state, event, expected in cases:
@@ -345,18 +340,22 @@ def test_advance_folds_the_harness_mcp_turn_to_model_step() -> None:
     state = advance(state, _started(SessionProducerKind.MODEL))
     assert state.phase is Phase.MODEL_STEP
     # the model emits an MCP ToolCall mid-step: still the model's step.
-    state = advance(state, _ev(TOOL_CALL, tool="read_file", args=["a.txt"], step=0, origin="mcp"))
+    state = advance(
+        state, _ev(ToolCall.__name__, tool="read_file", args=["a.txt"], step=0, origin="mcp")
+    )
     assert state.phase is Phase.MODEL_STEP
     state = advance(state, _started(SessionProducerKind.TOOL))
     assert state.phase is Phase.TOOL
-    state = advance(state, _ev(TOOL_RESULT, step=0, origin="mcp", ok=False, error="no such file"))
+    state = advance(
+        state, _ev(ToolResult.__name__, step=0, origin="mcp", ok=False, error="no such file")
+    )
     assert state.phase is Phase.TOOL
     # the tool returns to the still-running model step.
     state = advance(state, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.TOOL))
     assert state.phase is Phase.MODEL_STEP
     # the one model step continues to its final reply — in MODEL_STEP, where return-on-reply fires.
     state = advance(
-        state, _ev(MODEL_REPLY, text="done", stop_reason="end_turn", turn_index=0, step=0)
+        state, _ev(ModelReply.__name__, text="done", stop_reason="end_turn", turn_index=0, step=0)
     )
     assert state.phase is Phase.MODEL_STEP
     state = advance(state, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.MODEL))
@@ -368,9 +367,12 @@ def test_advance_folds_the_harness_mcp_turn_to_model_step() -> None:
 def test_advance_tracks_step_and_turn_index_in_the_table() -> None:
     model = TurnState(Phase.MODEL_STEP, turn_index=2, step=0)
     # a ModelReply records the step reached; a ToolResult the same; a UserMessage resets step.
-    assert advance(model, _ev(MODEL_REPLY, step=3, turn_index=2, stop_reason="tool_use")).step == 3
-    assert advance(TurnState(Phase.TOOL, 2, 0), _ev(TOOL_RESULT, step=2)).step == 2
-    opened = advance(TurnState(Phase.RETURN, 2, 7), _ev(USER_MESSAGE, turn_index=3))
+    assert (
+        advance(model, _ev(ModelReply.__name__, step=3, turn_index=2, stop_reason="tool_use")).step
+        == 3
+    )
+    assert advance(TurnState(Phase.TOOL, 2, 0), _ev(ToolResult.__name__, step=2)).step == 2
+    opened = advance(TurnState(Phase.RETURN, 2, 7), _ev(UserMessage.__name__, turn_index=3))
     assert (opened.turn_index, opened.step) == (3, 0)
 
 

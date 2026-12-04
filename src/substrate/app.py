@@ -30,7 +30,7 @@ from .topologies.instruments.scoring import select_scoring_rule
 from .topologies.session.handoff import handoff_calls
 from .topologies.session.language_lines import language_lines, line_json
 from .topologies.session.language_view import language_view
-from .topologies.session.vocabulary import MODEL_REPLY
+from .topologies.session import ModelReply
 from .topologies.session.registry import (
     FreshSessionRequiresUserMessage,
     NameCollision,
@@ -44,7 +44,12 @@ from .topologies.session.registry import (
     manifest_from_dict,
     scan_record_status,
 )
-from .topologies.tool_loop.kinds import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
+from .topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
+
+MODEL_REPLY = ModelReply.__name__
+FINAL_ANSWER = FinalAnswer.__name__
+TOOL_CALL = ToolCall.__name__
+TOOL_RESULT = ToolResult.__name__
 
 __all__ = [
     "CheckResult",

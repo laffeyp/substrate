@@ -20,8 +20,6 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from msgspec import Struct
-
 from ...adapters import (
     ContextTokensUnknown,
     DeterministicResponder,
@@ -31,31 +29,23 @@ from ...adapters import (
     Responder,
 )
 from ...bundles import LEGACY_BUNDLE_NAMES
-from ..tool_loop.kinds import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
+from ..tool_loop import FinalAnswer, ToolCall, ToolResult
 from .model_class import LEVEL_BUNDLES
 from ...language.token_count import count_tokens
+from .structs import (
+    BackgroundTaskEnded,
+    HarnessToolCall,
+    HarnessToolResult,
+    ModelReply,
+    Park,
+    Returned,
+    SessionChanged,
+    TranscriptCompacted,
+    UserMessage,
+)
 from .vocabulary import (
-    BACKGROUND_TASK_ENDED,
     DRIVER_SLASH_SOURCE,
-    HARNESS_TOOL_CALL,
-    HARNESS_TOOL_RESULT,
-    SESSION_CHANGED,
     StopReason,
-)
-from .vocabulary import (
-    MODEL_REPLY as _KIND_MODEL_REPLY,
-)
-from .vocabulary import (
-    PARK as _KIND_PARK,
-)
-from .vocabulary import (
-    RETURNED as _KIND_RETURNED,
-)
-from .vocabulary import (
-    TRANSCRIPT_COMPACTED as _KIND_TRANSCRIPT_COMPACTED,
-)
-from .vocabulary import (
-    USER_MESSAGE as _KIND_USER_MESSAGE,
 )
 
 _CONTEXT_CACHE_TTL_SECONDS = 60.0
@@ -91,20 +81,27 @@ class DriverContextCache:
 KEEP_WHOLE_TOOL_OUTPUTS = 3
 _SCALE_MIN, _SCALE_MAX = 1.0, 4.0
 
-# _KIND_USER_MESSAGE, _KIND_MODEL_REPLY, _KIND_PARK, _KIND_TRANSCRIPT_COMPACTED
-# imported above from `.vocabulary` (single source of truth per REVIEW F5).
-_KIND_TOOL_CALL = TOOL_CALL
-_KIND_TOOL_RESULT = TOOL_RESULT
-_KIND_FINAL_ANSWER = FINAL_ANSWER
+_KIND_USER_MESSAGE = UserMessage.__name__
+_KIND_MODEL_REPLY = ModelReply.__name__
+_KIND_PARK = Park.__name__
+_KIND_RETURNED = Returned.__name__
+_KIND_TRANSCRIPT_COMPACTED = TranscriptCompacted.__name__
+_KIND_TOOL_CALL = ToolCall.__name__
+_KIND_TOOL_RESULT = ToolResult.__name__
+_KIND_FINAL_ANSWER = FinalAnswer.__name__
+_KIND_BACKGROUND_TASK_ENDED = BackgroundTaskEnded.__name__
+_KIND_SESSION_CHANGED = SessionChanged.__name__
+_KIND_HARNESS_TOOL_CALL = HarnessToolCall.__name__
+_KIND_HARNESS_TOOL_RESULT = HarnessToolResult.__name__
 # `TranscriptCompacted` rides a turn because the `model` producer yields it at the start
 # of a firing (session/__init__.py::_model_factory). `SessionWarning` is written at session
 # open by `session_prompt` and never rides a turn, so it stays out of this set.
 TURN_EVENT_KINDS = frozenset(
     {
-        BACKGROUND_TASK_ENDED,
-        SESSION_CHANGED,
-        HARNESS_TOOL_CALL,
-        HARNESS_TOOL_RESULT,
+        _KIND_BACKGROUND_TASK_ENDED,
+        _KIND_SESSION_CHANGED,
+        _KIND_HARNESS_TOOL_CALL,
+        _KIND_HARNESS_TOOL_RESULT,
         _KIND_USER_MESSAGE,
         _KIND_MODEL_REPLY,
         _KIND_TOOL_CALL,
@@ -115,28 +112,6 @@ TURN_EVENT_KINDS = frozenset(
         _KIND_TRANSCRIPT_COMPACTED,
     }
 )
-
-
-class TranscriptCompacted(Struct, frozen=True):
-    """Vocabulary lock at `substrate/process/signals/session-vocabulary.md` §D.
-
-    Canonical Python home for the Struct. `session/__init__.py` imports it from here
-    and registers it under the `model` producer's schema list, so exactly one Python
-    type carries the wire name.
-    """
-
-    strategy: str
-    kept_seq_start: int
-    reason: str
-    tokens_before: int
-    tokens_after: int
-    # v0.7 (§ S.4): None when no whole turn dropped; every record before v0.7 carries a range.
-    dropped_seq_range: tuple[int, int] | None = None
-    # v0.7: tool-output bodies at or below this seq, outside the newest kept whole, render as
-    # placeholders. None: nothing cleared.
-    cleared_through_seq: int | None = None
-    # v0.7 (§ S.5): the factor the count was multiplied by (§ AG: 1.5 for a Claude Code session).
-    token_scale: float = 1.0
 
 
 def resolve_driver_context(
@@ -257,7 +232,7 @@ def result_lines(kind: str, payload: Mapping[str, Any], tool: str, seq: int) -> 
     """A tool result's history line whole, and the placeholder that replaces it once cleared
     (§ S.3). `kind` is `ToolResult` or `HarnessToolResult`; `tool` is its call's tool."""
     ok = payload.get("ok", True)
-    if kind == HARNESS_TOOL_RESULT:
+    if kind == _KIND_HARNESS_TOOL_RESULT:
         marker = "HARNESS RESULT"
         out = payload.get("output", "")
     else:
@@ -275,10 +250,10 @@ def event_saving(env: Mapping[str, Any], tools: dict[str, str]) -> tuple[int, in
     payload = env.get("payload") or {}
     if not isinstance(payload, Mapping):
         return None
-    if kind == HARNESS_TOOL_CALL:
+    if kind == _KIND_HARNESS_TOOL_CALL:
         tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
         return None
-    if kind not in (_KIND_TOOL_RESULT, HARNESS_TOOL_RESULT):
+    if kind not in (_KIND_TOOL_RESULT, _KIND_HARNESS_TOOL_RESULT):
         return None
     tool = (
         str(payload.get("tool", "?"))
@@ -366,7 +341,7 @@ def _event_lines(
     if kind == _KIND_USER_MESSAGE:
         text = str(payload.get("assembled_prompt") or payload.get("text", ""))
         return [f"USER: {text}", *attachment_lines(payload.get("attachments")), *(after_user or [])]
-    if kind == SESSION_CHANGED:
+    if kind == _KIND_SESSION_CHANGED:
         return [
             session_changed_line(
                 str(payload.get("field", "")),
@@ -384,7 +359,7 @@ def _event_lines(
         return [f"MODEL: {state.last_reply}"] if state.last_reply else []
     if kind == _KIND_TOOL_CALL:
         return [f"TOOL {payload.get('tool', '?')}: args={payload.get('args', [])}"]
-    if kind in (_KIND_TOOL_RESULT, HARNESS_TOOL_RESULT):
+    if kind in (_KIND_TOOL_RESULT, _KIND_HARNESS_TOOL_RESULT):
         seq = int(env.get("seq", 0))
         tool = (
             str(payload.get("tool", "?"))
@@ -394,11 +369,11 @@ def _event_lines(
         whole, placeholder = result_lines(kind, payload, tool, seq)
         cleared = cleared_through is not None and seq <= cleared_through
         return [placeholder if cleared else whole]
-    if kind == HARNESS_TOOL_CALL:
+    if kind == _KIND_HARNESS_TOOL_CALL:
         # § Q.4, § Q.6: what a harness driver did with its own tools, in record order.
         state.harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
         return [f"HARNESS TOOL {payload.get('tool', '?')}: args={payload.get('args', {})}"]
-    if kind == BACKGROUND_TASK_ENDED:
+    if kind == _KIND_BACKGROUND_TASK_ENDED:
         # UI sprint 104: the model keeps hearing that a background task ended
         from . import BackgroundTaskEnded, background_notice
 

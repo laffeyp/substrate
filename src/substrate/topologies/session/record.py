@@ -29,11 +29,9 @@ from msgspec import Struct
 
 from ...kernel.record.read_model import Record
 from ...kernel.record.record import resolve_blob_payload
-from ..tool_loop.kinds import FINAL_ANSWER
+from ..tool_loop import FinalAnswer
+from .structs import ModelReply, ModelThinking, UserMessage
 from .vocabulary import (
-    MODEL_REPLY,
-    MODEL_THINKING,
-    USER_MESSAGE,
     LanguagePairing as Pairing,
     StopReason,
 )
@@ -47,8 +45,8 @@ def is_final_reply(kind: str | None, payload: Mapping[str, Any]) -> bool:
     (its `ModelReply` carried no `stop_reason` and so is not counted, so a reply is never counted
     twice). `payload` is the envelope's payload; the caller passes a `Mapping`.
     """
-    return kind == FINAL_ANSWER or (
-        kind == MODEL_REPLY
+    return kind == FinalAnswer.__name__ or (
+        kind == ModelReply.__name__
         and "stop_reason" in payload
         and payload["stop_reason"] != StopReason.TOOL_USE
     )
@@ -152,13 +150,13 @@ class SessionRecord(Record):
             kind = env.get("kind")
             payload_raw = env.get("payload") or {}
             payload: Mapping[str, Any] = payload_raw if isinstance(payload_raw, Mapping) else {}
-            if kind == USER_MESSAGE:
+            if kind == UserMessage.__name__:
                 cur = _TurnBuilder(
                     index=int(payload.get("turn_index", len(builders))),
                     user_text=str(payload.get("text", "")),
                 )
                 builders.append(cur)
-            elif kind == MODEL_REPLY:
+            elif kind == ModelReply.__name__:
                 if cur is None:
                     cur = _open_implicit()
                 seq = int(env.get("seq", -1))
@@ -166,12 +164,12 @@ class SessionRecord(Record):
                 cur.replies.append((seq, text, payload.get("stop_reason")))
                 if is_final_reply(kind, payload):
                     cur.final = (seq, text)
-            elif kind == FINAL_ANSWER:
+            elif kind == FinalAnswer.__name__:
                 if cur is None:
                     cur = _open_implicit()
                 if is_final_reply(kind, payload):
                     cur.final = (int(env.get("seq", -1)), str(payload.get("text", "")))
-            elif kind == MODEL_THINKING:
+            elif kind == ModelThinking.__name__:
                 if cur is None:
                     cur = _open_implicit()
                 cur.thinking.append(str(payload.get("chunk", "")))

@@ -97,5 +97,5 @@ class SessionConfig(Struct, frozen=True):
     # The run's termination, chosen once where the session is built (sprint 453: a termination is
     # set once, never overwritten). None: the session's own — `any_of(pause_await_input(Returned ->
     # UserMessage), finalise_on(SessionEnded))` for the daemon, or the report-and-end pair for a run
-    # session. The CI path sets `threshold_count(SESSION_ENDED, 1)` so one `.run()` finalises.
+    # session. The CI path sets `threshold_count(SessionEnded.__name__, 1)` so one `.run()` finalises.
     termination: TerminationPolicy | None = None

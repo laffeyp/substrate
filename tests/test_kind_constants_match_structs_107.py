@@ -1,34 +1,55 @@
-"""UI sprint 107: a kind constant is its event struct's class name, pinned here.
+"""UI sprint 107, repurposed in sprint 513: a kind is its event struct's class name.
 
-The constants live in leaf modules (tool_loop/kinds.py, session/vocabulary.py) so any module can
-import them without a cycle; that leaves them as strings, so this test is what keeps each one
-equal to the struct whose envelopes it names.
+The per-kind string constants are gone; consumers compare `Struct.__name__`. What stays pinned here
+is the three frozensets in `session/vocabulary.py`: each must enumerate exactly the Structs named
+below, and `TOOL_RESULT` and its siblings in `app` must equal their Structs' names.
 """
 
 from __future__ import annotations
 
+from substrate import app
 from substrate.topologies import session as s
 from substrate.topologies import tool_loop as tl
 from substrate.topologies.session import vocabulary as sv
-from substrate.topologies.tool_loop import kinds as tk
 
 
-def test_tool_loop_kinds_match_their_structs() -> None:
-    assert tk.TOOL_CALL == tl.ToolCall.__name__
-    assert tk.TOOL_RESULT == tl.ToolResult.__name__
-    assert tk.FINAL_ANSWER == tl.FinalAnswer.__name__
-    assert tk.TOOL_PROGRESS == tl.ToolProgress.__name__
+def test_session_kinds_enumerate_the_session_structs() -> None:
+    structs = (
+        s.SessionStarted,
+        s.UserMessage,
+        s.ModelReply,
+        s.Park,
+        s.Returned,
+        s.SessionEnded,
+        s.SessionEndRequested,
+        s.TranscriptCompacted,
+        s.SessionWarning,
+        s.PromptFragment,
+        s.PromptComposed,
+        s.BackgroundTaskEnded,
+        s.InterruptRequested,
+        s.SessionChanged,
+        s.HarnessToolCall,
+        s.HarnessToolResult,
+        s.FileWritten,
+        s.ModelThinking,
+        s.LanguageProfile,
+        s.LanguageDrift,
+        s.TopologyRunStarted,
+        s.TopologyRunEnded,
+        s.ReportWritten,
+    )
+    assert sv.SESSION_KINDS == frozenset({c.__name__ for c in structs})
+    assert len(sv.SESSION_KINDS) == 23
 
 
-def test_session_kinds_match_their_structs() -> None:
-    pairs = {
-        sv.SESSION_STARTED: s.SessionStarted,
-        sv.USER_MESSAGE: s.UserMessage,
-        sv.MODEL_REPLY: s.ModelReply,
-        sv.PARK: s.Park,
-        sv.SESSION_ENDED: s.SessionEnded,
-        sv.SESSION_END_REQUESTED: s.SessionEndRequested,
-        sv.BACKGROUND_TASK_ENDED: s.BackgroundTaskEnded,
-    }
-    for name, struct in pairs.items():
-        assert name == struct.__name__, (name, struct.__name__)
+def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:
+    assert sv.TURN_END_KINDS == frozenset({s.Returned.__name__, s.Park.__name__})
+    assert sv.LEGACY_SESSION_KINDS == frozenset({s.Park.__name__, tl.FinalAnswer.__name__})
+
+
+def test_app_kind_strings_are_their_struct_names() -> None:
+    assert app.MODEL_REPLY == s.ModelReply.__name__
+    assert app.TOOL_CALL == tl.ToolCall.__name__
+    assert app.TOOL_RESULT == tl.ToolResult.__name__
+    assert app.FINAL_ANSWER == tl.FinalAnswer.__name__

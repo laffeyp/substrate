@@ -33,9 +33,9 @@ from ... import api
 from ...adapters import DeterministicResponder
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger
 from ..tool_loop.tools import CALCULATOR
-from . import Park, Returned, UserMessage, session_topology
+from . import Park, Returned, SessionEnded, UserMessage, session_topology
 from .config import SessionConfig
-from .vocabulary import SESSION_ENDED, SessionProducerKind, SessionTriggerId
+from .vocabulary import SessionProducerKind, SessionTriggerId
 
 _CI_SESSION_ID = "s_CI"
 _CI_SEED = "you are a companion in a terminal session"
@@ -109,7 +109,7 @@ def ci_session_topology(
         role_repo_root=role_repo_root,
         bundle=bundle,
         parent_context=parent_context,
-        termination=api.threshold_count(SESSION_ENDED, 1),
+        termination=api.threshold_count(SessionEnded.__name__, 1),
     )
     base = session_topology(config=cfg)
 

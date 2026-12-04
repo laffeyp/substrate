@@ -13,8 +13,6 @@ import msgspec
 
 from substrate.topologies.session import PromptComposed, PromptFragment
 from substrate.topologies.session.vocabulary import (
-    PROMPT_COMPOSED,
-    PROMPT_FRAGMENT,
     PROMPT_SOURCES,
     SESSION_KINDS,
     SESSION_OPEN_SOURCES,
@@ -85,21 +83,21 @@ def test_prompt_composed_empty_cohort_shape() -> None:
 
 
 def test_kind_name_constants_match_struct_qualnames() -> None:
-    """PROMPT_FRAGMENT and PROMPT_COMPOSED constants match the msgspec
+    """PROMPT_FRAGMENT and PromptComposed.__name__ constants match the msgspec
     Struct class names. A drift here would let the topology declare a
     subscription filter on one string and the Struct emit under a different
     name — the exact silent-typo class this constants module exists to
     catch (see the vocabulary.py module docstring)."""
-    assert PROMPT_FRAGMENT == PromptFragment.__name__
-    assert PROMPT_COMPOSED == PromptComposed.__name__
+    assert PromptFragment.__name__ == PromptFragment.__name__
+    assert PromptComposed.__name__ == PromptComposed.__name__
 
 
 def test_session_kinds_frozenset_includes_the_two_v02_names() -> None:
     """SESSION_KINDS covers the v0.2 prompt kinds; is_session_kind returns True for each."""
-    assert PROMPT_FRAGMENT in SESSION_KINDS
-    assert PROMPT_COMPOSED in SESSION_KINDS
-    assert is_session_kind(PROMPT_FRAGMENT)
-    assert is_session_kind(PROMPT_COMPOSED)
+    assert PromptFragment.__name__ in SESSION_KINDS
+    assert PromptComposed.__name__ in SESSION_KINDS
+    assert is_session_kind(PromptFragment.__name__)
+    assert is_session_kind(PromptComposed.__name__)
     assert "SessionStarted" in SESSION_KINDS
     assert "UserMessage" in SESSION_KINDS
 

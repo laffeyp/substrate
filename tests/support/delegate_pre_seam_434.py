@@ -302,7 +302,6 @@ def make_delegate(
         if resolved is None:
             raise ValueError(f"delegate: unknown session name: {name!r}")
         from substrate.topologies.session import UserMessage
-        from substrate.topologies.session.vocabulary import USER_MESSAGE
 
         # The standing session's turn_index and tail seq are read under its turn lock (the
         # builder runs inside turn_sync): read before it, two callers delegating at once got the
@@ -315,7 +314,7 @@ def make_delegate(
             if record_path.exists():
                 for env in api.read_record(record_path):
                     tail_seq = max(tail_seq, int(env.get("seq", -1)))
-                    if env.get("kind") == USER_MESSAGE:
+                    if env.get("kind") == UserMessage.__name__:
                         payload = env.get("payload") or {}
                         if isinstance(payload, dict) and "turn_index" in payload:
                             next_turn_index = int(payload["turn_index"]) + 1

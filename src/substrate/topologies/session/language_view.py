@@ -21,12 +21,10 @@ from ...language.catalog import CATALOG
 from ...language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
 from .language_lines import language_lines
 from .vocabulary import (
-    LANGUAGE_DRIFT,
-    SESSION_CHANGED,
-    USER_MESSAGE,
     LanguageStream,
     StopReason,
 )
+from .structs import LanguageDrift, SessionChanged, UserMessage
 
 _FINAL_STOPS = (StopReason.END_TURN, StopReason.WRAP_UP)
 
@@ -95,13 +93,13 @@ def language_view(record: Path) -> dict[str, Any]:
     changes: list[dict[str, Any]] = []
     turn_of_seq: dict[int, int] = {}
     for e in events:
-        if e["kind"] == USER_MESSAGE:
+        if e["kind"] == UserMessage.__name__:
             turn = int(e["payload"]["turn_index"])
         turn_of_seq[int(e["seq"])] = turn
-        if e["kind"] == SESSION_CHANGED:
+        if e["kind"] == SessionChanged.__name__:
             changes.append({"seq": e["seq"], "turn": turn, **_payload(e)})
     for e in events:
-        if e["kind"] == LANGUAGE_DRIFT:
+        if e["kind"] == LanguageDrift.__name__:
             p = _payload(e)
             shifts.append({"seq": e["seq"], "turn": turn_of_seq.get(int(p["source_seq"]), -1), **p})
     lanes = {

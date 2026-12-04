@@ -13,7 +13,10 @@ from substrate.topologies.session import vocabulary as v
 
 
 def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
-    assert (v.LANGUAGE_PROFILE, v.LANGUAGE_DRIFT) == ("LanguageProfile", "LanguageDrift")
+    assert (LanguageProfile.__name__, LanguageDrift.__name__) == (
+        "LanguageProfile",
+        "LanguageDrift",
+    )
     assert (
         v.SessionProducerKind.LANGUAGE == "language"
         and v.SessionProducerKind.LANGUAGE in v.SESSION_PRODUCER_KINDS
@@ -33,8 +36,6 @@ def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
     ]
     assert [p.value for p in v.LanguagePairing] == ["final", "turn"]
     for name in (
-        "LANGUAGE_PROFILE",
-        "LANGUAGE_DRIFT",
         "SessionProducerKind",
         "LanguageStream",
         "LanguagePairing",

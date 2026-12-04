@@ -28,7 +28,6 @@ from typing import Any, Final
 from msgspec import Struct
 
 from ...language.drift import Direction
-from ..tool_loop.kinds import FINAL_ANSWER
 from ..tool_loop.tools import TOOL_NAME_BUILD, TOOL_NAME_DELEGATE, TOOL_NAME_REVIEW
 
 # Sprint 070 (2026-09-02): closed-set string values as StrEnum. Each class
@@ -75,36 +74,6 @@ class SessionWarningKind(StrEnum):
 END_ON_EXIT_SENTINEL: Final[str] = "/exit"
 
 
-# Session-vocabulary kind names (session-vocabulary.md, ratified 2026-08-25).
-SESSION_STARTED = "SessionStarted"
-USER_MESSAGE = "UserMessage"
-MODEL_REPLY = "ModelReply"
-PARK = "Park"
-SESSION_ENDED = "SessionEnded"
-SESSION_END_REQUESTED = "SessionEndRequested"
-TRANSCRIPT_COMPACTED = "TranscriptCompacted"
-SESSION_WARNING = "SessionWarning"
-BACKGROUND_TASK_ENDED = "BackgroundTaskEnded"  # UI sprint 104
-# Written by the daemon on a soft interrupt (Phase 8 item 6).
-INTERRUPT_REQUESTED = "InterruptRequested"
-# Written by the model step when the session's driver, bundle, per_turn or date differs from the
-# last recorded value (session vocabulary § P.4, K274).
-SESSION_CHANGED = "SessionChanged"
-# v0.5 (session-vocabulary.md § Q, sprint K282): a harness driver's tool calls, written by the model
-# step while the driver's own loop runs. Neither starts a producer (§ Q.3).
-HARNESS_TOOL_CALL = "HarnessToolCall"
-HARNESS_TOOL_RESULT = "HarnessToolResult"
-# v0.24 (session-vocabulary.md § AI, sprint 554): a thinking-capable model's separate reasoning,
-# written by the model step before its ModelReply, read off the single-shot response's
-# `message.thinking`. No trigger subscribes to it.
-MODEL_THINKING = "ModelThinking"
-# v0.17 (session-vocabulary.md § AB, editor shared item 0(d)): a file a view wrote, appended by
-# SessionRegistry.append_event during a turn or between turns. No trigger subscribes to it.
-FILE_WRITTEN = "FileWritten"
-
-# v0.2 additions (session-vocabulary.md § I, sprint 058, 2026-09-01).
-PROMPT_FRAGMENT = "PromptFragment"
-PROMPT_COMPOSED = "PromptComposed"
 # PromptComposed.strategy from K261: the model producer's whole input for one call.
 PROMPT_STRATEGY_MODEL_INPUT: Final[str] = "model_input"
 
@@ -113,20 +82,6 @@ COMPACTION_ROLLING_WINDOW: Final[str] = "rolling_window"
 COMPACTION_TOOL_OUTPUT_CLEARED: Final[str] = "tool_output_cleared"
 COMPACTION_REASON_WINDOW_EXCEEDED: Final[str] = "driver_window_exceeded"
 
-# v0.3 (session-vocabulary.md § K, sprint K259, 2026-10-09). `Returned` ends a turn; `Park` ends a
-# turn on records written before v0.3. Readers accept both (§ K.3).
-RETURNED = "Returned"
-# v0.11 (§ W, sprint K309): language measured live.
-LANGUAGE_PROFILE = "LanguageProfile"
-LANGUAGE_DRIFT = "LanguageDrift"
-# v0.14 (§ Z): topology runs. The first two in the caller's record, the report in the run's.
-TOPOLOGY_RUN_STARTED = "TopologyRunStarted"
-TOPOLOGY_RUN_ENDED = "TopologyRunEnded"
-REPORT_WRITTEN = "ReportWritten"
-TURN_END_KINDS: Final[frozenset[str]] = frozenset({RETURNED, PARK})
-# Kinds a session record written before v0.3 carries and v0.3 no longer writes (§ K.3); a reader
-# of session records accepts them.
-LEGACY_SESSION_KINDS: Final[frozenset[str]] = frozenset({PARK, FINAL_ANSWER})
 # Park.reason on old records, read as Returned.reason.
 LEGACY_PARK_REASONS: Final[dict[str, str]] = {"final_answer": "replied", "interrupt": "interrupted"}
 # SessionEnded.reason on old records (§ K.5): the turn cap ended a session with "timeout".
@@ -232,33 +187,68 @@ def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:
     return replies
 
 
+from ..tool_loop import FinalAnswer  # noqa: E402 — after the five definitions structs.py imports
+from .structs import (  # noqa: E402
+    BackgroundTaskEnded,
+    FileWritten,
+    HarnessToolCall,
+    HarnessToolResult,
+    InterruptRequested,
+    LanguageDrift,
+    LanguageProfile,
+    ModelReply,
+    ModelThinking,
+    Park,
+    PromptComposed,
+    PromptFragment,
+    ReportWritten,
+    Returned,
+    SessionChanged,
+    SessionEnded,
+    SessionEndRequested,
+    SessionStarted,
+    SessionWarning,
+    TopologyRunEnded,
+    TopologyRunStarted,
+    TranscriptCompacted,
+    UserMessage,
+)
+
 SESSION_KINDS: frozenset[str] = frozenset(
     {
-        SESSION_STARTED,
-        USER_MESSAGE,
-        MODEL_REPLY,
-        PARK,
-        RETURNED,
-        SESSION_ENDED,
-        SESSION_END_REQUESTED,
-        TRANSCRIPT_COMPACTED,
-        SESSION_WARNING,
-        PROMPT_FRAGMENT,
-        PROMPT_COMPOSED,
-        BACKGROUND_TASK_ENDED,
-        INTERRUPT_REQUESTED,
-        SESSION_CHANGED,
-        HARNESS_TOOL_CALL,
-        HARNESS_TOOL_RESULT,
-        FILE_WRITTEN,
-        MODEL_THINKING,
-        LANGUAGE_PROFILE,
-        LANGUAGE_DRIFT,
-        TOPOLOGY_RUN_STARTED,
-        TOPOLOGY_RUN_ENDED,
-        REPORT_WRITTEN,
+        c.__name__
+        for c in (
+            SessionStarted,
+            UserMessage,
+            ModelReply,
+            Park,
+            Returned,
+            SessionEnded,
+            SessionEndRequested,
+            TranscriptCompacted,
+            SessionWarning,
+            PromptFragment,
+            PromptComposed,
+            BackgroundTaskEnded,
+            InterruptRequested,
+            SessionChanged,
+            HarnessToolCall,
+            HarnessToolResult,
+            FileWritten,
+            ModelThinking,
+            LanguageProfile,
+            LanguageDrift,
+            TopologyRunStarted,
+            TopologyRunEnded,
+            ReportWritten,
+        )
     }
 )
+TURN_END_KINDS: Final[frozenset[str]] = frozenset({Returned.__name__, Park.__name__})
+# Kinds a session record written before v0.3 carries and v0.3 no longer writes (§ K.3); a reader
+# of session records accepts them. `Returned` ends a turn; `Park` ends a turn on records written
+# before v0.3. Readers accept both (§ K.3).
+LEGACY_SESSION_KINDS: Final[frozenset[str]] = frozenset({Park.__name__, FinalAnswer.__name__})
 
 
 # v0.2 additions — `PromptSource` StrEnum for `PromptFragment.source`.
@@ -591,24 +581,14 @@ __all__ = [
     "RunRole",
     "RunOutcome",
     "RUN_SLASH_SOURCE",
-    "REPORT_WRITTEN",
-    "TOPOLOGY_RUN_ENDED",
-    "TOPOLOGY_RUN_STARTED",
     "END_ON_EXIT_SENTINEL",
     "LEGACY_PARK_REASONS",
     "LEGACY_SESSION_END_REASONS",
-    "INTERRUPT_REQUESTED",
-    "FILE_WRITTEN",
-    "MODEL_THINKING",
     "LEGACY_SESSION_KINDS",
     "ParkReason",
     "PromptSource",
     "SessionEndReason",
     "SessionWarningKind",
-    "MODEL_REPLY",
-    "PARK",
-    "PROMPT_COMPOSED",
-    "PROMPT_FRAGMENT",
     "PROMPT_SOURCES",
     "SYSTEM_SOURCES",
     "SKILL_SLASH_PREFIX",
@@ -617,27 +597,15 @@ __all__ = [
     "CACHE_LAYOUT_SOURCES",
     "SESSION_CHANGE_FIELDS",
     "LANGUAGE_INTENTS",
-    "SESSION_CHANGED",
-    "HARNESS_TOOL_CALL",
-    "HARNESS_TOOL_RESULT",
     "ToolMode",
-    "RETURNED",
     "LanguagePairing",
     "LanguageStream",
-    "LANGUAGE_DRIFT",
-    "LANGUAGE_PROFILE",
     "ReturnReason",
-    "SESSION_ENDED",
-    "SESSION_END_REQUESTED",
     "SESSION_KINDS",
     "SESSION_OPEN_SOURCES",
-    "SESSION_STARTED",
-    "SESSION_WARNING",
     "StopReason",
-    "TRANSCRIPT_COMPACTED",
     "TURN_END_KINDS",
     "TURN_SCOPED_SOURCES",
-    "USER_MESSAGE",
     "is_prompt_source",
     "parse_prompt_source",
     "LEGACY_PROMPT_SOURCES",
