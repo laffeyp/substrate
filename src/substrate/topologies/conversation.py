@@ -19,8 +19,7 @@ fires at a chunk boundary) is the pair_coding pattern; a conversation can adopt 
 turn-based keeps the CI record deterministic for Level-2 replay.
 
 Stage 5 of the substrate refactor: `conversation_topology` returns a frozen typed `Topology`
-declaration (design review r3 "Topology construction"), not a builder-function callback over a
-`TopologyBuilder`.
+declaration (design review r3 "Topology construction"), not a builder-function callback.
 Names derive from the code or pin to the closed `_Vocab` / instrument-name enums where the name is
 a contract on the record: speaker kinds derive as `speaker-<i>` (body `speaker` + per-copy key); the
 transcript View pins to `transcript` (every speaker and instrument reads it); the round-robin

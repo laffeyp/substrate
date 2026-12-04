@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """The SWE-bench matrix wiring — suite assembly + arm topology build (no Docker, no model)."""
 
+from substrate.declaration import Topology
 import pytest
 
 from substrate.assay.suite import BASELINE, FULL
@@ -49,7 +50,7 @@ def test_arm_build_returns_a_topology_without_io(tmp_path):
     topo = suite.arms[0].build(
         suite.cases[0]
     )  # constructs the responder + topology; no clone/model call
-    assert callable(topo)
+    assert isinstance(topo, Topology)
 
 
 def test_sprint_159_matrix_names_and_roles():

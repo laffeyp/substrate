@@ -55,7 +55,7 @@ from ..constants import RUN_FINALISED, RUN_STARTED, RunStatus
 from ..errors import SubstrateError
 from ..record.live import LiveRecord
 from .runtime import Runtime
-from .topology import TopologyBuilder
+from .topology import Registrable
 
 # An export rule: the outer Struct type to emit for a given inner kind, plus a transform
 # that builds it from the inner frame's payload dict. The transform defaults to splatting
@@ -115,7 +115,7 @@ class EmbeddedSubstrate:
     Inner `substrate.*` kinds NEVER cross unless explicitly mapped; unmapped application kinds
     never cross."""
 
-    topology: Callable[[TopologyBuilder], None]
+    topology: Registrable
     exports: Mapping[type, type | ExportRule] = field(default_factory=dict)
     default_export: type | ExportRule | None = None
     inner_poll_ms: int = 5
@@ -151,7 +151,7 @@ class EmbeddedSubstrate:
 
 
 def embedded_substrate(
-    topology: Callable[[TopologyBuilder], None],
+    topology: Registrable,
     *,
     exports: Mapping[type, type | ExportRule] | None = None,
     default_export: type | ExportRule | None = None,

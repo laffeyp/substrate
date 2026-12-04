@@ -129,7 +129,7 @@ class WhileTrue:
     cooldown enforcement lives in the runtime, which owns the single, replayable
     append-counter (subscription-matched cycles) and the wall-clock clock + replay-ceiling
     demotion. WhileTrue therefore does NOT self-throttle (that would double-enforce);
-    `cooldown` is exposed so TopologyBuilder.trigger can lift it to the trigger level.
+    `cooldown` is exposed so Topology.to_registration can lift it to the trigger level.
     `cooldown` is configuration, not run state — it is set once and never mutated."""
 
     def __init__(self, cooldown: Cooldown | None = None) -> None:

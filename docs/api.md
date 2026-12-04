@@ -177,7 +177,7 @@ The cooldown is a TRIGGER-level concept (kernel §6 — "throttled by a cooldown
 cooldown enforcement lives in the runtime, which owns the single, replayable
 append-counter (subscription-matched cycles) and the wall-clock clock + replay-ceiling
 demotion. WhileTrue therefore does NOT self-throttle (that would double-enforce);
-`cooldown` is exposed so TopologyBuilder.trigger can lift it to the trigger level.
+`cooldown` is exposed so Topology.to_registration can lift it to the trigger level.
 `cooldown` is configuration, not run state — it is set once and never mutated.
 
 ### `Logical(appends: int = 0)`
@@ -278,30 +278,13 @@ Finalise only when all composed policies agree to finalise.
 
 ## Topology & execution
 
-### `TopologyBuilder() -> 'None'`
+### `register_topology(name: 'str', topology: 'Registrable') -> 'None'`
 
-Declares a topology — the Producers, Triggers, Routes, Views, and TerminationPolicy a run
-is built from. A `topology(b)` function receives one of these and calls its methods; the
-runtime builds + statically validates it (`build`) before the run opens. This is the primary
-authoring surface.
+Register a topology under a name so the CLI can run it by `--topology <name>`.
 
-- `baseline(self, **metadata: 'Any') -> 'None'` — Attach run metadata (fixtures, seeds, environment identifiers) recorded in the RunStarted manifest, so every record is interpretable from a known baseline.
-- `build(self) -> 'Registration'` — Freeze and statically validate (design §5.5).
-- `initial(self, kind: 'str', *, input: 'Any' = None) -> 'None'` — Declare an initial Producer started at run open (seq 0), with `input`.
-- `instrument(self, name: 'str', *, on: 'str', schemas: 'Sequence[type]', input_builder: 'Callable[[TriggerContext], Any]', factory: 'Callable[[], Producer] | None' = None, start: 'Producer | None' = None, schema_version: 'int' = 1, deterministic: 'bool' = False, into: 'str | None' = None, via: 'Callable[[Any], Any] | None' = None) -> 'None'` — Wire a side-Producer INSTRUMENT in one call — the common observe-(and-stage) pattern.
-- `producer_kind(self, kind: 'str', *, schemas: 'Sequence[type]', schema_version: 'int', factory: 'Callable[[], Producer] | None' = None, start: 'Producer | None' = None, embedded: 'EmbeddedDecl | None' = None, deterministic: 'bool' = False, author_version: 'str | None' = None, budget: 'Budget | None' = None) -> 'None'` — Register a Producer kind: its name, the frozen msgspec Struct event schemas it may emit (+ schema_version), and the Producer to run.
-- `route(self, id: 'str', *, subscription: 'Subscription', slot: 'str', transform: 'Callable[[Any], Any]') -> 'None'` — Register a Route: on an event matching `subscription`, stage `transform(event)` into the named `slot` so a later Trigger's input_builder can read it (carrying context — e.g. a failure reason — forward into the Producer it starts).
-- `termination(self, policy: 'TerminationPolicy', *, scope: 'str' = 'run') -> 'None'` — Set the TerminationPolicy that decides when the run ends (see the termination recipes: quiescence, threshold_count, all_completed, pause_await_input, ...).
-- `trigger(self, id: 'str', *, subscription: 'Subscription', predicate: 'Callable[[TriggerContext], bool]', starts: 'str', input_builder: 'Callable[[TriggerContext], Any]', policy: 'FiringPolicy | None' = None, cooldown: 'Cooldown | None' = None) -> 'None'` — Register a Trigger: when an event matching `subscription` is appended and `predicate` (over the Views) holds, start a `starts` Producer with the input from `input_builder`. `policy` (default PerEvent) controls how often it fires — Once, PerEvent, PerKey, WhileTrue; `cooldown` throttles it.
-- `view(self, name: 'str', view: 'View') -> 'None'` — Register a named View — a deterministic incremental projection over the bus (e.g. KindBuffer, KindCount) that Predicates read.
+### `get_topology(name: 'str') -> 'Registrable'`
 
-### `register_topology(name: 'str', factory: 'Callable[[TopologyBuilder], None]') -> 'None'`
-
-Register a topology factory under a name so the CLI can run it by `--topology <name>`.
-
-### `get_topology(name: 'str') -> 'Callable[[TopologyBuilder], None]'`
-
-Look up a topology factory registered with `register_topology`; raises KeyError if
+Look up a topology registered with `register_topology`; raises KeyError if
 unknown (naming the registered topologies).
 
 ### `Runtime(record_root: 'Path | str', *, persistent: 'bool' = False, fsync: 'FsyncPolicy' = Interval(milliseconds=100), admission: 'int' = 1024, budget_us: 'int' = 100, hysteresis_k: 'int' = 3, writer_stats: 'bool' = False, diagnostics: 'bool' = False) -> 'None'`
@@ -312,8 +295,8 @@ Executes one topology and produces one run record (single-use).
 - `inject_event(self, event: 'Any') -> 'None'` — Inject an APPLICATION event onto a live run's inbox from OUTSIDE any Producer.
 - `is_running(self) -> 'bool'` — True while this run is live and still RUNNING — not before it starts, not once it has paused, finalised or failed.
 - `live_instances(self) -> 'dict[str, str]'` — instance_id -> producer kind for every live Producer, in schedule order; `{}` before a run starts.
-- `resume(self, topology: 'Registrable | Callable[[TopologyBuilder], None]', *, resume_event: 'Any') -> 'RunResult'` — Resume a PAUSED persistent-bus run at its existing record (F-TERM-3 / F-PERS-2).
-- `run(self, topology: 'Registrable | Callable[[TopologyBuilder], None]', *, name: 'str | None' = None) -> 'RunResult'` — Run a topology to a fresh run record.
+- `resume(self, topology: 'Registrable', *, resume_event: 'Any') -> 'RunResult'` — Resume a PAUSED persistent-bus run at its existing record (F-TERM-3 / F-PERS-2).
+- `run(self, topology: 'Registrable', *, name: 'str | None' = None) -> 'RunResult'` — Run a topology to a fresh run record.
 
 ### `RunResult(run_id: str, record_root: str, status: substrate.constants.RunStatus, final_event: substrate.types.Event | None, elapsed_seconds: float, finalisation_payload: Any | None)`
 
@@ -516,7 +499,7 @@ Read an off-bus sidecar JSONL file into a list of records (read-only). Used by
 
 ## Composition (technical §20)
 
-### `embedded_substrate(topology: 'Callable[[TopologyBuilder], None]', *, exports: 'Mapping[type, type | ExportRule] | None' = None, default_export: 'type | ExportRule | None' = None, inner_poll_ms: 'int' = 5) -> 'Callable[[Any], AsyncIterator[Any]]'`
+### `embedded_substrate(topology: 'Registrable', *, exports: 'Mapping[type, type | ExportRule] | None' = None, default_export: 'type | ExportRule | None' = None, inner_poll_ms: 'int' = 5) -> 'Callable[[Any], AsyncIterator[Any]]'`
 
 Build a Producer (the `start` callable) that runs `topology` as an INNER substrate and
 exports the mapped inner kinds onto the outer bus (technical §20).
@@ -553,7 +536,7 @@ the inner run is always citable from the outer record (§20). Omitting it raises
 InnerRootRequired, which surfaces as a recorded outer substrate.ProducerFailed (not a
 fabricated, un-citable fallback root).
 
-### `EmbeddedSubstrate(topology: 'Callable[[TopologyBuilder], None]', exports: 'Mapping[type, type | ExportRule]' = <factory>, default_export: 'type | ExportRule | None' = None, inner_poll_ms: 'int' = 5) -> None`
+### `EmbeddedSubstrate(topology: 'Registrable', exports: 'Mapping[type, type | ExportRule]' = <factory>, default_export: 'type | ExportRule | None' = None, inner_poll_ms: 'int' = 5) -> None`
 
 The declaration of an embedded substrate (technical §20; design r4 "Same-bus merge and
 embedding"): the inner `topology`, the ExportMap `exports` keyed by the inner event's Struct

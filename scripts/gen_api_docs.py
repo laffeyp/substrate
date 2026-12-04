@@ -51,7 +51,6 @@ GROUPS: dict[str, list[str]] = {
         "all_of",
     ],
     "Topology & execution": [
-        "TopologyBuilder",
         "register_topology",
         "get_topology",
         "Runtime",
@@ -153,7 +152,7 @@ GROUPS: dict[str, list[str]] = {
     ],
 }
 
-_METHODS_FOR = {"Runtime", "TopologyBuilder", "LiveRecord"}  # classes whose methods to list
+_METHODS_FOR = {"Runtime", "LiveRecord"}  # classes whose methods to list
 
 
 def _signature(obj: object) -> str:

@@ -9,6 +9,7 @@ migrated off the heavy `swebench_solver_topology_with_test_selection` — both n
 light `swebench_repair_topology`. The pre-Sprint-199c per-file DeprecationWarning filter is
 gone; the migration removed the last live callers of the deprecated heavy topology."""
 
+from substrate.declaration import Topology
 from substrate.assay.suite import BASELINE, FULL, Case
 from substrate.assay.swebench_suite import (
     safe_case_id,
@@ -52,13 +53,17 @@ def test_solver_topology_from_payload_returns_a_topology():
     topo = solver_topology_from_payload(
         _PAYLOAD, [DeterministicResponder(), DeterministicResponder()], n=2, max_rounds=1
     )
-    assert callable(topo)  # building the topology does no I/O; the runner runs only at run time
+    assert isinstance(
+        topo, Topology
+    )  # building the topology does no I/O; the runner runs only at run time
 
 
 def test_solver_arm_build_returns_a_topology_from_a_case():
     arm = swebench_solver_arm("full", FULL, models=["qwen2.5-coder:7b"], n=2)
     assert arm.role == FULL
-    assert callable(arm.build(_case()))  # one model cycled across 2 slots; no connection at build
+    assert isinstance(
+        arm.build(_case()), Topology
+    )  # one model cycled across 2 slots; no connection at build
 
 
 def test_swebench_suite_assembles_and_validates(tmp_path):

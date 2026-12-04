@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from substrate.declaration import Topology
 from substrate.api import read_record
 from substrate.topologies import bundled
 
@@ -35,7 +36,7 @@ def test_swebench_repair_factory_returns_a_topology(monkeypatch, tmp_path):
     monkeypatch.setenv("SUBSTRATE_CI_FIXTURE_ROOT", str(tmp_path / "fixtures"))
     factory = bundled.BUNDLED["swebench_repair"]
     topo = factory()
-    assert callable(topo)
+    assert isinstance(topo, Topology)
 
 
 def test_swebench_repair_committed_ci_record_reads_cleanly():

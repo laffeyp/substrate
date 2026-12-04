@@ -1,17 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """The typed declaration pieces — a topology as a frozen, validated value built from
-typed parts, beside today's procedural ``TopologyBuilder`` (refactor sequence stage 3,
-the expand phase of Parallel Change).
+typed parts (refactor sequence stage 3).
 
 This module adds the nine-pieces authoring surface the specifications describe (technical
 spec DRAFT 6 §16; design review r3 "Topology construction" / "Names and references" /
 "Other builder declarations"): ``Body``/``ContextBody`` (the Producer Protocol an async
 generator matches), ``Producer[In, Out]``, ``View[T]``, ``Predicate[E]``, ``Trigger[E, In]``,
 ``Route[E, S]``, ``Slot[S]``, ``Fragment``, ``Topology``, and the identifier types. Nothing
-in the kernel changes: a ``Topology`` carries ``__call__(self, b)`` that translates the
-declaration into calls on today's ``TopologyBuilder``, so ``Runtime.run(topology)`` accepts
-it unchanged (any ``Callable[[TopologyBuilder], None]`` is already the runtime's contract).
+in the kernel changes: a ``Topology`` carries ``to_registration()``, which lowers the
+declaration to the ``Registration`` the runtime drives, so ``Runtime.run(topology)`` takes it
+directly.
 
 Why these are frozen dataclasses and not msgspec Structs: a Topology is an in-memory
 authoring value whose fields hold callables and ``type`` objects (bodies, predicates,
@@ -149,7 +148,7 @@ class Embedded[In, Out](Producer[In, Out]):
     @classmethod
     def of(
         cls,
-        topology: Callable[[api.TopologyBuilder], None],
+        topology: Topology,
         emits: tuple[type[Out], ...],
         *,
         exports: Mapping[type, type | ExportRule] | None = None,
@@ -388,8 +387,8 @@ class Topology:
     """A frozen, validated arrangement of the pieces. The constructor refuses a malformed
     topology before any run (two declarations that derive one name; a Trigger starting an
     undeclared Producer; a subscription naming a kind nobody emits and that is not declared
-    ``external``). ``__call__`` translates it onto today's ``TopologyBuilder`` so
-    ``Runtime.run(self)`` runs it unchanged. The declaration holds no run state: a fresh View
+    ``external``). ``to_registration()`` lowers it to the ``Registration`` ``Runtime.run(self)``
+    drives. The declaration holds no run state: a fresh View
     and a fresh firing policy are minted per run, so one declaration runs many times."""
 
     producers: tuple[Producer[Any, Any], ...]
@@ -436,9 +435,7 @@ class Topology:
 
     def to_registration(self) -> Registration:
         """The run structure the Runtime drives, built straight from this declaration's frozen
-        fields: no ``TopologyBuilder`` is made. It yields what ``__call__`` plus
-        ``TopologyBuilder.build`` yield (same lowering, same refusals), so the manifest and the
-        driving are unchanged. Called once per run: a fresh View, a fresh default firing policy
+        fields. Called once per run: a fresh View, a fresh default firing policy
         and, for a Producer with ``state``, one state body per run are minted here."""
         reg = Registration()
         for p in self.producers:
@@ -506,79 +503,6 @@ class Topology:
                 raise RegistrationError(f'initial "{init.kind}" — unknown Producer kind.')
         return reg
 
-    def __call__(self, b: api.TopologyBuilder) -> None:
-        for p in self.producers:
-            if p.state is not None:
-                # `state` is a factory called ONCE per run (this __call__ runs once per run,
-                # since Runtime translates the topology each run). The body it returns keeps
-                # state across the Producer's firings, so the kernel's per-instance factory
-                # must hand back that SAME body every firing — not call the state factory again,
-                # which would mint fresh state per firing and kill the guard (prev_write).
-                body = p.state()
-
-                def _factory(_b: Body[Any, Any] = body) -> api.Producer:
-                    return _b  # type: ignore[return-value]
-
-                _factory.__qualname__ = getattr(body, "__qualname__", _factory.__qualname__)
-
-                b.producer_kind(
-                    p.kind,
-                    schemas=list(p.emits),
-                    schema_version=p.schema_version,
-                    factory=_factory,
-                    deterministic=p.deterministic,
-                    author_version=p.author_version,
-                    budget=p.budget,
-                )
-            elif isinstance(p, Embedded):
-                b.producer_kind(
-                    p.kind,
-                    schemas=list(p.emits),
-                    schema_version=p.schema_version,
-                    embedded=p.substrate,
-                    deterministic=p.deterministic,
-                    author_version=p.author_version,
-                    budget=p.budget,
-                )
-            else:
-                b.producer_kind(
-                    p.kind,
-                    schemas=list(p.emits),
-                    schema_version=p.schema_version,
-                    start=p.body,  # type: ignore[arg-type]
-                    deterministic=p.deterministic,
-                    author_version=p.author_version,
-                    budget=p.budget,
-                )
-        for i in self.initial:
-            b.initial(i.producer.kind, input=i.input)
-        for v in self.views:
-            b.view(v.wire_name, v.make())
-        for t in self.triggers:
-            kinds = frozenset(_wire_kind(k) for k in t._on_kinds)
-            event_type = t.on if not isinstance(t.on, tuple) else t._on_kinds[0]
-            b.trigger(
-                t.id,
-                subscription=api.Subscription(kinds=kinds),
-                predicate=_lower(t.when, event_type),
-                starts=t.start.kind,
-                input_builder=_lower(t.input, event_type),
-                policy=t.policy,
-                cooldown=t.cooldown,
-            )
-        for r in self.routes:
-            kinds = frozenset(_wire_kind(k) for k in r._on_kinds)
-            b.route(
-                r.id,
-                subscription=api.Subscription(kinds=kinds),
-                slot=r.into.wire_name,
-                transform=_lower_transform(r.transform, r._on_kinds[0], r.into.of),
-            )
-        if self.baseline:
-            b.baseline(**self.baseline)
-        if self.termination is not None:
-            b.termination(self.termination)
-
 
 # ── translation helpers ────────────────────────────────────────────────────────
 def _fixed_factory(start: Any) -> Callable[[], api.Producer]:
@@ -595,7 +519,8 @@ def _fixed_factory(start: Any) -> Callable[[], api.Producer]:
 
 def _producer_kind_reg(p: Producer[Any, Any]) -> ProducerKindReg:
     """One Producer declaration as the kernel's registration of its kind, with the refusals
-    ``TopologyBuilder.producer_kind`` applies."""
+    the registration of a kind applies (reserved prefix, Struct and frozen checks, a factory that
+    must build)."""
     export_map: dict[str, str] | None = None
     validate_factory = False
     if p.state is not None:

@@ -13,8 +13,8 @@ CI: deterministic stand-ins (the wiring runs reproducibly, Level-2 replayable). 
 real writer model and a real finder model.
 
 Stage 5 of the substrate refactor: `adversarial_pair_topology` returns a frozen typed `Topology`
-declaration (design review r3 "Topology construction"), not a builder-function callback over a
-`TopologyBuilder`. No author string names a part: the writer/finder kinds derive from their bodies
+declaration (design review r3 "Topology construction"), not a builder-function callback.
+No author string names a part: the writer/finder kinds derive from their bodies
 (`write`, `find`); the two Triggers derive as `find-on-artifact` and `write-on-challenge`; the
 artifacts View derives as `kind-buffer-artifact`; the challenge Route derives as
 `challenge-on-challenge`. The one name that IS a contract — the staged slot the writer reads — pins

@@ -27,17 +27,18 @@ from __future__ import annotations
 import asyncio
 import shutil
 from collections.abc import AsyncIterator
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
-from substrate.topologies.session import UserMessage, session_topology
+from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger
+from substrate.topologies.session import Park, Returned, UserMessage, session_topology
 from substrate.topologies.session.config import SessionConfig
 from substrate.topologies.session.vocabulary import (
     PRODUCER_KIND_DRIVER_STEPPER,
     TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
-    TURN_END_KINDS,
 )
 from substrate.topologies.tool_loop.tools import CALCULATOR
 
@@ -45,7 +46,14 @@ _FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "golden" / "parked
 _TURNS = ("what is (2 + 3) times 4?",)  # one turn, no /exit -> the session parks after it
 
 
-def _stepper_factory() -> Any:
+class _ParkedVocab(StrEnum):
+    """The driver_stepper Producer kind and its Trigger id, pinned to the committed record."""
+
+    DRIVER_STEPPER = PRODUCER_KIND_DRIVER_STEPPER
+    T_DRIVER_STEPPER_ON_RETURNED = TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED
+
+
+def _stepper_body() -> Any:
     async def _stepper(inp: Any) -> AsyncIterator[UserMessage]:
         turn_index = int(inp.get("turn_index", 0)) if hasattr(inp, "get") else 0
         if turn_index >= len(_TURNS):
@@ -57,10 +65,13 @@ def _stepper_factory() -> Any:
             slash_source="ci",
         )
 
-    return lambda: _stepper
+    # The committed parked record fingerprints this kind by the qualname of the factory lambda the
+    # builder form registered; the body carries it so the fixture stays byte-identical.
+    _stepper.__qualname__ = "_stepper_factory.<locals>.<lambda>"
+    return _stepper
 
 
-def _parked_session_topology() -> Any:
+def _parked_session_topology() -> Topology:
     base = session_topology(
         config=SessionConfig(
             driver=DeterministicResponder(seed=0),
@@ -76,31 +87,36 @@ def _parked_session_topology() -> Any:
             script=None,
         )
     )
+    driver_stepper: Producer[Any, Any] = Producer(
+        _stepper_body(),
+        (UserMessage,),
+        name=_ParkedVocab.DRIVER_STEPPER,
+        deterministic=True,
+    )
 
-    def topo(b: api.TopologyBuilder) -> None:
-        base(b)
-        b.producer_kind(
-            PRODUCER_KIND_DRIVER_STEPPER,
-            schemas=[UserMessage],
-            schema_version=1,
-            factory=_stepper_factory(),
-            deterministic=True,
-        )
-        b.initial(PRODUCER_KIND_DRIVER_STEPPER, input={"turn_index": 0})
-        b.trigger(
-            TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
-            subscription=api.Subscription(kinds=TURN_END_KINDS),
-            predicate=lambda ctx: int(ctx.event.payload.get("turn_index", 0)) + 1 < len(_TURNS),
-            starts=PRODUCER_KIND_DRIVER_STEPPER,
-            input_builder=lambda ctx: {
-                "turn_index": int(ctx.event.payload.get("turn_index", 0)) + 1
-            },
-            policy=api.PerEvent(),
-        )
-        # No termination override: session_topology's pause_await_input stands, so the run ends
-        # with the session parked, awaiting the next UserMessage.
+    def _more_turns(c: Ctx[Returned]) -> bool:
+        return c.event.turn_index + 1 < len(_TURNS)
 
-    return topo
+    returned_trigger: Trigger[Returned, Any] = Trigger(
+        on=(Returned, Park),
+        start=driver_stepper,
+        when=_more_turns,
+        input=lambda c: {"turn_index": c.event.turn_index + 1},
+        name=_ParkedVocab.T_DRIVER_STEPPER_ON_RETURNED,
+        policy=api.PerEvent(),
+    )
+    # No termination override: session_topology's pause_await_input stands, so the run ends
+    # with the session parked, awaiting the next UserMessage.
+    return Topology(
+        producers=base.producers + (driver_stepper,),
+        views=base.views,
+        triggers=base.triggers + (returned_trigger,),
+        routes=base.routes,
+        initial=base.initial + (Initial(driver_stepper, {"turn_index": 0}),),
+        termination=base.termination,
+        baseline=base.baseline,
+        external=base.external + (Park,),
+    )
 
 
 async def _main() -> None:

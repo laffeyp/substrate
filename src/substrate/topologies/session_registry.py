@@ -83,7 +83,7 @@ from substrate.topologies.session.mcp_channel import McpChannels
 from substrate.topologies.tool_loop.background import TaskTable
 
 if TYPE_CHECKING:
-    from substrate.api import TopologyBuilder
+    from substrate.declaration import Topology
 
 
 class SessionStatus(StrEnum):
@@ -312,7 +312,7 @@ def record_root_key(record_root: str | Path) -> str:
 
 SessionTopologyFactory = Callable[
     ["SessionManifest", Any],  # (manifest, first_turn_user_message | None) → topology
-    Callable[["TopologyBuilder"], None],
+    "Topology",
 ]
 
 
@@ -1820,7 +1820,7 @@ def _stop_timed_out_turn(handle: TurnHandle | None, done: threading.Event) -> No
 
 
 def _run_run_sync(
-    factory: Callable[["TopologyBuilder"], None],
+    factory: "Topology",
     record_root: Path,
     *,
     timeout_seconds: float | None,
@@ -1881,7 +1881,7 @@ def _run_run_sync(
 
 
 def _run_resume_sync(
-    factory: Callable[["TopologyBuilder"], None],
+    factory: "Topology",
     record_root: Path,
     resume_event: Any,
     *,

@@ -6,7 +6,7 @@ The same wiring as ``r1_ensemble.ensemble_topology`` — N candidate Producers s
 one question; a Bus-view Predicate ("≥ K candidates") fires a single adjudicator Once; on the
 adjudicator's completion, cancel-all-others cancels the lingering candidates; all-completed
 finalises — expressed as a value built from the ``substrate.declaration`` pieces. It runs on the
-existing ``Runtime`` unchanged (``Topology.__call__`` translates onto today's ``TopologyBuilder``)
+existing ``Runtime`` unchanged (``Runtime`` drives it through ``Topology.to_registration()``)
 and, under the Golden Master comparator with the derived-name map, produces events equal to the
 original. No Producer, View or Trigger here has a name typed by its author: the adjudicator's kind
 is ``adjudicate`` (its body function), each member's is ``answer-<name>`` (body plus ``key``), the

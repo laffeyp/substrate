@@ -25,7 +25,7 @@ from __future__ import annotations
 import asyncio
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import msgspec
 from msgspec import UNSET, Struct
@@ -76,12 +76,7 @@ from .policies import Decision, TermContext, quiescence
 from .runstate import RunPhase
 from .bus import Bus, _Lifecycle, build_envelope
 from .supervisor import ProducerSupervisor
-from .topology import Registrable, Registration, RegistrationError, as_registrable
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    from .topology import TopologyBuilder
+from .topology import Registrable, Registration, RegistrationError
 
 _QUIESCENCE_POLL_S = 0.01  # writer idle-poll for the quiescence check
 
@@ -179,9 +174,7 @@ class Runtime:
         self._final_event: Event | None = None
         self._final_payload: Any | None = None
 
-    async def run(
-        self, topology: Registrable | Callable[[TopologyBuilder], None], *, name: str | None = None
-    ) -> RunResult:
+    async def run(self, topology: Registrable, *, name: str | None = None) -> RunResult:
         """Run a topology to a fresh run record. Opens at seq 0 with substrate.RunStarted.
 
         `name` (optional) is recorded as RunStarted.payload.name: which topology or application
@@ -191,9 +184,7 @@ class Runtime:
         self._run_name = name
         return await self._drive(topology, resume_event=None)
 
-    async def resume(
-        self, topology: Registrable | Callable[[TopologyBuilder], None], *, resume_event: Any
-    ) -> RunResult:
+    async def resume(self, topology: Registrable, *, resume_event: Any) -> RunResult:
         """Resume a PAUSED persistent-bus run at its existing record (F-TERM-3 / F-PERS-2).
 
         Reattaches to the persisted bus (re-acquires the flock, opens the EXISTING record for
@@ -234,16 +225,14 @@ class Runtime:
             )
         return await self._drive(topology, resume_event=resume_event)
 
-    async def _drive(
-        self, topology: Registrable | Callable[[TopologyBuilder], None], *, resume_event: Any
-    ) -> RunResult:
+    async def _drive(self, topology: Registrable, *, resume_event: Any) -> RunResult:
         if self._used:
             raise RuntimeError("RuntimeAlreadyUsedError: a Runtime is single-use")
         self._used = True
         resuming = resume_event is not None
         started = time.monotonic()
 
-        reg = as_registrable(topology).to_registration()
+        reg = topology.to_registration()
         self._reg = reg
         self._termination = reg.termination or quiescence()
 

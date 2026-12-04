@@ -24,8 +24,8 @@ start until the navigator has reviewed chunk N), so the record is deterministic 
 still emitted as a semantic unit-complete marker (and for the TUI), just not as the gate.
 
 Stage 5 of the substrate refactor: `pair_coding_topology` returns a frozen typed `Topology`
-declaration (design review r3 "Topology construction"), not a builder-function callback over a
-`TopologyBuilder`. Names derive from the code or pin to the closed `_Vocab` enum where a name is
+declaration (design review r3 "Topology construction"), not a builder-function callback.
+Names derive from the code or pin to the closed `_Vocab` enum where a name is
 a contract on the record: the driver and navigator kinds derive from their body functions
 (`driver`, `navigator`); the `to-navigator` Trigger derives as `navigator-on-code-chunk` and the
 `next-chunk` Trigger as `driver-on-suggestion` (`<what-it-starts>-on-<event>`); the Route derives

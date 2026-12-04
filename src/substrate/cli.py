@@ -86,8 +86,8 @@ EXIT_SIGINT = 130  # user interrupted
 _err = Console(stderr=True, markup=False)
 
 
-# ── topology loading (a CLI concern; uses only public Runtime/TopologyBuilder) ──
-def _load_topology(spec: str) -> Callable[[Any], None]:
+# ── topology loading (a CLI concern; uses only public Runtime/Topology) ──
+def _load_topology(spec: str) -> Any:
     """Resolve a topology factory. `spec` is either a bundled-registry name or a
     `path/to/module.py:func` reference. The module path is executed with the user's
     privileges — no sandbox (technical §17); this is documented, not silent."""
@@ -626,9 +626,7 @@ def validate(topology_module: str) -> None:
     Exit 0 (clean) / 64 (registration error or a lint failure)."""
     try:
         topology = _load_topology(topology_module)
-        builder = api.TopologyBuilder()
-        topology(builder)
-        reg = builder.build()
+        reg = topology.to_registration()
     except click.ClickException as exc:
         _err.print(f"[FAIL] {exc.message}")
         sys.exit(EXIT_CONFIG)

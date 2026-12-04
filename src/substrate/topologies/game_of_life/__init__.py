@@ -25,8 +25,8 @@ convergence early-stop (still life / repeated grid) is a natural extension; the 
 the demo crisp.
 
 Stage 5 of the substrate refactor: `game_of_life_topology` returns a frozen typed `Topology`
-declaration (design review r3 "Topology construction"), not a builder-function callback over a
-`TopologyBuilder`. The two Producer kinds derive from their body functions (`world`, `cell`); the
+declaration (design review r3 "Topology construction"), not a builder-function callback.
+The two Producer kinds derive from their body functions (`world`, `cell`); the
 two Trigger ids fall out of the code (`cell-on-cell-tick`, `world-on-cell-next`); the two View
 names pin to the closed `_Vocab` enum (`gens` / `nexts` — a contract the Triggers read). The events
 are byte-identical to the pre-conversion builder's under a committed derived-name map (only the

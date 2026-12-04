@@ -18,6 +18,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from substrate.declaration import Topology
+
 
 def _fixture_repo() -> str:
     d = tempfile.mkdtemp()
@@ -68,7 +70,7 @@ def test_solve_and_grade_arm_build_returns_a_topology(tmp_path):
     )
     case = _fixture_case()
     topo = arm.build(case)
-    assert callable(topo)
+    assert isinstance(topo, Topology)
 
 
 def test_solve_and_grade_arm_registers_grader_producer(tmp_path):

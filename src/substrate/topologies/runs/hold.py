@@ -28,6 +28,7 @@ import msgspec
 from msgspec import Struct
 
 from ... import api
+from ...declaration import Topology
 from ...errors import describe_error
 from ..session import (
     ReportWritten,
@@ -53,7 +54,7 @@ class HeldRun:
     topology: str
     sessions: list[RunSession]
     record_root: Path
-    factory: Callable[[api.TopologyBuilder], None]
+    factory: Topology
     loop: asyncio.AbstractEventLoop | None = None
     runtime: Any = None
     done: threading.Event = field(default_factory=threading.Event)  # set when it has ended
@@ -89,7 +90,7 @@ class RunTable:
         run_id: str,
         topology: str,
         sessions: list[RunSession],
-        factory: Callable[[api.TopologyBuilder], None],
+        factory: Topology,
         record_root: Path,
         ctx: ToolContext | None = None,
     ) -> HeldRun:

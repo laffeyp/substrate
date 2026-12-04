@@ -80,7 +80,6 @@ from .kernel.topology import (
     Budget,
     Cap,
     RegistrationError,
-    TopologyBuilder,
     get_topology,
     register_topology,
 )
@@ -179,7 +178,6 @@ __all__ = [
     "any_of",
     "all_of",
     # topology + execution
-    "TopologyBuilder",
     "register_topology",
     "get_topology",
     "Budget",
