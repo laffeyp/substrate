@@ -54,7 +54,8 @@ from ..kernel.constants import (
 from ..declaration import Embedded, Initial, Producer, Topology, Trigger
 from ..kernel.errors import BusLockedError, ProducerNotFound
 from ..composition import EmbeddedInput
-from ..kernel.policies import Decision, TerminationPolicy, quiescence, threshold_count
+from ..kernel.policies import Decision, TerminationPolicy
+from ..termination import quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.triggers import Once, PerEvent
 from ..views import KindCount

@@ -207,7 +207,7 @@ layers = [
   "substrate._daemon | substrate.adapters",
   "substrate.api",
   "substrate.bundles | substrate.projections | substrate.testing",
-  "substrate.composition | substrate.views",
+  "substrate.composition | substrate.termination | substrate.views",
   "substrate.kernel | substrate.naming | substrate.home",
   "substrate.protocols",
   "substrate.types | substrate.language",

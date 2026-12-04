@@ -47,6 +47,7 @@ from .kernel.topology import (
     TriggerReg,
 )
 from .kernel.triggers import Cooldown, FiringPolicy, Logical, PerEvent, WallClock, WhileTrue
+from .termination import quiescence
 
 # ── identifier types ────────────────────────────────────────────────────────--
 # Names that appear on the record are a public contract. These NewTypes mark the strings
@@ -492,7 +493,7 @@ class Topology:
                 )
             )
         reg.baseline.update(self.baseline)
-        reg.termination = self.termination
+        reg.termination = self.termination or quiescence()
         for treg in reg.triggers:
             if treg.starts not in reg.producer_kinds:
                 raise RegistrationError(

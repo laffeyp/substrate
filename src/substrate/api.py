@@ -57,9 +57,8 @@ from .kernel.errors import (
 )
 from .home import substrate_home
 from .composition import EmbeddedRunFailed, EmbeddedSubstrate, embedded_substrate
-from .kernel.policies import (
-    Decision,
-    TerminationPolicy,
+from .kernel.policies import Decision, TerminationPolicy
+from .termination import (
     all_completed,
     all_of,
     any_of,

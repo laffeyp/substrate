@@ -72,7 +72,7 @@ from .record.record import (
 )
 from .record.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..types import Event
-from .policies import Decision, TermContext, quiescence
+from .policies import Decision, TermContext
 from .runstate import RunPhase
 from .bus import Bus, _Lifecycle, build_envelope
 from .supervisor import ProducerSupervisor
@@ -234,7 +234,11 @@ class Runtime:
 
         reg = topology.to_registration()
         self._reg = reg
-        self._termination = reg.termination or quiescence()
+        if reg.termination is None:
+            raise ValueError(
+                "Registration.termination is unset; Topology.to_registration() lowers the default"
+            )
+        self._termination = reg.termination
 
         lock_fd: int | None = None
         record: RecordWriter | None = None
