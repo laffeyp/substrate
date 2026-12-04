@@ -19,10 +19,7 @@ from substrate import api
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.ci import ci_session_topology
-from substrate.topologies.session.vocabulary import (
-    PRODUCER_KIND_FIRST_MESSAGE,
-    PRODUCER_KIND_SESSION_PROMPT,
-)
+from substrate.topologies.session.vocabulary import SessionProducerKind
 from substrate.topologies.tool_loop.tools import CALCULATOR
 
 from tests.support._text import varied_text
@@ -60,8 +57,8 @@ def test_the_session_registers_nine_producer_kinds(tmp_path: Path) -> None:
         "return",
         "session_end",
         "interrupt_fragment",
-        PRODUCER_KIND_SESSION_PROMPT,
-        PRODUCER_KIND_FIRST_MESSAGE,
+        SessionProducerKind.SESSION_PROMPT,
+        SessionProducerKind.FIRST_MESSAGE,
         "skill_fragment",
     }
     # Four triggers listen to a producer's end: the first message waits for the session prompt,
@@ -91,7 +88,11 @@ def test_session_open_writes_thirteen_envelopes_and_keeps_each_source(tmp_path: 
         for e in envs[:first]
         if e["kind"] == "substrate.ProducerStarted"
     ]
-    assert started == ["session_started", PRODUCER_KIND_SESSION_PROMPT, PRODUCER_KIND_FIRST_MESSAGE]
+    assert started == [
+        "session_started",
+        SessionProducerKind.SESSION_PROMPT,
+        SessionProducerKind.FIRST_MESSAGE,
+    ]
     fragments = [e["payload"] for e in envs if e["kind"] == "PromptFragment"]
     assert [(f["source"], f["precedence"]) for f in fragments] == [
         ("role", 0),
@@ -140,8 +141,8 @@ def test_a_session_with_no_prompt_source_still_has_session_prompt(tmp_path: Path
         )
     )
     reg = topo.to_registration()
-    assert PRODUCER_KIND_SESSION_PROMPT in reg.producer_kinds
-    assert [i.kind for i in reg.initials] == [PRODUCER_KIND_SESSION_PROMPT]
+    assert SessionProducerKind.SESSION_PROMPT in reg.producer_kinds
+    assert [i.kind for i in reg.initials] == [SessionProducerKind.SESSION_PROMPT]
 
 
 def test_a_resume_writes_no_second_first_message(tmp_path: Path) -> None:

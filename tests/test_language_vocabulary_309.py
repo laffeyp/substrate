@@ -15,14 +15,14 @@ from substrate.topologies.session import vocabulary as v
 def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
     assert (v.LANGUAGE_PROFILE, v.LANGUAGE_DRIFT) == ("LanguageProfile", "LanguageDrift")
     assert (
-        v.PRODUCER_KIND_LANGUAGE == "language"
-        and v.PRODUCER_KIND_LANGUAGE in v.SESSION_PRODUCER_KINDS
+        v.SessionProducerKind.LANGUAGE == "language"
+        and v.SessionProducerKind.LANGUAGE in v.SESSION_PRODUCER_KINDS
     )
-    assert v.TRIGGER_ID_LANGUAGE_ON_REPLY == "language-on-reply"
-    assert v.TRIGGER_ID_RETURN_ON_LANGUAGE == "return-on-language"
+    assert v.SessionTriggerId.LANGUAGE_ON_REPLY == "language-on-reply"
+    assert v.SessionTriggerId.RETURN_ON_LANGUAGE == "return-on-language"
     assert {
-        v.TRIGGER_ID_LANGUAGE_ON_REPLY,
-        v.TRIGGER_ID_RETURN_ON_LANGUAGE,
+        v.SessionTriggerId.LANGUAGE_ON_REPLY,
+        v.SessionTriggerId.RETURN_ON_LANGUAGE,
     } <= v.SESSION_TRIGGER_IDS
     assert [s.value for s in v.LanguageStream] == [
         "user",
@@ -35,7 +35,7 @@ def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
     for name in (
         "LANGUAGE_PROFILE",
         "LANGUAGE_DRIFT",
-        "PRODUCER_KIND_LANGUAGE",
+        "SessionProducerKind",
         "LanguageStream",
         "LanguagePairing",
     ):

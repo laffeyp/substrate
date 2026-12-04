@@ -5,8 +5,8 @@
 Stage 5, group 8 (the last conversion). ``session_topology`` was a ``topo(b)`` builder with
 author-typed string names and a ``b.instrument`` call; it is now a frozen ``Topology`` built from
 typed parts. Every Producer kind, Trigger id and View name is pinned to the committed record's
-string via ``_Vocab`` — each is a contract a ``PRODUCER_KIND_*`` / ``TRIGGER_ID_*`` constant names
-and ``ci.py`` / the daemon / the session tests read, so a derived (kebab-cased) form would move the
+string: View names via ``_Vocab``, Producer kinds and Trigger ids via ``SessionProducerKind`` /
+``SessionTriggerId`` (each a contract ``ci.py`` / the daemon / the session tests read, so a derived (kebab-cased) form would move the
 record and break those readers. The ``SessionStarted`` instrument becomes a stateless Producer plus
 a Trigger on the ``RunStarted`` lifecycle kind (declared ``external``). The ``tool`` Producer keeps
 ``prev_write`` across its firings, so it uses the declaration's ``state=`` form (card 388); every

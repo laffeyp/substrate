@@ -466,94 +466,84 @@ def parse_prompt_source(raw: str) -> PromptSource | None:
         return None
 
 
-# Sprint 071 (2026-09-02): every session-topology producer_kind name
-# as a Final[str] constant. The pattern from `constants.py`'s kernel
-# lifecycle names extended to the session layer. A downstream topology
-# that adds its own producer kind adds a member here and to the
-# SESSION_PRODUCER_KINDS frozenset below.
-PRODUCER_KIND_SESSION_STARTED: Final[str] = "session_started"
-PRODUCER_KIND_MODEL: Final[str] = "model"
-PRODUCER_KIND_TOOL: Final[str] = "tool"
-# v0.3 (§ K.4): writes Returned. Records before v0.3 name the same producer `park`.
-PRODUCER_KIND_RETURN: Final[str] = "return"
-PRODUCER_KIND_SESSION_END: Final[str] = "session_end"
-# K263: one producer for every session-open prompt source and the session's warnings (replaces
-# role_fragment, bundle_methodology_fragment, bundle_personality_fragment (now bundle_style),
-# parent_context_fragment, tools_suite_fragment, session_warning and fragment_error_warning).
-PRODUCER_KIND_SESSION_PROMPT: Final[str] = "session_prompt"
-# K263: writes the first turn's UserMessage on a fresh record (was session_open).
-PRODUCER_KIND_FIRST_MESSAGE: Final[str] = "first_message"
-# Phase 8 item 7 — emits PromptFragment(source=interrupt) in response to an
-# InterruptRequested envelope the daemon injected via Runtime.inject_event.
-PRODUCER_KIND_INTERRUPT_FRAGMENT: Final[str] = "interrupt_fragment"
-# K277: writes a requested skill's body as a session-open `skill` fragment.
-PRODUCER_KIND_SKILL_FRAGMENT: Final[str] = "skill_fragment"
-# Also declared by the CI wrapper (ci.py); listed here so the frozenset
-# below covers every kind a session-shape topology can emit.
-PRODUCER_KIND_DRIVER_STEPPER: Final[str] = "driver_stepper"
-# v0.11 (§ W.3): measures a turn's texts between its final reply and Returned.
-PRODUCER_KIND_LANGUAGE: Final[str] = "language"
-# v0.14 (§ Z.2): writes a run session's report when its turn ends.
-PRODUCER_KIND_REPORT: Final[str] = "report"
+class SessionProducerKind(StrEnum):
+    """Every session-topology Producer kind (sprint 071; closed as an enum in sprint 498). Each
+    value is the kind string on the committed record. A downstream topology that adds its own
+    producer kind adds a member here."""
 
-SESSION_PRODUCER_KINDS: Final[frozenset[str]] = frozenset(
-    {
-        PRODUCER_KIND_SESSION_STARTED,
-        PRODUCER_KIND_MODEL,
-        PRODUCER_KIND_TOOL,
-        PRODUCER_KIND_RETURN,
-        PRODUCER_KIND_SESSION_END,
-        PRODUCER_KIND_SESSION_PROMPT,
-        PRODUCER_KIND_FIRST_MESSAGE,
-        PRODUCER_KIND_INTERRUPT_FRAGMENT,
-        PRODUCER_KIND_SKILL_FRAGMENT,
-        PRODUCER_KIND_DRIVER_STEPPER,
-        PRODUCER_KIND_LANGUAGE,
-        PRODUCER_KIND_REPORT,
-    }
-)
+    SESSION_STARTED = "session_started"
+    MODEL = "model"
+    TOOL = "tool"
+    # v0.3 (§ K.4): writes Returned. Records before v0.3 name the same producer `park`.
+    RETURN = "return"
+    SESSION_END = "session_end"
+    # K263: one producer for every session-open prompt source and the session's warnings (replaces
+    # role_fragment, bundle_methodology_fragment, bundle_personality_fragment (now bundle_style),
+    # parent_context_fragment, tools_suite_fragment, session_warning and fragment_error_warning).
+    SESSION_PROMPT = "session_prompt"
+    # K263: writes the first turn's UserMessage on a fresh record (was session_open).
+    FIRST_MESSAGE = "first_message"
+    # Phase 8 item 7 — emits PromptFragment(source=interrupt) in response to an
+    # InterruptRequested envelope the daemon injected via Runtime.inject_event.
+    INTERRUPT_FRAGMENT = "interrupt_fragment"
+    # K277: writes a requested skill's body as a session-open `skill` fragment.
+    SKILL_FRAGMENT = "skill_fragment"
+    # Also declared by the CI wrapper (ci.py).
+    DRIVER_STEPPER = "driver_stepper"
+    # v0.11 (§ W.3): measures a turn's texts between its final reply and Returned.
+    LANGUAGE = "language"
+    # v0.14 (§ Z.2): writes a run session's report when its turn ends.
+    REPORT = "report"
 
 
-# Sprint 071 (2026-09-02): every session-topology trigger id. K264: each is named
-# `<what it starts>-on-<event>` (session-vocabulary.md § K.5, § O).
-TRIGGER_ID_TOOL_ON_TOOL_CALL: Final[str] = "tool-on-tool-call"
-TRIGGER_ID_MODEL_ON_TOOL_RESULT: Final[str] = "model-on-tool-result"
-TRIGGER_ID_MODEL_WRAP_UP_ON_TOOL_RESULT: Final[str] = "model-wrap-up-on-tool-result"
-# v0.3 (§ K.5): the turn ends with Returned. Replaces park-on-final, park-on-model-error and
-# park-on-interrupt.
-TRIGGER_ID_RETURN_ON_REPLY: Final[str] = "return-on-reply"
-TRIGGER_ID_RETURN_ON_MODEL_ERROR: Final[str] = "return-on-model-error"
-TRIGGER_ID_RETURN_ON_INTERRUPT: Final[str] = "return-on-interrupt"
-# v0.11 (§ W.4): with `language` on, the final reply starts the measurement and its end starts return.
-TRIGGER_ID_LANGUAGE_ON_REPLY: Final[str] = "language-on-reply"
-TRIGGER_ID_RETURN_ON_LANGUAGE: Final[str] = "return-on-language"
-# v0.14 (§ Z.2): a run session's turn end starts its report; only a run session registers it.
-TRIGGER_ID_REPORT_ON_RETURNED: Final[str] = "report-on-returned"
-RUN_SESSION_TRIGGER_IDS: Final[frozenset[str]] = frozenset({TRIGGER_ID_REPORT_ON_RETURNED})
-TRIGGER_ID_END_ON_EXIT: Final[str] = "end-on-exit"
-TRIGGER_ID_END_ON_TURN_CAP: Final[str] = "end-on-turn-cap"
-TRIGGER_ID_END_ON_END_REQUEST: Final[str] = "end-on-end-request"
-TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST: Final[str] = (
-    "interrupt-fragment-on-interrupt-request"
+SESSION_PRODUCER_KINDS: Final[frozenset[SessionProducerKind]] = frozenset(SessionProducerKind)
+
+
+class SessionTriggerId(StrEnum):
+    """Every session-topology Trigger id (sprint 071; closed as an enum in sprint 498). K264: each
+    is named `<what it starts>-on-<event>` (session-vocabulary.md § K.5, § O)."""
+
+    TOOL_ON_TOOL_CALL = "tool-on-tool-call"
+    MODEL_ON_TOOL_RESULT = "model-on-tool-result"
+    MODEL_WRAP_UP_ON_TOOL_RESULT = "model-wrap-up-on-tool-result"
+    # v0.3 (§ K.5): the turn ends with Returned. Replaces park-on-final, park-on-model-error and
+    # park-on-interrupt.
+    RETURN_ON_REPLY = "return-on-reply"
+    RETURN_ON_MODEL_ERROR = "return-on-model-error"
+    RETURN_ON_INTERRUPT = "return-on-interrupt"
+    # v0.11 (§ W.4): with `language` on, the final reply starts the measurement and its end starts return.
+    LANGUAGE_ON_REPLY = "language-on-reply"
+    RETURN_ON_LANGUAGE = "return-on-language"
+    # v0.14 (§ Z.2): a run session's turn end starts its report; only a run session registers it.
+    REPORT_ON_RETURNED = "report-on-returned"
+    END_ON_EXIT = "end-on-exit"
+    END_ON_TURN_CAP = "end-on-turn-cap"
+    END_ON_END_REQUEST = "end-on-end-request"
+    INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST = "interrupt-fragment-on-interrupt-request"
+    DRIVER_STEPPER_ON_RETURNED = "driver-stepper-on-returned"
+    # K261: a UserMessage starts the model, which builds and records its own prompt. Replaces the
+    # per-turn chain (emit-per-turn-fragment, emit-user-message-fragment, compose-on-cohort-complete,
+    # resume-on-composed) and compose-on-interrupt-tool-result.
+    MODEL_ON_USER_MESSAGE = "model-on-user-message"
+    # K261: starts first_message once session_prompt has ended (K263: one producer to wait for).
+    FIRST_MESSAGE_ON_SESSION_PROMPT = "first-message-on-session-prompt"
+    # K299 (§ V): a UserMessage arriving while a setting differs from the record starts session_prompt,
+    # which records the change and writes the text it changes; the model (or, for a `/dellm` message,
+    # skill_fragment) starts when that run ends, so the message's prompt reads the new text. Replaces
+    # K274's session-prompt-on-session-changed, which wrote the text after the prompt was built.
+    SESSION_PROMPT_ON_USER_MESSAGE_CHANGE = "session-prompt-on-user-message-change"
+    MODEL_ON_SESSION_PROMPT_CHANGE = "model-on-session-prompt-change"
+    SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE = "skill-fragment-on-session-prompt-change"
+    # K277: a UserMessage sent with `/dellm` (slash_source "skill:<name>") starts skill_fragment, and
+    # the model starts when skill_fragment ends, so the turn's first step reads the skill (§ P.10).
+    SKILL_FRAGMENT_ON_USER_MESSAGE = "skill-fragment-on-user-message"
+    MODEL_ON_SKILL_FRAGMENT = "model-on-skill-fragment"
+
+
+RUN_SESSION_TRIGGER_IDS: Final[frozenset[SessionTriggerId]] = frozenset(
+    {SessionTriggerId.REPORT_ON_RETURNED}
 )
-TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED: Final[str] = "driver-stepper-on-returned"
-# K261: a UserMessage starts the model, which builds and records its own prompt. Replaces the
-# per-turn chain (emit-per-turn-fragment, emit-user-message-fragment, compose-on-cohort-complete,
-# resume-on-composed) and compose-on-interrupt-tool-result.
-TRIGGER_ID_MODEL_ON_USER_MESSAGE: Final[str] = "model-on-user-message"
-# K261: starts first_message once session_prompt has ended (K263: one producer to wait for).
-TRIGGER_ID_FIRST_MESSAGE_ON_SESSION_PROMPT: Final[str] = "first-message-on-session-prompt"
-# K299 (§ V): a UserMessage arriving while a setting differs from the record starts session_prompt,
-# which records the change and writes the text it changes; the model (or, for a `/dellm` message,
-# skill_fragment) starts when that run ends, so the message's prompt reads the new text. Replaces
-# K274's session-prompt-on-session-changed, which wrote the text after the prompt was built.
-TRIGGER_ID_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE: Final[str] = (
-    "session-prompt-on-user-message-change"
-)
-TRIGGER_ID_MODEL_ON_SESSION_PROMPT_CHANGE: Final[str] = "model-on-session-prompt-change"
-TRIGGER_ID_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE: Final[str] = (
-    "skill-fragment-on-session-prompt-change"
-)
+SESSION_TRIGGER_IDS: Final[frozenset[SessionTriggerId]] = frozenset(SessionTriggerId)
 # K274, K296, K299: the settings a turn compares with the record, in the order changes are recorded.
 SESSION_CHANGE_FIELDS: Final[tuple[str, ...]] = (
     "driver",
@@ -562,10 +552,6 @@ SESSION_CHANGE_FIELDS: Final[tuple[str, ...]] = (
     "date",
     *Control,  # § T, § Y: every control, in its declared order
 )
-# K277: a UserMessage sent with `/dellm` (slash_source "skill:<name>") starts skill_fragment, and the
-# model starts when skill_fragment ends, so the turn's first step reads the skill (§ P.10).
-TRIGGER_ID_SKILL_FRAGMENT_ON_USER_MESSAGE: Final[str] = "skill-fragment-on-user-message"
-TRIGGER_ID_MODEL_ON_SKILL_FRAGMENT: Final[str] = "model-on-skill-fragment"
 SKILL_SLASH_PREFIX: Final[str] = "skill:"
 # UI sprint 123 (§ P.11): a UserMessage the operator sent with `//`. The model step passes its text
 # to the driver as written, and the history leaves the turn out.
@@ -577,32 +563,6 @@ RUN_SLASH_SOURCE: Final[str] = "run"
 # v0.21 (§ AF, K351): a message of a conversation held elsewhere, written at session open as this
 # session's history. No trigger acts on it; the live turn count leaves it out.
 CONTINUED_SLASH_SOURCE: Final[str] = "continued"
-
-SESSION_TRIGGER_IDS: Final[frozenset[str]] = frozenset(
-    {
-        TRIGGER_ID_TOOL_ON_TOOL_CALL,
-        TRIGGER_ID_MODEL_ON_TOOL_RESULT,
-        TRIGGER_ID_MODEL_WRAP_UP_ON_TOOL_RESULT,
-        TRIGGER_ID_RETURN_ON_REPLY,
-        TRIGGER_ID_RETURN_ON_MODEL_ERROR,
-        TRIGGER_ID_RETURN_ON_INTERRUPT,
-        TRIGGER_ID_LANGUAGE_ON_REPLY,
-        TRIGGER_ID_RETURN_ON_LANGUAGE,
-        TRIGGER_ID_END_ON_EXIT,
-        TRIGGER_ID_END_ON_TURN_CAP,
-        TRIGGER_ID_END_ON_END_REQUEST,
-        TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
-        TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
-        TRIGGER_ID_MODEL_ON_USER_MESSAGE,
-        TRIGGER_ID_FIRST_MESSAGE_ON_SESSION_PROMPT,
-        TRIGGER_ID_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE,
-        TRIGGER_ID_MODEL_ON_SESSION_PROMPT_CHANGE,
-        TRIGGER_ID_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE,
-        TRIGGER_ID_SKILL_FRAGMENT_ON_USER_MESSAGE,
-        TRIGGER_ID_MODEL_ON_SKILL_FRAGMENT,
-        TRIGGER_ID_REPORT_ON_RETURNED,
-    }
-)
 
 
 def is_prompt_source(source: str) -> bool:
@@ -623,12 +583,14 @@ __all__ = [
     "HANDOFF_DEFAULT",
     "CONTROL_DEFAULTS",
     "RUN_SESSION_TRIGGER_IDS",
+    "SESSION_PRODUCER_KINDS",
+    "SESSION_TRIGGER_IDS",
+    "SessionProducerKind",
+    "SessionTriggerId",
     "RunSession",
     "RunRole",
     "RunOutcome",
     "RUN_SLASH_SOURCE",
-    "TRIGGER_ID_REPORT_ON_RETURNED",
-    "PRODUCER_KIND_REPORT",
     "REPORT_WRITTEN",
     "TOPOLOGY_RUN_ENDED",
     "TOPOLOGY_RUN_STARTED",
@@ -649,16 +611,10 @@ __all__ = [
     "PROMPT_FRAGMENT",
     "PROMPT_SOURCES",
     "SYSTEM_SOURCES",
-    "TRIGGER_ID_SKILL_FRAGMENT_ON_USER_MESSAGE",
-    "TRIGGER_ID_MODEL_ON_SKILL_FRAGMENT",
     "SKILL_SLASH_PREFIX",
     "DRIVER_SLASH_SOURCE",
     "DELEGATE_SLASH_SOURCE",
-    "PRODUCER_KIND_SKILL_FRAGMENT",
     "CACHE_LAYOUT_SOURCES",
-    "TRIGGER_ID_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE",
-    "TRIGGER_ID_MODEL_ON_SESSION_PROMPT_CHANGE",
-    "TRIGGER_ID_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE",
     "SESSION_CHANGE_FIELDS",
     "LANGUAGE_INTENTS",
     "SESSION_CHANGED",
@@ -668,9 +624,6 @@ __all__ = [
     "RETURNED",
     "LanguagePairing",
     "LanguageStream",
-    "TRIGGER_ID_RETURN_ON_LANGUAGE",
-    "TRIGGER_ID_LANGUAGE_ON_REPLY",
-    "PRODUCER_KIND_LANGUAGE",
     "LANGUAGE_DRIFT",
     "LANGUAGE_PROFILE",
     "ReturnReason",

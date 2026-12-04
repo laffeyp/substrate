@@ -27,7 +27,6 @@ from __future__ import annotations
 import asyncio
 import shutil
 from collections.abc import AsyncIterator
-from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -36,21 +35,11 @@ from substrate.adapters import DeterministicResponder
 from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger
 from substrate.topologies.session import Park, Returned, UserMessage, session_topology
 from substrate.topologies.session.config import SessionConfig
-from substrate.topologies.session.vocabulary import (
-    PRODUCER_KIND_DRIVER_STEPPER,
-    TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
-)
+from substrate.topologies.session.vocabulary import SessionProducerKind, SessionTriggerId
 from substrate.topologies.tool_loop.tools import CALCULATOR
 
 _FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "golden" / "parked_session.record"
 _TURNS = ("what is (2 + 3) times 4?",)  # one turn, no /exit -> the session parks after it
-
-
-class _ParkedVocab(StrEnum):
-    """The driver_stepper Producer kind and its Trigger id, pinned to the committed record."""
-
-    DRIVER_STEPPER = PRODUCER_KIND_DRIVER_STEPPER
-    T_DRIVER_STEPPER_ON_RETURNED = TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED
 
 
 def _stepper_body() -> Any:
@@ -90,7 +79,7 @@ def _parked_session_topology() -> Topology:
     driver_stepper: Producer[Any, Any] = Producer(
         _stepper_body(),
         (UserMessage,),
-        name=_ParkedVocab.DRIVER_STEPPER,
+        name=SessionProducerKind.DRIVER_STEPPER,
         deterministic=True,
     )
 
@@ -102,7 +91,7 @@ def _parked_session_topology() -> Topology:
         start=driver_stepper,
         when=_more_turns,
         input=lambda c: {"turn_index": c.event.turn_index + 1},
-        name=_ParkedVocab.T_DRIVER_STEPPER_ON_RETURNED,
+        name=SessionTriggerId.DRIVER_STEPPER_ON_RETURNED,
         policy=api.PerEvent(),
     )
     # No termination override: session_topology's pause_await_input stands, so the run ends

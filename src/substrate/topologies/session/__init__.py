@@ -48,6 +48,8 @@ from ..tool_loop.tools import Tool, ollama_tools, parse_tool_call, suite_describ
 from ...language.drift import Direction
 from ...constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
+    SessionProducerKind,
+    SessionTriggerId,
     CONTINUED_SLASH_SOURCE,
     Attachment,
     REPORT_WRITTEN,
@@ -67,37 +69,8 @@ from .vocabulary import (
     SYSTEM_SOURCES,
     RETURNED,
     PROMPT_STRATEGY_MODEL_INPUT,
-    PRODUCER_KIND_FIRST_MESSAGE,
-    PRODUCER_KIND_INTERRUPT_FRAGMENT,
-    PRODUCER_KIND_SKILL_FRAGMENT,
-    PRODUCER_KIND_MODEL,
-    PRODUCER_KIND_LANGUAGE,
-    PRODUCER_KIND_RETURN,
-    PRODUCER_KIND_SESSION_END,
-    PRODUCER_KIND_SESSION_PROMPT,
-    PRODUCER_KIND_SESSION_STARTED,
-    PRODUCER_KIND_TOOL,
     SESSION_ENDED,
-    TRIGGER_ID_MODEL_ON_TOOL_RESULT,
-    TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
-    TRIGGER_ID_END_ON_TURN_CAP,
-    TRIGGER_ID_END_ON_EXIT,
-    TRIGGER_ID_END_ON_END_REQUEST,
-    TRIGGER_ID_FIRST_MESSAGE_ON_SESSION_PROMPT,
-    TRIGGER_ID_MODEL_ON_SESSION_PROMPT_CHANGE,
-    TRIGGER_ID_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE,
-    TRIGGER_ID_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE,
     SESSION_CHANGE_FIELDS,
-    TRIGGER_ID_MODEL_ON_SKILL_FRAGMENT,
-    TRIGGER_ID_SKILL_FRAGMENT_ON_USER_MESSAGE,
-    TRIGGER_ID_MODEL_ON_USER_MESSAGE,
-    TRIGGER_ID_RETURN_ON_INTERRUPT,
-    TRIGGER_ID_RETURN_ON_MODEL_ERROR,
-    TRIGGER_ID_LANGUAGE_ON_REPLY,
-    TRIGGER_ID_RETURN_ON_LANGUAGE,
-    TRIGGER_ID_RETURN_ON_REPLY,
-    TRIGGER_ID_TOOL_ON_TOOL_CALL,
-    TRIGGER_ID_MODEL_WRAP_UP_ON_TOOL_RESULT,
     USER_MESSAGE,
     ReturnReason,
     StopReason,
@@ -1136,46 +1109,12 @@ def _answer_text_from_results(results: list[dict[str, Any]]) -> str:
 
 
 class _Vocab(StrEnum):
-    """Every Producer kind, Trigger id and View name the session pins to the committed record.
+    """The session's View names, pinned to the committed record's manifest: string literals the
+    daemon and tests read by name. The Producer kinds and Trigger ids pin to
+    `SessionProducerKind` / `SessionTriggerId` in `vocabulary.py` (the report Producer and its
+    `report-on-returned` Trigger, built in `runs/run.py`, derive their names — kebab-casing their
+    body and event names gives exactly the committed strings, so no pin is needed there)."""
 
-    Each is a contract: a `PRODUCER_KIND_*` / `TRIGGER_ID_*` constant in `vocabulary.py` that
-    `ci.py`, the daemon, `runs/` and the session tests read by name, so a derived (kebab-cased)
-    form would move the record AND break those readers. The names carry through the typed
-    declaration by pinning to this enum, not by a string literal (the `report` Producer and its
-    `report-on-returned` Trigger, built in `runs/run.py`, DO derive — their body and event names
-    kebab-case to exactly the committed strings, so no pin is needed there)."""
-
-    # Producer kinds (model and return would also derive to these, but pinning keeps one rule).
-    SESSION_STARTED = PRODUCER_KIND_SESSION_STARTED
-    MODEL = PRODUCER_KIND_MODEL
-    TOOL = PRODUCER_KIND_TOOL
-    RETURN = PRODUCER_KIND_RETURN
-    SESSION_END = PRODUCER_KIND_SESSION_END
-    SESSION_PROMPT = PRODUCER_KIND_SESSION_PROMPT
-    FIRST_MESSAGE = PRODUCER_KIND_FIRST_MESSAGE
-    INTERRUPT_FRAGMENT = PRODUCER_KIND_INTERRUPT_FRAGMENT
-    SKILL_FRAGMENT = PRODUCER_KIND_SKILL_FRAGMENT
-    LANGUAGE = PRODUCER_KIND_LANGUAGE
-    # Trigger ids.
-    T_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE = TRIGGER_ID_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE
-    T_FIRST_MESSAGE_ON_SESSION_PROMPT = TRIGGER_ID_FIRST_MESSAGE_ON_SESSION_PROMPT
-    T_SKILL_FRAGMENT_ON_USER_MESSAGE = TRIGGER_ID_SKILL_FRAGMENT_ON_USER_MESSAGE
-    T_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE = TRIGGER_ID_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE
-    T_MODEL_ON_SESSION_PROMPT_CHANGE = TRIGGER_ID_MODEL_ON_SESSION_PROMPT_CHANGE
-    T_MODEL_ON_SKILL_FRAGMENT = TRIGGER_ID_MODEL_ON_SKILL_FRAGMENT
-    T_TOOL_ON_TOOL_CALL = TRIGGER_ID_TOOL_ON_TOOL_CALL
-    T_MODEL_ON_TOOL_RESULT = TRIGGER_ID_MODEL_ON_TOOL_RESULT
-    T_MODEL_WRAP_UP_ON_TOOL_RESULT = TRIGGER_ID_MODEL_WRAP_UP_ON_TOOL_RESULT
-    T_LANGUAGE_ON_REPLY = TRIGGER_ID_LANGUAGE_ON_REPLY
-    T_RETURN_ON_LANGUAGE = TRIGGER_ID_RETURN_ON_LANGUAGE
-    T_RETURN_ON_REPLY = TRIGGER_ID_RETURN_ON_REPLY
-    T_RETURN_ON_MODEL_ERROR = TRIGGER_ID_RETURN_ON_MODEL_ERROR
-    T_RETURN_ON_INTERRUPT = TRIGGER_ID_RETURN_ON_INTERRUPT
-    T_MODEL_ON_USER_MESSAGE = TRIGGER_ID_MODEL_ON_USER_MESSAGE
-    T_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST = TRIGGER_ID_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST
-    T_END_ON_EXIT = TRIGGER_ID_END_ON_EXIT
-    T_END_ON_TURN_CAP = TRIGGER_ID_END_ON_TURN_CAP
-    T_END_ON_END_REQUEST = TRIGGER_ID_END_ON_END_REQUEST
     # View names (string literals on the record's manifest; the daemon and tests read them by name).
     V_RESULTS = "results"
     V_USER_TURNS = "user_turns"
@@ -1568,7 +1507,7 @@ def session_topology(config: SessionConfig) -> Topology:
             handoff=handoff or "",
         )(),
         (SessionStarted,),
-        name=_Vocab.SESSION_STARTED,
+        name=SessionProducerKind.SESSION_STARTED,
         deterministic=True,
     )
     model_producer: Producer[Any, Any] = Producer(
@@ -1598,7 +1537,7 @@ def session_topology(config: SessionConfig) -> Topology:
             HarnessToolResult,
             ModelThinking,
         ),
-        name=_Vocab.MODEL,
+        name=SessionProducerKind.MODEL,
         deterministic=model_is_deterministic,
     )
 
@@ -1612,15 +1551,18 @@ def session_topology(config: SessionConfig) -> Topology:
     tool_producer: Producer[Any, Any] = Producer(
         _tool_state(),
         (ToolResult,),
-        name=_Vocab.TOOL,
+        name=SessionProducerKind.TOOL,
         deterministic=tool_is_deterministic,
         state=_tool_state,
     )
     return_producer: Producer[Any, Any] = Producer(
-        _return_factory()(), (Returned,), name=_Vocab.RETURN, deterministic=True
+        _return_factory()(), (Returned,), name=SessionProducerKind.RETURN, deterministic=True
     )
     session_end_producer: Producer[Any, Any] = Producer(
-        _session_end_factory()(), (SessionEnded,), name=_Vocab.SESSION_END, deterministic=True
+        _session_end_factory()(),
+        (SessionEnded,),
+        name=SessionProducerKind.SESSION_END,
+        deterministic=True,
     )
 
     # K263: one `session_prompt` producer runs every session-open prompt source and the seed-size
@@ -1667,7 +1609,7 @@ def session_topology(config: SessionConfig) -> Topology:
             HarnessToolCall,
             HarnessToolResult,
         ),
-        name=_Vocab.SESSION_PROMPT,
+        name=SessionProducerKind.SESSION_PROMPT,
         deterministic=True,
     )
 
@@ -1676,14 +1618,14 @@ def session_topology(config: SessionConfig) -> Topology:
         first_message_producer = Producer(
             _first_message_factory(first_turn_user_message)(),
             (UserMessage,),
-            name=_Vocab.FIRST_MESSAGE,
+            name=SessionProducerKind.FIRST_MESSAGE,
             deterministic=True,
         )
 
     interrupt_fragment_producer: Producer[Any, Any] = Producer(
         interrupt_fragment_producer_factory()(),
         (PromptFragment,),
-        name=_Vocab.INTERRUPT_FRAGMENT,
+        name=SessionProducerKind.INTERRUPT_FRAGMENT,
         deterministic=True,
     )
     skill_fragment_producer: Producer[Any, Any] = Producer(
@@ -1691,7 +1633,7 @@ def session_topology(config: SessionConfig) -> Topology:
             session_id=session_id, repo_root=role_repo_root, model_class=model_class
         )(),
         (PromptFragment, SessionWarning),
-        name=_Vocab.SKILL_FRAGMENT,
+        name=SessionProducerKind.SKILL_FRAGMENT,
         deterministic=True,
     )
 
@@ -1700,7 +1642,7 @@ def session_topology(config: SessionConfig) -> Topology:
         language_producer = Producer(
             language_producer_factory(_own_record)(),
             (LanguageProfile, LanguageDrift),
-            name=_Vocab.LANGUAGE,
+            name=SessionProducerKind.LANGUAGE,
             deterministic=True,
         )
 
@@ -1714,7 +1656,7 @@ def session_topology(config: SessionConfig) -> Topology:
             on=RunStarted,
             start=session_started_producer,
             input=lambda c: {},
-            name=_Vocab.SESSION_STARTED,
+            name=SessionProducerKind.SESSION_STARTED,
             policy=api.PerEvent(),
         )
     )
@@ -1737,7 +1679,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 ),
                 "generation": int(c.seq),
             },
-            name=_Vocab.T_SESSION_PROMPT_ON_USER_MESSAGE_CHANGE,
+            name=SessionTriggerId.SESSION_PROMPT_ON_USER_MESSAGE_CHANGE,
             policy=api.PerEvent(),
         )
     )
@@ -1750,11 +1692,11 @@ def session_topology(config: SessionConfig) -> Topology:
                 on=(ProducerCompleted, ProducerFailed),
                 start=first_message_producer,
                 when=lambda c: (
-                    _producer_kind_from_ref(c) == PRODUCER_KIND_SESSION_PROMPT
+                    _producer_kind_from_ref(c) == SessionProducerKind.SESSION_PROMPT
                     and int(c[_USER_TURNS]) == 0
                 ),
                 input=lambda c: {},
-                name=_Vocab.T_FIRST_MESSAGE_ON_SESSION_PROMPT,
+                name=SessionTriggerId.FIRST_MESSAGE_ON_SESSION_PROMPT,
                 policy=api.Once(),
             )
         )
@@ -1766,7 +1708,7 @@ def session_topology(config: SessionConfig) -> Topology:
             # K299: after a change, the skill waits for the change run (skill-fragment-on-...).
             when=lambda c: _skill_of(c.event) is not None and not _pending_changes(c),
             input=lambda c: {"name": _skill_of(c.event)},
-            name=_Vocab.T_SKILL_FRAGMENT_ON_USER_MESSAGE,
+            name=SessionTriggerId.SKILL_FRAGMENT_ON_USER_MESSAGE,
             policy=api.PerEvent(),
         )
     )
@@ -1782,7 +1724,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 and _skill_of(_turn_message(c)) is not None
             ),
             input=lambda c: {"name": _skill_of(_turn_message(c))},
-            name=_Vocab.T_SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE,
+            name=SessionTriggerId.SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE,
             policy=api.PerEvent(),
         )
     )
@@ -1803,7 +1745,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 **_driver_command_of(_turn_message(c)),
                 **_prompt_input(c),
             },
-            name=_Vocab.T_MODEL_ON_SESSION_PROMPT_CHANGE,
+            name=SessionTriggerId.MODEL_ON_SESSION_PROMPT_CHANGE,
             policy=api.PerEvent(),
         )
     )
@@ -1819,7 +1761,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "turn_index": _turn_index(c),
                 **_prompt_input(c),
             },
-            name=_Vocab.T_MODEL_ON_SKILL_FRAGMENT,
+            name=SessionTriggerId.MODEL_ON_SKILL_FRAGMENT,
             policy=api.PerEvent(),
         )
     )
@@ -1834,7 +1776,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "step": int(c.event.step),
                 "origin": c.event.origin,
             },
-            name=_Vocab.T_TOOL_ON_TOOL_CALL,
+            name=SessionTriggerId.TOOL_ON_TOOL_CALL,
             policy=api.PerEvent(),
         )
     )
@@ -1846,7 +1788,7 @@ def session_topology(config: SessionConfig) -> Topology:
             start=model_producer,
             when=lambda c: _answers_reply(c) and _step_of(c) + 1 < turn_max_steps,
             input=lambda c: _continue_input(c, final=False),
-            name=_Vocab.T_MODEL_ON_TOOL_RESULT,
+            name=SessionTriggerId.MODEL_ON_TOOL_RESULT,
             policy=api.PerEvent(),
         )
     )
@@ -1857,7 +1799,7 @@ def session_topology(config: SessionConfig) -> Topology:
             start=model_producer,
             when=lambda c: _answers_reply(c) and _step_of(c) + 1 >= turn_max_steps,
             input=lambda c: _continue_input(c, final=True),
-            name=_Vocab.T_MODEL_WRAP_UP_ON_TOOL_RESULT,
+            name=SessionTriggerId.MODEL_WRAP_UP_ON_TOOL_RESULT,
             policy=api.PerEvent(),
         )
     )
@@ -1875,7 +1817,7 @@ def session_topology(config: SessionConfig) -> Topology:
                     c[_TURN_HISTORY].turns[-1][0],
                     int(c.seq),
                 ),
-                name=_Vocab.T_LANGUAGE_ON_REPLY,
+                name=SessionTriggerId.LANGUAGE_ON_REPLY,
                 policy=api.PerEvent(),
             )
         )
@@ -1888,7 +1830,7 @@ def session_topology(config: SessionConfig) -> Topology:
                     "turn_index": _turn_index(c),
                     "reason": ReturnReason.REPLIED,
                 },
-                name=_Vocab.T_RETURN_ON_LANGUAGE,
+                name=SessionTriggerId.RETURN_ON_LANGUAGE,
                 policy=api.PerEvent(),
             )
         )
@@ -1902,7 +1844,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "turn_index": _turn_index(c),
                 "reason": ReturnReason.REPLIED,
             },
-            name=_Vocab.T_RETURN_ON_REPLY,
+            name=SessionTriggerId.RETURN_ON_REPLY,
             policy=api.PerEvent(),
         )
     )
@@ -1913,14 +1855,16 @@ def session_topology(config: SessionConfig) -> Topology:
             # `_producer_kind_from_ref==MODEL`, not `phase_is(MODEL_STEP)` (card B4): on the harness
             # MCP path a nested tool producer has moved the phase to TOOL by the time the model
             # fails, so the phase no longer names the model — not equivalent; the conjunct stays.
-            when=lambda c: _producer_kind_from_ref(c) == PRODUCER_KIND_MODEL and _turn_open(c),
+            when=lambda c: (
+                _producer_kind_from_ref(c) == SessionProducerKind.MODEL and _turn_open(c)
+            ),
             input=lambda c: {
                 "turn_index": _turn_index(c),
                 "reason": ReturnReason.MODEL_ERROR,
                 # ProducerFailed carries the exception text under `error`; it names the cause.
                 "detail": str(getattr(c.event, "error", "") or ""),
             },
-            name=_Vocab.T_RETURN_ON_MODEL_ERROR,
+            name=SessionTriggerId.RETURN_ON_MODEL_ERROR,
             policy=api.PerEvent(),
         )
     )
@@ -1935,14 +1879,14 @@ def session_topology(config: SessionConfig) -> Topology:
             # model runs, and an off-path producer cancelled there would read TOOL too; the conjunct
             # stays so a cancel of exactly the model or the tool returns the turn.
             when=lambda c: (
-                _producer_kind_from_ref(c) in (PRODUCER_KIND_MODEL, PRODUCER_KIND_TOOL)
+                _producer_kind_from_ref(c) in (SessionProducerKind.MODEL, SessionProducerKind.TOOL)
                 and _turn_open(c)
             ),
             input=lambda c: {
                 "turn_index": _turn_index(c),
                 "reason": ReturnReason.INTERRUPTED,
             },
-            name=_Vocab.T_RETURN_ON_INTERRUPT,
+            name=SessionTriggerId.RETURN_ON_INTERRUPT,
             policy=api.PerEvent(),
         )
     )
@@ -1964,7 +1908,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 **_driver_command_of(c.event),
                 **_prompt_input(c),
             },
-            name=_Vocab.T_MODEL_ON_USER_MESSAGE,
+            name=SessionTriggerId.MODEL_ON_USER_MESSAGE,
             policy=api.PerEvent(),
         )
     )
@@ -1978,7 +1922,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "tier": c.event.tier,
                 "source": c.event.source,
             },
-            name=_Vocab.T_INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
+            name=SessionTriggerId.INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
             policy=api.PerEvent(),
         )
     )
@@ -1993,7 +1937,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "reason": SessionEndReason.USER_EXIT,
                 "total_turns": _turn_index(c) + 1,
             },
-            name=_Vocab.T_END_ON_EXIT,
+            name=SessionTriggerId.END_ON_EXIT,
             policy=api.Once(),
         )
     )
@@ -2009,7 +1953,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "reason": SessionEndReason.TURN_CAP,
                 "total_turns": int(c[_USER_TURNS]) - 1,
             },
-            name=_Vocab.T_END_ON_TURN_CAP,
+            name=SessionTriggerId.END_ON_TURN_CAP,
             policy=api.Once(),
         )
     )
@@ -2028,7 +1972,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 ),
                 "total_turns": int(c[_USER_TURNS]),
             },
-            name=_Vocab.T_END_ON_END_REQUEST,
+            name=SessionTriggerId.END_ON_END_REQUEST,
             policy=api.Once(),
         )
     )

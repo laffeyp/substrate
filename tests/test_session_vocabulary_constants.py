@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Session-vocabulary constants — sprint 070 StrEnum classes + sprint 071
-producer_kind / trigger_id `Final[str]` constants.
+producer-kind / trigger-id enums (sprint 498: `SessionProducerKind`, `SessionTriggerId`).
 
 Pins:
  - Every StrEnum's members map to the documented wire strings.
- - PRODUCER_KIND_* and TRIGGER_ID_* Final[str] values match the strings
+ - SessionProducerKind and SessionTriggerId member values match the strings
    used at registration sites (grep-check).
  - SESSION_PRODUCER_KINDS and SESSION_TRIGGER_IDS frozensets cover the
    full declared set.
@@ -14,30 +14,10 @@ Pins:
 from __future__ import annotations
 
 from substrate.topologies.session.vocabulary import (
-    PRODUCER_KIND_DRIVER_STEPPER,
-    PRODUCER_KIND_FIRST_MESSAGE,
-    PRODUCER_KIND_INTERRUPT_FRAGMENT,
-    PRODUCER_KIND_SKILL_FRAGMENT,
-    PRODUCER_KIND_LANGUAGE,
-    PRODUCER_KIND_MODEL,
-    PRODUCER_KIND_RETURN,
-    PRODUCER_KIND_SESSION_END,
-    PRODUCER_KIND_SESSION_PROMPT,
-    PRODUCER_KIND_SESSION_STARTED,
-    PRODUCER_KIND_TOOL,
+    SessionProducerKind,
+    SessionTriggerId,
     SESSION_PRODUCER_KINDS,
     SESSION_TRIGGER_IDS,
-    TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
-    TRIGGER_ID_MODEL_ON_TOOL_RESULT,
-    TRIGGER_ID_END_ON_TURN_CAP,
-    TRIGGER_ID_END_ON_EXIT,
-    TRIGGER_ID_END_ON_END_REQUEST,
-    TRIGGER_ID_MODEL_ON_USER_MESSAGE,
-    TRIGGER_ID_RETURN_ON_INTERRUPT,
-    TRIGGER_ID_RETURN_ON_MODEL_ERROR,
-    TRIGGER_ID_RETURN_ON_REPLY,
-    TRIGGER_ID_TOOL_ON_TOOL_CALL,
-    TRIGGER_ID_MODEL_WRAP_UP_ON_TOOL_RESULT,
     ParkReason,
     ReturnReason,
     StopReason,
@@ -93,34 +73,34 @@ def test_strenum_equals_str_wire_shape() -> None:
 
 
 def test_producer_kind_final_strs() -> None:
-    """Every PRODUCER_KIND_* constant matches its documented wire
+    """Every SessionProducerKind member matches its documented wire
     string. Sprint 071's block."""
-    assert PRODUCER_KIND_SESSION_STARTED == "session_started"
-    assert PRODUCER_KIND_MODEL == "model"
-    assert PRODUCER_KIND_TOOL == "tool"
-    assert PRODUCER_KIND_RETURN == "return"
-    assert PRODUCER_KIND_SESSION_END == "session_end"
-    assert PRODUCER_KIND_SESSION_PROMPT == "session_prompt"
-    assert PRODUCER_KIND_FIRST_MESSAGE == "first_message"
-    assert PRODUCER_KIND_DRIVER_STEPPER == "driver_stepper"
+    assert SessionProducerKind.SESSION_STARTED == "session_started"
+    assert SessionProducerKind.MODEL == "model"
+    assert SessionProducerKind.TOOL == "tool"
+    assert SessionProducerKind.RETURN == "return"
+    assert SessionProducerKind.SESSION_END == "session_end"
+    assert SessionProducerKind.SESSION_PROMPT == "session_prompt"
+    assert SessionProducerKind.FIRST_MESSAGE == "first_message"
+    assert SessionProducerKind.DRIVER_STEPPER == "driver_stepper"
 
 
 def test_session_producer_kinds_frozenset_covers_all() -> None:
     """SESSION_PRODUCER_KINDS holds every declared producer kind. A
-    new PRODUCER_KIND_* constant that omits itself from the frozenset
+    new SessionProducerKind member that omits itself from the frozenset
     trips here rather than at a subtle predicate site."""
     expected = {
-        PRODUCER_KIND_SESSION_STARTED,
-        PRODUCER_KIND_MODEL,
-        PRODUCER_KIND_TOOL,
-        PRODUCER_KIND_RETURN,
-        PRODUCER_KIND_SESSION_END,
-        PRODUCER_KIND_SESSION_PROMPT,
-        PRODUCER_KIND_FIRST_MESSAGE,
-        PRODUCER_KIND_INTERRUPT_FRAGMENT,
-        PRODUCER_KIND_DRIVER_STEPPER,
-        PRODUCER_KIND_SKILL_FRAGMENT,
-        PRODUCER_KIND_LANGUAGE,
+        SessionProducerKind.SESSION_STARTED,
+        SessionProducerKind.MODEL,
+        SessionProducerKind.TOOL,
+        SessionProducerKind.RETURN,
+        SessionProducerKind.SESSION_END,
+        SessionProducerKind.SESSION_PROMPT,
+        SessionProducerKind.FIRST_MESSAGE,
+        SessionProducerKind.INTERRUPT_FRAGMENT,
+        SessionProducerKind.DRIVER_STEPPER,
+        SessionProducerKind.SKILL_FRAGMENT,
+        SessionProducerKind.LANGUAGE,
         "report",  # v0.14 (§ Z.2): a run session's report
     }
     assert SESSION_PRODUCER_KINDS == expected
@@ -128,17 +108,17 @@ def test_session_producer_kinds_frozenset_covers_all() -> None:
 
 def test_trigger_id_final_strs() -> None:
     """Every TRIGGER_ID_* constant matches its wire string."""
-    assert TRIGGER_ID_TOOL_ON_TOOL_CALL == "tool-on-tool-call"
-    assert TRIGGER_ID_MODEL_ON_TOOL_RESULT == "model-on-tool-result"
-    assert TRIGGER_ID_MODEL_WRAP_UP_ON_TOOL_RESULT == "model-wrap-up-on-tool-result"
-    assert TRIGGER_ID_RETURN_ON_REPLY == "return-on-reply"
-    assert TRIGGER_ID_RETURN_ON_MODEL_ERROR == "return-on-model-error"
-    assert TRIGGER_ID_RETURN_ON_INTERRUPT == "return-on-interrupt"
-    assert TRIGGER_ID_END_ON_EXIT == "end-on-exit"
-    assert TRIGGER_ID_END_ON_TURN_CAP == "end-on-turn-cap"
-    assert TRIGGER_ID_END_ON_END_REQUEST == "end-on-end-request"
-    assert TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED == "driver-stepper-on-returned"
-    assert TRIGGER_ID_MODEL_ON_USER_MESSAGE == "model-on-user-message"
+    assert SessionTriggerId.TOOL_ON_TOOL_CALL == "tool-on-tool-call"
+    assert SessionTriggerId.MODEL_ON_TOOL_RESULT == "model-on-tool-result"
+    assert SessionTriggerId.MODEL_WRAP_UP_ON_TOOL_RESULT == "model-wrap-up-on-tool-result"
+    assert SessionTriggerId.RETURN_ON_REPLY == "return-on-reply"
+    assert SessionTriggerId.RETURN_ON_MODEL_ERROR == "return-on-model-error"
+    assert SessionTriggerId.RETURN_ON_INTERRUPT == "return-on-interrupt"
+    assert SessionTriggerId.END_ON_EXIT == "end-on-exit"
+    assert SessionTriggerId.END_ON_TURN_CAP == "end-on-turn-cap"
+    assert SessionTriggerId.END_ON_END_REQUEST == "end-on-end-request"
+    assert SessionTriggerId.DRIVER_STEPPER_ON_RETURNED == "driver-stepper-on-returned"
+    assert SessionTriggerId.MODEL_ON_USER_MESSAGE == "model-on-user-message"
 
 
 def test_session_trigger_ids_frozenset_covers_all() -> None:

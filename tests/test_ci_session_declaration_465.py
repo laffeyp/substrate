@@ -13,9 +13,9 @@ from substrate.declaration import Topology
 from substrate.kernel.topology import Registration
 from substrate.topologies.session.ci import ci_session_topology
 from substrate.topologies.session.vocabulary import (
-    PRODUCER_KIND_DRIVER_STEPPER,
-    TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
     TURN_END_KINDS,
+    SessionProducerKind,
+    SessionTriggerId,
 )
 
 _TURNS = ("what is 2+2", "and 3+3", "/exit")
@@ -29,23 +29,23 @@ def test_ci_session_topology_is_a_declaration() -> None:
 
 def test_driver_stepper_pieces_are_declared() -> None:
     reg = ci_session_topology(turns=_TURNS).to_registration()
-    stepper = reg.producer_kinds[PRODUCER_KIND_DRIVER_STEPPER]
+    stepper = reg.producer_kinds[SessionProducerKind.DRIVER_STEPPER]
     assert stepper.deterministic is True
     assert set(stepper.schemas) == {"UserMessage"}
     assert [(i.kind, i.input) for i in reg.initials] == [
         ("session_prompt", {}),
-        (PRODUCER_KIND_DRIVER_STEPPER, {"turn_index": 0}),
+        (SessionProducerKind.DRIVER_STEPPER, {"turn_index": 0}),
     ]
-    (trigger,) = [t for t in reg.triggers if t.id == TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED]
+    (trigger,) = [t for t in reg.triggers if t.id == SessionTriggerId.DRIVER_STEPPER_ON_RETURNED]
     assert trigger.subscription.kinds == TURN_END_KINDS
-    assert trigger.starts == PRODUCER_KIND_DRIVER_STEPPER
+    assert trigger.starts == SessionProducerKind.DRIVER_STEPPER
     assert isinstance(trigger.policy, api.PerEvent)
     assert reg.termination is not None
     assert reg.termination.name == "threshold_count(SessionEnded,1)"
 
 
 def _fire(reg: Registration, kind: str, payload: dict[str, Any]) -> tuple[bool, Any]:
-    (t,) = [t for t in reg.triggers if t.id == TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED]
+    (t,) = [t for t in reg.triggers if t.id == SessionTriggerId.DRIVER_STEPPER_ON_RETURNED]
     ev = type("E", (), {"kind": kind, "payload": payload, "seq": 1, "producer": None})()
     ctx = type("C", (), {"event": ev, "views": {}, "staged": {}})()
     return t.predicate(ctx), (t.input_builder(ctx) if t.predicate(ctx) else None)  # type: ignore[arg-type]

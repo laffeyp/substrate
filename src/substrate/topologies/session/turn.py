@@ -38,19 +38,7 @@ from ...constants import (
     RUN_STARTED,
 )
 from ..tool_loop.kinds import TOOL_RESULT
-from .vocabulary import (
-    MODEL_REPLY,
-    PRODUCER_KIND_LANGUAGE,
-    PRODUCER_KIND_MODEL,
-    PRODUCER_KIND_RETURN,
-    PRODUCER_KIND_SESSION_END,
-    PRODUCER_KIND_SESSION_PROMPT,
-    PRODUCER_KIND_SKILL_FRAGMENT,
-    PRODUCER_KIND_TOOL,
-    RETURNED,
-    SESSION_ENDED,
-    USER_MESSAGE,
-)
+from .vocabulary import SessionProducerKind, MODEL_REPLY, RETURNED, SESSION_ENDED, USER_MESSAGE
 
 if TYPE_CHECKING:
     from ...types import Event
@@ -110,13 +98,13 @@ INITIAL_TURN_STATE = TurnState(phase=Phase.SESSION_PROMPT)
 # `interrupt_fragment` (injects a fragment the model reads on its next step) and `report` (a run
 # session's report) — are absent here, so their start leaves the phase where it was.
 _PHASE_BY_PRODUCER: dict[str, Phase] = {
-    PRODUCER_KIND_SESSION_PROMPT: Phase.SESSION_PROMPT,
-    PRODUCER_KIND_SKILL_FRAGMENT: Phase.SKILL_FRAGMENT,
-    PRODUCER_KIND_MODEL: Phase.MODEL_STEP,
-    PRODUCER_KIND_TOOL: Phase.TOOL,
-    PRODUCER_KIND_LANGUAGE: Phase.LANGUAGE,
-    PRODUCER_KIND_RETURN: Phase.RETURN,
-    PRODUCER_KIND_SESSION_END: Phase.END,
+    SessionProducerKind.SESSION_PROMPT: Phase.SESSION_PROMPT,
+    SessionProducerKind.SKILL_FRAGMENT: Phase.SKILL_FRAGMENT,
+    SessionProducerKind.MODEL: Phase.MODEL_STEP,
+    SessionProducerKind.TOOL: Phase.TOOL,
+    SessionProducerKind.LANGUAGE: Phase.LANGUAGE,
+    SessionProducerKind.RETURN: Phase.RETURN,
+    SessionProducerKind.SESSION_END: Phase.END,
 }
 
 
@@ -186,7 +174,7 @@ def advance(state: TurnState, event: Event) -> TurnState:
         # harness MCP path's one model step calls the tool and continues to its reply). Every other
         # head Producer's completion leaves the phase naming it, so the next step's predicate reads
         # `_producer_kind_from_ref` while the phase still names the just-completed Producer.
-        if state.phase is Phase.TOOL and _subject_kind(payload) == PRODUCER_KIND_TOOL:
+        if state.phase is Phase.TOOL and _subject_kind(payload) == SessionProducerKind.TOOL:
             return TurnState(Phase.MODEL_STEP, state.turn_index, state.step)
         return state
 

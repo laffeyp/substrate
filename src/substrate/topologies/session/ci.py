@@ -26,7 +26,6 @@ wiring end to end.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -36,11 +35,7 @@ from ...declaration import Ctx, Initial, Producer, Topology, Trigger
 from ..tool_loop.tools import CALCULATOR
 from . import Park, Returned, UserMessage, session_topology
 from .config import SessionConfig
-from .vocabulary import (
-    PRODUCER_KIND_DRIVER_STEPPER,
-    SESSION_ENDED,
-    TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED,
-)
+from .vocabulary import SESSION_ENDED, SessionProducerKind, SessionTriggerId
 
 _CI_SESSION_ID = "s_CI"
 _CI_SEED = "you are a companion in a terminal session"
@@ -50,14 +45,6 @@ _CI_TURNS_DEFAULT: tuple[str, ...] = (
     "and now what is 6 minus 5?",
     "/exit",
 )
-
-
-class _CiVocab(StrEnum):
-    """The driver_stepper Producer kind and its Trigger id, pinned to the committed record: the
-    constants in `vocabulary.py` that the session tests and the daemon read by name."""
-
-    DRIVER_STEPPER = PRODUCER_KIND_DRIVER_STEPPER
-    T_DRIVER_STEPPER_ON_RETURNED = TRIGGER_ID_DRIVER_STEPPER_ON_RETURNED
 
 
 def _ci_stepper_factory(turns: tuple[str, ...]) -> Any:
@@ -131,7 +118,7 @@ def ci_session_topology(
     driver_stepper: Producer[Any, Any] = Producer(
         _ci_stepper_factory(turns),
         (UserMessage,),
-        name=_CiVocab.DRIVER_STEPPER,
+        name=SessionProducerKind.DRIVER_STEPPER,
         deterministic=True,
     )
 
@@ -145,7 +132,7 @@ def ci_session_topology(
         start=driver_stepper,
         when=_more_turns,
         input=lambda c: {"turn_index": c.event.turn_index + 1},
-        name=_CiVocab.T_DRIVER_STEPPER_ON_RETURNED,
+        name=SessionTriggerId.DRIVER_STEPPER_ON_RETURNED,
         policy=api.PerEvent(),
     )
 

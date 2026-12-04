@@ -50,15 +50,8 @@ from substrate.topologies.session.turn import (
     advance,
 )
 from substrate.topologies.session.vocabulary import (
+    SessionProducerKind,
     MODEL_REPLY,
-    PRODUCER_KIND_LANGUAGE,
-    PRODUCER_KIND_MODEL,
-    PRODUCER_KIND_RETURN,
-    PRODUCER_KIND_SESSION_END,
-    PRODUCER_KIND_SESSION_PROMPT,
-    PRODUCER_KIND_SESSION_STARTED,
-    PRODUCER_KIND_SKILL_FRAGMENT,
-    PRODUCER_KIND_TOOL,
     RETURNED,
     SESSION_ENDED,
     USER_MESSAGE,
@@ -100,13 +93,13 @@ _TRIGGER_INPUT_KINDS = frozenset(
 # `interrupt_fragment` and `report` are off the turn's phase path and are not asserted.
 _TURN_PHASE_FACTORIES = frozenset(
     {
-        PRODUCER_KIND_SESSION_PROMPT,
-        PRODUCER_KIND_SKILL_FRAGMENT,
-        PRODUCER_KIND_MODEL,
-        PRODUCER_KIND_TOOL,
-        PRODUCER_KIND_LANGUAGE,
-        PRODUCER_KIND_RETURN,
-        PRODUCER_KIND_SESSION_END,
+        SessionProducerKind.SESSION_PROMPT,
+        SessionProducerKind.SKILL_FRAGMENT,
+        SessionProducerKind.MODEL,
+        SessionProducerKind.TOOL,
+        SessionProducerKind.LANGUAGE,
+        SessionProducerKind.RETURN,
+        SessionProducerKind.SESSION_END,
     }
 )
 
@@ -116,36 +109,52 @@ _TURN_PHASE_FACTORIES = frozenset(
 _EXPECTED_PHASE: dict[tuple[str, str, str | None], Phase] = {
     # model starts on: a fresh UserMessage; a settings-change run completing (no skill); a skill
     # fragment completing; a ToolResult within budget.
-    (PRODUCER_KIND_MODEL, USER_MESSAGE, None): Phase.TURN_OPEN,
-    (PRODUCER_KIND_MODEL, PRODUCER_COMPLETED, PRODUCER_KIND_SESSION_PROMPT): Phase.SESSION_PROMPT,
-    (PRODUCER_KIND_MODEL, PRODUCER_FAILED, PRODUCER_KIND_SESSION_PROMPT): Phase.SESSION_PROMPT,
-    (PRODUCER_KIND_MODEL, PRODUCER_COMPLETED, PRODUCER_KIND_SKILL_FRAGMENT): Phase.SKILL_FRAGMENT,
-    (PRODUCER_KIND_MODEL, PRODUCER_FAILED, PRODUCER_KIND_SKILL_FRAGMENT): Phase.SKILL_FRAGMENT,
-    (PRODUCER_KIND_MODEL, TOOL_RESULT, None): Phase.TOOL,
+    (SessionProducerKind.MODEL, USER_MESSAGE, None): Phase.TURN_OPEN,
+    (
+        SessionProducerKind.MODEL,
+        PRODUCER_COMPLETED,
+        SessionProducerKind.SESSION_PROMPT,
+    ): Phase.SESSION_PROMPT,
+    (
+        SessionProducerKind.MODEL,
+        PRODUCER_FAILED,
+        SessionProducerKind.SESSION_PROMPT,
+    ): Phase.SESSION_PROMPT,
+    (
+        SessionProducerKind.MODEL,
+        PRODUCER_COMPLETED,
+        SessionProducerKind.SKILL_FRAGMENT,
+    ): Phase.SKILL_FRAGMENT,
+    (
+        SessionProducerKind.MODEL,
+        PRODUCER_FAILED,
+        SessionProducerKind.SKILL_FRAGMENT,
+    ): Phase.SKILL_FRAGMENT,
+    (SessionProducerKind.MODEL, TOOL_RESULT, None): Phase.TOOL,
     # return starts on: a final reply (language off); the language measurement completing; a model
     # failure; a model/tool cancellation.
-    (PRODUCER_KIND_RETURN, MODEL_REPLY, None): Phase.MODEL_STEP,
-    (PRODUCER_KIND_RETURN, PRODUCER_COMPLETED, PRODUCER_KIND_LANGUAGE): Phase.LANGUAGE,
-    (PRODUCER_KIND_RETURN, PRODUCER_FAILED, PRODUCER_KIND_LANGUAGE): Phase.LANGUAGE,
-    (PRODUCER_KIND_RETURN, PRODUCER_FAILED, PRODUCER_KIND_MODEL): Phase.MODEL_STEP,
-    (PRODUCER_KIND_RETURN, PRODUCER_CANCELLED, PRODUCER_KIND_MODEL): Phase.MODEL_STEP,
-    (PRODUCER_KIND_RETURN, PRODUCER_CANCELLED, PRODUCER_KIND_TOOL): Phase.TOOL,
+    (SessionProducerKind.RETURN, MODEL_REPLY, None): Phase.MODEL_STEP,
+    (SessionProducerKind.RETURN, PRODUCER_COMPLETED, SessionProducerKind.LANGUAGE): Phase.LANGUAGE,
+    (SessionProducerKind.RETURN, PRODUCER_FAILED, SessionProducerKind.LANGUAGE): Phase.LANGUAGE,
+    (SessionProducerKind.RETURN, PRODUCER_FAILED, SessionProducerKind.MODEL): Phase.MODEL_STEP,
+    (SessionProducerKind.RETURN, PRODUCER_CANCELLED, SessionProducerKind.MODEL): Phase.MODEL_STEP,
+    (SessionProducerKind.RETURN, PRODUCER_CANCELLED, SessionProducerKind.TOOL): Phase.TOOL,
     # session_prompt (a change run) and skill_fragment start on a UserMessage opening the turn;
     # skill_fragment also after a change run completes.
-    (PRODUCER_KIND_SESSION_PROMPT, USER_MESSAGE, None): Phase.TURN_OPEN,
-    (PRODUCER_KIND_SKILL_FRAGMENT, USER_MESSAGE, None): Phase.TURN_OPEN,
-    (PRODUCER_KIND_SKILL_FRAGMENT, PRODUCER_COMPLETED, PRODUCER_KIND_SESSION_PROMPT): (
+    (SessionProducerKind.SESSION_PROMPT, USER_MESSAGE, None): Phase.TURN_OPEN,
+    (SessionProducerKind.SKILL_FRAGMENT, USER_MESSAGE, None): Phase.TURN_OPEN,
+    (SessionProducerKind.SKILL_FRAGMENT, PRODUCER_COMPLETED, SessionProducerKind.SESSION_PROMPT): (
         Phase.SESSION_PROMPT
     ),
-    (PRODUCER_KIND_SKILL_FRAGMENT, PRODUCER_FAILED, PRODUCER_KIND_SESSION_PROMPT): (
+    (SessionProducerKind.SKILL_FRAGMENT, PRODUCER_FAILED, SessionProducerKind.SESSION_PROMPT): (
         Phase.SESSION_PROMPT
     ),
     # tool starts on a model's ToolCall — the phase is still the model's step.
-    (PRODUCER_KIND_TOOL, TOOL_CALL, None): Phase.MODEL_STEP,
+    (SessionProducerKind.TOOL, TOOL_CALL, None): Phase.MODEL_STEP,
     # language starts on the final reply.
-    (PRODUCER_KIND_LANGUAGE, MODEL_REPLY, None): Phase.MODEL_STEP,
+    (SessionProducerKind.LANGUAGE, MODEL_REPLY, None): Phase.MODEL_STEP,
     # session_end starts on an exit-sentinel message or the (max_turns+1)th; the turn is open.
-    (PRODUCER_KIND_SESSION_END, USER_MESSAGE, None): Phase.TURN_OPEN,
+    (SessionProducerKind.SESSION_END, USER_MESSAGE, None): Phase.TURN_OPEN,
 }
 
 
@@ -189,7 +198,7 @@ def test_advance_agrees_with_predicates_over_committed_record(name: str) -> None
         elif kind == RETURNED:
             returned += 1
 
-        if kind == PRODUCER_STARTED and _subject(payload) == PRODUCER_KIND_SESSION_STARTED:
+        if kind == PRODUCER_STARTED and _subject(payload) == SessionProducerKind.SESSION_STARTED:
             # session boot: the instrument's start never moves the turn phase.
             assert state.phase is Phase.SESSION_PROMPT
 
@@ -279,32 +288,40 @@ def test_advance_transition_table() -> None:
         # a UserMessage opens the next turn from the paused RETURN state.
         (ret, _ev(USER_MESSAGE, turn_index=4), Phase.TURN_OPEN),
         # each head Producer's start selects its phase.
-        (TurnState(Phase.TURN_OPEN), _started(PRODUCER_KIND_SESSION_PROMPT), Phase.SESSION_PROMPT),
-        (TurnState(Phase.TURN_OPEN), _started(PRODUCER_KIND_SKILL_FRAGMENT), Phase.SKILL_FRAGMENT),
-        (TurnState(Phase.TURN_OPEN), _started(PRODUCER_KIND_MODEL), Phase.MODEL_STEP),
-        (model, _started(PRODUCER_KIND_TOOL), Phase.TOOL),
-        (tool, _started(PRODUCER_KIND_MODEL), Phase.MODEL_STEP),
-        (model, _started(PRODUCER_KIND_LANGUAGE), Phase.LANGUAGE),
-        (model, _started(PRODUCER_KIND_RETURN), Phase.RETURN),
-        (model, _started(PRODUCER_KIND_SESSION_END), Phase.END),
+        (
+            TurnState(Phase.TURN_OPEN),
+            _started(SessionProducerKind.SESSION_PROMPT),
+            Phase.SESSION_PROMPT,
+        ),
+        (
+            TurnState(Phase.TURN_OPEN),
+            _started(SessionProducerKind.SKILL_FRAGMENT),
+            Phase.SKILL_FRAGMENT,
+        ),
+        (TurnState(Phase.TURN_OPEN), _started(SessionProducerKind.MODEL), Phase.MODEL_STEP),
+        (model, _started(SessionProducerKind.TOOL), Phase.TOOL),
+        (tool, _started(SessionProducerKind.MODEL), Phase.MODEL_STEP),
+        (model, _started(SessionProducerKind.LANGUAGE), Phase.LANGUAGE),
+        (model, _started(SessionProducerKind.RETURN), Phase.RETURN),
+        (model, _started(SessionProducerKind.SESSION_END), Phase.END),
         # off-path Producer starts leave the phase where it was.
-        (model, _started(PRODUCER_KIND_SESSION_STARTED), Phase.MODEL_STEP),
+        (model, _started(SessionProducerKind.SESSION_STARTED), Phase.MODEL_STEP),
         (model, _started("driver_stepper"), Phase.MODEL_STEP),
         (model, _started("interrupt_fragment"), Phase.MODEL_STEP),
         # a head Producer's completion/failure/cancellation does NOT move the phase — the next
         # step's predicate reads the just-completed kind while the phase still names it.
         (
             TurnState(Phase.SESSION_PROMPT),
-            _lifecycle(PRODUCER_COMPLETED, PRODUCER_KIND_SESSION_PROMPT),
+            _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.SESSION_PROMPT),
             Phase.SESSION_PROMPT,
         ),
-        (model, _lifecycle(PRODUCER_FAILED, PRODUCER_KIND_MODEL), Phase.MODEL_STEP),
+        (model, _lifecycle(PRODUCER_FAILED, SessionProducerKind.MODEL), Phase.MODEL_STEP),
         # the tool is the exception: it runs inside the model step, so its completion or failure
         # resumes the step (MODEL_STEP). A cancellation is a hard interrupt that returns the turn, so
         # it leaves the phase at TOOL for return-on-interrupt to read the cancelled subject.
-        (tool, _lifecycle(PRODUCER_COMPLETED, PRODUCER_KIND_TOOL), Phase.MODEL_STEP),
-        (tool, _lifecycle(PRODUCER_FAILED, PRODUCER_KIND_TOOL), Phase.MODEL_STEP),
-        (tool, _lifecycle(PRODUCER_CANCELLED, PRODUCER_KIND_TOOL), Phase.TOOL),
+        (tool, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
+        (tool, _lifecycle(PRODUCER_FAILED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
+        (tool, _lifecycle(PRODUCER_CANCELLED, SessionProducerKind.TOOL), Phase.TOOL),
         # Returned / SessionEnded re-assert the close.
         (model, _ev(RETURNED, turn_index=4, reason="replied"), Phase.RETURN),
         (model, _ev(SESSION_ENDED, reason="user_exit", total_turns=5), Phase.END),
@@ -325,26 +342,26 @@ def test_advance_folds_the_harness_mcp_turn_to_model_step() -> None:
     # transition, advance left the phase at TOOL here, disagreeing with the predicate map.
     state = TurnState(Phase.TURN_OPEN, turn_index=0, step=0)
 
-    state = advance(state, _started(PRODUCER_KIND_MODEL))
+    state = advance(state, _started(SessionProducerKind.MODEL))
     assert state.phase is Phase.MODEL_STEP
     # the model emits an MCP ToolCall mid-step: still the model's step.
     state = advance(state, _ev(TOOL_CALL, tool="read_file", args=["a.txt"], step=0, origin="mcp"))
     assert state.phase is Phase.MODEL_STEP
-    state = advance(state, _started(PRODUCER_KIND_TOOL))
+    state = advance(state, _started(SessionProducerKind.TOOL))
     assert state.phase is Phase.TOOL
     state = advance(state, _ev(TOOL_RESULT, step=0, origin="mcp", ok=False, error="no such file"))
     assert state.phase is Phase.TOOL
     # the tool returns to the still-running model step.
-    state = advance(state, _lifecycle(PRODUCER_COMPLETED, PRODUCER_KIND_TOOL))
+    state = advance(state, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.TOOL))
     assert state.phase is Phase.MODEL_STEP
     # the one model step continues to its final reply — in MODEL_STEP, where return-on-reply fires.
     state = advance(
         state, _ev(MODEL_REPLY, text="done", stop_reason="end_turn", turn_index=0, step=0)
     )
     assert state.phase is Phase.MODEL_STEP
-    state = advance(state, _lifecycle(PRODUCER_COMPLETED, PRODUCER_KIND_MODEL))
+    state = advance(state, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.MODEL))
     assert state.phase is Phase.MODEL_STEP
-    state = advance(state, _started(PRODUCER_KIND_RETURN))
+    state = advance(state, _started(SessionProducerKind.RETURN))
     assert state.phase is Phase.RETURN
 
 
@@ -359,7 +376,7 @@ def test_advance_tracks_step_and_turn_index_in_the_table() -> None:
 
 def test_advance_is_pure_and_state_is_frozen() -> None:
     state = TurnState(Phase.MODEL_STEP, turn_index=1, step=1)
-    event = _started(PRODUCER_KIND_TOOL)
+    event = _started(SessionProducerKind.TOOL)
     assert advance(state, event) == advance(state, event)  # same input, same output
     assert state == TurnState(Phase.MODEL_STEP, turn_index=1, step=1)  # input untouched
     with pytest.raises(AttributeError):

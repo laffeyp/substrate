@@ -86,8 +86,8 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
     # The turn is returned by return-on-language alone: a return-on-reply firing beside it would race
     # the measurement, and the pause on Returned would cancel whatever was left of it.
     fired = [e["payload"]["trigger_id"] for e in events if e["kind"] == api.TRIGGER_FIRED]
-    assert v.TRIGGER_ID_RETURN_ON_REPLY not in fired
-    assert fired.count(v.TRIGGER_ID_RETURN_ON_LANGUAGE) == 2
+    assert v.SessionTriggerId.RETURN_ON_REPLY not in fired
+    assert fired.count(v.SessionTriggerId.RETURN_ON_LANGUAGE) == 2
     assert sum(1 for e in events if e["kind"] == v.RETURNED) == 2
 
 

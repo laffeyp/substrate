@@ -22,7 +22,7 @@ from substrate.adapters import DeterministicResponder
 from substrate.declaration import Initial, Producer, Topology
 from substrate.testing import assert_event
 from substrate.topologies.session import SessionWarning, session_topology
-from substrate.topologies.session.vocabulary import PRODUCER_KIND_SESSION_PROMPT
+from substrate.topologies.session.vocabulary import SessionProducerKind
 
 from tests.support._text import varied_text
 from tests.support.session_build import session_config
@@ -57,14 +57,14 @@ def test_small_seed_still_arms_the_initial() -> None:
     a small seed no longer leaves it out (the warning itself is the seed-size tests' subject)."""
     reg = _open(seed="you are a companion", driver_context_tokens=32768)
     kinds = {i.kind for i in reg.initials}
-    assert PRODUCER_KIND_SESSION_PROMPT in kinds
+    assert SessionProducerKind.SESSION_PROMPT in kinds
 
 
 def test_seed_exceeding_headroom_arms_the_initial() -> None:
     # driver_context_tokens=4096 → headroom 2457 tokens; a 20,000-character seed counts 5,269 tokens.
     reg = _open(seed=varied_text(20000), driver_context_tokens=4096)
     kinds = {i.kind for i in reg.initials}
-    assert PRODUCER_KIND_SESSION_PROMPT in kinds
+    assert SessionProducerKind.SESSION_PROMPT in kinds
 
 
 def test_seed_plus_per_turn_crossing_boundary_arms_the_initial() -> None:
@@ -72,7 +72,7 @@ def test_seed_plus_per_turn_crossing_boundary_arms_the_initial() -> None:
     # Add a 20,000-character per_turn (5,269 tokens) → 8,432 tokens, past headroom.
     reg = _open(seed=varied_text(12000), per_turn=varied_text(20000), driver_context_tokens=12288)
     kinds = {i.kind for i in reg.initials}
-    assert PRODUCER_KIND_SESSION_PROMPT in kinds
+    assert SessionProducerKind.SESSION_PROMPT in kinds
 
 
 @pytest.mark.asyncio
@@ -87,7 +87,7 @@ async def test_session_prompt_emits_exactly_one_warning_and_completes(tmp_path: 
         driver_context_tokens=4096,
         session_id="sess-warn",
     )
-    warning_reg = reg.producer_kinds[PRODUCER_KIND_SESSION_PROMPT]
+    warning_reg = reg.producer_kinds[SessionProducerKind.SESSION_PROMPT]
 
     # Declare `[SessionWarning]` directly rather than destructuring
     # `warning_reg.schemas.values()` — reaching into ProducerKindReg's tuple shape
