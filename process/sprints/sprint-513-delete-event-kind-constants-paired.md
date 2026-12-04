@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 513
-status: pending
+status: closed
 phase: substrate-refactor-record (sequence stage 12 — module organization, wave C-2)
 pass_kind: architecture
 depends_on: [511]
