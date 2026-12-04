@@ -44,7 +44,14 @@ from ...lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, R
 from ..tool_loop import _tool_factory as _tool_loop_tool_factory
 from ..tool_loop.background import TaskStatus
 from ..tool_loop.kinds import TOOL_RESULT, ToolCallOrigin
-from ..tool_loop.tools import Tool, ollama_tools, parse_tool_call, suite_describe
+from ..tool_loop.tools import (
+    TOOL_NAME_BUILD,
+    TOOL_NAME_REVIEW,
+    Tool,
+    ollama_tools,
+    parse_tool_call,
+    suite_describe,
+)
 from ...language.drift import Direction
 from ...kernel.constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
@@ -216,6 +223,44 @@ def background_notice(e: BackgroundTaskEnded) -> str:
     tail = (e.stdout_tail + e.stderr_tail).strip()[-300:]
     last = f"; last output: {tail}" if tail else ""
     return f"[background task {e.task_id} ({e.command[:120]}) {how} after {e.runtime_s:g} s{last}]"
+
+
+# A run's words can be its whole output (a review), so the notice carries them up to this length;
+# past it, the notice says how to read the rest.
+_NOTICE_CAP_CHARS = 4000
+
+
+def run_notice(e: TopologyRunEnded) -> str:
+    """What the caller's model reads about an ended run: its outcome and what it said."""
+    said = ""
+    if e.report is not None:
+        said = e.report.reply.strip()
+    if len(said) > _NOTICE_CAP_CHARS:
+        said = (
+            said[:_NOTICE_CAP_CHARS]
+            + f"\n[cut at {_NOTICE_CAP_CHARS:,} characters; run(run_id={e.run_id!r}, "
+            "action='events') reads the report]"
+        )
+    tail = f": {said}" if said else ""
+    return f"[run {e.run_id} ({e.topology}) ended {e.outcome.value}{tail}]{_next_moves(e)}"
+
+
+def _next_moves(e: TopologyRunEnded) -> str:
+    """What the caller can do with what an ended run left: a build's branch, a review's findings."""
+    if e.report is None or e.outcome is not RunOutcome.DONE:
+        return ""
+    if e.topology == TOOL_NAME_BUILD and e.report.branch:
+        b = e.report.branch
+        return (
+            f"\nThe branch {b} is not merged. `git diff HEAD...{b}` shows it; "
+            f"review(target={b!r}) has it reviewed; `git merge {b}` takes it."
+        )
+    if e.topology == TOOL_NAME_REVIEW:
+        return (
+            "\nFor each finding: fix it yourself, build(task=…) a fix on its own branch, "
+            "or say why it does not apply."
+        )
+    return ""
 
 
 class Park(Struct, frozen=True):
@@ -666,11 +711,9 @@ def _model_factory(
                 yield ended
                 notices.append(background_notice(ended))
             # v0.14 (§ Z.1, K330): this session's runs that ended since the last step, each once.
-            from ..runs import hold as _hold
-
             for run_ended in runs.drain_ended(session_id) if runs is not None else ():
                 yield run_ended
-                notices.append(_hold.run_notice(run_ended))
+                notices.append(run_notice(run_ended))
 
         # K299 (§ V): a change is recorded, and its text written, by session_prompt before this
         # step starts; the history draws its line beside the message.

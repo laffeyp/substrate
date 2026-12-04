@@ -18,9 +18,9 @@ import pytest
 from tests.support.tool_bytes import run_decoded
 from substrate import api
 from substrate.adapters import DeterministicResponder
-from substrate.topologies.runs.hold import RunTable, make_run_tool, run_notice
+from substrate.topologies.runs.hold import RunTable, make_run_tool
 from substrate.topologies.session.run import RunSpec
-from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session import UserMessage, run_notice, session_topology
 from substrate.topologies.session.vocabulary import RunOutcome, RunRole, RunSession
 from substrate.topologies.tool_loop.tools import Tool, ToolContext, full_suite
 from substrate.topologies.workspace import ensure_repository

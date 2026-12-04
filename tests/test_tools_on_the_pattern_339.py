@@ -10,9 +10,9 @@ import pytest
 
 from tests.support.tool_bytes import run_decoded
 from substrate.topologies.runs.build import make_build_tool
-from substrate.topologies.runs.hold import RunTable, make_run_tool, run_notice
+from substrate.topologies.runs.hold import RunTable, make_run_tool
 from substrate.topologies.runs.review import make_review_tool
-from substrate.topologies.session import ReportWritten, TopologyRunEnded
+from substrate.topologies.session import ReportWritten, TopologyRunEnded, run_notice
 from substrate.topologies.session.vocabulary import RunOutcome
 from substrate.topologies.session.delegate import make_delegate
 

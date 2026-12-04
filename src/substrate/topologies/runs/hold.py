@@ -44,7 +44,7 @@ from ..session.vocabulary import (
     SessionEndReason,
 )
 from ..tool_loop.kinds import TOOL_CALL
-from ..tool_loop.tools import TOOL_NAME_BUILD, TOOL_NAME_REVIEW, TOOL_NAME_RUN, Tool, ToolContext
+from ..tool_loop.tools import TOOL_NAME_RUN, Tool, ToolContext
 
 
 @dataclass
@@ -267,44 +267,6 @@ class RunTable:
         )
 
 
-# A run's words can be its whole output (a review), so the notice carries them up to this length;
-# past it, the notice says how to read the rest.
-_NOTICE_CAP_CHARS = 4000
-
-
-def run_notice(e: TopologyRunEnded) -> str:
-    """What the caller's model reads about an ended run: its outcome and what it said."""
-    said = ""
-    if e.report is not None:
-        said = e.report.reply.strip()
-    if len(said) > _NOTICE_CAP_CHARS:
-        said = (
-            said[:_NOTICE_CAP_CHARS]
-            + f"\n[cut at {_NOTICE_CAP_CHARS:,} characters; run(run_id={e.run_id!r}, "
-            "action='events') reads the report]"
-        )
-    tail = f": {said}" if said else ""
-    return f"[run {e.run_id} ({e.topology}) ended {e.outcome.value}{tail}]{_next_moves(e)}"
-
-
-def _next_moves(e: TopologyRunEnded) -> str:
-    """What the caller can do with what an ended run left: a build's branch, a review's findings."""
-    if e.report is None or e.outcome is not RunOutcome.DONE:
-        return ""
-    if e.topology == TOOL_NAME_BUILD and e.report.branch:
-        b = e.report.branch
-        return (
-            f"\nThe branch {b} is not merged. `git diff HEAD...{b}` shows it; "
-            f"review(target={b!r}) has it reviewed; `git merge {b}` takes it."
-        )
-    if e.topology == TOOL_NAME_REVIEW:
-        return (
-            "\nFor each finding: fix it yourself, build(task=…) a fix on its own branch, "
-            "or say why it does not apply."
-        )
-    return ""
-
-
 RUN_TOOL_NAME = TOOL_NAME_RUN
 RUN_ACTIONS = ("stop", "events", "replay")
 _RUN_TOOL_SCHEMA: dict[str, Any] = {
@@ -387,5 +349,4 @@ __all__ = [
     "RunArgs",
     "RunTable",
     "make_run_tool",
-    "run_notice",
 ]
