@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from ...adapters import Responder
     from ...kernel.policies import TerminationPolicy
     from ..runs.hold import RunTable
-    from ..runs.run import RunSpec
+    from .run import RunSpec
     from ..tool_loop.background import TaskTable
     from ..tool_loop.tools import Tool
     from . import UserMessage

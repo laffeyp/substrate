@@ -73,7 +73,7 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.topologies.applications.registry", "spec_to_wire"),
     ("substrate.topologies.applications.research_sweep", "research_sweep_topology"),
     ("substrate.topologies.code_review", "DEFAULT_ROLES"),
-    ("substrate.topologies.runs.run", "RunSpec"),
+    ("substrate.topologies.session.run", "RunSpec"),
     ("substrate.topologies.session", "FileWritten"),
     ("substrate.topologies.session", "FinalAnswer"),
     ("substrate.topologies.session", "ModelReply"),

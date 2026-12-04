@@ -33,7 +33,7 @@ from ..tool_loop.background import TaskTable
 from ..tool_loop.tools import TOOL_NAME_BUILD, Tool, ToolContext, full_suite
 from ..workspace import make_worktree
 from .hold import RunTable
-from .run import RunSpec
+from ..session.run import RunSpec
 
 BUILD_ROLE = "default"
 BUILD_TOOL_NAME = TOOL_NAME_BUILD

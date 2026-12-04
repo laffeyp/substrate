@@ -1112,7 +1112,7 @@ class _Vocab(StrEnum):
     """The session's View names, pinned to the committed record's manifest: string literals the
     daemon and tests read by name. The Producer kinds and Trigger ids pin to
     `SessionProducerKind` / `SessionTriggerId` in `vocabulary.py` (the report Producer and its
-    `report-on-returned` Trigger, built in `runs/run.py`, derive their names — kebab-casing their
+    `report-on-returned` Trigger, built in `session/run.py`, derive their names — kebab-casing their
     body and event names gives exactly the committed strings, so no pin is needed there)."""
 
     # View names (string literals on the record's manifest; the daemon and tests read them by name).
@@ -1255,7 +1255,7 @@ def session_topology(config: SessionConfig) -> Topology:
         # v0.14 (§ Z.2): a run session's first message is the topology's, marked `run`.
         if first_turn_user_message is not None:
             raise ValueError("a run session's first message comes from its topology")
-        from ..runs.run import first_message as _run_first_message
+        from .run import first_message as _run_first_message
 
         first_turn_user_message = _run_first_message(run)
     # `driver_name`, `workspace_path`, `parent_session_id`, `parent_seq_at_call` are
@@ -1998,7 +1998,7 @@ def session_topology(config: SessionConfig) -> Topology:
         # v0.14 (§ Z.2): a run session reports when its turn ends, and finalises on the report
         # instead of pausing for a person. `compose_run` returns the report Producer and its
         # `report-on-returned` Trigger as a Fragment (both names derive to the committed strings).
-        from ..runs.run import compose_run
+        from .run import compose_run
 
         run_fragment = compose_run(run, own_record=_own_record)
         producers.extend(run_fragment.producers)

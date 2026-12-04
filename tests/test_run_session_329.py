@@ -14,7 +14,7 @@ import pytest
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
-from substrate.topologies.runs.run import RunSpec, write_report
+from substrate.topologies.session.run import RunSpec, write_report
 from substrate.topologies.session import session_topology
 from substrate.topologies.tool_loop.tools import full_suite
 from substrate.topologies.workspace import ensure_repository

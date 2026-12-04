@@ -56,7 +56,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
         )
     )
     # v0.14 (§ Z.2): a run session registers its report trigger as well (kernel sprint 329).
-    from substrate.topologies.runs.run import RunSpec
+    from substrate.topologies.session.run import RunSpec
 
     run = session_topology(
         config=session_config(

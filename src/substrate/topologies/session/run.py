@@ -18,8 +18,8 @@ from typing import Any
 
 from ... import api
 from ...declaration import Fragment, Producer, Trigger
-from ..session import ReportWritten, Returned, UserMessage
-from ..session.vocabulary import (
+from . import ReportWritten, Returned, UserMessage
+from .vocabulary import (
     RUN_SLASH_SOURCE,
     ReturnReason,
     RunOutcome,
