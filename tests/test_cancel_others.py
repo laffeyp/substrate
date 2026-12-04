@@ -8,6 +8,7 @@ substrate.ProducerCancelled on the log; the run continues to quiescence and fina
 subject is spared. This is the cancellation observability R-1 demonstrates."""
 
 import asyncio
+from enum import StrEnum
 
 import pytest
 from msgspec import Struct
@@ -15,12 +16,12 @@ from msgspec import Struct
 from substrate.api import (
     Once,
     Runtime,
-    Subscription,
     all_completed,
     any_of,
     cancel_all_others,
     read_record,
 )
+from substrate.declaration import Initial, Producer, Topology, Trigger
 
 
 class Candidate(Struct, frozen=True):
@@ -44,30 +45,35 @@ async def _adjudicator(_input):
     yield Verdict()  # completes immediately on firing
 
 
-def _ensemble_topo(b):
+class _Kind(StrEnum):
+    CAND0 = "cand0"
+    CAND1 = "cand1"
+    CAND2 = "cand2"
+    ADJ = "adj"
+
+
+def _ensemble_topo_value() -> Topology:
     # three slow candidates + an adjudicator that fires once a candidate appears; on the
     # adjudicator's completion, cancel-all-others cancels the still-running candidates.
-    for i in range(3):
-        b.producer_kind(
-            f"cand{i}",
-            schemas=[Candidate],
-            schema_version=1,
-            factory=lambda i=i: _slow_candidate(f"c{i}"),
-        )
-        b.initial(f"cand{i}", input=None)
-    b.producer_kind("adj", schemas=[Verdict], schema_version=1, factory=lambda: _adjudicator)
-    b.trigger(
-        "adjudicate",
-        subscription=Subscription(kinds=frozenset({"Candidate"})),
-        predicate=lambda ctx: True,
-        starts="adj",
-        input_builder=lambda ctx: None,
-        policy=Once(),  # adjudicate once
+    cands = tuple(
+        Producer(_slow_candidate(f"c{i}"), (Candidate,), name=k)
+        for i, k in enumerate((_Kind.CAND0, _Kind.CAND1, _Kind.CAND2))
     )
-    # cancel the other (candidate) Producers when the adjudicator completes; then all-completed
-    # finalises once everything has ended (the cancelled candidates + the done adjudicator).
-    b.termination(
-        any_of(
+    adj = Producer(_adjudicator, (Verdict,), name=_Kind.ADJ)
+    return Topology(
+        producers=(*cands, adj),
+        initial=tuple(Initial(c, input=None) for c in cands),
+        triggers=(
+            Trigger(
+                on=Candidate,
+                start=adj,
+                input=lambda ctx: None,
+                policy=Once(),  # adjudicate once
+            ),
+        ),
+        # cancel the other (candidate) Producers when the adjudicator completes; then all-completed
+        # finalises once everything has ended (the cancelled candidates + the done adjudicator).
+        termination=any_of(
             cancel_all_others(
                 lambda c: (
                     c.event is not None
@@ -77,8 +83,11 @@ def _ensemble_topo(b):
                 )
             ),
             all_completed(),
-        )
+        ),
     )
+
+
+_ensemble_topo = _ensemble_topo_value()
 
 
 @pytest.mark.timeout(15)

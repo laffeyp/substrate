@@ -18,6 +18,7 @@ from substrate.api import (
     read_record,
     threshold_count,
 )
+from substrate.declaration import Initial, Producer, Topology
 
 
 class CountReached(Struct, frozen=True):
@@ -29,10 +30,12 @@ async def counter(_input):
         yield CountReached(n=n)
 
 
-def _topo(b):
-    b.producer_kind("counter", schemas=[CountReached], schema_version=1, factory=lambda: counter)
-    b.initial("counter", input=None)
-    b.termination(threshold_count("substrate.ProducerCompleted", 1))
+_counter = Producer(counter, (CountReached,))
+_topo = Topology(
+    producers=(_counter,),
+    initial=(Initial(_counter, input=None),),
+    termination=threshold_count("substrate.ProducerCompleted", 1),
+)
 
 
 async def test_attach_reads_a_closed_record_in_seq_order(tmp_path):
@@ -95,10 +98,12 @@ async def test_follow_across_a_segment_roll_no_duplicate_or_skipped_frames(tmp_p
         for n in range(12):
             yield Big(blob=f"event-{n:03d}-{'x' * 40}")
 
-    def big_topo(b):
-        b.producer_kind("p", schemas=[Big], schema_version=1, factory=lambda: chatty)
-        b.initial("p", input=None)
-        b.termination(threshold_count("substrate.ProducerCompleted", 1))
+    chatty_p = Producer(chatty, (Big,))
+    big_topo = Topology(
+        producers=(chatty_p,),
+        initial=(Initial(chatty_p, input=None),),
+        termination=threshold_count("substrate.ProducerCompleted", 1),
+    )
 
     root = tmp_path / "run"
     await Runtime(root).run(big_topo)

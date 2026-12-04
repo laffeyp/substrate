@@ -20,6 +20,7 @@ import pytest
 from msgspec import Struct
 
 from substrate import api
+from substrate.declaration import Initial, Producer, Topology, Trigger
 from substrate.kernel.topology import RegistrationError
 
 
@@ -55,23 +56,22 @@ def _inject_topo() -> Any:
     producer whenever an ExternalMark envelope lands. Quiescence finalises the
     run once both producers complete and the inbox drains."""
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("pulse", schemas=[Beat], schema_version=1, factory=lambda: _pulse)
-        b.producer_kind(
-            "responder", schemas=[MarkResponse], schema_version=1, factory=lambda: _respond
-        )
-        b.initial("pulse", input=None)
-        b.trigger(
-            "mark-response",
-            subscription=api.Subscription(kinds=frozenset({"ExternalMark"})),
-            predicate=lambda ctx: True,
-            starts="responder",
-            input_builder=lambda ctx: {"label": ctx.event.payload.get("label", "")},
-            policy=api.PerEvent(),
-        )
-        b.termination(api.quiescence())
-
-    return topo
+    pulse = Producer(_pulse, (Beat,))
+    responder = Producer(_respond, (MarkResponse,))
+    return Topology(
+        producers=(pulse, responder),
+        initial=(Initial(pulse, input=None),),
+        triggers=(
+            Trigger(
+                on=ExternalMark,
+                start=responder,
+                input=lambda ctx: {"label": ctx.event.label},
+                policy=api.PerEvent(),
+            ),
+        ),
+        termination=api.quiescence(),
+        external=(ExternalMark,),
+    )
 
 
 @pytest.mark.asyncio

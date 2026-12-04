@@ -23,6 +23,7 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
+from substrate.declaration import Initial, Producer, Topology
 from substrate.constants import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
 from substrate.kernel.runtime import Runtime
 from substrate.topologies.session import UserMessage, session_topology
@@ -36,6 +37,14 @@ class Tick(Struct, frozen=True):
 
 async def _ticks(_inp: object) -> AsyncIterator[Tick]:
     yield Tick(n=1)
+
+
+_tick = Producer(_ticks, (Tick,))
+_tick_topo = Topology(
+    producers=(_tick,),
+    initial=(Initial(_tick, input=None),),
+    termination=api.quiescence(),
+)
 
 
 @pytest.fixture
@@ -59,14 +68,9 @@ def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> Iterator[set[str]]:
 def test_a_run_whose_producer_is_cancelled_before_it_starts_ends(
     tmp_path: Path, cancel_on_creation: set[str]
 ) -> None:
-    cancel_on_creation.add("tick")
+    cancel_on_creation.add(_tick.kind)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("tick", schemas=[Tick], schema_version=1, factory=lambda: _ticks)
-        b.initial("tick", input=None)
-        b.termination(api.quiescence())
-
-    result = asyncio.run(asyncio.wait_for(Runtime(tmp_path / "rec").run(topo), timeout=10))
+    result = asyncio.run(asyncio.wait_for(Runtime(tmp_path / "rec").run(_tick_topo), timeout=10))
     assert result.status == "finalised"
     events = list(api.read_record(tmp_path / "rec"))
     kinds = [e["kind"] for e in events]
@@ -81,12 +85,7 @@ def test_a_run_whose_producer_is_cancelled_before_it_starts_ends(
 
 
 def test_a_producer_that_ran_records_what_it_did_before(tmp_path: Path) -> None:
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind("tick", schemas=[Tick], schema_version=1, factory=lambda: _ticks)
-        b.initial("tick", input=None)
-        b.termination(api.quiescence())
-
-    asyncio.run(Runtime(tmp_path / "rec").run(topo))
+    asyncio.run(Runtime(tmp_path / "rec").run(_tick_topo))
     kinds = [e["kind"] for e in api.read_record(tmp_path / "rec")]
     assert kinds.count(PRODUCER_STARTED) == 1 and "Tick" in kinds
     assert PRODUCER_CANCELLED not in kinds
