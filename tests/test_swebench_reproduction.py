@@ -6,6 +6,7 @@ producer emitting a ReproductionTest, and the death-catch (a model error -> empt
 from substrate import api
 from substrate.adapters import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
+from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import DeterministicResponder, ModelUsage, Responder
 from substrate.topologies.swebench_solver.records import ReproductionTest
 from substrate.topologies.swebench_solver.reproduction import (
@@ -20,16 +21,16 @@ def test_parse_repro_code_strips_fences() -> None:
 
 
 async def _run(tmp_path, responder: Responder, issue: str) -> list[dict]:  # type: ignore[no-untyped-def]
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "repro",
-            schemas=[ReproductionTest, ModelUsage],
-            schema_version=1,
-            factory=repro_generator_factory(responder, issue),
-            deterministic=False,
-        )
-        b.initial("repro", input=None)
-        b.termination(api.any_of(api.threshold_count("ReproductionTest", 1), api.quiescence()))
+    repro = Producer(
+        repro_generator_factory(responder, issue)(),
+        (ReproductionTest, ModelUsage),
+        deterministic=False,
+    )
+    topo = Topology(
+        producers=(repro,),
+        initial=(Initial(repro, input=None),),
+        termination=api.any_of(api.threshold_count("ReproductionTest", 1), api.quiescence()),
+    )
 
     await Runtime(tmp_path / "run").run(topo)
     return list(read_record(tmp_path / "run"))
@@ -172,22 +173,23 @@ async def test_repro_generator_k_greater_than_one_gathers_k_calls(tmp_path):  # 
     # verifies the plumbing — the K wrapper, the K metering, the single combined ReproductionTest.
     from substrate import api
     from substrate.api import Runtime, read_record
+    from substrate.declaration import Initial, Producer, Topology
     from substrate.reference._models import DeterministicResponder, ModelUsage
     from substrate.topologies.swebench_solver.records import ReproductionTest
     from substrate.topologies.swebench_solver.reproduction import repro_generator_factory
 
     responder = DeterministicResponder(seed=0, menu=["print('Issue reproduced')"])
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "repro",
-            schemas=[ReproductionTest, ModelUsage],
-            schema_version=1,
-            factory=repro_generator_factory(responder, "issue text", k=3),
-            deterministic=False,
-        )
-        b.initial("repro", input=None)
-        b.termination(api.any_of(api.threshold_count("ReproductionTest", 1), api.quiescence()))
+    repro = Producer(
+        repro_generator_factory(responder, "issue text", k=3)(),
+        (ReproductionTest, ModelUsage),
+        deterministic=False,
+    )
+    topo = Topology(
+        producers=(repro,),
+        initial=(Initial(repro, input=None),),
+        termination=api.any_of(api.threshold_count("ReproductionTest", 1), api.quiescence()),
+    )
 
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))

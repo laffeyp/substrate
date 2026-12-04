@@ -16,6 +16,7 @@ from typing import Any
 
 from substrate import api
 from substrate.api import Runtime, read_record
+from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, kind_buffer
 from substrate.topologies.swebench_solver.records import ReproductionTest
 from substrate.topologies.swebench_solver.repro_base_validate import (
     repro_base_validate_factory,
@@ -57,39 +58,35 @@ async def _run(tmp_path, runner: Any, incoming_code: str) -> list[dict]:  # type
     async def _seed(_inp: Any):
         yield ReproductionTest(code=incoming_code)
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "seed",
-            schemas=[ReproductionTest],
-            schema_version=1,
-            factory=lambda: _seed,
-            deterministic=True,
-        )
-        b.producer_kind(
-            "validate",
-            schemas=[ReproductionTest],
-            schema_version=1,
-            factory=repro_base_validate_factory(runner),
-            deterministic=False,
-        )
-        b.view("reproduction", api.KindBuffer("ReproductionTest"))
-        b.initial("seed", input=None)
-        b.trigger(
-            "gate",
-            subscription=api.Subscription(kinds=frozenset({"ReproductionTest"})),
-            # same predicate as the assemble.py wiring — fire once on the ORIGINAL, never on
-            # the overwrite (else the overwrite would trigger a second validation).
-            predicate=lambda ctx: len(ctx.views["reproduction"].value()) == 1,
-            starts="validate",
-            input_builder=lambda ctx: {"code": ctx.event.payload["code"]},
-            policy=api.PerEvent(),
-        )
-        b.termination(
-            api.any_of(
-                api.threshold_count("ReproductionTest", 2),
-                api.quiescence(),
-            )
-        )
+    seed = Producer(_seed, (ReproductionTest,), deterministic=True)
+    validate = Producer(
+        repro_base_validate_factory(runner)(), (ReproductionTest,), deterministic=False
+    )
+    reproduction = kind_buffer(ReproductionTest)
+
+    # same predicate as the assemble.py wiring — fire once on the ORIGINAL, never on
+    # the overwrite (else the overwrite would trigger a second validation).
+    def _first_only(c: Ctx[ReproductionTest]) -> bool:
+        return len(c[reproduction]) == 1
+
+    topo = Topology(
+        producers=(seed, validate),
+        views=(reproduction,),
+        initial=(Initial(seed, input=None),),
+        triggers=(
+            Trigger(
+                on=ReproductionTest,
+                when=_first_only,
+                start=validate,
+                input=lambda c: {"code": c.event.code},
+                policy=api.PerEvent(),
+            ),
+        ),
+        termination=api.any_of(
+            api.threshold_count("ReproductionTest", 2),
+            api.quiescence(),
+        ),
+    )
 
     await Runtime(tmp_path / "run").run(topo)
     return list(read_record(tmp_path / "run"))

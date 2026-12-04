@@ -5,6 +5,7 @@ run in a minimal topology and the SuspectFiles / EditLocations records are the o
 
 from substrate import api
 from substrate.api import Runtime, read_record
+from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import DeterministicResponder, ModelUsage
 from substrate.topologies.swebench_solver.localize import (
     full_recall_at_k,
@@ -43,16 +44,16 @@ async def test_localizer_emits_suspects_and_edit_locations(tmp_path) -> None:  #
     known = {"src/app.py", "src/util.py", "tests/test_app.py"}
     responder = DeterministicResponder(seed=0, menu=["src/app.py\nsrc/util.py\n"])
 
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "localizer",
-            schemas=[SuspectFiles, EditLocations, ModelUsage],
-            schema_version=1,
-            factory=localizer_factory(responder, issue, skeleton, known_files=known),
-            deterministic=False,
-        )
-        b.initial("localizer", input=None)
-        b.termination(api.any_of(api.threshold_count("EditLocations", 1), api.quiescence()))
+    localizer = Producer(
+        localizer_factory(responder, issue, skeleton, known_files=known)(),
+        (SuspectFiles, EditLocations, ModelUsage),
+        deterministic=False,
+    )
+    topo = Topology(
+        producers=(localizer,),
+        initial=(Initial(localizer, input=None),),
+        termination=api.any_of(api.threshold_count("EditLocations", 1), api.quiescence()),
+    )
 
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))

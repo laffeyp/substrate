@@ -16,6 +16,7 @@ from pathlib import Path
 from substrate import api
 from substrate.adapters import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
+from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import DeterministicResponder, ModelUsage
 from substrate.topologies.swebench_solver.localize_elements import (
     element_localizer_factory,
@@ -109,23 +110,21 @@ def test_extract_elements_handles_nested_classes():
 
 
 async def _run(tmp_path, responder, issue, repo_skeleton, base_checkout, known_files) -> list[dict]:  # type: ignore[no-untyped-def]
-    def topo(b: api.TopologyBuilder) -> None:
-        b.producer_kind(
-            "loc",
-            schemas=[SuspectFiles, SuspectElements, EditLocations, ModelUsage],
-            schema_version=1,
-            factory=element_localizer_factory(
-                responder, issue, repo_skeleton, str(base_checkout), known_files
-            ),
-            deterministic=False,
-        )
-        b.initial("loc", input=None)
-        b.termination(
-            api.any_of(
-                api.threshold_count("EditLocations", 1),
-                api.quiescence(),
-            )
-        )
+    loc = Producer(
+        element_localizer_factory(
+            responder, issue, repo_skeleton, str(base_checkout), known_files
+        )(),
+        (SuspectFiles, SuspectElements, EditLocations, ModelUsage),
+        deterministic=False,
+    )
+    topo = Topology(
+        producers=(loc,),
+        initial=(Initial(loc, input=None),),
+        termination=api.any_of(
+            api.threshold_count("EditLocations", 1),
+            api.quiescence(),
+        ),
+    )
 
     await Runtime(tmp_path / "run").run(topo)
     return list(read_record(tmp_path / "run"))
