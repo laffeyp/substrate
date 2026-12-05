@@ -15,7 +15,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from substrate.api import Runtime, read_record
-from substrate.declaration import Ctx
+from substrate.kernel.trigger import Ctx
 from substrate.joins import Join
 from substrate.topologies.bundled import _code_review, _research_sweep_ci
 from substrate.topologies.code_evolution import ci_responders, code_evolution_topology

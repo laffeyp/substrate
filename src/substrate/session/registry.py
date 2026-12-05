@@ -81,7 +81,7 @@ from substrate.kernel.errors import CRCMismatchError
 from .mcp_channel import McpChannels
 
 if TYPE_CHECKING:
-    from substrate.declaration import Topology
+    from substrate.kernel.topology import Topology
 
 
 class SessionStatus(StrEnum):

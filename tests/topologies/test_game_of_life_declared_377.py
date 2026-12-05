@@ -12,7 +12,7 @@ from __future__ import annotations
 def test_game_of_life_topology_is_a_declaration() -> None:
     """The converted engine returns a frozen `Topology` whose Producer kinds derive from the body
     functions and whose Trigger ids fall out of the code — no builder-function form remains."""
-    from substrate.declaration import Topology
+    from substrate.kernel.topology import Topology
     from substrate.topologies.game_of_life import game_of_life_topology
 
     topo = game_of_life_topology()

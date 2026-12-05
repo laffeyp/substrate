@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 
 from substrate.api import Runtime, all_divergences, read_record
-from substrate.declaration import Fragment, Topology
+from substrate.kernel.topology import Fragment, Topology
 from substrate.topologies import bundled
 from substrate.topologies.bundled import _best_of_n_verified_ci
 

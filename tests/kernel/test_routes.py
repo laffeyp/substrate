@@ -13,7 +13,10 @@ from substrate.api import (
     quiescence,
     read_record,
 )
-from substrate.declaration import Ctx, Initial, Producer, Route, Slot, Topology, Trigger
+from substrate.kernel.trigger import Ctx, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.route import Route, Slot
 
 
 class CountReached(Struct, frozen=True):

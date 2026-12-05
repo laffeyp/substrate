@@ -46,16 +46,12 @@ from msgspec import Struct
 
 from ... import api
 from ...models import Responder, ModelRequest
-from ...declaration import (
-    Initial,
-    Producer,
-    Route,
-    Slot,
-    Topology,
-    Trigger,
-    View,
-    ViewName,
-)
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.route import Route, Slot
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.constants import ViewName
 
 
 class CodeChunk(Struct, frozen=True):

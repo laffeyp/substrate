@@ -25,7 +25,8 @@ from __future__ import annotations
 from msgspec import Struct
 
 from substrate import api
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.kernel.topology import ProducerKindReg
 
 

@@ -244,6 +244,15 @@ ignore_imports = [
   # list_bundles, load_bundle). The lazy resolution means every module finishes loading
   # before the import runs; import-linter's static graph still records the edge.
   "substrate.api -> substrate.session.bundles",
+  # kernel.producer.Embedded.of imports substrate.composition function-local so the kernel
+  # can carry an Embedded producer declaration without pulling composition into module-load.
+  "substrate.kernel.producer -> substrate.composition",
+  # kernel.view.kind_buffer imports substrate.api function-local for api.KindBuffer at call
+  # time; the kernel module-load never reaches api.
+  "substrate.kernel.view -> substrate.api",
+  # kernel.topology.Topology.to_registration imports substrate.termination.quiescence at
+  # call time to default the termination policy. kernel module-load never pulls termination.
+  "substrate.kernel.topology -> substrate.termination",
 ]
 
 [[tool.importlinter.contracts]]

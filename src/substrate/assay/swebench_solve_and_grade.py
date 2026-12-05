@@ -11,7 +11,7 @@ from typing import Any
 
 from .. import api
 from ..models import Responder
-from ..declaration import Topology
+from ..kernel.topology import Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 
 

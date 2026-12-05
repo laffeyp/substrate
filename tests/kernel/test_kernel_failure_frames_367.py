@@ -26,7 +26,10 @@ from pathlib import Path
 from msgspec import Struct
 
 from substrate.api import Runtime, Subscription, all_divergences, quiescence, read_record
-from substrate.declaration import Initial, Producer, Topology, View, ViewName
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.view import View
+from substrate.kernel.constants import ViewName
 from substrate.kernel.termination import Decision, TerminationPolicy
 from tests._characterization_361 import FIXTURE_DIR, normalize, pin_or_regen
 

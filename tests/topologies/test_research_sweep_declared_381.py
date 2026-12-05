@@ -8,7 +8,7 @@ The record-level guard for the committed `ci_mode` record is the golden master
 
 from __future__ import annotations
 
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.topologies.applications.research_sweep import research_sweep_topology
 from substrate.topologies.bundled import _research_sweep_ci
 

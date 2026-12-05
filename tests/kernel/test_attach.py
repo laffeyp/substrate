@@ -18,7 +18,8 @@ from substrate.api import (
     read_record,
     threshold_count,
 )
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 
 
 class CountReached(Struct, frozen=True):

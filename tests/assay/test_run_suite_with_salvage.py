@@ -35,7 +35,8 @@ from substrate.assay.run import (
     run_suite_with_salvage,
 )
 from substrate.assay.suite import Arm, Case, Suite
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 
 
 class _Answer(Struct, frozen=True):

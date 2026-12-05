@@ -26,7 +26,7 @@ from pathlib import Path
 
 from substrate.models import DeterministicResponder
 from substrate.api import Runtime, all_divergences, read_record
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.topologies import bundled
 from substrate.session import session_topology
 from substrate.session.ci import ci_session_topology

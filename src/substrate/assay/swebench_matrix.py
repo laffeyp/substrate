@@ -25,7 +25,8 @@ from typing import Any, cast
 from .. import api
 from ..models import Responder, OllamaResponder, ProviderQuota, RateLimitedResponder
 from ..models.rate_limit import OllamaQuota, SemaphorePool
-from ..declaration import Initial, Producer, Topology
+from ..kernel.topology import Initial, Topology
+from ..kernel.producer import Producer
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 from ..topologies.swebench_solver.firewall import FirewallViolation, firewall_check
 from ..topologies.swebench_solver.records import SelectedPatch

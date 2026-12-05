@@ -19,7 +19,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from ...declaration import Topology
+from ...kernel.topology import Topology
 from .assemble import swebench_repair_topology
 
 

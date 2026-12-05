@@ -14,7 +14,7 @@ from pathlib import Path
 from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from substrate import api
 from substrate.api import Runtime, read_record
-from substrate.declaration import Initial, Topology
+from substrate.kernel.topology import Initial, Topology
 from substrate.models import DeterministicResponder
 from substrate.topologies.best_of_n import best_of_n_fragment
 from substrate.topologies.coding_flow import Verdict

@@ -18,7 +18,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..declaration import Topology as Topology
+from ..kernel.topology import Topology as Topology
 from .oracle import Oracle
 
 # Arm names and Case ids become path segments when the control plane mints a run root

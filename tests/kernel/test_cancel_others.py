@@ -21,7 +21,9 @@ from substrate.api import (
     cancel_all_others,
     read_record,
 )
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 
 
 class Candidate(Struct, frozen=True):

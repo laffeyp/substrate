@@ -37,7 +37,8 @@ from substrate.api import (
     quiescence,
     read_record,
 )
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.kernel.supervisor import (
     BUDGET_EXCEEDED_AXIS_WALL_SECONDS,
     BUDGET_EXCEEDED_ERROR_TAG,

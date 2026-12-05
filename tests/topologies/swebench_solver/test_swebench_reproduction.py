@@ -6,7 +6,8 @@ producer emitting a ReproductionTest, and the death-catch (a model error -> empt
 from substrate import api
 from substrate.models import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.models import DeterministicResponder, ModelUsage, Responder
 from substrate.topologies.swebench_solver.records import ReproductionTest
 from substrate.topologies.swebench_solver.reproduction import (
@@ -173,7 +174,8 @@ async def test_repro_generator_k_greater_than_one_gathers_k_calls(tmp_path):  # 
     # verifies the plumbing — the K wrapper, the K metering, the single combined ReproductionTest.
     from substrate import api
     from substrate.api import Runtime, read_record
-    from substrate.declaration import Initial, Producer, Topology
+    from substrate.kernel.topology import Initial, Topology
+    from substrate.kernel.producer import Producer
     from substrate.models import DeterministicResponder, ModelUsage
     from substrate.topologies.swebench_solver.records import ReproductionTest
     from substrate.topologies.swebench_solver.reproduction import repro_generator_factory

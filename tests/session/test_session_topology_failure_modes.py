@@ -27,7 +27,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.session import (
     UserMessage,
     session_topology,

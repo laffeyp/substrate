@@ -24,7 +24,11 @@ from substrate.api import (
     read_record,
 )
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES, LIFECYCLE_KINDS
-from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
+from substrate.kernel.view import View
+from substrate.kernel.constants import ViewName
 from substrate.kernel.errors import ProducerNotFound
 from substrate.kernel.event import (
     LIFECYCLE_STRUCT_BY_KIND,

@@ -16,7 +16,8 @@ from tests._characterization_361 import normalize, pin_or_regen
 
 _BROKEN = """
 from substrate.api import quiescence
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from msgspec import Struct
 
 

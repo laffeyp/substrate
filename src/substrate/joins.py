@@ -25,7 +25,8 @@ from typing import Any
 import msgspec
 
 from . import api
-from .declaration import Ctx, View
+from .kernel.trigger import Ctx
+from .kernel.view import View
 
 __all__ = ["Join"]
 

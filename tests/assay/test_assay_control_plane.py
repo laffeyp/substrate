@@ -29,7 +29,8 @@ from substrate.assay import (
     run_suite,
 )
 from substrate.models import ModelRequest
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.models import DeterministicResponder, ModelUsage
 
 

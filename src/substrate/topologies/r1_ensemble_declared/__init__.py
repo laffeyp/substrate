@@ -24,7 +24,11 @@ from msgspec import Struct
 
 from ... import api
 from ...models import Responder, ModelRequest
-from ...declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.trigger import Trigger
+from ...kernel.predicate import completed
+from ...kernel.view import kind_buffer
 
 
 class Candidate(Struct, frozen=True):

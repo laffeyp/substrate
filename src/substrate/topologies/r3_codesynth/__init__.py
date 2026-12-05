@@ -38,7 +38,11 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...declaration import Embedded, Initial, Producer, Topology, Trigger, View, ViewName
+from ...kernel.producer import Embedded, Producer
+from ...kernel.topology import Initial, Topology
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.constants import ViewName
 from ...composition import EmbeddedInput
 
 

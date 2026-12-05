@@ -15,7 +15,7 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.api import Runtime, read_record
-from substrate.declaration import Initial, Topology
+from substrate.kernel.topology import Initial, Topology
 from substrate.topologies.best_of_n import best_of_n_fragment
 from substrate.topologies.coding_flow import Candidate, Verdict
 

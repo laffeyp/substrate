@@ -15,7 +15,8 @@ from click.testing import CliRunner
 from msgspec import Struct
 
 from substrate.api import Runtime, register_topology, threshold_count
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.cli import main
 from substrate.cli._common import (
     EXIT_CONFIG,
@@ -29,7 +30,9 @@ from substrate.cli._common import (
 _PAUSE_RESUME_MODULE = """
 from msgspec import Struct
 from substrate.api import PerEvent, any_of, pause_await_input, quiescence
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 
 
 class S1(Struct, frozen=True):
@@ -296,7 +299,7 @@ def test_run_topology_module_with_future_annotations_and_dataclass(tmp_path):
         "from dataclasses import dataclass\n"
         "from msgspec import Struct\n"
         "from substrate.api import threshold_count\n"
-        "from substrate.declaration import Initial, Producer, Topology\n"
+        "from substrate.kernel.producer import Producer\nfrom substrate.kernel.topology import Initial, Topology\n"
         "class Ping(Struct, frozen=True):\n    n: int\n"
         "@dataclass\nclass Config:\n    reps: int = 3\n"
         "async def pinger(_i):\n    yield Ping(n=1)\n"
@@ -395,7 +398,7 @@ def test_validate_module(tmp_path):
     mod.write_text(
         "from msgspec import Struct\n"
         "from substrate.api import threshold_count\n"
-        "from substrate.declaration import Initial, Producer, Topology\n"
+        "from substrate.kernel.producer import Producer\nfrom substrate.kernel.topology import Initial, Topology\n"
         "class E(Struct, frozen=True):\n    n: int\n"
         "async def p(_):\n    yield E(n=1)\n"
         "_p = Producer(p, (E,))\n"
@@ -454,7 +457,9 @@ def test_stats_reads_writer_stats_sidecar(tmp_path):
 _VALIDATE_MODULE = """
 from msgspec import Struct
 from substrate import api
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 class Note(Struct, frozen=True):
     text: str
 class FailEvent(Struct, frozen=True):

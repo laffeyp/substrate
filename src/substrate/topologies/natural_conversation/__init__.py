@@ -16,7 +16,7 @@ from __future__ import annotations
 from enum import StrEnum
 
 from ...models import DeterministicResponder, Responder
-from ...declaration import Fragment, Topology
+from ...kernel.topology import Fragment, Topology
 from .._shared.conversation import (
     CG_SLOT,
     REPAIR_SLOT,

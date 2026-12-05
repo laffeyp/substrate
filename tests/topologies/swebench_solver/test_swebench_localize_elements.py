@@ -16,7 +16,8 @@ from pathlib import Path
 from substrate import api
 from substrate.models import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.models import DeterministicResponder, ModelUsage
 from substrate.topologies.swebench_solver.localize_elements import (
     element_localizer_factory,

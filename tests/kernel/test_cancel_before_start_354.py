@@ -23,7 +23,8 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
 from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology

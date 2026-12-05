@@ -31,7 +31,9 @@ from typing import Any
 
 from .. import api
 from ..models import DeterministicResponder
-from ..declaration import Ctx, Initial, Producer, Topology, Trigger
+from ..kernel.trigger import Ctx, Trigger
+from ..kernel.topology import Initial, Topology
+from ..kernel.producer import Producer
 from substrate.tools import CALCULATOR
 from .topology import Park, Returned, SessionEnded, UserMessage, session_topology
 from .config import SessionConfig

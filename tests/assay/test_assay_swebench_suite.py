@@ -9,7 +9,7 @@ migrated off the heavy `swebench_solver_topology_with_test_selection` — both n
 light `swebench_repair_topology`. The pre-Sprint-199c per-file DeprecationWarning filter is
 gone; the migration removed the last live callers of the deprecated heavy topology."""
 
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.assay.suite import BASELINE, FULL, Case
 from substrate.assay.swebench_suite import (
     safe_case_id,

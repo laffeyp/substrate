@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.api import read_record
 from substrate.topologies import bundled
 

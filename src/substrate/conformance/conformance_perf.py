@@ -36,7 +36,11 @@ from typing import Any
 from msgspec import Struct
 
 from .. import api
-from ..declaration import Initial, Producer, Topology, Trigger, View, ViewName
+from ..kernel.topology import Initial, Topology
+from ..kernel.producer import Producer
+from ..kernel.trigger import Trigger
+from ..kernel.view import View
+from ..kernel.constants import ViewName
 from ..kernel.log.record import NoFsync
 
 # the burst size: enough events to amortize startup, bounded so the probe stays well under

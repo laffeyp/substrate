@@ -16,7 +16,8 @@ from pathlib import Path
 from msgspec import Struct
 
 from substrate import api
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 
 
 class Never(Struct, frozen=True):

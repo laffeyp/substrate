@@ -16,7 +16,11 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.api import PerEvent, Runtime, quiescence, read_record
-from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
+from substrate.kernel.view import View
+from substrate.kernel.constants import ViewName
 
 SEEN: dict[str, list[Any]] = {}
 

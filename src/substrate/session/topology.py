@@ -36,7 +36,11 @@ from ..models import (
     VisionCapable,
 )
 from ..models.harness_streams import CLAUDE_STREAM_JSON
-from ..declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
+from ..kernel.trigger import Ctx, Trigger
+from ..kernel.topology import Initial, Topology
+from ..kernel.producer import Producer
+from ..kernel.view import View
+from ..kernel.constants import ViewName
 from ..kernel.termination import TerminationPolicy
 from ..kernel.event import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from ..topologies.tool_loop import _tool_factory as _tool_loop_tool_factory

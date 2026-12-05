@@ -31,7 +31,7 @@ from pathlib import Path
 
 from .. import api
 from ..models import DeterministicResponder
-from ..declaration import Topology
+from ..kernel.topology import Topology
 from .adversarial_pair import adversarial_pair_topology
 from .applications.best_of_n_verified import best_of_n_verified_topology
 from .applications.fanout_review import fanout_review_topology

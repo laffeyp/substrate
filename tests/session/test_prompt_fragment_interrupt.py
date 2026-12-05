@@ -21,7 +21,9 @@ from typing import Any
 from msgspec import Struct
 
 from substrate import api
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 from substrate.session import InterruptRequested, PromptFragment
 from substrate.session.interrupt_fragment_producer import (
     interrupt_fragment_producer_factory,

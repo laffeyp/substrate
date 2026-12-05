@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate.api import Runtime, read_record
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.topologies.code_evolution import ci_responders, code_evolution_topology
 from substrate.topologies.coding_flow.gate import parse_artifacts, sanitize_candidate_artifacts
 from substrate.topologies.coding_flow.task import CodingTask

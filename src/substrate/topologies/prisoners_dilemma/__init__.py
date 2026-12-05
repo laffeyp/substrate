@@ -17,7 +17,7 @@ import re
 
 from msgspec import Struct
 
-from ...declaration import Topology
+from ...kernel.topology import Topology
 from .._shared.conversation import conversation_topology, speakers
 
 

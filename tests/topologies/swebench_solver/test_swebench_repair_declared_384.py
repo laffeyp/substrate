@@ -26,7 +26,7 @@ import json
 from pathlib import Path
 
 from substrate.api import Runtime, all_divergences, read_record
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.topologies import bundled
 from substrate.topologies.swebench_solver.bundled import swebench_repair_ci
 

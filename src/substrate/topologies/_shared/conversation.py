@@ -41,18 +41,12 @@ from msgspec import Struct
 
 from ... import api
 from ...models import DeterministicResponder, Responder, ModelRequest, OllamaResponder
-from ...declaration import (
-    Ctx,
-    Fragment,
-    Initial,
-    Producer,
-    Route,
-    Slot,
-    Topology,
-    Trigger,
-    View,
-    ViewName,
-)
+from ...kernel.trigger import Ctx, Trigger
+from ...kernel.topology import Fragment, Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.route import Route, Slot
+from ...kernel.view import View
+from ...kernel.constants import ViewName
 from .instruments.repair import (
     REPAIR_OK,
 )  # the cue sentinel a speaker reads; instruments live demo-side

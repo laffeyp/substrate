@@ -33,16 +33,11 @@ from msgspec import Struct
 
 from ... import api
 from ...models import Responder, ModelRequest
-from ...declaration import (
-    Ctx,
-    Initial,
-    Producer,
-    Route,
-    Slot,
-    Topology,
-    Trigger,
-    kind_buffer,
-)
+from ...kernel.trigger import Ctx, Trigger
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.route import Route, Slot
+from ...kernel.view import kind_buffer
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 

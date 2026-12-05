@@ -30,7 +30,9 @@ from msgspec import Struct
 
 from ... import api
 from ...models import Responder, ModelRequest
-from ...declaration import Initial, Producer, Topology, Trigger
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.trigger import Trigger
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 

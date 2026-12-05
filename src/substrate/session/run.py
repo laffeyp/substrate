@@ -17,7 +17,9 @@ from pathlib import Path
 from typing import Any
 
 from .. import api
-from ..declaration import Fragment, Producer, Trigger
+from ..kernel.topology import Fragment
+from ..kernel.producer import Producer
+from ..kernel.trigger import Trigger
 from .topology import ReportWritten, Returned, UserMessage
 from .vocabulary import (
     RUN_SLASH_SOURCE,

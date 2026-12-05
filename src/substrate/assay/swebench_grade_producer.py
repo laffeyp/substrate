@@ -25,7 +25,8 @@ from pathlib import Path
 from typing import Any
 
 from .. import api
-from ..declaration import Producer, Trigger
+from ..kernel.producer import Producer
+from ..kernel.trigger import Trigger
 from ..topologies.swebench_solver.records import GradeResult, SelectedPatch
 from .oracle import Verdict as _V
 from .swebench import HarnessOutcome, run_swebench_one

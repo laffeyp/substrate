@@ -19,7 +19,8 @@ import pytest
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.testing import assert_event
 from substrate.session import SessionWarning, session_topology
 from substrate.session.vocabulary import SessionProducerKind

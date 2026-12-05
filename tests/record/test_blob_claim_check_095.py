@@ -22,7 +22,11 @@ from substrate.api import (
     resolve_blob_payload,
 )
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
+from substrate.kernel.trigger import Ctx, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.view import View
+from substrate.kernel.constants import ViewName
 
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1  # > 64 KiB BLOB_THRESHOLD_BYTES
 

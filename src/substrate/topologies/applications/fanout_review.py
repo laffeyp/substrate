@@ -20,7 +20,8 @@ from typing import Any
 from msgspec import Struct
 
 from ...models import Responder
-from ...declaration import Initial, Producer, Topology
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
 from ..code_review import DEFAULT_ROLES, code_review_topology
 
 # Bound the gathered diff so a large changeset cannot blow the reviewer prompt (the tool-result

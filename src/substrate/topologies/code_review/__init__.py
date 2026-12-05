@@ -30,7 +30,12 @@ from msgspec import Struct
 
 from ... import api
 from ...models import Responder, ModelRequest, ModelUsage
-from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName, completed
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.constants import ViewName
+from ...kernel.predicate import completed
 from ...joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body`

@@ -18,7 +18,9 @@ from collections.abc import AsyncIterator
 
 from msgspec import Struct
 
-from substrate.declaration import Producer, Trigger, kind_buffer
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
+from substrate.kernel.view import kind_buffer
 from substrate.topologies.r1_ensemble_declared import Adjudicate, Candidate, Verdict
 
 

@@ -44,7 +44,7 @@ from ...models import (
     ModelRequest,
     OllamaResponder,
 )
-from ...declaration import Initial, Topology
+from ...kernel.topology import Initial, Topology
 
 # The shared best-of-N + correction loop, now composed as a frozen declaration `Fragment` (stage 5,
 # card 380). Its records live in their CANONICAL home (best_of_n.contracts) — moved there (review #61)

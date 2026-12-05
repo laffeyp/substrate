@@ -27,7 +27,9 @@ from substrate.api import (
     read_record,
     threshold_count,
 )
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 from tests._characterization_361 import normalize, pin_or_regen
 
 

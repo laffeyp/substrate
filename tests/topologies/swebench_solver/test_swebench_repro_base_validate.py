@@ -16,7 +16,10 @@ from typing import Any
 
 from substrate import api
 from substrate.api import Runtime, read_record
-from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger, kind_buffer
+from substrate.kernel.trigger import Ctx, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.view import kind_buffer
 from substrate.topologies.swebench_solver.records import ReproductionTest
 from substrate.topologies.swebench_solver.repro_base_validate import (
     repro_base_validate_factory,

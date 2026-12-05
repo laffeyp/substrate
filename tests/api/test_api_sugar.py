@@ -19,7 +19,8 @@ from substrate.api import (
     quiescence,
     read_record,
 )
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 
 
 class Tick(Struct, frozen=True):

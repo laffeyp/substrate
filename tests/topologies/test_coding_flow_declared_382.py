@@ -9,7 +9,7 @@ pinned to the committed names.
 
 from __future__ import annotations
 
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.topologies.coding_flow import ci_responders, coding_flow_topology
 from substrate.topologies.coding_flow.task import kvstore_task
 

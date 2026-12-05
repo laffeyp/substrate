@@ -19,7 +19,14 @@ from typing import Any
 
 import msgspec
 
-from substrate import declaration as decl
+from substrate.kernel import producer as _prod, topology as _topo
+
+
+class decl:  # import shim so the test's `decl.X` references still work  # noqa: N801
+    Body = _prod.Body
+    Producer = _prod.Producer
+    Topology = _topo.Topology
+    Initial = _topo.Initial
 
 
 class _Tick(msgspec.Struct, frozen=True):

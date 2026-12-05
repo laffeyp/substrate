@@ -21,7 +21,11 @@ from typing import Any
 
 from ... import api
 from ...models import Responder, ModelUsage
-from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
+from ...kernel.trigger import Ctx, Trigger
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.view import View
+from ...kernel.constants import ViewName
 from ..best_of_n import best_of_n_fragment
 from ..best_of_n.contracts import Exhausted, Solved, Verdict
 from .localize import localizer_factory

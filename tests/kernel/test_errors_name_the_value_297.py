@@ -17,7 +17,8 @@ import pytest
 from msgspec import Struct
 
 from substrate import api
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.models.models import CliResponder, ModelRequest
 from substrate.kernel.errors import describe_error
 from substrate.projections.inspect import _error_sentinel

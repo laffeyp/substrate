@@ -28,7 +28,8 @@ import pytest
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.session import (
     UserMessage,
     session_topology,

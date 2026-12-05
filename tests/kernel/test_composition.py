@@ -18,7 +18,10 @@ from substrate.api import (
     read_record,
     threshold_count,
 )
-from substrate.declaration import Embedded, Initial, Producer, Topology, View, ViewName
+from substrate.kernel.producer import Embedded, Producer
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.view import View
+from substrate.kernel.constants import ViewName
 
 
 class _Kind(StrEnum):

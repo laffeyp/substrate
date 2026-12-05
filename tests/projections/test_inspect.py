@@ -21,7 +21,9 @@ from substrate.api import (
     trace_ancestry,
     view_at,
 )
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
 from substrate.projections.inspect import decisions_between
 

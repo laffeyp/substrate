@@ -22,7 +22,9 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 from substrate.kernel.log import framing
 from substrate.kernel.log.sidecar import read_sidecar
 

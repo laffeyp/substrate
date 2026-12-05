@@ -32,7 +32,9 @@ from typing import Any
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger
+from substrate.kernel.trigger import Ctx, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.session import Park, Returned, UserMessage, session_topology
 from substrate.session.config import SessionConfig
 from substrate.session.vocabulary import SessionProducerKind, SessionTriggerId

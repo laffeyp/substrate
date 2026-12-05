@@ -41,7 +41,7 @@ import pytest
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.testing import assert_event, assert_no_event, assert_sequence
 from substrate.session import UserMessage, session_topology
 from substrate.session.ci import ci_session_topology

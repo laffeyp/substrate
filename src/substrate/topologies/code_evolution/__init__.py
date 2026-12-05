@@ -61,7 +61,10 @@ from ...models import (
     ModelUsage,
     OllamaResponder,
 )
-from ...declaration import Initial, Producer, Topology, Trigger, kind_buffer
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.trigger import Trigger
+from ...kernel.view import kind_buffer
 from ...joins import Join
 from ..coding_flow.gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from ..coding_flow.task import CodingTask, kvstore_task
