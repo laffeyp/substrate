@@ -90,6 +90,6 @@ def test_both_turn_end_kinds_count() -> None:
 
 
 def test_delegate_reads_session_replies_through_the_helper() -> None:
-    src = Path(__file__).resolve().parents[2] / "src/substrate/topologies/session/delegate.py"
+    src = Path(__file__).resolve().parents[2] / "src/substrate/session/delegate.py"
     text = src.read_text()
     assert text.count("turn_replies(") == 2, "fan-out and standing-session reads use turn_replies"

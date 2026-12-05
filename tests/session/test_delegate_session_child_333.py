@@ -17,7 +17,7 @@ from substrate.models import DeterministicResponder
 from substrate.declaration import Initial, Producer, Topology
 from substrate.topologies.session import session_topology
 from substrate.topologies.session.registry import SessionManifest, SessionRegistry
-from substrate.topologies.session.delegate import make_delegate
+from substrate.session.delegate import make_delegate
 from substrate.tools import full_suite
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import cancel_ctx, run_decoded

@@ -27,7 +27,7 @@ from pathlib import Path
 from substrate.models import OllamaResponder
 from substrate.api import RunStatus, Runtime, read_record
 from substrate.topologies.tool_loop import tool_loop_topology
-from substrate.topologies.session.delegate import make_delegate
+from substrate.session.delegate import make_delegate
 from substrate.tools import CALCULATOR, Tool, full_suite
 
 

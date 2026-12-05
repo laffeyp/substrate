@@ -73,6 +73,7 @@ async def test_model_runs_supervises_and_stops_a_background_server(tmp_path: Pat
             driver=OllamaResponder(
                 _DRIVER,
                 temperature=0,
+                seed=103,
                 system="Use the tools exactly as instructed, one call per step.",
             ),
             driver_name=_DRIVER,
