@@ -212,6 +212,18 @@ layers = [
   "substrate.protocols",
   "substrate.types | substrate.language",
 ]
+# One documented exception: `substrate.api.__getattr__` lazy-imports
+# `substrate.topologies.session.bundles` at attribute-access time to re-export the four
+# bundle-loading public names (`BundleError`, `BundleNotFoundError`, `list_bundles`,
+# `load_bundle`). Sprint 519 moved bundles.py into session/ and removed the module-level
+# re-export because a module-level `from .topologies.session.bundles import …` creates the
+# api → session → tool_loop → api cycle (wave C-2 was built to remove). The function-local
+# lazy import at attribute access runs after every module has finished loading, so the
+# cycle does not re-form at runtime; import-linter's static graph still records the edge,
+# so it is ignored here by spec.
+ignore_imports = [
+  "substrate.api -> substrate.topologies.session.bundles",
+]
 
 [[tool.importlinter.contracts]]
 name = "topologies: session > tool_loop (applications on top)"
@@ -235,4 +247,12 @@ ignore_imports = [
   #    the project's shared registry; it imports every topology family at module level by
   #    design. The lookup is function-local so bundled does not load at tool_loop's import time.
   "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies.bundled",
+  # 3. substrate.api's __getattr__ lazy-imports substrate.topologies.session.bundles at
+  #    attribute-access time to re-export the four bundle-loading public names (BundleError,
+  #    BundleNotFoundError, list_bundles, load_bundle). Sprint 519 moved bundles.py into
+  #    session/; a module-level re-export from api creates the api → session → tool_loop → api
+  #    cycle wave C-2 removed. Lazy resolution means every module has finished loading before
+  #    the import runs; import-linter's static graph still records the edge, so it is ignored
+  #    here. The chain tool_loop.substrate_tools → api → session.bundles is covered by this.
+  "substrate.api -> substrate.topologies.session.bundles",
 ]
