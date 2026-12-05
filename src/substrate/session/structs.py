@@ -227,6 +227,10 @@ class LanguageProfile(Struct, frozen=True):
     preprocessing: str
     instrument_sha256: str  # parameters, window minimums, lexicon versions and compressor
     measures: dict[str, float | None]
+    # Session vocabulary v0.25 (§ AJ): the trailing-window measures of a user or model stream's
+    # latest texts, plus window_words and window_texts. None on relation and composed profiles, and
+    # on records written before v0.25.
+    window: dict[str, float | int] | None = None
 
 
 # § W.2: a change the Page-Hinkley detector found on the newest value of one stream's series.

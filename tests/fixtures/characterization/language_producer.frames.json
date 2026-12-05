@@ -1321,6 +1321,27 @@
            },
            "turn_index": {
             "type": "integer"
+           },
+           "window": {
+            "anyOf": [
+             {
+              "additionalProperties": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "integer"
+                }
+               ]
+              },
+              "type": "object"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "default": null
            }
           },
           "required": [
@@ -1934,7 +1955,8 @@
    "source_seq": 10,
    "step": null,
    "stream": "user",
-   "turn_index": 0
+   "turn_index": 0,
+   "window": null
   },
   "producer": {
    "instance": "01M8YFAJ018T1G3HG2QVZJBRJX",
@@ -2031,7 +2053,8 @@
    "source_seq": 15,
    "step": 0,
    "stream": "model",
-   "turn_index": 0
+   "turn_index": 0,
+   "window": null
   },
   "producer": {
    "instance": "01M8YFAJ018T1G3HG2QVZJBRJX",
@@ -2061,7 +2084,8 @@
    "source_seq": 15,
    "step": null,
    "stream": "relation",
-   "turn_index": 0
+   "turn_index": 0,
+   "window": null
   },
   "producer": {
    "instance": "01M8YFAJ018T1G3HG2QVZJBRJX",
@@ -2091,7 +2115,8 @@
    "source_seq": 15,
    "step": null,
    "stream": "relation",
-   "turn_index": 0
+   "turn_index": 0,
+   "window": null
   },
   "producer": {
    "instance": "01M8YFAJ018T1G3HG2QVZJBRJX",
@@ -2409,7 +2434,8 @@
    "source_seq": 28,
    "step": null,
    "stream": "user",
-   "turn_index": 1
+   "turn_index": 1,
+   "window": null
   },
   "producer": {
    "instance": "01M8YFAJ0BEN09GJ6S5GNQ99KN",
@@ -2506,7 +2532,8 @@
    "source_seq": 32,
    "step": 0,
    "stream": "model",
-   "turn_index": 1
+   "turn_index": 1,
+   "window": null
   },
   "producer": {
    "instance": "01M8YFAJ0BEN09GJ6S5GNQ99KN",
@@ -2536,7 +2563,8 @@
    "source_seq": 32,
    "step": null,
    "stream": "relation",
-   "turn_index": 1
+   "turn_index": 1,
+   "window": null
   },
   "producer": {
    "instance": "01M8YFAJ0BEN09GJ6S5GNQ99KN",
@@ -2566,7 +2594,8 @@
    "source_seq": 32,
    "step": null,
    "stream": "relation",
-   "turn_index": 1
+   "turn_index": 1,
+   "window": null
   },
   "producer": {
    "instance": "01M8YFAJ0BEN09GJ6S5GNQ99KN",

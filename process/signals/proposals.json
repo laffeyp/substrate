@@ -397,6 +397,28 @@
       "disposition": "RATIFIED v0.7, agent-resolved 2026-12-03, sprint 461. Grounds: project (design r4:837 and the stage-10 done-when); SDD (hard rule 2, the PAYLOAD_FIELD_PROPOSED kind in grammar/PRINCIPLES.md); practice (a self-describing manifest; removing an inference the writer can state). The emitted stamp constants.VOCAB_VERSION stays 0.4: the field is derived and additive, so every record differs only by it.",
       "ratified": true,
       "ratified_into": "0.7"
+    },
+    {
+      "id": "P-LANGUAGE-WINDOW",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "element": "LanguageProfile.window: dict[str, float | int] | None = None. The trailing-window measures of a user or model stream's latest texts back to WINDOW_WORDS (3,200) words, plus window_words and window_texts. Set on streams user and model; None on relation and composed. A measure the profile leaves null for want of words is left out of the map.",
+      "rationale": "The lens draws each point's trailing-window value beside the text's own; the read path gets it today by re-profiling every text on the record. The producer has the texts at turn time, so the record can carry the window and the read path can fold frames.",
+      "source": "process/planning/2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-language-stage.md § 4 and § 5 step 1; session-vocabulary.md § W.2; src/substrate/session/language_lines.py (_Window, WINDOW_WORDS, relation_lines)",
+      "layer": "2 (payload) of the session topology vocabulary",
+      "disposition": "RATIFIED session-vocabulary v0.25 (§ AJ), agent-resolved 2026-12-04, sprint 645. Grounds: project (the language lens reads these values; the language producer owns the write, § W.3; language_lines defines the window); SDD (hard rule 2, the PAYLOAD_FIELD_PROPOSED kind in grammar/PRINCIPLES.md, commitment 3); practice (a read model kept as events arrive, not recomputed per request; Fowler, Event Sourcing). Additive: a record written before v0.25 reads window as null.",
+      "ratified": true,
+      "ratified_into": "session-vocabulary 0.25"
+    },
+    {
+      "id": "P-LANGUAGE-WINDOW-LSM",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "element": "The window_lsm keys inside a relation LanguageProfile's measures: window_lsm and window_lsm_<category> for the nine style-matching categories, the substrate.language.relation.lsm keys with window_ in front, computed on the user and model streams' trailing windows as they stand at the turn's final reply. window_lsm is null, and the category keys absent, while either window is under MIN_WORDS_LSM (1,600) words.",
+      "rationale": "The lens's STYLE lane reads window_lsm; language_lines computes it from both windows on every request. Written once per relation profile, the lane needs no window texts on the read path. measures keeps its type, map of str to number or null.",
+      "source": "process/planning/2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-language-stage.md § 4 and § 5 step 1; session-vocabulary.md § W.2; src/substrate/session/language_lines.py (_Window, WINDOW_WORDS, relation_lines)",
+      "layer": "2 (payload) of the session topology vocabulary",
+      "disposition": "RATIFIED session-vocabulary v0.25 (§ AJ), agent-resolved 2026-12-04, sprint 645. Grounds: project (the language lens reads these values; the language producer owns the write, § W.3; language_lines defines the window); SDD (hard rule 2, the PAYLOAD_FIELD_PROPOSED kind in grammar/PRINCIPLES.md, commitment 3); practice (a read model kept as events arrive, not recomputed per request; Fowler, Event Sourcing). Additive: a record written before v0.25 reads window as null.",
+      "ratified": true,
+      "ratified_into": "session-vocabulary 0.25"
     }
   ]
 }

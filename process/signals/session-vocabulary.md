@@ -1,3 +1,5 @@
+**Status: RATIFIED — v0.25 (2026-12-04).** Sprint 645 adds § AJ: `LanguageProfile.window`, the trailing-window measures of a user or model stream's latest texts, and the `window_lsm` keys of a relation profile's `measures`, both `PAYLOAD_FIELD_PROPOSED` and amending § W.2. Additive: a record written before v0.25 reads `window` as null. Agent-resolved.
+
 **Status: RATIFIED — v0.24 (2026-11-30).** Sprint 554 adds § AI: `ModelThinking`, a thinking-capable model's separate reasoning written by the model step before its `ModelReply`, read off the single-shot response's `message.thinking`. Additive: a reply without thinking writes nothing. Agent-resolved.
 
 **Status: RATIFIED — v0.20 (2026-11-14).** Sprint K350 amends § S.5: a harness driver's history scale comes from its first call's whole input, `ModelReply.usage.first_call_prompt_tokens` (§ AE). Additive: a reply without it reads as before. Agent-resolved.
@@ -1373,3 +1375,35 @@ The model step reads `message.thinking` off the single-shot response on both rea
 ### Ratification signature
 
 - **v0.24** — Sprint 554, 2026-11-30, agent-resolved on the grounds recorded on `../substrate-ui/BLACKBOARD.md`, recorded by the Agent. §§ A–AH byte-preserved.
+
+## AJ. v0.25 — the trailing window on the record (2026-12-04, sprint 645; amends § W.2)
+
+The language lens draws, for each text, the measures of the stream's trailing window beside the text's own. Until now the read path got them by profiling every text on the record again (`language_lines`); the window is a number the `language` producer already has the texts for at turn time. § AJ gives the record the two fields the lens needs. Both are `PAYLOAD_FIELD_PROPOSED` on `LanguageProfile` (grammar/PRINCIPLES.md); the proposals are `P-LANGUAGE-WINDOW` (§ AJ.1) and `P-LANGUAGE-WINDOW-LSM` (§ AJ.2) in `process/signals/proposals.json`. Design: `process/planning/2026-11-30-connection-architecture/TARGET-2026-12-02-connection-architecture-language-stage.md` § 4 and § 5 step 1.
+
+### AJ.1 `LanguageProfile.window`
+
+One new field on the § W.2 table:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `window` | map of str to number, or null | the trailing-window measures of the stream's latest texts, back to `WINDOW_WORDS` words, plus `window_words` and `window_texts`. Streams `user` and `model`: set. Streams `relation` and `composed`: null. Default null. |
+
+The window is what `language_lines` holds today (`_Window`): the stream's texts in record order, joined with a blank line between them, kept from the newest text back until their word count first reaches `WINDOW_WORDS` (`MIN_WORDS_ENTROPY`, 3,200); the oldest text kept is whole, not cut. On stream `user` the texts are the `UserMessage` texts that are not a delegate's (`slash_source` is not `delegate`); on stream `model` they are every `ModelReply` text, tool-use steps included. A line's window includes its own text.
+
+`window` holds `profile(joined window text).measures` and two counts: `window_words`, the words in the kept texts, and `window_texts`, how many texts are kept. A measure the profile leaves null because the window is under that measure's word minimum is left out of `window`, not written as null; a reader treats an absent key as null. `window_words` and `window_texts` are always present on a set `window`. A `delegate` line has no window (its text is not in either stream's window), so it carries `window` null.
+
+### AJ.2 The `window_lsm` keys of a relation profile
+
+A relation profile's `measures` (§ W.2) gains the style matching of the two streams' trailing windows, the user window against the model window, as the two windows stand at the turn's final reply: `window_lsm` and, when it is computed, `window_lsm_articles`, `window_lsm_auxiliary_verbs`, `window_lsm_conjunctions`, `window_lsm_high_frequency_adverbs`, `window_lsm_impersonal_pronouns`, `window_lsm_negations`, `window_lsm_personal_pronouns`, `window_lsm_prepositions`, `window_lsm_quantifiers` (the `lsm` and `lsm_<category>` keys of `substrate.language.relation.lsm`, with `window_` in front). `window_lsm` is null, and the nine category keys are absent, while either window holds fewer than `MIN_WORDS_LSM` (1,600) words. The keys appear on a profile of either pairing, `final` or `turn`, with the same values: the windows are the stream's, not the pairing's.
+
+### AJ.3 Records written before v0.25
+
+Nothing writes `window` or the `window_lsm` keys under v0.24, so a record written before v0.25 holds `LanguageProfile` frames with neither. Such a frame decodes: `window` has a default of null, and `measures` is a map whose keys a reader looks up by name, so absent `window_lsm` keys read as null. No existing field changes type or meaning; § W.2's `measures` keeps its type, a map of str to number or null.
+
+### AJ.4 Grounds
+
+Project: the lens reads `values.window` and `window_lsm` (`web/reveal/language_lens.ts`, `language_view._window_value`), the `language` producer owns the write (§ W.3), and `language_lines` defines the window (§ AJ.1 restates it). SDD: hard rule 2 and PRINCIPLES.md commitment 3, a typed `PAYLOAD_FIELD_PROPOSED`, ratified in the sprint that needs it, with the version bumped. Practice: a read model kept as events arrive rather than recomputed from the raw record on every request (Fowler, Event Sourcing). Nothing writes either field at v0.25; the producer is a later sprint.
+
+### Ratification signature
+
+- **v0.25** — Sprint 645, 2026-12-04, agent-resolved on the grounds in § AJ.4, recorded by the Agent. §§ A–AI byte-preserved.
