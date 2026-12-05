@@ -171,3 +171,32 @@ def _wire_kind(t: type) -> str:
 
 def _always(_c):  # type: ignore[no-untyped-def]
     return True
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RunPhase — merged from the retired kernel/runstate.py (r2 breakdown A7, r4:471-477).
+# `RunPhase` replaces the four ad-hoc booleans (terminated/paused/failed/record_closed)
+# with one explicit lifecycle enum. The Runtime decides the phase; the Bus reads it each
+# cycle to stop appending once the run is terminal. The enum lives in constants.py so both
+# bus and runtime can import it without an import cycle.
+# ─────────────────────────────────────────────────────────────────────────────
+
+import enum as _enum  # noqa: E402
+
+
+class RunPhase(_enum.StrEnum):
+    """The run's lifecycle phase. Legal transitions: RUNNING -> {FINALISED, PAUSED, FAILED};
+    PAUSED is a non-terminal rest (a resume re-enters RUNNING). Terminal phases (FINALISED,
+    FAILED) forbid any further bus append (the RUN-BOUNDARY at-most-once rule). `record_closed`
+    is tracked separately (on the Runtime) because it is an I/O fact (the fd state), orthogonal
+    to the logical phase."""
+
+    RUNNING = "running"
+    PAUSED = RunStatus.PAUSED.value
+    FINALISED = RunStatus.FINALISED.value
+    FAILED = RunStatus.FAILED.value
+
+    @property
+    def is_terminal(self) -> bool:
+        """A terminal phase forbids further bus appends (RunFinalised is last-if-present)."""
+        return self in (RunPhase.FINALISED, RunPhase.FAILED)

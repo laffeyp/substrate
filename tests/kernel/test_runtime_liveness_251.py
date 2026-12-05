@@ -25,7 +25,7 @@ from substrate import api
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
-from substrate.kernel.runstate import RunPhase
+from substrate.kernel.constants import RunPhase
 
 
 class Start(Struct, frozen=True):

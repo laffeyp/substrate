@@ -63,7 +63,7 @@ from .log.inputs import check_input
 from .protocols import TriggerContext
 from .log.sidecar import DiagnosticSidecar
 from ..kernel.event import Event, ProducerRef, Subscription
-from .runstate import RunPhase
+from .constants import RunPhase
 from .trigger import Logical
 
 if TYPE_CHECKING:

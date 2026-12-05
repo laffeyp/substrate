@@ -73,7 +73,7 @@ from .log.record import (
 from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..kernel.event import Event
 from .termination import Decision, TermContext
-from .runstate import RunPhase
+from .constants import RunPhase
 from .bus import Bus, _Lifecycle, build_envelope
 from .supervisor import ProducerSupervisor
 from .topology import Registrable, Registration, RegistrationError
