@@ -13,7 +13,7 @@ import msgspec
 import pytest
 from msgspec import Struct
 
-import substrate.kernel.record.read_model as read_model
+import substrate.kernel.log.read_model as read_model
 from substrate.api import (
     PerEvent,
     PerKindLatest,
@@ -33,7 +33,7 @@ from substrate.lifecycle import (
     RunStarted,
     TriggerFired,
 )
-from substrate.kernel.record.read_model import Record
+from substrate.kernel.log.read_model import Record
 from substrate.types import Event
 
 CI_RECORD = (

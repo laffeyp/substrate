@@ -58,7 +58,7 @@ def _fake_record(tmp_path: Path, terminal_kind: str = "Verdict") -> Path:
     # Real records go through framing; this test writes a minimal
     # envelope shape that api.read_record refuses to parse. So use the
     # framing helper directly.
-    from substrate.kernel.record import framing
+    from substrate.kernel.log import framing
 
     segment = record / "events-000001.jsonl"
     with segment.open("wb") as fp:

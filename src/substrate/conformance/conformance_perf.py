@@ -37,7 +37,7 @@ from msgspec import Struct
 
 from .. import api
 from ..declaration import Initial, Producer, Topology, Trigger, View, ViewName
-from ..kernel.record.record import NoFsync
+from ..kernel.log.record import NoFsync
 
 # the burst size: enough events to amortize startup, bounded so the probe stays well under
 # the test timeout even on slow hardware.

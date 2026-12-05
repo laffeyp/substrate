@@ -61,8 +61,8 @@ from ..manifest import (
     TopologyManifest,
     TriggerManifest,
 )
-from .record import locking
-from .record.record import (
+from .log import locking
+from .log.record import (
     FsyncPolicy,
     Interval,
     RecordWriter,
@@ -70,7 +70,7 @@ from .record.record import (
     recover_and_read,
     recover_open_segment,
 )
-from .record.sidecar import DiagnosticSidecar, WriterStatsSidecar
+from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..types import Event
 from .policies import Decision, TermContext
 from .runstate import RunPhase

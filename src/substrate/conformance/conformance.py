@@ -62,7 +62,7 @@ from ..views import KindCount
 from ..lifecycle import ProducerFailed
 from ..projections.inspect import first_divergence, trace_ancestry, view_at
 from ..projections.replay import replay
-from ..kernel.record.record import read_record
+from ..kernel.log.record import read_record
 
 
 class Status(enum.StrEnum):
@@ -417,7 +417,7 @@ async def _check_9_determinism(root: Path) -> CheckResult:
 
 
 async def _check_10_locking(root: Path) -> CheckResult:
-    from ..kernel.record import locking
+    from ..kernel.log import locking
 
     persist = root.parent / "c10-persist"
     fd = locking.acquire_lock(persist, start_time=time.time())

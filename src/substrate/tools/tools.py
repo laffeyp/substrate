@@ -357,7 +357,7 @@ def _read_file(root: Path, args: ReadFile, ctx: ToolContext | None = None) -> st
 def _read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> dict[str, Any]:
     """`read_image(path)` — read an image file, reject anything sips cannot read, downscale
     the long edge to at most 1568 px, and blob-store the bytes, returning the ref dict."""
-    from ..kernel.record.blobstore import BlobStore
+    from ..kernel.log.blobstore import BlobStore
 
     import subprocess
     import tempfile

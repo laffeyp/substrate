@@ -23,8 +23,8 @@ from msgspec import Struct
 from substrate import api
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.declaration import Initial, Producer, Topology, Trigger
-from substrate.kernel.record import framing
-from substrate.kernel.record.sidecar import read_sidecar
+from substrate.kernel.log import framing
+from substrate.kernel.log.sidecar import read_sidecar
 
 
 class Note(Struct, frozen=True):
@@ -77,7 +77,7 @@ async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_p
 async def test_a_failed_append_consumes_no_seq(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate.kernel.record.record import RecordWriter
+    from substrate.kernel.log.record import RecordWriter
 
     real_append = RecordWriter.append
     state = {"failed": False}

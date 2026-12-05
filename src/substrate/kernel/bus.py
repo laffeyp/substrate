@@ -59,15 +59,15 @@ from .constants import (
 )
 from .encoding import SafeCanonical, content_hash, safe_raw, try_canonical
 from .errors import InputTypeError, ReentrantAppendError, describe_error
-from .record.inputs import check_input
+from .log.inputs import check_input
 from ..protocols import TriggerContext
-from .record.sidecar import DiagnosticSidecar
+from .log.sidecar import DiagnosticSidecar
 from ..types import Event, ProducerRef, Subscription
 from .runstate import RunPhase
 from .triggers import Logical
 
 if TYPE_CHECKING:
-    from .record.record import RecordWriter
+    from .log.record import RecordWriter
     from .runtime import Runtime
     from .topology import Registration
 

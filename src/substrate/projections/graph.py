@@ -45,7 +45,7 @@ from ..kernel.constants import (
 )
 from ..kernel.policies import Decision
 from ..lifecycle import TriggerFired
-from ..kernel.record.read_model import Record
+from ..kernel.log.read_model import Record
 from ..types import ProducerRef
 
 

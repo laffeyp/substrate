@@ -10,7 +10,7 @@ with no validation). A sha256 is always 64 lowercase hex; anything else must nev
 import pytest
 
 from substrate.projections.replay import _UNRESOLVABLE, _resolved_input_hash
-from substrate.kernel.record.blobstore import BlobStore, is_blob_hex
+from substrate.kernel.log.blobstore import BlobStore, is_blob_hex
 
 
 def test_is_blob_hex_only_accepts_64_lowercase_hex():

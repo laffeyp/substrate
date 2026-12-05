@@ -37,8 +37,8 @@ from msgspec import Struct
 from ..kernel.constants import RUN_FINALISED, RUN_STARTED, TRIGGER_FIRED
 from ..kernel.encoding import content_hash, sha256_hex
 from ..kernel.errors import CRCMismatchError, RecordIncompleteError, SubstrateError
-from ..kernel.record.blobstore import BlobStore
-from ..kernel.record.read_model import Record
+from ..kernel.log.blobstore import BlobStore
+from ..kernel.log.read_model import Record
 from ..types import BlobRef
 
 ReplayLevel = Literal["1", "2", "3a", "3b"]

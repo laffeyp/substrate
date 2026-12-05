@@ -221,7 +221,7 @@ async def test_persistent_lock_blocks_a_second_runtime(tmp_path):
     # against the same root must fail fast.
     import time as _time
 
-    from substrate.kernel.record import locking
+    from substrate.kernel.log import locking
 
     fd = locking.acquire_lock(root, start_time=_time.time())
     try:

@@ -53,7 +53,7 @@ from msgspec import Struct
 
 from .kernel.constants import RUN_FINALISED, RUN_STARTED, RunStatus
 from .kernel.errors import SubstrateError
-from .kernel.record.live import LiveRecord
+from .kernel.log.live import LiveRecord
 from .kernel.runtime import Runtime
 from .kernel.topology import Registrable
 

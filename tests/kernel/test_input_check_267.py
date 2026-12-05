@@ -13,7 +13,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.kernel.errors import InputTypeError
-from substrate.kernel.record.inputs import check_input
+from substrate.kernel.log.inputs import check_input
 from substrate.types import BlobRef
 
 

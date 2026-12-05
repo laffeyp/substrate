@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from .kernel.record.record import load_envelopes
+from .kernel.log.record import load_envelopes
 
 
 def _matches(env: dict[str, Any], kind: str, partial: dict[str, Any]) -> bool:

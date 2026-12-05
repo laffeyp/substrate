@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-import substrate.kernel.record.read_model as read_model
+import substrate.kernel.log.read_model as read_model
 from substrate.api import (
     KindCount,
     assert_replayable,
@@ -22,7 +22,7 @@ from substrate.api import (
     run_graph,
     view_at,
 )
-from substrate.kernel.record.read_model import Record
+from substrate.kernel.log.read_model import Record
 
 _ROOT = Path(__file__).resolve().parent.parent.parent
 RECORDS = sorted((_ROOT / "src/substrate/topologies").glob("*/records/ci_mode.record")) + [

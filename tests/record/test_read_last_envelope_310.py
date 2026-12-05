@@ -9,7 +9,7 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.declaration import Initial, Producer, Topology
-from substrate.kernel.record import framing
+from substrate.kernel.log import framing
 
 
 class Tick(Struct, frozen=True):

@@ -24,7 +24,7 @@ from substrate.kernel.errors import RecordIncompleteError
 from substrate.manifest import TopologyManifest
 from substrate.projections import graph as graph_module
 from substrate.projections.graph import topology_graph
-from substrate.kernel.record.read_model import Record
+from substrate.kernel.log.read_model import Record
 from substrate.topologies import bundled
 
 _ROOT = Path(__file__).resolve().parent.parent.parent

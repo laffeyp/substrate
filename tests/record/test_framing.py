@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-import substrate.kernel.record.framing as framing
+import substrate.kernel.log.framing as framing
 from substrate.kernel.errors import CRCMismatchError, FrameTooLargeError, TornFrameError
 
 

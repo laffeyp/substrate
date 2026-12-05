@@ -11,8 +11,8 @@ import pytest
 
 from substrate.api import read_range
 from substrate.kernel.errors import RecordGapError
-from substrate.kernel.record import record as record_mod
-from substrate.kernel.record.record import RecordWriter, read_record, sealed_segments
+from substrate.kernel.log import record as record_mod
+from substrate.kernel.log.record import RecordWriter, read_record, sealed_segments
 
 
 def _write(root: Path, n: int, monkeypatch: pytest.MonkeyPatch) -> None:

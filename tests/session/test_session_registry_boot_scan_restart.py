@@ -114,7 +114,7 @@ def hot_segment(record_root: Path, data: bytes) -> None:
 
 def _parked_record_bytes() -> bytes:
     """RunStarted, then the clean pause a session writes at the end of a turn."""
-    from substrate.kernel.record import framing
+    from substrate.kernel.log import framing
 
     def frame(seq: int, kind: str, payload: dict) -> bytes:
         return framing.frame(

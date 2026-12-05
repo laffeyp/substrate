@@ -890,7 +890,7 @@ def _image_payloads(results: list[dict[str, Any]], record_root: Path) -> tuple[s
     ModelRequest.images (V1)."""
     import base64
 
-    from ..kernel.record.blobstore import BlobStore
+    from ..kernel.log.blobstore import BlobStore
     from ..types import BlobRef
 
     out: list[str] = []
