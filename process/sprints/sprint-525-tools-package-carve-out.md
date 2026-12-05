@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 525
-status: pending
+status: deferred (will re-plan after sprint 526 fixes sprint 524's session-topology misclassification; this card's path references to `substrate.session.*` need rewriting against the post-526 layout)
 phase: substrate-refactor-record (sequence stage 12 — module organization, r4 target layout)
 pass_kind: architecture
 depends_on: [524]
