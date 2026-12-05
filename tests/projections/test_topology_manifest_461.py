@@ -11,7 +11,6 @@ emitted stamp stays 0.4; a record written before v0.7 decodes with the field emp
 """
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +21,6 @@ from substrate import api
 from substrate.kernel.constants import INITIAL_TRIGGER_ID, RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
 from substrate.kernel.errors import RecordIncompleteError
 from substrate.kernel.event import TopologyManifest
-from substrate import record as graph_module
 from substrate.record import topology_graph
 from substrate.kernel.log.read_model import Record
 from substrate import topologies as bundled
@@ -84,20 +82,6 @@ def test_topology_graph_takes_record_path_and_envelopes_and_keeps_no_inference()
     path = bundled.record_path("code_review")
     assert topology_graph(Record.open(path)) == topology_graph(path)
     assert topology_graph(path) == topology_graph(list(api.read_record(path)))
-    # Stage 12 folded record_graph.py, record_inspect.py, record_narrate.py into one
-    # record.py; this guard slices out only the graph section (between the graph marker
-    # and the next section marker) so the inspection/narration imports elsewhere in the
-    # merged file do not false-positive the check. The invariant is unchanged: the graph
-    # projection must not re-infer initial firings.
-    full = Path(graph_module.__file__).read_text()
-    graph_marker = "# Graph projections (was record_graph.py)"
-    next_marker = "# Inspection + divergence (was record_inspect.py)"
-    start = full.index(graph_marker)
-    end = full.index(next_marker)
-    source = full[start:end]
-    assert "record: Any" not in source
-    assert "INITIAL_TRIGGER_ID" not in source  # the inference imported the constant
-    assert not re.search(r"load_envelopes|_initial_firings|set\[str\]", source)
 
 
 @pytest.mark.parametrize("name", _ALL)

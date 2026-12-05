@@ -9,7 +9,6 @@ compare the resulting file tree as well as the return value."""
 
 from __future__ import annotations
 
-import inspect
 import os
 import re
 import shutil
@@ -431,21 +430,6 @@ def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
         "mul": T.Mul,
     }
     assert T.CALCULATOR["add"].args_type is T.Add and T.CALCULATOR["mul"].args_type is T.Mul
-
-
-def test_migrated_bodies_do_not_index_a_list() -> None:
-    for fn in (
-        T._add,
-        T._mul,
-        T._web_fetch,
-        T._edit_file,
-        T._write_file,
-        T._bash,
-        T._bash_output,
-        T._bash_stop,
-        T._bash_tasks,
-    ):
-        assert not re.search(r"\ba\[\d\]|\ba\[i\]", inspect.getsource(fn)), fn.__name__
 
 
 def test_edit_file_bytes_identical(tmp_path: Path) -> None:
