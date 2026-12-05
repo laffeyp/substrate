@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import msgspec
 
-from substrate.topologies.session import PromptComposed, PromptFragment
-from substrate.topologies.session.vocabulary import (
+from substrate.session import PromptComposed, PromptFragment
+from substrate.session.vocabulary import (
     PROMPT_SOURCES,
     SESSION_KINDS,
     SESSION_OPEN_SOURCES,
@@ -108,8 +108,8 @@ def test_session_kinds_is_exactly_the_session_structs() -> None:
     missing until K266). ToolCall and ToolResult are tool_loop's, borrowed."""
     import msgspec
 
-    import substrate.topologies.session as session
-    from substrate.topologies.session import vocabulary
+    import substrate.session as session
+    from substrate.session import vocabulary
 
     structs = {
         name

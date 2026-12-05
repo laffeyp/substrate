@@ -30,8 +30,8 @@ from typing import Any
 
 from substrate import api
 from substrate.models import OllamaResponder
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.config import SessionConfig
+from substrate.session import UserMessage, session_topology
+from substrate.session.config import SessionConfig
 
 QUESTIONS = [
     "Explain how a hash map handles collisions.",

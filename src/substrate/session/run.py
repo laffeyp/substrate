@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ... import api
-from ...declaration import Fragment, Producer, Trigger
+from .. import api
+from ..declaration import Fragment, Producer, Trigger
 from . import ReportWritten, Returned, UserMessage
 from .vocabulary import (
     RUN_SLASH_SOURCE,

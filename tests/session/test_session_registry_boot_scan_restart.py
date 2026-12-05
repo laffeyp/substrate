@@ -26,8 +26,8 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.topologies.session.ci import ci_session_topology
-from substrate.topologies.session.registry import (
+from substrate.session.ci import ci_session_topology
+from substrate.session.registry import (
     SessionManifest,
     SessionRegistry,
     _manifest_to_dict,

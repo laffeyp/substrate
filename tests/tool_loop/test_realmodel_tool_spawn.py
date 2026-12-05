@@ -31,11 +31,11 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate.topologies.session.vocabulary import turn_replies
+from substrate.session.vocabulary import turn_replies
 from substrate import api
 from substrate.models import DeterministicResponder, OllamaResponder
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.delegate import make_delegate
+from substrate.session import UserMessage, session_topology
+from substrate.session.delegate import make_delegate
 from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology,
     make_run_topology_poll,
@@ -111,7 +111,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     _require_model()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    from substrate.topologies.session.registry import SessionManifest, SessionRegistry
+    from substrate.session.registry import SessionManifest, SessionRegistry
 
     # K323: the child is a registry session; here it runs the deterministic stand-in.
     def _child(m: SessionManifest, first: Any = None) -> Any:

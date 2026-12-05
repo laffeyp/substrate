@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-SESSION = Path(__file__).parent.parent.parent / "src" / "substrate" / "topologies" / "session"
+SESSION = Path(__file__).parent.parent.parent / "src" / "substrate" / "session"
 TEXTS = sorted(
     [
         *(SESSION / "bundles").glob("*/*.md"),

@@ -11,8 +11,8 @@ from typing import Any
 
 from substrate import api, app
 from substrate.language.drift import DEFAULT_DRIFT
-from substrate.topologies.session import LanguageDrift, UserMessage, session_topology
-from substrate.topologies.session import vocabulary as v
+from substrate.session import LanguageDrift, UserMessage, session_topology
+from substrate.session import vocabulary as v
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
 

@@ -13,8 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from substrate.topologies.session import transcript as t
-from substrate.topologies.session.vocabulary import TURN_END_KINDS, turn_replies
+from substrate.session import transcript as t
+from substrate.session.vocabulary import TURN_END_KINDS, turn_replies
 
 
 def _env(seq: int, kind: str, **payload: Any) -> dict[str, Any]:
@@ -90,6 +90,6 @@ def test_both_turn_end_kinds_count() -> None:
 
 
 def test_delegate_reads_session_replies_through_the_helper() -> None:
-    src = Path(__file__).resolve().parents[2] / "src/substrate/topologies/session/delegate.py"
+    src = Path(__file__).resolve().parents[2] / "src/substrate/session/delegate.py"
     text = src.read_text()
     assert text.count("turn_replies(") == 2, "fan-out and standing-session reads use turn_replies"

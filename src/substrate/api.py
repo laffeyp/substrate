@@ -266,7 +266,7 @@ __all__ = [
     "substrate_home",
     # bundle loading surface — restored on 2026-12-04 after sprint 519 moved bundles into
     # session; a lazy `__getattr__` below imports each name from
-    # `substrate.topologies.session.bundles` at attribute-access time, so the import does
+    # `substrate.session.bundles` at attribute-access time, so the import does
     # not run at module-load and the wave-C-2 session→runs→tool_loop cycle stays broken.
     "BundleError",  # noqa: F822 — resolved lazily by __getattr__ below
     "BundleNotFoundError",  # noqa: F822 — resolved lazily by __getattr__ below
@@ -276,8 +276,8 @@ __all__ = [
 
 
 # Lazy re-exports to keep `substrate.api.BundleError` etc. working without creating an
-# import-time cycle. Sprint 519 moved `bundles.py` into `topologies/session/`, so a direct
-# `from .topologies.session.bundles import …` at module scope forms
+# import-time cycle. Sprint 519 moved `bundles.py` into `session/`, so a direct
+# `from .session.bundles import …` at module scope forms
 # api → session → tool_loop → api. Attribute-time resolution sidesteps that, because by
 # the time a caller reads `substrate.api.load_bundle`, every module has finished loading.
 _LAZY_BUNDLE_NAMES = frozenset(
@@ -287,7 +287,7 @@ _LAZY_BUNDLE_NAMES = frozenset(
 
 def __getattr__(name: str) -> Any:
     if name in _LAZY_BUNDLE_NAMES:
-        from .topologies.session import bundles as _bundles
+        from .session import bundles as _bundles
 
         return getattr(_bundles, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

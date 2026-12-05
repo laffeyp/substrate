@@ -19,8 +19,8 @@ from substrate import api
 from substrate.models import CliResponder, ModelRequest, OllamaResponder
 from tests.support.async_respond_to import channel_respond_to
 from tests.support.plain_respond_to import plain_respond_to
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.transcript import head_block
+from substrate.session import UserMessage, session_topology
+from substrate.session.transcript import head_block
 from tests.support.session_build import session_config
 
 STYLE = "STYLE-TEXT"
@@ -154,7 +154,7 @@ def test_ollama_sends_the_call_system_as_a_system_message() -> None:
 def test_cache_layout_moves_the_session_stable_texts_to_system() -> None:
     """UI sprint 121 (§ P.3): the opt-in layout puts role, methodology and the tool list on the
     system channel too; the default leaves them in the user turn."""
-    from substrate.topologies.session.vocabulary import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
+    from substrate.session.vocabulary import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
 
     fragments = [
         (1, {"source": "bundle_style", "text": STYLE, "precedence": 3}),

@@ -24,8 +24,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeGuard
 
-from ... import api
-from ...models import (
+from .. import api
+from ..models import (
     DeterministicResponder,
     DriverMetadata,
     Responder,
@@ -35,14 +35,14 @@ from ...models import (
     ToolCallingResponder,
     VisionCapable,
 )
-from ...models.harness_streams import CLAUDE_STREAM_JSON
-from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
-from ...kernel.policies import TerminationPolicy
-from ...lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
-from ..tool_loop import _tool_factory as _tool_loop_tool_factory
-from ..tool_loop.background import TaskStatus
-from ..tool_loop.kinds import ToolCallOrigin
-from ..tool_loop.tools import (
+from ..models.harness_streams import CLAUDE_STREAM_JSON
+from ..declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
+from ..kernel.policies import TerminationPolicy
+from ..lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
+from ..topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
+from ..topologies.tool_loop.background import TaskStatus
+from ..topologies.tool_loop.kinds import ToolCallOrigin
+from ..topologies.tool_loop.tools import (
     TOOL_NAME_BUILD,
     TOOL_NAME_REVIEW,
     Tool,
@@ -50,7 +50,7 @@ from ..tool_loop.tools import (
     parse_tool_call,
     suite_describe,
 )
-from ...kernel.constants import BLOB_THRESHOLD_BYTES
+from ..kernel.constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
     SessionProducerKind,
     SessionTriggerId,
@@ -105,7 +105,7 @@ from .structs import (
 if TYPE_CHECKING:
     from .config import SessionConfig
     from .runs.hold import RunTable
-    from ..tool_loop.background import TaskTable
+    from ..topologies.tool_loop.background import TaskTable
     from .mcp_channel import McpChannels
 
 
@@ -727,15 +727,15 @@ async def _harness_stream(
     import contextlib
     import time
 
-    from ...models.harness_streams import (
+    from ..models.harness_streams import (
         StreamReply,
         StreamToolCall,
         StreamToolResult,
         StreamUsage,
         calls_substrate_mcp,
     )
-    from ...models.models import joined_prompt
-    from ..tool_loop.tools import _named_to_positional
+    from ..models.models import joined_prompt
+    from ..topologies.tool_loop.tools import _named_to_positional
     from .mcp_channel import McpCall
 
     if system_text and driver.system_channel:
@@ -890,8 +890,8 @@ def _image_payloads(results: list[dict[str, Any]], record_root: Path) -> tuple[s
     ModelRequest.images (V1)."""
     import base64
 
-    from ...kernel.record.blobstore import BlobStore
-    from ...types import BlobRef
+    from ..kernel.record.blobstore import BlobStore
+    from ..types import BlobRef
 
     out: list[str] = []
     for r in results:
@@ -1849,7 +1849,7 @@ def session_topology(config: SessionConfig) -> Topology:
 # v0.3; the session no longer writes it. The imports live below the
 # session Structs so the file reads top-down: session's own vocabulary first, then
 # the tool_loop borrow. tool_loop's schemas are already frozen msgspec Structs.
-from ..tool_loop import FinalAnswer, ToolCall, ToolResult  # noqa: E402
+from ..topologies.tool_loop import FinalAnswer, ToolCall, ToolResult  # noqa: E402
 from .language_producer import language_input, language_producer_factory  # noqa: E402  # K310
 from .interrupt_fragment_producer import (  # noqa: E402  # phase 8 item 7
     interrupt_fragment_producer_factory,
@@ -1860,7 +1860,7 @@ from .session_prompt_producer import (  # noqa: E402
     session_prompt_sources,
 )
 from .skills import skill_fragment_producer_factory  # noqa: E402
-from ...language.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
+from ..language.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
 from .turn import Phase  # noqa: E402  # card B4: the phase the Triggers read via phase_is
 from .transcript import (  # noqa: E402
     TURN_EVENT_KINDS,

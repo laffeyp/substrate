@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.topologies.session import registry as sr
+from substrate.session import registry as sr
 
 
 def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:

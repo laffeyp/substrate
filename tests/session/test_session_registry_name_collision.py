@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.session.registry import NameCollision, SessionRegistry
+from substrate.session.registry import NameCollision, SessionRegistry
 
 
 def scratch_ws(name: str) -> str:

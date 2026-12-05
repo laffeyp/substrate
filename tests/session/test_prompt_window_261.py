@@ -15,10 +15,10 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session import transcript
+from substrate.session import UserMessage, session_topology
+from substrate.session import transcript
 from substrate.language.token_count import count_tokens
-from substrate.topologies.session.transcript import compose_model_prompt
+from substrate.session.transcript import compose_model_prompt
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
 

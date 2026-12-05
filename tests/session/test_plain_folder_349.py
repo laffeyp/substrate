@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from substrate.topologies.session.registry import SessionRegistry
+from substrate.session.registry import SessionRegistry
 
 
 def _create(reg: SessionRegistry, sid: str, ws: Path, **kw: Any) -> Any:

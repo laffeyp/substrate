@@ -58,7 +58,7 @@ def bundle_group() -> None:
     is_flag=False,
     flag_value="default",
     help="Fill the bundle by walking a template. Bare --wizard uses `default`; "
-    "--wizard=<name> picks a specific template under substrate/topologies/session/templates/bundles/.",
+    "--wizard=<name> picks a specific template under substrate/session/templates/bundles/.",
 )
 def bundle_create(name: str, template: str | None) -> None:
     """Scaffold `~/.substrate/bundles/<name>/`.
@@ -97,7 +97,6 @@ def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
 
     template_path = (
         Path(__file__).parent.parent
-        / "topologies"
         / "session"
         / "templates"
         / "bundles"

@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ...models import (
+from ..models import (
     ContextTokensUnknown,
     DeterministicResponder,
     DriverIntrospectionUnavailable,
@@ -29,9 +29,9 @@ from ...models import (
     Responder,
 )
 from .bundles import LEGACY_BUNDLE_NAMES
-from ..tool_loop import FinalAnswer, ToolCall, ToolResult
+from ..topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
 from .model_class import LEVEL_BUNDLES
-from ...language.token_count import count_tokens
+from ..language.token_count import count_tokens
 from .structs import (
     BackgroundTaskEnded,
     HarnessToolCall,

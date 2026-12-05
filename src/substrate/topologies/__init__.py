@@ -44,7 +44,6 @@ from .natural_conversation import natural_conversation_topology
 from .pair_coding import pair_coding_topology
 from .prisoners_dilemma import prisoners_dilemma_topology
 from .recursive_decomposition import recursive_decomposition_topology
-from .session.ci import ci_session_topology
 from .swebench_solver.bundled import swebench_repair_ci
 from .tool_loop import tool_loop_topology
 
@@ -151,11 +150,19 @@ def _research_sweep_ci() -> _Topo:
     )
 
 
+def _session_ci() -> _Topo:
+    # Function-local: `substrate.session` imports `substrate.topologies.tool_loop`, so a
+    # module-level import here would make `import substrate.session` re-enter itself.
+    from ..session.ci import ci_session_topology
+
+    return ci_session_topology()
+
+
 def _daily_ci() -> _Topo:
     """`daily` wraps session_topology. The CI variant reuses the
     scripted opener sprint 209 shipped for `session` — a three-turn
     walk ending in /exit that finalises the record cleanly."""
-    return ci_session_topology()
+    return _session_ci()
 
 
 # name -> a zero-arg factory returning the CI-default configured topology.
@@ -187,7 +194,7 @@ BUNDLED: dict[str, Callable[[], _Topo]] = {
     # ending in `/exit`, and overrides the termination to `threshold_count(SessionEnded, 1)`
     # so the CI record finalises cleanly. Everything else — Structs, triggers, Views — comes
     # from `session_topology` unchanged.
-    "session": ci_session_topology,
+    "session": _session_ci,
     # Sprint 224b: CI-mode factories for the four shipped applications.
     # Every entry runs deterministic (no network), finalises cleanly, and
     # `substrate demo replay <name>` walks the committed record.
@@ -246,4 +253,10 @@ def record_path(name: str) -> Path:
     for renamed_from, renamed_to in _KEY_RENAMES.items():
         if name == renamed_from:
             directory = _KEY_TO_RECORD_DIR.get(renamed_to, renamed_to)
-    return Path(__file__).resolve().parent / directory / "records" / "ci_mode.record"
+    # The `session` record is owned by the top-level `substrate.session` package, not a topologies directory.
+    root = (
+        Path(__file__).resolve().parent.parent
+        if directory == "session"
+        else Path(__file__).resolve().parent
+    )
+    return root / directory / "records" / "ci_mode.record"

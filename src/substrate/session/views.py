@@ -14,9 +14,9 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from ...kernel.constants import PRODUCER_STARTED, RUN_STARTED
-from ...types import Event, Subscription
-from ..tool_loop import ToolResult
+from ..kernel.constants import PRODUCER_STARTED, RUN_STARTED
+from ..types import Event, Subscription
+from ..topologies.tool_loop import ToolResult
 from .structs import (
     ModelReply,
     PromptComposed,

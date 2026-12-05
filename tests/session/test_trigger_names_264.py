@@ -15,9 +15,9 @@ from pathlib import Path
 
 from substrate.models import DeterministicResponder
 from substrate.declaration import Topology
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.ci import ci_session_topology
-from substrate.topologies.session.vocabulary import (
+from substrate.session import UserMessage, session_topology
+from substrate.session.ci import ci_session_topology
+from substrate.session.vocabulary import (
     RUN_SESSION_TRIGGER_IDS,
     LEGACY_SESSION_END_REASONS,
     SESSION_TRIGGER_IDS,
@@ -27,7 +27,7 @@ from substrate.topologies.tool_loop.tools import CALCULATOR
 from tests.support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
-_PACKAGE = Path(__file__).resolve().parent.parent.parent / "src/substrate/topologies/session"
+_PACKAGE = Path(__file__).resolve().parent.parent.parent / "src/substrate/session"
 
 
 def _trigger_ids(topo: Topology) -> list[str]:
@@ -56,7 +56,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
         )
     )
     # v0.14 (§ Z.2): a run session registers its report trigger as well (kernel sprint 329).
-    from substrate.topologies.session.run import RunSpec
+    from substrate.session.run import RunSpec
 
     run = session_topology(
         config=session_config(

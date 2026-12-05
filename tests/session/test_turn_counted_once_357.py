@@ -16,9 +16,9 @@ from typing import Any
 import pytest
 from tests.support._text import varied_text
 
-from substrate.topologies.session import transcript
-from substrate.topologies.session.transcript import TURN_EVENT_KINDS, output_savings, turn_cost
-from substrate.topologies.session.views import TurnHistory
+from substrate.session import transcript
+from substrate.session.transcript import TURN_EVENT_KINDS, output_savings, turn_cost
+from substrate.session.views import TurnHistory
 from substrate.types import Event
 
 

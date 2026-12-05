@@ -9,7 +9,7 @@ real session's event stream into the same phase those predicates gate on, and ta
 Two checks:
 
 1. **Fold over committed records.** For every committed session record this repository ships
-   (`tests/golden/parked_session.record` and `src/substrate/topologies/session/records/
+   (`tests/golden/parked_session.record` and `src/substrate/session/records/
    ci_mode.record`), fold `advance` from the initial state over the record's events. At each
    `substrate.TriggerFired` that starts a turn-phase Producer, assert `advance`'s phase at the
    event that fired it equals the phase that Trigger's predicate gates on — `TURN_OPEN` for
@@ -43,27 +43,21 @@ from substrate.kernel.constants import (
     PRODUCER_STARTED,
     RUN_STARTED,
 )
-from substrate.topologies.session.turn import (
+from substrate.session.turn import (
     INITIAL_TURN_STATE,
     Phase,
     TurnState,
     advance,
 )
-from substrate.topologies.session import ModelReply, Returned, SessionEnded, UserMessage
-from substrate.topologies.session.vocabulary import SessionProducerKind
+from substrate.session import ModelReply, Returned, SessionEnded, UserMessage
+from substrate.session.vocabulary import SessionProducerKind
 from substrate.topologies.tool_loop import ToolCall, ToolResult
 from substrate.types import Event
 
 _REPO = Path(__file__).resolve().parents[2]
 _COMMITTED_RECORDS: dict[str, Path] = {
     "parked_session": _REPO / "tests" / "golden" / "parked_session.record",
-    "ci_mode": _REPO
-    / "src"
-    / "substrate"
-    / "topologies"
-    / "session"
-    / "records"
-    / "ci_mode.record",
+    "ci_mode": _REPO / "src" / "substrate" / "session" / "records" / "ci_mode.record",
 }
 
 _LIFECYCLE_END = (PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_CANCELLED)

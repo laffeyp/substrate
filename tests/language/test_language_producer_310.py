@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from substrate import api, app
-from substrate.topologies.session import (
+from substrate.session import (
     LanguageDrift,
     LanguageProfile,
     ModelReply,
@@ -21,7 +21,7 @@ from substrate.topologies.session import (
     UserMessage,
     session_topology,
 )
-from substrate.topologies.session import vocabulary as v
+from substrate.session import vocabulary as v
 from tests._characterization_361 import normalize, pin_or_regen
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
@@ -137,7 +137,7 @@ def test_language_off_records_no_language_event(tmp_path: Path) -> None:
 def test_a_failed_measurement_still_returns_the_turn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import substrate.topologies.session.language_producer as lp
+    import substrate.session.language_producer as lp
 
     def broken(*_: Any, **__: Any) -> Any:
         raise RuntimeError("measure failed")

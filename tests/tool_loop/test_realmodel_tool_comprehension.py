@@ -34,10 +34,10 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate.topologies.session.vocabulary import turn_replies
+from substrate.session.vocabulary import turn_replies
 from substrate import api
 from substrate.models import OllamaResponder
-from substrate.topologies.session import UserMessage, session_topology
+from substrate.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import Tool
 from tests.support.session_build import session_config
 
@@ -266,7 +266,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
 
 
 class _FakeRegistry:
-    """Duck-type of substrate.topologies.session.registry.SessionRegistry.list_all,
+    """Duck-type of substrate.session.registry.SessionRegistry.list_all,
     kept in-file so the test does not import the daemon."""
 
     def __init__(self, rows: list[Any]) -> None:
@@ -349,7 +349,7 @@ async def test_inspect_record_summary_read_back_by_model(tmp_path: Path) -> None
     `total_events` > 0; the model's final answer should reference the
     record's finalised state."""
     _require_model()
-    from substrate.topologies.session.ci import ci_session_topology
+    from substrate.session.ci import ci_session_topology
     from substrate.topologies.tool_loop.substrate_tools import make_inspect_record
 
     # Seed record: two scripted turns + /exit, one clean SessionEnded.

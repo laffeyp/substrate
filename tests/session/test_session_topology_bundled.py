@@ -8,7 +8,7 @@ Three checks:
   2. The bundled factory runs to `finalised` in one `.run()` and produces the
      expected event sequence: three UserMessage / ModelReply / Returned
      turns plus one SessionEnded, with the last UserMessage carrying `/exit`.
-  3. The committed CI record at `topologies/session/records/ci_mode.record/` matches
+  3. The committed CI record at `session/records/ci_mode.record/` matches
      what the bundled factory produces on a fresh `.run()`. `first_divergence`
      against the committed record returns `None` — the record is a byte-stable
      regression fixture for the piece-A wiring.
@@ -28,7 +28,6 @@ _COMMITTED_RECORD = (
     Path(__file__).resolve().parent.parent.parent
     / "src"
     / "substrate"
-    / "topologies"
     / "session"
     / "records"
     / "ci_mode.record"

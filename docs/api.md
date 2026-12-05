@@ -642,7 +642,7 @@ No `<bundles_root>/<name>/` directory exists on disk.
 Enumerate every shipped and user bundle. Returns Bundles sorted by name.
 
 Sources, in name-shadowing order (later wins if a name collides):
-  1. Shipped defaults under `topologies/session/bundles/<name>/` and
+  1. Shipped defaults under `session/bundles/<name>/` and
      `topologies/applications/<app>.bundle/` (name "<app>").
   2. User bundles under `_bundles_root(bundles_root)` — every direct
      subdirectory that contains a `bundle.toml` file is loaded via

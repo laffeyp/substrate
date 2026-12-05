@@ -16,7 +16,7 @@ from click.testing import CliRunner
 
 from substrate.cli._common import EXIT_CONFIG
 
-from substrate.topologies.session.templates.interpolate import (
+from substrate.session.templates.interpolate import (
     TemplateError,
     parse_template_header,
     render,
@@ -84,7 +84,7 @@ def wizard_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def test_wizard_writes_valid_bundle_that_loads_back(wizard_env: Path) -> None:
     from substrate import cli
-    from substrate.topologies.session.bundles import load_bundle
+    from substrate.session.bundles import load_bundle
 
     runner = CliRunner()
     # Feed answers per default.tmpl.md's slot list, in declared order:
@@ -111,7 +111,7 @@ def test_wizard_bare_no_flag_still_scaffolds_empty(wizard_env: Path) -> None:
     """Regression: `substrate bundle create <name>` without --wizard
     keeps its sprint 222 shape (empty slots + bundle.toml + corpus/)."""
     from substrate import cli
-    from substrate.topologies.session.bundles import load_bundle
+    from substrate.session.bundles import load_bundle
 
     result = CliRunner().invoke(cli.main, ["bundle", "create", "empty-bundle"])
     assert result.exit_code == 0, result.output

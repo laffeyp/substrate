@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.session.bundles import (
+from substrate.session.bundles import (
     Bundle,
     BundleChainTooDeepError,
     BundleCycleError,
@@ -133,8 +133,8 @@ def test_resolve_extends_depth_cap_raises(tmp_path: Path) -> None:
 # tests removed with them. The seed-composition responsibility moved
 # to the fragment/composer Producer graph (sprints 060-064) —
 # bundle prose slots emit as PromptFragment(source=bundle_methodology|
-# bundle_style) via `topologies/session/bundle_producer.py`, and
-# `topologies/session/composer.py` yields PromptComposed with the same
+# bundle_style) via `session/bundle_producer.py`, and
+# `session/composer.py` yields PromptComposed with the same
 # precedence-ordered join the deleted assemble_seed_from_chain
 # implemented. The behavior lives on the record, tested by
 # tests/test_prompt_fragment_bundle.py and tests/test_prompt_composer.py.

@@ -8,8 +8,8 @@ import msgspec
 
 from substrate.language import drift, profile
 from substrate.language.profile import LIBRARY_VERSION, Params
-from substrate.topologies.session import LanguageDrift, LanguageProfile
-from substrate.topologies.session import vocabulary as v
+from substrate.session import LanguageDrift, LanguageProfile
+from substrate.session import vocabulary as v
 
 
 def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:

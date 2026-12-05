@@ -12,9 +12,9 @@ from typing import Any
 
 import msgspec
 
-from substrate.topologies.session import HarnessToolCall, HarnessToolResult
-from substrate.topologies.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
-from substrate.topologies.session.vocabulary import (
+from substrate.session import HarnessToolCall, HarnessToolResult
+from substrate.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
+from substrate.session.vocabulary import (
     SESSION_KINDS,
     ToolMode,
 )

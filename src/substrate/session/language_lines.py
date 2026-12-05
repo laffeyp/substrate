@@ -16,11 +16,11 @@ from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from ... import api
-from ...kernel.constants import RUN_STARTED
-from ...language import parse, profile, words
-from ...language import relation as rel
-from ...language.measures import MIN_WORDS_ENTROPY, MIN_WORDS_LSM
+from .. import api
+from ..kernel.constants import RUN_STARTED
+from ..language import parse, profile, words
+from ..language import relation as rel
+from ..language.measures import MIN_WORDS_ENTROPY, MIN_WORDS_LSM
 from .record import turn_pairings
 from .vocabulary import LanguagePairing as Pairing  # noqa: F401  # re-exported: a reader names it here
 from .vocabulary import (

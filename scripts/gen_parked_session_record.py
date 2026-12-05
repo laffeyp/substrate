@@ -33,9 +33,9 @@ from typing import Any
 from substrate import api
 from substrate.models import DeterministicResponder
 from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger
-from substrate.topologies.session import Park, Returned, UserMessage, session_topology
-from substrate.topologies.session.config import SessionConfig
-from substrate.topologies.session.vocabulary import SessionProducerKind, SessionTriggerId
+from substrate.session import Park, Returned, UserMessage, session_topology
+from substrate.session.config import SessionConfig
+from substrate.session.vocabulary import SessionProducerKind, SessionTriggerId
 from substrate.topologies.tool_loop.tools import CALCULATOR
 
 _FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "golden" / "parked_session.record"

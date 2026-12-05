@@ -18,20 +18,20 @@ from .conformance.conformance import CheckResult, ConformanceReport, Status, run
 from .language import catalog as language_catalog
 from .language import drift as language_drift
 from .interpreter import release_python_home
-from .topologies.session.templates.interpolate import parse_template_header
-from .topologies.session.templates.interpolate import render as render_template
+from .session.templates.interpolate import parse_template_header
+from .session.templates.interpolate import render as render_template
 from .topologies import bundled
-from .topologies.session import workspace
-from .topologies.session.runs import build
-from .topologies.session.runs import hold as run_hold
-from .topologies.session.runs import review
+from .session import workspace
+from .session.runs import build
+from .session.runs import hold as run_hold
+from .session.runs import review
 from .topologies._shared.instruments.grader import score_grades
 from .topologies._shared.instruments.scoring import select_scoring_rule
-from .topologies.session.handoff import handoff_calls
-from .topologies.session.language_lines import language_lines, line_json
-from .topologies.session.language_view import language_view
-from .topologies.session import ModelReply
-from .topologies.session.registry import (
+from .session.handoff import handoff_calls
+from .session.language_lines import language_lines, line_json
+from .session.language_view import language_view
+from .session import ModelReply
+from .session.registry import (
     FreshSessionRequiresUserMessage,
     NameCollision,
     SessionBusy,

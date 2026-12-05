@@ -60,7 +60,7 @@ def test_session_ls_shows_a_created_session(daemon_base: str) -> None:
 def test_session_end_by_name(daemon_base: str, daemon_app: tuple[object, object]) -> None:
 
     from substrate import cli
-    from substrate.topologies.session.registry import SessionStatus
+    from substrate.session.registry import SessionStatus
 
     sid = _create("end-me")
     result = CliRunner().invoke(cli.main, ["session", "end", "end-me"])

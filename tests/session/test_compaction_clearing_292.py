@@ -14,8 +14,8 @@ import json
 from pathlib import Path
 
 from substrate import api
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.transcript import (
+from substrate.session import UserMessage, session_topology
+from substrate.session.transcript import (
     TURN_EVENT_KINDS,
     compose_model_prompt,
     plan_history,
