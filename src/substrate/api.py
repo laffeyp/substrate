@@ -86,7 +86,7 @@ from .kernel.topology import (
 )
 from .kernel.trigger import Logical, Once, PerEvent, PerKey, WallClock, WhileTrue
 from .views import BufferView, KindBuffer, KindCount, PerKindLatest, StartedCompletedCounts
-from .projections.graph import (
+from .record_graph import (
     ProducerInstance,
     ProducerNode,
     ProducerStatus,
@@ -97,7 +97,7 @@ from .projections.graph import (
     run_graph,
     topology_graph,
 )
-from .projections.inspect import (
+from .record_inspect import (
     Divergence,
     FrameDiff,
     all_divergences,
@@ -108,8 +108,8 @@ from .projections.inspect import (
     trace_ancestry,
     view_at,
 )
-from .projections.narrate import NarrationLine, NarrationSummary, narrate, narration_summary
-from .projections.replay import HashMismatch, ReplayError, ReplayResult, assert_replayable, replay
+from .record_narrate import NarrationLine, NarrationSummary, narrate, narration_summary
+from .replay import HashMismatch, ReplayError, ReplayResult, assert_replayable, replay
 from .kernel.protocols import Producer, ProducerFactory, Responder, TriggerContext, View
 from .kernel.log.live import LiveRecord, attach
 from .kernel.log.read_model import Explanation

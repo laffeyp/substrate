@@ -22,8 +22,8 @@ from substrate import api
 from substrate.kernel.constants import INITIAL_TRIGGER_ID, RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
 from substrate.kernel.errors import RecordIncompleteError
 from substrate.kernel.event import TopologyManifest
-from substrate.projections import graph as graph_module
-from substrate.projections.graph import topology_graph
+from substrate import record_graph as graph_module
+from substrate.record_graph import topology_graph
 from substrate.kernel.log.read_model import Record
 from substrate.topologies import bundled
 

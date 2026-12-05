@@ -688,7 +688,7 @@ Run the replay and raise if it is not honestly supported at `level`: a Level-2
 hash mismatch or a failed Level-3(a) precondition raises ReplayError (honest refusal,
 F-RPLY-1). Returns the ReplayResult on success.
 
-### `ReplayResult(level: str, frame_count: int, counts: dict[str, int], complete: bool, decisions_verified: int = 0, mismatches: tuple[substrate.projections.replay.HashMismatch, ...] = (), preconditions_ok: bool | None = None, refusal_reason: str | None = None)`
+### `ReplayResult(level: str, frame_count: int, counts: dict[str, int], complete: bool, decisions_verified: int = 0, mismatches: tuple[substrate.replay.HashMismatch, ...] = (), preconditions_ok: bool | None = None, refusal_reason: str | None = None)`
 
 The typed outcome of a replay (technical §12). `level` is the tier actually run.
 `counts` is the per-kind frame count (Level 1+). `decisions_verified` is the number of
@@ -844,7 +844,7 @@ parent links the inspect provenance surface uses). Instances are returned in spa
 (by started_seq). Reads the typed events of a `Record` (a path, an opened `Record`, or an
 envelope iterable all work); a lifecycle frame missing a required field raises.
 
-### `TopologyGraph(producers: tuple[substrate.projections.graph.ProducerNode, ...], triggers: tuple[substrate.projections.graph.TriggerEdge, ...], routes: tuple[substrate.projections.graph.RouteEdge, ...], views: tuple[str, ...], termination: tuple[str, ...])`
+### `TopologyGraph(producers: tuple[substrate.record_graph.ProducerNode, ...], triggers: tuple[substrate.record_graph.TriggerEdge, ...], routes: tuple[substrate.record_graph.RouteEdge, ...], views: tuple[str, ...], termination: tuple[str, ...])`
 
 The static structure of a run's topology, read from its RunStarted manifest: Producer-kind
 nodes, Trigger spawn-edges, Route staging-edges, the View names, and the TerminationPolicy
@@ -872,7 +872,7 @@ A Route: stages data forward into `slot` for a later Trigger's input. The manife
 the route's id and target slot (the citable identity); the source subscription and transform
 are code, surfaced at runtime as the InjectionApplied events in the run-as-graph.
 
-### `RunGraph(instances: tuple[substrate.projections.graph.ProducerInstance, ...], status: substrate.kernel.constants.RunStatus, final_reason: str | None, paused_on: str | None)`
+### `RunGraph(instances: tuple[substrate.record_graph.ProducerInstance, ...], status: substrate.kernel.constants.RunStatus, final_reason: str | None, paused_on: str | None)`
 
 The dynamic run-as-graph: every Producer instance (the spawn forest, in spawn-seq order)
 with its span and emitted events, plus the run-level outcome the handoff's outcome surface
@@ -887,7 +887,7 @@ clean "running", so a torn record never reads as fine (§7.2). "paused" awaits e
 `final_reason` is the RunFinalised reason (None for an ordinary finalise; the failure reason
 for a "failed" run). `paused_on` is the resume_condition when status is PAUSED.
 
-### `ProducerInstance(kind: str, instance: str, parent: str | None, trigger_id: str | None, firing_key: str | None, input_sha256: str | None, fired_seq: int | None, started_seq: int | None, ended_seq: int | None, status: substrate.projections.graph.ProducerStatus, emitted: tuple[str, ...])`
+### `ProducerInstance(kind: str, instance: str, parent: str | None, trigger_id: str | None, firing_key: str | None, input_sha256: str | None, fired_seq: int | None, started_seq: int | None, ended_seq: int | None, status: substrate.record_graph.ProducerStatus, emitted: tuple[str, ...])`
 
 One Producer INSTANCE in a run: its kind, its spawn link (`parent` instance + the
 `trigger_id` that started it — `__initial__` for an initial Producer), its lifecycle SPAN

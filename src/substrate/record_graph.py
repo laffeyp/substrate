@@ -32,7 +32,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..kernel.constants import (
+from .kernel.constants import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
@@ -43,10 +43,10 @@ from ..kernel.constants import (
     RunFailureReason,
     RunStatus,
 )
-from ..kernel.termination import Decision
-from ..kernel.event import TriggerFired
-from ..kernel.log.read_model import Record
-from ..kernel.event import ProducerRef
+from .kernel.termination import Decision
+from .kernel.event import TriggerFired
+from .kernel.log.read_model import Record
+from .kernel.event import ProducerRef
 
 
 class ProducerStatus(StrEnum):

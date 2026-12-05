@@ -9,7 +9,7 @@ with no validation). A sha256 is always 64 lowercase hex; anything else must nev
 
 import pytest
 
-from substrate.projections.replay import _UNRESOLVABLE, _resolved_input_hash
+from substrate.replay import _UNRESOLVABLE, _resolved_input_hash
 from substrate.kernel.log.blobstore import BlobStore, is_blob_hex
 
 

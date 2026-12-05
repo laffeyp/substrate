@@ -62,8 +62,8 @@ from ..kernel.runtime import Runtime
 from ..kernel.trigger import Once, PerEvent
 from ..views import KindCount
 from ..kernel.event import ProducerFailed
-from ..projections.inspect import first_divergence, trace_ancestry, view_at
-from ..projections.replay import replay
+from ..record_inspect import first_divergence, trace_ancestry, view_at
+from ..replay import replay
 from ..kernel.log.record import read_record
 
 

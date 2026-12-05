@@ -21,7 +21,7 @@ from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
-from substrate.projections.replay import ReplayError
+from substrate.replay import ReplayError
 
 
 class CountReached(Struct, frozen=True):

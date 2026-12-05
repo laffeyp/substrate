@@ -10,7 +10,7 @@ of envelopes — the inspect-surface contract.
 """
 
 from substrate import api
-from substrate.projections.narrate import narrate, narration_summary
+from substrate.record_narrate import narrate, narration_summary
 from substrate.topologies import bundled
 
 REC = bundled.record_path("code_review")  # the committed, deterministic CI record
@@ -279,7 +279,7 @@ def test_summary_counts_failures_on_a_broken_run() -> None:
 
 # ── the projections read through Record (sprint 458) ─────────────────────────────────────────
 def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanation() -> None:
-    from substrate.projections.inspect import explain_producer, trace_ancestry
+    from substrate.record_inspect import explain_producer, trace_ancestry
     from substrate.kernel.log.read_model import Record
 
     rec = Record.open(REC)
@@ -295,7 +295,7 @@ def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanati
 
 def test_a_path_reads_the_record_once_and_a_record_not_again(monkeypatch) -> None:
     import substrate.kernel.log.read_model as read_model
-    from substrate.projections.inspect import trace_ancestry
+    from substrate.record_inspect import trace_ancestry
     from substrate.kernel.log.read_model import Record
 
     reads = []

@@ -36,7 +36,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..kernel.constants import (
+from .kernel.constants import (
     INITIAL_TRIGGER_ID,
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -51,8 +51,8 @@ from ..kernel.constants import (
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
 )
-from ..kernel.termination import Decision
-from ..kernel.event import (
+from .kernel.termination import Decision
+from .kernel.event import (
     InjectionApplied,
     InputBuildFailed,
     PredicateQuarantined,
@@ -66,8 +66,8 @@ from ..kernel.event import (
     TerminationMatched,
     TriggerFired,
 )
-from ..kernel.log.read_model import Record
-from ..kernel.event import Event, ProducerRef
+from .kernel.log.read_model import Record
+from .kernel.event import Event, ProducerRef
 
 # Lifecycle bracketing suppressed by default — implied by the trigger beat + the work event.
 _LIFECYCLE_NOISE = frozenset(

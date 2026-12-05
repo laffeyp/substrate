@@ -25,7 +25,7 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
 from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
-from substrate.projections.inspect import decisions_between
+from substrate.record_inspect import decisions_between
 
 
 class CountReached(Struct, frozen=True):
@@ -366,7 +366,7 @@ async def test_first_divergence_normalizes_finalisation_payload_dropped(tmp_path
 
 
 def test_error_sentinel_is_class_preserving():
-    from substrate.projections.inspect import _error_sentinel
+    from substrate.record_inspect import _error_sentinel
 
     assert _error_sentinel("ValueError('boom at /tmp/x')") == "<ValueError>"
     assert _error_sentinel("finalisation callback raised: RuntimeError(...)") == "<RuntimeError>"
