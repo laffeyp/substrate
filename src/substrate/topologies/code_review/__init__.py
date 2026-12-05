@@ -35,7 +35,7 @@ from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger
 from ...kernel.view import View
 from ...kernel.constants import ViewName
-from ...kernel.predicate import completed
+from ...predicates import completed
 from ...joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body`

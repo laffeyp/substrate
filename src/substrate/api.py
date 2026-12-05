@@ -86,7 +86,7 @@ from .kernel.topology import (
 )
 from .kernel.trigger import Logical, Once, PerEvent, PerKey, WallClock, WhileTrue
 from .views import BufferView, KindBuffer, KindCount, PerKindLatest, StartedCompletedCounts
-from .record_graph import (
+from .record import (
     ProducerInstance,
     ProducerNode,
     ProducerStatus,
@@ -97,7 +97,7 @@ from .record_graph import (
     run_graph,
     topology_graph,
 )
-from .record_inspect import (
+from .record import (
     Divergence,
     FrameDiff,
     all_divergences,
@@ -108,7 +108,7 @@ from .record_inspect import (
     trace_ancestry,
     view_at,
 )
-from .record_narrate import NarrationLine, NarrationSummary, narrate, narration_summary
+from .record import NarrationLine, NarrationSummary, narrate, narration_summary
 from .replay import HashMismatch, ReplayError, ReplayResult, assert_replayable, replay
 from .kernel.protocols import Producer, ProducerFactory, Responder, TriggerContext, View
 from .kernel.log.live import LiveRecord, attach

@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.record_inspect import frame_sort_key
+from substrate.record import frame_sort_key
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "characterization"
 _REGEN_ENV = "SUBSTRATE_REGEN_CHARACTERIZATION_361"

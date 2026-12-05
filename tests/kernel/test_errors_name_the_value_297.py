@@ -21,7 +21,7 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.models.models import CliResponder, ModelRequest
 from substrate.kernel.errors import describe_error
-from substrate.record_inspect import _error_sentinel
+from substrate.record import _error_sentinel
 
 
 class Tick(Struct, frozen=True):

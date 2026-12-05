@@ -188,8 +188,7 @@ allow_indirect_imports = true
 forbidden_modules = [
   "substrate.models", "substrate.assay",
   "substrate.conformance",
-  "substrate.kernel", "substrate.record", "substrate.record_graph",
-  "substrate.record_inspect", "substrate.record_narrate", "substrate.replay",
+  "substrate.kernel", "substrate.predicates", "substrate.record", "substrate.replay",
   "substrate.topologies", "substrate.language",
 ]
 
@@ -208,8 +207,7 @@ layers = [
   "substrate.tools",
   "substrate.models",
   "substrate.api",
-  "substrate.record",
-  "substrate.record_graph | substrate.record_inspect | substrate.record_narrate | substrate.replay | substrate.testing",
+  "substrate.predicates | substrate.record | substrate.replay | substrate.testing",
   "substrate.composition | substrate.termination | substrate.views",
   "substrate.kernel",
   "substrate.language",

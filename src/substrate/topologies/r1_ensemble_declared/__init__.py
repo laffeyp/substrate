@@ -27,7 +27,7 @@ from ...models import Responder, ModelRequest
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger
-from ...kernel.predicate import completed
+from ...predicates import completed
 from ...kernel.view import kind_buffer
 
 
