@@ -18,12 +18,12 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.adapters.harness_streams import ClaudeStreamParser, StreamUsage
-from substrate.adapters.models import CliResponder
+from substrate.models.harness_streams import ClaudeStreamParser, StreamUsage
+from substrate.models.models import CliResponder
 from substrate.types import Event
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.__init__ import _usage_of
-from substrate.adapters.models import ModelUsage
+from substrate.models.models import ModelUsage
 from substrate.topologies.session.views import TurnHistory
 from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 from tests.support.session_build import session_config

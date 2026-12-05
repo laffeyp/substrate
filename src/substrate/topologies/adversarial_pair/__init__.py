@@ -32,7 +32,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import Responder, ModelRequest
+from ...models import Responder, ModelRequest
 from ...declaration import (
     Ctx,
     Initial,
@@ -136,7 +136,7 @@ def adversarial_pair_topology(
     and `max_attempts` refinements; the loop stops when a challenge's version reaches the attempt
     cap."""
 
-    from ...adapters import DeterministicResponder, OllamaResponder
+    from ...models import DeterministicResponder, OllamaResponder
 
     if walkthrough:
         writer = writer_model or OllamaResponder(

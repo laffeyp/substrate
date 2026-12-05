@@ -19,8 +19,8 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import CliResponder, ModelRequest
-from substrate.adapters.harness_streams import (
+from substrate.models import CliResponder, ModelRequest
+from substrate.models.harness_streams import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
     CURSOR_STREAM_JSON,

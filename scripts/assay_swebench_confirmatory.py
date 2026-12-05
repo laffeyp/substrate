@@ -64,7 +64,7 @@ from typing import Any, cast
 import msgspec
 from datasets import load_dataset
 
-from substrate.adapters.rate_limit import ProviderRateLimited
+from substrate.models.rate_limit import ProviderRateLimited
 from substrate.assay.cells import report_from_cells
 from substrate.assay.oracle import Verdict
 from substrate.assay.preregistration import (
@@ -93,7 +93,7 @@ from substrate.assay.swebench import (
     timeout_for_instance,
 )
 from substrate.assay.swebench_errors import SwebenchRunnerError
-from substrate.adapters.rate_limit import SemaphorePool
+from substrate.models.rate_limit import SemaphorePool
 from substrate.assay.swebench_matrix import (
     container_arm,
     container_solve_and_grade_arm,

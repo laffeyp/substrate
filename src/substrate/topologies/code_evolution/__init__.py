@@ -54,7 +54,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import (
+from ...models import (
     DeterministicResponder,
     Responder,
     ModelRequest,

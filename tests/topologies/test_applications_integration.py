@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.applications import (
     best_of_n_verified_topology,
     fanout_review_topology,

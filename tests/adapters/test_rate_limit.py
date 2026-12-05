@@ -25,8 +25,8 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 
-from substrate.adapters.models import ModelRequest, ModelResponse, ModelUsage
-from substrate.adapters.rate_limit import (
+from substrate.models.models import ModelRequest, ModelResponse, ModelUsage
+from substrate.models.rate_limit import (
     OllamaQuota,
     ProviderQuota,
     ProviderRateLimited,
@@ -132,7 +132,7 @@ def test_wrapper_honours_retry_after_header(gates):
         sleeps.append(delay)
 
     async def _run():
-        import substrate.adapters.rate_limit as rl_module
+        import substrate.models.rate_limit as rl_module
 
         real_sleep = asyncio.sleep
         rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
@@ -208,7 +208,7 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
     healthy.respond = _tracked_respond  # type: ignore[assignment,method-assign]
 
     async def _run():
-        import substrate.adapters.rate_limit as rl_module
+        import substrate.models.rate_limit as rl_module
 
         real_sleep = asyncio.sleep
         rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]

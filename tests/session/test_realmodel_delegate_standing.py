@@ -46,7 +46,7 @@ import pytest
 
 from substrate.topologies.session.vocabulary import turn_replies
 from substrate import api
-from substrate.adapters import OllamaResponder
+from substrate.models import OllamaResponder
 from substrate.declaration import Topology
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.registry import SessionRegistry

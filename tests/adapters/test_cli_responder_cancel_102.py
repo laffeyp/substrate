@@ -10,8 +10,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate.adapters import ModelRequest
-from substrate.adapters.models import CliResponder
+from substrate.models import ModelRequest
+from substrate.models.models import CliResponder
 
 
 def _alive(pid: int) -> bool:

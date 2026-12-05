@@ -29,7 +29,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import Responder, ModelRequest
+from ...models import Responder, ModelRequest
 from ...declaration import Initial, Producer, Topology, Trigger
 
 _Body = Callable[[Any], AsyncIterator[Any]]

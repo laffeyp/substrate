@@ -33,7 +33,7 @@ from collections.abc import AsyncIterator, Mapping
 from msgspec import Struct
 
 from .. import api
-from ..adapters import Responder, ModelRequest
+from ..models import Responder, ModelRequest
 from ..declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
 
 

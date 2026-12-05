@@ -19,7 +19,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...adapters import Responder
+from ...models import Responder
 from ...declaration import Initial, Producer, Topology
 from ..code_review import DEFAULT_ROLES, code_review_topology
 

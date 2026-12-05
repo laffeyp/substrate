@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger
 from substrate.topologies.session import Park, Returned, UserMessage, session_topology
 from substrate.topologies.session.config import SessionConfig

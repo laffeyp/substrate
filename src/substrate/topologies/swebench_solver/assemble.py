@@ -20,7 +20,7 @@ from enum import StrEnum
 from typing import Any
 
 from ... import api
-from ...adapters import Responder, ModelUsage
+from ...models import Responder, ModelUsage
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ..best_of_n import best_of_n_fragment
 from ..best_of_n.contracts import Exhausted, Solved, Verdict
@@ -252,7 +252,7 @@ def swebench_repair_topology(
     refuses to build on a leak. Not required (existing callers pass nothing and are firewall-guarded
     upstream); when present, must pass. `Any` because the shape is the swebench instance dict."""
     if responders is None:
-        from ...adapters import DeterministicResponder
+        from ...models import DeterministicResponder
 
         responders = [DeterministicResponder(seed=i) for i in range(n)]
     if firewall_instance is not None:

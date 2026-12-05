@@ -28,7 +28,7 @@ from __future__ import annotations
 import pytest
 
 from substrate.api import Runtime, read_record
-from substrate.adapters import ModelRequest
+from substrate.models import ModelRequest
 from substrate.reference._models import OllamaResponder
 from tests.support.plain_respond_to import plain_respond_to
 from substrate.reference.r1_ensemble import ensemble_topology

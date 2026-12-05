@@ -10,7 +10,7 @@ candidates. The @realmodel test closes the loop with a real local coder + the re
 
 import pytest
 
-from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
+from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from substrate.api import Runtime, read_record
 from substrate.topologies.coding_flow import (
     ci_responders,

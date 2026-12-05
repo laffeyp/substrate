@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
+from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from substrate.api import Runtime, read_record
 from substrate.topologies.swebench_solver.assemble import swebench_repair_topology
 

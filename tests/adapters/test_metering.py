@@ -20,7 +20,7 @@ from msgspec import Struct
 
 from substrate import api
 from substrate.api import Runtime, first_divergence, read_record
-from substrate.adapters import ModelRequest
+from substrate.models import ModelRequest
 from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import (
     DeterministicResponder,

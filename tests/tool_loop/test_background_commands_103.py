@@ -115,7 +115,7 @@ def test_4_leftover_children_become_a_task_the_owner_stops(tmp_path: Path, owner
 
 
 def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> None:
-    from substrate.adapters import DeterministicResponder
+    from substrate.models import DeterministicResponder
     from substrate.topologies.session import SessionEndRequested, UserMessage, session_topology
     from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 

@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 from substrate.topologies.tool_loop import tools as T

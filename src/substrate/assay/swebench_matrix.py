@@ -23,8 +23,8 @@ from enum import StrEnum
 from typing import Any, cast
 
 from .. import api
-from ..adapters import Responder, OllamaResponder, ProviderQuota, RateLimitedResponder
-from ..adapters.rate_limit import OllamaQuota, SemaphorePool
+from ..models import Responder, OllamaResponder, ProviderQuota, RateLimitedResponder
+from ..models.rate_limit import OllamaQuota, SemaphorePool
 from ..declaration import Initial, Producer, Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 from ..topologies.swebench_solver.firewall import FirewallViolation, firewall_check

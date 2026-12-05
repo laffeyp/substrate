@@ -114,9 +114,9 @@ class Subscription(Struct, frozen=True):
 # ── The model-call seam's records (stage 6) ──────────────────────────────────────────────────
 # Homed here, the bottom data layer, so the merged `Responder` Protocol in `protocols` can name
 # them (protocols -> types is a downward import) and `api` can re-export that one Responder
-# (api sits below adapters in the layers contract, so it could not reach a record living in
-# adapters). Frozen, RFC-8785-encodable, no run state — like the envelope above. `adapters.models`
-# re-exports all three, so `from substrate.adapters import ModelRequest` keeps working.
+# (api sits below models in the layers contract, so it could not reach a record living in
+# models). Frozen, RFC-8785-encodable, no run state — like the envelope above. `models.models`
+# re-exports all three, so `from substrate.models import ModelRequest` keeps working.
 
 
 class ModelUsage(Struct, frozen=True):

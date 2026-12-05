@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import OllamaResponder
+from substrate.models import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
 from tests.support.session_build import session_config
 

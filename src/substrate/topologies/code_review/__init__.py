@@ -29,7 +29,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import Responder, ModelRequest, ModelUsage
+from ...models import Responder, ModelRequest, ModelUsage
 from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName, completed
 from ...joins import Join
 

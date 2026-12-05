@@ -25,7 +25,7 @@ from typing import Any
 
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.session import InterruptRequested, UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import Tool, ToolContext
 from tests._characterization_361 import normalize, pin_or_regen

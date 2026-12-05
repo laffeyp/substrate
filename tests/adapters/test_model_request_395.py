@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.adapters import (
+from substrate.models import (
     DeterministicResponder,
     ModelRequest,
     ModelResponse,

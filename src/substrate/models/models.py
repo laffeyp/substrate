@@ -36,12 +36,12 @@ from typing import Any, Protocol, runtime_checkable
 
 # The Responder Protocol lives among the structural protocols (substrate.protocols) and is public
 # as substrate.api.Responder; re-exported here (and via the substrate.reference back-compat module)
-# so `from substrate.adapters import Responder` and legacy `...reference._models` imports both work.
+# so `from substrate.models import Responder` and legacy `...reference._models` imports both work.
 from ..protocols import Responder
 
 # The model-seam records are homed in `substrate.types` (the bottom data layer) so the merged
 # Responder Protocol can name them and `api` can re-export it; re-exported here so existing
-# `from substrate.adapters import ModelRequest` / `ModelResponse` / `ModelUsage` imports keep working.
+# `from substrate.models import ModelRequest` / `ModelResponse` / `ModelUsage` imports keep working.
 from ..types import ModelRequest, ModelResponse, ModelUsage
 
 __all__ = [
@@ -95,8 +95,8 @@ class ToolCallingResponder(Protocol):
     methods (`models.py:461,473`); `DeterministicResponder` and `CliResponder` carry neither, so
     `isinstance` tells the native-tool path from the text-convention path. `runtime_checkable` is
     sound because both methods are always async — presence is the whole test, and the design's
-    sync/async caveat bites only on `respond`, not these. Declared in `adapters` beside `ModelUsage`;
-    `protocols.py` sits below `adapters` and may not name `ModelUsage` (the recorded layer decision)."""
+    sync/async caveat bites only on `respond`, not these. Declared in `models` beside `ModelUsage`;
+    `protocols.py` sits below `models` and may not name `ModelUsage` (the recorded layer decision)."""
 
     async def achat_tools(
         self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
@@ -164,7 +164,7 @@ class ModelIntrospection(Protocol):
     `DeterministicResponder` and `CliResponder` carry neither, so `isinstance` separates the
     live-probe context path from the config-fallback path and the `_model` tag from `driver_name`.
 
-    Homed in `adapters` beside `DriverMetadata`, NOT in `protocols.py`, which sits below `adapters` in
+    Homed in `models` beside `DriverMetadata`, NOT in `protocols.py`, which sits below `models` in
     the import layering and so may not name these types (the recorded layer decision). Separate from
     `DriverMetadata` (`name` + `command`) because the two surfaces live on different concrete drivers:
     `OllamaResponder` has `context_tokens`/`model` but no `name`/`command`, while `CliResponder` has
@@ -188,8 +188,8 @@ class VisionCapable(Protocol):
     `DeterministicResponder` and `CliResponder` carry neither, so `isinstance` separates the
     vision-capable path from the text-only path.
 
-    Homed in `adapters` beside `ModelIntrospection`, NOT in `protocols.py`, which sits below
-    `adapters` in the import layering and so may not name these types (the recorded layer decision)."""
+    Homed in `models` beside `ModelIntrospection`, NOT in `protocols.py`, which sits below
+    `models` in the import layering and so may not name these types (the recorded layer decision)."""
 
     def vision_capable(self) -> bool: ...
 

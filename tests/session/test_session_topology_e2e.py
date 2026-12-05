@@ -40,7 +40,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.declaration import Topology
 from substrate.testing import assert_event, assert_no_event, assert_sequence
 from substrate.topologies.session import UserMessage, session_topology

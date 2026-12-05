@@ -76,7 +76,7 @@ from typing import TYPE_CHECKING, Any, cast
 from msgspec import Struct
 
 from substrate import api
-from substrate.adapters import DriverParamKey
+from substrate.models import DriverParamKey
 from substrate.kernel.errors import CRCMismatchError
 from .mcp_channel import McpChannels
 
@@ -164,7 +164,7 @@ class SessionManifest(Struct, frozen=True):
     composite_of: str | None = None
     # Sprint 032c (piece-G mechanical translation): per-session driver
     # params. `OllamaResponder.__init__` accepts think/max_tokens/timeout/
-    # num_ctx at construction (adapters/models.py:133-165); the daemon's
+    # num_ctx at construction (models/models.py:133-165); the daemon's
     # `_daemon_driver_resolver(name, params)` threads this dict into the
     # Responder build. None means "use responder defaults." Absent keys
     # in the dict mean the same. Persisted across parks; mutable via

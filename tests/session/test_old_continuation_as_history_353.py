@@ -19,7 +19,7 @@ from tests.support._text import varied_text
 
 import substrate.topologies.session as session_pkg
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.session import PromptFragment, UserMessage, session_topology
 from substrate.topologies.session import _continued_turns
 from substrate.topologies.session.transcript import _group_by_turn, _render_turns

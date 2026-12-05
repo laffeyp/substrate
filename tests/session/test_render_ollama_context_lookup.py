@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from substrate.adapters import (
+from substrate.models import (
     ContextTokensUnknown,
     DriverIntrospectionUnavailable,
     OllamaResponder,

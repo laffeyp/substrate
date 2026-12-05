@@ -15,7 +15,7 @@ import pytest
 
 from tests.support.tool_bytes import run_decoded
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.session.runs.build import (
     Card,
     card_from_form,

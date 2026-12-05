@@ -20,7 +20,7 @@ import pytest
 from msgspec import Struct
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.declaration import Initial, Producer, Topology
 from substrate.topologies.session import FileWritten, UserMessage, session_topology

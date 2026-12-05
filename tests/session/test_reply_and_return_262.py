@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.session import (
     UserMessage,
     _refuse_all_completed,

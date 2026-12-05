@@ -19,7 +19,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ....adapters import Responder, ModelRequest
+from ....models import Responder, ModelRequest
 
 _Factory = Callable[[], Any]
 

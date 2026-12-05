@@ -14,7 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate import api
-from substrate.adapters import ModelRequest, ModelResponse
+from substrate.models import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
 from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import DeterministicResponder, ModelUsage

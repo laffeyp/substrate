@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.adapters import (
+from substrate.models import (
     CliResponder,
     EnsembleResponder,
     ModelRequest,
@@ -25,7 +25,7 @@ from substrate.adapters import (
     ProviderQuota,
     RateLimitedResponder,
 )
-from substrate.adapters.rate_limit import SemaphorePool
+from substrate.models.rate_limit import SemaphorePool
 from tests.support.frozen_model_calls import call_responder_metered
 
 _PROMPT = "summarise the three retry paths and say which one failed"

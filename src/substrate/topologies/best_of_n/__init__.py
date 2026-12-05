@@ -32,7 +32,7 @@ from enum import StrEnum
 from typing import Any
 
 from ... import api
-from ...adapters import ModelUsage
+from ...models import ModelUsage
 from ...declaration import Ctx, Fragment, Producer, Trigger, View, ViewName
 from ...joins import Join
 from .contracts import Candidate, Draft, Exhausted, Solved, Verdict

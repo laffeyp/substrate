@@ -25,7 +25,7 @@ from substrate.assay import (
     run_suite,
 )
 from substrate.assay.oracle import LOG_PROJECTION, Verdict
-from substrate.adapters import ModelRequest
+from substrate.models import ModelRequest
 from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import DeterministicResponder, ModelUsage
 

@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.declaration import Initial, Producer, Topology
 from substrate.testing import assert_event
 from substrate.topologies.session import SessionWarning, session_topology

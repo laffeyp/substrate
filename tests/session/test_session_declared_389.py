@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.api import Runtime, all_divergences, read_record
 from substrate.declaration import Topology
 from substrate.topologies import bundled

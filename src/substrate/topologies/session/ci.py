@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from ... import api
-from ...adapters import DeterministicResponder
+from ...models import DeterministicResponder
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger
 from ..tool_loop.tools import CALCULATOR
 from . import Park, Returned, SessionEnded, UserMessage, session_topology

@@ -25,12 +25,12 @@ from __future__ import annotations
 # substrate_boundary.py's import statements.
 BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate", "api"),
-    ("substrate.adapters", "CliResponder"),
-    ("substrate.adapters", "DeterministicResponder"),
-    ("substrate.adapters", "DriverParamKey"),
-    ("substrate.adapters.harness_streams", "SUBSTRATE_MCP_SERVER"),
-    ("substrate.adapters.models", "OllamaResponder"),
-    ("substrate.adapters.models", "ollama_base_url"),
+    ("substrate.models", "CliResponder"),
+    ("substrate.models", "DeterministicResponder"),
+    ("substrate.models", "DriverParamKey"),
+    ("substrate.models.harness_streams", "SUBSTRATE_MCP_SERVER"),
+    ("substrate.models.models", "OllamaResponder"),
+    ("substrate.models.models", "ollama_base_url"),
     ("substrate.api", "PerEvent"),
     ("substrate.api", "Runtime"),
     ("substrate.api", "Subscription"),

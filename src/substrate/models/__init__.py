@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""substrate.adapters — the model / tool adapter layer (a peer of substrate.api).
+"""substrate.models — the model / tool adapter layer (a peer of substrate.api).
 
 Home for the concrete backends a topology's Producers call: the `Responder` implementations
 (`DeterministicResponder` / `OllamaResponder`) and their `respond(request) -> ModelResponse` seam. A peer of
@@ -10,7 +10,7 @@ model ones instead of accreting under `reference/` or `cli.py`. The `Responder` 
 lives in `substrate.protocols` and is public as `substrate.api.Responder`.
 
 Back-compat: `substrate.reference` still re-exports these (the public surface substrate-ui consumes),
-via a back-compat re-export at `reference/_models.py`. New code should import from `substrate.adapters`.
+via a back-compat re-export at `reference/_models.py`. New code should import from `substrate.models`.
 """
 
 from __future__ import annotations

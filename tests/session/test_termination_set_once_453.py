@@ -9,7 +9,7 @@ The CI session topology records `threshold_count(SessionEnded.__name__, 1)` thro
 from __future__ import annotations
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.kernel.policies import TerminationPolicy
 from substrate.topologies.session import SessionEnded, session_topology
 from substrate.topologies.session.ci import ci_session_topology

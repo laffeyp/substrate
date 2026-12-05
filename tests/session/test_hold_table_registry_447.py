@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.session.runs import hold
 from substrate.topologies.session.run import RunSpec
 from substrate.topologies.session import SessionEndRequested, UserMessage, session_topology

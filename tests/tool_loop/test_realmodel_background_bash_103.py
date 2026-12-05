@@ -16,7 +16,7 @@ import httpx
 import pytest
 
 from substrate import api
-from substrate.adapters import OllamaResponder
+from substrate.models import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.background import TaskTable
 from substrate.topologies.tool_loop.tools import full_suite

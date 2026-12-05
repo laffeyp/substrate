@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
+from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications.best_of_n_verified import _drafter_body, _validator_body
 from substrate.topologies.best_of_n import Candidate, Verdict
 

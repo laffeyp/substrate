@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 
 from substrate import api
-from substrate.adapters import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
+from substrate.models import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import best_of_n_verified_topology
 from substrate.topologies.applications.best_of_n_verified import _verdict_passed
 

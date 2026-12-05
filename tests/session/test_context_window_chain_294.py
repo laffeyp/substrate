@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.adapters import CliResponder
-from substrate.adapters.harness_streams import CLAUDE_STREAM_JSON, StreamUsage, parser_for
+from substrate.models import CliResponder
+from substrate.models.harness_streams import CLAUDE_STREAM_JSON, StreamUsage, parser_for
 from substrate.topologies.session.context_windows import (
     CONTEXT_SOURCE_CLI_SETTINGS,
     CONTEXT_SOURCE_CONFIG,

@@ -44,7 +44,7 @@ from typing import Any
 from msgspec import Struct
 
 from .. import api
-from ..adapters import Responder, ModelRequest
+from ..models import Responder, ModelRequest
 from ..declaration import Initial, Producer, Route, Slot, Topology, Trigger, View, ViewName, _kebab
 from ..lifecycle import ProducerEmittedInvalidEvent
 from ..types import Event

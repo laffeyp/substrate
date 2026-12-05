@@ -84,7 +84,7 @@ async def test_inspect_record_pages_by_limit(tmp_path: Path) -> None:
 
 
 def test_ollama_requests_are_always_capped_and_truncation_fails_loud() -> None:
-    from substrate.adapters.models import OllamaResponder
+    from substrate.models.models import OllamaResponder
 
     r = OllamaResponder("m")
     _headers, payload = r._request("hi")

@@ -38,7 +38,7 @@ from typing import Any
 from ... import api
 from ...kernel.errors import describe_error
 from ...failure import on_failure
-from ...adapters import (
+from ...models import (
     DeterministicResponder,
     Responder,
     ModelRequest,

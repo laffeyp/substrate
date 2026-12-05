@@ -16,7 +16,7 @@ to what `call_responder_metered` produced before stage 6."""
 
 from __future__ import annotations
 
-from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
+from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from tests.support.frozen_model_calls import joined_prompt
 
 

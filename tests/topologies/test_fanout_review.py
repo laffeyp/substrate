@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.adapters import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
+from substrate.models import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import changed_files, fanout_review_topology
 from substrate.topologies.code_review import DEFAULT_ROLES
 

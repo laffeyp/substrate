@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import api
-from ..adapters import Responder
+from ..models import Responder
 from ..declaration import Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 

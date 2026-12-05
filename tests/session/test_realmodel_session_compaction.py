@@ -33,7 +33,7 @@ import httpx
 import pytest
 
 from substrate import api
-from substrate.adapters import OllamaResponder
+from substrate.models import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
 from tests.support.session_build import session_config

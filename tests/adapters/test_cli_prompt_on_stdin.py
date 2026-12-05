@@ -14,9 +14,9 @@ import json
 import sys
 from pathlib import Path
 
-from substrate.adapters import ModelRequest
-from substrate.adapters.harness_streams import StreamReply
-from substrate.adapters.models import CliResponder
+from substrate.models import ModelRequest
+from substrate.models.harness_streams import StreamReply
+from substrate.models.models import CliResponder
 
 FAKE = """
 import json, sys

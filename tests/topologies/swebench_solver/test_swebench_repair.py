@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
+from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from substrate import api
 from substrate.api import Runtime, read_record
 from substrate.declaration import Initial, Topology

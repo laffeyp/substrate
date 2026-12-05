@@ -30,7 +30,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import Responder, ModelRequest, ModelUsage
+from ...models import Responder, ModelRequest, ModelUsage
 from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName
 from ...failure import on_failure
 from ...joins import Join

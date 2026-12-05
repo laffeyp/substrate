@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeGuard
 
 from ... import api
-from ...adapters import (
+from ...models import (
     DeterministicResponder,
     DriverMetadata,
     Responder,
@@ -35,7 +35,7 @@ from ...adapters import (
     ToolCallingResponder,
     VisionCapable,
 )
-from ...adapters.harness_streams import CLAUDE_STREAM_JSON
+from ...models.harness_streams import CLAUDE_STREAM_JSON
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ...kernel.policies import TerminationPolicy
 from ...lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
@@ -727,14 +727,14 @@ async def _harness_stream(
     import contextlib
     import time
 
-    from ...adapters.harness_streams import (
+    from ...models.harness_streams import (
         StreamReply,
         StreamToolCall,
         StreamToolResult,
         StreamUsage,
         calls_substrate_mcp,
     )
-    from ...adapters.models import joined_prompt
+    from ...models.models import joined_prompt
     from ..tool_loop.tools import _named_to_positional
     from .mcp_channel import McpCall
 

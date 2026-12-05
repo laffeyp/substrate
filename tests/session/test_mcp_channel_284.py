@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.adapters.harness_streams import (
+from substrate.models.harness_streams import (
     CLAUDE_STREAM_JSON,
     StreamReply,
     StreamToolCall,

@@ -16,7 +16,7 @@ non-realmodel regression guard.
 
 from __future__ import annotations
 
-from substrate.adapters import (
+from substrate.models import (
     CliResponder,
     DeterministicResponder,
     DriverMetadata,

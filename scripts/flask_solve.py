@@ -111,7 +111,7 @@ def main() -> None:
     # === STAGE 2: run the full pipeline with the known fix, then grade with the oracle ===
     import asyncio
 
-    from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
+    from substrate.models import ModelRequest, ModelResponse, ModelUsage
     from substrate.api import Runtime, read_record
     from substrate.assay.swebench import make_prediction, read_resolved, run_swebench
     from substrate.topologies.swebench_solver.assemble import swebench_repair_topology

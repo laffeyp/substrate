@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 from .. import api
-from ..adapters import ModelRequest
+from ..models import ModelRequest
 from ._models import OllamaResponder
 from .r1_ensemble import ensemble_topology
 from .r2_pipeline import operator_override, pipeline_topology

@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.testing import assert_event, assert_no_event
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.tool_loop.tools import CALCULATOR

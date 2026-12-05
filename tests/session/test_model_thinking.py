@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.adapters import ModelRequest, ModelResponse, ModelUsage
+from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.topologies.session import UserMessage, session_topology, thinking_frames
 from substrate.topologies.session.transcript import TURN_EVENT_KINDS

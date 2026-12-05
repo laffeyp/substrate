@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.adapters import CliResponder, ModelRequest, OllamaResponder
+from substrate.models import CliResponder, ModelRequest, OllamaResponder
 from tests.support.async_respond_to import channel_respond_to
 from tests.support.plain_respond_to import plain_respond_to
 from substrate.topologies.session import UserMessage, session_topology

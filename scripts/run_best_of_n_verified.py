@@ -21,7 +21,7 @@ import asyncio
 import tempfile
 from pathlib import Path
 
-from substrate.adapters import OllamaResponder
+from substrate.models import OllamaResponder
 from substrate.api import RunStatus, Runtime, read_record
 from substrate.topologies.applications import best_of_n_verified_topology
 

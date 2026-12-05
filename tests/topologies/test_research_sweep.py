@@ -13,7 +13,7 @@ import asyncio
 from pathlib import Path
 
 from substrate import api
-from substrate.adapters import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
+from substrate.models import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import gather, research_sweep_topology
 
 

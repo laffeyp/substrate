@@ -4,7 +4,7 @@
 producer emitting a ReproductionTest, and the death-catch (a model error -> empty test, not a wedge)."""
 
 from substrate import api
-from substrate.adapters import ModelRequest, ModelResponse
+from substrate.models import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
 from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import DeterministicResponder, ModelUsage, Responder

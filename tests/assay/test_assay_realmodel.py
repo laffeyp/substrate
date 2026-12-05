@@ -29,7 +29,7 @@ from substrate.assay import (
     build_report,
     run_suite,
 )
-from substrate.adapters import ModelRequest
+from substrate.models import ModelRequest
 from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import ModelUsage, OllamaResponder
 

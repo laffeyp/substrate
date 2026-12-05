@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ...adapters import (
+from ...models import (
     ContextTokensUnknown,
     DeterministicResponder,
     DriverIntrospectionUnavailable,

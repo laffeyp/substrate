@@ -3,7 +3,7 @@
 """Sprint 400 — the three narrow capability Protocols the session and tool_loop probe for.
 
 Card 400 adds `ToolCallingResponder`, `StreamingResponder`, and `DriverMetadata` to
-`substrate.adapters` (homed in `adapters/models.py` beside `ModelUsage`, not `protocols.py`, which
+`substrate.models` (homed in `adapters/models.py` beside `ModelUsage`, not `protocols.py`, which
 sits below `adapters` in the import layering). The Protocols name exactly the surface the probes read
 so a later card replaces `getattr(driver, "achat_tools")` / `getattr(driver, "astream")` /
 `getattr(driver, "command")` with `isinstance` narrowing. This card changes no probe, no call site,
@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from typing import get_type_hints, runtime_checkable
 
-from substrate.adapters import (
+from substrate.models import (
     CliResponder,
     DeterministicResponder,
     DriverMetadata,

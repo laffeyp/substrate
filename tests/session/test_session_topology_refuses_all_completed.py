@@ -16,7 +16,7 @@ from unittest.mock import patch
 import pytest
 
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.declaration import Topology
 from substrate.topologies.session import _refuse_all_completed, session_topology
 from tests.support.session_build import session_config

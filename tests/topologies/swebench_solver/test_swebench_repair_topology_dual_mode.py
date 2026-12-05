@@ -79,7 +79,7 @@ def test_responders_explicit_list_still_works(tmp_path):
     identically to before the default was added."""
     import asyncio
 
-    from substrate.adapters import DeterministicResponder
+    from substrate.models import DeterministicResponder
 
     repo = _fixture_repo()
     files = ["m.py"]

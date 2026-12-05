@@ -9,7 +9,7 @@ session (docs/benchmarking/benchmarking-design-round1.md §8.4). Sprint 2 ships 
 add the control-ran conformance check and the control plane (Suite / Arm / Trial / Report).
 
 Layering (pyproject [tool.importlinter], "layers"): assay sits above topologies and imports
-them (it builds arms from them), the model seam (substrate.adapters) and the public surface
+them (it builds arms from them), the model seam (substrate.models) and the public surface
 (substrate.api); nothing below assay imports it (lens audit F199, F233).
 """
 

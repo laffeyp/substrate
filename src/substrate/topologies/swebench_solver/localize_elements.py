@@ -34,7 +34,7 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
-from ...adapters import Responder, ModelRequest
+from ...models import Responder, ModelRequest
 from .localize import build_localize_prompt, parse_suspect_files
 from .records import EditLocations, SuspectElements, SuspectFiles
 

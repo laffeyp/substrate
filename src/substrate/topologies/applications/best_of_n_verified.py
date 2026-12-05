@@ -22,7 +22,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from ... import api
-from ...adapters import ModelRequest, ModelUsage, Responder
+from ...models import ModelRequest, ModelUsage, Responder
 from ...declaration import Initial, Topology
 from ...failure import on_failure
 from ..best_of_n import Candidate, Verdict, best_of_n_fragment

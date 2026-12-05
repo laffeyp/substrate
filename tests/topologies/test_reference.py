@@ -213,7 +213,7 @@ async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> N
     # on its standard input (K348; before, the final argument) and returns stdout. A stub command (no real CLI needed) proves the
     # mechanism; `claude -p` / `gemini -p` are the SAME shape, exercised live. Substrate's tool loop
     # provides the tools, so even a plain prompt->text CLI drives FULL_SUITE.
-    from substrate.adapters import CliResponder, ModelRequest
+    from substrate.models import CliResponder, ModelRequest
 
     echo = CliResponder(["python3", "-c", "import sys; print('cli:' + sys.stdin.read())"])
     assert (await echo.respond(ModelRequest(prompt="hello"))).text == "cli:hello"
@@ -233,7 +233,7 @@ async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> N
 def test_ollama_base_url_env_lets_a_run_reach_ollama_across_a_boundary(monkeypatch) -> None:
     # The container test arena runs the agent INSIDE a container but the model stays on the HOST;
     # OLLAMA_BASE_URL points the Responder at host.docker.internal without touching any call site.
-    from substrate.adapters import OllamaResponder
+    from substrate.models import OllamaResponder
 
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434")
     assert OllamaResponder("m")._endpoint == "http://host.docker.internal:11434/api/chat"

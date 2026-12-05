@@ -28,7 +28,7 @@ from substrate.assay import (
     exact_mcnemar_p,
     run_suite,
 )
-from substrate.adapters import ModelRequest
+from substrate.models import ModelRequest
 from substrate.declaration import Initial, Producer, Topology
 from substrate.reference._models import DeterministicResponder, ModelUsage
 

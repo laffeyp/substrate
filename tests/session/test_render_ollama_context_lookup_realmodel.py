@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.adapters import OllamaResponder
+from substrate.models import OllamaResponder
 from substrate.topologies.session.transcript import (
     DriverContextCache,
     resolve_driver_context_tokens,

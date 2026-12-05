@@ -13,7 +13,7 @@ import pytest
 
 from tests.support.tool_bytes import run_decoded
 from substrate import api
-from substrate.adapters import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.session.runs.hold import RunTable
 from substrate.topologies.session.runs.review import (
     REVIEW_STYLES,

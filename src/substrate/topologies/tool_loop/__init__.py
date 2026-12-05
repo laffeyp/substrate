@@ -47,7 +47,7 @@ from typing import Any
 from msgspec import Struct
 
 from ... import api
-from ...adapters import Responder, ModelRequest, ToolCallingResponder
+from ...models import Responder, ModelRequest, ToolCallingResponder
 from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
 from ...kernel.encoding import canonical_bytes
 from ...kernel.errors import describe_error
@@ -547,7 +547,7 @@ def tool_loop_topology(
     keeps `prev_write` across its firings (the anti-spin guard), so it is declared with the `state=`
     form: a per-run factory whose body is shared across that run's firings (card 388)."""
 
-    from ...adapters import OllamaResponder
+    from ...models import OllamaResponder
 
     responder = (model or OllamaResponder("llama3.2:1b")) if walkthrough else model
     # default to the PURE calculator (the byte-reproducible CI demo); a real agent passes FULL_SUITE.
