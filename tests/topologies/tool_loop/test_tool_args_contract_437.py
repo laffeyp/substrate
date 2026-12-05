@@ -25,7 +25,7 @@ from substrate.tools.tools import (
 )
 
 _GOLDEN = json.loads(
-    (Path(__file__).parent.parent / "fixtures" / "tool_schemas_437.json").read_text()
+    (Path(__file__).parent.parent.parent / "fixtures" / "tool_schemas_437.json").read_text()
 )
 
 

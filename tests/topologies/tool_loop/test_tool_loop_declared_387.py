@@ -35,7 +35,7 @@ from substrate.topologies.tool_loop import (
     tool_loop_topology,
 )
 
-_GOLDEN = Path(__file__).parent.parent / "golden"
+_GOLDEN = Path(__file__).parent.parent.parent / "golden"
 
 
 def _name_map() -> dict[str, str]:
