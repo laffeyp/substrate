@@ -16,8 +16,13 @@ import pytest
 from tests.support.tool_bytes import run_decoded
 from substrate import api
 from substrate.adapters import DeterministicResponder
-from substrate.topologies.runs.build import Card, card_from_form, make_build_tool, start_build
-from substrate.topologies.runs.hold import RunTable
+from substrate.topologies.session.runs.build import (
+    Card,
+    card_from_form,
+    make_build_tool,
+    start_build,
+)
+from substrate.topologies.session.runs.hold import RunTable
 from substrate.topologies.session.vocabulary import RunOutcome
 from substrate.topologies.session.workspace import ensure_repository
 

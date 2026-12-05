@@ -12,16 +12,16 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from substrate.topologies.runs import hold
-from substrate.topologies.runs.build import (
+from substrate.topologies.session.runs import hold
+from substrate.topologies.session.runs.build import (
     _BUILD_SCHEMA,
     BUILD_TOOL_NAME,
     Card,
     card_from_form,
     started_next,
 )
-from substrate.topologies.runs.hold import _RUN_TOOL_SCHEMA, RUN_ACTIONS, RUN_TOOL_NAME
-from substrate.topologies.runs.review import (
+from substrate.topologies.session.runs.hold import _RUN_TOOL_SCHEMA, RUN_ACTIONS, RUN_TOOL_NAME
+from substrate.topologies.session.runs.review import (
     _REVIEW_SCHEMA,
     DEFAULT_STYLE,
     REVIEW_TOOL_NAME,

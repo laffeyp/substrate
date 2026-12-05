@@ -25,15 +25,15 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..session import session_topology
-from ..session.config import SessionConfig
-from ..session.model_class import class_variant
-from ..session.vocabulary import RunRole, RunSession
-from ..tool_loop.background import TaskTable
-from ..tool_loop.tools import TOOL_NAME_BUILD, Tool, ToolContext, full_suite
-from ..session.workspace import make_worktree
+from ...tool_loop.background import TaskTable
+from ...tool_loop.tools import TOOL_NAME_BUILD, Tool, ToolContext, full_suite
+from .. import session_topology
+from ..config import SessionConfig
+from ..model_class import class_variant
+from ..run import RunSpec
+from ..vocabulary import RunRole, RunSession
+from ..workspace import make_worktree
 from .hold import RunTable
-from ..session.run import RunSpec
 
 BUILD_ROLE = "default"
 BUILD_TOOL_NAME = TOOL_NAME_BUILD

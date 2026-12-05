@@ -22,9 +22,9 @@ from .templates.interpolate import parse_template_header
 from .templates.interpolate import render as render_template
 from .topologies import bundled
 from .topologies.session import workspace
-from .topologies.runs import build
-from .topologies.runs import hold as run_hold
-from .topologies.runs import review
+from .topologies.session.runs import build
+from .topologies.session.runs import hold as run_hold
+from .topologies.session.runs import review
 from .topologies._shared.instruments.grader import score_grades
 from .topologies._shared.instruments.scoring import select_scoring_rule
 from .topologies.session.handoff import handoff_calls

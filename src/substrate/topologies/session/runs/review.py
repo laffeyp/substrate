@@ -21,14 +21,14 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..session import session_topology
-from ..session.config import SessionConfig
-from ..session.vocabulary import RunRole, RunSession
-from ..tool_loop.tools import TOOL_NAME_REVIEW, Tool, ToolContext, full_suite
-from ..session.workspace import make_detached_worktree
+from ...tool_loop.tools import TOOL_NAME_REVIEW, Tool, ToolContext, full_suite
+from .. import session_topology
+from ..config import SessionConfig
+from ..run import RunSpec
+from ..vocabulary import RunRole, RunSession
+from ..workspace import make_detached_worktree
 from .build import started_next
 from .hold import RunTable
-from ..session.run import RunSpec
 
 REVIEW_STYLES: tuple[str, ...] = ("defects", "design", "security")
 DEFAULT_STYLE = "defects"
@@ -40,7 +40,7 @@ def style_text(style: str) -> str:
     """The text the reviewer is given for `style`. Raises `ValueError` for an unknown style."""
     if style not in REVIEW_STYLES:
         raise ValueError(f"review: style must be one of {list(REVIEW_STYLES)}; got {style!r}")
-    return (files("substrate.topologies.runs") / "review_styles" / f"{style}.md").read_text(
+    return (files("substrate.topologies.session.runs") / "review_styles" / f"{style}.md").read_text(
         encoding="utf-8"
     )
 

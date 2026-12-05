@@ -214,17 +214,16 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "topologies: runs > session > tool_loop (applications on top)"
+name = "topologies: session > tool_loop (applications on top)"
 type = "layers"
 containers = ["substrate.topologies"]
 layers = [
   "applications",
-  "runs",
   "session",
   "tool_loop",
 ]
 exhaustive = false
-# Four documented exceptions. Each pins ONE specific import that the project accepts, so a
+# Two documented exceptions. Each pins ONE specific import that the project accepts, so a
 # DIFFERENT module-level import of the same disallowed direction would still fail the contract.
 ignore_imports = [
   # 1. tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
@@ -236,11 +235,4 @@ ignore_imports = [
   #    the project's shared registry; it imports every topology family at module level by
   #    design. The lookup is function-local so bundled does not load at tool_loop's import time.
   "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies.bundled",
-  # 3. session.config has a TYPE_CHECKING `from ..runs.hold import RunTable` to type
-  #    SessionConfig.runs (`RunTable | None`). The import is type-only and not evaluated at
-  #    runtime; import-linter 2.11 still counts it.
-  "substrate.topologies.session.config -> substrate.topologies.runs.hold",
-  # 4. session.__init__ has the same TYPE_CHECKING `from ..runs.hold import RunTable` to type
-  #    the `runs` parameter of `_model_factory`. Same reason as #3.
-  "substrate.topologies.session -> substrate.topologies.runs.hold",
 ]

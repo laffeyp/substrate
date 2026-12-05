@@ -104,7 +104,7 @@ from .structs import (
 
 if TYPE_CHECKING:
     from .config import SessionConfig
-    from ..runs.hold import RunTable
+    from .runs.hold import RunTable
     from ..tool_loop.background import TaskTable
     from .mcp_channel import McpChannels
 
