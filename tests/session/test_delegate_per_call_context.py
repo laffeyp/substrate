@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from substrate.topologies.session.context_slice import extract_context_slice
+from substrate.session.context_slice import extract_context_slice
 from substrate.session.delegate import (
     _CONTEXT_SLICE_CAP_BYTES,
     prefix_context_slice,

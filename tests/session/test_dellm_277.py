@@ -17,8 +17,8 @@ import pytest
 
 from tests.support.tool_bytes import run_decoded
 from substrate import api
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.skills import list_skills, make_skill_tool, resolve_skill
+from substrate.session import UserMessage, session_topology
+from substrate.session.skills import list_skills, make_skill_tool, resolve_skill
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
 

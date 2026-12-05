@@ -14,8 +14,8 @@ from typing import Any
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.registry import SessionManifest, SessionRegistry
+from substrate.session import UserMessage, session_topology
+from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import run_decoded

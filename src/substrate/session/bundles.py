@@ -60,11 +60,11 @@ _PROSE_SLOTS: tuple[str, ...] = ("methodology", "style", "per_turn")
 LEGACY_BUNDLE_NAMES: dict[str, str] = {"session": "harness", "standard-small": "standard-low"}
 
 _SHIPPED_SESSION_BUNDLES = Path(__file__).parent / "bundles"
-_SHIPPED_APPLICATION_BUNDLES = Path(__file__).parent.parent / "applications"
+_SHIPPED_APPLICATION_BUNDLES = Path(__file__).parent.parent / "topologies" / "applications"
 
 
 def _default_bundles_root() -> Path:
-    from ...home import substrate_home
+    from ..home import substrate_home
 
     return substrate_home() / "bundles"
 

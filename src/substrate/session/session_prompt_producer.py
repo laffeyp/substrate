@@ -24,9 +24,9 @@ from pathlib import Path
 from typing import Any
 
 from .bundles import Bundle, resolve_extends
-from ...kernel.errors import describe_error
+from ..kernel.errors import describe_error
 from substrate.tools import Tool, suite_describe
-from . import PromptFragment, SessionChanged, SessionWarning
+from .topology import PromptFragment, SessionChanged, SessionWarning
 from .context_slice import extract_context_slice
 from .environment import render_baseline
 from .roles import resolve_role_prompt_with_source

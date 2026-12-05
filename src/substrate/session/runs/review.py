@@ -40,7 +40,7 @@ def style_text(style: str) -> str:
     """The text the reviewer is given for `style`. Raises `ValueError` for an unknown style."""
     if style not in REVIEW_STYLES:
         raise ValueError(f"review: style must be one of {list(REVIEW_STYLES)}; got {style!r}")
-    return (files("substrate.topologies.session.runs") / "review_styles" / f"{style}.md").read_text(
+    return (files("substrate.session.runs") / "review_styles" / f"{style}.md").read_text(
         encoding="utf-8"
     )
 

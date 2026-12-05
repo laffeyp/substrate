@@ -25,10 +25,10 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...kernel.errors import describe_error
+from ..kernel.errors import describe_error
 from .naming import check_path_component
 from substrate.tools import Tool, ToolContext
-from . import PromptFragment, SessionWarning
+from .topology import PromptFragment, SessionWarning
 from .vocabulary import PromptSource, SessionWarningKind
 
 SKILL_PRECEDENCE = 40

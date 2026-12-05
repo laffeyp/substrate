@@ -44,9 +44,18 @@ from .natural_conversation import natural_conversation_topology
 from .pair_coding import pair_coding_topology
 from .prisoners_dilemma import prisoners_dilemma_topology
 from .recursive_decomposition import recursive_decomposition_topology
-from .session.ci import ci_session_topology
 from .swebench_solver.bundled import swebench_repair_ci
 from .tool_loop import tool_loop_topology
+
+
+# Lazy to break the cycle: topologies/__init__.py → session.ci → session.topology → session
+# subpackage files that reach back into topologies.tool_loop wire structs. The lazy
+# accessor runs after module-load, so the cycle does not re-form at runtime.
+def ci_session_topology() -> Topology:
+    from substrate.session.ci import ci_session_topology as _impl
+
+    return _impl()
+
 
 _Topo = Topology
 
@@ -240,6 +249,9 @@ def record_path(name: str) -> Path:
     passing the pre-rename key still resolve via the same lookup — the
     old name is a valid alias for record lookup purposes only.
     """
+    # The session topology lives at substrate/session/ (r4:932-933 unified package).
+    if name == "session":
+        return Path(__file__).resolve().parent.parent / "session" / "records" / "ci_mode.record"
     directory = _KEY_TO_RECORD_DIR.get(name, name)
     # Backwards-compat: a caller passing the pre-rename key (e.g.
     # `pair_coding`) resolves to the same directory the new key does.

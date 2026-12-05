@@ -11,7 +11,7 @@ the kind-name STRING itself, so a `"SessionEndeed"` typo in a
 subscription filter or a trigger declaration would land silently.
 
 Every reference to a session-vocabulary kind name inside
-`substrate.topologies.session.*` must import from here;
+`substrate.session.*` must import from here;
 `tests/test_trigger_names_264.py` scans the package for raw kind strings.
 
 The kernel-side reserved lifecycle kinds (RunStarted, RunFinalised, …)
@@ -27,8 +27,8 @@ from typing import Any, Final
 
 from msgspec import Struct
 
-from ...language.drift import Direction
-from ...tools import TOOL_NAME_BUILD, TOOL_NAME_DELEGATE, TOOL_NAME_REVIEW
+from ..language.drift import Direction
+from ..tools import TOOL_NAME_BUILD, TOOL_NAME_DELEGATE, TOOL_NAME_REVIEW
 
 # Sprint 070 (2026-09-02): closed-set string values as StrEnum. Each class
 # below carries the values documented in session-vocabulary.md; wire
@@ -187,7 +187,7 @@ def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:
     return replies
 
 
-from ..tool_loop import FinalAnswer  # noqa: E402 — after the five definitions structs.py imports
+from ..topologies.tool_loop import FinalAnswer  # noqa: E402 — after the five definitions structs.py imports
 from .structs import (  # noqa: E402
     BackgroundTaskEnded,
     FileWritten,

@@ -24,7 +24,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from . import PromptFragment
+from .topology import PromptFragment
 from .vocabulary import PromptSource
 
 _PRECEDENCE = 95

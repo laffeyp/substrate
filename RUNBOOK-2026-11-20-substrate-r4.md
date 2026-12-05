@@ -21,7 +21,7 @@
 Read, in order, before doing anything. "Read" means the whole file unless a line says otherwise.
 
 - **The method.** `CLAUDE.md` loads `../sdd-kit-3/AGENTS.md`, the working agreement. A first session reads the whole kit: `../sdd-kit-3/README.md`, `AGENTS.md`, `TECHNIQUES.md`, `ADDENDUMS.md`, `foundations/01`–`04`, `grammar/PRINCIPLES.md` and `BOOTSTRAP.md`, `templates/`, `lib/sdd.py`, `example/`.
-- **The records.** `README.md` (the public face), `process/WORKING_AGREEMENT.md` (the standing rules), `process/BLACKBOARD.md` (the decision log and sprint-close record), `process/KIT_DIARY.md` (findings about the method), `process/RESEARCH.md` (the empirical log of what real models do on the topologies). The commands that read the log:
+- **The records.** `README.md` (the public face), `process/WORKING_AGREEMENT.md` (the standing rules), tail `process/BLACKBOARD.md` (the decision log and sprint-close record), tail `process/KIT_DIARY.md` (findings about the method), `process/RESEARCH.md` (the empirical log of what real models do on the topologies). The commands that read the log:
   ```
   tail -n 80 process/BLACKBOARD.md                              # the recent record, newest last
   grep -nE '^- \*\*[0-9-]{10} (user|agent-resolved)\*\*' process/BLACKBOARD.md   # decisions in the kind-prefixed form (2026-11-20 on)

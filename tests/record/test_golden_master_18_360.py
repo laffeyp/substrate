@@ -54,14 +54,18 @@ _EXPECTED_18 = frozenset(
     }
 )
 
-_TOPOLOGIES_ROOT = (
-    Path(__file__).resolve().parent.parent.parent / "src" / "substrate" / "topologies"
-)
+_SUBSTRATE_ROOT = Path(__file__).resolve().parent.parent.parent / "src" / "substrate"
+_TOPOLOGIES_ROOT = _SUBSTRATE_ROOT / "topologies"
+_SESSION_ROOT = _SUBSTRATE_ROOT / "session"
 
 
 def _record_directories() -> list[str]:
     """The topology directory names that ship a committed `records/ci_mode.record/`, read off disk."""
-    return sorted(p.parent.parent.name for p in _TOPOLOGIES_ROOT.glob("*/records/ci_mode.record"))
+    dirs = [p.parent.parent.name for p in _TOPOLOGIES_ROOT.glob("*/records/ci_mode.record")]
+    # Session's records live at substrate/session/records/ (r4:932-933 unified package).
+    if (_SESSION_ROOT / "records" / "ci_mode.record").exists():
+        dirs.append("session")
+    return sorted(dirs)
 
 
 # directory name (what the card lists) -> the BUNDLED factory key (what runs the fresh ci_mode).

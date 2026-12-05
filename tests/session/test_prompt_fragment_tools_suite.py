@@ -16,7 +16,7 @@ import asyncio
 from pathlib import Path
 
 from substrate import api
-from substrate.topologies.session.ci import ci_session_topology
+from substrate.session.ci import ci_session_topology
 
 
 def test_tools_suite_fragment_lands_at_session_open(tmp_path: Path) -> None:

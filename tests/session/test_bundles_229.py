@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.session.bundles import (
+from substrate.session.bundles import (
     Bundle,
     BundleChainTooDeepError,
     BundleCycleError,

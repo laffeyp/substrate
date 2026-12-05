@@ -27,10 +27,10 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from .... import api
-from ....declaration import Topology
-from ....kernel.errors import describe_error
-from ...tool_loop import ToolCall
+from ... import api
+from ...declaration import Topology
+from ...kernel.errors import describe_error
+from ...topologies.tool_loop import ToolCall
 from substrate.tools import TOOL_NAME_RUN, Tool, ToolContext
 from .. import (
     ReportWritten,

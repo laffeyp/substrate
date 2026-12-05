@@ -18,9 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.session.bundles import resolve_extends
-from substrate.topologies.session.session_prompt_producer import session_prompt_sources
-from substrate.topologies.session.transcript import head_block
+from substrate.session.bundles import resolve_extends
+from substrate.session.session_prompt_producer import session_prompt_sources
+from substrate.session.transcript import head_block
 
 GOLDEN = Path(__file__).parent.parent / "golden" / "heads"
 SHIPPED = [

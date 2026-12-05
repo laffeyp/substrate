@@ -18,12 +18,12 @@ import pytest
 from tests.support.tool_bytes import run_decoded
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.topologies.session.runs.hold import RunTable, make_run_tool
-from substrate.topologies.session.run import RunSpec
-from substrate.topologies.session import UserMessage, run_notice, session_topology
-from substrate.topologies.session.vocabulary import RunOutcome, RunRole, RunSession
+from substrate.session.runs.hold import RunTable, make_run_tool
+from substrate.session.run import RunSpec
+from substrate.session import UserMessage, run_notice, session_topology
+from substrate.session.vocabulary import RunOutcome, RunRole, RunSession
 from substrate.tools import Tool, ToolContext, full_suite
-from substrate.topologies.session.workspace import ensure_repository
+from substrate.session.workspace import ensure_repository
 from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

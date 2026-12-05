@@ -13,7 +13,7 @@ from pathlib import Path
 
 from substrate.models import CliResponder
 from substrate.models.harness_streams import CLAUDE_STREAM_JSON, StreamUsage, parser_for
-from substrate.topologies.session.context_windows import (
+from substrate.session.context_windows import (
     CONTEXT_SOURCE_CLI_SETTINGS,
     CONTEXT_SOURCE_CONFIG,
     CONTEXT_SOURCE_DEFAULT,
@@ -22,12 +22,12 @@ from substrate.topologies.session.context_windows import (
     model_from_command,
     resolve_cli_context,
 )
-from substrate.topologies.session.transcript import (
+from substrate.session.transcript import (
     TURN_EVENT_KINDS,
     DriverContextCache,
     resolve_driver_context,
 )
-from substrate.topologies.session.views import TurnHistory
+from substrate.session.views import TurnHistory
 from substrate.types import Event
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"

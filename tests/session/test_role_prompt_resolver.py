@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from substrate.kernel.topology import RegistrationError
-from substrate.topologies.session.roles import resolve_role_prompt
+from substrate.session.roles import resolve_role_prompt
 
 
 def test_shipped_default_role_resolves() -> None:

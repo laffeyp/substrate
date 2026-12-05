@@ -13,8 +13,8 @@ import msgspec
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.topologies.session import Attachment, UserMessage, session_topology
-from substrate.topologies.session.transcript import attachment_lines
+from substrate.session import Attachment, UserMessage, session_topology
+from substrate.session.transcript import attachment_lines
 from tests.support.session_build import session_config
 
 

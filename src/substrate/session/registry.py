@@ -146,7 +146,7 @@ class SessionManifest(Struct, frozen=True):
     # is built. Persists across parks (mutable via PATCH /api/session/<id>).
     tools: tuple[str, ...] | None = None
     # Sprint 223a: role name resolved via the four-layer fallback at
-    # `substrate.topologies.session.roles.resolve_role_prompt`. The manifest
+    # `substrate.session.roles.resolve_role_prompt`. The manifest
     # stores the NAME, not the resolved text — a rename of the on-disk
     # prompt file at layer 1 propagates on the next resume without touching
     # the manifest. Default "default" resolves to the shipped prompt.
@@ -863,7 +863,7 @@ class _SessionManifestStore:
         Same lock discipline as `set_driver` (red-team finding 4, 2026-08-26).
 
         Raises `KeyError` on unknown session_id;
-        `substrate.topologies.session.bundles.BundleNotFoundError` on unknown bundle name.
+        `substrate.session.bundles.BundleNotFoundError` on unknown bundle name.
         """
         reg = self._reg
         if session_id not in reg._manifests:

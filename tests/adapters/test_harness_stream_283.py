@@ -30,7 +30,7 @@ from substrate.models.harness_streams import (
     StreamUsage,
     parser_for,
 )
-from substrate.topologies.session import UserMessage, session_topology
+from substrate.session import UserMessage, session_topology
 from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 

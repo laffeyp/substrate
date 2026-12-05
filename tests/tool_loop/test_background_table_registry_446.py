@@ -15,8 +15,8 @@ from typing import Any
 import pytest
 
 from substrate.models import DeterministicResponder
-from substrate.topologies.session import SessionEndRequested, UserMessage, session_topology
-from substrate.topologies.session.registry import SessionManifest, SessionRegistry
+from substrate.session import SessionEndRequested, UserMessage, session_topology
+from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.tools import background
 from substrate.tools.background import TaskTable
 from substrate.tools import tools as T

@@ -19,11 +19,11 @@ import pytest
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.topologies.session import (
+from substrate.session import (
     UserMessage,
-    _refuse_all_completed,
     session_topology,
 )
+from substrate.session.topology import _refuse_all_completed
 from substrate.tools import CALCULATOR, full_suite
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config

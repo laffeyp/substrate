@@ -17,7 +17,7 @@ import pytest
 
 from substrate import api
 from substrate.models import OllamaResponder
-from substrate.topologies.session import UserMessage, session_topology
+from substrate.session import UserMessage, session_topology
 from substrate.tools.background import TaskTable
 from substrate.tools import full_suite
 from tests.support.session_build import session_config

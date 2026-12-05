@@ -13,12 +13,12 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from substrate.topologies.session import ModelReply, PromptFragment, UserMessage
-from substrate.topologies.session.session_prompt_producer import (
+from substrate.session import ModelReply, PromptFragment, UserMessage
+from substrate.session.session_prompt_producer import (
     session_prompt_producer_factory,
     session_prompt_sources,
 )
-from substrate.topologies.session.vocabulary import SESSION_OPEN_SOURCES, PromptSource
+from substrate.session.vocabulary import SESSION_OPEN_SOURCES, PromptSource
 
 TURNS: list[dict[str, Any]] = [
     {"kind": "UserMessage", "payload": {"text": "Remember the word: heron.", "turn_index": 0}},

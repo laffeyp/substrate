@@ -18,12 +18,12 @@ from typing import Any
 
 import pytest
 
-import substrate.topologies.session.registry as registry_mod
+import substrate.session.registry as registry_mod
 from substrate import api
 from substrate.models import DeterministicResponder
 from substrate.kernel.runtime import Runtime
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.registry import (
+from substrate.session import UserMessage, session_topology
+from substrate.session.registry import (
     PENDING_INTERRUPT,
     SessionManifest,
     SessionRegistry,

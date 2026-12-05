@@ -13,8 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from substrate.topologies.session import transcript as t
-from substrate.topologies.session.vocabulary import TURN_END_KINDS, turn_replies
+from substrate.session import transcript as t
+from substrate.session.vocabulary import TURN_END_KINDS, turn_replies
 
 
 def _env(seq: int, kind: str, **payload: Any) -> dict[str, Any]:

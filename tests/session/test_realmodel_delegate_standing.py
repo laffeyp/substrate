@@ -44,12 +44,12 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate.topologies.session.vocabulary import turn_replies
+from substrate.session.vocabulary import turn_replies
 from substrate import api
 from substrate.models import OllamaResponder
 from substrate.declaration import Topology
-from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.session.registry import SessionRegistry
+from substrate.session import UserMessage, session_topology
+from substrate.session.registry import SessionRegistry
 from substrate.session.delegate import make_delegate
 from tests.support.session_build import session_config
 

@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import msgspec
 
-from substrate.topologies.session import PromptComposed, PromptFragment
-from substrate.topologies.session.vocabulary import (
+from substrate.session import PromptComposed, PromptFragment
+from substrate.session.vocabulary import (
     PROMPT_SOURCES,
     SESSION_KINDS,
     SESSION_OPEN_SOURCES,
@@ -108,8 +108,8 @@ def test_session_kinds_is_exactly_the_session_structs() -> None:
     missing until K266). ToolCall and ToolResult are tool_loop's, borrowed."""
     import msgspec
 
-    import substrate.topologies.session as session
-    from substrate.topologies.session import vocabulary
+    import substrate.session as session
+    from substrate.session import vocabulary
 
     structs = {
         name
@@ -120,6 +120,11 @@ def test_session_kinds_is_exactly_the_session_structs() -> None:
         # v0.14 (§ Z.1): RunSession, a payload part of a run's events, is defined in the
         # vocabulary module, which defines no events.
         and obj.__module__ != vocabulary.__name__
+        # Service-side Structs that arrived when session unified at top level per r4:932-933
+        # (DelegateArgs, ApplicationSpec, SlotSpec, etc.). Not session event kinds.
+        and not obj.__module__.endswith(".delegate")
+        and not obj.__module__.endswith(".application_registry")
+        and not obj.__module__.endswith(".bundles")
     }
     assert structs == set(SESSION_KINDS)
     assert is_session_kind("BackgroundTaskEnded")

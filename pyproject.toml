@@ -224,16 +224,28 @@ layers = [
 # cycle does not re-form at runtime; import-linter's static graph still records the edge,
 # so it is ignored here by spec.
 ignore_imports = [
-  "substrate.api -> substrate.topologies.session.bundles",
+  # Lazy accessor in topologies/__init__.py: `ci_session_topology` is registered in the
+  # bundled dict, and its body calls `from substrate.session.ci import ci_session_topology`
+  # at runtime. Import-linter's static graph sees the edge even though it only runs after
+  # every module has loaded. Not a cycle at runtime.
+  "substrate.topologies -> substrate.session.ci",
+  # tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
+  # classify sessions by lifecycle in list_sessions (BLACKBOARD 2026-12-03 "SessionStatus
+  # handled"). r4:577's end-of-session callback cure removes this.
+  "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
+  # substrate.api's __getattr__ lazy-imports substrate.session.bundles at attribute-access
+  # time to re-export the four bundle-loading public names (BundleError, BundleNotFoundError,
+  # list_bundles, load_bundle). The lazy resolution means every module finishes loading
+  # before the import runs; import-linter's static graph still records the edge.
+  "substrate.api -> substrate.session.bundles",
 ]
 
 [[tool.importlinter.contracts]]
-name = "topologies: session > tool_loop (applications on top)"
+name = "topologies: applications > tool_loop"
 type = "layers"
 containers = ["substrate.topologies"]
 layers = [
   "applications",
-  "session",
   "tool_loop",
 ]
 exhaustive = false
@@ -243,7 +255,7 @@ ignore_imports = [
   # 1. tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
   #    classify sessions by lifecycle in list_sessions (BLACKBOARD 2026-12-03 "SessionStatus
   #    handled"). Lifting the import creates a module-load cycle.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies.session.registry",
+  "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
   # 2. tool_loop.substrate_tools reaches the bundled topology registry function-local inside
   #    _make_list_topologies_impl to enumerate names (`from .. import bundled`). bundled.py is
   #    the project's shared registry; it imports every topology family at module level by
@@ -256,5 +268,5 @@ ignore_imports = [
   #    cycle wave C-2 removed. Lazy resolution means every module has finished loading before
   #    the import runs; import-linter's static graph still records the edge, so it is ignored
   #    here. The chain tool_loop.substrate_tools → api → session.bundles is covered by this.
-  "substrate.api -> substrate.topologies.session.bundles",
+  "substrate.api -> substrate.session.bundles",
 ]

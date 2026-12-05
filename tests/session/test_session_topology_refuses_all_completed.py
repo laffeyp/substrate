@@ -18,7 +18,7 @@ import pytest
 from substrate import api
 from substrate.models import DeterministicResponder
 from substrate.declaration import Topology
-from substrate.topologies.session import _refuse_all_completed, session_topology
+from substrate.session.topology import _refuse_all_completed, session_topology
 from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's
@@ -87,7 +87,6 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
     termination; simulate the failure by monkey-patching `api.any_of` on the module
     to return a policy whose name contains `all_completed`.
     """
-    import substrate.topologies.session as session_mod
 
     poisoned = api.all_completed()
 
@@ -96,7 +95,9 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
     # which refused when the topology was wired onto a builder. The guard still fires on any path
     # that reaches the termination with `all_completed` inside it; "build time" is the
     # `session_topology(...)` call.
-    with patch.object(session_mod.api, "any_of", lambda *args: poisoned):
+    import substrate.session.topology as session_topology_mod
+
+    with patch.object(session_topology_mod.api, "any_of", lambda *args: poisoned):
         with pytest.raises(api.RegistrationError) as info:
             session_topology(
                 config=session_config(

@@ -17,8 +17,8 @@ import pytest
 
 from substrate.models import DeterministicResponder
 from substrate.declaration import Topology
-from substrate.topologies.session import session_topology
-from substrate.topologies.session.registry import SessionManifest, SessionRegistry
+from substrate.session import session_topology
+from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import run_decoded
@@ -58,7 +58,7 @@ def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    from substrate.topologies.session import UserMessage as SessionUserMessage
+    from substrate.session import UserMessage as SessionUserMessage
 
     registry.delete("s_dead")
     with pytest.raises(KeyError):
@@ -85,7 +85,7 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
     )
     registry.update_status("s_dead2", "ended")
 
-    from substrate.topologies.session import UserMessage as SessionUserMessage
+    from substrate.session import UserMessage as SessionUserMessage
 
     registry.turn_sync(
         "s_dead2",
@@ -125,7 +125,7 @@ def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    from substrate.topologies.session import UserMessage as SessionUserMessage
+    from substrate.session import UserMessage as SessionUserMessage
 
     with pytest.raises(RuntimeError, match="session_topology_factory"):
         registry.turn_sync(

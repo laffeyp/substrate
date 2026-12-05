@@ -91,7 +91,7 @@ def test_wizard_writes_valid_bundle_for_each_template(
     template_name: str, piped_answers: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from substrate import cli
-    from substrate.topologies.session.bundles import load_bundle
+    from substrate.session.bundles import load_bundle
 
     monkeypatch.setattr("substrate.cli.bundle._bundles_root_cli", lambda: tmp_path)
     bundle_name = f"{template_name}-wizard-test"

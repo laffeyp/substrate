@@ -31,7 +31,6 @@ _COMMITTED_RECORD = (
     Path(__file__).resolve().parent.parent.parent
     / "src"
     / "substrate"
-    / "topologies"
     / "session"
     / "records"
     / "ci_mode.record"

@@ -14,9 +14,9 @@ from typing import Any
 
 from substrate import api
 from substrate.kernel.errors import describe_error
-from substrate.topologies.session.context_slice import extract_context_slice
-from substrate.topologies.session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
-from substrate.topologies.session.registry import (
+from substrate.session.context_slice import extract_context_slice
+from substrate.session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
+from substrate.session.registry import (
     SessionEndedMidTurn,
     SessionManifest,
     SessionRegistry,
@@ -160,7 +160,7 @@ def _session_child(
             "session_id": session_id,
             "child_root": "",
         }
-    from substrate.topologies.session import UserMessage
+    from substrate.session import UserMessage
 
     if cancel_hooks is not None:
         # interrupting the parent's turn interrupts this child's turn (UI sprint 102)
@@ -301,7 +301,7 @@ def make_delegate(
         resolved = session_registry.by_name(name)
         if resolved is None:
             raise ValueError(f"delegate: unknown session name: {name!r}")
-        from substrate.topologies.session import UserMessage
+        from substrate.session import UserMessage
 
         # The standing session's turn_index and tail seq are read under its turn lock (the
         # builder runs inside turn_sync): read before it, two callers delegating at once got the

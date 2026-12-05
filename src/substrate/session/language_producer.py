@@ -18,9 +18,9 @@ from typing import Any
 
 import msgspec
 
-from ... import api
-from ...language import PREPROCESSING, profile
-from ...language.drift import DEFAULT_DRIFT, WATCHED, detect
+from .. import api
+from ..language import PREPROCESSING, profile
+from ..language.drift import DEFAULT_DRIFT, WATCHED, detect
 from .language_lines import relation_values
 from .record import turn_pairings
 from .vocabulary import (

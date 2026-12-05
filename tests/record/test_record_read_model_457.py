@@ -37,8 +37,7 @@ from substrate.kernel.record.read_model import Record
 from substrate.types import Event
 
 CI_RECORD = (
-    Path(__file__).resolve().parent.parent.parent
-    / "src/substrate/topologies/session/records/ci_mode.record"
+    Path(__file__).resolve().parent.parent.parent / "src/substrate/session/records/ci_mode.record"
 )
 
 
@@ -172,10 +171,10 @@ async def test_blob_stub_resolves_by_default_and_is_raw_through_the_raw_path(tmp
 
 
 def test_every_committed_ci_mode_record_decodes_to_typed_events():
+    substrate_root = Path(__file__).resolve().parent.parent.parent / "src/substrate"
     roots = sorted(
-        (Path(__file__).resolve().parent.parent.parent / "src/substrate/topologies").glob(
-            "*/records/ci_mode.record"
-        )
+        list((substrate_root / "topologies").glob("*/records/ci_mode.record"))
+        + list((substrate_root / "session").glob("records/ci_mode.record"))
     )
     assert len(roots) >= 18
     seen: set[str] = set()

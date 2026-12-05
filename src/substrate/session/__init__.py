@@ -1,15 +1,20 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The session SERVICE: the top-level package that drives runs of the session topology.
+"""The unified session package: the session topology and its service, per r4:932-933.
 
-Under Layout B the service sits above `substrate.topologies` in the layer order, so a service
-file imports topology-side types downward. The session TOPOLOGY stays under
-`substrate/topologies/session/`. Today this package holds `delegate.py`, `application_registry.py`,
-`pair_coding_composite.py` and `templates/`; later sprints in the Layout B chain move registry,
-bundles, naming, workspace, mcp_channel and runs/ into here.
+Holds events, TurnState reducer View, prompts, SessionRecord, SessionConfig, the
+session_topology constructor, delegate, application_registry, pair_coding_composite,
+templates, runs/, bundles, workspace, mcp_channel, naming, and the SessionRegistry service.
 """
 
 from __future__ import annotations
+
+# Prime the session vocabulary module BEFORE any other session file loads. `vocabulary.py`
+# and `structs.py` participate in a late-bound circular reference (vocabulary.py's
+# `from .structs import` at module bottom relies on structs being fully loaded; structs
+# imports top-of-vocabulary names at its top). Loading vocabulary first ensures structs
+# finds a fully-loaded vocabulary and vocabulary finds a fully-loaded structs.
+from . import vocabulary as _vocabulary  # noqa: F401 — primes the session import order
 
 from .application_registry import (
     ApplicationRuns,
@@ -28,9 +33,71 @@ from .delegate import (
 )
 from .pair_coding_composite import pair_coding_application
 from .templates.interpolate import TemplateError, parse_template_header, render
+from .topology import (
+    Attachment,
+    BackgroundTaskEnded,
+    FileWritten,
+    FinalAnswer,
+    HarnessToolCall,
+    HarnessToolResult,
+    InterruptRequested,
+    LanguageDrift,
+    LanguageProfile,
+    ModelReply,
+    ModelThinking,
+    Park,
+    PromptComposed,
+    PromptFragment,
+    ReportWritten,
+    Returned,
+    SessionChanged,
+    SessionEnded,
+    SessionEndRequested,
+    SessionStarted,
+    SessionWarning,
+    ToolCall,
+    ToolResult,
+    TopologyRunEnded,
+    TopologyRunStarted,
+    TranscriptCompacted,
+    UserMessage,
+    background_notice,
+    resolve_driver_context,
+    resolve_driver_context_tokens,
+    run_notice,
+    session_topology,
+    thinking_frames,
+)
 
 __all__ = [
+    "Attachment",
+    "BackgroundTaskEnded",
+    "FileWritten",
+    "FinalAnswer",
+    "HarnessToolCall",
+    "HarnessToolResult",
+    "InterruptRequested",
+    "LanguageDrift",
+    "LanguageProfile",
+    "ModelReply",
+    "ModelThinking",
+    "Park",
+    "PromptComposed",
+    "PromptFragment",
+    "ReportWritten",
+    "Returned",
     "SESSION_ENDED_MID_DELEGATE",
+    "SessionChanged",
+    "SessionEnded",
+    "SessionEndRequested",
+    "SessionStarted",
+    "SessionWarning",
+    "ToolCall",
+    "ToolResult",
+    "TopologyRunEnded",
+    "TopologyRunStarted",
+    "TranscriptCompacted",
+    "UserMessage",
     "ApplicationRuns",
     "ApplicationSpec",
     "DelegateArgs",
@@ -44,5 +111,11 @@ __all__ = [
     "parse_template_header",
     "prefix_context_slice",
     "render",
+    "resolve_driver_context",
+    "resolve_driver_context_tokens",
+    "background_notice",
+    "run_notice",
+    "thinking_frames",
+    "session_topology",
     "spec_to_wire",
 ]

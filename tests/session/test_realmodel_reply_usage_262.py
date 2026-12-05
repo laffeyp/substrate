@@ -17,7 +17,7 @@ import pytest
 
 from substrate import api
 from substrate.models import OllamaResponder
-from substrate.topologies.session import UserMessage, session_topology
+from substrate.session import UserMessage, session_topology
 from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 

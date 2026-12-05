@@ -22,7 +22,7 @@ from substrate.models import (
     DriverIntrospectionUnavailable,
     OllamaResponder,
 )
-from substrate.topologies.session.transcript import (
+from substrate.session.transcript import (
     DriverContextCache,
     resolve_driver_context_tokens,
 )
