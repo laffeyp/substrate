@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 import substrate.session.registry as registry_mod
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
@@ -76,7 +76,7 @@ def _message(reg: SessionRegistry, text: str) -> Any:
 
 
 def _ended_interrupted(manifest: SessionManifest) -> bool:
-    events = list(api.read_record(manifest.record_root))
+    events = list(read_record(manifest.record_root))
     return [e["kind"] for e in events[-2:]] == ["Returned", "substrate.TerminationMatched"] and (
         events[-2]["payload"]["reason"] == "interrupted"
     )

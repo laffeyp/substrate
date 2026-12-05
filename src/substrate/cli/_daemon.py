@@ -57,7 +57,7 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
 
 
 def _uds_path() -> Path:
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return Path(os.environ.get("SUBSTRATE_DAEMON_SOCK", str(substrate_home() / "daemon.sock")))
 

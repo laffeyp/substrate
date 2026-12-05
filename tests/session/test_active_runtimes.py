@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
@@ -79,7 +79,7 @@ def _message(reg: SessionRegistry, sid: str, text: str) -> Any:
 
 
 def _last_reason(manifest: SessionManifest) -> str:
-    events = list(api.read_record(manifest.record_root))
+    events = list(read_record(manifest.record_root))
     returned = [e for e in events if e["kind"] == "Returned"]
     return str(returned[-1]["payload"]["reason"])
 

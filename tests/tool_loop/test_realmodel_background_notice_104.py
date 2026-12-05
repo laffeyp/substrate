@@ -15,7 +15,8 @@ import httpx
 import pytest
 
 from substrate.session.vocabulary import turn_replies
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.tools.background import TaskTable
@@ -68,8 +69,8 @@ async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
         )
     )
     try:
-        await api.Runtime(tmp_path / "record", persistent=True).run(topo)
-        envs = list(api.read_record(tmp_path / "record", resolve_blobs=True))
+        await Runtime(tmp_path / "record", persistent=True).run(topo)
+        envs = list(read_record(tmp_path / "record", resolve_blobs=True))
         kinds = [e["kind"] for e in envs]
         assert "BackgroundTaskEnded" in kinds, f"no notice on the record: {kinds}"
         assert "bash_output" not in [e["payload"]["tool"] for e in envs if e["kind"] == "ToolCall"]

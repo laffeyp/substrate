@@ -8,8 +8,8 @@ from pathlib import Path
 
 import click
 
-from substrate import app
-
+from substrate.session.language_lines import language_lines
+from substrate.session.language_lines import line_json
 from . import main
 from ._common import (
     _err,
@@ -27,7 +27,7 @@ from ._common import (
 def language(root: str, out: str | None) -> None:
     """Measure the language of a session record: one JSON line per user message, model reply,
     turn relation and composed prompt (docs/language/). Read-only: the record is not changed."""
-    lines = (app.line_json(line) for line in app.language_lines(Path(root)))
+    lines = (line_json(line) for line in language_lines(Path(root)))
     if out is None:
         for text in lines:
             click.echo(text)

@@ -12,7 +12,7 @@ and the delta-gating (no control -> no delta number) are tested directly.
 import pytest
 from msgspec import Struct
 
-from substrate import api
+from substrate.termination import all_completed
 from substrate.assay import (
     BASELINE,
     FAIL,
@@ -53,7 +53,7 @@ def _answer_topology(answer: str):
     return Topology(
         producers=(producer,),
         initial=(Initial(producer, input=None),),
-        termination=api.all_completed(),
+        termination=all_completed(),
     )
 
 

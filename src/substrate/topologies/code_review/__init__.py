@@ -28,7 +28,9 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import Once
+from substrate.termination import all_completed, any_of, cancel_all_others, quiescence
+from substrate.views import KindBuffer
 from ...models import Responder, ModelRequest, ModelUsage
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
@@ -62,7 +64,7 @@ class _Vocab(StrEnum):
 # the judge body indexes them as dicts. The name pins to `critiques` (enum, not an author literal).
 CRITIQUES: View[tuple[dict[str, Any], ...]] = View(
     ViewName(_Vocab.CRITIQUES.value),
-    lambda: api.KindBuffer("CritiquePosted"),
+    lambda: KindBuffer("CritiquePosted"),
     lambda raw: tuple(raw),
 )
 
@@ -201,7 +203,7 @@ def code_review_topology(
         # the Bus-view predicate gates on the critique count — the "≥ quorum critiques in" fan-in.
         when=critiques_in.ready_in,
         input=lambda c: {"critiques": critiques_in.group_in(c)},
-        policy=api.Once(),  # exactly one adjudication
+        policy=Once(),  # exactly one adjudication
         name=_Vocab.ADJUDICATE,
     )
     return Topology(
@@ -224,9 +226,9 @@ def code_review_topology(
         # ProducerFailed → ends → finalises). In CI (finite DeterministicResponder) it cannot arise.
         # Quiescence has no timer and no Trigger WallClock cooldown, so it does NOT demote the
         # record's replay ceiling below 3a. Kept for the defensive zero-Producer guard.
-        termination=api.any_of(
-            api.cancel_all_others(completed(judge_producer)),
-            api.all_completed(),
-            api.quiescence(),
+        termination=any_of(
+            cancel_all_others(completed(judge_producer)),
+            all_completed(),
+            quiescence(),
         ),
     )

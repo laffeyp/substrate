@@ -12,7 +12,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.runtime import _CURRENT_RUNTIME, current_record_root
 from substrate.topologies.tool_loop import tool_loop_topology
 from substrate.tools import Tool, ToolContext
@@ -39,7 +40,7 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
 
     suite = {"probe": Tool("probe", "probe() -> ok", False, probe)}
     root = tmp_path / "rec"
-    await api.Runtime(root).run(
+    await Runtime(root).run(
         tool_loop_topology(tools=suite, deterministic=False, max_steps=2, script=[("probe", [])])
     )
 
@@ -50,7 +51,7 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
     assert ctx.record_root == str(seen["root_var"]) == str(root)
     assert seen["hooks"] == [hook]  # on_cancel appended to the producer's cancel_hooks list
 
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     progress = [e["payload"] for e in envs if e.get("kind") == "ToolProgress"]
     assert [(p["call_id"], p["tool"]) for p in progress] == [(call_id, "probe")] * 2
     assert len({p["step"] for p in progress}) == 1  # both chunks attributed to the one call's step

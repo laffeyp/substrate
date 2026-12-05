@@ -8,8 +8,8 @@ from pathlib import Path
 
 import click
 
-from substrate import app
-
+from substrate.session.templates.interpolate import parse_template_header
+from substrate.session.templates.interpolate import render as render_template
 from . import main
 from ._common import (
     EXIT_CONFIG,
@@ -20,7 +20,7 @@ from ._common import (
 
 
 def _bundles_root_cli() -> Path:
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return substrate_home() / "bundles"
 
@@ -92,8 +92,7 @@ def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
     body. The template body uses `== <filename> ==` headers to demarcate
     which slice writes to which slot file — one template renders four
     files."""
-    parse_template_header = app.parse_template_header
-    render = app.render_template
+    render = render_template
 
     template_path = (
         Path(__file__).parent.parent

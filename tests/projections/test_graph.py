@@ -9,7 +9,7 @@ the spawn forest with lifecycle spans, the concurrency the spans encode, and the
 
 import pathlib
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.kernel.errors import RecordIncompleteError, SubstrateError
 from substrate.record import run_graph, topology_graph
 from substrate import topologies as bundled
@@ -80,7 +80,7 @@ def test_topology_graph_no_manifest_raises_typed_error() -> None:
 
 def test_topology_graph_accepts_path_and_iterable() -> None:
     from_path = topology_graph(CODE_REVIEW)
-    from_iter = topology_graph(list(api.read_record(CODE_REVIEW)))
+    from_iter = topology_graph(list(read_record(CODE_REVIEW)))
     assert from_path == from_iter  # frozen Structs compare by value
 
 
@@ -285,5 +285,5 @@ def test_run_graph_is_deterministic() -> None:
 
 def test_run_graph_accepts_path_and_iterable(tmp_path: pathlib.Path) -> None:
     from_path = run_graph(CODE_REVIEW)
-    from_iter = run_graph(list(api.read_record(CODE_REVIEW)))
+    from_iter = run_graph(list(read_record(CODE_REVIEW)))
     assert from_path == from_iter

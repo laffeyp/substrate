@@ -87,11 +87,11 @@ def test_the_watched_measures_are_profile_measures() -> None:
 def test_command_lines_carry_the_same_instrument_digest() -> None:
     from pathlib import Path
 
-    from substrate import app
+    from substrate.session.language_lines import language_lines
 
     record = (
         Path(__file__).resolve().parents[2]
         / "src/substrate/topologies/daily/records/ci_mode.record"
     )
-    lines = list(app.language_lines(record))
+    lines = list(language_lines(record))
     assert lines and {x["instrument_sha256"] for x in lines} == {profile("").instrument_sha256}

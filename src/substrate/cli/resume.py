@@ -10,7 +10,9 @@ from pathlib import Path
 
 import click
 
-from substrate import api
+from substrate.kernel.errors import BusLockedError, UnsupportedPlatformError
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import RegistrationError
 
 from . import main
 from ._common import (
@@ -87,7 +89,7 @@ def resume(
 
     # resume is a persistent-bus operation by construction (it reattaches to an existing,
     # lock-guarded record) — the runtime enforces persistent=True for resume().
-    rt = api.Runtime(record_root, persistent=True)
+    rt = Runtime(record_root, persistent=True)
     try:
         result = asyncio.run(
             _resume_maybe_tailing(rt, topology, resume_event, record_root, tail_live, verbose)
@@ -95,11 +97,11 @@ def resume(
     except KeyboardInterrupt:
         click.echo(str(record_root))
         sys.exit(EXIT_SIGINT)
-    except api.BusLockedError as exc:
+    except BusLockedError as exc:
         _err.print(f"[lock] {exc}")
         click.echo(str(record_root))
         sys.exit(EXIT_LOCKED)
-    except (api.RegistrationError, api.UnsupportedPlatformError) as exc:
+    except (RegistrationError, UnsupportedPlatformError) as exc:
         _err.print(f"[config] {type(exc).__name__}: {exc}")
         click.echo(str(record_root))
         sys.exit(EXIT_CONFIG)

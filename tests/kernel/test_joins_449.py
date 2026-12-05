@@ -10,7 +10,8 @@ once per round, on the round's nth Verdict, with the `{round, verdicts}` input, 
 from types import SimpleNamespace
 from typing import Any
 
-from substrate.api import Runtime, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import Ctx
 from substrate.joins import Join
 from substrate.topologies.best_of_n import VERDICTS

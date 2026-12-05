@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "substrate-kernel"
-version = "1.1.2"
+version = "2.0.0"
 description = "A Python runtime that coordinates models and anything else you want through a single append-only log. Replay, diff, and trace every run."
 requires-python = ">=3.12"          # D-6: 3.12+ only (msgspec C ext, per-task eager exec)
 license = "PolyForm-Noncommercial-1.0.0"  # D-1: relicensed 2026-09-01 per publish-bundle-2026-08-31/README.md
@@ -168,29 +168,10 @@ ignore_missing_imports = true
 module = "datasets"
 ignore_missing_imports = true
 
-# F-API-6: the CLI is the standing proof that the public API suffices — `substrate.cli` may
-# import `substrate.api` (and stdlib / third-party) but NO other `substrate.*` module. Enforced
-# by `uv run lint-imports` (import-linter), run in CI. The src layout means the package must be
-# importable; the editable install (`uv pip install -e`) provides that.
+# Enforced by `uv run lint-imports` (import-linter), run in CI. The src layout means the
+# package must be importable; the editable install (`uv pip install -e`) provides that.
 [tool.importlinter]
 root_package = "substrate"
-
-[[tool.importlinter.contracts]]
-name = "cli imports only substrate.api and substrate.app"
-type = "forbidden"
-source_modules = ["substrate.cli"]
-# Only DIRECT cli imports are constrained: cli -> api/app -> internals is the point of a facade.
-allow_indirect_imports = true
-# Every top-level unit except the two facades. A new top-level module is caught by the CLI's AST
-# test (tests/test_cli.py::test_cli_imports_only_substrate_api), which also counts string imports
-# through importlib (lens audit F061, F200: the old list omitted adapters, topologies, assay, the
-# registry, bundles, _daemon and reference, and the CLI reached topologies through importlib).
-forbidden_modules = [
-  "substrate.models", "substrate.assay",
-  "substrate.conformance",
-  "substrate.kernel", "substrate.predicates", "substrate.record", "substrate.replay",
-  "substrate.topologies", "substrate.language",
-]
 
 [[tool.importlinter.contracts]]
 name = "layers: each unit imports only units below it"
@@ -200,34 +181,19 @@ type = "layers"
 # bundles, api and conformance, and kernel and projections did too (lens audit F025, F042, F199).
 layers = [
   "substrate.cli",
-  "substrate.app",
   "substrate.assay | substrate.conformance",
   "substrate.session",
   "substrate.topologies",
   "substrate.tools",
   "substrate.models",
-  "substrate.api",
   "substrate.predicates | substrate.record | substrate.replay | substrate.testing",
   "substrate.composition | substrate.termination | substrate.views",
   "substrate.kernel",
   "substrate.language",
 ]
-# One documented exception: `substrate.api.__getattr__` lazy-imports
-# `substrate.topologies.session.bundles` at attribute-access time to re-export the four
-# bundle-loading public names (`BundleError`, `BundleNotFoundError`, `list_bundles`,
-# `load_bundle`). Sprint 519 moved bundles.py into session/ and removed the module-level
-# re-export because a module-level `from .topologies.session.bundles import …` creates the
-# api → session → tool_loop → api cycle (wave C-2 was built to remove). The function-local
-# lazy import at attribute access runs after every module has finished loading, so the
-# cycle does not re-form at runtime; import-linter's static graph still records the edge,
-# so it is ignored here by spec.
 ignore_imports = [
-  # r4:542 moves `_daemon.py` and `interpreter.py` into `cli/`. The upward edges below
-  # (app/assay/topologies reaching into cli for the daemon client + the interpreter helpers)
-  # clear when api.py + app.py removal lands (Architect-gated per the stage-12 breakdown);
-  # until then the edges stay documented here.
-  "substrate.app -> substrate.cli._daemon",
-  "substrate.app -> substrate.cli.interpreter",
+  # The assay module reaches into cli.interpreter to release the Python home around a
+  # swebench subprocess invocation; the topology gate uses the same interpreter helpers.
   "substrate.assay.swebench -> substrate.cli.interpreter",
   "substrate.topologies.coding_flow.gate -> substrate.cli.interpreter",
   # Lazy accessor in topologies/__init__.py: `ci_session_topology` is registered in the
@@ -236,20 +202,14 @@ ignore_imports = [
   # every module has loaded. Not a cycle at runtime.
   "substrate.topologies -> substrate.session.ci",
   # tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
-  # classify sessions by lifecycle in list_sessions (BLACKBOARD 2026-12-03 "SessionStatus
-  # handled"). r4:577's end-of-session callback cure removes this.
+  # classify sessions by lifecycle in list_sessions. Lifting the import creates a cycle.
   "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
-  # substrate.api's __getattr__ lazy-imports substrate.session.bundles at attribute-access
-  # time to re-export the four bundle-loading public names (BundleError, BundleNotFoundError,
-  # list_bundles, load_bundle). The lazy resolution means every module finishes loading
-  # before the import runs; import-linter's static graph still records the edge.
-  "substrate.api -> substrate.session.bundles",
   # kernel.producer.Embedded.of imports substrate.composition function-local so the kernel
   # can carry an Embedded producer declaration without pulling composition into module-load.
   "substrate.kernel.producer -> substrate.composition",
-  # kernel.view.kind_buffer imports substrate.api function-local for api.KindBuffer at call
-  # time; the kernel module-load never reaches api.
-  "substrate.kernel.view -> substrate.api",
+  # kernel.view.kind_buffer imports substrate.views function-local for KindBuffer at call
+  # time; the kernel module-load never reaches views.
+  "substrate.kernel.view -> substrate.views",
   # kernel.topology.Topology.to_registration imports substrate.termination.quiescence at
   # call time to default the termination policy. kernel module-load never pulls termination.
   "substrate.kernel.topology -> substrate.termination",
@@ -277,12 +237,4 @@ ignore_imports = [
   #    topology family at module level by design. The lookup is function-local so the registry
   #    does not load at tool_loop's import time.
   "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies",
-  # 3. substrate.api's __getattr__ lazy-imports substrate.topologies.session.bundles at
-  #    attribute-access time to re-export the four bundle-loading public names (BundleError,
-  #    BundleNotFoundError, list_bundles, load_bundle). Sprint 519 moved bundles.py into
-  #    session/; a module-level re-export from api creates the api → session → tool_loop → api
-  #    cycle wave C-2 removed. Lazy resolution means every module has finished loading before
-  #    the import runs; import-linter's static graph still records the edge, so it is ignored
-  #    here. The chain tool_loop.substrate_tools → api → session.bundles is covered by this.
-  "substrate.api -> substrate.session.bundles",
 ]

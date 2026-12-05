@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate import api
+from substrate.termination import any_of, quiescence, threshold_count
 from substrate.models import ModelRequest, ModelResponse
-from substrate.api import Runtime, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.models import DeterministicResponder, ModelUsage
@@ -121,9 +122,9 @@ async def _run(tmp_path, responder, issue, repo_skeleton, base_checkout, known_f
     topo = Topology(
         producers=(loc,),
         initial=(Initial(loc, input=None),),
-        termination=api.any_of(
-            api.threshold_count("EditLocations", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("EditLocations", 1),
+            quiescence(),
         ),
     )
 

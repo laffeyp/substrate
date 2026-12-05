@@ -7,7 +7,10 @@ below, and `TOOL_RESULT` and its siblings in `app` must equal their Structs' nam
 
 from __future__ import annotations
 
-from substrate import app
+from substrate.topologies.tool_loop import FINAL_ANSWER
+from substrate.session.structs import MODEL_REPLY
+from substrate.topologies.tool_loop import TOOL_CALL
+from substrate.topologies.tool_loop import TOOL_RESULT
 from substrate import session as s
 from substrate.topologies import tool_loop as tl
 from substrate.session import vocabulary as sv
@@ -49,7 +52,7 @@ def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:
 
 
 def test_app_kind_strings_are_their_struct_names() -> None:
-    assert app.MODEL_REPLY == s.ModelReply.__name__
-    assert app.TOOL_CALL == tl.ToolCall.__name__
-    assert app.TOOL_RESULT == tl.ToolResult.__name__
-    assert app.FINAL_ANSWER == tl.FinalAnswer.__name__
+    assert MODEL_REPLY == s.ModelReply.__name__
+    assert TOOL_CALL == tl.ToolCall.__name__
+    assert TOOL_RESULT == tl.ToolResult.__name__
+    assert FINAL_ANSWER == tl.FinalAnswer.__name__

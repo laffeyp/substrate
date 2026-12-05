@@ -11,7 +11,8 @@ role-distinct critique quality is the walkthrough (run separately against local 
 
 import pytest
 
-from substrate.api import Runtime, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 

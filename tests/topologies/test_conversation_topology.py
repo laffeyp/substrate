@@ -9,7 +9,10 @@ liveness/determinism guarantees the Wave-11 topologies hold.
 
 import pytest
 
-from substrate.api import Runtime, assert_replayable, first_divergence, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.record import first_divergence
+from substrate.replay import assert_replayable
 from substrate.models import DeterministicResponder
 from substrate.topologies._shared.conversation import conversation_topology
 

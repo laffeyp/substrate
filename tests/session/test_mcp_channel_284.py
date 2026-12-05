@@ -15,7 +15,8 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models.harness_streams import (
     CLAUDE_STREAM_JSON,
     StreamReply,
@@ -94,8 +95,8 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
         )
     )
     (tmp_path / "ws").mkdir()
-    asyncio.run(api.Runtime(root, persistent=True).run(topo, name="session"))
-    return list(api.read_record(root, resolve_blobs=True))
+    asyncio.run(Runtime(root, persistent=True).run(topo, name="session"))
+    return list(read_record(root, resolve_blobs=True))
 
 
 def test_initialize_and_notifications() -> None:

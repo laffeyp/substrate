@@ -39,7 +39,10 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.topology import RegistrationError
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, quiescence, threshold_count
+from substrate.views import KindBuffer
 from ...models import DeterministicResponder, Responder, ModelRequest, OllamaResponder
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Fragment, Initial, Topology
@@ -77,7 +80,7 @@ class _Vocab(StrEnum):
 # and by the common-ground / grader instruments.
 TRANSCRIPT: View[tuple[dict[str, Any], ...]] = View(
     ViewName(_Vocab.TRANSCRIPT.value),
-    lambda: api.KindBuffer("Turn"),
+    lambda: KindBuffer("Turn"),
     lambda raw: tuple(raw),
 )
 
@@ -143,7 +146,7 @@ def instrument(
     body = factory()
     prod: Producer[Any, Any] = Producer(body, tuple(emits), name=name, deterministic=deterministic)
     trig: Trigger[Turn, Any] = Trigger(
-        on=Turn, start=prod, input=input, policy=api.PerEvent(), name=name
+        on=Turn, start=prod, input=input, policy=PerEvent(), name=name
     )
     routes: tuple[Route[Any, Any], ...] = ()
     if into is not None:
@@ -257,7 +260,7 @@ def conversation_topology(
 
     n = len(responders)
     if n < 2:
-        raise api.RegistrationError("a conversation needs at least 2 speakers")
+        raise RegistrationError("a conversation needs at least 2 speakers")
 
     # a speaker that owns an outcome declares that kind too, and emits it at its own mouth.
     outcome_schemas: tuple[type[Struct], ...] = (outcome[0],) if outcome else ()
@@ -286,7 +289,7 @@ def conversation_topology(
                 start=speaker_producers[nxt - 1],
                 when=_after_predicate(k, n, max_rounds),
                 input=_after_input(nxt, n),
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             )
         )
 
@@ -300,8 +303,8 @@ def conversation_topology(
         # end on the first Converged (early-stop), else on quiescence once the round budget stops the
         # cascade (the watchdog also backstops a wedged speaker — see code_review for the honest
         # bound: quiescence, not a hard deadline).
-        termination=api.any_of(
-            api.threshold_count("Converged", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Converged", 1),
+            quiescence(),
         ),
     )

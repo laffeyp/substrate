@@ -35,7 +35,8 @@ import httpx
 import pytest
 
 from substrate.session.vocabulary import turn_replies
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.tools import Tool
@@ -65,7 +66,7 @@ def _open_session(
 ) -> tuple[Path, Path, Any]:
     """Build a session pointed at `tmp_path`, constrained to `tools`, opened
     with `first_text`. Returns (record_root, workspace, factory) so the
-    caller drives via `api.Runtime(record_root, ...).run(factory)`."""
+    caller drives via `Runtime(record_root, ...).run(factory)`."""
     record_root = tmp_path / "record"
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
@@ -91,7 +92,7 @@ def _open_session(
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 def _by_kind(envs: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
@@ -122,7 +123,7 @@ async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
         tools=tools,
         first_text="list the substrate topologies available on this box. Then tell me one of them.",
     )
-    result = await api.Runtime(record_root, persistent=True).run(factory)
+    result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused", f"expected paused, got {result.status}"
 
     envs = _events(record_root)
@@ -183,7 +184,7 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
         tools=tools,
         first_text="list the substrate applications available. Then tell me the name of one.",
     )
-    result = await api.Runtime(record_root, persistent=True).run(factory)
+    result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused", f"expected paused, got {result.status}"
 
     envs = _events(record_root)
@@ -239,7 +240,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
         tools=tools,
         first_text="list all the records. How many are there?",
     )
-    result = await api.Runtime(record_root, persistent=True).run(factory)
+    result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused"
 
     envs = _events(record_root)
@@ -316,7 +317,7 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
             "list the substrate sessions and tell me how many are LIVE and how many PARKED."
         ),
     )
-    result = await api.Runtime(record_root, persistent=True).run(factory)
+    result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused"
 
     envs = _events(record_root)
@@ -354,7 +355,7 @@ async def test_inspect_record_summary_read_back_by_model(tmp_path: Path) -> None
 
     # Seed record: two scripted turns + /exit, one clean SessionEnded.
     seeded_root = tmp_path / "seeded"
-    await api.Runtime(seeded_root, persistent=True).run(
+    await Runtime(seeded_root, persistent=True).run(
         ci_session_topology(turns=("hi", "/exit"), session_id="s_seed")
     )
 
@@ -371,7 +372,7 @@ async def test_inspect_record_summary_read_back_by_model(tmp_path: Path) -> None
             "Then tell me whether the record finalised."
         ),
     )
-    result = await api.Runtime(record_root, persistent=True).run(factory)
+    result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused"
 
     envs = _events(record_root)

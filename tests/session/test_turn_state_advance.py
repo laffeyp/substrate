@@ -35,7 +35,7 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.kernel.constants import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
@@ -154,7 +154,7 @@ def _subject(payload: Any) -> str | None:
 
 def _envelopes(root: Path) -> list[dict[str, Any]]:
     assert root.exists(), f"committed record missing at {root}"
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     assert envs, f"committed record is empty at {root}"
     return envs
 

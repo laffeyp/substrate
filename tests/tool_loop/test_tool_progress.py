@@ -24,7 +24,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.topologies.tool_loop import ToolProgress, tool_loop_topology
 from substrate.tools.tools import FULL_SUITE
 
@@ -35,7 +36,7 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
     # Three lines, small delay between each so the read loop reliably
     # sees them as separate reads. The delay is inside bash, not Python.
     cmd = "echo one; sleep 0.05; echo two; sleep 0.05; echo three"
-    await api.Runtime(root).run(
+    await Runtime(root).run(
         tool_loop_topology(
             tools=FULL_SUITE,
             deterministic=False,
@@ -43,7 +44,7 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
             script=[("bash", [cmd])],
         )
     )
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     progress = [e for e in envs if e.get("kind") == "ToolProgress"]
 
     # Every ToolProgress lands with producer=null (external injection).
@@ -79,12 +80,12 @@ async def test_bash_progress_stream_is_byte_identical_to_the_contextvar_era(tmp_
     unterminated text rides the `eof=True` chunk."""
     root = tmp_path / "rec"
     cmd = "echo one; sleep 0.2; echo two; sleep 0.2; printf 'tail-no-newline'"
-    await api.Runtime(root).run(
+    await Runtime(root).run(
         tool_loop_topology(
             tools=FULL_SUITE, deterministic=False, max_steps=4, script=[("bash", [cmd])]
         )
     )
-    payloads = [e["payload"] for e in api.read_record(root) if e.get("kind") == "ToolProgress"]
+    payloads = [e["payload"] for e in read_record(root) if e.get("kind") == "ToolProgress"]
     base = {"call_id": "c0", "tool": "bash", "step": 0}
     assert payloads == [
         {**base, "chunk": "one\n", "offset": 0, "eof": False},

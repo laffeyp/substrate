@@ -29,7 +29,9 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from .. import api
+from substrate.kernel.topology import RegistrationError
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import threshold_count
 from ..models import DeterministicResponder
 from ..kernel.trigger import Ctx, Trigger
 from ..kernel.topology import Initial, Topology
@@ -90,7 +92,7 @@ def ci_session_topology(
     questions plus `/exit`.
     """
     if not turns or turns[-1] != "/exit":
-        raise api.RegistrationError(
+        raise RegistrationError(
             f"ci_session_topology: turns[-1] must be '/exit' (got {turns[-1]!r}); "
             "the CI record needs a clean finalisation via end-on-exit → SessionEnded."
         )
@@ -111,7 +113,7 @@ def ci_session_topology(
         role_repo_root=role_repo_root,
         bundle=bundle,
         parent_context=parent_context,
-        termination=api.threshold_count(SessionEnded.__name__, 1),
+        termination=threshold_count(SessionEnded.__name__, 1),
     )
     base = session_topology(config=cfg)
 
@@ -135,7 +137,7 @@ def ci_session_topology(
         when=_more_turns,
         input=lambda c: {"turn_index": c.event.turn_index + 1},
         name=SessionTriggerId.DRIVER_STEPPER_ON_RETURNED,
-        policy=api.PerEvent(),
+        policy=PerEvent(),
     )
 
     return Topology(

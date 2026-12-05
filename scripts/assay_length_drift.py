@@ -28,7 +28,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.errors import describe_error
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.config import SessionConfig
@@ -82,12 +84,12 @@ def run_session(model: str, arm: str, rep: int, records: Path) -> list[dict[str,
                 tone="neutral",
             )
         )
-        rt = api.Runtime(root, persistent=True)
+        rt = Runtime(root, persistent=True)
         if turn == 0:
             asyncio.run(rt.run(topo, name="session"))
         else:
             asyncio.run(rt.resume(topo, resume_event=um))
-        events = list(api.read_record(root, resolve_blobs=True))
+        events = list(read_record(root, resolve_blobs=True))
         replies = [
             e["payload"] for e in events if e["kind"] == "ModelReply" and e["payload"].get("text")
         ]
@@ -131,7 +133,7 @@ def main() -> None:
                 try:
                     rows = future.result()
                 except Exception as exc:  # noqa: BLE001 — one failed session is reported, the rest still count
-                    print(f"FAILED {m} {a} {r}: {api.describe_error(exc)}", flush=True)
+                    print(f"FAILED {m} {a} {r}: {describe_error(exc)}", flush=True)
                     continue
                 with lock, (args.out / f"{m.replace(':', '_')}.jsonl").open("a") as fh:
                     for row in rows:

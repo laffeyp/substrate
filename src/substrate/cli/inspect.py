@@ -8,7 +8,9 @@ import sys
 
 import click
 
-from substrate import api
+from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
+from substrate.kernel.log.record import read_record
+from substrate.record import decisions_between, explain_producer, first_divergence, trace_ancestry
 
 from . import main
 from ._common import (
@@ -37,7 +39,7 @@ def inspect(
 ) -> None:
     """Deterministic queries over a record (design §5.3). Every output cites seq numbers."""
     if diff_root is not None:
-        div = api.first_divergence(root, diff_root)
+        div = first_divergence(root, diff_root)
         if div is None:
             click.echo("equivalent under D-8 (no divergence)")
         else:
@@ -47,8 +49,8 @@ def inspect(
         return
     if producer is not None and ancestry:
         try:
-            chain = list(api.trace_ancestry(root, producer))
-        except (api.ProducerNotFound, api.SequenceOutOfRange) as exc:
+            chain = list(trace_ancestry(root, producer))
+        except (ProducerNotFound, SequenceOutOfRange) as exc:
             _err.print(f"[config] {exc}")  # a bad producer ref is a config error, not a traceback
             sys.exit(EXIT_CONFIG)
         for exp in chain:
@@ -59,8 +61,8 @@ def inspect(
         return
     if producer is not None and why:
         try:
-            exp = api.explain_producer(root, producer)
-        except (api.ProducerNotFound, api.SequenceOutOfRange) as exc:
+            exp = explain_producer(root, producer)
+        except (ProducerNotFound, SequenceOutOfRange) as exc:
             _err.print(f"[config] {exc}")  # clean error, consistent with run's [config] shape
             sys.exit(EXIT_CONFIG)
         click.echo(f"producer={exp.kind}[{exp.instance}]")
@@ -72,11 +74,11 @@ def inspect(
         click.echo(f"    input_sha256={exp.input_sha256}")
         return
     if between is not None:
-        for ev in api.decisions_between(root, between[0], between[1]):
+        for ev in decisions_between(root, between[0], between[1]):
             click.echo(f"seq={ev.seq:<5} {ev.kind}")
         return
     if seq is not None:
-        for env in api.read_record(root):
+        for env in read_record(root):
             if int(env.get("seq", -1)) == seq:
                 click.echo(_format_event_line(env))
                 return

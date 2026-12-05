@@ -43,10 +43,10 @@ def _resolves(path: str, name: str) -> bool:
 
 
 def test_boundary_list_is_the_expected_shape() -> None:
-    """The committed contract is 102 distinct names across 30 substrate paths."""
-    assert len(BOUNDARY_NAMES) == 102
-    assert len(set(BOUNDARY_NAMES)) == 102
-    assert len({path for path, _ in BOUNDARY_NAMES}) == 30
+    """The committed contract is 115 distinct names across 41 substrate paths."""
+    assert len(BOUNDARY_NAMES) == 115
+    assert len(set(BOUNDARY_NAMES)) == 115
+    assert len({path for path, _ in BOUNDARY_NAMES}) == 41
 
 
 @pytest.mark.parametrize(("path", "name"), BOUNDARY_NAMES, ids=lambda v: str(v))

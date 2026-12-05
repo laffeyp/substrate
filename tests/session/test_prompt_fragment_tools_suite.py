@@ -15,7 +15,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session.ci import ci_session_topology
 
 
@@ -29,10 +30,10 @@ def test_tools_suite_fragment_lands_at_session_open(tmp_path: Path) -> None:
             turns=("hi", "/exit"),
             session_id="s_tools_suite",
         )
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     frags = [
         e
         for e in envs
@@ -56,10 +57,10 @@ def test_prompt_orders_per_turn_tools_then_message(tmp_path: Path) -> None:
             session_id="s_prompt_order",
             per_turn="PT-LINE",
         )
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     composed = [e for e in envs if e.get("kind") == "PromptComposed"]
     assert composed, "no PromptComposed on the record"
     text = composed[0]["payload"]["text"]

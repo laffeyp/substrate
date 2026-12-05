@@ -18,7 +18,7 @@ from __future__ import annotations
 import pytest
 from msgspec import Struct
 
-from substrate import api
+from substrate.termination import all_completed
 from substrate.assay import (
     BASELINE,
     PASS,
@@ -94,7 +94,7 @@ def _real_metered_topology(model_name: str):  # noqa: ANN201
     return Topology(
         producers=(producer,),
         initial=(Initial(producer, input=None),),
-        termination=api.all_completed(),
+        termination=all_completed(),
     )
 
 

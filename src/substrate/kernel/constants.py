@@ -199,3 +199,24 @@ class RunPhase(_enum.StrEnum):
     def is_terminal(self) -> bool:
         """A terminal phase forbids further bus appends (RunFinalised is last-if-present)."""
         return self in (RunPhase.FINALISED, RunPhase.FAILED)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# substrate_home — the root of substrate's per-user state tree. Inlined here when
+# substrate.api was removed (r4:583-598); the kernel is the lowest home that every
+# higher layer can reach without inverting the import graph.
+# ─────────────────────────────────────────────────────────────────────────────
+
+import os as _os  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+
+def substrate_home() -> _Path:
+    """The root of substrate's per-user state tree.
+
+    Returns ``Path(os.environ["SUBSTRATE_HOME"])`` when set, else ``Path.home() / ".substrate"``.
+    """
+    raw = _os.environ.get("SUBSTRATE_HOME")
+    if raw:
+        return _Path(raw)
+    return _Path.home() / ".substrate"

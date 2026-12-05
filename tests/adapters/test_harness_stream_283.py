@@ -18,7 +18,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import CliResponder, ModelRequest
 from substrate.models.harness_streams import (
     CLAUDE_STREAM_JSON,
@@ -150,8 +151,8 @@ def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
             first_turn_user_message=um,
         )
     )
-    asyncio.run(api.Runtime(root, persistent=True).run(topo, name="session"))
-    events = list(api.read_record(root, resolve_blobs=True))
+    asyncio.run(Runtime(root, persistent=True).run(topo, name="session"))
+    events = list(read_record(root, resolve_blobs=True))
     kinds = [e["kind"] for e in events]
     calls = [e["payload"] for e in events if e["kind"] == "HarnessToolCall"]
     results = [e["payload"] for e in events if e["kind"] == "HarnessToolResult"]

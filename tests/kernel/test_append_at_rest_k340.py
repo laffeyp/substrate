@@ -3,7 +3,7 @@
 """K340 (editor shared item 0(d)): an application event appended to a session's record during a
 turn or between turns.
 
-`api.append_at_rest` appends to a PAUSED record without resuming it: the event, then the pause
+`append_at_rest` appends to a PAUSED record without resuming it: the event, then the pause
 restated, so the record still ends paused (kernel vocabulary v0.4, AT-REST APPEND).
 `SessionRegistry.append_event` picks it between turns and the running turn's
 `Runtime.inject_event` during one.
@@ -19,7 +19,11 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.constants import TERMINATION_MATCHED
+from substrate.kernel.errors import BusLockedError
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import RecordNotAtRestError, Runtime, append_at_rest
+from substrate.kernel.topology import RegistrationError
 from substrate.models import DeterministicResponder
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.topology import Initial, Topology
@@ -41,9 +45,9 @@ class Note(Struct, frozen=True):
 
 
 async def _paused(root: Path) -> list[dict[str, Any]]:
-    result = await api.Runtime(root, persistent=True).run(pause_resume_topology)
+    result = await Runtime(root, persistent=True).run(pause_resume_topology)
     assert result.status == "paused"
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 # ── the kernel call ──────────────────────────────────────────────────────────
@@ -54,15 +58,15 @@ async def test_append_at_rest_appends_the_event_and_restates_the_pause(tmp_path:
     root = tmp_path / "rec"
     before = await _paused(root)
     pause = before[-1]
-    assert pause["kind"] == api.TERMINATION_MATCHED
+    assert pause["kind"] == TERMINATION_MATCHED
 
-    seq = api.append_at_rest(root, Note(text="saved a.py"))
+    seq = append_at_rest(root, Note(text="saved a.py"))
 
-    after = list(api.read_record(root))
+    after = list(read_record(root))
     assert after[: len(before)] == before, "nothing already on the record moves"
     assert seq == pause["seq"] + 1
     added = after[len(before) :]
-    assert [e["kind"] for e in added] == ["Note", api.TERMINATION_MATCHED]
+    assert [e["kind"] for e in added] == ["Note", TERMINATION_MATCHED]
     assert added[0]["seq"] == seq and added[0]["producer"] is None
     assert added[0]["payload"] == {"text": "saved a.py"}
     assert added[1]["seq"] == seq + 1
@@ -73,14 +77,14 @@ async def test_append_at_rest_appends_the_event_and_restates_the_pause(tmp_path:
 async def test_a_record_appended_at_rest_still_resumes(tmp_path: Path) -> None:
     root = tmp_path / "rec"
     await _paused(root)
-    api.append_at_rest(root, Note(text="one"))
-    api.append_at_rest(root, Note(text="two"))
+    append_at_rest(root, Note(text="one"))
+    append_at_rest(root, Note(text="two"))
 
-    result = await api.Runtime(root, persistent=True).resume(
+    result = await Runtime(root, persistent=True).resume(
         pause_resume_topology, resume_event=ApprovalGranted(approved=True)
     )
     assert result.status == "finalised"
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     assert [e["seq"] for e in envs] == list(range(len(envs))), "one dense sequence"
     kinds = [e["kind"] for e in envs]
     assert kinds.count("Note") == 2
@@ -92,17 +96,17 @@ async def test_an_oversized_event_goes_to_the_blob_store(tmp_path: Path) -> None
     root = tmp_path / "rec"
     await _paused(root)
     big = "x" * (BLOB_THRESHOLD_BYTES + 1)
-    api.append_at_rest(root, Note(text=big))
-    raw = [e for e in api.read_record(root) if e["kind"] == "Note"][0]
+    append_at_rest(root, Note(text=big))
+    raw = [e for e in read_record(root) if e["kind"] == "Note"][0]
     assert "$blob" in raw["payload"]
-    resolved = [e for e in api.read_record(root, resolve_blobs=True) if e["kind"] == "Note"][0]
+    resolved = [e for e in read_record(root, resolve_blobs=True) if e["kind"] == "Note"][0]
     assert resolved["payload"] == {"text": big}
 
 
 @pytest.mark.asyncio
 async def test_refusals_leave_the_record_unchanged(tmp_path: Path) -> None:
-    with pytest.raises(api.RecordNotAtRestError):
-        api.append_at_rest(tmp_path / "none", Note(text="x"))
+    with pytest.raises(RecordNotAtRestError):
+        append_at_rest(tmp_path / "none", Note(text="x"))
 
     class _Reserved(Struct, frozen=True):
         x: int
@@ -110,21 +114,21 @@ async def test_refusals_leave_the_record_unchanged(tmp_path: Path) -> None:
     _Reserved.__name__ = "substrate.Forged"
     root = tmp_path / "rec"
     await _paused(root)
-    before = list(api.read_record(root))
-    with pytest.raises(api.RegistrationError):
-        api.append_at_rest(root, _Reserved(x=1))
-    assert list(api.read_record(root)) == before
+    before = list(read_record(root))
+    with pytest.raises(RegistrationError):
+        append_at_rest(root, _Reserved(x=1))
+    assert list(read_record(root)) == before
 
     finalised = tmp_path / "fin"
     stage1 = Producer(_stage1, (api_stage1_done(),))
-    result = await api.Runtime(finalised, persistent=True).run(
+    result = await Runtime(finalised, persistent=True).run(
         Topology(producers=(stage1,), initial=(Initial(stage1, input=None),))
     )
     assert result.status == "finalised"
-    ended = list(api.read_record(finalised))
-    with pytest.raises(api.RecordNotAtRestError, match="RunFinalised"):
-        api.append_at_rest(finalised, Note(text="x"))
-    assert list(api.read_record(finalised)) == ended
+    ended = list(read_record(finalised))
+    with pytest.raises(RecordNotAtRestError, match="RunFinalised"):
+        append_at_rest(finalised, Note(text="x"))
+    assert list(read_record(finalised)) == ended
 
 
 def api_stage1_done() -> type:
@@ -157,13 +161,13 @@ async def test_a_live_run_holds_the_lock(tmp_path: Path) -> None:
     waits = Producer(_waits, (Stage1Done,))
     topology = Topology(producers=(waits,), initial=(Initial(waits, input=None),))
 
-    task = asyncio.create_task(api.Runtime(root, persistent=True).run(topology))
+    task = asyncio.create_task(Runtime(root, persistent=True).run(topology))
     await asyncio.wait_for(entered.wait(), timeout=10)
-    with pytest.raises(api.BusLockedError):
-        api.append_at_rest(root, Note(text="x"))
+    with pytest.raises(BusLockedError):
+        append_at_rest(root, Note(text="x"))
     release.set()
     assert (await task).status == "finalised"
-    assert "Note" not in [e["kind"] for e in api.read_record(root)]
+    assert "Note" not in [e["kind"] for e in read_record(root)]
 
 
 # ── the session registry ─────────────────────────────────────────────────────
@@ -233,13 +237,13 @@ _EDIT = FileWritten(path="a.py", old_text="x = 1\n", new_text="x = 2\n", view="e
 def test_between_turns_the_edit_is_appended_and_the_session_stays_parked(tmp_path: Path) -> None:
     reg = _registry(tmp_path, DeterministicResponder(seed=0))
     sid = _create(reg, tmp_path)
-    with pytest.raises(api.RecordNotAtRestError):
+    with pytest.raises(RecordNotAtRestError):
         reg.append_event(sid, _EDIT)  # no record before the first turn
 
     _, root = _turn(reg, sid, "first")
     out = reg.append_event(sid, _EDIT)
     assert out["written"] == "at_rest"
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     assert envs[out["seq"]]["kind"] == "FileWritten"
     assert envs[out["seq"]]["payload"] == {
         "path": "a.py",
@@ -251,9 +255,7 @@ def test_between_turns_the_edit_is_appended_and_the_session_stays_parked(tmp_pat
 
     m2, _ = _turn(reg, sid, "second")
     assert m2.status == SessionStatus.PARKED
-    indexes = [
-        e["payload"]["turn_index"] for e in api.read_record(root) if e["kind"] == "UserMessage"
-    ]
+    indexes = [e["payload"]["turn_index"] for e in read_record(root) if e["kind"] == "UserMessage"]
     assert indexes == [0, 1]
 
 
@@ -275,7 +277,7 @@ def test_during_a_turn_the_edit_goes_through_the_live_run(tmp_path: Path) -> Non
     assert out == {"written": "live", "seq": None}
     m2, root = done["r"]
     assert m2.status == SessionStatus.PARKED
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     kinds = [e["kind"] for e in envs]
     second = [i for i, e in enumerate(envs) if e["kind"] == "UserMessage"][1]
     edit = kinds.index("FileWritten")

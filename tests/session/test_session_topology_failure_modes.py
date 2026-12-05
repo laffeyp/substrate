@@ -26,7 +26,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Topology
 from substrate.session import (
     UserMessage,
@@ -107,7 +108,7 @@ def _build(
 
 
 def _read(root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 def _by_kind(envelopes: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
@@ -141,7 +142,7 @@ async def test_return_on_model_error_then_resume(tmp_path: Path) -> None:
         session_id="s_fail",
         workspace=str(tmp_path / "ws"),
     )
-    result_1 = await api.Runtime(root, persistent=True).run(fail_topology)
+    result_1 = await Runtime(root, persistent=True).run(fail_topology)
     assert result_1.status == "paused", f"turn 1 expected paused, got {result_1.status}"
 
     envelopes = _read(root)
@@ -171,9 +172,7 @@ async def test_return_on_model_error_then_resume(tmp_path: Path) -> None:
         assembled_prompt="recover please",
         slash_source="test",
     )
-    result_2 = await api.Runtime(root, persistent=True).resume(
-        ok_topology, resume_event=resume_event
-    )
+    result_2 = await Runtime(root, persistent=True).resume(ok_topology, resume_event=resume_event)
     assert result_2.status == "paused", f"turn 2 expected paused, got {result_2.status}"
 
     envelopes = _read(root)
@@ -214,7 +213,7 @@ async def test_return_on_interrupt_then_resume(tmp_path: Path) -> None:
         workspace=str(tmp_path / "ws"),
     )
 
-    async def _interrupt_when_model_starts(runtime: api.Runtime) -> None:
+    async def _interrupt_when_model_starts(runtime: Runtime) -> None:
         """Watch the runtime's live-instance query until a model producer is live,
         then cancel it. Reading `runtime.live_instances()` directly skips the
         record-write race the SSE-based watchers hit. `cancel_producer` returns None
@@ -234,7 +233,7 @@ async def test_return_on_interrupt_then_resume(tmp_path: Path) -> None:
             await asyncio.sleep(0.01)
         raise AssertionError("model producer never started within 5s — cannot interrupt")
 
-    runtime = api.Runtime(root, persistent=True)
+    runtime = Runtime(root, persistent=True)
     interrupter = asyncio.create_task(_interrupt_when_model_starts(runtime))
     try:
         result_1 = await runtime.run(slow_topology)
@@ -278,9 +277,7 @@ async def test_return_on_interrupt_then_resume(tmp_path: Path) -> None:
         assembled_prompt="continue please",
         slash_source="test",
     )
-    result_2 = await api.Runtime(root, persistent=True).resume(
-        ok_topology, resume_event=resume_event
-    )
+    result_2 = await Runtime(root, persistent=True).resume(ok_topology, resume_event=resume_event)
     assert result_2.status == "paused", f"turn 2 expected paused, got {result_2.status}"
 
     envelopes = _read(root)
@@ -307,7 +304,7 @@ async def test_end_on_turn_cap_finalises_with_turn_cap_reason(tmp_path: Path) ->
         workspace=str(tmp_path / "ws"),
         max_turns=2,
     )
-    result_1 = await api.Runtime(root, persistent=True).run(topo_1)
+    result_1 = await Runtime(root, persistent=True).run(topo_1)
     assert result_1.status == "paused", f"turn 1 expected paused, got {result_1.status}"
 
     # Turn 2 — resume with the second UserMessage.
@@ -318,7 +315,7 @@ async def test_end_on_turn_cap_finalises_with_turn_cap_reason(tmp_path: Path) ->
         workspace=str(tmp_path / "ws"),
         max_turns=2,
     )
-    result_2 = await api.Runtime(root, persistent=True).resume(
+    result_2 = await Runtime(root, persistent=True).resume(
         topo_next,
         resume_event=UserMessage(
             text="second message",
@@ -333,7 +330,7 @@ async def test_end_on_turn_cap_finalises_with_turn_cap_reason(tmp_path: Path) ->
     # `end-on-cap` predicate is `> max_turns` (max_turns=2 → fires at 3);
     # session_end producer emits SessionEnded{turn_cap}; termination
     # threshold_count(SessionEnded, 1) matches; RunResult.status == "finalised".
-    result_3 = await api.Runtime(root, persistent=True).resume(
+    result_3 = await Runtime(root, persistent=True).resume(
         topo_next,
         resume_event=UserMessage(
             text="third message triggers cap",
@@ -428,7 +425,7 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
 
     # Turn 1 — 3 failing calls, guard fires, driver produces a wrap_up ModelReply
     # (post-049).
-    r1 = await api.Runtime(root, persistent=True).run(_build_boom(first_text="try once"))
+    r1 = await Runtime(root, persistent=True).run(_build_boom(first_text="try once"))
     assert r1.status == "paused", f"turn 1 expected paused, got {r1.status}"
     envs_1 = _read(root)
     tool_results_1 = _by_kind(envs_1, "ToolResult")
@@ -444,7 +441,7 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
     # on its FIRST fail (4th session-wide). Post-fix, turn 2 gets its own
     # fresh 3-fail budget before wrap-up. Post-049, wrap-up is another
     # driver call — one more wrap_up ModelReply lands.
-    r2 = await api.Runtime(root, persistent=True).resume(
+    r2 = await Runtime(root, persistent=True).resume(
         _build_boom(first_text="unused-on-resume"),
         resume_event=UserMessage(
             text="try again",

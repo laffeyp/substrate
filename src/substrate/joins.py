@@ -24,7 +24,7 @@ from typing import Any
 
 import msgspec
 
-from . import api
+from substrate.kernel.protocols import TriggerContext
 from .kernel.trigger import Ctx
 from .kernel.view import View
 
@@ -61,11 +61,11 @@ class Join:
             if self.key(v if isinstance(v, Mapping) else msgspec.to_builtins(v)) == group
         ]
 
-    def group(self, ctx: api.TriggerContext) -> list[Any]:
+    def group(self, ctx: TriggerContext) -> list[Any]:
         """The events in the current event's group, in view order (raw trigger API)."""
         return self._select(ctx.views[self.view.wire_name].value(), self.key(ctx.event.payload))
 
-    def ready(self, ctx: api.TriggerContext) -> bool:
+    def ready(self, ctx: TriggerContext) -> bool:
         """The current event's group has reached `count` (raw trigger API)."""
         return len(self.group(ctx)) >= self.count
 

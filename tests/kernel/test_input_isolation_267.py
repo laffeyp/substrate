@@ -14,8 +14,11 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate import api
-from substrate.api import PerEvent, Runtime, quiescence, read_record
+from substrate.views import KindBuffer
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
@@ -92,7 +95,7 @@ async def _view_reader(inp: Any) -> Any:
 
 _seed = Producer(_emit_two, (Ok,))
 _reader = Producer(_view_reader, ())
-_oks: View[Any] = View(ViewName("oks"), lambda: api.KindBuffer("Ok"), lambda raw: raw)
+_oks: View[Any] = View(ViewName("oks"), lambda: KindBuffer("Ok"), lambda raw: raw)
 _view_feeds_input = Topology(
     producers=(_seed, _reader),
     views=(_oks,),

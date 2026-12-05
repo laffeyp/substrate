@@ -16,7 +16,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from .. import api
+from substrate.kernel.log.record import read_record
 from ..kernel.constants import RUN_STARTED
 from ..language import parse, profile, words
 from ..language import relation as rel
@@ -59,7 +59,7 @@ class _Window:
 def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[str, Any]]:
     """One measured line per text of a session record, in record order."""
     events: Iterable[Mapping[str, Any]] = (
-        api.read_record(record, resolve_blobs=True) if isinstance(record, Path) else record
+        read_record(record, resolve_blobs=True) if isinstance(record, Path) else record
     )
     keys: dict[str, Any] = {}
     settings: dict[str, Any] = {}

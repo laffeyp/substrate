@@ -19,7 +19,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session.ci import ci_session_topology
 from substrate.session.context_slice import (
     extract_context_slice,
@@ -36,7 +37,7 @@ def _write_parent_record(tmp_path: Path) -> Path:
             turns=("parent-hello", "/exit"),
             session_id="s_parent",
         )
-        await api.Runtime(tmp_path / "parent").run(topology)
+        await Runtime(tmp_path / "parent").run(topology)
 
     asyncio.run(_run())
     return tmp_path / "parent"
@@ -58,10 +59,10 @@ def test_parent_context_fragment_lands(tmp_path: Path) -> None:
                 "kinds": ["UserMessage", "SessionStarted"],
             },
         )
-        await api.Runtime(tmp_path / "child").run(topology)
+        await Runtime(tmp_path / "child").run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "child"))
+    envs = list(read_record(tmp_path / "child"))
     frags = [
         e
         for e in envs
@@ -88,10 +89,10 @@ def test_parent_context_absent_yields_zero_fragments(tmp_path: Path) -> None:
             turns=("hi", "/exit"),
             session_id="s_no_parent",
         )
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     frags = [
         e
         for e in envs
@@ -116,10 +117,10 @@ def test_kinds_filter_drops_non_matching_events(tmp_path: Path) -> None:
                 "kinds": ["Returned"],
             },
         )
-        await api.Runtime(tmp_path / "child").run(topology)
+        await Runtime(tmp_path / "child").run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "child"))
+    envs = list(read_record(tmp_path / "child"))
     frags = [
         e
         for e in envs

@@ -9,7 +9,9 @@ real dynamics (the demonstration) are the walkthrough against local LLMs.
 
 import pytest
 
-from substrate.api import Runtime, first_divergence, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.record import first_divergence
 from substrate.topologies.debate import debate_topology
 from substrate.topologies.intel_asymmetry import intel_asymmetry_topology
 from substrate.topologies.prisoners_dilemma import prisoners_dilemma_topology

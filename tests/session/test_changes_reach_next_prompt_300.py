@@ -15,7 +15,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session.vocabulary import (
     LENGTH_TEXTS,
@@ -71,7 +72,7 @@ def _turn(root: Path, driver: Capture, text: str, turn_index: int, **settings: A
             **settings,
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
@@ -79,7 +80,7 @@ def _turn(root: Path, driver: Capture, text: str, turn_index: int, **settings: A
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(root, resolve_blobs=True))
+    return list(read_record(root, resolve_blobs=True))
 
 
 def _whole(call: tuple[str, str]) -> str:

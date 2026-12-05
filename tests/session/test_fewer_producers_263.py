@@ -15,7 +15,9 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.constants import PRODUCER_COMPLETED
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.ci import ci_session_topology
@@ -65,9 +67,7 @@ def test_the_session_registers_nine_producer_kinds(tmp_path: Path) -> None:
     # a `/dellm` turn's model waits for its skill (K277), and after a mid-session change the
     # model, or the skill, waits for the change run (K299, § V).
     on_lifecycle = [
-        t.id
-        for t in reg.triggers
-        if api.PRODUCER_COMPLETED in (t.subscription.kinds or frozenset())
+        t.id for t in reg.triggers if PRODUCER_COMPLETED in (t.subscription.kinds or frozenset())
     ]
     assert sorted(on_lifecycle) == [
         "first-message-on-session-prompt",
@@ -79,8 +79,8 @@ def test_the_session_registers_nine_producer_kinds(tmp_path: Path) -> None:
 
 def test_session_open_writes_thirteen_envelopes_and_keeps_each_source(tmp_path: Path) -> None:
     root = tmp_path / "rec"
-    asyncio.run(api.Runtime(root).run(_topo(tmp_path), name="session"))
-    envs = list(api.read_record(root))
+    asyncio.run(Runtime(root).run(_topo(tmp_path), name="session"))
+    envs = list(read_record(root))
     first = next(i for i, e in enumerate(envs) if e["kind"] == "UserMessage")
     assert first == 13, [e["kind"] for e in envs[:first]]
     started = [
@@ -119,8 +119,8 @@ def test_a_large_seed_warns_from_the_session_prompt_before_the_first_message(
             first_turn_user_message=_um("hello"),
         )
     )
-    asyncio.run(api.Runtime(root).run(topo, name="session"))
-    domain = [e for e in api.read_record(root) if not e["kind"].startswith("substrate.")]
+    asyncio.run(Runtime(root).run(topo, name="session"))
+    domain = [e for e in read_record(root) if not e["kind"].startswith("substrate.")]
     assert [e["kind"] for e in domain[:3]] == ["SessionStarted", "SessionWarning", "UserMessage"]
     assert domain[1]["payload"]["kind"] == "seed_alone_exceeds"
 
@@ -147,11 +147,11 @@ def test_a_session_with_no_prompt_source_still_has_session_prompt(tmp_path: Path
 
 def test_a_resume_writes_no_second_first_message(tmp_path: Path) -> None:
     root = tmp_path / "rec"
-    asyncio.run(api.Runtime(root, persistent=True).run(_topo(tmp_path), name="session"))
+    asyncio.run(Runtime(root, persistent=True).run(_topo(tmp_path), name="session"))
     asyncio.run(
-        api.Runtime(root, persistent=True).resume(_topo(tmp_path), resume_event=_um("and again", 1))
+        Runtime(root, persistent=True).resume(_topo(tmp_path), resume_event=_um("and again", 1))
     )
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     assert [e["payload"]["text"] for e in envs if e["kind"] == "UserMessage"] == [
         "hello",
         "and again",
@@ -164,16 +164,16 @@ def test_the_parent_slice_takes_v03_replies_for_final_answer(tmp_path: Path) -> 
     takes its replies (vocabulary § M.5). The session copy matched kinds literally and took
     nothing from a v0.3 parent."""
     parent = tmp_path / "parent"
-    asyncio.run(api.Runtime(parent).run(ci_session_topology(turns=("what is 2+2", "/exit"))))
+    asyncio.run(Runtime(parent).run(ci_session_topology(turns=("what is 2+2", "/exit"))))
     replies = [
         e["seq"]
-        for e in api.read_record(parent)
+        for e in read_record(parent)
         if e["kind"] == "ModelReply" and e["payload"]["stop_reason"] != "tool_use"
     ]
     assert replies
     child = tmp_path / "child"
     asyncio.run(
-        api.Runtime(child).run(
+        Runtime(child).run(
             ci_session_topology(
                 turns=("hi", "/exit"),
                 session_id="s263c",
@@ -183,7 +183,7 @@ def test_the_parent_slice_takes_v03_replies_for_final_answer(tmp_path: Path) -> 
     )
     frag = next(
         e["payload"]
-        for e in api.read_record(child)
+        for e in read_record(child)
         if e["kind"] == "PromptFragment" and e["payload"]["source"] == "parent_context"
     )
     lines = [ln for ln in frag["text"].splitlines() if ln.startswith("[seq=")]

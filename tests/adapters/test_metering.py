@@ -18,8 +18,10 @@ gated @realmodel walkthroughs, not here — the same dual-mode boundary every to
 
 from msgspec import Struct
 
-from substrate import api
-from substrate.api import Runtime, first_divergence, read_record
+from substrate.termination import all_completed
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.record import first_divergence
 from substrate.models import ModelRequest
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
@@ -51,7 +53,7 @@ def _metered_topology(seed: int = 0):
     return Topology(
         producers=(producer,),
         initial=(Initial(producer, input=None),),
-        termination=api.all_completed(),
+        termination=all_completed(),
     )
 
 

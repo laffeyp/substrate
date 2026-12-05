@@ -25,7 +25,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.runtime import Runtime
+from substrate.record import all_divergences, first_divergence
 from substrate import topologies as bundled
 
 # The eighteen topologies named in the card. Used only as a fixed cross-check against what is
@@ -109,10 +110,10 @@ async def test_fresh_ci_run_matches_committed_record(topology: str, tmp_path: Pa
     assert committed.exists(), f"{topology}: committed record missing at {committed}"
 
     fresh = tmp_path / f"{topology}-fresh"
-    await api.Runtime(fresh).run(bundled.BUNDLED[key]())
+    await Runtime(fresh).run(bundled.BUNDLED[key]())
 
-    diffs = api.all_divergences(fresh, committed, {})
-    first = api.first_divergence(fresh, committed)
+    diffs = all_divergences(fresh, committed, {})
+    first = first_divergence(fresh, committed)
     # 359's invariant: the empty-map comparator agrees with first_divergence in both directions.
     assert (diffs == []) == (first is None), (
         f"{topology}: comparator and first_divergence disagree — "

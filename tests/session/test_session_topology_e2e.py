@@ -39,7 +39,9 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.replay import assert_replayable
 from substrate.models import DeterministicResponder
 from substrate.kernel.topology import Topology
 from substrate.testing import assert_event, assert_no_event, assert_sequence
@@ -63,7 +65,7 @@ def _load_turns() -> tuple[str, ...]:
 
 
 def _read(record_root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(record_root))
+    return list(read_record(record_root))
 
 
 def _payload_kinds(envelopes: list[dict[str, Any]]) -> list[str]:
@@ -82,7 +84,7 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
     turns = _load_turns()
     assert turns == ("say hi", "count to five", "/exit"), f"fixture drifted: {turns}"
     record_root = tmp_path / "test-piece-a"
-    result = await api.Runtime(record_root).run(
+    result = await Runtime(record_root).run(
         ci_session_topology(turns=turns, session_id="test-piece-a")
     )
     assert result.status == "finalised"
@@ -183,7 +185,7 @@ async def test_piece_a_lifecycle_events_cover_each_producer(tmp_path: Path) -> N
     fire: model-on-user-message, return-on-reply, end-on-exit, advance-on-park.
     """
     record_root = tmp_path / "test-piece-a-lifecycle"
-    await api.Runtime(record_root).run(
+    await Runtime(record_root).run(
         ci_session_topology(turns=_load_turns(), session_id="test-piece-a-lifecycle")
     )
     envelopes = _read(record_root)
@@ -225,7 +227,7 @@ async def test_piece_a_ci_wrapper_termination_is_finalise_run(tmp_path: Path) ->
     lives in `test_piece_a_pauses_between_turns_and_finalises_on_exit` below.
     """
     record_root = tmp_path / "test-piece-a-termination"
-    await api.Runtime(record_root).run(
+    await Runtime(record_root).run(
         ci_session_topology(turns=_load_turns(), session_id="test-piece-a-termination")
     )
     envelopes = _read(record_root)
@@ -240,10 +242,10 @@ async def test_piece_a_ci_wrapper_is_replayable(tmp_path: Path) -> None:
     """The whole scripted CI wrapper run is Level-3(a) byte-identical on replay —
     scripted driver_stepper + DeterministicResponder + deterministic CALCULATOR."""
     record_root = tmp_path / "test-piece-a-replay"
-    await api.Runtime(record_root).run(
+    await Runtime(record_root).run(
         ci_session_topology(turns=_load_turns(), session_id="test-piece-a-replay")
     )
-    api.assert_replayable(record_root, "3a")
+    assert_replayable(record_root, "3a")
 
 
 def _production_session_factory(*, session_id: str) -> Topology:
@@ -275,7 +277,7 @@ async def test_piece_a_pauses_between_turns_and_finalises_on_exit(tmp_path: Path
     turns = _load_turns()
     record_root = tmp_path / "test-piece-a-pauses"
     for turn_index, text in enumerate(turns):
-        result = await api.Runtime(record_root, persistent=True).resume(
+        result = await Runtime(record_root, persistent=True).resume(
             _production_session_factory(session_id="test-piece-a-pauses"),
             resume_event=UserMessage(
                 text=text,

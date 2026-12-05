@@ -17,7 +17,8 @@ from typing import Any
 import msgspec
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.constants import INITIAL_TRIGGER_ID, RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
 from substrate.kernel.errors import RecordIncompleteError
 from substrate.kernel.event import TopologyManifest
@@ -44,7 +45,7 @@ async def test_fresh_run_manifest_initial_producers_equal_topology_initial(
     name: str, tmp_path: Path
 ) -> None:
     topology = bundled.BUNDLED[name]()
-    await api.Runtime(tmp_path / "rec").run(topology)
+    await Runtime(tmp_path / "rec").run(topology)
     manifest = Record.open(tmp_path / "rec").topology()
     assert isinstance(manifest, TopologyManifest)
     assert manifest.initial_producers == [i.producer.kind for i in topology.initial]
@@ -81,7 +82,7 @@ def test_is_initial_matches_the_old_inference(name: str) -> None:
 def test_topology_graph_takes_record_path_and_envelopes_and_keeps_no_inference() -> None:
     path = bundled.record_path("code_review")
     assert topology_graph(Record.open(path)) == topology_graph(path)
-    assert topology_graph(path) == topology_graph(list(api.read_record(path)))
+    assert topology_graph(path) == topology_graph(list(read_record(path)))
 
 
 @pytest.mark.parametrize("name", _ALL)
@@ -90,7 +91,7 @@ def test_a_fieldless_manifest_keeps_the_old_inference(name: str) -> None:
     the `__initial__` firings, so `topology_graph` gives the same graph the inference gave (and
     the same graph as the with-field record, whose field restates those firings)."""
     path = bundled.record_path(name)
-    frames = list(api.read_record(path))
+    frames = list(read_record(path))
     with_field = topology_graph(frames)
     del frames[0]["payload"]["topology"]["initial_producers"]
     old = Record.of(frames)
@@ -112,7 +113,7 @@ def test_a_present_field_is_read_without_inferring(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(Record, "_initial_firings", _boom)
     path = bundled.record_path("code_review")
     assert topology_graph(path).producers  # field present: no inference
-    frames = list(api.read_record(path))
+    frames = list(read_record(path))
     frames[0]["payload"]["topology"]["initial_producers"] = []
     record = Record.of(frames)
     assert record.topology().initial_producers == []

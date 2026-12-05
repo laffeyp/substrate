@@ -16,7 +16,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.constants import PRODUCER_CANCELLED
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry, SessionStatus
@@ -92,15 +93,13 @@ def test_a_failed_turn_leaves_honest_status_and_turn_index(tmp_path: Path) -> No
 
     after = reg.get(sid)
     assert after is not None and after.status == SessionStatus.PARKED
-    envs = list(api.read_record(Path(after.record_root)))
-    cancelled = [e for e in envs if e["kind"] == api.PRODUCER_CANCELLED]
+    envs = list(read_record(Path(after.record_root)))
+    cancelled = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
     assert cancelled and cancelled[-1]["payload"].get("cause") == "timeout", (
         "the record says the turn was stopped and why"
     )
     assert envs[-1]["kind"] != "substrate.ProducerStarted", "the record does not stop mid-turn"
     m3, root = _turn(reg, sid, "third")
     assert m3.status == SessionStatus.PARKED
-    indexes = [
-        e["payload"]["turn_index"] for e in api.read_record(root) if e["kind"] == "UserMessage"
-    ]
+    indexes = [e["payload"]["turn_index"] for e in read_record(root) if e["kind"] == "UserMessage"]
     assert indexes == [0, 1, 2], f"turn indexes on the record: {indexes}"

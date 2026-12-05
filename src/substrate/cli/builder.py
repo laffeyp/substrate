@@ -4,8 +4,7 @@
 
 from __future__ import annotations
 
-from substrate import app
-
+from substrate.cli import _daemon as daemon_client
 from . import main
 from ._common import (
     _err,
@@ -22,7 +21,7 @@ def builder() -> None:
     import subprocess
     import sys as _sys
 
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     studio = substrate_home() / "studio.html"
     if studio.exists():
@@ -32,7 +31,7 @@ def builder() -> None:
         return
 
     try:
-        _host, _port = app.daemon_client.tcp_host_port()
+        _host, _port = daemon_client.tcp_host_port()
         _err.print(
             f"[builder] no {studio} on disk; if the daemon is running, "
             f"open http://{_host}:{_port}/studio.html in your browser"

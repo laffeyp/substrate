@@ -6,8 +6,7 @@ from __future__ import annotations
 
 import click
 
-from substrate import app
-
+from substrate import topologies as bundled
 from . import main
 
 
@@ -22,7 +21,7 @@ def topology_list() -> None:
     names: list[str]
     try:
         # dynamic import keeps the CLI's static surface substrate.api-only (F-API-6).
-        names = app.bundled.names()
+        names = bundled.names()
     except Exception:  # noqa: BLE001 - bundled topologies are optional
         names = []
     for name in names:

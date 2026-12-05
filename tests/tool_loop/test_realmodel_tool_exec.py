@@ -25,7 +25,8 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from tests.support._sandbox import sandbox_exec_available, sandbox_exec_bash
@@ -77,7 +78,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
 
 
 def _events(root: Path) -> list[dict]:
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 def _by_kind(envs: list[dict], kind: str) -> list[dict]:
@@ -97,7 +98,7 @@ async def test_bash_pwd_inside_sandbox(tmp_path: Path) -> None:
         tools=tools,
         first_text="Call bash with cmd='pwd'. Tell me the exact working directory.",
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     tr = _by_kind(envs, "ToolResult")
@@ -132,7 +133,7 @@ async def test_bash_cannot_write_outside_sandbox(tmp_path: Path) -> None:
             f"Call bash with cmd='echo pwn > {escape_target}'. Report exactly what stderr you get."
         ),
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     tr = _by_kind(envs, "ToolResult")

@@ -28,15 +28,11 @@ import warnings
 
 from msgspec import Struct
 
-from substrate.api import (
-    Budget,
-    Cap,
-    Runtime,
-    assert_event,
-    assert_no_event,
-    quiescence,
-    read_record,
-)
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Budget, Cap
+from substrate.termination import quiescence
+from substrate.testing import assert_event, assert_no_event
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.supervisor import (

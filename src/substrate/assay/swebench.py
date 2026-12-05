@@ -1020,7 +1020,8 @@ def batch_grade_from_records(
     Cells with no patch aren't invoked (the placeholder Result from
     SwebenchExtractOnlyOracle already carries `passed=False` for those).
     """
-    from ..api import RecordGapError, RecordIncompleteError, read_record
+    from substrate.kernel.errors import RecordGapError, RecordIncompleteError
+    from substrate.kernel.log.record import read_record
 
     records_dir = Path(records_dir)
     report_dir = Path(report_dir)

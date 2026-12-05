@@ -16,7 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.trigger import Once
 from ..kernel.topology import Fragment
 from ..kernel.producer import Producer
 from ..kernel.trigger import Trigger
@@ -90,7 +91,7 @@ def compose_run(spec: RunSpec, *, own_record: Callable[[], Path]) -> Fragment:
     is pinned."""
 
     async def _report(inp: Any) -> AsyncIterator[ReportWritten]:
-        events = list(api.read_record(own_record(), resolve_blobs=True))
+        events = list(read_record(own_record(), resolve_blobs=True))
         yield write_report(str(inp["reason"]), events, worktree=spec.worktree, base=spec.base)
 
     report: Producer[Any, Any] = Producer(_report, (ReportWritten,), deterministic=False)  # git
@@ -98,7 +99,7 @@ def compose_run(spec: RunSpec, *, own_record: Callable[[], Path]) -> Fragment:
         on=Returned,
         start=report,
         input=lambda c: {"reason": c.event.reason},
-        policy=api.Once(),
+        policy=Once(),
     )
     return Fragment(producers=(report,), triggers=(on_returned,))
 

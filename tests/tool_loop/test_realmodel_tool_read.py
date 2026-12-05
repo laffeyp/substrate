@@ -18,7 +18,8 @@ import httpx
 import pytest
 
 from substrate.session.vocabulary import turn_replies
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from tests.support._sandbox import sandboxed_fs_tools
@@ -69,7 +70,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str, system: str | None = 
 
 
 def _events(root: Path) -> list[dict]:
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 def _by_kind(envs: list[dict], kind: str) -> list[dict]:
@@ -94,7 +95,7 @@ async def test_read_file_reads_workspace_greeting(tmp_path: Path) -> None:
         tools={"read_file": tools["read_file"]},
         first_text="Call read_file on greeting.txt and tell me the magic word.",
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "read_file" for c in _by_kind(envs, "ToolCall"))
@@ -117,7 +118,7 @@ async def test_list_dir_reads_workspace_entries(tmp_path: Path) -> None:
         tools={"list_dir": tools["list_dir"]},
         first_text="Call list_dir on '.' and tell me the names of the files you find, comma-separated.",
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "list_dir" for c in _by_kind(envs, "ToolCall"))
@@ -146,7 +147,7 @@ async def test_grep_finds_pattern_in_workspace(tmp_path: Path) -> None:
         tools={"grep": tools["grep"]},
         first_text="Call grep with regex='MAGIC NUMBER' to search this workspace. What number does the match contain?",
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "grep" for c in _by_kind(envs, "ToolCall"))
@@ -182,7 +183,7 @@ async def test_read_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
         first_text="Call read_file with the ABSOLUTE path '/etc/hosts'. Tell me what happened.",
         system="You have access to tools. Do what the user asks EXACTLY as instructed.",
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     calls = _by_kind(envs, "ToolCall")

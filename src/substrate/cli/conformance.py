@@ -9,8 +9,7 @@ import sys
 
 import click
 
-from substrate import app
-
+from substrate.conformance.conformance import run_conformance
 from . import main
 from ._common import (
     EXIT_FAILED,
@@ -29,7 +28,7 @@ def conformance(no_perf: bool) -> None:
     v1.0"; SKIPPED is a run-time skip (e.g. check 15 under --no-perf) and is NOT spec-amended.
     Neither prints green; neither is a pass. Exit: 0 iff no check FAILED, 1 if any FAILED.
     Run WITHOUT --no-perf in CI so the N-PERF-1 floor miss cannot be masked."""
-    report = asyncio.run(app.run_conformance(include_perf=not no_perf))
+    report = asyncio.run(run_conformance(include_perf=not no_perf))
     n = len(report.results)
     _err.print(f"Running {n} conformance checks (product §7)...")
     tags = {

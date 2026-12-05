@@ -14,7 +14,8 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session import transcript
 from substrate.language.token_count import count_tokens
@@ -135,9 +136,9 @@ def test_a_session_that_overflows_records_the_compaction(tmp_path: Path) -> None
                 first_turn_user_message=um if i == 0 else None,
             )
         )
-        rt = api.Runtime(root, persistent=True)
+        rt = Runtime(root, persistent=True)
         asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))
-    compactions = [e for e in api.read_record(root) if e["kind"] == "TranscriptCompacted"]
+    compactions = [e for e in read_record(root) if e["kind"] == "TranscriptCompacted"]
     assert compactions, "twenty 300-word exchanges at an 8,192-token window recorded no compaction"
     for e in compactions:
         lo, hi = e["payload"]["dropped_seq_range"]

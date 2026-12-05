@@ -29,7 +29,9 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import Once, PerEvent
+from substrate.termination import all_completed, any_of, quiescence, threshold_count
+from substrate.views import KindBuffer
 from ...models import Responder, ModelRequest, ModelUsage
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
@@ -93,7 +95,7 @@ class Synthesis(Struct, frozen=True):
 # the bodies index them as dicts. The name pins to `findings` (enum, not an author literal).
 FINDINGS: View[tuple[dict[str, Any], ...]] = View(
     ViewName(_Vocab.FINDINGS.value),
-    lambda: api.KindBuffer(Finding.__name__),
+    lambda: KindBuffer(Finding.__name__),
     lambda raw: tuple(raw),
 )
 
@@ -246,7 +248,7 @@ def research_sweep_topology(
             "source": c.event.source,
             "content": c.event.content,
         },
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Vocab.READ,
     )
     findings_in = Join(on=Finding, view=FINDINGS, count=n)
@@ -256,7 +258,7 @@ def research_sweep_topology(
         start=critic_producer,
         when=findings_in.ready_in,
         input=lambda c: {"findings": findings_in.group_in(c)},
-        policy=api.Once(),
+        policy=Once(),
         name=_Vocab.CRITIQUE,
     )
     # reduce: the synthesizer fires once on the gaps, reading all findings.
@@ -264,7 +266,7 @@ def research_sweep_topology(
         on=Gaps,
         start=synthesizer_producer,
         input=lambda c: {"findings": list(c[FINDINGS]), "gaps": c.event.note},
-        policy=api.Once(),
+        policy=Once(),
         name=_Vocab.SYNTHESIZE,
     )
 
@@ -273,9 +275,9 @@ def research_sweep_topology(
         views=(FINDINGS,),
         triggers=(read, critique, synthesize),
         initial=(Initial(seeder, None),),
-        termination=api.any_of(
-            api.threshold_count("Synthesis", 1),
-            api.all_completed(),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Synthesis", 1),
+            all_completed(),
+            quiescence(),
         ),
     )

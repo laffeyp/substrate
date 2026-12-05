@@ -9,13 +9,13 @@ error, not a raw traceback.
 
 from click.testing import CliRunner
 
-from substrate.api import read_record
+from substrate.kernel.log.record import read_record
 from substrate.cli import main
 from substrate.cli._common import EXIT_FAILED, EXIT_OK
 from tests._characterization_361 import normalize, pin_or_regen
 
 _BROKEN = """
-from substrate.api import quiescence
+from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from msgspec import Struct

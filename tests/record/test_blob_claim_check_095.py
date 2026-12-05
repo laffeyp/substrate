@@ -11,16 +11,11 @@ handed the View the stub, so a Trigger reading a field of it raised and was quar
 
 from msgspec import Struct
 
-from substrate.api import (
-    PerEvent,
-    PerKindLatest,
-    Runtime,
-    any_of,
-    pause_await_input,
-    quiescence,
-    read_record,
-    resolve_blob_payload,
-)
+from substrate.kernel.log.record import read_record, resolve_blob_payload
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, pause_await_input, quiescence
+from substrate.views import PerKindLatest
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.trigger import Ctx, Trigger
 from substrate.kernel.topology import Initial, Topology
@@ -133,7 +128,8 @@ async def test_record_keeps_the_stub_and_resolve_redeems_it(tmp_path):
 
 
 async def test_follower_and_view_at_redeem_the_claim_check(tmp_path):
-    from substrate.api import attach, view_at
+    from substrate.kernel.log.live import attach
+    from substrate.record import view_at
 
     root = tmp_path / "run"
     await Runtime(root, persistent=True).run(topo)

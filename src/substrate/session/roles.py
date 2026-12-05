@@ -30,7 +30,7 @@ def _shipped_prompts_dir() -> Path:
 
 
 def _user_prompts_dir() -> Path:
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return substrate_home() / "prompts"
 

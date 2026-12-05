@@ -35,7 +35,7 @@ import asyncio
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ... import api
+from substrate.termination import any_of, quiescence, threshold_count
 from ...kernel.errors import describe_error
 from ...kernel.errors import on_failure
 from ...models import (
@@ -200,10 +200,10 @@ def coding_flow_topology(
         views=frag.views,
         triggers=frag.triggers,
         initial=(Initial(seeder, None),),
-        termination=api.any_of(
-            api.threshold_count("Solved", 1),
-            api.threshold_count("Exhausted", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Solved", 1),
+            threshold_count("Exhausted", 1),
+            quiescence(),
         ),
     )
 

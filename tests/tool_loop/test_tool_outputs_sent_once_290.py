@@ -14,7 +14,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.tools import Tool, ToolContext
 from tests.support.plain_respond_to import plain_respond_to
@@ -70,8 +71,8 @@ def test_each_tool_output_appears_once_in_later_prompts(tmp_path: Path) -> None:
         )
     )
     root = tmp_path / "rec"
-    asyncio.run(api.Runtime(root).run(topo, name="session"))
-    envs = list(api.read_record(root, resolve_blobs=True))
+    asyncio.run(Runtime(root).run(topo, name="session"))
+    envs = list(read_record(root, resolve_blobs=True))
     results = [e for e in envs if e["kind"] == "ToolResult"]
     assert [r["payload"]["output"] for r in results] == list(_MARKS)
     prompts = [e["payload"]["text"] for e in envs if e["kind"] == "PromptComposed"]

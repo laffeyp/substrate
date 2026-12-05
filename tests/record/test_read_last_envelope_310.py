@@ -7,7 +7,9 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.log.record import read_last_envelope, read_record
+from substrate.kernel.runtime import Runtime
+from substrate.termination import threshold_count
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.log import framing
@@ -27,23 +29,23 @@ _ticker = Producer(_ticks, (Tick,), deterministic=True)
 _topo = Topology(
     producers=(_ticker,),
     initial=(Initial(_ticker, input={}),),
-    termination=api.threshold_count("Tick", 5),
+    termination=threshold_count("Tick", 5),
 )
 
 
 async def test_the_last_envelope_is_read_records_last(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await api.Runtime(root).run(_topo)
-    assert api.read_last_envelope(root) == list(api.read_record(root))[-1]
+    await Runtime(root).run(_topo)
+    assert read_last_envelope(root) == list(read_record(root))[-1]
 
 
 async def test_a_cut_final_frame_is_skipped(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await api.Runtime(root).run(_topo)
+    await Runtime(root).run(_topo)
     hot = sorted(root.glob("events-*.open.jsonl"))[-1]
     with hot.open("ab") as f:
         f.write(b'{"crc":"0000')  # a writer died mid-append
-    assert api.read_last_envelope(root) == list(api.read_record(root))[-1]
+    assert read_last_envelope(root) == list(read_record(root))[-1]
 
 
 def _env(seq: int, text: str) -> dict:
@@ -64,13 +66,13 @@ def test_a_frame_longer_than_the_first_window(tmp_path: Path) -> None:
     (root / "events-000001.open.jsonl").write_bytes(
         framing.frame(_env(0, "a")) + framing.frame(_env(1, big))
     )
-    last = api.read_last_envelope(root)
+    last = read_last_envelope(root)
     assert last is not None and last["seq"] == 1 and last["payload"]["text"] == big
 
 
 def test_an_empty_or_absent_record_has_no_last_envelope(tmp_path: Path) -> None:
-    assert api.read_last_envelope(tmp_path / "absent") is None
+    assert read_last_envelope(tmp_path / "absent") is None
     root = tmp_path / "empty.record"
     root.mkdir()
     (root / "events-000001.open.jsonl").write_bytes(b"")
-    assert api.read_last_envelope(root) is None
+    assert read_last_envelope(root) is None

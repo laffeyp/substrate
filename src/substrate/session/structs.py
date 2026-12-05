@@ -314,3 +314,9 @@ __all__ = [
     "TopologyRunEnded",
     "TranscriptCompacted",
 ]
+
+
+# MODEL_REPLY — the kind string the ModelReply Struct carries on the wire. Inlined here
+# when substrate.app was removed (r4:600-606); before that it was derived at module load
+# in app.py as `ModelReply.__name__`.
+MODEL_REPLY: str = ModelReply.__name__

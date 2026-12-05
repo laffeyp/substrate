@@ -7,7 +7,7 @@ import re
 import pytest
 from click.testing import CliRunner
 
-from substrate.api import Runtime
+from substrate.kernel.runtime import Runtime
 from substrate.cli import main
 from substrate.cli._common import EXIT_OK
 from substrate.topologies.debate import debate_topology

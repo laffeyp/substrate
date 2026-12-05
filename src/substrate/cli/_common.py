@@ -15,9 +15,12 @@ from typing import Any, Callable
 import click
 from rich.console import Console
 
-from substrate import api, app
+from substrate.kernel.constants import FAILURE_KINDS
+from substrate.kernel.log.live import attach
+from substrate.kernel.log.record import read_record
+from substrate.kernel.topology import get_topology
+from substrate import topologies as bundled
 
-# ── exit codes (design §5.1) ───────────────────────────────────────────────────
 EXIT_OK = 0  # run finalised normally
 EXIT_FAILED = 1  # run failed (view raised, writer crashed)
 EXIT_PAUSED = 2  # run paused awaiting input (pause-await-input)
@@ -44,11 +47,11 @@ def _load_topology(spec: str) -> Any:
     # imports, not a runtime importlib call). If the bundled package is unavailable, fall through
     # to whatever is already registered.
     try:
-        app.bundled.register_all()
+        bundled.register_all()
     except Exception:  # noqa: BLE001, S110 - bundled topologies are optional; never block a real run
         pass
     try:
-        return api.get_topology(spec)
+        return get_topology(spec)
     except KeyError as exc:
         raise click.ClickException(str(exc)) from exc
 
@@ -84,14 +87,14 @@ def _load_attr(spec: str) -> Callable[..., Any]:
     return getattr(module, attr_name)  # type: ignore[no-any-return]
 
 
-_FAILURE_KINDS = api.FAILURE_KINDS
+_FAILURE_KINDS = FAILURE_KINDS
 
 
 def _failure_summary(root: Path) -> tuple[dict[str, int], int]:
     """Count the authoring-failure events on a record, so a run that finalised but silently did
     nothing is surfaced to the AUTHOR (not merely honest on the record). Returns (counts, total)."""
     counts: dict[str, int] = {}
-    for env in api.read_record(root):
+    for env in read_record(root):
         kind = str(env.get("kind", ""))
         if kind in _FAILURE_KINDS:
             short = kind.removeprefix("substrate.")
@@ -148,7 +151,7 @@ async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, ve
         return await coro
 
     run_task = asyncio.ensure_future(coro)
-    live = api.attach(record_root, poll_ms=20)  # one follower, cursor shared across drains
+    live = attach(record_root, poll_ms=20)  # one follower, cursor shared across drains
 
     def _drain() -> None:
         for env in live.read_new():
@@ -191,7 +194,7 @@ def _resolve_version() -> str:
 
 
 def _config_path_default() -> Path:
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return substrate_home() / "config.toml"
 

@@ -24,7 +24,12 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeGuard
 
-from .. import api
+from substrate.kernel.log.record import read_range
+from substrate.kernel.runtime import current_record_root
+from substrate.kernel.topology import RegistrationError
+from substrate.kernel.trigger import Once, PerEvent
+from substrate.termination import any_of, finalise_on, pause_await_input
+from substrate.views import KindBuffer, KindCount
 from ..models import (
     DeterministicResponder,
     DriverMetadata,
@@ -119,7 +124,7 @@ def _refuse_all_completed(policy: TerminationPolicy) -> None:
     string). See `policies.py::all_completed` for why a pausable topology on it hangs on resume.
     """
     if any(not leaf.resumable for leaf in policy.leaves()):
-        raise api.RegistrationError(
+        raise RegistrationError(
             "session_topology termination policy contains `all_completed` "
             f"(name={policy.name!r}). A pausable topology on all_completed hangs on "
             "resume — the paused Producer's ProducerStarted has no durable end, so "
@@ -453,9 +458,7 @@ def _model_factory(
                 from_seq = int(ticket.get("live_from_seq", 0))
             history = imported + [
                 env
-                for env in api.read_range(
-                    _own_record(), from_seq, ticket["to_seq"], resolve_blobs=True
-                )
+                for env in read_range(_own_record(), from_seq, ticket["to_seq"], resolve_blobs=True)
                 if env.get("kind") in TURN_EVENT_KINDS
             ]
 
@@ -879,7 +882,7 @@ def _usage_of(
 def _own_record() -> Path:
     """The record of the run this model step belongs to (K268: the history ticket is a range of
     it)."""
-    root = api.current_record_root()
+    root = current_record_root()
     if root is None:
         raise RuntimeError("a session model step ran outside a run; it has no record to read")
     return root
@@ -942,7 +945,7 @@ class _Vocab(StrEnum):
 # imported at the foot of this module.
 _RESULTS: View[list[dict[str, Any]]] = View(
     ViewName(_Vocab.V_RESULTS.value),
-    lambda: api.KindBuffer(ToolResult.__name__),
+    lambda: KindBuffer(ToolResult.__name__),
     lambda raw: list(raw),
 )
 _USER_TURNS: View[int] = View(
@@ -950,12 +953,12 @@ _USER_TURNS: View[int] = View(
 )
 _USER_MESSAGES: View[list[dict[str, Any]]] = View(
     ViewName(_Vocab.V_USER_MESSAGES.value),
-    lambda: api.KindBuffer(UserMessage.__name__),
+    lambda: KindBuffer(UserMessage.__name__),
     lambda raw: list(raw),
 )
 _RETURNED_TURNS: View[int] = View(
     ViewName(_Vocab.V_RETURNED_TURNS.value),
-    lambda: api.KindCount(Returned.__name__),
+    lambda: KindCount(Returned.__name__),
     lambda raw: int(raw),
 )
 _FRAGMENT_COHORT: View[list[tuple[int, dict[str, Any]]]] = View(
@@ -1469,7 +1472,7 @@ def session_topology(config: SessionConfig) -> Topology:
             start=session_started_producer,
             input=lambda c: {},
             name=SessionProducerKind.SESSION_STARTED,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     # K299 (§ V): a message that arrives while a setting differs from the record starts
@@ -1492,7 +1495,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "generation": int(c.seq),
             },
             name=SessionTriggerId.SESSION_PROMPT_ON_USER_MESSAGE_CHANGE,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     if first_message_producer is not None:
@@ -1509,7 +1512,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 ),
                 input=lambda c: {},
                 name=SessionTriggerId.FIRST_MESSAGE_ON_SESSION_PROMPT,
-                policy=api.Once(),
+                policy=Once(),
             )
         )
     # K277 (§ P.10): a `/dellm` UserMessage loads the skill's body as a session-open fragment.
@@ -1521,7 +1524,7 @@ def session_topology(config: SessionConfig) -> Topology:
             when=lambda c: _skill_of(c.event) is not None and not _pending_changes(c),
             input=lambda c: {"name": _skill_of(c.event)},
             name=SessionTriggerId.SKILL_FRAGMENT_ON_USER_MESSAGE,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     # K299 (§ V): a change run's completion starts the turn's next step: the skill's fragment for a
@@ -1537,7 +1540,7 @@ def session_topology(config: SessionConfig) -> Topology:
             ),
             input=lambda c: {"name": _skill_of(_turn_message(c))},
             name=SessionTriggerId.SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     triggers.append(
@@ -1558,7 +1561,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 **_prompt_input(c),
             },
             name=SessionTriggerId.MODEL_ON_SESSION_PROMPT_CHANGE,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     triggers.append(
@@ -1574,7 +1577,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 **_prompt_input(c),
             },
             name=SessionTriggerId.MODEL_ON_SKILL_FRAGMENT,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     triggers.append(
@@ -1589,7 +1592,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "origin": c.event.origin,
             },
             name=SessionTriggerId.TOOL_ON_TOOL_CALL,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     # within budget: each ToolResult re-fires the model with the result appended. K286: an MCP
@@ -1601,7 +1604,7 @@ def session_topology(config: SessionConfig) -> Topology:
             when=lambda c: _answers_reply(c) and _step_of(c) + 1 < turn_max_steps,
             input=lambda c: _continue_input(c, final=False),
             name=SessionTriggerId.MODEL_ON_TOOL_RESULT,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     # at the budget: fire the model once more with tools disabled so the run ends on a reply.
@@ -1612,7 +1615,7 @@ def session_topology(config: SessionConfig) -> Topology:
             when=lambda c: _answers_reply(c) and _step_of(c) + 1 >= turn_max_steps,
             input=lambda c: _continue_input(c, final=True),
             name=SessionTriggerId.MODEL_WRAP_UP_ON_TOOL_RESULT,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     if language and language_producer is not None:
@@ -1630,7 +1633,7 @@ def session_topology(config: SessionConfig) -> Topology:
                     int(c.seq),
                 ),
                 name=SessionTriggerId.LANGUAGE_ON_REPLY,
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             )
         )
         triggers.append(
@@ -1643,7 +1646,7 @@ def session_topology(config: SessionConfig) -> Topology:
                     "reason": ReturnReason.REPLIED,
                 },
                 name=SessionTriggerId.RETURN_ON_LANGUAGE,
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             )
         )
     triggers.append(
@@ -1657,7 +1660,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "reason": ReturnReason.REPLIED,
             },
             name=SessionTriggerId.RETURN_ON_REPLY,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     triggers.append(
@@ -1677,7 +1680,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "detail": str(getattr(c.event, "error", "") or ""),
             },
             name=SessionTriggerId.RETURN_ON_MODEL_ERROR,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     triggers.append(
@@ -1699,7 +1702,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "reason": ReturnReason.INTERRUPTED,
             },
             name=SessionTriggerId.RETURN_ON_INTERRUPT,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     # a UserMessage starts the model, which builds and records its own prompt.
@@ -1721,7 +1724,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 **_prompt_input(c),
             },
             name=SessionTriggerId.MODEL_ON_USER_MESSAGE,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     # Phase 8 item 7: an InterruptRequested the daemon wrote (Runtime.inject_event) starts the
@@ -1735,7 +1738,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "source": c.event.source,
             },
             name=SessionTriggerId.INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST,
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         )
     )
     triggers.append(
@@ -1750,7 +1753,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "total_turns": _turn_index(c) + 1,
             },
             name=SessionTriggerId.END_ON_EXIT,
-            policy=api.Once(),
+            policy=Once(),
         )
     )
     triggers.append(
@@ -1766,7 +1769,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "total_turns": int(c[_USER_TURNS]) - 1,
             },
             name=SessionTriggerId.END_ON_TURN_CAP,
-            policy=api.Once(),
+            policy=Once(),
         )
     )
     triggers.append(
@@ -1785,7 +1788,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 "total_turns": int(c[_USER_TURNS]),
             },
             name=SessionTriggerId.END_ON_END_REQUEST,
-            policy=api.Once(),
+            policy=Once(),
         )
     )
 
@@ -1816,18 +1819,18 @@ def session_topology(config: SessionConfig) -> Topology:
         producers.extend(run_fragment.producers)
         triggers.extend(run_fragment.triggers)
         if termination is None:
-            termination = api.any_of(
-                api.finalise_on(ReportWritten.__name__), api.finalise_on(SessionEnded.__name__)
+            termination = any_of(
+                finalise_on(ReportWritten.__name__), finalise_on(SessionEnded.__name__)
             )
     elif termination is None:
-        termination = api.any_of(
-            api.pause_await_input(
+        termination = any_of(
+            pause_await_input(
                 when=lambda tctx: tctx.event is not None and tctx.event.kind == Returned.__name__,
                 resume_condition=UserMessage.__name__,
             ),
             # Not threshold_count(SessionEnded.__name__, 1): a resume restores counts from the whole
             # record, so an ended-then-resumed session would finalise on its next event.
-            api.finalise_on(SessionEnded.__name__),
+            finalise_on(SessionEnded.__name__),
         )
     _refuse_all_completed(termination)
 

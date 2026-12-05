@@ -16,7 +16,9 @@ from typing import Any
 
 from click.testing import CliRunner
 
-from substrate import api, app
+from substrate.kernel.runtime import Runtime
+from substrate.session.language_lines import language_lines
+from substrate.session.language_lines import line_json
 from substrate.cli import main
 from substrate.language import profile
 from substrate.language.profile import LIBRARY_VERSION
@@ -62,7 +64,7 @@ def _turn(root: Path, driver: Scripted, text: str, turn: int, slash: str, length
             tone="neutral",
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     asyncio.run(rt.run(topo, name="session") if turn == 0 else rt.resume(topo, resume_event=um))
 
 
@@ -75,7 +77,7 @@ def _record(tmp_path: Path) -> Path:
 
 
 def _lines(root: Path) -> list[dict[str, Any]]:
-    return list(app.language_lines(root))
+    return list(language_lines(root))
 
 
 def test_every_text_gets_a_line_in_record_order(tmp_path: Path) -> None:
@@ -162,10 +164,10 @@ def test_the_record_is_unchanged_and_two_runs_give_the_same_bytes(tmp_path: Path
         return h.hexdigest()
 
     before = digest()
-    first = [app.line_json(x) for x in app.language_lines(root)]
-    second = [app.line_json(x) for x in app.language_lines(root)]
+    first = [line_json(x) for x in language_lines(root)]
+    second = [line_json(x) for x in language_lines(root)]
     assert first == second and digest() == before
-    assert all(json.loads(x) == json.loads(app.line_json(json.loads(x))) for x in first)
+    assert all(json.loads(x) == json.loads(line_json(json.loads(x))) for x in first)
 
 
 def test_the_cli_writes_the_same_lines(tmp_path: Path) -> None:
@@ -174,7 +176,7 @@ def test_the_cli_writes_the_same_lines(tmp_path: Path) -> None:
     result = CliRunner().invoke(main, ["language", str(root), "--out", str(out)])
     assert result.exit_code == 0, result.output
     assert out.read_text(encoding="utf-8").splitlines() == [
-        app.line_json(x) for x in app.language_lines(root)
+        line_json(x) for x in language_lines(root)
     ]
 
 

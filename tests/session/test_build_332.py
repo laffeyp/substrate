@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from tests.support.tool_bytes import run_decoded
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.session.runs.build import (
     Card,
@@ -73,7 +73,7 @@ def _build(
 
 
 def _events(tmp_path: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(tmp_path / "records" / "r_b", resolve_blobs=True))
+    return list(read_record(tmp_path / "records" / "r_b", resolve_blobs=True))
 
 
 def test_a_bare_task_builds_on_its_branch_and_reports(

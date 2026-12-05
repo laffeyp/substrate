@@ -14,15 +14,12 @@ import pytest
 from msgspec import Struct
 
 import substrate.kernel.log.read_model as read_model
-from substrate.api import (
-    PerEvent,
-    PerKindLatest,
-    Runtime,
-    any_of,
-    explain_producer,
-    quiescence,
-    read_record,
-)
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.record import explain_producer
+from substrate.termination import any_of, quiescence
+from substrate.views import PerKindLatest
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES, LIFECYCLE_KINDS
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

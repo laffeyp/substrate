@@ -12,8 +12,9 @@ import tempfile
 from pathlib import Path
 
 from substrate.models import ModelRequest, ModelResponse, ModelUsage
-from substrate import api
-from substrate.api import Runtime, read_record
+from substrate.termination import any_of, quiescence, threshold_count
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
 from substrate.models import DeterministicResponder
 from substrate.topologies.best_of_n import best_of_n_fragment
@@ -59,10 +60,10 @@ def _topology(responders: list, *, max_rounds: int, base: str) -> Topology:
         views=frag.views,
         triggers=frag.triggers,
         initial=(Initial(frag.producers[0], None),),
-        termination=api.any_of(
-            api.threshold_count("Solved", 1),
-            api.threshold_count("Exhausted", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Solved", 1),
+            threshold_count("Exhausted", 1),
+            quiescence(),
         ),
     )
 

@@ -15,7 +15,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from tests.support.session_build import session_config
@@ -49,8 +50,8 @@ def _reply(root: Path, length: str, tone: str) -> str:
             tone=tone,
         )
     )
-    asyncio.run(api.Runtime(root, persistent=True).run(topo, name="session"))
-    events: list[dict[str, Any]] = list(api.read_record(root, resolve_blobs=True))
+    asyncio.run(Runtime(root, persistent=True).run(topo, name="session"))
+    events: list[dict[str, Any]] = list(read_record(root, resolve_blobs=True))
     replies = [
         e["payload"]["text"] for e in events if e["kind"] == "ModelReply" and e["payload"]["text"]
     ]

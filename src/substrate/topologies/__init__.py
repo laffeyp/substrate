@@ -7,7 +7,7 @@ Each topology is a small, self-contained demonstration built ONLY on the public
 dual-mode like the §8 reference topologies: a CI mode with deterministic stand-in
 Producers (proves the wiring, runs every commit, no network) and a walkthrough mode with
 real local LLMs (proves the claim). The model seam is `substrate.models` (the `Responder`
-implementations); the `Responder` protocol is public as `substrate.api.Responder`.
+implementations); the `Responder` protocol is public as `substrate.Responder`.
 
 Sprint 140 formalizes a registry + entry-point discovery; until then, import topologies
 directly (e.g. `from substrate.topologies.code_review import code_review_topology`).
@@ -29,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import api
+from substrate.kernel.topology import register_topology
 from ..models import DeterministicResponder
 from ..kernel.topology import Topology
 from .adversarial_pair import adversarial_pair_topology
@@ -98,7 +98,7 @@ def _fanout_review_ci() -> _Topo:
     seeded with one file + two commits (initial + a diff)."""
     import subprocess
 
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     fixture = substrate_home() / "ci-fixtures" / "fanout_review_repo"
     if not (fixture / ".git").is_dir():
@@ -225,7 +225,7 @@ def register_all() -> None:
     if _registered:
         return
     for name, factory in BUNDLED.items():
-        api.register_topology(name, factory())
+        register_topology(name, factory())
     _registered = True
 
 

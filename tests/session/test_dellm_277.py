@@ -16,7 +16,8 @@ from typing import Any
 import pytest
 
 from tests.support.tool_bytes import run_decoded
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session.skills import list_skills, make_skill_tool, resolve_skill
 from tests.support.plain_respond_to import plain_respond_to
@@ -49,7 +50,7 @@ def _turn(root: Path, driver: Capture, text: str, turn_index: int, slash: str = 
             first_turn_user_message=um if turn_index == 0 else None,
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
@@ -57,7 +58,7 @@ def _turn(root: Path, driver: Capture, text: str, turn_index: int, slash: str = 
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(root, resolve_blobs=True))
+    return list(read_record(root, resolve_blobs=True))
 
 
 def test_dellm_ships_and_lists() -> None:

@@ -35,7 +35,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from .. import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from .oracle import Oracle, Result, Verdict
 from .suite import Arm, Case, Suite
 
@@ -142,9 +143,9 @@ async def run_arm_on_case(
     totals carry tokens + summed inference time (work). The record stays on disk at `root` as evidence."""
     topology = arm.build(case)
     started = time.monotonic()
-    await api.Runtime(root).run(topology)
+    await Runtime(root).run(topology)
     elapsed_ms = int((time.monotonic() - started) * 1000)
-    record: list[Mapping[str, Any]] = list(api.read_record(root))
+    record: list[Mapping[str, Any]] = list(read_record(root))
     # oracle.grade may be a heavy sync call (SwebenchRecordOracle -> run_swebench_one shells
     # out to Docker for up to `timeout_for_instance` seconds). asyncio.to_thread hands it to
     # the default thread pool so the event loop stays free for sibling cells at CONCURRENCY>1.
@@ -309,7 +310,7 @@ async def run_suite_with_salvage(
                 # a real bug (the record already exists — either it reads or it does not); the
                 # exception surfaces via the classifier just like a fresh-run exception.
                 try:
-                    events: list[Mapping[str, Any]] = list(api.read_record(salv))
+                    events: list[Mapping[str, Any]] = list(read_record(salv))
                     grade = suite.oracle.grade(events, case.ground_truth)
                     outcome = CellOutcome(
                         arm=arm,

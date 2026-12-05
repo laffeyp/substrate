@@ -30,7 +30,7 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.kernel.errors import describe_error
 from substrate.tools import TOOL_NAME_DELEGATE, Tool, ToolContext
 from substrate.session.context_slice import extract_context_slice
@@ -124,7 +124,7 @@ def _tree_size(registry: SessionRegistry, session_id: str) -> int:
 
 
 def _iter_record(record_root: Path) -> Any:
-    return list(api.read_record(record_root, resolve_blobs=True))  # Sprint 095
+    return list(read_record(record_root, resolve_blobs=True))  # Sprint 095
 
 
 def _classify_failure(error: Any) -> str:
@@ -328,7 +328,7 @@ def make_delegate(
             next_turn_index = 0
             tail_seq = -1
             if record_path.exists():
-                for env in api.read_record(record_path):
+                for env in read_record(record_path):
                     tail_seq = max(tail_seq, int(env.get("seq", -1)))
                     if env.get("kind") == UserMessage.__name__:
                         payload = env.get("payload") or {}
@@ -353,7 +353,7 @@ def make_delegate(
         # This turn's answer: the first past the snapshot taken under the lock.
         finals = [
             (seq, text)
-            for seq, text in turn_replies(api.read_record(Path(root), resolve_blobs=True))
+            for seq, text in turn_replies(read_record(Path(root), resolve_blobs=True))
             if seq > snapshot["tail_seq"]
         ]
         if not finals:

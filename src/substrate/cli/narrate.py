@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import click
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.record import narrate as _narrate, narration_summary
 
 from . import main
 from ._common import (
@@ -36,7 +37,7 @@ def narrate(root: str, lifecycle: bool, summary: bool) -> None:
     suppressed by default; --lifecycle restores the every-frame account. Every line cites a
     seq. --summary prints a digest instead."""
     if summary:
-        s = api.narration_summary(api.read_record(root))
+        s = narration_summary(read_record(root))
         fails = (
             s.producers_failed
             + s.input_build_failures
@@ -74,7 +75,7 @@ def narrate(root: str, lifecycle: bool, summary: bool) -> None:
     # Default mode: stream the plot, tallying authoring-failure beats so a long run's failures
     # (which can scroll past inline) get a footer pointing at the digest (review #26, optional).
     fail_lines = 0
-    for line in api.narrate(api.read_record(root), lifecycle=lifecycle):
+    for line in _narrate(read_record(root), lifecycle=lifecycle):
         click.echo(f"seq {line.seq:>5}  {line.text}")
         if line.kind in _FAILURE_KINDS:
             fail_lines += 1

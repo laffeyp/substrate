@@ -32,7 +32,8 @@ import httpx
 import pytest
 
 from substrate.session.vocabulary import turn_replies
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder, OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.delegate import make_delegate
@@ -83,7 +84,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
 
 
 def _events(root: Path) -> list[dict]:
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 def _by_kind(envs: list[dict], kind: str) -> list[dict]:
@@ -152,7 +153,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
             "Then tell me what child_root path the tool returned."
         ),
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "delegate" for c in _by_kind(envs, "ToolCall"))
@@ -240,7 +241,7 @@ async def test_run_topology_dispatches_via_stub_daemon(tmp_path: Path) -> None:
             "Then tell me the run_id it returned."
         ),
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "run_topology" for c in _by_kind(envs, "ToolCall"))
@@ -271,7 +272,7 @@ async def test_run_topology_poll_reads_status_via_stub(tmp_path: Path) -> None:
             "Tell me the status."
         ),
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "run_topology_poll" for c in _by_kind(envs, "ToolCall"))

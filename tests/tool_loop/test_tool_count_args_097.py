@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.api import Runtime, quiescence
+from substrate.kernel.runtime import Runtime
+from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.topologies.tool_loop.substrate_tools import (
@@ -108,7 +109,8 @@ def test_ollama_requests_are_always_capped_and_truncation_fails_loud() -> None:
 
 
 async def test_read_first_envelope_reads_only_the_first_frame(tmp_path: Path) -> None:
-    from substrate.api import RUN_STARTED, read_first_envelope, read_record
+    from substrate.kernel.constants import RUN_STARTED
+    from substrate.kernel.log.record import read_first_envelope, read_record
 
     root = tmp_path / "run"
     await Runtime(root).run(_topo)
@@ -119,7 +121,7 @@ async def test_read_first_envelope_reads_only_the_first_frame(tmp_path: Path) ->
 
 
 async def test_run_name_is_recorded_and_list_records_filters_on_it(tmp_path: Path) -> None:
-    from substrate.api import read_first_envelope
+    from substrate.kernel.log.record import read_first_envelope
 
     sessions = tmp_path / "sessions"
     for sid, name in (("s_a", "game_of_life"), ("s_b", None)):

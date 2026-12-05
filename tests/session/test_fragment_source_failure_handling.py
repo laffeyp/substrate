@@ -17,7 +17,8 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import SessionWarning
 from substrate.session import session_prompt_producer as sp
 from substrate.session.ci import ci_session_topology
@@ -26,7 +27,7 @@ from tests._characterization_361 import normalize, pin_or_regen
 
 def _read_kinds(record_root: Path) -> dict[str, list[dict[str, Any]]]:
     out: dict[str, list[dict[str, Any]]] = {}
-    for env in api.read_record(record_root):
+    for env in read_record(record_root):
         out.setdefault(env["kind"], []).append(env)
     return out
 
@@ -45,7 +46,7 @@ def test_fragment_failure_surfaces_as_session_warning(tmp_path: Path, monkeypatc
 
     async def _run() -> None:
         topology = ci_session_topology(turns=("hi", "/exit"), session_id="s_frag_fail_tools")
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
     kinds = _read_kinds(tmp_path / "ci")
@@ -72,7 +73,7 @@ def test_one_failed_source_keeps_the_others(tmp_path: Path, monkeypatch: Any) ->
         topology = ci_session_topology(
             turns=("hi", "/exit"), session_id="s_frag_fail_role", role="reviewer", bundle="session"
         )
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
     kinds = _read_kinds(tmp_path / "ci")
@@ -95,7 +96,7 @@ def test_session_runs_to_completion_despite_fragment_failure(
 
     async def _run() -> None:
         topology = ci_session_topology(turns=("hi", "/exit"), session_id="s_frag_fail_completes")
-        result = await api.Runtime(tmp_path / "ci").run(topology)
+        result = await Runtime(tmp_path / "ci").run(topology)
         assert result.status == "finalised"
 
     asyncio.run(_run())
@@ -112,10 +113,10 @@ def test_fragment_failure_frame_stream_is_pinned(tmp_path: Path, monkeypatch: An
 
     async def _run() -> None:
         topology = ci_session_topology(turns=("hi", "/exit"), session_id="s_frag_fail_pin_361")
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
-    fresh = normalize(list(api.read_record(tmp_path / "ci")), (str(tmp_path),))
+    fresh = normalize(list(read_record(tmp_path / "ci")), (str(tmp_path),))
     diffs = pin_or_regen(fresh, "fragment_source_failure.frames.json")
     assert diffs == [], f"fragment-failure frame stream diverged from the fixture: {diffs[:5]}"
 

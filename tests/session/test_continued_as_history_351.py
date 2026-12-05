@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.session import (
     HarnessToolCall,
@@ -129,7 +129,7 @@ def _run(
 def test_a_continued_session_opens_with_its_history_and_compacts_it(tmp_path: Path) -> None:
     sid = "s_00000000000000e5"
     reg, manifest = _run(tmp_path, sid, _turns(30, size=400), context_tokens=3000)
-    events = list(api.read_record(manifest.record_root, resolve_blobs=True))
+    events = list(read_record(manifest.record_root, resolve_blobs=True))
     kinds = [e["kind"] for e in events]
     messages = [e for e in events if e["kind"] == "UserMessage"]
     live = [m for m in messages if m["payload"].get("slash_source") != "continued"]
@@ -165,7 +165,7 @@ def test_a_continued_session_opens_with_its_history_and_compacts_it(tmp_path: Pa
 def test_a_small_continuation_is_all_in_the_first_prompt(tmp_path: Path) -> None:
     sid = "s_00000000000000f6"
     reg, manifest = _run(tmp_path, sid, _turns(2), context_tokens=100_000)
-    events = list(api.read_record(manifest.record_root, resolve_blobs=True))
+    events = list(read_record(manifest.record_root, resolve_blobs=True))
     prompt = next(e["payload"]["text"] for e in events if e["kind"] == "PromptComposed")
     assert "USER: imported message 0" in prompt and "MODEL: imported reply 1" in prompt
     assert "USER: What next?" in prompt
@@ -180,7 +180,7 @@ def test_a_small_continuation_is_all_in_the_first_prompt(tmp_path: Path) -> None
         )
 
     reg.turn_sync(sid, resume_event_builder=again)
-    events = list(api.read_record(manifest.record_root, resolve_blobs=True))
+    events = list(read_record(manifest.record_root, resolve_blobs=True))
     indexes = [e["payload"]["turn_index"] for e in events if e["kind"] == "UserMessage"]
     assert indexes == [-2, -1, 0, 1]
     last = [e["payload"]["text"] for e in events if e["kind"] == "PromptComposed"][-1]
@@ -189,5 +189,5 @@ def test_a_small_continuation_is_all_in_the_first_prompt(tmp_path: Path) -> None
 
 def test_a_session_that_continues_nothing_writes_no_imported_events(tmp_path: Path) -> None:
     _reg, manifest = _run(tmp_path, "s_00000000000000a7", None, context_tokens=100_000)
-    events = list(api.read_record(manifest.record_root, resolve_blobs=True))
+    events = list(read_record(manifest.record_root, resolve_blobs=True))
     assert [e["payload"]["turn_index"] for e in events if e["kind"] == "UserMessage"] == [0]

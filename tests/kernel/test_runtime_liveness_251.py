@@ -21,7 +21,18 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.constants import (
+    PRODUCER_FAILED,
+    PRODUCER_STARTED,
+    RunFailureReason,
+    RunStatus,
+)
+from substrate.kernel.event import Event, ProducerRef, Subscription
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Budget, Cap, RegistrationError
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
@@ -51,12 +62,12 @@ _slow_producer = Producer(_slow, (Tick,))
 _parent_child = Topology(
     producers=(_head_producer, _slow_producer),
     initial=(Initial(_head_producer, None),),
-    triggers=(Trigger(on=Start, start=_slow_producer, input=lambda c: {}, policy=api.PerEvent()),),
-    termination=api.quiescence(),
+    triggers=(Trigger(on=Start, start=_slow_producer, input=lambda c: {}, policy=PerEvent()),),
+    termination=quiescence(),
 )
 
 
-async def _live(runtime: api.Runtime, kind: str) -> str:
+async def _live(runtime: Runtime, kind: str) -> str:
     for _ in range(200):
         for inst, k in runtime.live_instances().items():
             if k == kind:
@@ -66,7 +77,7 @@ async def _live(runtime: api.Runtime, kind: str) -> str:
 
 
 async def test_cancel_producer_returns_the_real_parent(tmp_path: Path) -> None:
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
     got: dict[str, Any] = {}
 
     async def _cancel() -> None:
@@ -76,8 +87,8 @@ async def test_cancel_producer_returns_the_real_parent(tmp_path: Path) -> None:
     await asyncio.gather(runtime.run(_parent_child), _cancel())
     started = [
         e["payload"]["producer"]
-        for e in api.read_record(tmp_path / "rec")
-        if e["kind"] == api.PRODUCER_STARTED
+        for e in read_record(tmp_path / "rec")
+        if e["kind"] == PRODUCER_STARTED
     ]
     head = next(p for p in started if p["kind"] == "head")
     assert got["ref"]["parent"] == head["instance"]
@@ -89,19 +100,19 @@ async def _three_ticks(_inp: object) -> AsyncIterator[Tick]:
 
 
 async def test_event_counts_stops_a_producer_at_its_cap(tmp_path: Path) -> None:
-    budget = api.Budget(event_counts={"Tick": api.Cap(limit=2, reason="two ticks at most")})
+    budget = Budget(event_counts={"Tick": Cap(limit=2, reason="two ticks at most")})
 
     ticker = Producer(_three_ticks, (Tick,), deterministic=True, budget=budget)
     topo = Topology(
         producers=(ticker,),
         initial=(Initial(ticker, None),),
-        termination=api.quiescence(),
+        termination=quiescence(),
     )
 
-    await api.Runtime(tmp_path / "rec").run(topo)
-    envs = list(api.read_record(tmp_path / "rec"))
+    await Runtime(tmp_path / "rec").run(topo)
+    envs = list(read_record(tmp_path / "rec"))
     assert [e["payload"]["n"] for e in envs if e["kind"] == "Tick"] == [0, 1]
-    failed = [e["payload"] for e in envs if e["kind"] == api.PRODUCER_FAILED]
+    failed = [e["payload"] for e in envs if e["kind"] == PRODUCER_FAILED]
     assert len(failed) == 1
     assert failed[0]["budget_exceeded"] == {
         "axis": "event_counts",
@@ -119,22 +130,22 @@ def test_a_factory_that_raises_is_refused_at_registration() -> None:
     topo = Topology(
         producers=(bad,),
         initial=(Initial(bad, None),),
-        termination=api.quiescence(),
+        termination=quiescence(),
     )
 
-    with pytest.raises(api.RegistrationError, match="no socket at build time"):
+    with pytest.raises(RegistrationError, match="no socket at build time"):
         topo.to_registration()
 
 
 def test_one_subscription_rule() -> None:
-    ref = api.ProducerRef(kind="writer", instance="i-1", parent=None)
-    event = api.Event(seq=0, kind="Note", schema="Note@1", producer=ref, t=0.0, payload={})
-    assert api.Subscription(kinds=frozenset({"Note"})).matches(event)
-    assert api.Subscription(producers=frozenset({"writer"})).matches(event)
-    assert api.Subscription(producers=frozenset({"i-1"})).matches(event)
-    assert not api.Subscription(kinds=frozenset({"Other"})).matches(event)
-    bare = api.Event(seq=1, kind="Note", schema="Note@1", producer=None, t=0.0, payload={})
-    assert not api.Subscription(producers=frozenset({"writer"})).matches(bare)
+    ref = ProducerRef(kind="writer", instance="i-1", parent=None)
+    event = Event(seq=0, kind="Note", schema="Note@1", producer=ref, t=0.0, payload={})
+    assert Subscription(kinds=frozenset({"Note"})).matches(event)
+    assert Subscription(producers=frozenset({"writer"})).matches(event)
+    assert Subscription(producers=frozenset({"i-1"})).matches(event)
+    assert not Subscription(kinds=frozenset({"Other"})).matches(event)
+    bare = Event(seq=1, kind="Note", schema="Note@1", producer=None, t=0.0, payload={})
+    assert not Subscription(producers=frozenset({"writer"})).matches(bare)
     env = {
         "seq": 0,
         "kind": "Note",
@@ -143,17 +154,17 @@ def test_one_subscription_rule() -> None:
         "payload": {},
         "producer": {"kind": "writer", "instance": "i-1", "parent": None},
     }
-    assert api.Event.from_envelope(env) == event
+    assert Event.from_envelope(env) == event
 
 
 def test_one_copy_of_the_outcome_strings() -> None:
     for phase, status in (
-        (RunPhase.PAUSED, api.RunStatus.PAUSED),
-        (RunPhase.FINALISED, api.RunStatus.FINALISED),
-        (RunPhase.FAILED, api.RunStatus.FAILED),
+        (RunPhase.PAUSED, RunStatus.PAUSED),
+        (RunPhase.FINALISED, RunStatus.FINALISED),
+        (RunPhase.FAILED, RunStatus.FAILED),
     ):
         assert phase.value == status.value
-    assert {r.value for r in api.RunFailureReason} == {
+    assert {r.value for r in RunFailureReason} == {
         "view_failure",
         "kernel_error",
         "stuck_quiescent",
@@ -161,6 +172,6 @@ def test_one_copy_of_the_outcome_strings() -> None:
 
 
 def test_quiescence_takes_no_timer() -> None:
-    policy = api.quiescence()
+    policy = quiescence()
     assert policy.name == "quiescence"
     assert not hasattr(policy, "watchdog_seconds")

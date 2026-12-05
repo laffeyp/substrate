@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import api
+from substrate.termination import any_of, quiescence, threshold_count
 from ..models import Responder
 from ..kernel.topology import Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
@@ -90,9 +90,9 @@ def swebench_solve_and_grade_topology(
         triggers=(*frag.triggers, grade),
         routes=frag.routes,
         initial=repair.initial,
-        termination=api.any_of(
-            api.threshold_count("GradeResult", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("GradeResult", 1),
+            quiescence(),
         ),
     )
 

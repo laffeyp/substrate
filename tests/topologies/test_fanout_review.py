@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import changed_files, fanout_review_topology
 from substrate.topologies.code_review import DEFAULT_ROLES
@@ -83,9 +84,9 @@ def test_fanout_review_reviews_the_diff_and_finalises(tmp_path: Path) -> None:
     )
     import asyncio
 
-    result = asyncio.run(api.Runtime(tmp_path / "run").run(topo))
+    result = asyncio.run(Runtime(tmp_path / "run").run(topo))
     assert result.status == "finalised"  # the runtime's own verdict, not inferred from the tail
-    events = list(api.read_record(tmp_path / "run"))
+    events = list(read_record(tmp_path / "run"))
     kinds = [e["kind"] for e in events]
 
     # the panel reviewed and the judge adjudicated on the gathered diff
@@ -126,8 +127,8 @@ def test_a_narrow_panel_still_adjudicates(tmp_path: Path) -> None:
         judge=DeterministicResponder(seed=99),
         roles=roles,  # quorum left at its default of 3, above the 2-role panel size
     )
-    result = asyncio.run(api.Runtime(tmp_path / "run").run(topo))
-    kinds = [e["kind"] for e in api.read_record(tmp_path / "run")]
+    result = asyncio.run(Runtime(tmp_path / "run").run(topo))
+    kinds = [e["kind"] for e in read_record(tmp_path / "run")]
     assert result.status == "finalised"
     assert kinds.count("CritiquePosted") == 2
     assert (
@@ -180,7 +181,7 @@ def test_the_gathered_diff_reaches_the_reviewers(tmp_path: Path) -> None:
         judge=DeterministicResponder(seed=99),
         roles=roles,
     )
-    asyncio.run(api.Runtime(tmp_path / "run").run(topo))
+    asyncio.run(Runtime(tmp_path / "run").run(topo))
     # every reviewer's prompt carried the actual gathered diff, not an empty blob
     for role, spy in responders.items():
         assert spy.prompts, f"{role} reviewer was never called"

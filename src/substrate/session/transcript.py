@@ -135,7 +135,7 @@ def resolve_driver_context(
     On a failed live probe, an adapter falls back to the CLI chain. `now` is injectable for tests;
     `cache` is the caller's `DriverContextCache` (the daemon's `App` holds one).
     """
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     from .context_windows import (
         CONTEXT_SOURCE_FIXED,

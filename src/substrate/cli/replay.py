@@ -8,7 +8,8 @@ import sys
 
 import click
 
-from substrate import api
+from substrate.record import first_divergence
+from substrate.replay import replay as _replay
 
 from . import main
 from ._common import (
@@ -25,14 +26,14 @@ def replay(root: str, level: str, diff_root: str | None) -> None:
     """Replay a record at an honesty tier (F-CLI-2). Exit 0 on success, non-zero on failure
     or on a refused/deferred tier."""
     if diff_root is not None:
-        div = api.first_divergence(root, diff_root)
+        div = first_divergence(root, diff_root)
         if div is None:
             click.echo("equivalent under D-8 (no divergence)")
         else:
             click.echo(f"first divergence at index {div.index} (seq={div.seq})")
         return
     try:
-        result = api.replay(root, level=level)  # type: ignore[arg-type]
+        result = _replay(root, level=level)  # type: ignore[arg-type]
     except NotImplementedError as exc:
         # Level 3(b) is a documented deferral (spec amendment A1.1), surfaced as a distinct
         # message, NOT a silent pass and NOT an opaque crash.

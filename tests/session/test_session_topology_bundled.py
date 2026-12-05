@@ -20,7 +20,10 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.record import first_divergence
+from substrate.replay import assert_replayable
 from substrate.testing import assert_event, assert_sequence
 from substrate import topologies as bundled
 
@@ -42,7 +45,7 @@ def test_session_is_in_bundled_registry() -> None:
 @pytest.mark.asyncio
 async def test_bundled_session_runs_to_finalised(tmp_path: Path) -> None:
     root = tmp_path / "sess-bundled"
-    result = await api.Runtime(root).run(bundled.BUNDLED["session"]())
+    result = await Runtime(root).run(bundled.BUNDLED["session"]())
     assert result.status == "finalised"
     assert_event(root, "UserMessage", turn_index=0)
     assert_event(root, "UserMessage", turn_index=1)
@@ -52,7 +55,7 @@ async def test_bundled_session_runs_to_finalised(tmp_path: Path) -> None:
     assert_event(root, "SessionEnded", reason="user_exit")
     # The whole CI run is deterministic: scripted opener + DeterministicResponder +
     # deterministic CALCULATOR tool. Level-3(a) replay is a first-class assertion.
-    api.assert_replayable(root, "3a")
+    assert_replayable(root, "3a")
 
 
 @pytest.mark.asyncio
@@ -67,19 +70,15 @@ async def test_bundled_session_matches_committed_record(tmp_path: Path) -> None:
             "`uv run python scripts/gen_topology_records.py`"
         )
     root = tmp_path / "sess-bundled"
-    await api.Runtime(root).run(bundled.BUNDLED["session"]())
-    divergence = api.first_divergence(root, _COMMITTED_RECORD)
+    await Runtime(root).run(bundled.BUNDLED["session"]())
+    divergence = first_divergence(root, _COMMITTED_RECORD)
     assert divergence is None, (
         f"bundled session run diverges from committed CI record at seq {divergence}"
     )
     # Structural sanity: same payload-kind sequence as the committed record.
-    fresh_kinds = [
-        e["kind"] for e in api.read_record(root) if not e["kind"].startswith("substrate.")
-    ]
+    fresh_kinds = [e["kind"] for e in read_record(root) if not e["kind"].startswith("substrate.")]
     committed_kinds = [
-        e["kind"]
-        for e in api.read_record(_COMMITTED_RECORD)
-        if not e["kind"].startswith("substrate.")
+        e["kind"] for e in read_record(_COMMITTED_RECORD) if not e["kind"].startswith("substrate.")
     ]
     assert fresh_kinds == committed_kinds
 
@@ -92,7 +91,7 @@ def test_committed_record_carries_the_expected_sequence() -> None:
             f"committed CI record not present at {_COMMITTED_RECORD} — regenerate with "
             "`uv run python scripts/gen_topology_records.py`"
         )
-    envs = list(api.read_record(_COMMITTED_RECORD))
+    envs = list(read_record(_COMMITTED_RECORD))
     payload_kinds = [e["kind"] for e in envs if not e["kind"].startswith("substrate.")]
     # Three turns × (UserMessage → ModelReply → Returned) minus the last
     # Returned (SessionEnded lands and threshold_count matches before return-on-reply can

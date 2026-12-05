@@ -18,7 +18,7 @@ import asyncio
 import shutil
 from pathlib import Path
 
-from substrate.api import Runtime
+from substrate.kernel.runtime import Runtime
 from substrate.topologies import bundled
 
 TOPOS = Path(__file__).resolve().parent.parent / "src" / "substrate" / "topologies"

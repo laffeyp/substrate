@@ -9,7 +9,7 @@ failure), (c) the summary tally, and (d) that it accepts both a root path and an
 of envelopes — the inspect-surface contract.
 """
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.record import narrate, narration_summary
 from substrate import topologies as bundled
 
@@ -74,13 +74,13 @@ def test_determinism_no_wallclock_leak() -> None:
 
 def test_accepts_root_path_and_iterable_equivalently() -> None:
     from_path = [(line.seq, line.text) for line in narrate(REC)]
-    envelopes = list(api.read_record(REC))
+    envelopes = list(read_record(REC))
     from_iter = [(line.seq, line.text) for line in narrate(envelopes)]
     assert from_path == from_iter
 
 
 def test_narrate_does_not_mutate_input_envelopes() -> None:
-    envelopes = list(api.read_record(REC))
+    envelopes = list(read_record(REC))
     import copy
 
     before = copy.deepcopy(envelopes)
@@ -284,7 +284,7 @@ def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanati
 
     rec = Record.open(REC)
     assert list(narrate(rec, lifecycle=True)) == list(narrate(REC, lifecycle=True))
-    assert list(narrate(rec)) == list(narrate(list(api.read_record(REC))))
+    assert list(narrate(rec)) == list(narrate(list(read_record(REC))))
     assert narration_summary(rec) == narration_summary(REC)
     for instance in [
         e.payload.instance for e in rec.events() if e.kind == "substrate.TriggerFired"

@@ -32,6 +32,9 @@ from typing import Any, Final, Protocol
 from msgspec import UNSET, Struct
 
 from ...kernel.constants import RunStatus
+from substrate.kernel.constants import RUN_STARTED
+from substrate.kernel.log.record import read_first_envelope, read_record
+from substrate.record import first_divergence, narrate, narration_summary, run_graph
 from substrate.tools import Tool, ToolContext, positive_int
 
 # Sprint 072 named this file as a target for TOOL_NAME_* constants; the
@@ -248,10 +251,10 @@ def _extract_terminal_output(record_root: str) -> Any:
     Solved, Synthesis). Returns None on empty record or read failure."""
     from pathlib import Path
 
-    from ... import api
+    from substrate.kernel.log.record import read_record
 
     try:
-        envelopes = list(api.read_record(Path(record_root)))
+        envelopes = list(read_record(Path(record_root)))
     except Exception:  # noqa: BLE001 — a torn record is a real state, not our concern here; None output.
         return None
     for env in reversed(envelopes):
@@ -407,16 +410,14 @@ def _extract_application_name(record_root: str) -> str | None:
     """The record's topology/application name: RunStarted.payload.name, written by the caller of
     `Runtime.run(..., name=...)` (). This used to read payload.topology as a string;
     payload.topology is the topology's STRUCTURE (a dict), so it never matched any real record.
-    Reads only the record's first line (api.read_first_envelope)."""
+    Reads only the record's first line (read_first_envelope)."""
     from pathlib import Path
 
-    from ... import api
-
     try:
-        env = api.read_first_envelope(Path(record_root))
+        env = read_first_envelope(Path(record_root))
     except Exception:  # noqa: BLE001 — unreadable record: the filter treats it as no-match.
         return None
-    if env is None or env.get("kind") != api.RUN_STARTED:
+    if env is None or env.get("kind") != RUN_STARTED:
         return None
     payload = env.get("payload") or {}
     name = payload.get("name") if isinstance(payload, dict) else None
@@ -468,8 +469,6 @@ def _inspect_record_impl(
     """
     from pathlib import Path
 
-    from ... import api
-
     format_name = str(args.format)
     filt = args.filter or {}
     if not isinstance(filt, dict):
@@ -500,14 +499,14 @@ def _inspect_record_impl(
     # a path with no record read as an empty one, so a model that
     # mistyped the path got ok=True, total_events=0, finalised=False and reported
     # a real, finished record as unfinished. An absent record is an error.
-    if not record_root.is_dir() or api.read_first_envelope(record_root) is None:
+    if not record_root.is_dir() or read_first_envelope(record_root) is None:
         raise ValueError(
             f"{TOOL_NAME_INSPECT_RECORD}: no record at {record_root_str}"
             + _records_near(record_root)
         )
 
     if format_name == "summary":
-        summary = api.narration_summary(record_root)
+        summary = narration_summary(record_root)
         return {
             "format": "summary",
             "finalised": summary.finalised,
@@ -522,7 +521,7 @@ def _inspect_record_impl(
         }
 
     if format_name == "run_graph":
-        graph = api.run_graph(record_root)
+        graph = run_graph(record_root)
         return {
             "format": "run_graph",
             "status": graph.status,
@@ -549,7 +548,7 @@ def _inspect_record_impl(
             raise ValueError(
                 f"{TOOL_NAME_INSPECT_RECORD}: format='first_divergence' requires `compare_record`"
             )
-        divergence = api.first_divergence(record_root, Path(str(compare_record)))
+        divergence = first_divergence(record_root, Path(str(compare_record)))
         if divergence is None:
             return {"format": "first_divergence", "diverged": False}
         return {
@@ -562,7 +561,7 @@ def _inspect_record_impl(
         }
 
     if format_name == "narrate":
-        lines = list(api.narrate(record_root))
+        lines = list(narrate(record_root))
         rendered = "\n".join(str(line) for line in lines)
         if _estimate_tokens(rendered) > cap_tokens:
             rendered = rendered[: cap_tokens * 4]
@@ -579,9 +578,7 @@ def _inspect_record_impl(
             record_app = _extract_application_name(record_root_str)
             if record_app != filt["application"]:
                 return {"format": "events", "events": [], "has_more": False}
-        envelopes = list(
-            api.read_record(record_root, resolve_blobs=True)
-        )  # the model reads payloads
+        envelopes = list(read_record(record_root, resolve_blobs=True))  # the model reads payloads
         filtered = _filter_events(envelopes, filt)
         if start_seq > 0:
             filtered = [env for env in filtered if int(env.get("seq", -1)) >= start_seq]
@@ -625,7 +622,6 @@ def _records_near(path: Any) -> str:
     does not exist, under the nearest folder above it that does. A model that dropped part of a long
     path (K340-Q-1: `.../seeded` called as `...`) gets the path it meant. At most
     `_NEAR_ENTRIES_READ` entries are read and `_NEAR_RECORDS_SHOWN` named; "" when none is found."""
-    from ... import api
 
     folder = path
     while not folder.is_dir():
@@ -639,7 +635,7 @@ def _records_near(path: Any) -> str:
         return ""
     for child in entries:
         try:
-            if api.read_first_envelope(child) is not None:
+            if read_first_envelope(child) is not None:
                 found.append(str(child))
         except (OSError, ValueError):
             continue

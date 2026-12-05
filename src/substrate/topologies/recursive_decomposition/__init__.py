@@ -28,7 +28,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
 from ...models import Responder, ModelRequest
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
@@ -180,7 +181,7 @@ def recursive_decomposition_topology(
                     "task": c.event.task,
                     "depth": c.event.depth,
                 },
-                policy=api.PerEvent(),
+                policy=PerEvent(),
                 name=_Vocab.SPAWN_SOLVER,
             ),
             # the depth-budget boundary: a subtask proposed beyond max_depth fires the guard (which
@@ -195,12 +196,12 @@ def recursive_decomposition_topology(
                     "depth": c.event.depth,
                     "budget": max_depth,
                 },
-                policy=api.PerEvent(),
+                policy=PerEvent(),
                 name=_Vocab.DEPTH_BUDGET,
             ),
         ),
         initial=(Initial(planner, None),),
         # quiescence: the run finalises when no Producer is running and no subtask is in flight
         # (all_completed cannot be used — the started count grows as the tree spawns).
-        termination=api.quiescence(),
+        termination=quiescence(),
     )

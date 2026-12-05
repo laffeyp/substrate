@@ -22,7 +22,7 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from enum import StrEnum
 from typing import Any, cast
 
-from .. import api
+from substrate.termination import any_of, quiescence, threshold_count
 from ..models import Responder, OllamaResponder, ProviderQuota, RateLimitedResponder
 from ..models.rate_limit import OllamaQuota, SemaphorePool
 from ..kernel.topology import Initial, Topology
@@ -95,9 +95,9 @@ def _backend_topology(solve: Callable[[], str]) -> Topology:
     return Topology(
         producers=(solver,),
         initial=(Initial(solver, None),),
-        termination=api.any_of(
-            api.threshold_count("SelectedPatch", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("SelectedPatch", 1),
+            quiescence(),
         ),
     )
 
@@ -144,9 +144,9 @@ def _backend_topology_with_grade(
         producers=(solver, grader),
         triggers=(grade,),
         initial=(Initial(solver, None),),
-        termination=api.any_of(
-            api.threshold_count("GradeResult", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("GradeResult", 1),
+            quiescence(),
         ),
     )
 

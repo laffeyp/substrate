@@ -8,7 +8,7 @@ from pathlib import Path
 
 import click
 
-from substrate import api
+from substrate.kernel.log.sidecar import read_sidecar
 
 from . import main
 from ._common import (
@@ -24,7 +24,7 @@ from ._common import (
 def stats(root: str, sidecar: str) -> None:
     """Read an off-bus sidecar (writer_stats / diagnostics) from a record (§6.4 / §3.8)."""
     path = Path(root) / "sidecar" / f"{sidecar}.jsonl"
-    records = api.read_sidecar(path)
+    records = read_sidecar(path)
     if not records:
         _err.print(f"[empty] no {sidecar} sidecar at {path}")
         return

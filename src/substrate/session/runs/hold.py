@@ -27,7 +27,9 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.replay import replay
 from ...kernel.topology import Topology
 from ...kernel.errors import describe_error
 from ...topologies.tool_loop import ToolCall
@@ -70,7 +72,7 @@ def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
     root = Path(ctx.record_root)
     runtime = ctx.runtime
     seq = -1
-    for env in api.read_record(root):
+    for env in read_record(root):
         if (
             env.get("kind") == ToolCall.__name__
             and (env.get("payload") or {}).get("call_id") == call_id
@@ -132,7 +134,7 @@ class RunTable:
         def worker() -> None:
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
-            runtime = api.Runtime(held.record_root)
+            runtime = Runtime(held.record_root)
             held.loop, held.runtime = loop, runtime
             ready.set()
             try:
@@ -175,7 +177,7 @@ class RunTable:
         """The run's events in order from `from_seq`, at most `limit`: seq, kind and payload."""
         held = self._get(owner, run_id)
         out: list[dict[str, Any]] = []
-        for env in api.read_record(held.record_root, resolve_blobs=True):
+        for env in read_record(held.record_root, resolve_blobs=True):
             if int(env["seq"]) < from_seq:
                 continue
             out.append({"seq": env["seq"], "kind": env["kind"], "payload": env.get("payload")})
@@ -186,7 +188,7 @@ class RunTable:
     def replay(self, owner: str, run_id: str) -> dict[str, Any]:
         """The kernel's level-2 replay of the run's record: every recorded decision checked by hash."""
         held = self._get(owner, run_id)
-        result = api.replay(held.record_root, "2")
+        result = replay(held.record_root, "2")
         return {
             "frame_count": result.frame_count,
             "complete": result.complete,
@@ -242,7 +244,7 @@ class RunTable:
         report_seq: int | None = None
         stopped = False
         try:
-            events = list(api.read_record(held.record_root, resolve_blobs=True))
+            events = list(read_record(held.record_root, resolve_blobs=True))
         except Exception:  # noqa: BLE001 — an unreadable record is a failed run, said so below
             events = []
         for env in events:

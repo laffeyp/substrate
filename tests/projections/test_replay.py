@@ -8,15 +8,11 @@ from enum import StrEnum
 import pytest
 from msgspec import Struct
 
-from substrate.api import (
-    PerEvent,
-    Runtime,
-    assert_replayable,
-    quiescence,
-    read_record,
-    replay,
-    threshold_count,
-)
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.replay import assert_replayable, replay
+from substrate.termination import quiescence, threshold_count
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

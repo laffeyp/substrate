@@ -9,8 +9,7 @@ from pathlib import Path
 
 import click
 
-from substrate import app
-
+from substrate.cli import _daemon as daemon_client
 from . import main
 from ._common import (
     EXIT_CONFIG,
@@ -58,7 +57,7 @@ def _ensure_daemon_running() -> None:
     per `[daemon] server_path` and wait up to 3 s. Exit 64 on any failure to
     reach a running daemon after the launch attempt."""
 
-    if app.daemon_client.is_running(timeout=1.0):
+    if daemon_client.is_running(timeout=1.0):
         return
     server_path = _daemon_server_path()
     if not server_path:
@@ -75,7 +74,7 @@ def _ensure_daemon_running() -> None:
     import time as _time
 
     for _ in range(30):
-        if app.daemon_client.is_running(timeout=0.5):
+        if daemon_client.is_running(timeout=0.5):
             return
         _time.sleep(0.1)
     _err.print("[config] daemon failed to start; try `substrate daemon --foreground`")

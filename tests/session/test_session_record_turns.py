@@ -29,7 +29,7 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.session import ModelReply, ModelThinking, UserMessage
 from substrate.session.record import (
     SessionRecord,
@@ -55,7 +55,7 @@ _COMMITTED_RECORDS: dict[str, Path] = {
 
 def _events(root: Path) -> list[dict[str, Any]]:
     assert root.exists(), f"committed record missing at {root}"
-    envs = list(api.read_record(root, resolve_blobs=True))
+    envs = list(read_record(root, resolve_blobs=True))
     assert envs, f"committed record is empty at {root}"
     return envs
 

@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models.harness_streams import ClaudeStreamParser, StreamUsage
 from substrate.models.models import CliResponder
 from substrate.kernel.event import Event
@@ -162,7 +162,7 @@ def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) 
             )
 
         reg.turn_sync(sid, resume_event_builder=build)
-    events = list(api.read_record(manifest.record_root))
+    events = list(read_record(manifest.record_root))
     replies = [e["payload"]["usage"] for e in events if e["kind"] == "ModelReply"]
     assert all(isinstance(u.get("first_call_prompt_tokens"), int) for u in replies)
     compacted = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]

@@ -27,7 +27,8 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.api import Runtime, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import ModelRequest
 from substrate.models import OllamaResponder
 from tests.support.plain_respond_to import plain_respond_to

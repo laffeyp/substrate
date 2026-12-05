@@ -17,7 +17,10 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import RegistrationError
+from substrate.termination import all_completed, all_of, any_of, quiescence, threshold_count
 from substrate.models import DeterministicResponder
 from substrate.session import (
     UserMessage,
@@ -40,8 +43,8 @@ def _um(text: str) -> UserMessage:
 
 
 def _run(root: Path, topo: Any) -> list[dict[str, Any]]:
-    asyncio.run(api.Runtime(root).run(topo, name="session"))
-    return list(api.read_record(root, resolve_blobs=True))
+    asyncio.run(Runtime(root).run(topo, name="session"))
+    return list(read_record(root, resolve_blobs=True))
 
 
 def test_a_plain_turn_writes_one_reply_and_returns(tmp_path: Path) -> None:
@@ -157,7 +160,7 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
     """The registry's hard tier cancels the live tool when no model is running (session_registry
     `interrupt`). Before K262 only a cancelled model ended the turn; this run then hung."""
     root = tmp_path / "rec"
-    runtime = api.Runtime(root)
+    runtime = Runtime(root)
     topo = session_topology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
@@ -186,7 +189,7 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
         )
 
     asyncio.run(_both())
-    envs = list(api.read_record(root, resolve_blobs=True))
+    envs = list(read_record(root, resolve_blobs=True))
     returned = [e["payload"] for e in envs if e["kind"] == "Returned"]
     assert returned == [{"turn_index": 0, "reason": "interrupted", "detail": ""}]
     assert not any(e["kind"] == "ToolResult" for e in envs)
@@ -194,8 +197,6 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
 
 def test_the_guard_reads_structure_not_names() -> None:
     """A threshold on a kind whose name contains `all_completed` is allowed; the regex refused it."""
-    _refuse_all_completed(api.any_of(api.threshold_count("all_completed_marker", 1)))
-    with pytest.raises(api.RegistrationError):
-        _refuse_all_completed(
-            api.all_of(api.any_of(api.quiescence(), api.all_completed()), api.quiescence())
-        )
+    _refuse_all_completed(any_of(threshold_count("all_completed_marker", 1)))
+    with pytest.raises(RegistrationError):
+        _refuse_all_completed(all_of(any_of(quiescence(), all_completed()), quiescence()))

@@ -171,7 +171,7 @@ def per_turn_fragments(per_turn: str, bundle: str | None) -> list[PromptFragment
 
 def memory_dirs(repo_root: Path | None) -> list[tuple[str, Path]]:
     """The memory directories a session reads (K276): the operator's, then the repo's."""
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     dirs = [("operator", substrate_home() / "memory")]
     if repo_root is not None:

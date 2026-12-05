@@ -20,7 +20,10 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
@@ -58,10 +61,10 @@ def _minimal_interrupt_topology() -> Topology:
                 on=InterruptRequested,
                 start=interrupt_fragment,
                 input=lambda c: {"tier": c.event.tier, "source": c.event.source},
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
         ),
-        termination=api.quiescence(),
+        termination=quiescence(),
         external=(InterruptRequested,),
     )
 
@@ -72,7 +75,7 @@ def test_injected_interrupt_produces_a_fragment_with_the_directive(tmp_path):
     emits one PromptFragment(source="interrupt")."""
 
     async def _run() -> None:
-        runtime = api.Runtime(tmp_path / "rec")
+        runtime = Runtime(tmp_path / "rec")
 
         async def _fire() -> None:
             await asyncio.sleep(0.1)
@@ -87,7 +90,7 @@ def test_injected_interrupt_produces_a_fragment_with_the_directive(tmp_path):
         await asyncio.gather(runtime.run(_minimal_interrupt_topology()), _fire())
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
 
     marks = [e for e in envs if e.get("kind") == "InterruptRequested"]
     assert len(marks) == 1, f"expected 1 InterruptRequested envelope, got {len(marks)}"
@@ -117,11 +120,11 @@ def test_no_injection_yields_no_interrupt_fragment(tmp_path):
     the injected kind."""
 
     async def _run() -> None:
-        runtime = api.Runtime(tmp_path / "rec")
+        runtime = Runtime(tmp_path / "rec")
         await runtime.run(_minimal_interrupt_topology())
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     interrupt_fragments = [
         e
         for e in envs

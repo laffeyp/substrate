@@ -20,7 +20,7 @@ finds it by the same name. The registry:
     rewritten on every state change. The record is the source of truth; the
     manifest is a hint the boot scan reads to rebuild the in-memory catalog.
   - **Boot scan** walks `~/.substrate/sessions/*/`, checks each record's status
-    via `api.recover_open_segment` (hot segment → `interrupted`) and read_record
+    via `recover_open_segment` (hot segment → `interrupted`) and read_record
     (RunFinalised present → `ended`; otherwise → `parked`), and rewrites the
     manifest status field to match reality.
 
@@ -75,7 +75,11 @@ from typing import TYPE_CHECKING, Any, cast
 # threading.Lock (see the __init__ note), not an asyncio.Lock.
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.constants import RUN_FINALISED, RunStatus, TERMINATION_MATCHED
+from substrate.kernel.errors import RecordGapError
+from substrate.kernel.log.record import has_torn_tail, read_first_envelope, read_record
+from substrate.kernel.runtime import Runtime, append_at_rest
+from substrate.kernel.termination import Decision
 from substrate.models import DriverParamKey
 from substrate.kernel.errors import CRCMismatchError
 from .mcp_channel import McpChannels
@@ -106,7 +110,7 @@ class WorkspaceShape(StrEnum):
 
 
 def _sessions_base_default() -> Path:
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return substrate_home() / "sessions"
 
@@ -250,7 +254,7 @@ class FreshSessionRequiresUserMessage(Exception):
 
 class TornRecordOnResume(Exception):
     """Sprint 220b: raised by `turn_sync` when a session's record directory
-    exists but `api.read_record` raises (RecordGapError, TornFrameError,
+    exists but `read_record` raises (RecordGapError, TornFrameError,
     CRCMismatchError, FsyncError, or any IO error). The daemon refuses to
     dispatch either primitive: `Runtime.run` on a directory with existing
     sealed segments would double-head the record; `Runtime.resume` would
@@ -294,7 +298,7 @@ class TurnHandle:
         self.record_root_key: str | None = None
         self.loop: asyncio.AbstractEventLoop | None = None
         self.task: asyncio.Task[Any] | None = None
-        self.runtime: api.Runtime | None = None
+        self.runtime: Runtime | None = None
         self.pending: tuple[str, str] | None = None
 
 
@@ -931,7 +935,7 @@ class _SessionManifestStore:
         (editor shared item 0(d)). A view's edit is the use: the person saved a file, and the
         record says so beside the session's own edits.
 
-        Between turns the per-session lock is free: the event goes through `api.append_at_rest`,
+        Between turns the per-session lock is free: the event goes through `append_at_rest`,
         which appends it without starting a turn. During a turn the lock is held: the event goes
         through the running turn's `Runtime.inject_event`, on the turn's own loop, and only while
         the run there is still running, so an event queued as the turn pauses is not left on an
@@ -940,7 +944,7 @@ class _SessionManifestStore:
 
         Returns `{"written": "at_rest", "seq": <int>}` or `{"written": "live", "seq": None}` (an
         injected event's seq is assigned by the run's writer, after this returns). Raises
-        `KeyError` for an unknown session, `api.RecordNotAtRestError` for a session with no
+        `KeyError` for an unknown session, `RecordNotAtRestError` for a session with no
         record yet, a record left mid-turn, or an ended session (its `RunFinalised` is terminal), `TimeoutError` when neither path opened in time.
         """
         import concurrent.futures
@@ -955,7 +959,7 @@ class _SessionManifestStore:
         while True:
             if threading_lock.acquire(blocking=False):
                 try:
-                    return {"written": "at_rest", "seq": api.append_at_rest(record_root, event)}
+                    return {"written": "at_rest", "seq": append_at_rest(record_root, event)}
                 finally:
                     threading_lock.release()
             handle = reg._running_handles.get(session_id)
@@ -1172,7 +1176,7 @@ class _SessionTurnDispatcher:
                         timeout_seconds=timeout_seconds,
                         handle_out=turn_handle,
                     )
-            except (api.RecordGapError, CRCMismatchError) as exc:
+            except (RecordGapError, CRCMismatchError) as exc:
                 # The resume's own read found the record damaged past its first frame.
                 reg.update_status(session_id, SessionStatus.INTERRUPTED)
                 raise TornRecordOnResume(session_id, record_root, exc) from exc
@@ -1190,9 +1194,9 @@ class _SessionTurnDispatcher:
             finally:
                 reg._running_handles.pop(session_id, None)
             status_str = getattr(result, "status", "paused")
-            if status_str == api.RunStatus.FINALISED:
+            if status_str == RunStatus.FINALISED:
                 new_status: SessionStatus = SessionStatus.ENDED
-            elif status_str == api.RunStatus.FAILED:
+            elif status_str == RunStatus.FAILED:
                 new_status = SessionStatus.INTERRUPTED
             else:
                 new_status = SessionStatus.PARKED
@@ -1648,7 +1652,7 @@ def _record_state(record_root: Path) -> tuple[str, BaseException | None]:
                      `turn_sync` composes `Runtime.run(session_topology)` and
                      the `first_message` producer emits the first `UserMessage`.
       - `"has_envelopes"` → at least one complete envelope; `Runtime.resume`.
-      - `"torn"`    → `api.read_record` raised. The daemon must refuse both
+      - `"torn"`    → `read_record` raised. The daemon must refuse both
                      primitives: `.run` would write a fresh `RunStarted` at
                      seq 0 alongside sealed segments (double-head or
                      persistent-bus lock throw); `.resume` would try to read
@@ -1667,10 +1671,10 @@ def _record_state(record_root: Path) -> tuple[str, BaseException | None]:
     """
     if not record_root.exists():
         return ("empty", None)
-    if api.read_first_envelope(record_root) is not None:
+    if read_first_envelope(record_root) is not None:
         return ("has_envelopes", None)
     try:
-        has_any = any(True for _ in api.read_record(record_root))
+        has_any = any(True for _ in read_record(record_root))
     except Exception as exc:  # noqa: BLE001 — reclassify below as torn
         return ("torn", exc)
     return ("has_envelopes" if has_any else "empty", None)
@@ -1829,7 +1833,7 @@ def _run_run_sync(
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            runtime = api.Runtime(record_root, persistent=True)
+            runtime = Runtime(record_root, persistent=True)
             task = loop.create_task(runtime.run(factory, name="session"))
             if handle_out is not None:
                 handle_out.loop = loop
@@ -1893,7 +1897,7 @@ def _run_resume_sync(
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            runtime = api.Runtime(record_root, persistent=True)
+            runtime = Runtime(record_root, persistent=True)
             task = loop.create_task(runtime.resume(factory, resume_event=resume_event))
             if handle_out is not None:
                 handle_out.loop = loop
@@ -2003,28 +2007,28 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
         landed; the record's tail is honest but the run is not resumable
         without a specific decision from the operator)
 
-    `api.recover_open_segment` is deliberately NOT called here: it truncates a
+    `recover_open_segment` is deliberately NOT called here: it truncates a
     torn tail, which is a write operation the boot scan must not perform.
     """
     if not record_root.exists():
         return SessionStatus.PARKED
-    if api.has_torn_tail(record_root):
+    if has_torn_tail(record_root):
         return SessionStatus.INTERRUPTED
     try:
-        envelopes = list(api.read_record(record_root))
+        envelopes = list(read_record(record_root))
     except Exception:  # noqa: BLE001 — a corrupt record is a real state, not a crash
         return SessionStatus.INTERRUPTED
     if not envelopes:
         return SessionStatus.INTERRUPTED
     last = envelopes[-1]
     kind = last.get("kind", "")
-    if kind == api.RUN_FINALISED:
+    if kind == RUN_FINALISED:
         return SessionStatus.ENDED
-    if kind == api.TERMINATION_MATCHED:
+    if kind == TERMINATION_MATCHED:
         payload = last.get("payload") or {}
         if (
             isinstance(payload, dict)
-            and payload.get("decision") == api.Decision.PAUSE_AWAIT_INPUT.value
+            and payload.get("decision") == Decision.PAUSE_AWAIT_INPUT.value
         ):
             return SessionStatus.PARKED
     return SessionStatus.INTERRUPTED
@@ -2039,7 +2043,7 @@ def _next_turn_index_from_record(record_root: Path) -> int:
         return 0
     highest = -1
     try:
-        for env in api.read_record(record_root, resolve_blobs=True):  # a long UserMessage is a blob
+        for env in read_record(record_root, resolve_blobs=True):  # a long UserMessage is a blob
             if env.get("kind") == UserMessage.__name__:
                 payload = env.get("payload") or {}
                 if isinstance(payload, dict) and "turn_index" in payload:
@@ -2142,7 +2146,7 @@ def _replace(m: SessionManifest, **kwargs: Any) -> SessionManifest:
 
 
 # public read projections over on-disk registry state. Same
-# class as `api.read_record` — pure reads, no side effects. Substrate-ui
+# class as `read_record` — pure reads, no side effects. Substrate-ui
 # and any other consumer that wants to classify a session's true status
 # without opening a Runtime imports these public names; the underscore
 # originals stay in place as the primary definitions so every internal

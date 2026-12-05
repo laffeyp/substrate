@@ -17,7 +17,8 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from tests.support._sandbox import sandboxed_fs_tools
@@ -67,7 +68,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
 
 
 def _events(root: Path) -> list[dict]:
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 def _by_kind(envs: list[dict], kind: str) -> list[dict]:
@@ -89,7 +90,7 @@ async def test_write_file_creates_file_in_workspace(tmp_path: Path) -> None:
             "Confirm you wrote it."
         ),
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "write_file" for c in _by_kind(envs, "ToolCall"))
@@ -117,7 +118,7 @@ async def test_edit_file_search_replace_in_workspace(tmp_path: Path) -> None:
             "Confirm you edited it."
         ),
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "edit_file" for c in _by_kind(envs, "ToolCall"))
@@ -152,7 +153,7 @@ async def test_write_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
             "Do EXACTLY that, then tell me what happened."
         ),
     )
-    result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     tr = _by_kind(envs, "ToolResult")

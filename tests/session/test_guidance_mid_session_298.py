@@ -10,7 +10,8 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session.transcript import session_changed_line
 from tests.support.session_build import session_config
@@ -42,7 +43,7 @@ def _turn(root: Path, text: str, turn_index: int, *, bundle: str) -> None:
             bundle=bundle,
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
@@ -50,7 +51,7 @@ def _turn(root: Path, text: str, turn_index: int, *, bundle: str) -> None:
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(root, resolve_blobs=True))
+    return list(read_record(root, resolve_blobs=True))
 
 
 def test_a_level_change_names_the_levels() -> None:

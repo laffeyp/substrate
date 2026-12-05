@@ -16,7 +16,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .. import api
+from substrate.kernel.log.record import read_record
 from ..language.catalog import CATALOG
 from ..language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
 from .language_lines import language_lines
@@ -86,7 +86,7 @@ def _window_value(line: Mapping[str, Any], measure: str) -> float | None:
 
 def language_view(record: Path) -> dict[str, Any]:
     """Everything the language page draws for one session record."""
-    events = list(api.read_record(record, resolve_blobs=True))
+    events = list(read_record(record, resolve_blobs=True))
     lines = list(language_lines(events))
     turn = -1
     shifts: list[dict[str, Any]] = []

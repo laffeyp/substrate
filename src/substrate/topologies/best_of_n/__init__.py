@@ -31,7 +31,8 @@ from collections.abc import AsyncIterator, Callable
 from enum import StrEnum
 from typing import Any
 
-from ... import api
+from substrate.kernel.trigger import PerEvent
+from substrate.views import KindBuffer
 from ...models import ModelUsage
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Fragment
@@ -128,7 +129,7 @@ class _Trig(StrEnum):
 # to `verdicts` (the committed View name; the derived name would be `kind-buffer-verdict`).
 VERDICTS: View[tuple[dict[str, Any], ...]] = View(
     ViewName("verdicts"),
-    lambda: api.KindBuffer("Verdict"),
+    lambda: KindBuffer("Verdict"),
     lambda raw: tuple(raw),
 )
 
@@ -237,7 +238,7 @@ def best_of_n_fragment(
         on=Draft,
         start=drafter,
         input=_draft_input,
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Trig.DRAFT,
     )
     validate: Trigger[Candidate, Any] = Trigger(
@@ -248,7 +249,7 @@ def best_of_n_fragment(
             "slot": c.event.slot,
             "response": c.event.response,
         },
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Trig.VALIDATE,
     )
     # a round is done when all N of its verdicts are in; the judge fires ONCE per round at that point.
@@ -261,7 +262,7 @@ def best_of_n_fragment(
             "round": c.event.round,
             "verdicts": round_done.group_in(c),
         },
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Trig.JUDGE,
     )
     return Fragment(

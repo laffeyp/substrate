@@ -10,7 +10,9 @@ The delta — not either run alone — is the demonstration of composition.
 
 import pytest
 
-from substrate.api import Runtime, first_divergence, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.record import first_divergence
 from substrate.topologies.natural_conversation import natural_conversation_topology
 
 

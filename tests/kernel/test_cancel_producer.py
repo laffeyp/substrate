@@ -29,7 +29,11 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Budget, Cap
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, cancel_all_others, pause_await_input, quiescence
 from substrate.kernel.constants import PRODUCER_CANCELLED, RUN_FINALISED
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
@@ -58,7 +62,7 @@ def _slow_topo() -> Topology:
     return Topology(
         producers=(slow,),
         initial=(Initial(slow, input=None),),
-        termination=api.quiescence(),
+        termination=quiescence(),
     )
 
 
@@ -79,21 +83,21 @@ def _park_on_cancel_topo() -> Topology:
                 on=ProducerCancelled,
                 start=park,
                 input=lambda ctx: {"reason": "interrupted"},
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
         ),
-        termination=api.any_of(
-            api.pause_await_input(
+        termination=any_of(
+            pause_await_input(
                 when=lambda tctx: tctx.event is not None and tctx.event.kind == "Park",
                 resume_condition="UserMessage",
             ),
-            api.quiescence(),
+            quiescence(),
         ),
         external=(ProducerCancelled,),
     )
 
 
-def _live_instance(runtime: api.Runtime, kind: str) -> str | None:
+def _live_instance(runtime: Runtime, kind: str) -> str | None:
     """The first live instance of a kind, or None."""
     for inst, k in runtime.live_instances().items():
         if k == kind:
@@ -108,7 +112,7 @@ def _live_instance(runtime: api.Runtime, kind: str) -> str | None:
 
 @pytest.mark.asyncio
 async def test_cancel_producer_records_cause_and_caller(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
     cancelled: dict[str, Any] = {}
 
     async def _fire_cancel():
@@ -123,7 +127,7 @@ async def test_cancel_producer_records_cause_and_caller(tmp_path):
     assert ref["kind"] == "slow"
     assert ref["instance"]
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     cancelled_envs = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
     assert len(cancelled_envs) == 1
     payload = cancelled_envs[0]["payload"]
@@ -146,7 +150,7 @@ async def test_cancel_producer_cross_thread_via_call_soon_threadsafe(tmp_path):
     import time
     from functools import partial
 
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
     loop = asyncio.get_running_loop()
     fired = threading.Event()
 
@@ -177,7 +181,7 @@ async def test_cancel_producer_cross_thread_via_call_soon_threadsafe(tmp_path):
     t.join(timeout=2)
     assert fired.is_set(), "worker thread never found a live slow instance"
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     cancelled_envs = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
     assert len(cancelled_envs) == 1
     payload = cancelled_envs[0]["payload"]
@@ -192,7 +196,7 @@ async def test_cancel_producer_cross_thread_via_call_soon_threadsafe(tmp_path):
 
 @pytest.mark.asyncio
 async def test_cancel_producer_unknown_instance_returns_none(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
     seen: dict[str, Any] = {}
 
     async def _probe():
@@ -204,7 +208,7 @@ async def test_cancel_producer_unknown_instance_returns_none(tmp_path):
     await asyncio.gather(runtime.run(_slow_topo()), _probe())
     assert seen["ref"] is None
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     cancelled_envs = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
     # exactly one — the cleanup, not the bogus id
     assert len(cancelled_envs) == 1
@@ -217,7 +221,7 @@ async def test_cancel_producer_unknown_instance_returns_none(tmp_path):
 
 @pytest.mark.asyncio
 async def test_cancel_producer_already_done_returns_none(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
     outcome: dict[str, Any] = {}
 
     async def _cancel_twice():
@@ -232,7 +236,7 @@ async def test_cancel_producer_already_done_returns_none(tmp_path):
     assert outcome["first"] is not None
     assert outcome["second"] is None
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     cancelled_envs = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
     assert len(cancelled_envs) == 1
 
@@ -244,16 +248,14 @@ async def test_cancel_producer_already_done_returns_none(tmp_path):
 
 @pytest.mark.asyncio
 async def test_cancel_producer_composes_with_wait_for_budget(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
 
     # Wall budget of 10 seconds — plenty, so the external cancel wins the race.
-    slow = Producer(
-        _slow, (Tick,), budget=api.Budget(wall_seconds=api.Cap(limit=10.0, reason="cap"))
-    )
+    slow = Producer(_slow, (Tick,), budget=Budget(wall_seconds=Cap(limit=10.0, reason="cap")))
     topo = Topology(
         producers=(slow,),
         initial=(Initial(slow, input=None),),
-        termination=api.quiescence(),
+        termination=quiescence(),
     )
 
     async def _fire():
@@ -263,7 +265,7 @@ async def test_cancel_producer_composes_with_wait_for_budget(tmp_path):
 
     await asyncio.gather(runtime.run(topo), _fire())
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     cancelled_envs = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
     failed_envs = [e for e in envs if e["kind"] == "substrate.ProducerFailed"]
     assert len(cancelled_envs) == 1
@@ -278,7 +280,7 @@ async def test_cancel_producer_composes_with_wait_for_budget(tmp_path):
 
 @pytest.mark.asyncio
 async def test_cancel_others_policy_writes_cause_policy(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
 
     class Winner(Struct, frozen=True):
         pass
@@ -297,17 +299,17 @@ async def test_cancel_others_policy_writes_cause_policy(tmp_path):
     topo = Topology(
         producers=(winner, loser),
         initial=(Initial(winner, input=None), Initial(loser, input=None)),
-        termination=api.any_of(
-            api.cancel_all_others(
+        termination=any_of(
+            cancel_all_others(
                 when=lambda tctx: tctx.event is not None and tctx.event.kind == "Winner"
             ),
-            api.quiescence(),
+            quiescence(),
         ),
     )
 
     await runtime.run(topo)
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     cancelled_envs = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
     assert len(cancelled_envs) >= 1
     for env in cancelled_envs:
@@ -322,7 +324,7 @@ async def test_cancel_others_policy_writes_cause_policy(tmp_path):
 
 @pytest.mark.asyncio
 async def test_cancel_producer_with_park_subscriber_pauses_run(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec", persistent=True)
+    runtime = Runtime(tmp_path / "rec", persistent=True)
 
     async def _fire():
         await asyncio.sleep(0.2)
@@ -332,7 +334,7 @@ async def test_cancel_producer_with_park_subscriber_pauses_run(tmp_path):
     result, _ = await asyncio.gather(runtime.run(_park_on_cancel_topo()), _fire())
     assert result.status == "paused"
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     kinds = [e["kind"] for e in envs]
     assert PRODUCER_CANCELLED in kinds
     assert "Park" in kinds
@@ -345,7 +347,7 @@ async def test_cancel_producer_with_park_subscriber_pauses_run(tmp_path):
 
 @pytest.mark.asyncio
 async def test_cancel_producer_without_subscriber_ends_at_quiescence(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
 
     async def _fire():
         await asyncio.sleep(0.2)
@@ -355,7 +357,7 @@ async def test_cancel_producer_without_subscriber_ends_at_quiescence(tmp_path):
     result, _ = await asyncio.gather(runtime.run(_slow_topo()), _fire())
     assert result.status == "finalised"
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     assert any(e["kind"] == PRODUCER_CANCELLED for e in envs)
     assert envs[-1]["kind"] == RUN_FINALISED
 
@@ -366,6 +368,6 @@ async def test_cancel_producer_without_subscriber_ends_at_quiescence(tmp_path):
 
 
 def test_cancel_producer_before_run_raises(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
     with pytest.raises(RuntimeError, match="before Runtime"):
         runtime.cancel_producer("any")

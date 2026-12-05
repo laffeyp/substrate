@@ -6,13 +6,11 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.api import (
-    PerEvent,
-    Runtime,
-    assert_event,
-    quiescence,
-    read_record,
-)
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
+from substrate.testing import assert_event
 from substrate.kernel.trigger import Ctx, Trigger
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

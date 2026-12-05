@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
@@ -90,7 +90,7 @@ def _turn(reg: SessionRegistry, sid: str, text: str) -> Path:
 
 
 def _ended_events(root: Path) -> list[dict[str, Any]]:
-    return [e for e in api.read_record(root) if e["kind"] == "BackgroundTaskEnded"]
+    return [e for e in read_record(root) if e["kind"] == "BackgroundTaskEnded"]
 
 
 _TABLES: list[TaskTable] = []
@@ -108,7 +108,7 @@ def test_1_a_task_that_ends_mid_turn_is_recorded_before_the_next_step(tmp_path: 
     reg, tasks = _registry(tmp_path, DeterministicResponder(seed=0), script=script)
     sid = _session(reg, tmp_path, "s_0000000000000104")
     root = _turn(reg, sid, "go")
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     kinds = [e["kind"] for e in envs]
     assert kinds.count("BackgroundTaskEnded") == 1, kinds
     i_ended = kinds.index("BackgroundTaskEnded")

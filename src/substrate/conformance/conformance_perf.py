@@ -35,10 +35,16 @@ from typing import Any
 
 from msgspec import Struct
 
-from .. import api
+from substrate.kernel.constants import PRODUCER_COMPLETED
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import threshold_count
+from substrate.views import KindCount
 from ..kernel.topology import Initial, Topology
 from ..kernel.producer import Producer
 from ..kernel.trigger import Trigger
+from ..kernel.protocols import View as _ViewProto
 from ..kernel.view import View
 from ..kernel.constants import ViewName
 from ..kernel.log.record import NoFsync
@@ -61,10 +67,10 @@ _BEAT_TYPES: tuple[type, ...] = tuple(
 )
 
 
-def _kind_count(kind: str) -> Callable[[], api.View]:
+def _kind_count(kind: str) -> Callable[[], _ViewProto]:
     """A zero-arg factory that mints a fresh KindCount View over one kind (a View accumulates run
     state, so the declaration holds a factory, not a View)."""
-    return lambda: api.KindCount(kind)
+    return lambda: KindCount(kind)
 
 
 def _identity(raw: Any) -> Any:
@@ -114,7 +120,7 @@ def _reference_topology(burst: int) -> Topology:
                     start=beater_p,
                     when=_never(j),
                     input=lambda c: None,
-                    policy=api.PerEvent(),
+                    policy=PerEvent(),
                 )
             )
     return Topology(
@@ -122,7 +128,7 @@ def _reference_topology(burst: int) -> Topology:
         views=tuple(views),
         triggers=tuple(triggers),
         initial=(Initial(beater_p, None),),
-        termination=api.threshold_count(api.PRODUCER_COMPLETED, 1),
+        termination=threshold_count(PRODUCER_COMPLETED, 1),
     )
 
 
@@ -131,8 +137,8 @@ async def measure_append_rate(root: Path, *, burst: int = _BURST) -> tuple[float
     the disk does not dominate the kernel-cycle measurement the N-PERF-1 floor is about."""
     topo = _reference_topology(burst)
     started = time.perf_counter()
-    await api.Runtime(root, fsync=NoFsync(), admission=4096).run(topo)
+    await Runtime(root, fsync=NoFsync(), admission=4096).run(topo)
     elapsed = time.perf_counter() - started
-    n = sum(1 for _ in api.read_record(root))
+    n = sum(1 for _ in read_record(root))
     rate = n / elapsed if elapsed > 0 else 0.0
     return rate, n

@@ -15,7 +15,11 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.constants import PRODUCER_FAILED
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Budget, Cap
+from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 
@@ -29,22 +33,22 @@ async def _times_out(_inp: object) -> AsyncIterator[Never]:
     yield Never(n=0)  # pragma: no cover — makes this an async generator
 
 
-def _topology(budget: api.Budget | None) -> Topology:
+def _topology(budget: Budget | None) -> Topology:
     fetcher = Producer(_times_out, (Never,), deterministic=True, budget=budget)
     return Topology(
         producers=(fetcher,),
         initial=(Initial(fetcher, input={}),),
-        termination=api.quiescence(),
+        termination=quiescence(),
     )
 
 
 def _failed(root: Path) -> list[dict]:
-    return [e for e in api.read_record(root) if e["kind"] == api.PRODUCER_FAILED]
+    return [e for e in read_record(root) if e["kind"] == PRODUCER_FAILED]
 
 
 async def test_a_timeout_without_a_budget_is_an_ordinary_failure(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await asyncio.wait_for(api.Runtime(root).run(_topology(None)), timeout=10)
+    await asyncio.wait_for(Runtime(root).run(_topology(None)), timeout=10)
     failed = _failed(root)
     assert len(failed) == 1
     assert "read timed out" in failed[0]["payload"]["error"]
@@ -53,8 +57,8 @@ async def test_a_timeout_without_a_budget_is_an_ordinary_failure(tmp_path: Path)
 
 async def test_a_timeout_inside_a_budget_is_not_a_budget_breach(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    budget = api.Budget(wall_seconds=api.Cap(limit=30.0, reason="wall cap"))
-    await asyncio.wait_for(api.Runtime(root).run(_topology(budget)), timeout=10)
+    budget = Budget(wall_seconds=Cap(limit=30.0, reason="wall cap"))
+    await asyncio.wait_for(Runtime(root).run(_topology(budget)), timeout=10)
     failed = _failed(root)
     assert len(failed) == 1
     assert "read timed out" in failed[0]["payload"]["error"]

@@ -31,13 +31,13 @@ class View[T]:
 
 def kind_buffer[E: msgspec.Struct](of: type[E], name: StrEnum | None = None) -> View[tuple[E, ...]]:
     """A View over every event of one kind, decoded to a tuple of that Struct. The name derives
-    from the kind (``kind-buffer-candidate``) unless pinned. The factory imports `api.KindBuffer`
+    from the kind (``kind-buffer-candidate``) unless pinned. The factory imports `KindBuffer`
     at call time so this module's module-load does not reach the api layer."""
-    from substrate import api  # function-local to keep kernel at the bottom
+    from substrate.views import KindBuffer
 
     nm = ViewName(name.value if name is not None else f"kind-buffer-{_kebab(of.__name__)}")
     return View(
         nm,
-        lambda: api.KindBuffer(of.__name__),
+        lambda: KindBuffer(of.__name__),
         lambda raw: msgspec.convert(raw, tuple[of, ...]),  # type: ignore[valid-type]
     )

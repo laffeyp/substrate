@@ -12,7 +12,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session.run import RunSpec, write_report
 from substrate.session import session_topology
@@ -64,9 +65,9 @@ def _run(
         )
     )
     root = tmp_path / "record"
-    result = asyncio.run(api.Runtime(root).run(topo, name="session"))
+    result = asyncio.run(Runtime(root).run(topo, name="session"))
     assert result.status == "finalised"
-    return list(api.read_record(root, resolve_blobs=True))
+    return list(read_record(root, resolve_blobs=True))
 
 
 def test_a_run_reports_what_it_did_and_ends(tmp_path: Path) -> None:

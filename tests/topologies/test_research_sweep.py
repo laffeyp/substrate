@@ -12,7 +12,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import gather, research_sweep_topology
 
@@ -37,8 +38,8 @@ def test_map_critique_reduce(tmp_path: Path) -> None:
         critic=DeterministicResponder(seed=1),
         synthesizer=DeterministicResponder(seed=2),
     )
-    result = asyncio.run(api.Runtime(tmp_path / "run").run(topo))
-    events = list(api.read_record(tmp_path / "run"))
+    result = asyncio.run(Runtime(tmp_path / "run").run(topo))
+    events = list(read_record(tmp_path / "run"))
     kinds = [e["kind"] for e in events]
 
     assert result.status == "finalised"  # the runtime's own verdict
@@ -117,7 +118,7 @@ def test_the_question_and_the_document_reach_the_reader(tmp_path: Path) -> None:
         critic=DeterministicResponder(seed=1),
         synthesizer=DeterministicResponder(seed=2),
     )
-    asyncio.run(api.Runtime(tmp_path / "run").run(topo))
+    asyncio.run(Runtime(tmp_path / "run").run(topo))
     assert len(spy.prompts) == 1
     assert "which colors are named?" in spy.prompts[0]  # the QUESTION reached the reader
     assert "azure" in spy.prompts[0]  # the DOCUMENT CONTENT reached the reader
@@ -135,7 +136,7 @@ def test_the_synthesizer_receives_the_findings(tmp_path: Path) -> None:
         critic=DeterministicResponder(seed=1),
         synthesizer=synth,
     )
-    asyncio.run(api.Runtime(tmp_path / "run").run(topo))
+    asyncio.run(Runtime(tmp_path / "run").run(topo))
     assert len(synth.prompts) == 1
     assert (
         "crimson" in synth.prompts[0]
@@ -151,8 +152,8 @@ def test_an_empty_read_becomes_the_no_contribution_marker(tmp_path: Path) -> Non
         critic=DeterministicResponder(seed=1),
         synthesizer=DeterministicResponder(seed=2),
     )
-    asyncio.run(api.Runtime(tmp_path / "run").run(topo))
-    events = list(api.read_record(tmp_path / "run"))
+    asyncio.run(Runtime(tmp_path / "run").run(topo))
+    events = list(read_record(tmp_path / "run"))
     note = next(e["payload"]["note"] for e in events if e["kind"] == "Finding")
     assert note == "(no contribution)"  # the empty-reply fallback, not a bare ""
 
@@ -204,8 +205,8 @@ def test_a_failed_reader_still_synthesizes_not_a_silent_no_answer(tmp_path: Path
         critic=DeterministicResponder(seed=1),
         synthesizer=DeterministicResponder(seed=2),
     )
-    result = asyncio.run(api.Runtime(tmp_path / "run").run(topo))
-    events = list(api.read_record(tmp_path / "run"))
+    result = asyncio.run(Runtime(tmp_path / "run").run(topo))
+    events = list(read_record(tmp_path / "run"))
     kinds = [e["kind"] for e in events]
 
     assert result.status == "finalised"
@@ -227,8 +228,8 @@ def test_a_failed_critic_still_reaches_synthesis(tmp_path: Path) -> None:
         critic=_FailingReader(),  # the critic model is down
         synthesizer=DeterministicResponder(seed=2),
     )
-    result = asyncio.run(api.Runtime(tmp_path / "run").run(topo))
-    events = list(api.read_record(tmp_path / "run"))
+    result = asyncio.run(Runtime(tmp_path / "run").run(topo))
+    events = list(read_record(tmp_path / "run"))
     kinds = [e["kind"] for e in events]
     assert result.status == "finalised"
     assert kinds.count("Gaps") == 1  # emitted despite the failure
@@ -247,8 +248,8 @@ def test_a_failed_synthesizer_still_finalises_with_a_marker(tmp_path: Path) -> N
         critic=DeterministicResponder(seed=1),
         synthesizer=_FailingReader(),  # the synthesizer model is down
     )
-    result = asyncio.run(api.Runtime(tmp_path / "run").run(topo))
-    events = list(api.read_record(tmp_path / "run"))
+    result = asyncio.run(Runtime(tmp_path / "run").run(topo))
+    events = list(read_record(tmp_path / "run"))
     kinds = [e["kind"] for e in events]
     assert result.status == "finalised"
     assert kinds.count("Synthesis") == 1

@@ -19,7 +19,9 @@ from collections.abc import AsyncIterator, Callable
 from enum import StrEnum
 from typing import Any
 
-from ... import api
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, quiescence, threshold_count
+from substrate.views import KindBuffer
 from ...models import Responder, ModelUsage
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Initial, Topology
@@ -86,18 +88,18 @@ class _Trig(StrEnum):
 # `ctx.views[name].value()` access exactly (`[-1]["targets"]`, `int(a["round"])`, `len(...)`). View
 # names are not on the record; they are pinned to the builder's names for legibility.
 _EDIT_LOCATIONS: View[tuple[dict[str, Any], ...]] = View(
-    ViewName(_VIEW_EDIT_LOCATIONS), lambda: api.KindBuffer("EditLocations"), lambda raw: tuple(raw)
+    ViewName(_VIEW_EDIT_LOCATIONS), lambda: KindBuffer("EditLocations"), lambda raw: tuple(raw)
 )
 _APPLIED: View[tuple[dict[str, Any], ...]] = View(
-    ViewName(_VIEW_APPLIED), lambda: api.KindBuffer("AppliedPatch"), lambda raw: tuple(raw)
+    ViewName(_VIEW_APPLIED), lambda: KindBuffer("AppliedPatch"), lambda raw: tuple(raw)
 )
 _SOLVED: View[tuple[dict[str, Any], ...]] = View(
-    ViewName(_VIEW_SOLVED), lambda: api.KindBuffer("Solved"), lambda raw: tuple(raw)
+    ViewName(_VIEW_SOLVED), lambda: KindBuffer("Solved"), lambda raw: tuple(raw)
 )
 # the Fragment registers the `verdicts` View; this handle only READS it (the drafted count), so it
 # is not added to the Topology's views — one `verdicts` View, the Fragment's.
 _VERDICTS: View[tuple[dict[str, Any], ...]] = View(
-    ViewName(_VIEW_VERDICTS), lambda: api.KindBuffer("Verdict"), lambda raw: tuple(raw)
+    ViewName(_VIEW_VERDICTS), lambda: KindBuffer("Verdict"), lambda raw: tuple(raw)
 )
 
 
@@ -316,14 +318,14 @@ def swebench_repair_topology(
 
     # LOCALIZE -> seed the loop: the seeder fires on the localizer's EditLocations (not as an Initial).
     seed_trigger: Trigger[EditLocations, Any] = Trigger(
-        on=EditLocations, start=seeder, input=lambda c: None, policy=api.PerEvent(), name=_Trig.SEED
+        on=EditLocations, start=seeder, input=lambda c: None, policy=PerEvent(), name=_Trig.SEED
     )
     # SELECT: on the loop's Solved, emit the AppliedPatch at the solved slot (first applyable patch).
     selector_trigger: Trigger[Solved, Any] = Trigger(
         on=Solved,
         start=selector,
         input=lambda c: {"slot": c.event.slot, "applied": _round_applied_decl(c, c.event.round)},
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Trig.SELECTOR,
     )
     # OUTCOME: on SelectedPatch -> SELECTED (chained AFTER the patch lands, so termination can't race
@@ -332,14 +334,14 @@ def swebench_repair_topology(
         on=SelectedPatch,
         start=outcome,
         input=lambda c: _outcome_input_decl(c, is_selected=True, slot=int(c.event.slot)),
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Trig.OUTCOME_OK,
     )
     outcome_fail: Trigger[Exhausted, Any] = Trigger(
         on=Exhausted,
         start=outcome,
         input=lambda c: _outcome_input_decl(c, is_selected=False, slot=-1),
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Trig.OUTCOME_FAIL,
     )
 
@@ -348,8 +350,8 @@ def swebench_repair_topology(
         views=(_EDIT_LOCATIONS, _APPLIED, _SOLVED, *frag.views),
         triggers=(seed_trigger, *frag.triggers, selector_trigger, outcome_ok, outcome_fail),
         initial=(Initial(localizer, None),),
-        termination=api.any_of(
-            api.threshold_count("RepairSummary", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("RepairSummary", 1),
+            quiescence(),
         ),
     )

@@ -14,8 +14,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate import api
-from substrate.api import Runtime, read_record
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, quiescence, threshold_count
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import Ctx, Trigger
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
@@ -82,12 +84,12 @@ async def _run(tmp_path, runner: Any, incoming_code: str) -> list[dict]:  # type
                 when=_first_only,
                 start=validate,
                 input=lambda c: {"code": c.event.code},
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
         ),
-        termination=api.any_of(
-            api.threshold_count("ReproductionTest", 2),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("ReproductionTest", 2),
+            quiescence(),
         ),
     )
 

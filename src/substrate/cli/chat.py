@@ -11,8 +11,17 @@ from typing import Any
 
 import click
 
-from substrate import api, app
-
+from substrate.kernel.constants import RUN_FINALISED
+from substrate.kernel.log.record import read_record
+from substrate.record import narrate
+from substrate.replay import assert_replayable
+from substrate.topologies.tool_loop import FINAL_ANSWER
+from substrate.session.structs import MODEL_REPLY
+from substrate.session.registry import SessionStatus
+from substrate.topologies.tool_loop import TOOL_CALL
+from substrate.topologies.tool_loop import TOOL_RESULT
+from substrate import topologies as bundled
+from substrate.cli import _daemon as daemon_client
 from . import main
 from ._common import (
     EXIT_CONFIG,
@@ -88,18 +97,18 @@ def _render_stream_line(env: dict[str, Any], *, verbose: bool = False) -> None:
     payload = env.get("payload") or {}
     if not isinstance(payload, dict):
         return
-    if kind == app.MODEL_REPLY:
+    if kind == MODEL_REPLY:
         text = str(payload.get("text", ""))
         if text:
             click.echo(text)
-    elif kind == app.FINAL_ANSWER:
+    elif kind == FINAL_ANSWER:
         return  # already streamed via ModelReply
-    elif kind == app.TOOL_CALL:
+    elif kind == TOOL_CALL:
         tool_name = str(payload.get("tool", "?"))
         args = payload.get("args", [])
         args_str = ", ".join(repr(a) for a in args) if isinstance(args, list) else str(args)
         _err.print(f"→ {tool_name}({args_str})")
-    elif kind == app.TOOL_RESULT:
+    elif kind == TOOL_RESULT:
         ok = bool(payload.get("ok", True))
         if ok:
             output = payload.get("output", "")
@@ -123,7 +132,7 @@ def _sse_stream(session_id: str, stop_event: Any, *, verbose: bool = False) -> N
     import json as _json
 
     try:
-        conn = app.daemon_client.connect(timeout=None)
+        conn = daemon_client.connect(timeout=None)
         conn.request("GET", f"/api/session/{session_id}/events?since_seq=-1")
         resp = conn.getresponse()
     except Exception:  # noqa: BLE001 — daemon dropped; end the stream quietly
@@ -149,7 +158,7 @@ def _sse_stream(session_id: str, stop_event: Any, *, verbose: bool = False) -> N
                     except ValueError:
                         continue
                     _render_stream_line(env, verbose=verbose)
-                    if str(env.get("kind", "")) == api.RUN_FINALISED:
+                    if str(env.get("kind", "")) == RUN_FINALISED:
                         stop_event.set()
                         return
     finally:
@@ -170,9 +179,9 @@ _SLASH_HELP = """slashes (piece D ):
   /model <name>               PATCH the session's driver; persists across parks
   /tools <a,b,c>              PATCH the session's tool allow-list; persists
   /context <lo-hi> [--kind K] attach a parent-record slice to the next turn
-  /inspect <record> [--filter K]  narrate a record locally (api.narrate)
+  /inspect <record> [--filter K]  narrate a record locally (narrate)
   /list [records|topologies|sessions|applications]  list resources
-  /replay <record>            replay a record locally (api.assert_replayable)
+  /replay <record>            replay a record locally (assert_replayable)
   /run <app> [args]           run an application topology as a sibling
   /help                       print this list
 """
@@ -218,9 +227,9 @@ def _slash_route(
             _err.print("[repl] /model requires exactly one driver name")
             return True
         try:
-            app.daemon_client.patch_session(sid, driver=args[0])
+            daemon_client.patch_session(sid, driver=args[0])
             _err.print(f"[repl] driver → {args[0]} (next turn)")
-        except app.daemon_client.DaemonError as exc:
+        except daemon_client.DaemonError as exc:
             _err.print(f"[repl] /model failed: HTTP {exc.status}: {exc.body}")
         return True
 
@@ -232,9 +241,9 @@ def _slash_route(
             return True
         tool_list = [t.strip() for t in args[0].split(",") if t.strip()]
         try:
-            app.daemon_client.patch_session(sid, tools=tool_list)
+            daemon_client.patch_session(sid, tools=tool_list)
             _err.print(f"[repl] tools → {tool_list} (next turn)")
-        except app.daemon_client.DaemonError as exc:
+        except daemon_client.DaemonError as exc:
             _err.print(f"[repl] /tools failed: HTTP {exc.status}: {exc.body}")
         return True
 
@@ -268,7 +277,7 @@ def _slash_route(
             return True
         try:
             record_path = Path(args[0])
-            for line_out in api.narrate(api.read_record(record_path)):
+            for line_out in narrate(read_record(record_path)):
                 _err.print(str(line_out))
         except Exception as exc:  # noqa: BLE001 — surface as a repl message
             _err.print(f"[repl] /inspect failed: {type(exc).__name__}: {exc}")
@@ -286,20 +295,20 @@ def _slash_route(
             return True
         if target is ListTarget.SESSIONS:
             try:
-                data = app.daemon_client.list_sessions()
+                data = daemon_client.list_sessions()
                 for bucket, entries in data.items():
                     for entry in entries:
                         _err.print(
                             f"[{bucket}] {entry.get('name') or entry['session_id']} "
                             f"({entry['driver']})"
                         )
-            except app.daemon_client.DaemonError as exc:
+            except daemon_client.DaemonError as exc:
                 _err.print(f"[repl] /list failed: HTTP {exc.status}")
         elif target is ListTarget.TOPOLOGIES:
             # The bundled registry is optional; if it fails, list what is
-            # already registered via `api.get_topology`'s registry side.
+            # already registered via `get_topology`'s registry side.
             try:
-                bundled_mod = app.bundled
+                bundled_mod = bundled
                 names = getattr(bundled_mod, "names", None)
                 if callable(names):
                     for n in names():
@@ -324,9 +333,9 @@ def _slash_route(
             _err.print("[repl] /replay <record-path>")
             return True
         try:
-            api.assert_replayable(Path(args[0]), "3a")
+            assert_replayable(Path(args[0]), "3a")
             _err.print(f"[repl] {args[0]}: byte-identical replay at Level-3(a)")
-        except Exception as exc:  # noqa: BLE001 — api.assert_replayable raises AssertionError, RecordGapError, CRCMismatchError, or any I/O error; the router surfaces the class name to the REPL.
+        except Exception as exc:  # noqa: BLE001 — assert_replayable raises AssertionError, RecordGapError, CRCMismatchError, or any I/O error; the router surfaces the class name to the REPL.
             _err.print(f"[repl] /replay failed: {type(exc).__name__}: {exc}")
         return True
 
@@ -334,7 +343,7 @@ def _slash_route(
         # Drift-grooming 2026-09-02: the earlier "typed marker" pattern set
         # pending_context["_deferred"] = "run"; no downstream reader consumed
         # it, but the next real turn's context body carried the marker into
-        # `app.daemon_client.turn(..., context={"_deferred": "run"})`, which
+        # `daemon_client.turn(..., context={"_deferred": "run"})`, which
         # substrate-ui's `_session_turn` refused with 400 for the missing
         # parent_seq_range. The marker + refusal reached the user as a
         # cryptic HTTP 400 on the next unrelated message. The stderr hint
@@ -377,10 +386,10 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
     def _sigint_handler(_signum: int, _frame: Any) -> None:
         if turn_in_flight.is_set():
             try:
-                app.daemon_client.interrupt(sid, max_wait_ms=3000)
-            except app.daemon_client.DaemonError as exc:
+                daemon_client.interrupt(sid, max_wait_ms=3000)
+            except daemon_client.DaemonError as exc:
                 _err.print(f"[repl] interrupt failed: HTTP {exc.status}: {exc.body}")
-            except app.daemon_client.DaemonNotRunning as exc:
+            except daemon_client.DaemonNotRunning as exc:
                 _err.print(f"[repl] daemon unreachable: {exc}")
         else:
             _err.print("(no turn in flight; type /exit or press Ctrl+D to end)")
@@ -414,10 +423,10 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
             except EOFError:
                 # Ctrl+D → end the session cleanly.
                 try:
-                    app.daemon_client.end_session(sid, source="user_end")
-                except app.daemon_client.DaemonError as exc:
+                    daemon_client.end_session(sid, source="user_end")
+                except daemon_client.DaemonError as exc:
                     _err.print(f"[repl] end failed: HTTP {exc.status}: {exc.body}")
-                except app.daemon_client.DaemonNotRunning as exc:
+                except daemon_client.DaemonNotRunning as exc:
                     _err.print(f"[repl] daemon unreachable at end: {exc}")
                 break
             except KeyboardInterrupt:
@@ -434,18 +443,18 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
             pending_context.clear()
             turn_in_flight.set()
             try:
-                result = app.daemon_client.turn(sid, line, context=turn_context)
-            except app.daemon_client.DaemonError as exc:
+                result = daemon_client.turn(sid, line, context=turn_context)
+            except daemon_client.DaemonError as exc:
                 _err.print(f"[repl] turn failed: HTTP {exc.status}: {exc.body}")
                 turn_in_flight.clear()
                 continue
-            except app.daemon_client.DaemonNotRunning as exc:
+            except daemon_client.DaemonNotRunning as exc:
                 _err.print(f"[repl] daemon unreachable: {exc}")
                 break
             finally:
                 turn_in_flight.clear()
             status = result.get("status")
-            if status == app.SessionStatus.ENDED:
+            if status == SessionStatus.ENDED:
                 break
     finally:
         stop_event.set()
@@ -483,16 +492,16 @@ def chat(
         workspace_val = os.path.abspath(workspace_val)  # symlinks kept, as the daemon keeps them
     _ensure_daemon_running()
     try:
-        session = app.daemon_client.create_session(
+        session = daemon_client.create_session(
             driver=driver,
             name=name,
             workspace=workspace_val,
             seed_text=seed,
         )
-    except app.daemon_client.DaemonError as exc:
+    except daemon_client.DaemonError as exc:
         _err.print(f"[config] create session failed: HTTP {exc.status}: {exc.body}")
         raise SystemExit(EXIT_CONFIG) from exc
-    except app.daemon_client.DaemonNotRunning as exc:
+    except daemon_client.DaemonNotRunning as exc:
         _err.print(f"[config] daemon unreachable after auto-launch: {exc}")
         raise SystemExit(EXIT_CONFIG) from exc
     click.echo(session["session_id"])

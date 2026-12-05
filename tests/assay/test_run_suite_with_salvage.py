@@ -26,7 +26,9 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Topology
+from substrate.termination import threshold_count
 from substrate.assay.oracle import LogProjectionOracle, Verdict
 from substrate.assay.run import (
     CellOutcome,
@@ -35,7 +37,7 @@ from substrate.assay.run import (
     run_suite_with_salvage,
 )
 from substrate.assay.suite import Arm, Case, Suite
-from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.topology import Initial
 from substrate.kernel.producer import Producer
 
 
@@ -54,14 +56,14 @@ async def _echo_producer_factory():
 
 
 def _make_arm(name: str, role: str = "full") -> Arm:
-    def _build(case: Case) -> api.Topology:
+    def _build(case: Case) -> Topology:
         text = str(case.payload["text"])
 
         echo = Producer(_echo_from(text), (_Answer,))
         return Topology(
             producers=(echo,),
             initial=(Initial(echo, input={"text": text}),),
-            termination=api.threshold_count("substrate.ProducerCompleted", 1),
+            termination=threshold_count("substrate.ProducerCompleted", 1),
         )
 
     return Arm(name=name, role=role, build=_build)
@@ -124,11 +126,11 @@ async def test_salvage_short_circuits_the_topology(tmp_path: Path):
     salv_cell.mkdir(parents=True)
     # Minimal record: one Answer event with text="false" so the oracle grades fail.
     wrong = Producer(_echo_producer_factory_wrong(), (_Answer,))
-    await api.Runtime(salv_cell).run(
+    await Runtime(salv_cell).run(
         Topology(
             producers=(wrong,),
             initial=(Initial(wrong, input=None),),
-            termination=api.threshold_count("substrate.ProducerCompleted", 1),
+            termination=threshold_count("substrate.ProducerCompleted", 1),
         )
     )
     outcomes = await run_suite_with_salvage(
@@ -162,7 +164,7 @@ async def test_classified_halt_re_raises_original_exception(tmp_path: Path):
         pass
 
     def _arm_that_raises(name: str) -> Arm:
-        def _build(case: Case) -> api.Topology:
+        def _build(case: Case) -> Topology:
             async def _raiser(_inp):
                 raise _Boom("data-bug")
                 yield  # unreachable
@@ -171,7 +173,7 @@ async def test_classified_halt_re_raises_original_exception(tmp_path: Path):
             return Topology(
                 producers=(raiser,),
                 initial=(Initial(raiser, input=None),),
-                termination=api.threshold_count("substrate.ProducerStarted", 1),
+                termination=threshold_count("substrate.ProducerStarted", 1),
             )
 
         return Arm(name=name, role="full", build=_build)
@@ -222,7 +224,7 @@ async def test_classified_flake_continues_sweep(tmp_path: Path):
         pass
 
     def _flake_arm(name: str) -> Arm:
-        def _build(case: Case) -> api.Topology:
+        def _build(case: Case) -> Topology:
             text = str(case.payload["text"])
 
             async def _e(_inp):
@@ -232,7 +234,7 @@ async def test_classified_flake_continues_sweep(tmp_path: Path):
             return Topology(
                 producers=(e,),
                 initial=(Initial(e, input=None),),
-                termination=api.threshold_count("substrate.ProducerCompleted", 1),
+                termination=threshold_count("substrate.ProducerCompleted", 1),
             )
 
         return Arm(name=name, role="full", build=_build)
@@ -290,7 +292,7 @@ async def test_per_cell_budget_timeout_becomes_error_outcome(tmp_path: Path):
         return _s
 
     def _slow_arm(name: str) -> Arm:
-        def _build(case: Case) -> api.Topology:
+        def _build(case: Case) -> Topology:
             async def _s(_inp):
                 await asyncio.sleep(1.0)
                 yield _Answer(text="never")
@@ -299,7 +301,7 @@ async def test_per_cell_budget_timeout_becomes_error_outcome(tmp_path: Path):
             return Topology(
                 producers=(s,),
                 initial=(Initial(s, input=None),),
-                termination=api.threshold_count("substrate.ProducerCompleted", 1),
+                termination=threshold_count("substrate.ProducerCompleted", 1),
             )
 
         return Arm(name=name, role="full", build=_build)
@@ -386,7 +388,7 @@ async def test_concurrency_caps_parallel_cells(tmp_path: Path):
         return _o
 
     def _observed_arm(name: str) -> Arm:
-        def _build(case: Case) -> api.Topology:
+        def _build(case: Case) -> Topology:
             async def _o(_inp):
                 counter["live"] += 1
                 counter["max"] = max(counter["max"], counter["live"])
@@ -398,7 +400,7 @@ async def test_concurrency_caps_parallel_cells(tmp_path: Path):
             return Topology(
                 producers=(o,),
                 initial=(Initial(o, input=None),),
-                termination=api.threshold_count("substrate.ProducerCompleted", 1),
+                termination=threshold_count("substrate.ProducerCompleted", 1),
             )
 
         return Arm(name=name, role="full", build=_build)

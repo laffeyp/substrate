@@ -21,7 +21,7 @@ import re
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ... import api
+from substrate.termination import any_of, quiescence, threshold_count
 from ...models import ModelRequest, ModelUsage, Responder
 from ...kernel.topology import Initial, Topology
 from ...kernel.errors import on_failure
@@ -177,9 +177,9 @@ def best_of_n_verified_topology(
         views=frag.views,
         triggers=frag.triggers,
         initial=(Initial(seeder, None),),
-        termination=api.any_of(
-            api.threshold_count("Solved", 1),
-            api.threshold_count("Exhausted", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Solved", 1),
+            threshold_count("Exhausted", 1),
+            quiescence(),
         ),
     )

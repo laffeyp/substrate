@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate import api
+from substrate.kernel.trigger import PerEvent
 from substrate.kernel.topology import Topology
 from substrate.kernel.topology import Registration
 from substrate.session.ci import ci_session_topology
@@ -39,7 +39,7 @@ def test_driver_stepper_pieces_are_declared() -> None:
     (trigger,) = [t for t in reg.triggers if t.id == SessionTriggerId.DRIVER_STEPPER_ON_RETURNED]
     assert trigger.subscription.kinds == TURN_END_KINDS
     assert trigger.starts == SessionProducerKind.DRIVER_STEPPER
-    assert isinstance(trigger.policy, api.PerEvent)
+    assert isinstance(trigger.policy, PerEvent)
     assert reg.termination is not None
     assert reg.termination.name == "threshold_count(SessionEnded,1)"
 

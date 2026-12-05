@@ -21,7 +21,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.record import all_divergences
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from tests._characterization_361 import FIXTURE_DIR, normalize, pin_or_regen
@@ -45,7 +47,7 @@ def _one_turn(root: Path, ws: str, text: str, turn_index: int, length: str, tone
             tone=tone,
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
@@ -64,7 +66,7 @@ def _run_settings_change(tmp_path: Path) -> tuple[Path, str]:
 def test_settings_change_emits_session_changed(tmp_path: Path) -> None:
     """The behaviour: changing length and tone on turn 1 records a SessionChanged for each."""
     root, _ws = _run_settings_change(tmp_path)
-    changed = [e["payload"] for e in api.read_record(root) if e["kind"] == "SessionChanged"]
+    changed = [e["payload"] for e in read_record(root) if e["kind"] == "SessionChanged"]
     by_field = {c["field"]: (c["old"], c["new"]) for c in changed}
     assert by_field["length"] == ("short", "long")
     assert by_field["tone"] == ("plain", "warm")
@@ -74,7 +76,7 @@ def test_settings_change_frame_stream_is_pinned(tmp_path: Path) -> None:
     """The pin: the whole two-turn frame stream matches the committed fixture via 359's
     comparator. A refactor that changes the frames a settings change writes fails here."""
     root, ws = _run_settings_change(tmp_path)
-    fresh = normalize(list(api.read_record(root)), (ws,))
+    fresh = normalize(list(read_record(root)), (ws,))
     diffs = pin_or_regen(fresh, _FIXTURE)
     assert diffs == [], f"settings-change frame stream diverged from the fixture: {diffs[:5]}"
 
@@ -97,7 +99,7 @@ def test_planted_frame_change_is_caught() -> None:
     original = planted[target]["payload"]["new"]
     planted[target]["payload"]["new"] = original + "-planted"
 
-    diffs = api.all_divergences(committed, planted, {})
+    diffs = all_divergences(committed, planted, {})
     print(
         f"[planted] flipped SessionChanged(length).new at seq {planted_seq} -> "
         f"{[(d.seq, d.field, d.value_a, d.value_b) for d in diffs]}"

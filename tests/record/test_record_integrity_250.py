@@ -20,7 +20,20 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.constants import (
+    PRODUCER_COMPLETED,
+    PRODUCER_STARTED,
+    RUN_STARTED,
+    RunStatus,
+    TERMINATION_MATCHED,
+)
+from substrate.kernel.errors import FrameTooLargeError
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.termination import Decision
+from substrate.kernel.trigger import PerEvent
+from substrate.record import narrate, run_graph
+from substrate.termination import pause_await_input, threshold_count
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
@@ -53,10 +66,10 @@ _paused_topology = Topology(
             on=Ask,
             start=_note_producer,
             input=lambda c: {"text": c.event.text[:10]},
-            policy=api.PerEvent(),
+            policy=PerEvent(),
         ),
     ),
-    termination=api.pause_await_input(
+    termination=pause_await_input(
         when=lambda tctx: tctx.event is not None and tctx.event.kind == "Note",
         resume_condition="Ask",
     ),
@@ -66,13 +79,13 @@ _paused_topology = Topology(
 
 async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await api.Runtime(root, persistent=True).run(_paused_topology)
+    await Runtime(root, persistent=True).run(_paused_topology)
     big = "y" * (2 * 1024 * 1024)  # over FRAME_MAX_BYTES (1 MiB): failed the frame before
-    await api.Runtime(root, persistent=True).resume(_paused_topology, resume_event=Ask(text=big))
-    envs = list(api.read_record(root))  # raised RecordGapError before (F020)
+    await Runtime(root, persistent=True).resume(_paused_topology, resume_event=Ask(text=big))
+    envs = list(read_record(root))  # raised RecordGapError before (F020)
     raw_ask = [e for e in envs if e["kind"] == "Ask"][0]
     assert "$blob" in raw_ask["payload"], "the injected payload went inline"
-    resolved = [e for e in api.read_record(root, resolve_blobs=True) if e["kind"] == "Ask"][0]
+    resolved = [e for e in read_record(root, resolve_blobs=True) if e["kind"] == "Ask"][0]
     assert resolved["payload"]["text"] == big
 
 
@@ -87,21 +100,21 @@ async def test_a_failed_append_consumes_no_seq(
     def append_once_fails(self: RecordWriter, envelope: dict) -> None:
         if envelope["kind"] == "Note" and not state["failed"]:
             state["failed"] = True
-            raise api.FrameTooLargeError("planted")
+            raise FrameTooLargeError("planted")
         real_append(self, envelope)
 
     monkeypatch.setattr(RecordWriter, "append", append_once_fails)
     root = tmp_path / "run"
-    await api.Runtime(root, persistent=True).run(_paused_topology)
-    seqs = [int(e["seq"]) for e in api.read_record(root)]
+    await Runtime(root, persistent=True).run(_paused_topology)
+    seqs = [int(e["seq"]) for e in read_record(root)]
     assert seqs == list(range(len(seqs))), f"a gap in {seqs}"
 
 
 async def test_a_closed_run_keeps_its_run_id_and_ceiling(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await api.Runtime(root).run(_paused_topology)
+    await Runtime(root).run(_paused_topology)
     manifest = json.loads((root / "manifest.json").read_text())
-    started = [e for e in api.read_record(root) if e["kind"] == api.RUN_STARTED][0]
+    started = [e for e in read_record(root) if e["kind"] == RUN_STARTED][0]
     assert manifest.get("run_id"), manifest
     assert manifest["run_id"] == started["payload"].get("run_id", manifest["run_id"])
 
@@ -116,7 +129,7 @@ def test_a_resumed_session_mid_turn_is_not_paused() -> None:
     envs = [
         _env(
             0,
-            api.RUN_STARTED,
+            RUN_STARTED,
             {
                 "run_id": "R",
                 "topology": {
@@ -131,18 +144,18 @@ def test_a_resumed_session_mid_turn_is_not_paused() -> None:
                 "config": {},
             },
         ),
-        _env(1, api.PRODUCER_STARTED, {"producer": a}),
-        _env(2, api.PRODUCER_COMPLETED, {"producer": a}),
+        _env(1, PRODUCER_STARTED, {"producer": a}),
+        _env(2, PRODUCER_COMPLETED, {"producer": a}),
         _env(
             3,
-            api.TERMINATION_MATCHED,
-            {"policy": "p", "decision": api.Decision.PAUSE_AWAIT_INPUT.value},
+            TERMINATION_MATCHED,
+            {"policy": "p", "decision": Decision.PAUSE_AWAIT_INPUT.value},
         ),
         _env(4, "Ask", {"text": "go"}),
-        _env(5, api.PRODUCER_STARTED, {"producer": b}),
+        _env(5, PRODUCER_STARTED, {"producer": b}),
     ]
-    g = api.run_graph(envs)
-    assert g.status == api.RunStatus.INCOMPLETE  # was PAUSED (F029)
+    g = run_graph(envs)
+    assert g.status == RunStatus.INCOMPLETE  # was PAUSED (F029)
     running = [i for i in g.instances if i.instance == "b"][0]
     assert running.status == "running"  # was "interrupted"
 
@@ -174,9 +187,9 @@ async def test_narration_reads_an_offloaded_payloads_fields(tmp_path: Path) -> N
     topo = Topology(
         producers=(big_producer,),
         initial=(Initial(big_producer, input={}),),
-        termination=api.threshold_count("Note", 1),
+        termination=threshold_count("Note", 1),
     )
 
-    await api.Runtime(root).run(topo)
-    text = "\n".join(line.text for line in api.narrate(root))
+    await Runtime(root).run(topo)
+    text = "\n".join(line.text for line in narrate(root))
     assert "$blob" not in text, text

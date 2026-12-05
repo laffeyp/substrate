@@ -25,7 +25,9 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.constants import RUN_STARTED, TERMINATION_MATCHED
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.termination import Decision
 from substrate.session.ci import ci_session_topology
 from substrate.session.registry import (
     SessionManifest,
@@ -75,7 +77,7 @@ async def test_boot_scan_marks_ended_from_finalised_record(tmp_path: Path) -> No
     session_dir = tmp_path / session_id
     session_dir.mkdir()
     record_root = session_dir / "record"
-    await api.Runtime(record_root).run(
+    await Runtime(record_root).run(
         ci_session_topology(turns=("hi", "/exit"), session_id="s_ended_run")
     )
     # Manifest lies about the status — the boot scan corrects it.
@@ -128,8 +130,8 @@ def _parked_record_bytes() -> bytes:
             }
         )
 
-    return frame(0, api.RUN_STARTED, {}) + frame(
-        1, api.TERMINATION_MATCHED, {"decision": api.Decision.PAUSE_AWAIT_INPUT.value}
+    return frame(0, RUN_STARTED, {}) + frame(
+        1, TERMINATION_MATCHED, {"decision": Decision.PAUSE_AWAIT_INPUT.value}
     )
 
 
@@ -201,7 +203,7 @@ async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Pat
     )
     # Give s_ended_alt a real finalised record so the boot scan reclassifies it.
     ended_record = tmp_path / "s_ended_alt" / "record"
-    await api.Runtime(ended_record).run(
+    await Runtime(ended_record).run(
         ci_session_topology(turns=("hi", "/exit"), session_id="s_ended_alt_run")
     )
 

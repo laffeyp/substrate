@@ -19,7 +19,10 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
@@ -68,17 +71,17 @@ def _inject_topo() -> Any:
                 on=ExternalMark,
                 start=responder,
                 input=lambda ctx: {"label": ctx.event.label},
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
         ),
-        termination=api.quiescence(),
+        termination=quiescence(),
         external=(ExternalMark,),
     )
 
 
 @pytest.mark.asyncio
 async def test_inject_event_lands_on_record_with_producer_null_and_fires_trigger(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
 
     async def _fire():
         await asyncio.sleep(0.2)
@@ -86,7 +89,7 @@ async def test_inject_event_lands_on_record_with_producer_null_and_fires_trigger
 
     await asyncio.gather(runtime.run(_inject_topo()), _fire())
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     marks = [e for e in envs if e["kind"] == "ExternalMark"]
     assert len(marks) == 1
     assert marks[0]["payload"] == {"label": "hello", "tier": "soft"}
@@ -108,7 +111,7 @@ def test_inject_event_refuses_a_reserved_substrate_kind(tmp_path):
 
     _ForgedLifecycle.__name__ = "substrate.ProducerStarted"
 
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
     # The reserved-kind check runs before the "no live state" check would fire,
     # so this raises RegistrationError, not RuntimeError.
     with pytest.raises(RegistrationError, match="reserved"):
@@ -119,7 +122,7 @@ def test_inject_event_refuses_a_reserved_substrate_kind(tmp_path):
 async def test_inject_event_cross_thread_via_call_soon_threadsafe(tmp_path):
     import threading
 
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
 
     async def _await_live() -> None:
         # Wait until the run is live.
@@ -139,13 +142,13 @@ async def test_inject_event_cross_thread_via_call_soon_threadsafe(tmp_path):
 
     await asyncio.gather(runtime.run(_inject_topo()), _fire_from_worker())
 
-    envs = list(api.read_record(tmp_path / "rec"))
+    envs = list(read_record(tmp_path / "rec"))
     marks = [e for e in envs if e["kind"] == "ExternalMark"]
     assert len(marks) == 1
     assert marks[0]["payload"]["label"] == "from-thread"
 
 
 def test_inject_event_before_run_raises_runtimeerror(tmp_path):
-    runtime = api.Runtime(tmp_path / "rec")
+    runtime = Runtime(tmp_path / "rec")
     with pytest.raises(RuntimeError, match="no live state"):
         runtime.inject_event(ExternalMark(label="early"))

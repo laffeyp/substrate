@@ -155,9 +155,9 @@ class TaskTable:
 
     def _dir_for(self, owner: str) -> Path:
         if self._base is None:
-            from .. import api
+            from substrate.kernel.constants import substrate_home
 
-            self._base = api.substrate_home() / "bash"
+            self._base = substrate_home() / "bash"
         d = self._base / hashlib.sha1(owner.encode(), usedforsecurity=False).hexdigest()[:16]
         d.mkdir(parents=True, exist_ok=True)
         return d

@@ -17,7 +17,8 @@ import httpx
 import pytest
 
 from substrate.session.vocabulary import turn_replies
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.tools import full_suite
@@ -65,7 +66,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
 
 
 def _events(root: Path) -> list[dict]:
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 def _by_kind(envs: list[dict], kind: str) -> list[dict]:
@@ -99,7 +100,7 @@ async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> Non
         ),
     )
     with stub_urlopen(handler):
-        result = await api.Runtime(tmp_path / "record", persistent=True).run(factory)
+        result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "web_fetch" for c in _by_kind(envs, "ToolCall"))

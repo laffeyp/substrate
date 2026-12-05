@@ -12,7 +12,10 @@ from typing import Any
 
 import pytest
 
-from substrate import api, app
+from substrate.kernel.constants import PRODUCER_FAILED, TRIGGER_FIRED
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.session.language_lines import language_lines
 from substrate.session import (
     LanguageDrift,
     LanguageProfile,
@@ -57,12 +60,12 @@ def _turn(root: Path, driver: Any, text: str, turn: int, *, language: bool = Tru
             language=language,
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     asyncio.run(rt.run(topo, name="session") if turn == 0 else rt.resume(topo, resume_event=um))
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(root, resolve_blobs=True))
+    return list(read_record(root, resolve_blobs=True))
 
 
 REPLIES = ["The service listens on port 8080. The config sets it.", "The host is localhost."]
@@ -96,7 +99,7 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
         assert all(p["turn_index"] == turn for p in profiles)
     # The turn is returned by return-on-language alone: a return-on-reply firing beside it would race
     # the measurement, and the pause on Returned would cancel whatever was left of it.
-    fired = [e["payload"]["trigger_id"] for e in events if e["kind"] == api.TRIGGER_FIRED]
+    fired = [e["payload"]["trigger_id"] for e in events if e["kind"] == TRIGGER_FIRED]
     assert v.SessionTriggerId.RETURN_ON_REPLY not in fired
     assert fired.count(v.SessionTriggerId.RETURN_ON_LANGUAGE) == 2
     assert sum(1 for e in events if e["kind"] == Returned.__name__) == 2
@@ -107,7 +110,7 @@ def test_live_values_equal_the_command(tmp_path: Path) -> None:
     driver = Scripted(lambda n: REPLIES[n])
     _turn(root, driver, "What port does it use?", 0)
     _turn(root, driver, "And the host?", 1)
-    lines = list(app.language_lines(root))
+    lines = list(language_lines(root))
     by_seq = {(x["seq"], x["stream"]): x for x in lines if x["stream"] in ("user", "model")}
     live = [e for e in _events(root) if e["kind"] == LanguageProfile.__name__]
     for e in live:
@@ -146,7 +149,7 @@ def test_a_failed_measurement_still_returns_the_turn(
     root = tmp_path / "record"
     _turn(root, Scripted(lambda n: REPLIES[n]), "What port does it use?", 0)
     events = _events(root)
-    failed = [e for e in events if e["kind"] == api.PRODUCER_FAILED]
+    failed = [e for e in events if e["kind"] == PRODUCER_FAILED]
     assert failed and "measure failed" in str(failed[0]["payload"])
     assert any(e["kind"] == Returned.__name__ for e in events)
 

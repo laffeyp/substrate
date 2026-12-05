@@ -32,7 +32,8 @@ from collections.abc import AsyncIterator, Mapping
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import Once
+from substrate.termination import all_completed, any_of, cancel_all_others
 from ...models import Responder, ModelRequest
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
@@ -142,11 +143,11 @@ def ensemble_topology(
                 start=adj,
                 when=lambda c: len(c[candidates]) >= quorum,
                 input=lambda c: Adjudicate(c[candidates]),
-                policy=api.Once(),  # exactly one adjudication
+                policy=Once(),  # exactly one adjudication
             ),
         ),
         initial=tuple(Initial(m, None) for m in ms),
         # cancel the still-running candidates when the adjudicator completes; then all-completed
         # finalises once everything (cancelled candidates + done adjudicator) ends.
-        termination=api.any_of(api.cancel_all_others(completed(adj)), api.all_completed()),
+        termination=any_of(cancel_all_others(completed(adj)), all_completed()),
     )

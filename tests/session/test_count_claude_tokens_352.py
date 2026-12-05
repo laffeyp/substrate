@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models.models import CliResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session import transcript
@@ -94,7 +94,7 @@ def _claude_session(
             )
 
         reg.turn_sync(sid, resume_event_builder=build)
-    return list(api.read_record(manifest.record_root, resolve_blobs=True))
+    return list(read_record(manifest.record_root, resolve_blobs=True))
 
 
 def test_a_claude_session_compacts_at_the_measured_factor(tmp_path: Path) -> None:
