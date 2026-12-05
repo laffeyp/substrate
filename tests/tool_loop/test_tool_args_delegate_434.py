@@ -20,7 +20,7 @@ import pytest
 from substrate.topologies.session.registry import SessionRegistry
 from substrate.topologies.session import delegate as new_mod
 from substrate.topologies.session.delegate import DelegateArgs, make_delegate
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools import (
     decode_args,
     ollama_tools,
     parse_tool_call,

@@ -30,9 +30,9 @@ from tests.support.tool_bytes import (
     positional,
 )
 
-from substrate.topologies.tool_loop import tools as T
-from substrate.topologies.tool_loop.background import Task, TaskStatus, TaskTable, read_since
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools import tools as T
+from substrate.tools.background import Task, TaskStatus, TaskTable, read_since
+from substrate.tools.tools import (
     _BASH_STDERR_CHARS,
     _BASH_STDOUT_BYTES,
     _SUBSTRATE_LAUNCH_VARS,

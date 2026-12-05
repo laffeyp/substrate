@@ -18,7 +18,7 @@ from tests.support.tool_bytes import (
     outcome,
 )
 
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools.tools import (
     _MAX_READ_LINES,
     ARG_ERROR_KEY,
     ReadFile,

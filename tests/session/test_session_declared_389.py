@@ -32,7 +32,7 @@ from substrate.topologies.session import session_topology
 from substrate.topologies.session.ci import ci_session_topology
 from substrate.topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
 from substrate.topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
-from substrate.topologies.tool_loop.tools import CALCULATOR
+from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 
 _GOLDEN = Path(__file__).parent.parent / "golden"

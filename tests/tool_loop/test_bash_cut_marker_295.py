@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from substrate.topologies.tool_loop.tools import Bash, full_suite
+from substrate.tools import Bash, full_suite
 
 
 def _bash(root: Path, command: str) -> dict[str, object]:

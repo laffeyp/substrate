@@ -21,7 +21,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_list_records,
 )
 from tests.support.tool_bytes import run_decoded
-from substrate.topologies.tool_loop.tools import positive_int
+from substrate.tools import positive_int
 
 
 def _seed(root: Path, n: int) -> None:

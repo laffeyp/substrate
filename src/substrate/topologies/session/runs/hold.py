@@ -31,7 +31,7 @@ from .... import api
 from ....declaration import Topology
 from ....kernel.errors import describe_error
 from ...tool_loop import ToolCall
-from ...tool_loop.tools import TOOL_NAME_RUN, Tool, ToolContext
+from substrate.tools import TOOL_NAME_RUN, Tool, ToolContext
 from .. import (
     ReportWritten,
     SessionEnded,

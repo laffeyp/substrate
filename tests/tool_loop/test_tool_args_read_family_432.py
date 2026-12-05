@@ -25,8 +25,8 @@ from tests.support.tool_bytes import (
     golden_tool_schema,
 )
 
-from substrate.topologies.tool_loop import tools as T
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools import tools as T
+from substrate.tools.tools import (
     _MAX_GLOB_HITS,
     _MAX_GREP_HITS,
     FetchUrlImage,

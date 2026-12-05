@@ -32,7 +32,7 @@ from typing import Any, Final, Protocol
 from msgspec import UNSET, Struct
 
 from ...kernel.constants import RunStatus
-from .tools import Tool, ToolContext, positive_int
+from substrate.tools import Tool, ToolContext, positive_int
 
 # Sprint 072 named this file as a target for TOOL_NAME_* constants; the
 # migration never landed. Drift-grooming 2026-09-02: each toolkit tool

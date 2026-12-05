@@ -26,7 +26,7 @@ from substrate import api
 from substrate.models import CliResponder, OllamaResponder
 from substrate.models.harness_streams import CLAUDE_STREAM_JSON, CODEX_JSON, CURSOR_STREAM_JSON
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.tool_loop.tools import full_suite
+from substrate.tools import full_suite
 from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.skipif(

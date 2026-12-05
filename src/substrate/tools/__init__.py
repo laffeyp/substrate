@@ -2,23 +2,15 @@
 # Copyright (C) 2026 Peter Laffey
 """The tool abstraction a tool-using topology uses.
 
-Expand-phase re-exports from `substrate.topologies.tool_loop.tools` and
-`substrate.topologies.tool_loop.background`. The definitions still live in those
-modules today; this package is the new public import path that callers migrate to one
-file at a time (Strangler Fig). The contract phase moves the definitions here and the
-old modules become empty or thin re-exports in the other direction.
-
-Design: `RESEARCH-2026-11-09-substrate-design-and-boundary-r4.md:572-574` names the
-cause ("`session/vocabulary.py` imports tool-name constants from `tool_loop.tools`,
-while `tool_loop` is supposed to sit below `session`") and its cure ("Tool identity
-moves into `tools/`, which knows nothing of sessions"). r4:931 places `tools/` at the
-top level. Design paper for Layout B of the session topology/service split:
-`process/planning/2026-12-05-session-split-and-refactor-process-research/PAPER-2026-12-05-session-topology-service-split-r1.md`.
+Tool, ToolContext, the per-tool arg Structs, the suite functions and the tool-name
+constants (from .tools), and the background-task table (from .background). r4:931 places
+this at substrate's top level; every topology that uses tools imports from here. Design:
+`RESEARCH-2026-11-09-substrate-design-and-boundary-r4.md:572-574`.
 """
 
 from __future__ import annotations
 
-from ..topologies.tool_loop.tools import (
+from .tools import (
     CALCULATOR,
     TOOL_NAME_ADD,
     TOOL_NAME_BASH,

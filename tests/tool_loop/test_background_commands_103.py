@@ -13,8 +13,8 @@ from typing import Any
 
 import pytest
 
-from substrate.topologies.tool_loop import tools as T
-from substrate.topologies.tool_loop.background import TaskTable
+from substrate.tools import tools as T
+from substrate.tools.background import TaskTable
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import positional
 

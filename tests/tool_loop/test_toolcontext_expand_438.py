@@ -15,7 +15,7 @@ import pytest
 from substrate import api
 from substrate.kernel.runtime import _CURRENT_RUNTIME, current_record_root
 from substrate.topologies.tool_loop import tool_loop_topology
-from substrate.topologies.tool_loop.tools import Tool, ToolContext
+from substrate.tools import Tool, ToolContext
 
 
 @pytest.mark.timeout(30)
@@ -62,7 +62,7 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
 
 def test_run_without_ctx_is_unchanged() -> None:
     """`ctx` is optional: a caller that passes only the args (a test, a harness) still works."""
-    from substrate.topologies.tool_loop.tools import CALCULATOR, decode_args
+    from substrate.tools import CALCULATOR, decode_args
 
     add = CALCULATOR["add"]
     assert add.run(decode_args(add, [2, 3])) == 5

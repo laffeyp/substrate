@@ -38,7 +38,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     RunTopologyArgs,
     RunTopologyPollArgs,
 )
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools.tools import (
     Tool,
     _schema_for,
     args_schema,

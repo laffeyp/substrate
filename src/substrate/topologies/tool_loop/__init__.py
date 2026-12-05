@@ -52,7 +52,7 @@ from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, View
 from ...kernel.encoding import canonical_bytes
 from ...kernel.errors import describe_error
 from .kinds import ToolCallOrigin
-from .tools import (
+from substrate.tools import (
     CALCULATOR,
     Tool,
     ToolContext,
@@ -378,7 +378,7 @@ def _tool_factory(tools: dict[str, Tool]) -> _Factory:
                 error=f"unknown tool '{tool}'",
             )
             return
-        from .tools import ARG_ERROR_KEY
+        from substrate.tools.tools import ARG_ERROR_KEY
 
         if len(args) == 1 and isinstance(args[0], dict) and ARG_ERROR_KEY in args[0]:
             yield ToolResult(

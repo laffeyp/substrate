@@ -54,7 +54,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools.tools import (
     FULL_SUITE,
     Bash,
     EditFile,

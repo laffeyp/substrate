@@ -83,7 +83,7 @@ async def test_full_suite_runs_real_tools_and_errors_stay_observations(tmp_path)
     # edit_file actually mutates the file — the line-numbered read-back proves it (line 2 beta -> BETA)
     # — and a bad edit comes back as a typed ToolResult(ok=False), never a crash. FULL_SUITE has
     # side-effecting tools, so the run is deterministic=False (still a real, inspectable record).
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     f = tmp_path / "work.txt"
     result = await Runtime(tmp_path / "run").run(
@@ -124,7 +124,7 @@ async def test_edit_file_rejects_ambiguous_match_instead_of_mis_splicing(tmp_pat
     # typed ToolResult(ok=False), NEVER a silent first-occurrence edit of the wrong region. Here
     # `x = 1` also appears inside `x = 12` — a first-occurrence `.replace(..., 1)` would corrupt one
     # of them and report success. The uniqueness guard rejects it and leaves the file UNTOUCHED.
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     f = tmp_path / "code.py"
     original = "x = 1\ny = x = 12\n"  # "x = 1" occurs twice (once as a prefix of "x = 12")
@@ -151,7 +151,7 @@ async def test_consecutive_rewrite_of_the_same_file_is_a_typed_observation_not_a
     # reproduce-then-kill (arena, 2026-07-02): a strong model, told in-prompt not to, re-wrote the SAME
     # file 16x without ever running it. A prompt is a request; the loop ENFORCES — a second consecutive
     # write to the same file with no run/read between comes back ok=False, redirecting to verification.
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     f = tmp_path / "app.py"
     result = await Runtime(tmp_path / "run").run(
@@ -175,7 +175,7 @@ async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
     # and then tries to declare success must not have "done" laundered — the loop re-prompts once, and
     # if it STILL insists the FinalAnswer is marked [unverified] so the record can't claim success over
     # a real exit != 0. Deterministic: a stub achat_tools responder (no live model, no luck).
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     class _Stub:
         def __init__(self) -> None:
@@ -231,7 +231,7 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
     # The loop must CONTINUE (not halt), the fix must run clean, and the final answer must be clean (no
     # [unverified]). Deterministic: a stub that fails, answers, then on the re-prompt runs a passing cmd.
     from substrate.topologies.tool_loop.agency import score_agency
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     class _Stub:
         def __init__(self) -> None:
@@ -295,9 +295,9 @@ def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
     # unique-or-error stays the DEFAULT (the mis-splice guard above); replace_all=true is the explicit
     # opt-out for a deliberate rename-everywhere (Claude Code parity). The uniqueness safety is only
     # waived when the caller asks for it, and the count is reported honestly.
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
-    from substrate.topologies.tool_loop.tools import EditFile
+    from substrate.tools import EditFile
     from tests.support.tool_bytes import positional
 
     def edit(a):
@@ -322,9 +322,9 @@ def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
     # unique-or-error guard (the destructive mis-splice class). The falsey spellings must stay False.
     import pytest as _pytest
 
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
-    from substrate.topologies.tool_loop.tools import EditFile
+    from substrate.tools import EditFile
     from tests.support.tool_bytes import positional
 
     def edit(a):
@@ -347,7 +347,7 @@ async def test_under_specified_tool_call_is_a_clear_typed_error(tmp_path):
     # surfaced by a live llama3.2:1b run: the model re-called write_file with NO args and the tool
     # body threw a raw IndexError. It was caught (typed ok=False, no crash) but the message was
     # useless to the model. A missing required arg must now be a CLEAR, actionable typed error.
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
@@ -371,7 +371,7 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
     # review #51 finding 2: a tool returning a non-RFC-8785-encodable value (a set) must come back as
     # ToolResult(ok=False), NOT crash the Producer at emit. The loop pre-validates the output inside
     # the try (canonical_bytes), so output-encodability is covered, not just tool exceptions.
-    from substrate.topologies.tool_loop.tools import CALCULATOR, Tool
+    from substrate.tools import CALCULATOR, Tool
 
     suite = dict(CALCULATOR)
     # NaN is valid Python but NOT RFC-8785-encodable (JCS rejects it) — and unlike a set, msgspec
@@ -399,9 +399,9 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
 
 
 def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(tmp_path):
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
-    from substrate.topologies.tool_loop.tools import decode_args
+    from substrate.tools import decode_args
 
     _tool = FULL_SUITE["read_file"]
 
@@ -441,9 +441,9 @@ def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(t
 
 
 def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
-    from substrate.topologies.tool_loop.tools import decode_args
+    from substrate.tools import decode_args
 
     _grep = FULL_SUITE["grep"]
 
@@ -463,9 +463,9 @@ def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
 
 
 def test_glob_matches_files_by_pattern_sorted(tmp_path):
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
-    from substrate.topologies.tool_loop.tools import decode_args
+    from substrate.tools import decode_args
 
     _glob = FULL_SUITE["glob"]
 
@@ -489,7 +489,7 @@ def test_glob_matches_files_by_pattern_sorted(tmp_path):
 
 
 def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
-    from substrate.topologies.tool_loop.tools import FULL_SUITE, parse_tool_call
+    from substrate.tools.tools import FULL_SUITE, parse_tool_call
 
     expected = ("tool", ("write_file", ["/tmp/hi.txt", "hello world"]))
 
@@ -562,11 +562,11 @@ def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
 def test_glob_caps_and_reports_a_huge_match(tmp_path):
     # glob must CAP: an uncapped match over a big tree returns 100s of KB and blob-offloads the
     # ToolResult (see the loop test below). 250 files -> 200 hits + a "N more" marker.
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     for i in range(250):
         (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
-    from substrate.topologies.tool_loop.tools import decode_args
+    from substrate.tools import decode_args
 
     glob = FULL_SUITE["glob"]
     hits = glob.run(decode_args(glob, ["**/*.py", str(tmp_path)]))
@@ -580,7 +580,7 @@ async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_mark
     # verb, no cursor, no continuation call. The model repeated the same call. r2: on read_file
     # the outer wrap truncates to what fits and appends the SAME marker read_file emits when
     # its own line window doesn't reach EOF. One shape for both caps.
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     big = tmp_path / "big.txt"
     # 3000 lines × ~30 bytes each ≈ 90 KB of content — the raw ToolResult (line-numbered)
@@ -619,7 +619,7 @@ async def test_a_huge_tool_output_cannot_wedge_the_loop(tmp_path):
     # ToolResult so `step` left the frame -> the `continue` predicate KeyError('step') -> quarantine
     # -> the loop wedged. Now glob caps its output AND the step-read is defensive, so the loop runs
     # clean: no PredicateQuarantined, the ToolResult is inline (not $blob), the run finalises.
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
 
     big = tmp_path / "repo"
     big.mkdir()
@@ -653,7 +653,7 @@ async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
     import zlib
 
     from substrate.kernel.record.blobstore import BlobStore
-    from substrate.topologies.tool_loop.tools import FULL_SUITE
+    from substrate.tools.tools import FULL_SUITE
     from substrate.types import BlobRef
 
     def _chunk(tag: bytes, data: bytes) -> bytes:

@@ -21,7 +21,7 @@ from substrate.topologies.session.registry import (
     SessionManifest,
     SessionRegistry,
 )
-from substrate.topologies.tool_loop.tools import TOOL_NAME_DELEGATE, Tool
+from substrate.tools import TOOL_NAME_DELEGATE, Tool
 
 # The pre-seam body read two ambient cancel-hook helpers that the contract phase (sprint 442)
 # removed from `tools.py`. Both only steer cancellation, a side effect that writes none of the

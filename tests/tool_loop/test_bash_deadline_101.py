@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.tool_loop.background import TaskTable
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools.background import TaskTable
+from substrate.tools.tools import (
     BASH_MAX_TIMEOUT_S,
     Bash,
     _bash,

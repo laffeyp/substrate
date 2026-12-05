@@ -13,7 +13,7 @@ import pytest
 
 from substrate.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
 from substrate.topologies.coding_flow.gate import _gate_env
-from substrate.topologies.tool_loop.tools import Bash, full_suite
+from substrate.tools import Bash, full_suite
 
 BUNDLE = "/Applications/Substrate.app/Contents/Resources/python"
 SHOW = 'printf "%s" "${PYTHONHOME-unset}"'

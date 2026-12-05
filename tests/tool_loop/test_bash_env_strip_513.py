@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.tool_loop.tools import Bash, full_suite
+from substrate.tools import Bash, full_suite
 
 LAUNCH_VARS = (
     "SUBSTRATE_PYTHONHOME",

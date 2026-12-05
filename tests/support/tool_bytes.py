@@ -20,7 +20,7 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools.tools import (
     ARG_ERROR_KEY,
     Tool,
     ToolContext,

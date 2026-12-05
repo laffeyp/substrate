@@ -25,7 +25,7 @@ from typing import Any
 from msgspec import Struct, field
 
 from . import FinalAnswer, ToolCall, ToolResult
-from .tools import TOOL_NAME_BASH, TOOL_NAME_EDIT_FILE, TOOL_NAME_WRITE_FILE
+from substrate.tools import TOOL_NAME_BASH, TOOL_NAME_EDIT_FILE, TOOL_NAME_WRITE_FILE
 
 _CODE_TOOLS = frozenset({TOOL_NAME_WRITE_FILE, TOOL_NAME_EDIT_FILE})
 

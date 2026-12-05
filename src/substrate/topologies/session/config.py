@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from ...kernel.policies import TerminationPolicy
     from .runs.hold import RunTable
     from .run import RunSpec
-    from ..tool_loop.background import TaskTable
-    from ..tool_loop.tools import Tool
+    from substrate.tools.background import TaskTable
+    from substrate.tools import Tool
     from . import UserMessage
     from .mcp_channel import McpChannels
 

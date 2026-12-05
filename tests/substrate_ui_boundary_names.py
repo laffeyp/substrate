@@ -114,7 +114,7 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.topologies.session.registry", "_scan_record_status"),
     ("substrate.topologies.tool_loop", "INJECTED_EVENT_KINDS"),
     ("substrate.topologies.tool_loop", "tool_loop_topology"),
-    ("substrate.topologies.tool_loop.background", "TaskStatus"),
+    ("substrate.tools.background", "TaskStatus"),
     ("substrate.topologies.session.delegate", "SESSION_ENDED_MID_DELEGATE"),
     ("substrate.topologies.session.delegate", "make_delegate"),
     ("substrate.topologies.session.delegate", "prefix_context_slice"),
@@ -125,6 +125,6 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.topologies.tool_loop.substrate_tools", "make_list_topologies"),
     ("substrate.topologies.tool_loop.substrate_tools", "make_run_topology"),
     ("substrate.topologies.tool_loop.substrate_tools", "make_run_topology_poll"),
-    ("substrate.topologies.tool_loop.tools", "Tool"),
-    ("substrate.topologies.tool_loop.tools", "full_suite"),
+    ("substrate.tools", "Tool"),
+    ("substrate.tools", "full_suite"),
 ]

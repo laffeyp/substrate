@@ -20,7 +20,7 @@ from substrate.topologies.session.vocabulary import turn_replies
 from substrate import api
 from substrate.models import OllamaResponder
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.tool_loop.tools import full_suite
+from substrate.tools import full_suite
 from tests.support._sandbox import stub_urlopen
 from tests.support.session_build import session_config
 

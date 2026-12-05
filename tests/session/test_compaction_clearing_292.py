@@ -20,7 +20,7 @@ from substrate.topologies.session.transcript import (
     compose_model_prompt,
     plan_history,
 )
-from substrate.topologies.tool_loop.tools import Tool, ToolContext
+from substrate.tools import Tool, ToolContext
 
 from tests.support._text import varied_text
 from tests.support.plain_respond_to import plain_respond_to

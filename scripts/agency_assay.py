@@ -34,7 +34,7 @@ from substrate.topologies.tool_loop.agency import (
     aggregate_agency,
     score_agency,
 )
-from substrate.topologies.tool_loop.tools import full_suite
+from substrate.tools import full_suite
 
 _DEFAULT_TASK = (
     "Build a working command-line Hangman game in Python at {workdir}/hangman.py: a small built-in "

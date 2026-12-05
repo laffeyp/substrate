@@ -45,7 +45,7 @@ from substrate.declaration import Topology
 from substrate.testing import assert_event, assert_no_event, assert_sequence
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.ci import ci_session_topology
-from substrate.topologies.tool_loop.tools import CALCULATOR
+from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's

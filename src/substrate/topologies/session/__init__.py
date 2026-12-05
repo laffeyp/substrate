@@ -40,9 +40,9 @@ from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, View
 from ...kernel.policies import TerminationPolicy
 from ...lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from ..tool_loop import _tool_factory as _tool_loop_tool_factory
-from ..tool_loop.background import TaskStatus
+from substrate.tools.background import TaskStatus
 from ..tool_loop.kinds import ToolCallOrigin
-from ..tool_loop.tools import (
+from substrate.tools import (
     TOOL_NAME_BUILD,
     TOOL_NAME_REVIEW,
     Tool,
@@ -105,7 +105,7 @@ from .structs import (
 if TYPE_CHECKING:
     from .config import SessionConfig
     from .runs.hold import RunTable
-    from ..tool_loop.background import TaskTable
+    from substrate.tools.background import TaskTable
     from .mcp_channel import McpChannels
 
 
@@ -735,7 +735,7 @@ async def _harness_stream(
         calls_substrate_mcp,
     )
     from ...models.models import joined_prompt
-    from ..tool_loop.tools import _named_to_positional
+    from substrate.tools.tools import _named_to_positional
     from .mcp_channel import McpCall
 
     if system_text and driver.system_channel:

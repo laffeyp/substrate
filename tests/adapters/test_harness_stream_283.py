@@ -31,7 +31,7 @@ from substrate.models.harness_streams import (
     parser_for,
 )
 from substrate.topologies.session import UserMessage, session_topology
-from substrate.topologies.tool_loop.tools import CALCULATOR
+from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"

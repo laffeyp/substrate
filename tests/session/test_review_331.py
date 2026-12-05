@@ -228,7 +228,7 @@ def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) 
     """A model calls tools by name (`run(run_id=..., action=...)`); the loop maps the names to the
     list `Tool.run` takes. Both tools read that list's first item as the whole form."""
     from substrate.topologies.session.runs.hold import make_run_tool
-    from substrate.topologies.tool_loop.tools import _named_to_positional
+    from substrate.tools.tools import _named_to_positional
 
     seen: list[tuple[str, list[str], str]] = []
     review = make_review_tool(lambda t, s, f, _c: seen.append((t, s, f)) or ["r"])

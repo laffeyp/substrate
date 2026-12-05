@@ -26,7 +26,7 @@ from substrate.topologies.session.runs.hold import RunArgs, make_run_tool
 from substrate.topologies.session.runs.review import ReviewArgs
 from substrate.topologies.session import skills as new_skills
 from substrate.topologies.session.skills import SkillArgs
-from substrate.topologies.tool_loop.tools import (
+from substrate.tools.tools import (
     Tool,
     _schema_for,
     args_schema,

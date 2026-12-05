@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Final, Protocol
 
 from substrate.kernel.constants import RunStatus
-from substrate.topologies.tool_loop.tools import Tool, positive_int
+from substrate.tools import Tool, positive_int
 
 # Sprint 072 named this file as a target for TOOL_NAME_* constants; the
 # migration never landed. Drift-grooming 2026-09-02: each toolkit tool

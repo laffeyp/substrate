@@ -28,7 +28,7 @@ from substrate.models import OllamaResponder
 from substrate.api import RunStatus, Runtime, read_record
 from substrate.topologies.tool_loop import tool_loop_topology
 from substrate.topologies.session.delegate import make_delegate
-from substrate.topologies.tool_loop.tools import CALCULATOR, Tool, full_suite
+from substrate.tools import CALCULATOR, Tool, full_suite
 
 
 def _read_only_suite(root: Path) -> dict[str, Tool]:

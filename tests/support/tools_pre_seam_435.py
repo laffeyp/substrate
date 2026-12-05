@@ -27,7 +27,7 @@ from substrate.topologies.session.runs.review import (
     REVIEW_TOOL_NAME,
 )
 from substrate.topologies.session.skills import TOOL_NAME_SKILL, list_skills, resolve_skill
-from substrate.topologies.tool_loop.tools import Tool
+from substrate.tools import Tool
 
 
 def make_skill_tool(repo_root: Path | None, model_class: str = "") -> Tool:

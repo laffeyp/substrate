@@ -24,7 +24,7 @@ from substrate.topologies.session import (
     _refuse_all_completed,
     session_topology,
 )
-from substrate.topologies.tool_loop.tools import CALCULATOR, full_suite
+from substrate.tools import CALCULATOR, full_suite
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
 

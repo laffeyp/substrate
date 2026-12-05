@@ -36,7 +36,7 @@ from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger
 from substrate.topologies.session import Park, Returned, UserMessage, session_topology
 from substrate.topologies.session.config import SessionConfig
 from substrate.topologies.session.vocabulary import SessionProducerKind, SessionTriggerId
-from substrate.topologies.tool_loop.tools import CALCULATOR
+from substrate.tools import CALCULATOR
 
 _FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "golden" / "parked_session.record"
 _TURNS = ("what is (2 + 3) times 4?",)  # one turn, no /exit -> the session parks after it

@@ -20,7 +20,7 @@ from substrate.models import DeterministicResponder
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session.ci import ci_session_topology
 from substrate.topologies.session.vocabulary import SessionProducerKind
-from substrate.topologies.tool_loop.tools import CALCULATOR
+from substrate.tools import CALCULATOR
 
 from tests.support._text import varied_text
 from tests.support.session_build import session_config

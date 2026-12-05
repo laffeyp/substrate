@@ -17,9 +17,9 @@ import pytest
 from substrate.models import DeterministicResponder
 from substrate.topologies.session import SessionEndRequested, UserMessage, session_topology
 from substrate.topologies.session.registry import SessionManifest, SessionRegistry
-from substrate.topologies.tool_loop import background
-from substrate.topologies.tool_loop.background import TaskTable
-from substrate.topologies.tool_loop import tools as T
+from substrate.tools import background
+from substrate.tools.background import TaskTable
+from substrate.tools import tools as T
 from tests.support.session_build import session_config
 
 _TABLES: list[TaskTable] = []

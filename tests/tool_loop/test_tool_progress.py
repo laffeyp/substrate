@@ -26,7 +26,7 @@ import pytest
 
 from substrate import api
 from substrate.topologies.tool_loop import ToolProgress, tool_loop_topology
-from substrate.topologies.tool_loop.tools import FULL_SUITE
+from substrate.tools.tools import FULL_SUITE
 
 
 @pytest.mark.timeout(30)
@@ -99,8 +99,8 @@ def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_resul
 ) -> None:
     """One raise in `report_progress` ends progress for that run (no further call, not even the
     eof), and the tool still returns its full result. No ctx at all (a direct call) emits nothing."""
-    from substrate.topologies.tool_loop.background import TaskTable
-    from substrate.topologies.tool_loop.tools import Bash, ToolContext, _bash
+    from substrate.tools.background import TaskTable
+    from substrate.tools.tools import Bash, ToolContext, _bash
 
     tasks = TaskTable()
 

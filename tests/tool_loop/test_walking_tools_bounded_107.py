@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.tool_loop import tools
-from substrate.topologies.tool_loop.tools import ToolCancelled, _glob, _grep
+from substrate.tools import tools
+from substrate.tools.tools import ToolCancelled, _glob, _grep
 from tests.support.tool_bytes import cancel_ctx
 
 

@@ -21,7 +21,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...tool_loop.tools import TOOL_NAME_REVIEW, Tool, ToolContext, full_suite
+from substrate.tools import TOOL_NAME_REVIEW, Tool, ToolContext, full_suite
 from .. import session_topology
 from ..config import SessionConfig
 from ..run import RunSpec

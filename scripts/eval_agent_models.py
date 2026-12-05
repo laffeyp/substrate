@@ -24,7 +24,7 @@ from pathlib import Path
 from substrate.models import OllamaResponder
 from substrate.api import Runtime, read_record
 from substrate.topologies.tool_loop import tool_loop_topology
-from substrate.topologies.tool_loop.tools import FULL_SUITE
+from substrate.tools.tools import FULL_SUITE
 
 _REFUSAL = re.compile(
     r"can'?t|cannot|unable to|none of the tools|don'?t have a tool|not able to", re.I
