@@ -39,6 +39,10 @@ process/runs/smokes/swebench/
 substrate-*.json
 substrate-coding-flow.*.json
 substrate-test.*.json
+# Hand-authored language-measures fixture (sprint 302); the `substrate-*.json` glob above
+# was meant for generated run artifacts and caught this committed fixture by accident —
+# multiple sprint Workers had to copy it into their worktrees from the main checkout.
+!tests/fixtures/language/substrate-text-1.json
 
 # Container-arena run logs — transient per-(model,task) research artifacts, regenerable by
 # scripts/agent_arena.py; the findings they support live in process/planning/RESEARCH.md, not the logs.

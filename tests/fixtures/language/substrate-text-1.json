@@ -1,0 +1,1704 @@
+{
+ "preprocessing": "substrate-text-1",
+ "spec": "docs/language/substrate-text-1.md",
+ "written": "2026-10-12, by hand from the spec, before any code (sprint 302)",
+ "note": "Expected tokens list every token in document order; sentences list only paragraph, list-item and block-quote sentences.",
+ "cases": [
+  {
+   "id": "empty",
+   "rule": "Input",
+   "source": "synthetic",
+   "text": "",
+   "tokens": [],
+   "sentences": []
+  },
+  {
+   "id": "whitespace",
+   "rule": "Input",
+   "source": "synthetic",
+   "text": "  \n\t ",
+   "tokens": [],
+   "sentences": []
+  },
+  {
+   "id": "punctuation-only",
+   "rule": "W3",
+   "source": "synthetic",
+   "text": "!!! ... ?",
+   "tokens": [],
+   "sentences": []
+  },
+  {
+   "id": "nfc",
+   "rule": "N1",
+   "source": "synthetic",
+   "text": "café is open.",
+   "tokens": [
+    "café",
+    "is",
+    "open"
+   ],
+   "sentences": [
+    [
+     "café",
+     "is",
+     "open"
+    ]
+   ]
+  },
+  {
+   "id": "nfc-letters",
+   "rule": "N1",
+   "source": "synthetic",
+   "text": "naïve résumé",
+   "tokens": [
+    "naïve",
+    "résumé"
+   ],
+   "sentences": [
+    [
+     "naïve",
+     "résumé"
+    ]
+   ]
+  },
+  {
+   "id": "casefold",
+   "rule": "N3",
+   "source": "synthetic",
+   "text": "Straße STRASSE",
+   "tokens": [
+    "strasse",
+    "strasse"
+   ],
+   "sentences": [
+    [
+     "strasse",
+     "strasse"
+    ]
+   ]
+  },
+  {
+   "id": "curly-apostrophe",
+   "rule": "N2",
+   "source": "synthetic",
+   "text": "It’s the model’s turn.",
+   "tokens": [
+    "it's",
+    "the",
+    "model's",
+    "turn"
+   ],
+   "sentences": [
+    [
+     "it's",
+     "the",
+     "model's",
+     "turn"
+    ]
+   ]
+  },
+  {
+   "id": "nonbreaking-hyphen",
+   "rule": "N2",
+   "source": "synthetic",
+   "text": "an e‑mail",
+   "tokens": [
+    "an",
+    "e-mail"
+   ],
+   "sentences": [
+    [
+     "an",
+     "e-mail"
+    ]
+   ]
+  },
+  {
+   "id": "nonbreaking-space",
+   "rule": "N2",
+   "source": "synthetic",
+   "text": "ten words",
+   "tokens": [
+    "ten",
+    "words"
+   ],
+   "sentences": [
+    [
+     "ten",
+     "words"
+    ]
+   ]
+  },
+  {
+   "id": "edge-apostrophes",
+   "rule": "W2",
+   "source": "synthetic",
+   "text": "'Quoted' words and the students' notes.",
+   "tokens": [
+    "quoted",
+    "words",
+    "and",
+    "the",
+    "students",
+    "notes"
+   ],
+   "sentences": [
+    [
+     "quoted",
+     "words",
+     "and",
+     "the",
+     "students",
+     "notes"
+    ]
+   ]
+  },
+  {
+   "id": "hyphenated",
+   "rule": "W1",
+   "source": "synthetic",
+   "text": "A well-known, state-of-the-art tool.",
+   "tokens": [
+    "a",
+    "well-known",
+    "state-of-the-art",
+    "tool"
+   ],
+   "sentences": [
+    [
+     "a",
+     "well-known",
+     "state-of-the-art",
+     "tool"
+    ]
+   ]
+  },
+  {
+   "id": "dangling-hyphen",
+   "rule": "W2",
+   "source": "synthetic",
+   "text": "pre- and post-processing",
+   "tokens": [
+    "pre",
+    "and",
+    "post-processing"
+   ],
+   "sentences": [
+    [
+     "pre",
+     "and",
+     "post-processing"
+    ]
+   ]
+  },
+  {
+   "id": "dashes",
+   "rule": "W3",
+   "source": "synthetic",
+   "text": "one—two – three",
+   "tokens": [
+    "one",
+    "two",
+    "three"
+   ],
+   "sentences": [
+    [
+     "one",
+     "two",
+     "three"
+    ]
+   ]
+  },
+  {
+   "id": "numbers",
+   "rule": "W1",
+   "source": "synthetic",
+   "text": "It costs 1,000 units, 3.5 each, at 10:30 on 2026-10-12.",
+   "tokens": [
+    "it",
+    "costs",
+    "1,000",
+    "units",
+    "3.5",
+    "each",
+    "at",
+    "10",
+    "30",
+    "on",
+    "2026-10-12"
+   ],
+   "sentences": [
+    [
+     "it",
+     "costs",
+     "1,000",
+     "units",
+     "3.5",
+     "each",
+     "at",
+     "10",
+     "30",
+     "on",
+     "2026-10-12"
+    ]
+   ]
+  },
+  {
+   "id": "comma-between-letters",
+   "rule": "W1",
+   "source": "synthetic",
+   "text": "a,b and x.y",
+   "tokens": [
+    "a",
+    "b",
+    "and",
+    "x.y"
+   ],
+   "sentences": [
+    [
+     "a",
+     "b",
+     "and",
+     "x.y"
+    ]
+   ]
+  },
+  {
+   "id": "letters-and-digits",
+   "rule": "W1",
+   "source": "synthetic",
+   "text": "w3con v2.5 967k",
+   "tokens": [
+    "w3con",
+    "v2.5",
+    "967k"
+   ],
+   "sentences": [
+    [
+     "w3con",
+     "v2.5",
+     "967k"
+    ]
+   ]
+  },
+  {
+   "id": "symbols-emoji",
+   "rule": "W3",
+   "source": "synthetic",
+   "text": "Done ✅ → next 🚀",
+   "tokens": [
+    "done",
+    "next"
+   ],
+   "sentences": [
+    [
+     "done",
+     "next"
+    ]
+   ]
+  },
+  {
+   "id": "abbreviation-eg",
+   "rule": "S2",
+   "source": "synthetic",
+   "text": "Use e.g. a file.txt name.",
+   "tokens": [
+    "use",
+    "e.g",
+    "a",
+    "file.txt",
+    "name"
+   ],
+   "sentences": [
+    [
+     "use",
+     "e.g",
+     "a",
+     "file.txt",
+     "name"
+    ]
+   ]
+  },
+  {
+   "id": "abbreviation-list",
+   "rule": "S2",
+   "source": "synthetic",
+   "text": "Dr. Smith met Mr. Jones vs. Ms. Lee. They talked.",
+   "tokens": [
+    "dr",
+    "smith",
+    "met",
+    "mr",
+    "jones",
+    "vs",
+    "ms",
+    "lee",
+    "they",
+    "talked"
+   ],
+   "sentences": [
+    [
+     "dr",
+     "smith",
+     "met",
+     "mr",
+     "jones",
+     "vs",
+     "ms",
+     "lee"
+    ],
+    [
+     "they",
+     "talked"
+    ]
+   ]
+  },
+  {
+   "id": "initials",
+   "rule": "S2",
+   "source": "synthetic",
+   "text": "J. R. Smith wrote it. Then he left.",
+   "tokens": [
+    "j",
+    "r",
+    "smith",
+    "wrote",
+    "it",
+    "then",
+    "he",
+    "left"
+   ],
+   "sentences": [
+    [
+     "j",
+     "r",
+     "smith",
+     "wrote",
+     "it"
+    ],
+    [
+     "then",
+     "he",
+     "left"
+    ]
+   ]
+  },
+  {
+   "id": "etc-splits",
+   "rule": "S2",
+   "source": "synthetic",
+   "text": "Bring pens, paper, etc. Then start.",
+   "tokens": [
+    "bring",
+    "pens",
+    "paper",
+    "etc",
+    "then",
+    "start"
+   ],
+   "sentences": [
+    [
+     "bring",
+     "pens",
+     "paper",
+     "etc"
+    ],
+    [
+     "then",
+     "start"
+    ]
+   ]
+  },
+  {
+   "id": "single-letter-cost",
+   "rule": "S2",
+   "source": "synthetic",
+   "text": "Plan A. Then go.",
+   "tokens": [
+    "plan",
+    "a",
+    "then",
+    "go"
+   ],
+   "sentences": [
+    [
+     "plan",
+     "a",
+     "then",
+     "go"
+    ]
+   ]
+  },
+  {
+   "id": "lowercase-after-period",
+   "rule": "S3",
+   "source": "synthetic",
+   "text": "ok. then do it",
+   "tokens": [
+    "ok",
+    "then",
+    "do",
+    "it"
+   ],
+   "sentences": [
+    [
+     "ok"
+    ],
+    [
+     "then",
+     "do",
+     "it"
+    ]
+   ]
+  },
+  {
+   "id": "question-exclamation",
+   "rule": "S1",
+   "source": "synthetic",
+   "text": "Really?! yes! fine.",
+   "tokens": [
+    "really",
+    "yes",
+    "fine"
+   ],
+   "sentences": [
+    [
+     "really"
+    ],
+    [
+     "yes"
+    ],
+    [
+     "fine"
+    ]
+   ]
+  },
+  {
+   "id": "ellipsis",
+   "rule": "S1",
+   "source": "synthetic",
+   "text": "Wait... what… now",
+   "tokens": [
+    "wait",
+    "what",
+    "now"
+   ],
+   "sentences": [
+    [
+     "wait"
+    ],
+    [
+     "what"
+    ],
+    [
+     "now"
+    ]
+   ]
+  },
+  {
+   "id": "closing-quote",
+   "rule": "S1",
+   "source": "synthetic",
+   "text": "He said \"stop.\" Then left.",
+   "tokens": [
+    "he",
+    "said",
+    "stop",
+    "then",
+    "left"
+   ],
+   "sentences": [
+    [
+     "he",
+     "said",
+     "stop"
+    ],
+    [
+     "then",
+     "left"
+    ]
+   ]
+  },
+  {
+   "id": "closing-paren",
+   "rule": "S1",
+   "source": "synthetic",
+   "text": "(This is aside.) Next one.",
+   "tokens": [
+    "this",
+    "is",
+    "aside",
+    "next",
+    "one"
+   ],
+   "sentences": [
+    [
+     "this",
+     "is",
+     "aside"
+    ],
+    [
+     "next",
+     "one"
+    ]
+   ]
+  },
+  {
+   "id": "no-terminal",
+   "rule": "S1",
+   "source": "synthetic",
+   "text": "no punctuation at all",
+   "tokens": [
+    "no",
+    "punctuation",
+    "at",
+    "all"
+   ],
+   "sentences": [
+    [
+     "no",
+     "punctuation",
+     "at",
+     "all"
+    ]
+   ]
+  },
+  {
+   "id": "colon-semicolon",
+   "rule": "S4",
+   "source": "synthetic",
+   "text": "One thing: this; then that.",
+   "tokens": [
+    "one",
+    "thing",
+    "this",
+    "then",
+    "that"
+   ],
+   "sentences": [
+    [
+     "one",
+     "thing",
+     "this",
+     "then",
+     "that"
+    ]
+   ]
+  },
+  {
+   "id": "soft-break",
+   "rule": "B8",
+   "source": "synthetic",
+   "text": "This sentence\ncontinues here. Next.",
+   "tokens": [
+    "this",
+    "sentence",
+    "continues",
+    "here",
+    "next"
+   ],
+   "sentences": [
+    [
+     "this",
+     "sentence",
+     "continues",
+     "here"
+    ],
+    [
+     "next"
+    ]
+   ]
+  },
+  {
+   "id": "hard-break-spaces",
+   "rule": "B8",
+   "source": "synthetic",
+   "text": "Line one  \nLine two",
+   "tokens": [
+    "line",
+    "one",
+    "line",
+    "two"
+   ],
+   "sentences": [
+    [
+     "line",
+     "one"
+    ],
+    [
+     "line",
+     "two"
+    ]
+   ]
+  },
+  {
+   "id": "hard-break-backslash",
+   "rule": "B8",
+   "source": "synthetic",
+   "text": "Line one\\\nLine two",
+   "tokens": [
+    "line",
+    "one",
+    "line",
+    "two"
+   ],
+   "sentences": [
+    [
+     "line",
+     "one"
+    ],
+    [
+     "line",
+     "two"
+    ]
+   ]
+  },
+  {
+   "id": "blank-line",
+   "rule": "B2",
+   "source": "synthetic",
+   "text": "First part\n\nSecond part",
+   "tokens": [
+    "first",
+    "part",
+    "second",
+    "part"
+   ],
+   "sentences": [
+    [
+     "first",
+     "part"
+    ],
+    [
+     "second",
+     "part"
+    ]
+   ]
+  },
+  {
+   "id": "fenced-code",
+   "rule": "B1",
+   "source": "synthetic",
+   "text": "Run it:\n\n```python\nx = 1. y = 2\n```\n\nDone.",
+   "tokens": [
+    "run",
+    "it",
+    "done"
+   ],
+   "sentences": [
+    [
+     "run",
+     "it"
+    ],
+    [
+     "done"
+    ]
+   ]
+  },
+  {
+   "id": "unclosed-tilde-fence",
+   "rule": "B1",
+   "source": "synthetic",
+   "text": "Text.\n~~~\ncode here",
+   "tokens": [
+    "text"
+   ],
+   "sentences": [
+    [
+     "text"
+    ]
+   ]
+  },
+  {
+   "id": "fence-interrupts-paragraph",
+   "rule": "B1",
+   "source": "synthetic",
+   "text": "See below:\n```\ncode\n```\nAfter.",
+   "tokens": [
+    "see",
+    "below",
+    "after"
+   ],
+   "sentences": [
+    [
+     "see",
+     "below"
+    ],
+    [
+     "after"
+    ]
+   ]
+  },
+  {
+   "id": "indented-code-cost",
+   "rule": "B1",
+   "source": "synthetic",
+   "text": "    x = 1",
+   "tokens": [
+    "x",
+    "1"
+   ],
+   "sentences": [
+    [
+     "x",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "heading",
+   "rule": "B3",
+   "source": "synthetic",
+   "text": "# Title Here\nBody text. More.",
+   "tokens": [
+    "title",
+    "here",
+    "body",
+    "text",
+    "more"
+   ],
+   "sentences": [
+    [
+     "body",
+     "text"
+    ],
+    [
+     "more"
+    ]
+   ]
+  },
+  {
+   "id": "heading-closing-hashes",
+   "rule": "B3",
+   "source": "synthetic",
+   "text": "## Notes ##",
+   "tokens": [
+    "notes"
+   ],
+   "sentences": []
+  },
+  {
+   "id": "not-headings",
+   "rule": "B3",
+   "source": "synthetic",
+   "text": "#hashtag and #5 here",
+   "tokens": [
+    "hashtag",
+    "and",
+    "5",
+    "here"
+   ],
+   "sentences": [
+    [
+     "hashtag",
+     "and",
+     "5",
+     "here"
+    ]
+   ]
+  },
+  {
+   "id": "table",
+   "rule": "B4",
+   "source": "synthetic",
+   "text": "| A | B |\n|---|:-:|\n| x y | 2 |",
+   "tokens": [
+    "a",
+    "b",
+    "x",
+    "y",
+    "2"
+   ],
+   "sentences": []
+  },
+  {
+   "id": "bullet-list",
+   "rule": "B5",
+   "source": "synthetic",
+   "text": "- one item\n- two item\n  continues. Yes",
+   "tokens": [
+    "one",
+    "item",
+    "two",
+    "item",
+    "continues",
+    "yes"
+   ],
+   "sentences": [
+    [
+     "one",
+     "item"
+    ],
+    [
+     "two",
+     "item",
+     "continues"
+    ],
+    [
+     "yes"
+    ]
+   ]
+  },
+  {
+   "id": "ordered-list",
+   "rule": "B5",
+   "source": "synthetic",
+   "text": "1. First step\n2) Second step.",
+   "tokens": [
+    "first",
+    "step",
+    "second",
+    "step"
+   ],
+   "sentences": [
+    [
+     "first",
+     "step"
+    ],
+    [
+     "second",
+     "step"
+    ]
+   ]
+  },
+  {
+   "id": "blockquote",
+   "rule": "B6",
+   "source": "synthetic",
+   "text": "> Quoted line. Another",
+   "tokens": [
+    "quoted",
+    "line",
+    "another"
+   ],
+   "sentences": [
+    [
+     "quoted",
+     "line"
+    ],
+    [
+     "another"
+    ]
+   ]
+  },
+  {
+   "id": "thematic-break",
+   "rule": "B7",
+   "source": "synthetic",
+   "text": "Above.\n\n---\n\nBelow.",
+   "tokens": [
+    "above",
+    "below"
+   ],
+   "sentences": [
+    [
+     "above"
+    ],
+    [
+     "below"
+    ]
+   ]
+  },
+  {
+   "id": "code-span",
+   "rule": "I1",
+   "source": "synthetic",
+   "text": "Call `foo. Bar` now.",
+   "tokens": [
+    "call",
+    "`foo. Bar`",
+    "now"
+   ],
+   "sentences": [
+    [
+     "call",
+     "`foo. Bar`",
+     "now"
+    ]
+   ]
+  },
+  {
+   "id": "code-span-double",
+   "rule": "I1",
+   "source": "synthetic",
+   "text": "Use ``a`b`` here.",
+   "tokens": [
+    "use",
+    "`a`b`",
+    "here"
+   ],
+   "sentences": [
+    [
+     "use",
+     "`a`b`",
+     "here"
+    ]
+   ]
+  },
+  {
+   "id": "link",
+   "rule": "I2",
+   "source": "synthetic",
+   "text": "See [the docs](https://example.com/a.b) now.",
+   "tokens": [
+    "see",
+    "the",
+    "docs",
+    "now"
+   ],
+   "sentences": [
+    [
+     "see",
+     "the",
+     "docs",
+     "now"
+    ]
+   ]
+  },
+  {
+   "id": "image",
+   "rule": "I2",
+   "source": "synthetic",
+   "text": "![alt text](x.png) shown.",
+   "tokens": [
+    "alt",
+    "text",
+    "shown"
+   ],
+   "sentences": [
+    [
+     "alt",
+     "text",
+     "shown"
+    ]
+   ]
+  },
+  {
+   "id": "autolink",
+   "rule": "I2",
+   "source": "synthetic",
+   "text": "Go to <https://x.org> now",
+   "tokens": [
+    "go",
+    "to",
+    "https://x.org",
+    "now"
+   ],
+   "sentences": [
+    [
+     "go",
+     "to",
+     "https://x.org",
+     "now"
+    ]
+   ]
+  },
+  {
+   "id": "emphasis",
+   "rule": "I3",
+   "source": "synthetic",
+   "text": "**Bold** and _italic_ and snake_case_name and *x*.",
+   "tokens": [
+    "bold",
+    "and",
+    "italic",
+    "and",
+    "snake_case_name",
+    "and",
+    "x"
+   ],
+   "sentences": [
+    [
+     "bold",
+     "and",
+     "italic",
+     "and",
+     "snake_case_name",
+     "and",
+     "x"
+    ]
+   ]
+  },
+  {
+   "id": "underscore-cost",
+   "rule": "I3",
+   "source": "synthetic",
+   "text": "__init__ runs",
+   "tokens": [
+    "init",
+    "runs"
+   ],
+   "sentences": [
+    [
+     "init",
+     "runs"
+    ]
+   ]
+  },
+  {
+   "id": "url",
+   "rule": "I4",
+   "source": "synthetic",
+   "text": "Visit https://example.com/path?q=1. Then stop.",
+   "tokens": [
+    "visit",
+    "https://example.com/path?q=1",
+    "then",
+    "stop"
+   ],
+   "sentences": [
+    [
+     "visit",
+     "https://example.com/path?q=1"
+    ],
+    [
+     "then",
+     "stop"
+    ]
+   ]
+  },
+  {
+   "id": "email",
+   "rule": "I4",
+   "source": "synthetic",
+   "text": "Mail a.b@example.com today.",
+   "tokens": [
+    "mail",
+    "a.b@example.com",
+    "today"
+   ],
+   "sentences": [
+    [
+     "mail",
+     "a.b@example.com",
+     "today"
+    ]
+   ]
+  },
+  {
+   "id": "reply-list-and-code",
+   "rule": "real",
+   "source": "session s_70d69761a502453eb013bc13 seq 161 (ModelReply)",
+   "text": "I see the tool tests already ran. Here’s what actually happened:\n\n- `add(5, 7)` → **12**\n- `mul(6, 7)` → **42**\n- `bash` loop `for i in {1..10}; do echo \"w3con iteration $i\"; done` printed iterations 1 through 10 successfully.\n\nThe remaining calls were all repeats of `add(5, 7)` returning 12, so they didn’t add new information.\n\nEverything worked as expected. Let me know if you want to try other tools or run a different command!",
+   "tokens": [
+    "i",
+    "see",
+    "the",
+    "tool",
+    "tests",
+    "already",
+    "ran",
+    "here's",
+    "what",
+    "actually",
+    "happened",
+    "`add(5, 7)`",
+    "12",
+    "`mul(6, 7)`",
+    "42",
+    "`bash`",
+    "loop",
+    "`for i in {1..10}; do echo \"w3con iteration $i\"; done`",
+    "printed",
+    "iterations",
+    "1",
+    "through",
+    "10",
+    "successfully",
+    "the",
+    "remaining",
+    "calls",
+    "were",
+    "all",
+    "repeats",
+    "of",
+    "`add(5, 7)`",
+    "returning",
+    "12",
+    "so",
+    "they",
+    "didn't",
+    "add",
+    "new",
+    "information",
+    "everything",
+    "worked",
+    "as",
+    "expected",
+    "let",
+    "me",
+    "know",
+    "if",
+    "you",
+    "want",
+    "to",
+    "try",
+    "other",
+    "tools",
+    "or",
+    "run",
+    "a",
+    "different",
+    "command"
+   ],
+   "sentences": [
+    [
+     "i",
+     "see",
+     "the",
+     "tool",
+     "tests",
+     "already",
+     "ran"
+    ],
+    [
+     "here's",
+     "what",
+     "actually",
+     "happened"
+    ],
+    [
+     "`add(5, 7)`",
+     "12"
+    ],
+    [
+     "`mul(6, 7)`",
+     "42"
+    ],
+    [
+     "`bash`",
+     "loop",
+     "`for i in {1..10}; do echo \"w3con iteration $i\"; done`",
+     "printed",
+     "iterations",
+     "1",
+     "through",
+     "10",
+     "successfully"
+    ],
+    [
+     "the",
+     "remaining",
+     "calls",
+     "were",
+     "all",
+     "repeats",
+     "of",
+     "`add(5, 7)`",
+     "returning",
+     "12",
+     "so",
+     "they",
+     "didn't",
+     "add",
+     "new",
+     "information"
+    ],
+    [
+     "everything",
+     "worked",
+     "as",
+     "expected"
+    ],
+    [
+     "let",
+     "me",
+     "know",
+     "if",
+     "you",
+     "want",
+     "to",
+     "try",
+     "other",
+     "tools",
+     "or",
+     "run",
+     "a",
+     "different",
+     "command"
+    ]
+   ]
+  },
+  {
+   "id": "reply-curly-quotes-in-bold",
+   "rule": "real",
+   "source": "session s_251dc2883d3c4e58b1325686 seq 33 (ModelReply)",
+   "text": "This is the first message in our conversation, so there is no previous question. You asked: **“what did i ask you last.”**",
+   "tokens": [
+    "this",
+    "is",
+    "the",
+    "first",
+    "message",
+    "in",
+    "our",
+    "conversation",
+    "so",
+    "there",
+    "is",
+    "no",
+    "previous",
+    "question",
+    "you",
+    "asked",
+    "what",
+    "did",
+    "i",
+    "ask",
+    "you",
+    "last"
+   ],
+   "sentences": [
+    [
+     "this",
+     "is",
+     "the",
+     "first",
+     "message",
+     "in",
+     "our",
+     "conversation",
+     "so",
+     "there",
+     "is",
+     "no",
+     "previous",
+     "question"
+    ],
+    [
+     "you",
+     "asked",
+     "what",
+     "did",
+     "i",
+     "ask",
+     "you",
+     "last"
+    ]
+   ]
+  },
+  {
+   "id": "user-lowercase-questions",
+   "rule": "real",
+   "source": "session s_f2b1b3eab93a4553bc8b2997 seq 7 (UserMessage)",
+   "text": "what is your enviroment? wat tools? can you review this envirment?",
+   "tokens": [
+    "what",
+    "is",
+    "your",
+    "enviroment",
+    "wat",
+    "tools",
+    "can",
+    "you",
+    "review",
+    "this",
+    "envirment"
+   ],
+   "sentences": [
+    [
+     "what",
+     "is",
+     "your",
+     "enviroment"
+    ],
+    [
+     "wat",
+     "tools"
+    ],
+    [
+     "can",
+     "you",
+     "review",
+     "this",
+     "envirment"
+    ]
+   ]
+  },
+  {
+   "id": "user-trailing-etc",
+   "rule": "real",
+   "source": "session s_8602df494f434da684b2ff9e seq 8 (UserMessage)",
+   "text": "hey what is your env like on this machine? where is your dir, etc",
+   "tokens": [
+    "hey",
+    "what",
+    "is",
+    "your",
+    "env",
+    "like",
+    "on",
+    "this",
+    "machine",
+    "where",
+    "is",
+    "your",
+    "dir",
+    "etc"
+   ],
+   "sentences": [
+    [
+     "hey",
+     "what",
+     "is",
+     "your",
+     "env",
+     "like",
+     "on",
+     "this",
+     "machine"
+    ],
+    [
+     "where",
+     "is",
+     "your",
+     "dir",
+     "etc"
+    ]
+   ]
+  },
+  {
+   "id": "reply-bold-code-list",
+   "rule": "real",
+   "source": "session s_d34994125cbf4574ba70969d seq 30 (ModelReply)",
+   "text": "I wrote two example files in the workspace, and reading them back from disk shows both with the text intended.\n\n- **`example_native.md`** (84 bytes) was written with the built-in Write tool.\n- **`example_substrate.md`** (88 bytes) was written with Substrate's `write_file`. Its schema had to be loaded through ToolSearch before the call.\n\nEach file has a heading and one line naming the tool that wrote it.",
+   "tokens": [
+    "i",
+    "wrote",
+    "two",
+    "example",
+    "files",
+    "in",
+    "the",
+    "workspace",
+    "and",
+    "reading",
+    "them",
+    "back",
+    "from",
+    "disk",
+    "shows",
+    "both",
+    "with",
+    "the",
+    "text",
+    "intended",
+    "`example_native.md`",
+    "84",
+    "bytes",
+    "was",
+    "written",
+    "with",
+    "the",
+    "built-in",
+    "write",
+    "tool",
+    "`example_substrate.md`",
+    "88",
+    "bytes",
+    "was",
+    "written",
+    "with",
+    "substrate's",
+    "`write_file`",
+    "its",
+    "schema",
+    "had",
+    "to",
+    "be",
+    "loaded",
+    "through",
+    "toolsearch",
+    "before",
+    "the",
+    "call",
+    "each",
+    "file",
+    "has",
+    "a",
+    "heading",
+    "and",
+    "one",
+    "line",
+    "naming",
+    "the",
+    "tool",
+    "that",
+    "wrote",
+    "it"
+   ],
+   "sentences": [
+    [
+     "i",
+     "wrote",
+     "two",
+     "example",
+     "files",
+     "in",
+     "the",
+     "workspace",
+     "and",
+     "reading",
+     "them",
+     "back",
+     "from",
+     "disk",
+     "shows",
+     "both",
+     "with",
+     "the",
+     "text",
+     "intended"
+    ],
+    [
+     "`example_native.md`",
+     "84",
+     "bytes",
+     "was",
+     "written",
+     "with",
+     "the",
+     "built-in",
+     "write",
+     "tool"
+    ],
+    [
+     "`example_substrate.md`",
+     "88",
+     "bytes",
+     "was",
+     "written",
+     "with",
+     "substrate's",
+     "`write_file`"
+    ],
+    [
+     "its",
+     "schema",
+     "had",
+     "to",
+     "be",
+     "loaded",
+     "through",
+     "toolsearch",
+     "before",
+     "the",
+     "call"
+    ],
+    [
+     "each",
+     "file",
+     "has",
+     "a",
+     "heading",
+     "and",
+     "one",
+     "line",
+     "naming",
+     "the",
+     "tool",
+     "that",
+     "wrote",
+     "it"
+    ]
+   ]
+  },
+  {
+   "id": "reply-headings-table",
+   "rule": "real",
+   "source": "session s_971d2e719c47407b8d8f052a seq 57 (ModelReply)",
+   "text": "## Context Usage\n\n**Model:** claude-opus-5-5  \n**Tokens:** 10 / 1m (0%)\n\n### Estimated usage by category\n\n| Category | Tokens | Percentage |\n|----------|--------|------------|\n| Messages | 10 | 0.0% |\n| Free space | 967k | 96.7% |\n| Autocompact buffer | 33k | 3.3% |",
+   "tokens": [
+    "context",
+    "usage",
+    "model",
+    "claude-opus-5-5",
+    "tokens",
+    "10",
+    "1m",
+    "0",
+    "estimated",
+    "usage",
+    "by",
+    "category",
+    "category",
+    "tokens",
+    "percentage",
+    "messages",
+    "10",
+    "0.0",
+    "free",
+    "space",
+    "967k",
+    "96.7",
+    "autocompact",
+    "buffer",
+    "33k",
+    "3.3"
+   ],
+   "sentences": [
+    [
+     "model",
+     "claude-opus-5-5"
+    ],
+    [
+     "tokens",
+     "10",
+     "1m",
+     "0"
+    ]
+   ]
+  },
+  {
+   "id": "reply-fenced-block",
+   "rule": "real",
+   "source": "session s_ee1209c1e7b84cbabe13c647 seq 62 (ModelReply)",
+   "text": "Wrote `test.txt` in the workspace: 51 bytes, two lines. A read-back confirmed both lines landed intact.\n\n```\nThis is a test file.\nIt was written on 2026-10-10.\n```",
+   "tokens": [
+    "wrote",
+    "`test.txt`",
+    "in",
+    "the",
+    "workspace",
+    "51",
+    "bytes",
+    "two",
+    "lines",
+    "a",
+    "read-back",
+    "confirmed",
+    "both",
+    "lines",
+    "landed",
+    "intact"
+   ],
+   "sentences": [
+    [
+     "wrote",
+     "`test.txt`",
+     "in",
+     "the",
+     "workspace",
+     "51",
+     "bytes",
+     "two",
+     "lines"
+    ],
+    [
+     "a",
+     "read-back",
+     "confirmed",
+     "both",
+     "lines",
+     "landed",
+     "intact"
+    ]
+   ]
+  },
+  {
+   "id": "reply-emdash-code-possessive",
+   "rule": "real",
+   "source": "length experiment, process/runs/assays/length_drift_2026-10-12_k299/kimi-k2.7-code_cloud.jsonl, arm normal, rep 1, turn 0, second paragraph",
+   "text": "Open addressing stores all entries in one array. When a slot is taken, the probe sequence checks the next slot—linear, quadratic, or double hashing—until it finds the key or an empty cell. Python's `dict` and Rust's `std::collections::HashMap` use variants of open addressing.",
+   "tokens": [
+    "open",
+    "addressing",
+    "stores",
+    "all",
+    "entries",
+    "in",
+    "one",
+    "array",
+    "when",
+    "a",
+    "slot",
+    "is",
+    "taken",
+    "the",
+    "probe",
+    "sequence",
+    "checks",
+    "the",
+    "next",
+    "slot",
+    "linear",
+    "quadratic",
+    "or",
+    "double",
+    "hashing",
+    "until",
+    "it",
+    "finds",
+    "the",
+    "key",
+    "or",
+    "an",
+    "empty",
+    "cell",
+    "python's",
+    "`dict`",
+    "and",
+    "rust's",
+    "`std::collections::HashMap`",
+    "use",
+    "variants",
+    "of",
+    "open",
+    "addressing"
+   ],
+   "sentences": [
+    [
+     "open",
+     "addressing",
+     "stores",
+     "all",
+     "entries",
+     "in",
+     "one",
+     "array"
+    ],
+    [
+     "when",
+     "a",
+     "slot",
+     "is",
+     "taken",
+     "the",
+     "probe",
+     "sequence",
+     "checks",
+     "the",
+     "next",
+     "slot",
+     "linear",
+     "quadratic",
+     "or",
+     "double",
+     "hashing",
+     "until",
+     "it",
+     "finds",
+     "the",
+     "key",
+     "or",
+     "an",
+     "empty",
+     "cell"
+    ],
+    [
+     "python's",
+     "`dict`",
+     "and",
+     "rust's",
+     "`std::collections::HashMap`",
+     "use",
+     "variants",
+     "of",
+     "open",
+     "addressing"
+    ]
+   ]
+  }
+ ]
+}
