@@ -863,7 +863,7 @@ class _SessionManifestStore:
         Same lock discipline as `set_driver` (red-team finding 4, 2026-08-26).
 
         Raises `KeyError` on unknown session_id;
-        `substrate.bundles.BundleNotFoundError` on unknown bundle name.
+        `substrate.topologies.session.bundles.BundleNotFoundError` on unknown bundle name.
         """
         reg = self._reg
         if session_id not in reg._manifests:
@@ -871,7 +871,7 @@ class _SessionManifestStore:
         if bundle is not None:
             # Validate against the substrate bundle catalog. An unknown name
             # fails here, not silently at next-turn seed assembly.
-            from substrate.bundles import load_bundle
+            from .bundles import load_bundle
 
             load_bundle(bundle)
         return reg._update_manifest(session_id, bundle=bundle)

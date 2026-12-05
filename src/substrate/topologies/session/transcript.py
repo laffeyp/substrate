@@ -28,7 +28,7 @@ from ...adapters import (
     ModelIntrospection,
     Responder,
 )
-from ...bundles import LEGACY_BUNDLE_NAMES
+from .bundles import LEGACY_BUNDLE_NAMES
 from ..tool_loop import FinalAnswer, ToolCall, ToolResult
 from .model_class import LEVEL_BUNDLES
 from ...language.token_count import count_tokens

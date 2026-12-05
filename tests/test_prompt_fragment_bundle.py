@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.bundles import Bundle
+from substrate.topologies.session.bundles import Bundle
 from substrate.topologies.session import session_prompt_producer as sp
 from substrate.topologies.session.ci import ci_session_topology
 

@@ -97,10 +97,6 @@ GROUPS: dict[str, list[str]] = {
         "INITIAL_TRIGGER_ID",
     ],
     "Bundles and the state root": [
-        "list_bundles",
-        "load_bundle",
-        "BundleError",
-        "BundleNotFoundError",
         "substrate_home",
     ],
     "Replay (technical §12)": ["replay", "assert_replayable", "ReplayResult", "HashMismatch"],

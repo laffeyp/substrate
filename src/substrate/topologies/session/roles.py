@@ -22,7 +22,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ...kernel.topology import RegistrationError
-from ...naming import check_path_component
+from .naming import check_path_component
 
 
 def _shipped_prompts_dir() -> Path:

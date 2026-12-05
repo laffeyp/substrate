@@ -59,12 +59,12 @@ _PROSE_SLOTS: tuple[str, ...] = ("methodology", "style", "per_turn")
 # records and callers that still name `session` load `harness`.
 LEGACY_BUNDLE_NAMES: dict[str, str] = {"session": "harness", "standard-small": "standard-low"}
 
-_SHIPPED_SESSION_BUNDLES = Path(__file__).parent / "topologies" / "session" / "bundles"
-_SHIPPED_APPLICATION_BUNDLES = Path(__file__).parent / "topologies" / "applications"
+_SHIPPED_SESSION_BUNDLES = Path(__file__).parent / "bundles"
+_SHIPPED_APPLICATION_BUNDLES = Path(__file__).parent.parent / "applications"
 
 
 def _default_bundles_root() -> Path:
-    from .home import substrate_home
+    from ...home import substrate_home
 
     return substrate_home() / "bundles"
 

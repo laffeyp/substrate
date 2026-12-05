@@ -18,7 +18,7 @@ import pytest
 
 from substrate import api
 from substrate.adapters import DeterministicResponder
-from substrate.bundles import Bundle
+from substrate.topologies.session.bundles import Bundle
 from substrate.topologies.session import UserMessage, session_topology
 from substrate.topologies.session import session_prompt_producer as sp
 from tests.support.session_build import session_config

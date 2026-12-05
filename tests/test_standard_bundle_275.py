@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.bundles import resolve_extends
+from substrate.topologies.session.bundles import resolve_extends
 from substrate.topologies.session.session_prompt_producer import session_prompt_sources
 from substrate.topologies.session.transcript import head_block
 

@@ -21,7 +21,6 @@ truly needed."""
 
 from __future__ import annotations
 
-from .bundles import BundleError, BundleNotFoundError, list_bundles, load_bundle
 from .kernel.constants import (
     FAILURE_KINDS,
     INITIAL_TRIGGER_ID,
@@ -190,8 +189,6 @@ __all__ = [
     "read_first_envelope",
     "read_last_envelope",
     "resolve_blob_payload",
-    "list_bundles",
-    "load_bundle",
     "current_record_root",
     "append_at_rest",
     "RecordNotAtRestError",
@@ -266,6 +263,4 @@ __all__ = [
     # configuration — the per-user state root (config-externalization, sprint 246)
     "substrate_home",
     # bundle loading failures, so a daemon maps them by type (UI sprint 110)
-    "BundleError",
-    "BundleNotFoundError",
 ]

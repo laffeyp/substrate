@@ -934,7 +934,7 @@ def _load_config(path: Path | None = None) -> dict[str, Any]:
 
 def _defaults() -> dict[str, Any]:
     """`[defaults]` block from the config, with baked-in fallbacks matching
-    templates/config.toml."""
+    topologies/session/templates/config.toml."""
     section = _load_config().get("defaults", {})
     if not isinstance(section, dict):
         section = {}
@@ -1651,7 +1651,7 @@ def bundle_group() -> None:
     is_flag=False,
     flag_value="default",
     help="Fill the bundle by walking a template. Bare --wizard uses `default`; "
-    "--wizard=<name> picks a specific template under substrate/templates/bundles/.",
+    "--wizard=<name> picks a specific template under substrate/topologies/session/templates/bundles/.",
 )
 def bundle_create(name: str, template: str | None) -> None:
     """Scaffold `~/.substrate/bundles/<name>/`.
@@ -1688,7 +1688,14 @@ def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
     parse_template_header = app.parse_template_header
     render = app.render_template
 
-    template_path = Path(__file__).parent / "templates" / "bundles" / f"{template_name}.tmpl.md"
+    template_path = (
+        Path(__file__).parent
+        / "topologies"
+        / "session"
+        / "templates"
+        / "bundles"
+        / f"{template_name}.tmpl.md"
+    )
     if not template_path.is_file():
         _err.print(f"[bundle] no template at {template_path}")
         raise SystemExit(EXIT_CONFIG)

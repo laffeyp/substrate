@@ -23,7 +23,7 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
-from ...bundles import Bundle, resolve_extends
+from .bundles import Bundle, resolve_extends
 from ...kernel.errors import describe_error
 from ..tool_loop.tools import Tool, suite_describe
 from . import PromptFragment, SessionChanged, SessionWarning

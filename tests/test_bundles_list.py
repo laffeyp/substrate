@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 238 — tests for `substrate.bundles.list_bundles`."""
+"""Sprint 238 — tests for `substrate.topologies.session.bundles.list_bundles`."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.bundles import Bundle, list_bundles
+from substrate.topologies.session.bundles import Bundle, list_bundles
 
 
 def test_list_bundles_enumerates_shipped_defaults(tmp_path: Path) -> None:

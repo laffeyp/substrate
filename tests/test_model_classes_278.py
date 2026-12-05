@@ -9,7 +9,7 @@ medium for medium, low for small. A small model also reads `default-small` and `
 
 from __future__ import annotations
 
-from substrate.bundles import resolve_extends
+from substrate.topologies.session.bundles import resolve_extends
 from substrate.topologies.session.model_class import (
     HARNESS_AGENT,
     LARGE,
