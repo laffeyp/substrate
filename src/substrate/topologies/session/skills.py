@@ -7,7 +7,7 @@ through the same layers as roles, most specific first:
 
   1. `<repo>/.substrate/skills/<name>/SKILL.md`
   2. `~/.substrate/skills/<name>/SKILL.md`
-  3. `substrate/src/substrate/session/skills/<name>/SKILL.md` (shipped)
+  3. `substrate/src/substrate/topologies/session/skills/<name>/SKILL.md` (shipped)
 
 A small model's class reads `<name>-small` first when a layer has it (K278).
 
@@ -25,9 +25,9 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..kernel.errors import describe_error
+from ...kernel.errors import describe_error
 from .naming import check_path_component
-from ..topologies.tool_loop.tools import Tool, ToolContext
+from ..tool_loop.tools import Tool, ToolContext
 from . import PromptFragment, SessionWarning
 from .vocabulary import PromptSource, SessionWarningKind
 

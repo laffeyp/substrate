@@ -21,8 +21,8 @@ import pytest
 from substrate import api
 from substrate.models import DeterministicResponder
 from substrate.kernel.runtime import Runtime
-from substrate.session import UserMessage, session_topology
-from substrate.session.registry import (
+from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session.registry import (
     PENDING_INTERRUPT,
     SessionManifest,
     SessionRegistry,

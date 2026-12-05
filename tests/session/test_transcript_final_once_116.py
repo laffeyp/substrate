@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate.session import transcript as t
+from substrate.topologies.session import transcript as t
 
 
 def _turn(*events: tuple[str, dict[str, Any]]) -> list[dict[str, Any]]:

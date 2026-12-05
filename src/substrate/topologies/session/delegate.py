@@ -30,9 +30,9 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from .. import api
-from ..kernel.errors import describe_error
-from ..topologies.tool_loop.tools import TOOL_NAME_DELEGATE, Tool, ToolContext
+from ... import api
+from ...kernel.errors import describe_error
+from ..tool_loop.tools import TOOL_NAME_DELEGATE, Tool, ToolContext
 from .context_slice import extract_context_slice
 from .registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
 from .vocabulary import DELEGATE_SLASH_SOURCE, turn_replies

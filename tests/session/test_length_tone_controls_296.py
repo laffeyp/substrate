@@ -17,9 +17,9 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.session import UserMessage, session_topology
-from substrate.session.session_prompt_producer import control_fragments
-from substrate.session.vocabulary import (
+from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session.session_prompt_producer import control_fragments
+from substrate.topologies.session.vocabulary import (
     LENGTH_TEXTS,
     SESSION_OPEN_SOURCES,
     SYSTEM_SOURCES,
@@ -28,7 +28,7 @@ from substrate.session.vocabulary import (
     PromptSource,
     TonePosition,
 )
-from substrate.session.registry import SessionRegistry
+from substrate.topologies.session.registry import SessionRegistry
 from tests.support.session_build import session_config
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]

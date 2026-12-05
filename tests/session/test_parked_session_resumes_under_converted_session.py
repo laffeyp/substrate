@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.session import UserMessage
+from substrate.topologies.session import UserMessage
 
 # the exact topology that parked the fixture (session_topology + the one-turn driver stepper).
 from scripts.gen_parked_session_record import _parked_session_topology

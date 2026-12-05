@@ -32,14 +32,19 @@ import pytest
 
 from substrate import api
 from substrate.kernel.topology import RegistrationError
-from substrate.session.ci import ci_session_topology
-from substrate.session.roles import (
+from substrate.topologies.session.ci import ci_session_topology
+from substrate.topologies.session.roles import (
     resolve_role_prompt,
     resolve_role_prompt_with_source,
 )
 
 _SHIPPED_PROMPTS = (
-    Path(__file__).resolve().parent.parent.parent / "src" / "substrate" / "session" / "prompts"
+    Path(__file__).resolve().parent.parent.parent
+    / "src"
+    / "substrate"
+    / "topologies"
+    / "session"
+    / "prompts"
 )
 
 
@@ -122,7 +127,7 @@ def test_role_fragment_precedence_is_zero() -> None:
     """The role fragment precedence value is 0 — role prompts land first
     in the composed prompt per session-vocabulary.md § I. Locks the
     number against later drift."""
-    from substrate.session.session_prompt_producer import ROLE_PRECEDENCE
+    from substrate.topologies.session.session_prompt_producer import ROLE_PRECEDENCE
 
     assert ROLE_PRECEDENCE == 0
 

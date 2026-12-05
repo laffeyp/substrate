@@ -60,11 +60,11 @@ _PROSE_SLOTS: tuple[str, ...] = ("methodology", "style", "per_turn")
 LEGACY_BUNDLE_NAMES: dict[str, str] = {"session": "harness", "standard-small": "standard-low"}
 
 _SHIPPED_SESSION_BUNDLES = Path(__file__).parent / "bundles"
-_SHIPPED_APPLICATION_BUNDLES = Path(__file__).parent.parent / "topologies" / "applications"
+_SHIPPED_APPLICATION_BUNDLES = Path(__file__).parent.parent / "applications"
 
 
 def _default_bundles_root() -> Path:
-    from ..home import substrate_home
+    from ...home import substrate_home
 
     return substrate_home() / "bundles"
 
@@ -75,7 +75,7 @@ def _bundles_root(override: Path | None) -> Path:
 
 def _shipped_bundle_dir(name: str) -> Path | None:
     """Default bundles ship inside the installed package at two locations:
-      - `session/bundles/<name>/`             -> "harness", "standard", …
+      - `topologies/session/bundles/<name>/`             -> "harness", "standard", …
       - `topologies/applications/<app>.bundle/`          -> "<app>"
 
     `load_bundle(name)` falls back here when the user's bundles dir
@@ -281,7 +281,7 @@ def list_bundles(bundles_root: Path | None = None) -> list[Bundle]:
     """Enumerate every shipped and user bundle. Returns Bundles sorted by name.
 
     Sources, in name-shadowing order (later wins if a name collides):
-      1. Shipped defaults under `session/bundles/<name>/` and
+      1. Shipped defaults under `topologies/session/bundles/<name>/` and
          `topologies/applications/<app>.bundle/` (name "<app>").
       2. User bundles under `_bundles_root(bundles_root)` — every direct
          subdirectory that contains a `bundle.toml` file is loaded via
@@ -354,7 +354,7 @@ def resolve_extends(name: str, *, bundles_root: Path | None = None) -> list[Bund
 # Zero call sites outside their own tests. The prompt-composition arc
 # (sprints 058-064) replaced their shape with the fragment/composer
 # Producer graph — bundle prose slots emit as PromptFragment(source=
-# bundle_methodology|bundle_style) via `session/
+# bundle_methodology|bundle_style) via `topologies/session/
 # bundle_producer.py`. The composed seed lives on the record now, not
 # in a Python string returned from a helper function nothing called.
 

@@ -20,8 +20,8 @@ import asyncio
 from pathlib import Path
 
 from substrate import api
-from substrate.session.ci import ci_session_topology
-from substrate.session.context_slice import (
+from substrate.topologies.session.ci import ci_session_topology
+from substrate.topologies.session.context_slice import (
     extract_context_slice,
     format_context_event,
 )

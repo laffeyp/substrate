@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.session import UserMessage, session_topology
-from substrate.session.transcript import session_changed_line
+from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session.transcript import session_changed_line
 from tests.support.session_build import session_config
 
 

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from substrate.session.templates.interpolate import parse_template_header, render
+from substrate.topologies.session.templates.interpolate import parse_template_header, render
 
 SHIPPED_TEMPLATES = (
     "default",
@@ -27,7 +27,7 @@ SHIPPED_TEMPLATES = (
 
 
 def _template_path(name: str) -> Path:
-    from substrate.session import templates
+    from substrate.topologies.session import templates
 
     return Path(templates.__file__).parent / "bundles" / f"{name}.tmpl.md"
 
@@ -91,7 +91,7 @@ def test_wizard_writes_valid_bundle_for_each_template(
     template_name: str, piped_answers: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from substrate import cli
-    from substrate.session.bundles import load_bundle
+    from substrate.topologies.session.bundles import load_bundle
 
     monkeypatch.setattr("substrate.cli.bundle._bundles_root_cli", lambda: tmp_path)
     bundle_name = f"{template_name}-wizard-test"

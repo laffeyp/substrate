@@ -9,8 +9,8 @@ medium for medium, low for small. A small model also reads `default-small` and `
 
 from __future__ import annotations
 
-from substrate.session.bundles import resolve_extends
-from substrate.session.model_class import (
+from substrate.topologies.session.bundles import resolve_extends
+from substrate.topologies.session.model_class import (
     HARNESS_AGENT,
     LARGE,
     MEDIUM,
@@ -22,10 +22,10 @@ from substrate.session.model_class import (
     guidance_level,
     parameter_count,
 )
-from substrate.session.session_prompt_producer import session_prompt_sources
-from substrate.session.skills import list_skills, resolve_skill
+from substrate.topologies.session.session_prompt_producer import session_prompt_sources
+from substrate.topologies.session.skills import list_skills, resolve_skill
 from substrate.language.token_count import count_tokens
-from substrate.session.transcript import head_block
+from substrate.topologies.session.transcript import head_block
 
 
 def test_both_reported_forms_parse() -> None:

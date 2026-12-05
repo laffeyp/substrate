@@ -11,8 +11,8 @@ from typing import Any
 from substrate import api
 from substrate.declaration import Topology
 from substrate.kernel.topology import Registration
-from substrate.session.ci import ci_session_topology
-from substrate.session.vocabulary import (
+from substrate.topologies.session.ci import ci_session_topology
+from substrate.topologies.session.vocabulary import (
     TURN_END_KINDS,
     SessionProducerKind,
     SessionTriggerId,

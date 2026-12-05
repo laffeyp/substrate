@@ -15,7 +15,7 @@ from pathlib import Path
 from substrate import api
 from substrate.models import DeterministicResponder
 from substrate.kernel.runtime import Runtime
-from substrate.session import (
+from substrate.topologies.session import (
     SessionStarted,
     UserMessage,
     session_topology,

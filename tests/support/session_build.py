@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate.session.config import SessionConfig
+from substrate.topologies.session.config import SessionConfig
 
 # The three required `SessionConfig` fields whose value the deterministic-session tests repeat. The
 # other four required fields — driver, tools, session_id, workspace_path — are per-test and carry no

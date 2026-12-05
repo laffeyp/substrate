@@ -215,7 +215,7 @@ def _load_config(path: Path | None = None) -> dict[str, Any]:
 
 def _defaults() -> dict[str, Any]:
     """`[defaults]` block from the config, with baked-in fallbacks matching
-    session/templates/config.toml."""
+    topologies/session/templates/config.toml."""
     section = _load_config().get("defaults", {})
     if not isinstance(section, dict):
         section = {}

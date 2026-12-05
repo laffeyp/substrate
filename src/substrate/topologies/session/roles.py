@@ -6,7 +6,7 @@ Resolution order for `<role>`:
 
   1. `<repo>/.substrate/prompts/<role>.md` (or `<role>/*.md` folder shape)
   2. `~/.substrate/prompts/<role>.md` (or folder shape)
-  3. `substrate/src/substrate/session/prompts/<role>.md`
+  3. `substrate/src/substrate/topologies/session/prompts/<role>.md`
   4. Not found → `RegistrationError`.
 
 Folder shape (the topology-layer contract): if `<role>/` is a directory at a layer, concatenate its
@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..kernel.topology import RegistrationError
+from ...kernel.topology import RegistrationError
 from .naming import check_path_component
 
 

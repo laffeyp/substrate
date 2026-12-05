@@ -23,8 +23,8 @@ from substrate.models.harness_streams import (
     StreamToolResult,
     StreamUsage,
 )
-from substrate.session import UserMessage, session_topology
-from substrate.session.mcp_channel import McpChannels
+from substrate.topologies.session import UserMessage, session_topology
+from substrate.topologies.session.mcp_channel import McpChannels
 from substrate.topologies.tool_loop.tools import full_suite
 from tests._characterization_361 import normalize, pin_or_regen
 from tests.support.session_build import session_config

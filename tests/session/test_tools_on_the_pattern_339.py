@@ -9,12 +9,12 @@ from pathlib import Path
 import pytest
 
 from tests.support.tool_bytes import run_decoded
-from substrate.session.runs.build import make_build_tool
-from substrate.session.runs.hold import RunTable, make_run_tool
-from substrate.session.runs.review import make_review_tool
-from substrate.session import ReportWritten, TopologyRunEnded, run_notice
-from substrate.session.vocabulary import RunOutcome
-from substrate.session.delegate import make_delegate
+from substrate.topologies.session.runs.build import make_build_tool
+from substrate.topologies.session.runs.hold import RunTable, make_run_tool
+from substrate.topologies.session.runs.review import make_review_tool
+from substrate.topologies.session import ReportWritten, TopologyRunEnded, run_notice
+from substrate.topologies.session.vocabulary import RunOutcome
+from substrate.topologies.session.delegate import make_delegate
 
 
 def _ended(topology: str, branch: str | None) -> TopologyRunEnded:

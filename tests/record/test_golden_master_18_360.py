@@ -58,16 +58,10 @@ _TOPOLOGIES_ROOT = (
     Path(__file__).resolve().parent.parent.parent / "src" / "substrate" / "topologies"
 )
 
-_SESSION_RECORD = _TOPOLOGIES_ROOT.parent / "session" / "records" / "ci_mode.record"
-
 
 def _record_directories() -> list[str]:
     """The topology directory names that ship a committed `records/ci_mode.record/`, read off disk."""
-    found = [
-        *_TOPOLOGIES_ROOT.glob("*/records/ci_mode.record"),
-        *_SESSION_RECORD.parent.glob("ci_mode.record"),
-    ]
-    return sorted(p.parent.parent.name for p in found)
+    return sorted(p.parent.parent.name for p in _TOPOLOGIES_ROOT.glob("*/records/ci_mode.record"))
 
 
 # directory name (what the card lists) -> the BUNDLED factory key (what runs the fresh ci_mode).

@@ -16,9 +16,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .. import api
-from ..language.catalog import CATALOG
-from ..language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
+from ... import api
+from ...language.catalog import CATALOG
+from ...language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
 from .language_lines import language_lines
 from .vocabulary import (
     LanguageStream,

@@ -16,15 +16,15 @@ from typing import Any
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.session import (
+from substrate.topologies.session import (
     HarnessToolCall,
     HarnessToolResult,
     ModelReply,
     UserMessage,
     session_topology,
 )
-from substrate.session.session_prompt_producer import continued_session_events
-from substrate.session.registry import SessionManifest, SessionRegistry
+from substrate.topologies.session.session_prompt_producer import continued_session_events
+from substrate.topologies.session.registry import SessionManifest, SessionRegistry
 from tests.support.session_build import session_config
 
 

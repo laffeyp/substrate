@@ -17,9 +17,9 @@ from typing import Any
 import msgspec
 import pytest
 
-from substrate.session.registry import SessionRegistry
-from substrate.session import delegate as new_mod
-from substrate.session.delegate import DelegateArgs, make_delegate
+from substrate.topologies.session.registry import SessionRegistry
+from substrate.topologies.session import delegate as new_mod
+from substrate.topologies.session.delegate import DelegateArgs, make_delegate
 from substrate.topologies.tool_loop.tools import (
     decode_args,
     ollama_tools,

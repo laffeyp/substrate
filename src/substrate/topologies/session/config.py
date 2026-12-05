@@ -26,12 +26,12 @@ from msgspec import Struct
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from ..models import Responder
-    from ..kernel.policies import TerminationPolicy
+    from ...models import Responder
+    from ...kernel.policies import TerminationPolicy
     from .runs.hold import RunTable
     from .run import RunSpec
-    from ..topologies.tool_loop.background import TaskTable
-    from ..topologies.tool_loop.tools import Tool
+    from ..tool_loop.background import TaskTable
+    from ..tool_loop.tools import Tool
     from . import UserMessage
     from .mcp_channel import McpChannels
 

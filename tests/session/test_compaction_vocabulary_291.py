@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import msgspec
 
-from substrate.session.transcript import TranscriptCompacted
-from substrate.session.vocabulary import (
+from substrate.topologies.session.transcript import TranscriptCompacted
+from substrate.topologies.session.vocabulary import (
     COMPACTION_REASON_WINDOW_EXCEEDED,
     COMPACTION_ROLLING_WINDOW,
     COMPACTION_TOOL_OUTPUT_CLEARED,

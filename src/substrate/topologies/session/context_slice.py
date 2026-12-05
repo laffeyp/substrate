@@ -15,8 +15,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .. import api
-from ..topologies.tool_loop import FinalAnswer
+from ... import api
+from ..tool_loop import FinalAnswer
 from .record import is_final_reply
 
 

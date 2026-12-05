@@ -30,14 +30,14 @@ from typing import Any
 import pytest
 
 from substrate import api
-from substrate.session import ModelReply, ModelThinking, UserMessage
-from substrate.session.record import (
+from substrate.topologies.session import ModelReply, ModelThinking, UserMessage
+from substrate.topologies.session.record import (
     SessionRecord,
     Turn,
     is_final_reply,
     turn_pairings,
 )
-from substrate.session.vocabulary import (
+from substrate.topologies.session.vocabulary import (
     SESSION_KINDS,
     LanguagePairing,
     StopReason,
@@ -48,7 +48,7 @@ from substrate.topologies.tool_loop import FinalAnswer
 _REPO = Path(__file__).resolve().parents[2]
 _COMMITTED_RECORDS: dict[str, Path] = {
     "parked_session": _REPO / "tests" / "golden" / "parked_session.record",
-    "session_ci_mode": _REPO / "src/substrate/session/records/ci_mode.record",
+    "session_ci_mode": _REPO / "src/substrate/topologies/session/records/ci_mode.record",
     "daily_ci_mode": _REPO / "src/substrate/topologies/daily/records/ci_mode.record",
 }
 

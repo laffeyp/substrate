@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from substrate.session import PromptFragment
-from substrate.session.views import FragmentCohort
-from substrate.session.vocabulary import parse_prompt_source
+from substrate.topologies.session import PromptFragment
+from substrate.topologies.session.views import FragmentCohort
+from substrate.topologies.session.vocabulary import parse_prompt_source
 from substrate.types import Event
 
 

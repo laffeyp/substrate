@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.session.bundles import Bundle, load_bundle
+from substrate.topologies.session.bundles import Bundle, load_bundle
 
 
 @pytest.mark.parametrize(

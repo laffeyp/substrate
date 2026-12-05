@@ -8,9 +8,9 @@ below, and `TOOL_RESULT` and its siblings in `app` must equal their Structs' nam
 from __future__ import annotations
 
 from substrate import app
-from substrate import session as s
+from substrate.topologies import session as s
 from substrate.topologies import tool_loop as tl
-from substrate.session import vocabulary as sv
+from substrate.topologies.session import vocabulary as sv
 
 
 def test_session_kinds_enumerate_the_session_structs() -> None:

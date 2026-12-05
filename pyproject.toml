@@ -190,8 +190,7 @@ forbidden_modules = [
   "substrate.conformance",
   "substrate.home", "substrate.kernel", "substrate.projections",
   "substrate.protocols", "substrate.reference", "substrate.testing",
-  "substrate.session", "substrate.topologies", "substrate.types",
-  "substrate.language",
+  "substrate.topologies", "substrate.types", "substrate.language",
 ]
 
 [[tool.importlinter.contracts]]
@@ -204,7 +203,6 @@ layers = [
   "substrate.cli",
   "substrate.app",
   "substrate.assay | substrate.conformance",
-  "substrate.session",
   "substrate.topologies | substrate.reference",
   "substrate._daemon | substrate.models",
   "substrate.api",
@@ -215,30 +213,25 @@ layers = [
   "substrate.types | substrate.language",
 ]
 # One documented exception: `substrate.api.__getattr__` lazy-imports
-# `substrate.session.bundles` at attribute-access time to re-export the four
+# `substrate.topologies.session.bundles` at attribute-access time to re-export the four
 # bundle-loading public names (`BundleError`, `BundleNotFoundError`, `list_bundles`,
 # `load_bundle`). Sprint 519 moved bundles.py into session/ and removed the module-level
-# re-export because a module-level `from .session.bundles import …` creates the
+# re-export because a module-level `from .topologies.session.bundles import …` creates the
 # api → session → tool_loop → api cycle (wave C-2 was built to remove). The function-local
 # lazy import at attribute access runs after every module has finished loading, so the
 # cycle does not re-form at runtime; import-linter's static graph still records the edge,
 # so it is ignored here by spec.
-# Two further exceptions, both carried over from the pre-lift topologies-internal contract
-# (session sat above tool_loop there): `substrate.topologies` (package __init__) re-exports
-# `session.ci_session_topology` at module level, and `tool_loop.substrate_tools` reaches
-# `session.registry.SessionStatus` function-local. Both point from topologies up to session.
 ignore_imports = [
-  "substrate.api -> substrate.session.bundles",
-  "substrate.topologies -> substrate.session.ci",
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
+  "substrate.api -> substrate.topologies.session.bundles",
 ]
 
 [[tool.importlinter.contracts]]
-name = "topologies: tool_loop (applications on top)"
+name = "topologies: session > tool_loop (applications on top)"
 type = "layers"
 containers = ["substrate.topologies"]
 layers = [
   "applications",
+  "session",
   "tool_loop",
 ]
 exhaustive = false
@@ -248,18 +241,18 @@ ignore_imports = [
   # 1. tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
   #    classify sessions by lifecycle in list_sessions (BLACKBOARD 2026-12-03 "SessionStatus
   #    handled"). Lifting the import creates a module-load cycle.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
+  "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies.session.registry",
   # 2. tool_loop.substrate_tools reaches the bundled topology registry function-local inside
   #    _make_list_topologies_impl to enumerate names (`from .. import bundled`). bundled.py is
   #    the project's shared registry; it imports every topology family at module level by
   #    design. The lookup is function-local so bundled does not load at tool_loop's import time.
   "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies.bundled",
-  # 3. substrate.api's __getattr__ lazy-imports substrate.session.bundles at
+  # 3. substrate.api's __getattr__ lazy-imports substrate.topologies.session.bundles at
   #    attribute-access time to re-export the four bundle-loading public names (BundleError,
   #    BundleNotFoundError, list_bundles, load_bundle). Sprint 519 moved bundles.py into
   #    session/; a module-level re-export from api creates the api → session → tool_loop → api
   #    cycle wave C-2 removed. Lazy resolution means every module has finished loading before
   #    the import runs; import-linter's static graph still records the edge, so it is ignored
   #    here. The chain tool_loop.substrate_tools → api → session.bundles is covered by this.
-  "substrate.api -> substrate.session.bundles",
+  "substrate.api -> substrate.topologies.session.bundles",
 ]

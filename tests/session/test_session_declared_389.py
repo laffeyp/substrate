@@ -28,8 +28,8 @@ from substrate.models import DeterministicResponder
 from substrate.api import Runtime, all_divergences, read_record
 from substrate.declaration import Topology
 from substrate.topologies import bundled
-from substrate.session import session_topology
-from substrate.session.ci import ci_session_topology
+from substrate.topologies.session import session_topology
+from substrate.topologies.session.ci import ci_session_topology
 from substrate.topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
 from substrate.topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
 from substrate.topologies.tool_loop.tools import CALCULATOR

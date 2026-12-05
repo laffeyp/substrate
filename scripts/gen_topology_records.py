@@ -38,9 +38,8 @@ async def main() -> None:
     names = bundled.names()
     for name in names:
         await Runtime(_fresh(name)).run(bundled.BUNDLED[name]())
-    for root in (TOPOS, TOPOS.parent / "session"):
-        for lock in root.rglob(".lock"):  # runtime lock markers are not part of the durable record
-            lock.unlink()
+    for lock in TOPOS.rglob(".lock"):  # runtime lock markers are not part of the durable record
+        lock.unlink()
     print(f"wrote CI-mode records for {len(names)} bundled topologies under {TOPOS}")
 
 

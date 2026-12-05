@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import msgspec
 
-from substrate.session import ReportWritten, TopologyRunEnded, TopologyRunStarted
-from substrate.session.vocabulary import (
+from substrate.topologies.session import ReportWritten, TopologyRunEnded, TopologyRunStarted
+from substrate.topologies.session.vocabulary import (
     RUN_SLASH_SOURCE,
     SESSION_KINDS,
     RunOutcome,

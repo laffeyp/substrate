@@ -21,7 +21,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...topologies.tool_loop.tools import TOOL_NAME_REVIEW, Tool, ToolContext, full_suite
+from ...tool_loop.tools import TOOL_NAME_REVIEW, Tool, ToolContext, full_suite
 from .. import session_topology
 from ..config import SessionConfig
 from ..run import RunSpec
@@ -40,7 +40,7 @@ def style_text(style: str) -> str:
     """The text the reviewer is given for `style`. Raises `ValueError` for an unknown style."""
     if style not in REVIEW_STYLES:
         raise ValueError(f"review: style must be one of {list(REVIEW_STYLES)}; got {style!r}")
-    return (files("substrate.session.runs") / "review_styles" / f"{style}.md").read_text(
+    return (files("substrate.topologies.session.runs") / "review_styles" / f"{style}.md").read_text(
         encoding="utf-8"
     )
 

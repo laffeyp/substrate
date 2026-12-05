@@ -15,10 +15,10 @@ from pathlib import Path
 import pytest
 
 from substrate.models import CliResponder
-from substrate.session.context_windows import (
+from substrate.topologies.session.context_windows import (
     DEFAULT_CLI_CONTEXT_TOKENS as _CLI_CONTEXT_DEFAULT_TOKENS,
 )
-from substrate.session.transcript import (
+from substrate.topologies.session.transcript import (
     DriverContextCache,
     resolve_driver_context_tokens,
 )

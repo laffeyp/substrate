@@ -10,7 +10,7 @@ import re
 from substrate.language import profile
 from substrate.language.catalog import CATALOG, RELATION_LANES, Group
 from substrate.language.drift import WATCHED
-from substrate.session.vocabulary import (
+from substrate.topologies.session.vocabulary import (
     LANGUAGE_INTENTS,
     LENGTH_TEXTS,
     TONE_TEXTS,
@@ -42,7 +42,7 @@ GROUPS = {
 
 def test_the_catalog_names_exactly_the_profile_and_relation_measures() -> None:
     from substrate.language.catalog import Family
-    from substrate.session.language_lines import relation_values
+    from substrate.topologies.session.language_lines import relation_values
 
     relation = {m.name for m in CATALOG.values() if m.family is Family.RELATION}
     assert set(CATALOG) - relation == set(profile("One text. Two sentences.").measures)

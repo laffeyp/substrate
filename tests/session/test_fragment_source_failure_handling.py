@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.session import SessionWarning
-from substrate.session import session_prompt_producer as sp
-from substrate.session.ci import ci_session_topology
+from substrate.topologies.session import SessionWarning
+from substrate.topologies.session import session_prompt_producer as sp
+from substrate.topologies.session.ci import ci_session_topology
 from tests._characterization_361 import normalize, pin_or_regen
 
 

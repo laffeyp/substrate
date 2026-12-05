@@ -16,15 +16,15 @@ import pytest
 from tests.support.tool_bytes import run_decoded
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.session.runs.build import (
+from substrate.topologies.session.runs.build import (
     Card,
     card_from_form,
     make_build_tool,
     start_build,
 )
-from substrate.session.runs.hold import RunTable
-from substrate.session.vocabulary import RunOutcome
-from substrate.session.workspace import ensure_repository
+from substrate.topologies.session.runs.hold import RunTable
+from substrate.topologies.session.vocabulary import RunOutcome
+from substrate.topologies.session.workspace import ensure_repository
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 

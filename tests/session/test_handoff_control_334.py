@@ -14,10 +14,10 @@ import pytest
 from click.testing import CliRunner
 
 from substrate.cli import main
-from substrate.session.handoff import handoff_calls
-from substrate.session.session_prompt_producer import control_fragments
-from substrate.session.vocabulary import HANDOFF_TEXTS, HandoffPosition
-from substrate.session.registry import SessionRegistry
+from substrate.topologies.session.handoff import handoff_calls
+from substrate.topologies.session.session_prompt_producer import control_fragments
+from substrate.topologies.session.vocabulary import HANDOFF_TEXTS, HandoffPosition
+from substrate.topologies.session.registry import SessionRegistry
 
 from test_changes_reach_next_prompt_300 import Capture, _events, _turn, _whole
 

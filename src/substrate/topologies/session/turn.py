@@ -31,18 +31,18 @@ from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
 
-from ..kernel.constants import (
+from ...kernel.constants import (
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
     RUN_STARTED,
 )
-from ..topologies.tool_loop import ToolResult
+from ..tool_loop import ToolResult
 from .structs import ModelReply, Returned, SessionEnded, UserMessage
 from .vocabulary import SessionProducerKind
 
 if TYPE_CHECKING:
-    from ..types import Event
+    from ...types import Event
 
 
 class Phase(Enum):

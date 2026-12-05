@@ -21,8 +21,8 @@ from substrate import api
 from substrate.models import DeterministicResponder
 from substrate.declaration import Initial, Producer, Topology
 from substrate.testing import assert_event
-from substrate.session import SessionWarning, session_topology
-from substrate.session.vocabulary import SessionProducerKind
+from substrate.topologies.session import SessionWarning, session_topology
+from substrate.topologies.session.vocabulary import SessionProducerKind
 
 from tests.support._text import varied_text
 from tests.support.session_build import session_config

@@ -24,8 +24,8 @@ from pathlib import Path
 from typing import Any
 
 from .bundles import Bundle, resolve_extends
-from ..kernel.errors import describe_error
-from ..topologies.tool_loop.tools import Tool, suite_describe
+from ...kernel.errors import describe_error
+from ..tool_loop.tools import Tool, suite_describe
 from . import PromptFragment, SessionChanged, SessionWarning
 from .context_slice import extract_context_slice
 from .environment import render_baseline

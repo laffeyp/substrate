@@ -6,8 +6,8 @@ application-scoped (no reserved `substrate.` prefix) and listed in `vocabulary.S
 
 This module holds the 23 session event Structs so a leaf module can import them without loading
 `session/__init__.py`, which imports those leaves at its foot. `session/__init__.py` re-exports
-every name, so `substrate.session.SessionStarted` is the same class object as
-`substrate.session.structs.SessionStarted`.
+every name, so `substrate.topologies.session.SessionStarted` is the same class object as
+`substrate.topologies.session.structs.SessionStarted`.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..language.drift import Direction
+from ...language.drift import Direction
 from .vocabulary import Attachment, LanguagePairing, LanguageStream, RunOutcome, RunSession
 
 

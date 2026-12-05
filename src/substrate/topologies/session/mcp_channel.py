@@ -25,8 +25,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Final
 
-from ..models.harness_streams import SUBSTRATE_MCP_SERVER
-from ..topologies.tool_loop.tools import Tool, ollama_tools
+from ...models.harness_streams import SUBSTRATE_MCP_SERVER
+from ..tool_loop.tools import Tool, ollama_tools
 
 MCP_PROTOCOL_VERSION: Final[str] = "2025-06-18"
 MCP_SERVER_NAME: Final[str] = SUBSTRATE_MCP_SERVER

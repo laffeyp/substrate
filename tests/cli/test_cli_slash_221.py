@@ -115,7 +115,7 @@ def test_slash_command_exit_matches_session_end_on_exit_sentinel() -> None:
     test pins them equal at CI. A rename on one side without the other
     trips this test, before users notice /exit stops ending sessions."""
     from substrate.cli.chat import SlashCommand
-    from substrate.session.vocabulary import END_ON_EXIT_SENTINEL
+    from substrate.topologies.session.vocabulary import END_ON_EXIT_SENTINEL
 
     assert SlashCommand.EXIT.value == END_ON_EXIT_SENTINEL, (
         f"SlashCommand.EXIT ({SlashCommand.EXIT.value!r}) diverged from "

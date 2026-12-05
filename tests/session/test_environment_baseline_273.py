@@ -15,9 +15,9 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.session import UserMessage, session_topology
+from substrate.topologies.session import UserMessage, session_topology
 from tests.support.async_respond_to import channel_respond_to
-from substrate.session.environment import (
+from substrate.topologies.session.environment import (
     GIT_DIFF_BYTES,
     model_id,
     render_baseline,

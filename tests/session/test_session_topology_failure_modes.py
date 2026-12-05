@@ -28,7 +28,7 @@ import pytest
 
 from substrate import api
 from substrate.declaration import Topology
-from substrate.session import (
+from substrate.topologies.session import (
     UserMessage,
     session_topology,
 )

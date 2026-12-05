@@ -29,13 +29,13 @@ import pytest
 from substrate import api
 from substrate.models import DeterministicResponder
 from substrate.declaration import Initial, Producer, Topology
-from substrate.session import (
+from substrate.topologies.session import (
     UserMessage,
     session_topology,
 )
-from substrate.session.vocabulary import turn_replies
-from substrate.session.registry import SessionManifest, SessionRegistry
-from substrate.session.delegate import make_delegate
+from substrate.topologies.session.vocabulary import turn_replies
+from substrate.topologies.session.registry import SessionManifest, SessionRegistry
+from substrate.topologies.session.delegate import make_delegate
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import run_decoded
 
@@ -221,7 +221,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     reviewer_record = base / "s_reviewer" / "record"
     # Two priming turns so the reviewer's record carries prior replies.
     await _open_reviewer(reviewer_record)
-    from substrate.session import UserMessage as SessionUserMessage
+    from substrate.topologies.session import UserMessage as SessionUserMessage
 
     await api.Runtime(reviewer_record, persistent=True).resume(
         _reviewer_topology(reviewer_record),

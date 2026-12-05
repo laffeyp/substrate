@@ -13,7 +13,7 @@ Pins:
 
 from __future__ import annotations
 
-from substrate.session.vocabulary import (
+from substrate.topologies.session.vocabulary import (
     SessionProducerKind,
     SessionTriggerId,
     SESSION_PRODUCER_KINDS,
