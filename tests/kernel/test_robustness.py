@@ -509,7 +509,7 @@ def test_empty_view_subscription_rejected():
 
 
 # ── finalisation payload flows policy -> RunFinalised -> RunResult (Priority B item 6) ──
-from substrate.kernel.policies import Decision, TerminationPolicy  # noqa: E402
+from substrate.kernel.termination import Decision, TerminationPolicy  # noqa: E402
 
 
 def _final_payload_policy():

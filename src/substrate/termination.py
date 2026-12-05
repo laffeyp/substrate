@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from .kernel.policies import Decision, TermContext, TerminationPolicy
+from .kernel.termination import Decision, TermContext, TerminationPolicy
 
 
 def threshold_count(kind: str, n: int) -> TerminationPolicy:

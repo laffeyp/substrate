@@ -22,9 +22,9 @@ from collections.abc import AsyncIterator, Mapping
 
 from msgspec import Struct
 
-from .. import api
-from ..models import Responder, ModelRequest
-from ..declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
+from ... import api
+from ...models import Responder, ModelRequest
+from ...declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
 
 
 class Candidate(Struct, frozen=True):

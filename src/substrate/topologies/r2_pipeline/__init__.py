@@ -43,11 +43,11 @@ from typing import Any
 
 from msgspec import Struct
 
-from .. import api
-from ..models import Responder, ModelRequest
-from ..declaration import Initial, Producer, Route, Slot, Topology, Trigger, View, ViewName, _kebab
-from ..lifecycle import ProducerEmittedInvalidEvent
-from ..types import Event
+from ... import api
+from ...models import Responder, ModelRequest
+from ...declaration import Initial, Producer, Route, Slot, Topology, Trigger, View, ViewName, _kebab
+from ...lifecycle import ProducerEmittedInvalidEvent
+from ...types import Event
 
 # the per-row retry budget: attempts beyond this escalate to RetryExhausted instead of looping.
 MAX_RETRIES = 1

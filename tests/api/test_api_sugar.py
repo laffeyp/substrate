@@ -41,11 +41,11 @@ async def _marker(inp):
 
 # ── item 4: Responder on substrate.api ──────────────────────────────────────────────────────
 def test_responder_is_on_api_and_is_structural() -> None:
-    from substrate.reference import Responder as RefResponder
+    from substrate.models import Responder as RefResponder
 
     # the public Responder IS the one the reference adapters now satisfy (single definition).
     assert Responder is RefResponder
-    from substrate.reference import DeterministicResponder
+    from substrate.models import DeterministicResponder
 
     assert isinstance(DeterministicResponder(seed=1), Responder)  # runtime_checkable, by shape
 

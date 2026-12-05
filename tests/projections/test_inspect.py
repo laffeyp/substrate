@@ -320,7 +320,7 @@ async def test_first_divergence_excludes_measured_us_on_quarantine(tmp_path):
 
 
 # ── D-8 must normalize finalisation_payload_dropped (external review #2, Fix B) ──
-from substrate.kernel.policies import Decision, TerminationPolicy  # noqa: E402
+from substrate.kernel.termination import Decision, TerminationPolicy  # noqa: E402
 
 
 def _raising_finalisation_topo():

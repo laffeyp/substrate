@@ -37,7 +37,7 @@ from ..models import (
 )
 from ..models.harness_streams import CLAUDE_STREAM_JSON
 from ..declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
-from ..kernel.policies import TerminationPolicy
+from ..kernel.termination import TerminationPolicy
 from ..lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from ..topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
 from substrate.tools.background import TaskStatus

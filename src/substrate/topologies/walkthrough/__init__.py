@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Walkthrough-mode runner for the reference topologies (product §8).
 
-`python -m substrate.reference.walkthrough <r1|r2|r3> <root> [<inner_root>]` runs a reference
+`python -m substrate.topologies.walkthrough <r1|r2|r3> <root> [<inner_root>]` runs a reference
 topology in WALKTHROUGH mode — with REAL local LLMs via the openai-compat adapter (Ollama at
 http://localhost:11434/v1) — and prints what it demonstrated. This is the mode that proves
 the CLAIM each topology exists for (real adjudication in R-1, a real model's structured-error
@@ -24,12 +24,12 @@ import asyncio
 import sys
 from pathlib import Path
 
-from .. import api
-from ..models import ModelRequest
+from ... import api
+from ...models import ModelRequest
 from substrate.models import OllamaResponder
-from .r1_ensemble import ensemble_topology
-from .r2_pipeline import operator_override, pipeline_topology
-from .r3_codesynth import _complete_defs, codesynth_composed_topology
+from ..r1_ensemble import ensemble_topology
+from ..r2_pipeline import operator_override, pipeline_topology
+from ..r3_codesynth import _complete_defs, codesynth_composed_topology
 
 _WEAK = "llama3.2:1b"
 _STRONG = "huihui_ai/qwen2.5-coder-abliterate:7b"
@@ -191,7 +191,7 @@ async def _run_r3(root: Path, inner_root: Path) -> None:
 def main(argv: list[str] | None = None) -> None:
     args = argv if argv is not None else sys.argv[1:]
     if not args:
-        print("usage: python -m substrate.reference.walkthrough <r1|r2|r3> <root> [<inner_root>]")
+        print("usage: python -m substrate.topologies.walkthrough <r1|r2|r3> <root> [<inner_root>]")
         raise SystemExit(64)
     which = args[0]
     root = Path(args[1]) if len(args) > 1 else Path("walkthrough") / which

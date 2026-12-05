@@ -43,7 +43,7 @@ from ..kernel.constants import (
     RunFailureReason,
     RunStatus,
 )
-from ..kernel.policies import Decision
+from ..kernel.termination import Decision
 from ..lifecycle import TriggerFired
 from ..kernel.log.read_model import Record
 from ..types import ProducerRef

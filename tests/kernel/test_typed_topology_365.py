@@ -37,7 +37,7 @@ from substrate.declaration import (
 )
 from substrate.models import DeterministicResponder
 
-from substrate.reference.r1_ensemble_declared import (
+from substrate.topologies.r1_ensemble_declared import (
     Candidate,
     Verdict,
     adjudicator,

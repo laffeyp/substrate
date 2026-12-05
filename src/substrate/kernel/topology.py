@@ -20,8 +20,8 @@ from msgspec import Struct
 from .errors import SubstrateError
 from ..protocols import Producer, TriggerContext, View
 from ..types import Subscription
-from .policies import TerminationPolicy
-from .triggers import Cooldown, FiringPolicy
+from .termination import TerminationPolicy
+from .trigger import Cooldown, FiringPolicy
 
 
 class RegistrationError(SubstrateError):

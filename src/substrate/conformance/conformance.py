@@ -54,10 +54,10 @@ from ..kernel.constants import (
 from ..declaration import Embedded, Initial, Producer, Topology, Trigger
 from ..kernel.errors import BusLockedError, ProducerNotFound
 from ..composition import EmbeddedInput
-from ..kernel.policies import Decision, TerminationPolicy
+from ..kernel.termination import Decision, TerminationPolicy
 from ..termination import quiescence, threshold_count
 from ..kernel.runtime import Runtime
-from ..kernel.triggers import Once, PerEvent
+from ..kernel.trigger import Once, PerEvent
 from ..views import KindCount
 from ..lifecycle import ProducerFailed
 from ..projections.inspect import first_divergence, trace_ancestry, view_at

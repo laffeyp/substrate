@@ -64,7 +64,7 @@ from ..protocols import TriggerContext
 from .log.sidecar import DiagnosticSidecar
 from ..types import Event, ProducerRef, Subscription
 from .runstate import RunPhase
-from .triggers import Logical
+from .trigger import Logical
 
 if TYPE_CHECKING:
     from .log.record import RecordWriter

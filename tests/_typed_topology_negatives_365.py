@@ -19,7 +19,7 @@ from collections.abc import AsyncIterator
 from msgspec import Struct
 
 from substrate.declaration import Producer, Trigger, kind_buffer
-from substrate.reference.r1_ensemble_declared import Adjudicate, Candidate, Verdict
+from substrate.topologies.r1_ensemble_declared import Adjudicate, Candidate, Verdict
 
 
 class Wrong(Struct, frozen=True):

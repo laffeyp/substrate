@@ -34,7 +34,7 @@ from .constants import (
 from .errors import describe_error
 from ..types import Event
 from .bus import Bus, _Lifecycle
-from .policies import Decision
+from .termination import Decision
 from .topology import Registration
 
 # Sprint 199a (SDD vocabulary-as-contract, fold): a `Budget.wall_seconds` breach adds a

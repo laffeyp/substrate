@@ -26,7 +26,7 @@ from substrate.api import (
     read_record,
 )
 from substrate.declaration import Initial, Producer, Topology, Trigger
-from substrate.kernel.triggers import Logical
+from substrate.kernel.trigger import Logical
 
 
 class Tick(Struct, frozen=True):

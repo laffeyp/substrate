@@ -20,9 +20,9 @@ from pathlib import Path
 
 from substrate.api import Runtime
 from substrate.models import DeterministicResponder
-from substrate.reference.r1_ensemble import ensemble_topology
-from substrate.reference.r2_pipeline import operator_override, pipeline_topology
-from substrate.reference.r3_codesynth import codesynth_composed_topology
+from substrate.topologies.r1_ensemble import ensemble_topology
+from substrate.topologies.r2_pipeline import operator_override, pipeline_topology
+from substrate.topologies.r3_codesynth import codesynth_composed_topology
 
 RECORDS = Path(__file__).resolve().parent.parent / "docs" / "walkthroughs" / "records"
 

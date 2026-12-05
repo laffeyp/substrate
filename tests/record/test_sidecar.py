@@ -20,7 +20,7 @@ from substrate.api import (
     threshold_count,
 )
 from substrate.declaration import Initial, Producer, Topology, Trigger
-from substrate.kernel.triggers import PerEvent
+from substrate.kernel.trigger import PerEvent
 
 
 class CountReached(Struct, frozen=True):

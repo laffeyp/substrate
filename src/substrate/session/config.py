@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from ..models import Responder
-    from ..kernel.policies import TerminationPolicy
+    from ..kernel.termination import TerminationPolicy
     from .runs.hold import RunTable
     from .run import RunSpec
     from substrate.tools.background import TaskTable

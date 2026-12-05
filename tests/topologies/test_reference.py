@@ -15,9 +15,9 @@ from msgspec import Struct  # noqa: F401  (re-exported shapes live in the refere
 
 from substrate.api import Runtime, read_record
 from substrate.models import DeterministicResponder
-from substrate.reference.r1_ensemble import ensemble_topology
-from substrate.reference.r2_pipeline import pipeline_topology
-from substrate.reference.r3_codesynth import codesynth_composed_topology
+from substrate.topologies.r1_ensemble import ensemble_topology
+from substrate.topologies.r2_pipeline import pipeline_topology
+from substrate.topologies.r3_codesynth import codesynth_composed_topology
 
 
 # ── R-1 Ensemble + adjudicator ─────────────────────────────────────────────────
@@ -160,7 +160,7 @@ async def test_r2_error_cascade_pauses_then_resumes(tmp_path):
 
     # 2) resume in a FRESH Runtime (the F-PERS-2 cross-process promise). Inject the operator
     #    override; the recovery Producer runs and the run finalises.
-    from substrate.reference.r2_pipeline import operator_override
+    from substrate.topologies.r2_pipeline import operator_override
 
     resumed = await Runtime(root, persistent=True).resume(
         topo, resume_event=operator_override(row=2)

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from substrate import api
 from substrate.models import DeterministicResponder
-from substrate.kernel.policies import TerminationPolicy
+from substrate.kernel.termination import TerminationPolicy
 from substrate.session import SessionEnded, session_topology
 from substrate.session.ci import ci_session_topology
 from substrate.session.config import SessionConfig

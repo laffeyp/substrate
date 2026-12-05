@@ -31,9 +31,9 @@ from substrate.api import Runtime, read_record
 from substrate.models import ModelRequest
 from substrate.models import OllamaResponder
 from tests.support.plain_respond_to import plain_respond_to
-from substrate.reference.r1_ensemble import ensemble_topology
-from substrate.reference.r2_pipeline import operator_override, pipeline_topology
-from substrate.reference.r3_codesynth import codesynth_composed_topology
+from substrate.topologies.r1_ensemble import ensemble_topology
+from substrate.topologies.r2_pipeline import operator_override, pipeline_topology
+from substrate.topologies.r3_codesynth import codesynth_composed_topology
 from substrate.topologies.adversarial_pair import adversarial_pair_topology
 from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topologies.debate import debate_topology

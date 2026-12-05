@@ -27,7 +27,7 @@ from msgspec import Struct
 
 from substrate.api import Runtime, Subscription, all_divergences, quiescence, read_record
 from substrate.declaration import Initial, Producer, Topology, View, ViewName
-from substrate.kernel.policies import Decision, TerminationPolicy
+from substrate.kernel.termination import Decision, TerminationPolicy
 from tests._characterization_361 import FIXTURE_DIR, normalize, pin_or_regen
 
 

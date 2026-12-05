@@ -37,9 +37,9 @@ from typing import Any
 
 from msgspec import Struct
 
-from .. import api
-from ..declaration import Embedded, Initial, Producer, Topology, Trigger, View, ViewName
-from ..composition import EmbeddedInput
+from ... import api
+from ...declaration import Embedded, Initial, Producer, Topology, Trigger, View, ViewName
+from ...composition import EmbeddedInput
 
 
 class CodeChunk(Struct, frozen=True):

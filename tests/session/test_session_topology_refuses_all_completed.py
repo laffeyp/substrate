@@ -116,7 +116,7 @@ def test_similar_name_is_not_refused() -> None:
     `all_completed` inside a larger word must pass. Regression on the simple
     `.contains` check the first draft used.
     """
-    from substrate.kernel.policies import Decision, TerminationPolicy
+    from substrate.kernel.termination import Decision, TerminationPolicy
 
     innocuous = TerminationPolicy(
         "all_completed_kids",

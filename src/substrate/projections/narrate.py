@@ -51,7 +51,7 @@ from ..kernel.constants import (
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
 )
-from ..kernel.policies import Decision
+from ..kernel.termination import Decision
 from ..lifecycle import (
     InjectionApplied,
     InputBuildFailed,

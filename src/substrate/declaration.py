@@ -46,7 +46,7 @@ from .kernel.topology import (
     RouteReg,
     TriggerReg,
 )
-from .kernel.triggers import Cooldown, FiringPolicy, Logical, PerEvent, WallClock, WhileTrue
+from .kernel.trigger import Cooldown, FiringPolicy, Logical, PerEvent, WallClock, WhileTrue
 from .termination import quiescence
 
 # ── identifier types ────────────────────────────────────────────────────────--

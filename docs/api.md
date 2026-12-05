@@ -625,8 +625,7 @@ _(no docstring)_
 
 The root of substrate's per-user state tree.
 
-Returns ``Path(os.environ["SUBSTRATE_HOME"])`` when set,
-else ``Path.home() / ".substrate"``.
+Returns ``Path(os.environ["SUBSTRATE_HOME"])`` when set, else ``Path.home() / ".substrate"``.
 
 ### `BundleError`
 

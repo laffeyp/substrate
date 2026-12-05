@@ -72,7 +72,7 @@ from .log.record import (
 )
 from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..types import Event
-from .policies import Decision, TermContext
+from .termination import Decision, TermContext
 from .runstate import RunPhase
 from .bus import Bus, _Lifecycle, build_envelope
 from .supervisor import ProducerSupervisor

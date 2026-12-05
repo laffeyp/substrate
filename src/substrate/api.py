@@ -21,6 +21,8 @@ truly needed."""
 
 from __future__ import annotations
 
+import os as _os
+from pathlib import Path
 from typing import Any
 
 from .kernel.constants import (
@@ -56,9 +58,8 @@ from .kernel.errors import (
     UnsupportedPlatformError,
     describe_error,
 )
-from .home import substrate_home
 from .composition import EmbeddedRunFailed, EmbeddedSubstrate, embedded_substrate
-from .kernel.policies import Decision, TerminationPolicy
+from .kernel.termination import Decision, TerminationPolicy
 from .termination import (
     all_completed,
     all_of,
@@ -83,7 +84,7 @@ from .kernel.topology import (
     get_topology,
     register_topology,
 )
-from .kernel.triggers import Logical, Once, PerEvent, PerKey, WallClock, WhileTrue
+from .kernel.trigger import Logical, Once, PerEvent, PerKey, WallClock, WhileTrue
 from .views import BufferView, KindBuffer, KindCount, PerKindLatest, StartedCompletedCounts
 from .projections.graph import (
     ProducerInstance,
@@ -291,3 +292,16 @@ def __getattr__(name: str) -> Any:
 
         return getattr(_bundles, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+# r4:579 inlined `substrate_home` here after sprint 519 moved `bundles` out of api's import
+# cycle; the old `substrate.home` module is gone, and api is the single public home for it.
+def substrate_home() -> Path:
+    """The root of substrate's per-user state tree.
+
+    Returns ``Path(os.environ["SUBSTRATE_HOME"])`` when set, else ``Path.home() / ".substrate"``.
+    """
+    raw = _os.environ.get("SUBSTRATE_HOME")
+    if raw:
+        return Path(raw)
+    return Path.home() / ".substrate"
