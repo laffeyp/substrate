@@ -18,8 +18,8 @@ from .conformance.conformance import CheckResult, ConformanceReport, Status, run
 from .language import catalog as language_catalog
 from .language import drift as language_drift
 from .interpreter import release_python_home
-from .topologies.session.templates.interpolate import parse_template_header
-from .topologies.session.templates.interpolate import render as render_template
+from .session.templates.interpolate import parse_template_header
+from .session.templates.interpolate import render as render_template
 from .topologies import bundled
 from .topologies.session import workspace
 from .topologies.session.runs import build

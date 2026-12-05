@@ -16,7 +16,7 @@ from click.testing import CliRunner
 
 from substrate.cli._common import EXIT_CONFIG
 
-from substrate.topologies.session.templates.interpolate import (
+from substrate.session.templates.interpolate import (
     TemplateError,
     parse_template_header,
     render,

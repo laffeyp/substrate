@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from substrate.topologies.session.templates.interpolate import parse_template_header, render
+from substrate.session.templates.interpolate import parse_template_header, render
 
 SHIPPED_TEMPLATES = (
     "default",
@@ -27,7 +27,7 @@ SHIPPED_TEMPLATES = (
 
 
 def _template_path(name: str) -> Path:
-    from substrate.topologies.session import templates
+    from substrate.session import templates
 
     return Path(templates.__file__).parent / "bundles" / f"{name}.tmpl.md"
 
