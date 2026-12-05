@@ -334,7 +334,7 @@ class OllamaResponder:
             self._max_tokens = num_ctx
         self._num_ctx = num_ctx
         self._think = think
-        # UI sprint 101: no default limit on how long the model works. num_predict above ends every
+        # no default limit on how long the model works. num_predict above ends every
         # generation; `timeout` (driver_params) caps reading the reply only when set. Connecting to
         # Ollama still fails after 10 s.
         self._timeout = timeout
@@ -848,7 +848,6 @@ class CliResponder:
         reports it, its token counts, and last its reply (`harness_streams.StreamReply`).
         Cancellable like `arespond`: a cancel kills the CLI's process group."""
         import asyncio as _asyncio
-        import os as _os
         import signal as _signal
 
         from .harness_streams import StreamReply, parser_for
@@ -901,7 +900,7 @@ class CliResponder:
         finally:
             if not finished:
                 try:
-                    _os.killpg(proc.pid, _signal.SIGKILL)
+                    os.killpg(proc.pid, _signal.SIGKILL)
                 except (ProcessLookupError, PermissionError):
                     pass
                 stderr_task.cancel()
@@ -930,7 +929,6 @@ class CliResponder:
                 if isinstance(item, StreamReply):
                     return item.text
             raise RuntimeError(f"CliResponder({self.name}) produced no reply in its stream")
-        import os as _os
         import signal as _signal
 
         argv, stdin_text = self._call(prompt, system)
@@ -947,10 +945,10 @@ class CliResponder:
 
         async def _kill_group() -> None:
             try:
-                _os.killpg(proc.pid, _signal.SIGKILL)
+                os.killpg(proc.pid, _signal.SIGKILL)
             except (ProcessLookupError, PermissionError):
                 pass
-            # UI sprint 107: reap the child. Unwaited, it stayed a zombie and its pipe transports
+            # reap the child. Unwaited, it stayed a zombie and its pipe transports
             # open until garbage collection (ResourceWarning in the kernel suite).
             try:
                 await proc.wait()
@@ -967,7 +965,7 @@ class CliResponder:
                 f"CliResponder({self.name}) timed out after {self._timeout}s"
             ) from None
         except _asyncio.CancelledError:
-            # UI sprint 102: the user's interrupt cancels this call. Before, only a timeout
+            # the user's interrupt cancels this call. Before, only a timeout
             # killed the process, so an interrupted CLI agent kept running (and editing files)
             # after the turn had parked.
             await _kill_group()

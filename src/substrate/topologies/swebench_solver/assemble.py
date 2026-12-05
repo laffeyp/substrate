@@ -38,7 +38,7 @@ from .repair import repair_drafter_factory, repair_validate_factory
 _Factory = Callable[[], Any]
 
 
-# F10 fix (review 2026-08-08): view names as module-level string constants so a typo becomes a
+# view names as module-level string constants so a typo becomes a
 # NameError at import time, not a KeyError when the trigger's predicate fires. Sixteen
 # `ctx.views["…"]` sites across this file used bare literals — the exact contract-truth gap KIT_DIARY
 # finding 33 named (six literals + no static check + only surfaces at run time). Consolidating them

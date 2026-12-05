@@ -47,7 +47,7 @@ class LiveRecord:
     ) -> None:
         self.root = Path(root)
         self._poll_s = poll_ms / 1000.0
-        # Sprint 095: True redeems blob Claim Checks (`resolve_blob_payload`) for readers
+        # True redeems blob Claim Checks (`resolve_blob_payload`) for readers
         # that consume payload contents; False yields frames exactly as stored.
         self._resolve_blobs = resolve_blobs
         # per-segment byte cursor, keyed by ROLL-STABLE segment INDEX (not basename): the

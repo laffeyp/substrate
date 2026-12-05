@@ -361,7 +361,6 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
       - `SUBSTRATE_SESSION` env var set before every /turn so the daemon's
         bash-tool subprocesses inherit the session identity.
     """
-    import os as _os
     import signal as _signal
     import threading as _threading
 
@@ -373,7 +372,7 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
     )
     stream_thread.start()
 
-    # Sprint 220: SIGINT dispatch depends on whether a turn is in flight.
+    # SIGINT dispatch depends on whether a turn is in flight.
     turn_in_flight = _threading.Event()
 
     def _sigint_handler(_signum: int, _frame: Any) -> None:
@@ -399,12 +398,12 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
     if hasattr(_signal, "SIGHUP"):
         _signal.signal(_signal.SIGHUP, _sighup_handler)
 
-    # Sprint 220: expose the session identity to child subprocesses (bash tool,
+    # expose the session identity to child subprocesses (bash tool,
     # etc.). The daemon's bash tool inherits the parent env by subprocess.run
     # default; setting the var here is enough.
-    _os.environ["SUBSTRATE_SESSION"] = label
+    os.environ["SUBSTRATE_SESSION"] = label
 
-    # Sprint 221: `/context` stores a slice request here; the next /turn
+    # `/context` stores a slice request here; the next /turn
     # reads + clears it. Kept across turns so a client can queue several
     # context slices, one per turn, without re-typing.
     pending_context: dict[str, Any] = {}
@@ -427,7 +426,7 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
                 continue
             if not line.strip():
                 continue
-            # Sprint 221: route slashes locally. True → the router handled it;
+            # route slashes locally. True → the router handled it;
             # False → send the line as a UserMessage (also the /exit path,
             # so the daemon's end-on-exit trigger fires SessionEnded{user_exit}).
             if _slash_route(line, session, pending_context):

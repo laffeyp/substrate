@@ -497,7 +497,7 @@ class Runtime:
         #    TerminationPolicy reads. The counts and seq counter live on the Bus; the run_id on
         #    the Runtime. Views are deterministic Level-1 projections (kernel §4).
         max_seq = -1
-        # Sprint 095: Views fold the payload, not its Claim Check (resolved by recover_and_read).
+        # Views fold the payload, not its Claim Check (resolved by recover_and_read).
         for env in self._resume_envelopes:
             seq = int(env.get("seq", -1))
             max_seq = max(max_seq, seq)

@@ -169,7 +169,7 @@ def load_bundle(
         name = LEGACY_BUNDLE_NAMES.get(name, name)
     bundle_dir = root / name
     if not bundle_dir.is_dir():
-        # Sprint 231: fall back to the shipped defaults inside the
+        # fall back to the shipped defaults inside the
         # installed package. `~/.substrate/bundles/<name>/` shadows the
         # shipped default when present; absent, the shipped version
         # loads. A caller with `bundles_root=` override skips this

@@ -100,7 +100,7 @@ class TurnHistory:
     def __init__(self, kinds: frozenset[str]) -> None:
         self.subscription = Subscription(kinds=kinds | {PromptComposed.__name__})
         self._turns: list[list[Any]] = []  # [from_seq, to_seq, cost, savings]
-        # K357: the current turn's rendering state; each event's count is added as it arrives.
+        # the current turn's rendering state; each event's count is added as it arrives.
         self._render: Any = None
         self._tools: dict[str, str] = {}
         self._driver_turn = False
@@ -150,7 +150,7 @@ class TurnHistory:
             self._turns.append([event.seq, event.seq, header, []])
         elif self._render is None:
             return  # before the first UserMessage: not part of any turn
-        # K357: one event's count, added once — `transcript.turn_cost` is the same sum. Recounting
+        # one event's count, added once — `transcript.turn_cost` is the same sum. Recounting
         # the whole turn on every event cost 5.35 s of an 11,882-envelope resume.
         self._turns[-1][1] = event.seq
         if not self._driver_turn:

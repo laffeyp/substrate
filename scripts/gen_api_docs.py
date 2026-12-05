@@ -98,6 +98,10 @@ GROUPS: dict[str, list[str]] = {
     ],
     "Bundles and the state root": [
         "substrate_home",
+        "BundleError",
+        "BundleNotFoundError",
+        "list_bundles",
+        "load_bundle",
     ],
     "Replay (technical §12)": ["replay", "assert_replayable", "ReplayResult", "HashMismatch"],
     "Inspection / provenance / divergence (technical §14)": [

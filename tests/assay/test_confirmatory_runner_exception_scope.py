@@ -27,9 +27,19 @@ Three pins:
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 import pytest
+
+
+def _caught_names(path: Path) -> list[str]:
+    """The exception class named by each `except X` handler in the file, by AST."""
+    return [
+        node.type.id
+        for node in ast.walk(ast.parse(path.read_text()))
+        if isinstance(node, ast.ExceptHandler) and isinstance(node.type, ast.Name)
+    ]
 
 
 def test_run_suite_with_salvage_narrows_to_exception_not_baseexception() -> None:
@@ -38,14 +48,14 @@ def test_run_suite_with_salvage_narrows_to_exception_not_baseexception() -> None
     src_path = (
         Path(__file__).resolve().parent.parent.parent / "src" / "substrate" / "assay" / "run.py"
     )
-    src = src_path.read_text()
+    caught = _caught_names(src_path)
     # The extracted loop catches Exception at both branches (salvage regrade + fresh run).
-    assert src.count("except Exception as exc:") >= 2, (
+    assert caught.count("Exception") >= 2, (
         f"{src_path}: run_suite_with_salvage must catch `Exception` at the salvage and "
         "run branches. WORKING_AGREEMENT.md § 'SWE-bench external substrates' "
         "invariant: no BaseException around a boundary call."
     )
-    assert "except BaseException" not in src, (
+    assert "BaseException" not in caught, (
         f"{src_path}: contains `except BaseException`. Narrow to `except Exception` — "
         "every typed exception the classifier handles inherits from Exception; the "
         "BaseException scope only swallows KeyboardInterrupt / SystemExit / "
@@ -60,8 +70,7 @@ def test_confirmatory_runner_carries_no_baseexception_catches() -> None:
     runner_path = (
         Path(__file__).resolve().parent.parent.parent / "scripts" / "assay_swebench_confirmatory.py"
     )
-    src = runner_path.read_text()
-    assert "except BaseException" not in src, (
+    assert "BaseException" not in _caught_names(runner_path), (
         f"{runner_path}: contains `except BaseException`. Same invariant as "
         "run_suite_with_salvage — narrow to `except Exception`."
     )

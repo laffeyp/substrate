@@ -84,9 +84,6 @@ def _default_transform(outer_type: type) -> Callable[[dict[str, Any]], Any]:
     return _t
 
 
-_RUN_FINALISED = RUN_FINALISED
-
-
 def _inner_kind(inner: type) -> str:
     """The event kind an inner Struct names on the inner bus: a lifecycle Struct carries its
     dotted kernel kind as a `wire_kind` ClassVar (`substrate.RunFinalised`); an application Struct's
@@ -127,8 +124,8 @@ class EmbeddedSubstrate:
         rules: dict[str, ExportRule] = {
             _inner_kind(k): _to_rule(v) for k, v in self.exports.items()
         }
-        if self.default_export is not None and _RUN_FINALISED not in rules:
-            rules[_RUN_FINALISED] = _to_rule(self.default_export)
+        if self.default_export is not None and RUN_FINALISED not in rules:
+            rules[RUN_FINALISED] = _to_rule(self.default_export)
         return rules
 
     @property
@@ -222,7 +219,7 @@ def embedded_substrate(
                 # ProducerEmittedInvalidEvent IN ADDITION to the ProducerFailed (double signal).
                 # The default/RunFinalised export carries the SUCCESS finalisation only;
                 # inner-run failure surfaces solely as the one outer ProducerFailed below.
-                if kind == _RUN_FINALISED and isinstance(payload, dict) and payload.get("reason"):
+                if kind == RUN_FINALISED and isinstance(payload, dict) and payload.get("reason"):
                     continue
                 _outer_type, transform = rule
                 # build the outer Struct; the outer append cycle validates it at the boundary

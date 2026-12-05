@@ -100,7 +100,7 @@ class Task:
     ended_at: float | None = None
     exit_code: int | None = None
     stopped_because: str = ""
-    # UI sprint 104: whether the owner's model has been told this task ended. A stop the model
+    # whether the owner's model has been told this task ended. A stop the model
     # asked for (bash_stop) starts out reported.
     reported: bool = False
 

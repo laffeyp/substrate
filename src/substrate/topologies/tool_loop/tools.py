@@ -124,7 +124,7 @@ _MAX_GLOB_HITS = 200
 _WEB_FETCH_MAX_BYTES = 48000
 
 
-# Sprint 513: variables the server sets at launch that a session's shell must not
+# variables the server sets at launch that a session's shell must not
 # inherit. `SUBSTRATE_PYTHONHOME` in particular leaks to `uv run python` as
 # `PYTHONHOME` and makes it import the encodings module from the wrong home.
 _SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
@@ -168,7 +168,7 @@ class Tool(NamedTuple):
     # third tool is invisible to native tool-calling (dropped by ollama_tools, args unmappable) with no
     # error — the sprint-141 delegate bug, fixed at the CLASS level this time (review C-10, Addendum D4).
     schema: dict[str, Any] | None = None
-    # Sprint 431: a migrated tool names its typed args Struct here. The recorded `ToolCall.args` stays
+    # a migrated tool names its typed args Struct here. The recorded `ToolCall.args` stays
     # the positional list; `decode_args` builds this Struct from that list, by field order, as the
     # body's input. None = unmigrated: the body still takes the list.
     args_type: type[Struct] | None = None
@@ -634,7 +634,7 @@ def _write_file(root: Path, args: WriteFile, ctx: ToolContext | None = None) -> 
     return f"wrote {len(str(args.text))} bytes to {path}"
 
 
-# UI sprint 101: bash's deadline. Claude Code's Bash tool is the reference: each call takes an
+# bash's deadline. Claude Code's Bash tool is the reference: each call takes an
 # optional timeout, 2 minutes by default and 10 at most, measured over the whole command. Before
 # this, the 60 s limit applied only after stdout closed, so a background process holding the pipe
 # (`server &`) blocked the tool, and with it the whole turn, until something outside killed it.
@@ -653,7 +653,7 @@ def kill_process_group(proc: subprocess.Popen[Any]) -> None:
         pass
 
 
-# K295: how much of a foreground command's output `bash` returns; a cut is always marked.
+# how much of a foreground command's output `bash` returns; a cut is always marked.
 _BASH_STDOUT_BYTES = 48000
 _BASH_STDERR_CHARS = 48000
 
@@ -689,7 +689,7 @@ def _bash(
         )
     background = _as_bool(args.run_in_background)
     task_id, out_path, err_path = tasks.new_files(owner)
-    # Sprint 513: a session's shell must not inherit the server's launch variables.
+    # a session's shell must not inherit the server's launch variables.
     # `SUBSTRATE_PYTHONHOME` in particular leaks to `uv run python` as `PYTHONHOME`
     # and makes it import the encodings module from the wrong home.
     env = {k: v for k, v in os.environ.items() if k not in _SUBSTRATE_LAUNCH_VARS}
@@ -776,7 +776,7 @@ def _bash(
     stdout_text, _ = read_since(out_path, 0, _BASH_STDOUT_BYTES)
     stdout_size = out_path.stat().st_size if out_path.exists() else 0
     if stdout_size > _BASH_STDOUT_BYTES:
-        # K295: the model must know it saw part of the output (it once read 222 lines of 4,000 and
+        # the model must know it saw part of the output (it once read 222 lines of 4,000 and
         # answered 222).
         stdout_text += (
             f"\n[bash: stdout cut to its first {_BASH_STDOUT_BYTES:,} of {stdout_size:,} bytes; "
@@ -1162,7 +1162,7 @@ def _named_to_positional(
     if schema.get("x-args-passthrough"):
         return [dict(args)]
     props = list(schema.get("properties", {}))
-    # UI sprint 097: arguments the mapping cannot place are reported, not dropped. A real model
+    # arguments the mapping cannot place are reported, not dropped. A real model
     # called grep(pattern=...) because a prompt described `pattern`; the schema names `regex`,
     # the old loop dropped the unknown key, and the tool saw [] three times in a row.
     unknown = sorted(k for k in args if k not in props)

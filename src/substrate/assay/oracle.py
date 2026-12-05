@@ -94,7 +94,7 @@ class Result(Struct, frozen=True):
     # firewall_violation rows). One field, one place; no parsing.
     reason: str = ""
     grader_error_band: float | None = None
-    # F2 fix (review 2026-08-08, sprint 160): per-instance localization recall for SWE-bench arms.
+    # per-instance localization recall for SWE-bench arms.
     # `recall_at_k` = |gold_files ∩ suspect_files| / |gold_files| ∈ [0, 1] — the fractional consensus
     # IR/localization metric. `full_recall_at_k` = gold_files ⊆ suspect_files — the boolean
     # "did the suspect set contain EVERY gold file" that names the localization ceiling on the

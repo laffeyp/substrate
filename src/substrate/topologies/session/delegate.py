@@ -217,7 +217,7 @@ def make_delegate(
     session_registry: SessionRegistry,
     parent_session_id: str,
     parent_record_root: Path | None = None,
-    # Sprint 245: max_depth=5 matches Claude Code's subagent cap; horizontal looser than vertical.
+    # max_depth=5 matches Claude Code's subagent cap; horizontal looser than vertical.
     max_depth: int = 5,
     max_children: int = 16,
     max_total_children: int = 64,

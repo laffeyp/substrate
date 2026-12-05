@@ -92,7 +92,7 @@ _RUN_TOPOLOGY_SCHEMA: dict[str, Any] = {
         "timeout_seconds": {"type": "number"},
     },
     "required": ["name", "inputs"],
-    # Sprint 049: pass named args through as ONE dict (delegate's shape).
+    # pass named args through as ONE dict (delegate's shape).
     # Without this the tool_loop's _named_to_positional walks the schema
     # in property order and hands run() a positional list, which does not
     # decode to the named fields `RunTopologyArgs` reads.
@@ -497,7 +497,7 @@ def _inspect_record_impl(
         start_seq = -1
 
     record_root = Path(record_root_str)
-    # UI sprint 099: a path with no record read as an empty one, so a model that
+    # a path with no record read as an empty one, so a model that
     # mistyped the path got ok=True, total_events=0, finalised=False and reported
     # a real, finished record as unfinished. An absent record is an error.
     if not record_root.is_dir() or api.read_first_envelope(record_root) is None:

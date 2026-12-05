@@ -681,7 +681,7 @@ class SwebenchRecordOracle:
             if isinstance(ground_truth, Mapping)
             else str(ground_truth)
         )
-        # F2 fix: compute recall metrics unconditionally — a graded Result carries them even when
+        # compute recall metrics unconditionally — a graded Result carries them even when
         # the model_patch is empty (localization can be right while repair fails), so the writeup
         # can attribute the ceiling correctly.
         suspects = suspect_files_from_record(events)

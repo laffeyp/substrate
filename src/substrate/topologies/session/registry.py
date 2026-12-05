@@ -277,7 +277,7 @@ class TornRecordOnResume(Exception):
         self.cause = cause
 
 
-# K355: what `interrupt` returns when the turn is in flight but cannot take the cancel yet — its
+# what `interrupt` returns when the turn is in flight but cannot take the cancel yet — its
 # loop is busy (a bootstrap reading the record) or not yet created. The cancel is kept and runs as
 # soon as the loop is free; the turn then ends `Returned` `interrupted` (K354).
 PENDING_INTERRUPT: dict[str, Any] = {"kind": "pending", "instance": "", "parent": None}
@@ -407,7 +407,7 @@ class _SessionNameIndex:
                     manifest = _replace(manifest, status=true_status)
                     _atomic_write_json(manifest_path, _manifest_to_dict(manifest))
                 reg._manifests[manifest.session_id] = manifest
-            # Sprint 094: the next turn_index is NOT derived here. Scanning
+            # the next turn_index is NOT derived here. Scanning
             # every record at boot cost 6.9 of 7.1 s over 3,079 sessions
             # (measured 2026-10-01) for a number only a session that takes
             # another turn needs. `next_turn_index` derives it on first use.
@@ -618,7 +618,7 @@ class _SessionNameIndex:
         manifest = reg._manifests.get(session_id)
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
-        # UI sprint 107: turns have no time limit (UI sprint 101), so a running turn could hold
+        # turns have no time limit (UI sprint 101), so a running turn could hold
         # the lock past the 30 s bound below and every delete mid-turn failed. Interrupt it first,
         # as quit and `/end` do; the turn parks within milliseconds and releases the lock.
         if manifest.status == SessionStatus.RUNNING:
@@ -630,7 +630,7 @@ class _SessionNameIndex:
                 f"30s (an in-flight turn is still running)"
             )
         try:
-            # UI sprint 107: also under the manifest-write lock, so a setter cannot read the
+            # also under the manifest-write lock, so a setter cannot read the
             # manifest before this removal and write it back after.
             with reg._manifest_write_lock:
                 # Re-check under the lock: a concurrent second delete may have
@@ -761,7 +761,7 @@ class _SessionManifestStore:
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         if params is not None:
-            # Sprint 073: allowed-keys map keyed by DriverParamKey members
+            # allowed-keys map keyed by DriverParamKey members
             # instead of raw strings. Any drift between the wire key and
             # a downstream check now trips at import time, not at a silent
             # missed-branch. DriverParamKey members compare `==` with str
@@ -1086,7 +1086,7 @@ class _SessionTurnDispatcher:
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
-        # K356: `lock_timeout_seconds` bounds the wait for the lock; None waits as before.
+        # `lock_timeout_seconds` bounds the wait for the lock; None waits as before.
         if not threading_lock.acquire(
             timeout=-1 if lock_timeout_seconds is None else lock_timeout_seconds
         ):
@@ -1153,7 +1153,7 @@ class _SessionTurnDispatcher:
                 factory = reg._session_topology_factory(live_manifest, effective_resume_event)
             else:
                 factory = reg._session_topology_factory(live_manifest, None)
-            # UI sprint 101: the manifest says a turn is in flight while one is. It said the
+            # the manifest says a turn is in flight while one is. It said the
             # previous turn's `parked` until this turn ended, so no reader could tell a running
             # turn from one that died without parking.
             reg.update_status(session_id, SessionStatus.RUNNING)
@@ -1181,7 +1181,7 @@ class _SessionTurnDispatcher:
                 reg.update_status(session_id, SessionStatus.INTERRUPTED)
                 raise TornRecordOnResume(session_id, record_root, exc) from exc
             except BaseException:
-                # UI sprint 101: a turn that raises (a timeout the caller set, a cancel, a kernel
+                # a turn that raises (a timeout the caller set, a cancel, a kernel
                 # error) used to leave the manifest at the previous turn's status and the cached
                 # turn counter unadvanced, though the record already held this turn's UserMessage:
                 # the next turn reused its turn_index. The record decides both instead.
@@ -1302,7 +1302,7 @@ class _SessionTurnDispatcher:
         loop = handle.loop
         parent_runtime = handle.runtime
         if loop is None or parent_runtime is None:
-            # K355: the turn is accepted and its worker has not yet made its loop. Keep the
+            # the turn is accepted and its worker has not yet made its loop. Keep the
             # request; the worker schedules it on the loop it creates.
             if record_root is None:
                 handle.pending = (session_id, tier)
@@ -1336,7 +1336,7 @@ class _SessionTurnDispatcher:
         try:
             return fut.result(timeout=1.0)
         except concurrent.futures.TimeoutError:
-            # K355: the loop is busy (a bootstrap reading the record). The cancel stays queued and
+            # the loop is busy (a bootstrap reading the record). The cancel stays queued and
             # runs when the loop frees; since K354 it then ends the turn.
             return dict(PENDING_INTERRUPT)
 
@@ -1380,7 +1380,7 @@ class SessionRegistry:
         self._base = Path(base) if base is not None else _sessions_base_default()
         self._by_name: dict[str, str] = {}
         self._manifests: dict[str, SessionManifest] = {}
-        # Sprint 216: per-session queued-turn counter for the /turn queue cap.
+        # per-session queued-turn counter for the /turn queue cap.
         # `try_enqueue_turn` increments under `_queue_depth_lock`; `dequeue_turn`
         # decrements after the handler finishes. Depth includes the currently
         # running turn plus every caller waiting on the per-session
@@ -1412,7 +1412,7 @@ class SessionRegistry:
         # asyncio.Lock in that path was wrong-primitive dead weight. One lock, one
         # primitive, one invariant.
         self._turn_threading_locks: dict[str, threading.Lock] = {}
-        # UI sprint 107: guards manifest read-modify-writes only; never held across a turn.
+        # guards manifest read-modify-writes only; never held across a turn.
         self._manifest_write_lock = threading.Lock()
         # Sprint 213b: the callable the daemon injects at construction time to
         # rebuild a `session_topology` factory for a given manifest. `turn_sync`
@@ -1428,14 +1428,14 @@ class SessionRegistry:
         # instances, and registers a callback per table that stops a session's tasks or runs there
         # when the session ends or is deleted. The registry holds no table.
         self._on_session_end: list[Callable[[str, str], None]] = []
-        # Sprint 429: the three services by job. They hold a back-reference to
+        # the three services by job. They hold a back-reference to
         # this facade and read and write the shared state above; the facade
         # delegates each public method to the service that owns it.
         self._names = _SessionNameIndex(self)
         self._store = _SessionManifestStore(self)
         self._turns = _SessionTurnDispatcher(self)
         self._base.mkdir(parents=True, exist_ok=True)
-        # Sprint 055: hydrate from disk at construction time. A caller who
+        # hydrate from disk at construction time. A caller who
         # passes `auto_boot=False` keeps the old shape (empty in-memory
         # catalog until `.boot_scan()` fires). Every production caller
         # (substrate-ui/server.py at daemon start) called boot_scan
@@ -1850,7 +1850,7 @@ def _run_run_sync(
                 handle_out.task = task
                 handle_out.runtime = runtime
                 if handle_out.pending is not None:
-                    # K355: an interrupt that came before this loop existed. It runs after the
+                    # an interrupt that came before this loop existed. It runs after the
                     # run's bootstrap, as a cancel queued during the bootstrap does.
                     pending_sid, pending_tier = handle_out.pending
                     _schedule_cancel(pending_sid, runtime, loop, pending_tier)
@@ -1914,7 +1914,7 @@ def _run_resume_sync(
                 handle_out.task = task
                 handle_out.runtime = runtime
                 if handle_out.pending is not None:
-                    # K355: an interrupt that came before this loop existed. It runs after the
+                    # an interrupt that came before this loop existed. It runs after the
                     # run's bootstrap, as a cancel queued during the bootstrap does.
                     pending_sid, pending_tier = handle_out.pending
                     _schedule_cancel(pending_sid, runtime, loop, pending_tier)
@@ -2157,7 +2157,7 @@ def _replace(m: SessionManifest, **kwargs: Any) -> SessionManifest:
     return _manifest_from_dict(data)
 
 
-# Sprint 057: public read projections over on-disk registry state. Same
+# public read projections over on-disk registry state. Same
 # class as `api.read_record` — pure reads, no side effects. Substrate-ui
 # and any other consumer that wants to classify a session's true status
 # without opening a Runtime imports these public names; the underscore

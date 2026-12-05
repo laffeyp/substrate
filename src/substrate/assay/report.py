@@ -104,12 +104,12 @@ class ArmReport:
     estimated_usage: bool
     model_ensemble_id: str = ""  # sprint 154: names the model set the delta belongs to
     split_id: str = ""  # sprint 154: names the dataset split the delta was measured on
-    # sprint 158: SWE-bench repro-vs-oracle 2x2 + Cohen's kappa. All None for rows with no repro
+    # SWE-bench repro-vs-oracle 2x2 + Cohen's kappa. All None for rows with no repro
     # data. Defaults keep coding assays and pre-158 callers unchanged.
     repro_2x2: dict[str, int] | None = None
     repro_kappa: float | None = None
     repro_agreement_rate: float | None = None
-    # sprint 159: resolve-per-call efficiency (Kapoor & Narayanan 2024, "AI Agents That
+    # resolve-per-call efficiency (Kapoor & Narayanan 2024, "AI Agents That
     # Matter"). Secondary endpoint alongside the primary pass_rate — an ensemble that beats a
     # baseline while spending 3x the model calls is a compute win, not a mechanism win. The
     # sprint 160 writeup plots this as an efficiency frontier so a caller can distinguish
@@ -117,7 +117,7 @@ class ArmReport:
     # metered calls this run — a salvage/fail cell would set this state per bench_coding
     # semantics); otherwise `passes / model_calls`, the honest denominator.
     resolve_per_call: float | None = None
-    # F2 fix (review 2026-08-08): localization diagnostics banked per arm — mean fractional
+    # localization diagnostics banked per arm — mean fractional
     # recall over the arm's graded cells + the boolean "full-recall" rate (fraction of cells
     # where the suspect set contained EVERY gold file). Sprint 160-pass2's writeup needs these
     # to attribute a low resolve rate to localization vs repair. `None` on arms whose Results
@@ -356,7 +356,7 @@ def build_report(
             for cid in case_ids
         }
 
-    # Sprint 201: a solo-arm suite (control_arm is None) skips paired-delta framing entirely.
+    # a solo-arm suite (control_arm is None) skips paired-delta framing entirely.
     # REVIEW-2026-08-28 Q1: the `_has_control` boolean did not narrow `suite.control_arm`
     # from `str | None` to `str` for mypy across the boolean-and-attribute test. Split
     # into an explicit-narrow branch so both accesses see `str`.
@@ -441,11 +441,11 @@ def build_report(
                 seed=0,
             )
 
-        # sprint 158: repro-vs-oracle 2x2 + kappa across this arm's cells. `_repro_aggregate`
+        # repro-vs-oracle 2x2 + kappa across this arm's cells. `_repro_aggregate`
         # returns (None, None, None) when the arm has no repro-signalling cells (coding assays,
         # pre-158 rows, all-`other` verdicts) — the ArmReport fields stay None accordingly.
         twox2, kappa, agree = _repro_aggregate(arm_results)
-        # F2 fix (review 2026-08-08): mean recall + full-recall rate across the arm's graded
+        # mean recall + full-recall rate across the arm's graded
         # cells. Cells whose Result carries no recall (coding assays, an arm with no
         # SuspectFiles emit) are excluded from the mean; if NO cell carries recall, both stay None.
         recall_vals = [
@@ -566,7 +566,7 @@ def build_report(
             repro_2x2=m.repro_2x2,
             repro_kappa=m.repro_kappa,
             repro_agreement_rate=m.repro_agreement_rate,
-            # sprint 159: passes / model_calls. Zero calls (a salvage/fail cell chain) -> None
+            # passes / model_calls. Zero calls (a salvage/fail cell chain) -> None
             # rather than 0/0 -> ZeroDivisionError; the efficiency-frontier plot in sprint 160
             # then simply omits the point rather than treating "no compute" as "infinite
             # efficiency".

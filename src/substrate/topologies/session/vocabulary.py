@@ -402,7 +402,7 @@ HANDOFF_TEXTS: Final[dict[HandoffPosition, str]] = {
     ),
 }
 
-# K312: the measures each length and tone text names a direction for, read from the texts above (the
+# the measures each length and tone text names a direction for, read from the texts above (the
 # language page states a setting's intent only where its text states one). Normal and neutral write
 # no text and state none.
 LANGUAGE_INTENTS: Final[dict[tuple[Control, str], tuple[tuple[str, Direction], ...]]] = {
@@ -467,16 +467,16 @@ class SessionProducerKind(StrEnum):
     # v0.3 (§ K.4): writes Returned. Records before v0.3 name the same producer `park`.
     RETURN = "return"
     SESSION_END = "session_end"
-    # K263: one producer for every session-open prompt source and the session's warnings (replaces
+    # one producer for every session-open prompt source and the session's warnings (replaces
     # role_fragment, bundle_methodology_fragment, bundle_personality_fragment (now bundle_style),
     # parent_context_fragment, tools_suite_fragment, session_warning and fragment_error_warning).
     SESSION_PROMPT = "session_prompt"
-    # K263: writes the first turn's UserMessage on a fresh record (was session_open).
+    # writes the first turn's UserMessage on a fresh record (was session_open).
     FIRST_MESSAGE = "first_message"
     # Phase 8 item 7 — emits PromptFragment(source=interrupt) in response to an
     # InterruptRequested envelope the daemon injected via Runtime.inject_event.
     INTERRUPT_FRAGMENT = "interrupt_fragment"
-    # K277: writes a requested skill's body as a session-open `skill` fragment.
+    # writes a requested skill's body as a session-open `skill` fragment.
     SKILL_FRAGMENT = "skill_fragment"
     # Also declared by the CI wrapper (ci.py).
     DRIVER_STEPPER = "driver_stepper"
@@ -511,11 +511,11 @@ class SessionTriggerId(StrEnum):
     END_ON_END_REQUEST = "end-on-end-request"
     INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST = "interrupt-fragment-on-interrupt-request"
     DRIVER_STEPPER_ON_RETURNED = "driver-stepper-on-returned"
-    # K261: a UserMessage starts the model, which builds and records its own prompt. Replaces the
+    # a UserMessage starts the model, which builds and records its own prompt. Replaces the
     # per-turn chain (emit-per-turn-fragment, emit-user-message-fragment, compose-on-cohort-complete,
     # resume-on-composed) and compose-on-interrupt-tool-result.
     MODEL_ON_USER_MESSAGE = "model-on-user-message"
-    # K261: starts first_message once session_prompt has ended (K263: one producer to wait for).
+    # starts first_message once session_prompt has ended (K263: one producer to wait for).
     FIRST_MESSAGE_ON_SESSION_PROMPT = "first-message-on-session-prompt"
     # K299 (§ V): a UserMessage arriving while a setting differs from the record starts session_prompt,
     # which records the change and writes the text it changes; the model (or, for a `/dellm` message,
@@ -524,7 +524,7 @@ class SessionTriggerId(StrEnum):
     SESSION_PROMPT_ON_USER_MESSAGE_CHANGE = "session-prompt-on-user-message-change"
     MODEL_ON_SESSION_PROMPT_CHANGE = "model-on-session-prompt-change"
     SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE = "skill-fragment-on-session-prompt-change"
-    # K277: a UserMessage sent with `/dellm` (slash_source "skill:<name>") starts skill_fragment, and
+    # a UserMessage sent with `/dellm` (slash_source "skill:<name>") starts skill_fragment, and
     # the model starts when skill_fragment ends, so the turn's first step reads the skill (§ P.10).
     SKILL_FRAGMENT_ON_USER_MESSAGE = "skill-fragment-on-user-message"
     MODEL_ON_SKILL_FRAGMENT = "model-on-skill-fragment"

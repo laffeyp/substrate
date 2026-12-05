@@ -43,10 +43,6 @@ from ..types import BlobRef
 
 ReplayLevel = Literal["1", "2", "3a", "3b"]
 
-_TRIGGER_FIRED = TRIGGER_FIRED
-_RUN_STARTED = RUN_STARTED
-_RUN_FINALISED = RUN_FINALISED
-
 
 class ReplayError(SubstrateError):
     """A replay precondition failed or the requested level is unsupported for this
@@ -94,7 +90,7 @@ def _level1(envelopes: list[dict[str, Any]]) -> tuple[dict[str, int], bool]:
     for env in envelopes:
         kind = str(env.get("kind", ""))
         counts[kind] = counts.get(kind, 0) + 1
-        if kind == _RUN_FINALISED:
+        if kind == RUN_FINALISED:
             complete = True
     return counts, complete
 
@@ -141,7 +137,7 @@ def _level2(
     verified = 0
     mismatches: list[HashMismatch] = []
     for env in envelopes:
-        if env.get("kind") != _TRIGGER_FIRED:
+        if env.get("kind") != TRIGGER_FIRED:
             continue
         payload = env.get("payload") or {}
         recorded = payload.get("input_sha256")
@@ -167,7 +163,7 @@ def _replay_ceiling(envelopes: list[dict[str, Any]], root: Path | None) -> str |
     """The record's replay_ceiling: from RunStarted.config (authoritative for the run) or
     the manifest. None if neither carries it."""
     for env in envelopes:
-        if env.get("kind") == _RUN_STARTED:
+        if env.get("kind") == RUN_STARTED:
             config = (env.get("payload") or {}).get("config") or {}
             ceiling = config.get("replay_ceiling")
             if isinstance(ceiling, str):
@@ -191,7 +187,7 @@ def _producer_kinds_deterministic(envelopes: list[dict[str, Any]]) -> tuple[bool
     a `deterministic` flag per kind when the topology declared it; absence is treated as
     NOT deterministic (honest refusal — F-RPLY-1)."""
     for env in envelopes:
-        if env.get("kind") == _RUN_STARTED:
+        if env.get("kind") == RUN_STARTED:
             topo = (env.get("payload") or {}).get("topology") or {}
             kinds = topo.get("producer_kinds") or []
             non_det = [str(pk.get("kind")) for pk in kinds if not pk.get("deterministic", False)]

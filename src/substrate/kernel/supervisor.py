@@ -87,7 +87,7 @@ class ProducerSupervisor:
         # into the `substrate.ProducerCancelled` payload so the record carries who cancelled the
         # producer and why (v0.3 vocabulary extension).
         self.cancel_reasons: dict[str, dict[str, Any]] = {}
-        # K354: instances whose task body has begun. A task cancelled before its first step never
+        # instances whose task body has begun. A task cancelled before its first step never
         # runs its body, so it writes neither ProducerStarted nor ProducerCancelled; its done
         # callback writes both, so the run's in-flight count falls and the run goes on.
         self.began: set[str] = set()
@@ -118,7 +118,7 @@ class ProducerSupervisor:
                 inst: str = instance,
                 ref: dict[str, Any] = {"kind": kind, "instance": instance, "parent": parent},  # noqa: B006 — one dict per task, bound at its creation
             ) -> None:
-                # K354: cancelled before its first step, the body never ran: write the start and
+                # cancelled before its first step, the body never ran: write the start and
                 # the cancel it would have written, so `inflight` falls and the run goes on.
                 if t.cancelled() and inst not in self.began:
                     cancel: dict[str, Any] = {"producer": ref}

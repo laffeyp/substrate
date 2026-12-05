@@ -409,7 +409,7 @@ def _repair_and_grade_topology_from_payload(
     from .swebench_solve_and_grade import swebench_solve_and_grade_topology
 
     # Extract instance_id from the image string (`swebench.eval.<arch>.<instance>.<hash>`).
-    # Sprint 197: the payload doesn't carry instance_id directly; it's on the Case's
+    # the payload doesn't carry instance_id directly; it's on the Case's
     # `ground_truth`. Callers pass instance_id explicitly via the Arm's build closure.
     return swebench_solve_and_grade_topology(
         responders=responders,

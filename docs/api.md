@@ -628,6 +628,44 @@ The root of substrate's per-user state tree.
 Returns ``Path(os.environ["SUBSTRATE_HOME"])`` when set,
 else ``Path.home() / ".substrate"``.
 
+### `BundleError`
+
+Base class for bundle loading failures. Carries the bundle name
+and the failing path for the operator to debug.
+
+### `BundleNotFoundError`
+
+No `<bundles_root>/<name>/` directory exists on disk.
+
+### `list_bundles(bundles_root: 'Path | None' = None) -> 'list[Bundle]'`
+
+Enumerate every shipped and user bundle. Returns Bundles sorted by name.
+
+Sources, in name-shadowing order (later wins if a name collides):
+  1. Shipped defaults under `topologies/session/bundles/<name>/` and
+     `topologies/applications/<app>.bundle/` (name "<app>").
+  2. User bundles under `_bundles_root(bundles_root)` — every direct
+     subdirectory that contains a `bundle.toml` file is loaded via
+     `load_bundle(name)`; per `load_bundle`, a user bundle of the same
+     name shadows the shipped default.
+
+A missing bundles root yields the shipped list only. A subdirectory
+without a `bundle.toml` is skipped silently (matches `load_bundle`'s
+"no manifest → BundleNotFoundError" contract only when the caller
+asks for that specific name; enumeration does not raise).
+
+Sprint 238: added as the substrate-side prerequisite for substrate-ui
+sprint 034a's `GET /api/bundles` endpoint. The daemon calls this and
+surfaces `[{name, description, slot_count}]` to the UI's bundle picker.
+
+### `load_bundle(name: 'str', *, bundles_root: 'Path | None' = None, shipped_fallback: 'bool | None' = None) -> 'Bundle'`
+
+Load one bundle from `<bundles_root>/<name>/`. Reads
+`bundle.toml` plus the three prose slots plus the corpus/retrieval/
+tools blocks. Raises `BundleNotFoundError` if the directory is
+absent; `BundleShapeError` on a duplicate slot; propagates
+`tomllib.TOMLDecodeError` on a malformed `bundle.toml`.
+
 ## Replay (technical §12)
 
 ### `replay(record: 'Record | Path | str | Iterable[dict[str, Any]]', level: 'ReplayLevel' = '1') -> 'ReplayResult'`

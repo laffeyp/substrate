@@ -37,7 +37,6 @@ from typing import Any
 from msgspec import Struct
 
 from ..kernel.constants import (
-    FAILURE_KINDS,
     INITIAL_TRIGGER_ID,
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -83,8 +82,6 @@ _LIFECYCLE_NOISE = frozenset(
 # line and carry no story; the same elision the CLI's aligned `tail` view applies, plus the
 # invalid-emission raw echo).
 _ELIDE = frozenset({"topology", "schemas", "baseline", "config", "raw_payload", "producer"})
-
-_FAILURE_KINDS = FAILURE_KINDS
 
 
 class NarrationLine(Struct, frozen=True):

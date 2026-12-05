@@ -197,7 +197,7 @@ BUNDLED: dict[str, Callable[[], _Topo]] = {
     "daily": _daily_ci,
 }
 
-# Sprint 224: `pair_coding` name collision. Sprint 225 adds
+# `pair_coding` name collision. Sprint 225 adds
 # `session/pair_coding_composite.py` — a session-composite that owns
 # the name unambiguously in the application catalog. The existing
 # BUNDLED entry (the chunked-writer demo topology) renames to

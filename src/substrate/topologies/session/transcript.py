@@ -374,7 +374,7 @@ def _event_lines(
         state.harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
         return [f"HARNESS TOOL {payload.get('tool', '?')}: args={payload.get('args', {})}"]
     if kind == _KIND_BACKGROUND_TASK_ENDED:
-        # UI sprint 104: the model keeps hearing that a background task ended
+        # the model keeps hearing that a background task ended
         from . import BackgroundTaskEnded, background_notice
 
         try:

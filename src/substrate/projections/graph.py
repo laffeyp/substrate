@@ -48,8 +48,6 @@ from ..lifecycle import TriggerFired
 from ..kernel.record.read_model import Record
 from ..types import ProducerRef
 
-_TRIGGER_FIRED = TRIGGER_FIRED
-
 
 class ProducerStatus(StrEnum):
     """A Producer instance's status in `run_graph` (lens audit F034: a five-value string set)."""
@@ -225,7 +223,7 @@ def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGrap
         payload = event.payload
         seq = event.seq
         last_seq = max(last_seq, seq)
-        if kind == _TRIGGER_FIRED:
+        if kind == TRIGGER_FIRED:
             fired[payload.instance] = (payload, seq)
         elif kind == PRODUCER_STARTED:
             started[payload.producer.instance] = (payload.producer, seq)

@@ -205,7 +205,7 @@ def _next_moves(e: TopologyRunEnded) -> str:
 
 _MAX_CONSECUTIVE_FAILS = 3
 
-# K274: the sources a SessionChanged of each field writes again.
+# the sources a SessionChanged of each field writes again.
 _REWRITTEN_ON_CHANGE: dict[str, tuple[str, ...]] = {
     "bundle": ("bundle_style", "bundle_methodology", "per_turn"),
     "per_turn": ("per_turn",),
@@ -387,7 +387,7 @@ def _model_factory(
     elif native:
         tool_mode = ToolMode.NATIVE
     elif mcp and _streams(driver):
-        # K284: a harness driver takes the session's tools as registered MCP tools.
+        # a harness driver takes the session's tools as registered MCP tools.
         tool_mode = ToolMode.MCP
     else:
         tool_mode = ToolMode.TEXT
@@ -433,7 +433,7 @@ def _model_factory(
             )
             return
         ticket = inp.get("history_ref") if hasattr(inp, "get") else None
-        # K268: the history is read from the record by the ticket the trigger issued (claim
+        # the history is read from the record by the ticket the trigger issued (claim
         # check). The kept seqs were written before this step started, so the read is the same
         # live and on replay.
         history: list[dict[str, Any]] = []
@@ -455,7 +455,7 @@ def _model_factory(
                 if env.get("kind") in TURN_EVENT_KINDS
             ]
 
-        # UI sprint 104: background tasks of this session that ended since the last step. Each is
+        # background tasks of this session that ended since the last step. Each is
         # recorded, then told to the model in this step's prompt; later steps read it from the
         # history. (Claude Code notifies its agent when a background command finishes.)
         notices: list[str] = []
@@ -519,7 +519,7 @@ def _model_factory(
                 ),
                 token_scale=float(ticket.get("scale", 1.0)),
             )
-        # K290: this turn's tool results are in the history already, as its TOOL and RESULT lines
+        # this turn's tool results are in the history already, as its TOOL and RESULT lines
         # (the ticket runs to the triggering ToolResult), so the endings no longer repeat them.
         if wrap_up_reason is not None:
             last_err = str(results[-1].get("error", "")) if results else ""
@@ -598,7 +598,7 @@ def _model_factory(
             thinking_text = str(message.get("thinking", "") or "")
         else:
             if _streams(driver):
-                # K283: a harness driver's own tool calls go on the record as they happen.
+                # a harness driver's own tool calls go on the record as they happen.
                 box: dict[str, Any] = {}
                 async for harness_event in _harness_stream(
                     driver,
@@ -784,7 +784,7 @@ async def _harness_stream(
                 if isinstance(item, BaseException):
                     raise item
                 if isinstance(item, McpCall):
-                    # K286: the call is Substrate's own. Record it as a ToolCall; the tool
+                    # the call is Substrate's own. Record it as a ToolCall; the tool
                     # producer runs it and writes the ToolResult, which `deliver` hands back to
                     # the waiting MCP request.
                     call_id = f"mcp{step}.{mcp_n}"
@@ -1113,7 +1113,7 @@ def session_topology(config: SessionConfig) -> Topology:
     if handoff is not None:
         current_settings[Control.HANDOFF] = handoff
 
-    # Sprint 240: freeze the tool_names tuple at build time so the SessionStarted instrument's
+    # freeze the tool_names tuple at build time so the SessionStarted instrument's
     # closure captures a snapshot even if the `tools` dict is mutated later.
     _tool_names_frozen: tuple[str, ...] = tuple(sorted(tools.keys()))
 
@@ -1252,7 +1252,7 @@ def session_topology(config: SessionConfig) -> Topology:
         }
 
     def _continue_input(c: Ctx[Any], *, final: bool) -> dict[str, Any]:
-        # Sprint 047: pass this turn's ToolResults only, not the session-wide buffer. The `results`
+        # pass this turn's ToolResults only, not the session-wide buffer. The `results`
         # view (KindBuffer of ToolResult) accumulates every result for the life of the session;
         # slice its tail to this turn's count (`_step_of + 1`) so a prior turn's failures do not
         # carry into this turn's anti-spin counter. The buffer is append-order, so the last N are
@@ -1273,7 +1273,7 @@ def session_topology(config: SessionConfig) -> Topology:
         return getattr(c.event, "origin", ToolCallOrigin.REPLY) != ToolCallOrigin.MCP
 
     def _turn_open(c: Ctx[Any]) -> bool:
-        # K262: one Returned per turn. A hard interrupt can cancel the model and a tool at once,
+        # one Returned per turn. A hard interrupt can cancel the model and a tool at once,
         # and a failure can race a reply; each return trigger fires only while the turn has none.
         return int(c[_RETURNED_TURNS]) < int(c[_USER_TURNS])
 
@@ -1291,7 +1291,7 @@ def session_topology(config: SessionConfig) -> Topology:
     # of one run, so it uses the `state=` form (card 388 — the state factory runs once per run and
     # its body is shared across that run's firings). All others use `start=body`.
 
-    # Sprint 240: SessionStarted emit on RunStarted (was `b.instrument`). The instrument is a
+    # SessionStarted emit on RunStarted (was `b.instrument`). The instrument is a
     # Producer started once per RunStarted; here that is a stateless Producer plus a Trigger on
     # the RunStarted lifecycle kind (declared `external`), the id pinned to the producer kind.
     session_started_producer: Producer[Any, Any] = Producer(
@@ -1375,7 +1375,7 @@ def session_topology(config: SessionConfig) -> Topology:
         deterministic=True,
     )
 
-    # K263: one `session_prompt` producer runs every session-open prompt source and the seed-size
+    # one `session_prompt` producer runs every session-open prompt source and the seed-size
     # check. K299: always present, even with no sources, because it records every mid-session
     # change.
     seed_tokens = count_tokens(seed) + count_tokens(resolved_per_turn)
@@ -1515,7 +1515,7 @@ def session_topology(config: SessionConfig) -> Topology:
         Trigger(
             on=UserMessage,
             start=skill_fragment_producer,
-            # K299: after a change, the skill waits for the change run (skill-fragment-on-...).
+            # after a change, the skill waits for the change run (skill-fragment-on-...).
             when=lambda c: _skill_of(c.event) is not None and not _pending_changes(c),
             input=lambda c: {"name": _skill_of(c.event)},
             name=SessionTriggerId.SKILL_FRAGMENT_ON_USER_MESSAGE,
@@ -1700,7 +1700,7 @@ def session_topology(config: SessionConfig) -> Topology:
             policy=api.PerEvent(),
         )
     )
-    # K261: a UserMessage starts the model, which builds and records its own prompt.
+    # a UserMessage starts the model, which builds and records its own prompt.
     triggers.append(
         Trigger(
             on=UserMessage,
