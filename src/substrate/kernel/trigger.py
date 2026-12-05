@@ -16,7 +16,7 @@ from typing import Any
 from msgspec import Struct
 
 from .encoding import canonical_bytes
-from ..types import Event
+from ..kernel.event import Event
 
 
 # ── cooldowns ──────────────────────────────────────────────────────────────────

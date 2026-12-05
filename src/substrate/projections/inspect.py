@@ -42,10 +42,10 @@ from msgspec import Struct
 
 from ..kernel.encoding import content_hash
 from ..kernel.errors import ProducerNotFound, SequenceOutOfRange
-from ..protocols import View
+from ..kernel.protocols import View
 from ..kernel.log.read_model import Explanation, Record
 from ..kernel.log.record import load_envelopes
-from ..types import Event
+from ..kernel.event import Event
 
 
 class Divergence(Struct, frozen=True):

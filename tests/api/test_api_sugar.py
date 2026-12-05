@@ -49,7 +49,7 @@ def test_responder_is_on_api_and_is_structural() -> None:
 
     assert isinstance(DeterministicResponder(seed=1), Responder)  # runtime_checkable, by shape
 
-    from substrate.types import ModelRequest, ModelResponse, ModelUsage
+    from substrate.kernel.event import ModelRequest, ModelResponse, ModelUsage
 
     class MyModel:
         async def respond(self, request: ModelRequest) -> ModelResponse:

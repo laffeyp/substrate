@@ -20,7 +20,7 @@ from typing import Any
 from substrate import api
 from substrate.models.harness_streams import ClaudeStreamParser, StreamUsage
 from substrate.models.models import CliResponder
-from substrate.types import Event
+from substrate.kernel.event import Event
 from substrate.session import UserMessage, session_topology
 from substrate.session.topology import _usage_of
 from substrate.models.models import ModelUsage

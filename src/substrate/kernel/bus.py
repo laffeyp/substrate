@@ -60,9 +60,9 @@ from .constants import (
 from .encoding import SafeCanonical, content_hash, safe_raw, try_canonical
 from .errors import InputTypeError, ReentrantAppendError, describe_error
 from .log.inputs import check_input
-from ..protocols import TriggerContext
+from .protocols import TriggerContext
 from .log.sidecar import DiagnosticSidecar
-from ..types import Event, ProducerRef, Subscription
+from ..kernel.event import Event, ProducerRef, Subscription
 from .runstate import RunPhase
 from .trigger import Logical
 

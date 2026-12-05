@@ -28,7 +28,7 @@ from substrate.session.transcript import (
     resolve_driver_context,
 )
 from substrate.session.views import TurnHistory
-from substrate.types import Event
+from substrate.kernel.event import Event
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"
 

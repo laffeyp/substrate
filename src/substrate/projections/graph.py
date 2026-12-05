@@ -44,9 +44,9 @@ from ..kernel.constants import (
     RunStatus,
 )
 from ..kernel.termination import Decision
-from ..lifecycle import TriggerFired
+from ..kernel.event import TriggerFired
 from ..kernel.log.read_model import Record
-from ..types import ProducerRef
+from ..kernel.event import ProducerRef
 
 
 class ProducerStatus(StrEnum):

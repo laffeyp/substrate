@@ -15,8 +15,8 @@ import pytest
 import substrate.api as api
 from substrate.kernel.constants import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
 from substrate.kernel.errors import SubstrateError, UnsupportedFrameVersion
-from substrate.manifest import TopologyManifest
-from substrate.lifecycle import RunStarted
+from substrate.kernel.event import TopologyManifest
+from substrate.kernel.event import RunStarted
 from substrate.kernel.log.read_model import Record
 
 

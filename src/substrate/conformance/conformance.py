@@ -59,7 +59,7 @@ from ..termination import quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.trigger import Once, PerEvent
 from ..views import KindCount
-from ..lifecycle import ProducerFailed
+from ..kernel.event import ProducerFailed
 from ..projections.inspect import first_divergence, trace_ancestry, view_at
 from ..projections.replay import replay
 from ..kernel.log.record import read_record

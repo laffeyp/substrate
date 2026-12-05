@@ -186,11 +186,10 @@ allow_indirect_imports = true
 # through importlib (lens audit F061, F200: the old list omitted adapters, topologies, assay, the
 # registry, bundles, _daemon and reference, and the CLI reached topologies through importlib).
 forbidden_modules = [
-  "substrate._daemon", "substrate.models", "substrate.assay",
+  "substrate.models", "substrate.assay",
   "substrate.conformance",
-  "substrate.home", "substrate.kernel", "substrate.projections",
-  "substrate.protocols", "substrate.reference", "substrate.testing",
-  "substrate.topologies", "substrate.types", "substrate.language",
+  "substrate.kernel", "substrate.projections",
+  "substrate.topologies", "substrate.language",
 ]
 
 [[tool.importlinter.contracts]]
@@ -211,8 +210,7 @@ layers = [
   "substrate.projections | substrate.testing",
   "substrate.composition | substrate.termination | substrate.views",
   "substrate.kernel",
-  "substrate.protocols",
-  "substrate.types | substrate.language",
+  "substrate.language",
 ]
 # One documented exception: `substrate.api.__getattr__` lazy-imports
 # `substrate.topologies.session.bundles` at attribute-access time to re-export the four

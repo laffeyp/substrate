@@ -32,7 +32,7 @@ from msgspec import Struct
 from substrate import api
 from substrate.kernel.constants import PRODUCER_CANCELLED, RUN_FINALISED
 from substrate.declaration import Initial, Producer, Topology, Trigger
-from substrate.lifecycle import ProducerCancelled
+from substrate.kernel.event import ProducerCancelled
 
 
 class Tick(Struct, frozen=True):

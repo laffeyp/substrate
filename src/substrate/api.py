@@ -110,7 +110,7 @@ from .projections.inspect import (
 )
 from .projections.narrate import NarrationLine, NarrationSummary, narrate, narration_summary
 from .projections.replay import HashMismatch, ReplayError, ReplayResult, assert_replayable, replay
-from .protocols import Producer, ProducerFactory, Responder, TriggerContext, View
+from .kernel.protocols import Producer, ProducerFactory, Responder, TriggerContext, View
 from .kernel.log.live import LiveRecord, attach
 from .kernel.log.read_model import Explanation
 from .kernel.log.record import (
@@ -127,7 +127,7 @@ from .kernel.log.record import (
 )
 from .kernel.log.sidecar import read_sidecar
 from .testing import assert_event, assert_no_event, assert_sequence
-from .types import BlobRef, Event, ProducerRef, Subscription
+from .kernel.event import BlobRef, Event, ProducerRef, Subscription
 
 __all__ = [
     # lifecycle kind constants (the locked vocabulary)

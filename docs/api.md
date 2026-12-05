@@ -7,7 +7,7 @@ code. Regenerate (`uv run python scripts/gen_api_docs.py`) after any public-surf
 
 ## Data types
 
-### `Event(seq: int, kind: str, schema: str, producer: substrate.types.ProducerRef | None, t: float, payload: Any)`
+### `Event(seq: int, kind: str, schema: str, producer: substrate.kernel.event.ProducerRef | None, t: float, payload: Any)`
 
 One bus event, persisted as one frame (technical §3.4).
 
@@ -150,7 +150,7 @@ state. The Bus records which Trigger indices have fired in its per-run `fired` s
 
 Each newly-satisfying event fires the Trigger once. Stateless by construction.
 
-### `PerKey(fn: collections.abc.Callable[[substrate.types.Event], Any])`
+### `PerKey(fn: collections.abc.Callable[[substrate.kernel.event.Event], Any])`
 
 One firing per distinct key extracted from the event (CEP window-and-key). Frozen:
 the key function `fn` is configuration; the dedup state lives on the Bus.
@@ -298,7 +298,7 @@ Executes one topology and produces one run record (single-use).
 - `resume(self, topology: 'Registrable', *, resume_event: 'Any') -> 'RunResult'` — Resume a PAUSED persistent-bus run at its existing record (F-TERM-3 / F-PERS-2).
 - `run(self, topology: 'Registrable', *, name: 'str | None' = None) -> 'RunResult'` — Run a topology to a fresh run record.
 
-### `RunResult(run_id: str, record_root: str, status: substrate.kernel.constants.RunStatus, final_event: substrate.types.Event | None, elapsed_seconds: float, finalisation_payload: Any | None)`
+### `RunResult(run_id: str, record_root: str, status: substrate.kernel.constants.RunStatus, final_event: substrate.kernel.event.Event | None, elapsed_seconds: float, finalisation_payload: Any | None)`
 
 What `Runtime.run()` / `.resume()` returns: the run's outcome and where its record lives.
 

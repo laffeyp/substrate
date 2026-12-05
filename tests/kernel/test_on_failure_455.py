@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from substrate.failure import on_failure
+from substrate.kernel.errors import on_failure
 
 
 def _drain(body: Any, inp: Any) -> list[Any]:

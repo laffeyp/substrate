@@ -18,8 +18,8 @@ from typing import Any, Protocol
 from msgspec import Struct
 
 from .errors import SubstrateError
-from ..protocols import Producer, TriggerContext, View
-from ..types import Subscription
+from .protocols import Producer, TriggerContext, View
+from ..kernel.event import Subscription
 from .termination import TerminationPolicy
 from .trigger import Cooldown, FiringPolicy
 

@@ -53,11 +53,11 @@ from .constants import (
 )
 from .encoding import to_canonical_builtins, try_canonical
 from .errors import FsyncError, describe_error
-from ..lifecycle import RunStarted
-from ..manifest import (
+from ..kernel.event import (
     Fingerprint,
     ProducerKindManifest,
     RouteManifest,
+    RunStarted,
     TopologyManifest,
     TriggerManifest,
 )
@@ -71,7 +71,7 @@ from .log.record import (
     recover_open_segment,
 )
 from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
-from ..types import Event
+from ..kernel.event import Event
 from .termination import Decision, TermContext
 from .runstate import RunPhase
 from .bus import Bus, _Lifecycle, build_envelope

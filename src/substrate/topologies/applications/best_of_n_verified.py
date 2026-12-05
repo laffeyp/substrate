@@ -24,7 +24,7 @@ from typing import Any
 from ... import api
 from ...models import ModelRequest, ModelUsage, Responder
 from ...declaration import Initial, Topology
-from ...failure import on_failure
+from ...kernel.errors import on_failure
 from ..best_of_n import Candidate, Verdict, best_of_n_fragment
 
 # A deterministic verify: given the candidate text, return (passed, reason). The substrate-preferred

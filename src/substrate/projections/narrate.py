@@ -52,7 +52,7 @@ from ..kernel.constants import (
     TRIGGER_FIRED,
 )
 from ..kernel.termination import Decision
-from ..lifecycle import (
+from ..kernel.event import (
     InjectionApplied,
     InputBuildFailed,
     PredicateQuarantined,
@@ -67,7 +67,7 @@ from ..lifecycle import (
     TriggerFired,
 )
 from ..kernel.log.read_model import Record
-from ..types import Event, ProducerRef
+from ..kernel.event import Event, ProducerRef
 
 # Lifecycle bracketing suppressed by default — implied by the trigger beat + the work event.
 _LIFECYCLE_NOISE = frozenset(

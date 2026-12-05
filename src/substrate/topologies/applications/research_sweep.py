@@ -32,7 +32,7 @@ from msgspec import Struct
 from ... import api
 from ...models import Responder, ModelRequest, ModelUsage
 from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName
-from ...failure import on_failure
+from ...kernel.errors import on_failure
 from ...joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol is
