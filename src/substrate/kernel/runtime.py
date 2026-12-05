@@ -278,7 +278,7 @@ class Runtime:
         self._diag = DiagnosticSidecar(self._record_root) if self._diagnostics else None
         self._stats = WriterStatsSidecar(self._record_root) if self._writer_stats else None
         try:
-            # Establish the run's outcome / identity fields (formerly a per-run state bag).
+            # Establish the run's outcome / identity fields.
             # `_established` flips here, at the point the old `self._st = st` sat — it is the
             # sentinel the finally and the return read. The replay ceiling is 3b only when a
             # wall-clock cooldown is registered; `_phase` stays RUNNING.

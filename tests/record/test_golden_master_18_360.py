@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 # The eighteen topologies named in the card. Used only as a fixed cross-check against what is
 # discovered on disk and registered in BUNDLED; the parametrization itself runs off the discovered

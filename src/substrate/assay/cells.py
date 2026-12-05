@@ -276,11 +276,10 @@ def report_from_cells(cells_path: Path) -> tuple[Report, dict[str, Any]]:
     flags whether the recorded config (the margin the verdict binds to) is verified / tampered /
     unverified — so a post-hoc-edited margin cannot silently drive a confirmatory verdict.
 
-    Sprint 177 (F3 real closure — external round-2 M3): threads `meta.get("graded_rate_floor")`
-    (stored by the confirmatory runner when a pre-registration is present) into `build_report`
-    so Sprint 170's `RunUnpublishable` branch actually fires. When the meta carries no floor
-    (a pre-Sprint-170 run, a runner without a pre-reg gate), `build_report` sees `None` and
-    behaves identically to the pre-Sprint-170 arm-completeness gate — backward compatible."""
+    Threads `meta.get("graded_rate_floor")` (stored by the confirmatory runner when a
+    pre-registration is present) into `build_report` so the `RunUnpublishable` branch fires
+    on a configured floor; when the meta carries no floor, `build_report` sees `None` and
+    falls back to the arm-completeness gate."""
     meta = read_meta(cells_path)
     rows = read_rows(cells_path)
     cases_sidecar = read_cases_sidecar(cells_path)

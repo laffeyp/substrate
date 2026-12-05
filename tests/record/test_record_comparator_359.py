@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import api
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 _COMMITTED_RECORD = (
     Path(__file__).resolve().parent.parent.parent

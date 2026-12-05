@@ -20,7 +20,7 @@ from pathlib import Path
 
 from substrate.kernel.topology import Topology
 from substrate.api import read_record
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 
 def test_swebench_repair_in_bundled_registry():

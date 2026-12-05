@@ -46,10 +46,9 @@ from ...models import (
 )
 from ...kernel.topology import Initial, Topology
 
-# The shared best-of-N + correction loop, now composed as a frozen declaration `Fragment` (stage 5,
-# ). Its records live in their CANONICAL home (best_of_n.contracts) — moved there (review #61)
-# so the shared loop doesn't import them from this consumer (the layering inversion / latent cycle the
-# #43 migration would hit). Re-exported here for backward compatibility.
+# The shared best-of-N + correction loop composed as a frozen declaration `Fragment`. Its
+# records (Candidate, Draft, Exhausted, Solved, Verdict) live with the fragment at
+# `substrate.topologies.best_of_n.contracts`, which is where other consumers also read them.
 from ..best_of_n import best_of_n_fragment
 from ..best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts

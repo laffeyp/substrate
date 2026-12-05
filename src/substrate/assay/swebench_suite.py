@@ -301,7 +301,7 @@ def solver_topology_from_payload(
     """
     from ..topologies.swebench_solver.assemble import swebench_repair_topology
 
-    _ = repro_k  # source-compat with pre-Sprint-199c callers
+    _ = repro_k  # accepted but unused; the light topology does not run reproductions in-topology
     return swebench_repair_topology(
         responders=responders,
         base_checkout=str(payload["base_checkout"]),
@@ -328,7 +328,7 @@ def swebench_solver_arm(
     Ollama responder per slot. `n` defaults to len(models).
 
     Sprint 199c (roadmap v2 S7b close): migrated off the heavy
-    retired solver topology (removed in ) — the topology's job is producing a
+    retired solver topology — the topology's job is producing a
     candidate patch, not grading it. Same wire-shape and Arm contract as Sprint 199b's
     matrix-mode arms; the harness grades.
     """

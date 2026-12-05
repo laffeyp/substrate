@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 from substrate.topologies.tool_loop.substrate_tools import (
     _cap_tokens,
     _sign_cursor,

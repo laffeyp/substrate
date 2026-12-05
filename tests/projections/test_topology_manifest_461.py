@@ -25,7 +25,7 @@ from substrate.kernel.event import TopologyManifest
 from substrate import record as graph_module
 from substrate.record import topology_graph
 from substrate.kernel.log.read_model import Record
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 _ROOT = Path(__file__).resolve().parent.parent.parent
 _ALL = sorted(bundled.names())

@@ -104,7 +104,7 @@ def regression_held(
 
 def reproduction_status(output: str) -> Reproduction:
     """Parse the reproduction test's self-reported marker with MAJORITY VOTE over marker
-    occurrences (F4 fix, review 2026-08-08). The pre-fix parser tested `"Issue resolved" in
+    occurrences. The pre-fix parser tested `"Issue resolved" in
     output` first and returned RESOLVED on any occurrence — one Bernoulli draw per candidate
     with a hard bias toward RESOLVED when both markers appeared. With K > 1 sampling now
     running K variants in one Docker invocation (see `combine_repro_scripts` in

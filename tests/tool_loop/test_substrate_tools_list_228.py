@@ -47,7 +47,7 @@ class _StubRegistry:
 
 
 def test_list_topologies_returns_bundled_names() -> None:
-    from substrate.topologies import bundled
+    from substrate import topologies as bundled
 
     tool = make_list_topologies()
     out = run_decoded(tool, [{}])

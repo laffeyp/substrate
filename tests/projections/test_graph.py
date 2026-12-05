@@ -12,7 +12,7 @@ import pathlib
 from substrate import api
 from substrate.kernel.errors import RecordIncompleteError, SubstrateError
 from substrate.record import run_graph, topology_graph
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 CODE_REVIEW = bundled.record_path("code_review")
 NAT_CONV = bundled.record_path("natural_conversation")

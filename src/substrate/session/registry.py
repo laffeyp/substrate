@@ -85,13 +85,9 @@ if TYPE_CHECKING:
 
 
 class SessionStatus(StrEnum):
-    """The four SessionManifest.status values. promoted from
-    `Literal["running", ...]` + four STATUS_* string constants (the
-    inline-subset-enumeration antipattern) to a proper StrEnum. Members
-    still compare `==` with the underlying string; msgspec Struct fields
-    typed as `SessionStatus` serialise as string on the wire. Existing
-    STATUS_* module constants below stay as aliases for backwards compat
-    during the sweep (drop in a follow-up)."""
+    """The four SessionManifest.status values. A StrEnum: members compare `==` with the
+    underlying string; msgspec Struct fields typed as `SessionStatus` serialise as string
+    on the wire."""
 
     RUNNING = "running"
     PARKED = "parked"
@@ -1110,7 +1106,7 @@ class _SessionTurnDispatcher:
             # state (like next turn_index computed from the reviewer's tail) is atomic
             # with the write. Two concurrent callers thus see two different next-turn
             # values, not the same pre-lock snapshot. When only `resume_event` is
-            # given (delegate's existing shape), it is used verbatim — backwards compat.
+            # given, it is used verbatim.
             if resume_event_builder is not None:
                 effective_resume_event = resume_event_builder(live_manifest, record_root)
             else:
@@ -1678,15 +1674,6 @@ def _record_state(record_root: Path) -> tuple[str, BaseException | None]:
     except Exception as exc:  # noqa: BLE001 — reclassify below as torn
         return ("torn", exc)
     return ("has_envelopes" if has_any else "empty", None)
-
-
-def _record_has_envelopes(record_root: Path) -> bool:
-    """Back-compat wrapper. `_record_state` is the authoritative call; this
-    exists only for older callers that predate the three-state split. New
-    call sites must switch to `_record_state` so torn records surface.
-    """
-    state, _ = _record_state(record_root)
-    return state == "has_envelopes"
 
 
 def _stop_background_tasks(reg: "SessionRegistry", session_id: str, because: str) -> None:

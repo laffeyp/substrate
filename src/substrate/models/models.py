@@ -34,12 +34,12 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
-# The Responder Protocol lives among the structural protocols (substrate.protocols) and is public
-# as substrate.api.Responder; re-exported here (and via the substrate.reference back-compat module)
-# so `from substrate.models import Responder` and legacy `...reference._models` imports both work.
+# The Responder Protocol lives among the structural protocols (substrate.kernel.protocols) and is
+# public as substrate.api.Responder; re-exported here so `from substrate.models import Responder`
+# works too.
 from ..kernel.protocols import Responder
 
-# The model-seam records are homed in `substrate.types` (the bottom data layer) so the merged
+# The model-seam records are homed in `substrate.kernel.event` (the bottom data layer) so the merged
 # Responder Protocol can name them and `api` can re-export it; re-exported here so existing
 # `from substrate.models import ModelRequest` / `ModelResponse` / `ModelUsage` imports keep working.
 from ..kernel.event import ModelRequest, ModelResponse, ModelUsage

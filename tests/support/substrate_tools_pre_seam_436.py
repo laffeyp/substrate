@@ -722,7 +722,7 @@ def _make_list_records_impl(records_root: Path, args: list[Any]) -> dict[str, An
 
 
 def _make_list_topologies_impl(_args: list[Any]) -> dict[str, Any]:
-    from substrate.topologies import bundled
+    from substrate import topologies as bundled
 
     return {"topologies": bundled.names()}
 

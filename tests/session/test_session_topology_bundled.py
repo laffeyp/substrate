@@ -22,7 +22,7 @@ import pytest
 
 from substrate import api
 from substrate.testing import assert_event, assert_sequence
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 _COMMITTED_RECORD = (
     Path(__file__).resolve().parent.parent.parent

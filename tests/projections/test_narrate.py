@@ -11,7 +11,7 @@ of envelopes — the inspect-surface contract.
 
 from substrate import api
 from substrate.record import narrate, narration_summary
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 REC = bundled.record_path("code_review")  # the committed, deterministic CI record
 
@@ -179,7 +179,7 @@ def test_every_beat_is_a_single_line_even_with_newline_payloads() -> None:
 
 def test_no_beat_contains_a_raw_newline_across_a_real_record() -> None:
     # pair_coding's CodeChunk.text carries real newlines — the regression this guards.
-    rec = bundled.record_path("pair_coding")
+    rec = bundled.record_path("pair_coding_chunked")
     assert all("\n" not in line.text for line in narrate(rec, lifecycle=True))
 
 

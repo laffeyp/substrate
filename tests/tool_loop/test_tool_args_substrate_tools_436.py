@@ -27,7 +27,7 @@ from typing import Any, get_type_hints
 import msgspec
 import pytest
 
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 from substrate.topologies.tool_loop import substrate_tools as new
 from substrate.topologies.tool_loop.substrate_tools import (
     InspectRecordArgs,

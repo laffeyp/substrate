@@ -3,14 +3,9 @@
 """substrate.models — the model / tool adapter layer (a peer of substrate.api).
 
 Home for the concrete backends a topology's Producers call: the `Responder` implementations
-(`DeterministicResponder` / `OllamaResponder`) and their `respond(request) -> ModelResponse` seam. A peer of
-`api`, deliberately NOT a submodule of the acceptance-test `reference` package where these used to
-live — so a new adapter (a CLI-agent Responder, an MCP tool bridge) has a canonical home beside the
-model ones instead of accreting under `reference/` or `cli.py`. The `Responder` protocol itself
-lives in `substrate.protocols` and is public as `substrate.api.Responder`.
-
-Back-compat: `substrate.reference` still re-exports these (the public surface substrate-ui consumes),
-via a back-compat re-export at `reference/_models.py`. New code should import from `substrate.models`.
+(`DeterministicResponder` / `OllamaResponder`) and their `respond(request) -> ModelResponse` seam.
+The `Responder` protocol itself lives in `substrate.kernel.protocols` and is public as
+`substrate.api.Responder`.
 """
 
 from __future__ import annotations

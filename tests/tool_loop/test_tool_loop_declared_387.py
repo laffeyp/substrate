@@ -24,7 +24,7 @@ from pathlib import Path
 
 from substrate.api import Runtime, all_divergences, read_record
 from substrate.kernel.topology import Topology
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 from substrate.topologies.tool_loop import (
     FinalAnswer,
     ToolCall,

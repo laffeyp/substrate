@@ -194,9 +194,8 @@ def load_bundle(
     # The ternary that used to live here read the same key twice and
     # mypy could not narrow across it (REVIEW-2026-08-28 Q1).
     metadata: dict[str, Any] = bundle_block if isinstance(bundle_block, dict) else {}
-    # Piece-B compat: 224a-e's scaffolding wrote top-level `name` too.
-    # Fall back to that shape so a `substrate bundle create <n>` bundle
-    # loads without needing a manual re-shape.
+    # Some bundles write their metadata at the top level rather than under `[bundle]`;
+    # fall back to that shape so both load without a manual re-shape.
     bundle_name = str(metadata.get("name") or raw.get("name") or name)
     description = str(metadata.get("description") or raw.get("description") or "")
     schema_version = int(metadata.get("schema_version") or raw.get("schema_version") or 1)

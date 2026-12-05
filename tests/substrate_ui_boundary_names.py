@@ -63,7 +63,6 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.kernel.errors", "RecordGapError"),
     ("substrate.testing", "assert_event"),
     ("substrate.testing", "assert_no_event"),
-    ("substrate.topologies", "bundled"),
     ("substrate", "session"),
     ("substrate.session", "registry"),
     ("substrate.topologies.applications.best_of_n_verified", "best_of_n_verified_topology"),

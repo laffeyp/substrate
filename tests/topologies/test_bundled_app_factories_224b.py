@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from substrate import api
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 APPLICATION_NAMES = ("fanout_review", "best_of_n_verified", "research_sweep", "daily")
 

@@ -236,10 +236,6 @@ def _build_solver_arm_from_payload(
     2026-08-10 postmortem records. The graded verdict is what the OFFICIAL swebench
     harness reports; the topology produces a candidate patch, nothing more.
 
-    Sprint 199b (roadmap v2 S7b) retired the `include_test_selection=True` opt-in.
-    The heavy retired solver topology was removed in its history is in
-    `topologies/swebench_solver/_deprecated/README.md`. No caller reaches it.
-
     Requires the Case to have gone through `prepare_swebench_case` upstream so
     `case.payload` is a populated PreparedPayload. Firewall check at build is a third
     defense layer on top of the prep-time firewall pass; no cost.
@@ -255,7 +251,7 @@ def _build_solver_arm_from_payload(
             " matrix arm must go through `prepare_swebench_case` upstream so the "
             "PreparedPayload is populated (image, spec, regression_files, passed_at_base, ...)."
         )
-    _ = repro_k  # kept in signature for source-compat with pre-Sprint-199b callers
+    _ = repro_k  # accepted but unused; the harness re-runs the regression tests itself
     quota = _ollama_quota_from_env()
     responders: list[Responder] = [
         _wrap_ollama(models[i % len(models)], quota, max_tokens, gates) for i in range(n)
@@ -291,7 +287,7 @@ def swebench_repair_arm(
     heavy test-selection opt-in is retired.
 
     `n` must be >= 1 — a zero-slot arm has nothing to draft. `repro_k` is the parallel
-    reproduction-sample count per candidate (F4 fix, review 2026-08-08)."""
+    reproduction-sample count per candidate."""
     if n < 1:
         raise ValueError(f"n must be >= 1; got {n}")
     # One pool per arm factory, shared by every case this arm builds; a caller running several arms

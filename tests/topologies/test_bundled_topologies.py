@@ -9,7 +9,7 @@ from click.testing import CliRunner
 
 from substrate.cli import main
 from substrate.cli._common import EXIT_OK
-from substrate.topologies.bundled import names
+from substrate.topologies import names
 
 
 @pytest.mark.timeout(30)
@@ -61,7 +61,7 @@ async def test_committed_record_is_current(tmp_path, name):
     # record against ITSELF — still passes. So replay alone cannot catch staleness; a fresh run vs
     # the committed record can. (int->Any on ToolResult.output stranded tool_loop's record until regen.)
     from substrate.api import Runtime, first_divergence, read_record
-    from substrate.topologies import bundled
+    from substrate import topologies as bundled
 
     await Runtime(tmp_path / name).run(bundled.BUNDLED[name]())
     # GUARD (review #52): only an all-deterministic topology can regenerate byte-identically. Skip —

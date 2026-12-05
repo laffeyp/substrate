@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from substrate.kernel.topology import Topology
 from substrate.topologies.applications.research_sweep import research_sweep_topology
-from substrate.topologies.bundled import _research_sweep_ci
+from substrate.topologies import _research_sweep_ci
 
 
 def test_research_sweep_is_a_topology_built_from_primitives() -> None:

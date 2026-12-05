@@ -628,7 +628,7 @@ def _recall_metrics(
 
 
 class SwebenchRecordOracle:
-    """The SWE-bench Oracle — constructs Result directly (F2 fix, review 2026-08-08) rather than
+    """The SWE-bench Oracle — constructs Result directly rather than
     routing through `ExternalGraderOracle`'s lambda wrapper, so the extra typed fields
     (`grader_error_band`, `recall_at_k`, `full_recall_at_k`) ride on every graded Result. Reads
     `SelectedPatch.model_patch` and `SuspectFiles.files` off the record, and `ground_truth`
@@ -889,10 +889,9 @@ def swebench_record_oracle(
     grade: Callable[[str, str], bool | HarnessOutcome] | None = None,
     grader_error_band: float | None = _LITE_GRADER_ERROR_BAND,
 ) -> SwebenchRecordOracle:
-    """Legacy factory kept for backward compat. Returns a `SwebenchRecordOracle` (F2 fix, review
-    2026-08-08) — the pre-fix return was `ExternalGraderOracle` wrapping a lambda that could not
-    thread `recall_at_k`, `full_recall_at_k`, or `grader_error_band` through the fixed-shape
-    grader signature. Same call sites, same grade behaviour, richer Result."""
+    """Returns a `SwebenchRecordOracle` configured for `run_swebench_grade` to read and grade a
+    run's record directly, threading `recall_at_k`, `full_recall_at_k`, and `grader_error_band`
+    through to the batch grader."""
     return SwebenchRecordOracle(
         report_root=report_root,
         dataset_name=dataset_name,

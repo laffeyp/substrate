@@ -272,10 +272,11 @@ ignore_imports = [
   #    handled"). Lifting the import creates a module-load cycle.
   "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
   # 2. tool_loop.substrate_tools reaches the bundled topology registry function-local inside
-  #    _make_list_topologies_impl to enumerate names (`from .. import bundled`). bundled.py is
-  #    the project's shared registry; it imports every topology family at module level by
-  #    design. The lookup is function-local so bundled does not load at tool_loop's import time.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies.bundled",
+  #    _make_list_topologies_impl to enumerate names (`from substrate import topologies as
+  #    bundled`). substrate.topologies is the project's shared registry; it imports every
+  #    topology family at module level by design. The lookup is function-local so the registry
+  #    does not load at tool_loop's import time.
+  "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies",
   # 3. substrate.api's __getattr__ lazy-imports substrate.topologies.session.bundles at
   #    attribute-access time to re-export the four bundle-loading public names (BundleError,
   #    BundleNotFoundError, list_bundles, load_bundle). Sprint 519 moved bundles.py into

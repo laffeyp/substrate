@@ -15,7 +15,7 @@ import msgspec
 
 from substrate.kernel.producer import Embedded, Producer
 from substrate.kernel.topology import Initial, Topology
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 
 class Ping(msgspec.Struct, frozen=True):

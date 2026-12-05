@@ -20,7 +20,7 @@ from .language import drift as language_drift
 from .cli.interpreter import release_python_home
 from .session.templates.interpolate import parse_template_header
 from .session.templates.interpolate import render as render_template
-from .topologies import bundled
+from substrate import topologies as bundled
 from .session import workspace
 from .session.runs import build
 from .session.runs import hold as run_hold

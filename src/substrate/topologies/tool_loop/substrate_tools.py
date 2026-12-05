@@ -804,7 +804,7 @@ def _make_list_records_impl(
 def _make_list_topologies_impl(
     _args: ListTopologiesArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    from .. import bundled
+    from substrate import topologies as bundled
 
     return {"topologies": bundled.names()}
 
