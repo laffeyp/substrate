@@ -17,7 +17,7 @@ import re
 from msgspec import Struct
 
 from ...declaration import Topology
-from ..conversation import conversation_topology, speakers
+from .._shared.conversation import conversation_topology, speakers
 
 
 class JointCall(Struct, frozen=True):

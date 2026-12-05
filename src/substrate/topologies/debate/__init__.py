@@ -12,7 +12,7 @@ carrying its PRO/CON system prompt. The committed CI record is in `records/`.
 from __future__ import annotations
 
 from ...declaration import Topology
-from ..conversation import conversation_topology, speakers
+from .._shared.conversation import conversation_topology, speakers
 
 _DEBATE_CLAIM = "Open-source AI development is, on net, safer than closed development."
 

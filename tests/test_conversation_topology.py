@@ -11,7 +11,7 @@ import pytest
 
 from substrate.api import Runtime, assert_replayable, first_divergence, read_record
 from substrate.reference._models import DeterministicResponder
-from substrate.topologies.conversation import conversation_topology
+from substrate.topologies._shared.conversation import conversation_topology
 
 
 def _responders(n: int) -> list[DeterministicResponder]:

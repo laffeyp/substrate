@@ -4,7 +4,7 @@
 
 import pytest
 
-from substrate.topologies.instruments.scoring import (
+from substrate.topologies._shared.instruments.scoring import (
     REGISTRY,
     BrierScore,
     LogLossScore,

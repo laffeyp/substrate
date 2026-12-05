@@ -39,9 +39,9 @@ from typing import Any
 
 from msgspec import Struct
 
-from .. import api
-from ..adapters import DeterministicResponder, Responder, ModelRequest, OllamaResponder
-from ..declaration import (
+from ... import api
+from ...adapters import DeterministicResponder, Responder, ModelRequest, OllamaResponder
+from ...declaration import (
     Ctx,
     Fragment,
     Initial,

@@ -9,9 +9,9 @@ import pytest
 from substrate.api import Runtime, read_record
 from substrate.declaration import Fragment
 from substrate.reference._models import DeterministicResponder
-from substrate.topologies.conversation import TRANSCRIPT, conversation_topology, instrument
-from substrate.topologies.instruments.grader import Grade, grader_factory, score_grades
-from substrate.topologies.instruments.scoring import select_scoring_rule
+from substrate.topologies._shared.conversation import TRANSCRIPT, conversation_topology, instrument
+from substrate.topologies._shared.instruments.grader import Grade, grader_factory, score_grades
+from substrate.topologies._shared.instruments.scoring import select_scoring_rule
 
 
 class _InstName(StrEnum):

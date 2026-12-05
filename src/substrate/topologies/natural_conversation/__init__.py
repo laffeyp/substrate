@@ -17,7 +17,7 @@ from enum import StrEnum
 
 from ...adapters import DeterministicResponder, Responder
 from ...declaration import Fragment, Topology
-from ..conversation import (
+from .._shared.conversation import (
     CG_SLOT,
     REPAIR_SLOT,
     TRANSCRIPT,
@@ -25,9 +25,9 @@ from ..conversation import (
     instrument,
     speakers,
 )
-from ..instruments.common_ground import CommonGround, common_ground_factory
-from ..instruments.grader import Grade, grader_factory
-from ..instruments.repair import REPAIR_OK, Repair, repair_factory
+from .._shared.instruments.common_ground import CommonGround, common_ground_factory
+from .._shared.instruments.grader import Grade, grader_factory
+from .._shared.instruments.repair import REPAIR_OK, Repair, repair_factory
 
 
 class _Instrument(StrEnum):
