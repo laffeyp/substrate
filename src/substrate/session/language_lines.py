@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Language lines: every text of a session record, measured (sprint 308; research round 5).
+"""Language lines: every text of a session record, measured ().
 
 A read-only projection. It reads a record, adds nothing to it, and yields one dict per measured
 text: each user message, each model reply, each turn's relation (twice: with the final reply, and
@@ -30,7 +30,7 @@ from .vocabulary import (
 )
 from .structs import ModelReply, PromptComposed, SessionChanged, SessionStarted, UserMessage
 
-# The trailing window: back to the largest one-text minimum (research round 5, "Windows").
+# The trailing window: back to the largest one-text minimum ("Windows").
 WINDOW_WORDS = MIN_WORDS_ENTROPY
 
 
@@ -161,7 +161,7 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
 
 
 def relation_values(user_text: str, reply_text: str) -> dict[str, Any]:
-    """The relation measures of one user text and one reply text (research round 5)."""
+    """The relation measures of one user text and one reply text ()."""
     user, reply = parse(user_text), parse(reply_text)
     return {
         "length_ratio": rel.length_ratio(user, reply),

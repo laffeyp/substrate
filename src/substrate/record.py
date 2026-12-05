@@ -92,7 +92,7 @@ from .kernel.termination import Decision
 
 
 class ProducerStatus(StrEnum):
-    """A Producer instance's status in `run_graph` (lens audit F034: a five-value string set)."""
+    """A Producer instance's status in `run_graph` (a five-value string set)."""
 
     COMPLETED = "completed"
     FAILED = "failed"

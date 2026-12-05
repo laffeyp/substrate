@@ -14,7 +14,7 @@ so an unbounded, data-dependent spawn tree has no static shape to declare. Here 
 out of one recursive Trigger and a budget predicate.
 
 DepthBudgetExceeded is an APPLICATION-level kind, not a reserved substrate.* kind (answering
-sprint-132's open question): the runtime cannot know a topology's budget, so the bound is the
+'s open question): the runtime cannot know a topology's budget, so the bound is the
 topology's to declare and emit. The recursion is bounded BY THE TOPOLOGY (the spawn Trigger's
 predicate), verifiable by reading the record — the runaway-prevention test proves a solver that
 tries to recurse past the budget is stopped at the boundary.

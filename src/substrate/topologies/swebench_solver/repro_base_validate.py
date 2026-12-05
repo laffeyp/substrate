@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Base-fails-first reproduction validator — sprint 155 (roadmap Group D).
+"""Base-fails-first reproduction validator — (roadmap Group D).
 
 The model-generated reproduction test is meant to distinguish a buggy state from a fixed state:
 per the prompt at `reproduction.py:20-33`, it prints "Issue reproduced" when the bug is present
@@ -24,7 +24,7 @@ regression-only, so no vocab change — the "dropped" state is expressible in th
 
 Runs concurrently with REPAIR (both fire off the initial ReproductionTest and Solved chain).
 The assemble-side select_exec trigger BARRIERS on `reproduction.value()` length >= 2 so SELECT
-never reads an un-validated repro (sprint 155 review-fold finding B1). This producer therefore
+never reads an un-validated repro (review-fold finding B1). This producer therefore
 emits EXACTLY ONE ReproductionTest on every input path — including the empty-code passthrough
 at `_run` below — because the barrier's `len >= 2` gate depends on it. Removing the empty-code
 emit would deadlock the barrier on empty-repro cases.
@@ -95,7 +95,7 @@ def repro_base_validate_factory(runner: _RunnerLike) -> _Factory:
         else:
             # RESOLVED (trivially passing — the false-positive case KIT_DIARY 21 named) OR
             # OTHER (errored / didn't print a marker — signal always OTHER downstream, no
-            # information for SELECT). The scope on OTHER is a widening beyond the sprint 155
+            # information for SELECT). The scope on OTHER is a widening beyond the
             # card's "trivially-passing" wording (finding B2, intentional): a repro that says
             # neither marker on base cannot say "reproduced" on any patched candidate either,
             # so its signal is guaranteed useless — same demote path as RESOLVED. Overwrites

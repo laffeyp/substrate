@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A session's workspace as a git repository (kernel sprint 315).
+"""A session's workspace as a git repository.
 
 Every workspace is a git repository: a session opened on a folder that is not inside one gets
 `git init` and a first commit of what it holds, so branches, worktrees and diffs are always there
@@ -113,7 +113,7 @@ def make_worktree(repo: Path, branch: str, dest: Path) -> Path:
 def worktree_diff(wt: Path) -> dict[str, object]:
     """What changed in a worktree: `git diff` including new files, and the changed-file list.
     Read-only: new files are marked intent-to-add in a scratch copy of the index
-    (`GIT_INDEX_FILE`), so the worktree's own index is never written (lens audit F301)."""
+    (`GIT_INDEX_FILE`), so the worktree's own index is never written."""
     wt = Path(wt).expanduser().resolve()
     if not (wt / ".git").exists():
         raise ValueError(f"{wt} is not a git worktree")

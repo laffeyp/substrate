@@ -126,7 +126,7 @@ def _gate_env() -> dict[str, str]:
     """The gate's environment: the caller's, with the RUNNING interpreter's scripts directory first
     on PATH, so `ruff`, `mypy` and `python` resolve to the environment substrate itself runs in
     (Twelve-Factor II: dependencies declared and isolated, never whatever the shell's PATH holds).
-    Before UI sprint 097, 78 coding-gate tests failed with `mypy: command not found` whenever pytest
+    Before 78 coding-gate tests failed with `mypy: command not found` whenever pytest
     ran from a venv interpreter whose bin was not on the shell's PATH."""
     import os
     import sys
@@ -181,7 +181,7 @@ def run_gate(artifacts: dict[str, str], gate: str, *, timeout: float = 60.0) -> 
             target.write_text(content)
         # The gate runs in its own process group and a timeout kills the whole group: a plain
         # `subprocess.run(shell=True, timeout=…)` kills only the shell, and the candidate's runaway
-        # pytest lived on in the deleted sandbox (lens audit F176, measured: `sleep` grandchildren
+        # pytest lived on in the deleted sandbox (measured: `sleep` grandchildren
         # survived a 1 s timeout).
         proc = subprocess.Popen(  # noqa: S602 — the gate is a shell command line by design
             gate,

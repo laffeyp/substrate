@@ -35,7 +35,7 @@ _WEAK = "llama3.2:1b"
 _STRONG = "huihui_ai/qwen2.5-coder-abliterate:7b"
 # Token caps bound a demo's cost; the system prompts ask for the short answer. A reply that
 # reaches its cap fails the producer (OllamaResponder raises on done_reason "length" since UI
-# sprint 097), so each cap sits well above the answer asked for. The old 12/16/24-token caps
+# ), so each cap sits well above the answer asked for. The old 12/16/24-token caps
 # left no room for a model that adds one word; 160 could cut R-3's code mid-function.
 _SHORT_CAP = 64
 _CODE_CAP = 1024

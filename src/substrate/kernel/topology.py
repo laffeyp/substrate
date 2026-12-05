@@ -31,7 +31,7 @@ class RegistrationError(SubstrateError):
 class Cap(Struct, frozen=True):
     """One named cap in a `Budget`. `limit` is the ceiling value the runtime enforces; `reason`
     is the human-readable string the breach records: a `substrate.ProducerFailed` whose payload
-    carries `budget_exceeded: {axis, limit, reason}` (lens audit F023: these docs named a
+    carries `budget_exceeded: {axis, limit, reason}` (these docs named a
     `substrate.BudgetExceeded` kind that never existed).
     Named fields keep the enforcement site legible: `budget.wall_seconds.reason` reads as
     the reason for the wall-clock cap, not `budget.wall_seconds[1]` — a positional-tuple

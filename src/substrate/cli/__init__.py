@@ -32,7 +32,7 @@ def main(ctx: click.Context) -> None:
     runtime's mind. Every command cites sequence numbers.
 
     Bare `substrate` (no subcommand) dispatches to `chat` with defaults from
-    `~/.substrate/config.toml [defaults]` — piece D sprint 218."""
+    `~/.substrate/config.toml [defaults]` — piece D"""
     if ctx.invoked_subcommand is None:
         ctx.invoke(cast(click.Group, ctx.command).commands["chat"])
 

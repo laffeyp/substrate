@@ -3,7 +3,7 @@
 """One frozen msgspec Struct per lifecycle kind — the typed form of the twelve
 reserved kernel events (kernel v15 lifecycle table; design paper "Lifecycle events").
 
-Stage 3 of the substrate typed-pieces refactor (SEQUENCE-2026-11-09, card 366). Today
+Stage 3 of the substrate typed-pieces refactor (SEQUENCE-2026-11-09). Today
 each of the twelve `constants.LIFECYCLE_KINDS` is a bare string whose payload is a dict
 literal built at the emit site (`kernel/bus.py`, `kernel/runtime.py`), and every
 reader re-parses it with `isinstance(payload, dict)` probes. This module adds a typed
@@ -28,7 +28,7 @@ Field types are deliberately conservative at this stage: scalar ids, hashes, err
 slots and enum reasons are typed; genuinely-arbitrary canonical JSON the kernel places on
 the wire (a resolved input, a raw offending payload, the RunStarted manifest, a
 finalisation payload) is typed `Any`. Stage 4/10 can tighten `Any` to a `CanonicalValue`
-alias and `str` to `InstanceId`/`ProducerKind`/`ContentHash` once card 365's id types land
+alias and `str` to `InstanceId`/`ProducerKind`/`ContentHash` once 's id types land
 in `types.py`; narrowing a field's declared type does not change the encoded bytes
 (`msgspec.to_builtins` reads the runtime value), so that tightening is byte-safe.
 
@@ -369,7 +369,7 @@ class Event(Struct, frozen=True):
     @classmethod
     def from_envelope(cls, env: dict[str, Any]) -> Event:
         """The Event a stored record envelope describes (the resume fold and inspect replay
-        events read back from a record; lens audit F037: two copies of this)."""
+        events read back from a record: two copies of this)."""
         ref = env.get("producer")
         producer = (
             ProducerRef(
@@ -408,7 +408,7 @@ class Subscription(Struct, frozen=True):
 
     def matches(self, event: Event) -> bool:
         """The one subscription rule: the event's kind is subscribed, or its Producer's kind
-        or instance is (lens audit F037: the sequencer, the resume fold and inspect each kept
+        or instance is (the sequencer, the resume fold and inspect each kept
         a copy)."""
         if event.kind in self.kinds:
             return True
@@ -449,7 +449,7 @@ class ModelUsage(Struct, frozen=True):
 
 
 class ModelRequest(Struct, frozen=True):
-    """One model call's input, as a value (stage 6, card 395 — Branch by Abstraction over the model
+    """One model call's input, as a value (stage 6 — Branch by Abstraction over the model
     seam). `system` is a FIELD each adapter's `respond` reads: a responder with a system channel
     passes `request.system` to the provider natively, one without folds it into the prompt with
     `joined_prompt`. `images` is a tuple of base64 payloads a vision-capable driver reads; empty for

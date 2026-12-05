@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A run session (kernel sprint 329; session vocabulary § Z.2, research r9 § 3).
+"""A run session (session vocabulary § Z.2, research r9 § 3).
 
 The topology that starts it writes its first message. The session works one turn in its worktree.
 When the turn ends, the `report` producer writes `ReportWritten` (the session's last words, the

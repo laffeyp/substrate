@@ -44,7 +44,7 @@ Cooldown = Logical | WallClock
 # canonical keys PerKey has admitted). `admit` reads and writes that state through the two
 # containers the Bus passes, exactly as the cycle already keeps `trigger_match_count`
 # per run. (Card 369 moved `Once._fired`/`PerKey._seen` off the objects and onto the Bus;
-# card 372 moves the Bus's own per-run state home onto the Bus itself.)
+# moves the Bus's own per-run state home onto the Bus itself.)
 #
 # `admit(event, append_index, fired, seen, idx)` is one signature across the closed set:
 # a Query-from-Modifier split would separate "does it fire?" from "record that it fired",

@@ -91,7 +91,7 @@ def _sum_usage(record: Sequence[Mapping[str, Any]]) -> UsageTotals:
 
 def project_reproduction_for_selected(record: Sequence[Mapping[str, Any]]) -> str:
     """The `reproduction` status the SWE-bench SELECT reported for the winning slot — projected
-    off the record for sprint 158's 2x2 vs. held-out grade. Returns one of `"reproduced"` /
+    off the record for 's 2x2 vs. held-out grade. Returns one of `"reproduced"` /
     `"resolved"` / `"other"` (the `Reproduction` enum's wire values) or `""` when the record
     carries no `SelectedPatch` or no matching `TestResults` (a coding-assay record, an errored
     run, an Arm that never emitted a patch — all legitimately no-signal states).
@@ -118,10 +118,10 @@ class CaseResult:
     """The graded outcome of one Arm running one Case on one Trial, plus the run's token/inference
     totals, the REAL elapsed wall-clock of the run (`elapsed_ms` — the latency axis, where concurrency
     shows up), the root its record sits at (so a reader can open the inner record behind any number),
-    and the SWE-bench SELECT's reproduction verdict for the winning slot (sprint 158, projected off
+    and the SWE-bench SELECT's reproduction verdict for the winning slot (projected off
     the record via `project_reproduction_for_selected`). `reproduction` is `""` for coding assays and
     for SWE-bench runs that produced no SelectedPatch / TestResults — a legitimate no-signal state
-    that sprint 158's 2x2 aggregation reads as "no repro data for this cell"."""
+    that 's 2x2 aggregation reads as "no repro data for this cell"."""
 
     arm: str
     role: str

@@ -68,7 +68,7 @@ def _load_attr(spec: str) -> Callable[..., Any]:
     # Register in sys.modules BEFORE exec (the standard importlib pattern). Without this, a user module
     # combining `from __future__ import annotations` with a `@dataclass` dies at import: dataclass reads
     # the module's globals via `sys.modules[cls.__module__].__dict__`, which is None when the module was
-    # loaded from a file spec and never registered (review C-16). Cleaned up on failure so a bad module
+    # loaded from a file spec and never registered. Cleaned up on failure so a bad module
     # doesn't leak a half-initialised entry.
     sys.modules[mod_spec.name] = module
     try:
@@ -177,7 +177,7 @@ async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, ve
 def _resolve_version() -> str:
     # resolved locally (not imported from the package top level) to keep the F-API-6 boundary — cli
     # imports only substrate.api. click's default --version lookup infers the dist from the import name
-    # ("substrate"), but the dist is "substrate-kernel", so the default raised a traceback (review C-4).
+    # ("substrate"), but the dist is "substrate-kernel", so the default raised a traceback.
     from importlib.metadata import PackageNotFoundError
     from importlib.metadata import version as _dist_version
 
@@ -187,7 +187,7 @@ def _resolve_version() -> str:
         return "0.0.0"
 
 
-# ── piece D (sprint 218): chat + daemon verbs; config loader ────────────────────
+# ── piece D: chat + daemon verbs; config loader ────────────────────
 
 
 def _config_path_default() -> Path:

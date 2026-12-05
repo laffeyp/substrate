@@ -53,13 +53,13 @@ class ArmReport:
     concurrency shows up); `inference_ms` is summed per-call latency (work, overcounts under
     concurrency). Token/time totals are separate fields; `estimated_usage` flags them as estimates.
 
-    `model_ensemble_id` + `split_id` (sprint 154, ratified 2026-08-08) qualify the delta so a reader
+    `model_ensemble_id` + `split_id` (ratified 2026-08-08) qualify the delta so a reader
     knows which (models, dataset split) the number belongs to — a delta is a property of
     (topology, model, split), not the topology alone (Tran & Kiela; docs/benchmarking/benchmarking-design-round2.md).
     Stable strings the run entrypoint reads from the pre-registration file; default empty strings so
     existing callers are unchanged and coding reports without an ensemble/split still print.
 
-    `repro_2x2` + `repro_kappa` + `repro_agreement_rate` (sprint 158) aggregate the SWE-bench
+    `repro_2x2` + `repro_kappa` + `repro_agreement_rate` aggregate the SWE-bench
     solver's reproduction verdict for the winning slot vs. the oracle's held-out grade — the number
     that decides whether the model-generated repro is a trustworthy tiebreak, per
     docs/swebench/swebench-solver-design.md §5. The 2x2 keys `resolved_and_passed` /
@@ -102,8 +102,8 @@ class ArmReport:
     inference_ms: int  # summed per-call inference time — work, NOT latency
     model_calls: int
     estimated_usage: bool
-    model_ensemble_id: str = ""  # sprint 154: names the model set the delta belongs to
-    split_id: str = ""  # sprint 154: names the dataset split the delta was measured on
+    model_ensemble_id: str = ""  # names the model set the delta belongs to
+    split_id: str = ""  # names the dataset split the delta was measured on
     # SWE-bench repro-vs-oracle 2x2 + Cohen's kappa. All None for rows with no repro
     # data. Defaults keep coding assays and pre-158 callers unchanged.
     repro_2x2: dict[str, int] | None = None
@@ -112,7 +112,7 @@ class ArmReport:
     # resolve-per-call efficiency (Kapoor & Narayanan 2024, "AI Agents That
     # Matter"). Secondary endpoint alongside the primary pass_rate — an ensemble that beats a
     # baseline while spending 3x the model calls is a compute win, not a mechanism win. The
-    # sprint 160 writeup plots this as an efficiency frontier so a caller can distinguish
+    # writeup plots this as an efficiency frontier so a caller can distinguish
     # mechanism-driven gains from compute-driven ones. `None` when `model_calls == 0` (no
     # metered calls this run — a salvage/fail cell would set this state per bench_coding
     # semantics); otherwise `passes / model_calls`, the honest denominator.
@@ -255,7 +255,7 @@ def _extract_reason(detail: str) -> str:
 def _repro_aggregate(
     results: Sequence[CaseResult],
 ) -> tuple[dict[str, int] | None, float | None, float | None]:
-    """Aggregate the SWE-bench repro-vs-oracle 2x2 for one arm's CaseResults (sprint 158).
+    """Aggregate the SWE-bench repro-vs-oracle 2x2 for one arm's CaseResults.
 
     Keys: `resolved_and_passed` / `resolved_and_failed` / `reproduced_and_passed` /
     `reproduced_and_failed`. Cells with `reproduction == "other"` (or unset — coding rows, pre-158
@@ -336,7 +336,7 @@ def build_report(
     split_id: str = "",
     graded_rate_floor: float | None = None,
 ) -> Report:
-    """Build the paired comparison Report. `model_ensemble_id` and `split_id` (sprint 154) are stamped
+    """Build the paired comparison Report. `model_ensemble_id` and `split_id` are stamped
     on every ArmReport so a reader can qualify the delta by (topology, model, split). Empty strings
     are the honest default — coding assays without a formal ensemble/split id still print.
 
@@ -567,7 +567,7 @@ def build_report(
             repro_kappa=m.repro_kappa,
             repro_agreement_rate=m.repro_agreement_rate,
             # passes / model_calls. Zero calls (a salvage/fail cell chain) -> None
-            # rather than 0/0 -> ZeroDivisionError; the efficiency-frontier plot in sprint 160
+            # rather than 0/0 -> ZeroDivisionError; the efficiency-frontier plot in
             # then simply omits the point rather than treating "no compute" as "infinite
             # efficiency".
             resolve_per_call=(m.passes / m.calls) if m.calls > 0 else None,

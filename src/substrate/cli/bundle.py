@@ -43,7 +43,7 @@ _BUNDLE_SLOTS = ("methodology.md", "style.md", "per-turn.md")
 def bundle_group() -> None:
     """Bundle scaffolding subverbs: `create`, `ls`, `show`, `edit`.
 
-    Piece H (sprint 229) ships `bundles.py` with the real loader; these
+    Piece H ships `bundles.py` with the real loader; these
     subverbs are CLI-side filesystem operations only. `create` writes a
     valid directory skeleton the piece-H loader will accept.
     """
@@ -67,7 +67,7 @@ def bundle_create(name: str, template: str | None) -> None:
     per-turn.md) + bundle.toml + corpus/.
     --wizard[=<template>]: walks the named template's slots via
     click.prompt, interpolates the answers, writes the rendered
-    bundle.toml + prose files (sprint 232).
+    bundle.toml + prose files.
     """
     target = _bundles_root_cli() / name
     if target.exists():

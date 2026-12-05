@@ -277,7 +277,7 @@ def equivalence_verdict_score_tost(
     floor downgrades to UNDERPOWERED, not equivalent, so a thin run cannot manufacture the claim.
 
     Zero-discordant fallback: b == c == 0 (every case had identical outcomes across arms) hits the
-    boundary of the restricted MLE and (per roadmap round-3, sprint 150) returns INCONCLUSIVE with
+    boundary of the restricted MLE and (per roadmap round-3) returns INCONCLUSIVE with
     a `zero_discordant` note — the same conservative posture as the bootstrap's zero-width-CI
     fallback at stats.py:172-177. n = 0 is inherently inconclusive."""
     if n <= 0:

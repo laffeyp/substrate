@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Reading a harness driver's event stream (sprint K283; session vocabulary § Q).
+"""Reading a harness driver's event stream (session vocabulary § Q).
 
 A harness CLI (Claude Code, Codex, cursor-agent) runs its own agent loop and, asked for a stream,
 prints one JSON object per line as it works. Each parser here turns those lines into four items:
@@ -58,7 +58,7 @@ class StreamReply:
 
 StreamItem = StreamToolCall | StreamToolResult | StreamUsage | StreamReply
 
-# The name Substrate's MCP server goes by in a harness's config (UI sprint 129, kernel K284).
+# The name Substrate's MCP server goes by in a harness's config (kernel K284).
 SUBSTRATE_MCP_SERVER: Final[str] = "substrate"
 
 

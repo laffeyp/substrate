@@ -89,7 +89,7 @@ def _recursive() -> _Topo:
     )
 
 
-# ── sprint 224b: CI-mode factories for the four shipped applications ────
+# ── CI-mode factories for the four shipped applications ────
 
 
 def _fanout_review_ci() -> _Topo:
@@ -162,7 +162,7 @@ def _research_sweep_ci() -> _Topo:
 
 def _daily_ci() -> _Topo:
     """`daily` wraps session_topology. The CI variant reuses the
-    scripted opener sprint 209 shipped for `session` — a three-turn
+    scripted opener shipped for `session` — a three-turn
     walk ending in /exit that finalises the record cleanly."""
     return ci_session_topology()
 

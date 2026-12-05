@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""HTTP client for the substrate daemon. Piece D sprint 218.
+"""HTTP client for the substrate daemon. Piece D
 
 Every CLI verb POSTs to `~/.substrate/daemon.sock` (UDS) with fallback to
 TCP `127.0.0.1:8765`. Tries UDS first, falls back cleanly
@@ -156,7 +156,7 @@ def turn(
     text: str,
     *,
     context: dict[str, Any] | None = None,
-    timeout: float | None = None,  # UI sprint 101: a turn takes as long as the model works
+    timeout: float | None = None,  # a turn takes as long as the model works
 ) -> dict[str, Any]:
     body: dict[str, Any] = {"text": text}
     if context is not None:
@@ -224,11 +224,11 @@ def run_topology(
     baseline: dict[str, Any] | None = None,
     context: dict[str, Any] | None = None,
     await_completion: bool = True,
-    timeout_seconds: float | None = None,  # UI sprint 101: no limit on model work
+    timeout_seconds: float | None = None,  # no limit on model work
 ) -> dict[str, Any]:
-    """Sprint 226: POST /api/topology/<name>/run.
+    """POST /api/topology/<name>/run.
 
-    Fires a one-shot application dispatch (sprint 225a). Session-shape
+    Fires a one-shot application dispatch. Session-shape
     manifests refuse this endpoint — use `create_session` for `daily`,
     or a specialised composite dispatch for `session_composite` apps.
 
@@ -254,8 +254,8 @@ def run_topology(
 
 
 def topology_status(application_name: str, run_id: str) -> dict[str, Any]:
-    """Sprint 226: GET /api/topology/<name>/status?run_id=<id> (piece E
-    sprint 225d). Returns `{run_id, status, record_root,
+    """GET /api/topology/<name>/status?run_id=<id> (piece E
+    ). Returns `{run_id, status, record_root,
     elapsed_seconds, application, output?}`. Raises `DaemonError` on
     unknown run_id (404) or malformed request (400)."""
     from urllib.parse import quote

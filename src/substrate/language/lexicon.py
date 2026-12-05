@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The lexicons in `lexicons/` (sprint 303) and the matcher that counts their terms in a text.
+"""The lexicons in `lexicons/` and the matcher that counts their terms in a text.
 
 A term is one token or a run of tokens, written in substrate-text-1 form. Matching runs inside
 one unit (a sentence, heading or table cell) over its word tokens; a code, URL or email token

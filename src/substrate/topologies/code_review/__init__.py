@@ -106,7 +106,7 @@ def _reviewer_factory(
             )
         )
         text, usage = reply.text, reply.usage
-        yield usage  # every model call metered onto the record (review C-7) so the panel is assayable
+        yield usage  # every model call metered onto the record so the panel is assayable
         yield CritiquePosted(role=role, severity=_severity_of(text), summary=text[:200])
 
     return reviewer
@@ -130,7 +130,7 @@ def _judge_factory(responder: Responder) -> _Body:
         max_sev = max((int(c["severity"]) for c in crits), default=0)
         # the judge adjudicates: in CI the decision is a deterministic function of the critiques'
         # severities; in the walkthrough the real model reads the critique summaries and names the
-        # verdict. UI sprint 099: the model's reply used to be discarded and the severity rule
+        # verdict. the model's reply used to be discarded and the severity rule
         # decided anyway, and severity is a hash of the critique text, so the walkthrough verdict
         # was noise. The rule now decides only when no model ran or its reply named no verdict.
         model_decision = None

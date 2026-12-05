@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The `language` producer (session vocabulary v0.11 § W.3, sprint K310).
+"""The `language` producer (session vocabulary v0.11 § W.3).
 
 One run per turn that ends in a reply, between the final reply and Returned. Its input is the
 turn's seq range (`language_input`); it reads the turn's events, and the session's earlier

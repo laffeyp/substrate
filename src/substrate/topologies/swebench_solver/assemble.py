@@ -55,7 +55,7 @@ _VIEW_VERDICTS = "verdicts"
 
 # ── declaration (Topology) pieces for swebench_repair ───────────────────────────
 # Stage 5 (topology conversion). `swebench_repair_topology` is a frozen `Topology` composing
-# `best_of_n_fragment` (card 380) for the correction loop and declaring its pre-phase (LOCALIZE)
+# `best_of_n_fragment` for the correction loop and declaring its pre-phase (LOCALIZE)
 # and post-phase (SELECT + OUTCOME) from typed parts. The loop's four Producer kinds, three
 # Trigger ids and `verdicts` View are pinned by the Fragment; swebench's three Producer kinds are
 # pinned below (the committed `ci_mode.record` carries them, and a body function's derived name is
@@ -251,7 +251,7 @@ def swebench_repair_topology(
 
     Sprint 149 — `firewall_instance`, when passed, runs `firewall_check` at build. `swebench_solver_arm`
     (swebench_suite.py) already goes through `prepare_swebench_case` which firewalls; `swebench_repair_arm`
-    (swebench_matrix.py) firewalls at its build (sprint 148). The optional kwarg here is the belt-and-braces
+    (swebench_matrix.py) firewalls at its build. The optional kwarg here is the belt-and-braces
     guard for any future caller that stitches a topology by hand: pass the raw instance and the topology
     refuses to build on a leak. Not required (existing callers pass nothing and are firewall-guarded
     upstream); when present, must pass. `Any` because the shape is the swebench instance dict."""
@@ -274,8 +274,8 @@ def swebench_repair_topology(
         deterministic=False,
     )
 
-    # REPAIR (the shared best-of-N + correction loop as a Fragment, card 380). The drafter and
-    # validator BODIES are the swebench factories' inner generators (card 363's slot-ordering gate
+    # REPAIR (the shared best-of-N + correction loop as a Fragment). The drafter and
+    # validator BODIES are the swebench factories' inner generators ('s slot-ordering gate
     # lives in `repair_validate_factory` — unchanged — so the regenerated record stays reproducible).
     # `seed_on` is NOT the Fragment's concern: the Fragment leaves the seeder free, and swebench adds
     # the seed Trigger on EditLocations below (vs the run-start Initial a loop-only topology would
@@ -305,13 +305,13 @@ def swebench_repair_topology(
         _first_patch_selector_factory()(),
         (SelectedPatch,),
         name=_Kind.SELECTOR,
-        deterministic=True,  # sprint 145: pure — picks first applied patch from input, no I/O
+        deterministic=True,  # pure — picks first applied patch from input, no I/O
     )
     outcome: Producer[Any, Any] = Producer(
         _outcome_factory()(),
         (RepairSummary,),
         name=_Kind.OUTCOME,
-        deterministic=True,  # sprint 145: pure — reads state, emits typed summary, no I/O
+        deterministic=True,  # pure — reads state, emits typed summary, no I/O
     )
 
     # LOCALIZE -> seed the loop: the seeder fires on the localizer's EditLocations (not as an Initial).

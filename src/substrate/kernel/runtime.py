@@ -14,7 +14,7 @@ wires them together, delegates each event to the Bus and each cancellation to th
 
 The run's outcome and identity fields — the lifecycle `_phase` (a RunPhase enum, no ad-hoc
 booleans), `_record_closed`, `_kernel_error`, the last/final-event pointers, the
-finalisation payload, the `_run_id` and `_replay_ceiling` — live on the Runtime (card 372
+finalisation payload, the `_run_id` and `_replay_ceiling` — live on the Runtime (
 dissolved the former per-run state bag onto its deciders; the admission/sequencing/cycle/firing
 state went to the Bus). They are established in `_drive`; `_established` marks the point past
 which they are live, the same sentinel the old `st is None` check served.
@@ -158,7 +158,7 @@ class Runtime:
         self._writer_stats = writer_stats
         self._diagnostics = diagnostics
         self._used = False
-        # The run's outcome and identity fields (card 372, dissolved off the per-run state bag). Defaulted
+        # The run's outcome and identity fields (dissolved off the per-run state bag). Defaulted
         # here so they always exist; `_drive` sets the live values and flips `_established`,
         # the sentinel that replaces the old `st is None` check (a setup failure before the
         # run is established leaves `_established` False, so the return reports FAILED and the
@@ -179,7 +179,7 @@ class Runtime:
 
         `name` (optional) is recorded as RunStarted.payload.name: which topology or application
         this record is. The structure is already in payload.topology, but nothing named it, so
-        record catalogs could not filter by topology (UI sprint 097). Omitted, the payload is
+        record catalogs could not filter by topology (). Omitted, the payload is
         unchanged, so existing records and bundled fixtures stay byte-identical."""
         self._run_name = name
         return await self._drive(topology, resume_event=None)
@@ -278,7 +278,7 @@ class Runtime:
         self._diag = DiagnosticSidecar(self._record_root) if self._diagnostics else None
         self._stats = WriterStatsSidecar(self._record_root) if self._writer_stats else None
         try:
-            # Establish the run's outcome / identity fields (card 372: formerly a per-run state bag).
+            # Establish the run's outcome / identity fields (formerly a per-run state bag).
             # `_established` flips here, at the point the old `self._st = st` sat — it is the
             # sentinel the finally and the return read. The replay ceiling is 3b only when a
             # wall-clock cooldown is registered; `_phase` stays RUNNING.
@@ -715,7 +715,7 @@ class Runtime:
     def live_instances(self) -> dict[str, str]:
         """instance_id -> producer kind for every live Producer, in schedule order; `{}` before a
         run starts. The daemon-facing cancel paths (session registry) and the interrupt tests
-        read this instead of the supervisor's private maps (card 371 — Hide Delegate)."""
+        read this instead of the supervisor's private maps (— Hide Delegate)."""
         sup: ProducerSupervisor | None = getattr(self, "_supervisor", None)
         return sup.live_instances() if sup is not None else {}
 
@@ -742,7 +742,7 @@ class Runtime:
         217c). A caller wanting kind-scoped batch cancels iterates
         `[cancel_producer(inst) for inst, k in runtime.live_instances().items() if k == kind]`.
 
-        Delegates to the ProducerSupervisor, which owns the tasks and maps (card 371).
+        Delegates to the ProducerSupervisor, which owns the tasks and maps.
         """
         sup: ProducerSupervisor | None = getattr(self, "_supervisor", None)
         if sup is None:

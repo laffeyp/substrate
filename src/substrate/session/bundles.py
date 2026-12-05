@@ -282,22 +282,21 @@ def _c3_linearise(
 def list_bundles(bundles_root: Path | None = None) -> list[Bundle]:
     """Enumerate every shipped and user bundle. Returns Bundles sorted by name.
 
-    Sources, in name-shadowing order (later wins if a name collides):
-      1. Shipped defaults under `topologies/session/bundles/<name>/` and
-         `topologies/applications/<app>.bundle/` (name "<app>").
-      2. User bundles under `_bundles_root(bundles_root)` — every direct
-         subdirectory that contains a `bundle.toml` file is loaded via
-         `load_bundle(name)`; per `load_bundle`, a user bundle of the same
-         name shadows the shipped default.
+        Sources, in name-shadowing order (later wins if a name collides):
+          1. Shipped defaults under `topologies/session/bundles/<name>/` and
+             `topologies/applications/<app>.bundle/` (name "<app>").
+          2. User bundles under `_bundles_root(bundles_root)` — every direct
+             subdirectory that contains a `bundle.toml` file is loaded via
+             `load_bundle(name)`; per `load_bundle`, a user bundle of the same
+             name shadows the shipped default.
 
-    A missing bundles root yields the shipped list only. A subdirectory
-    without a `bundle.toml` is skipped silently (matches `load_bundle`'s
-    "no manifest → BundleNotFoundError" contract only when the caller
-    asks for that specific name; enumeration does not raise).
-
-    Sprint 238: added as the substrate-side prerequisite for substrate-ui
-    sprint 034a's `GET /api/bundles` endpoint. The daemon calls this and
-    surfaces `[{name, description, slot_count}]` to the UI's bundle picker.
+        A missing bundles root yields the shipped list only. A subdirectory
+        without a `bundle.toml` is skipped silently (matches `load_bundle`'s
+        "no manifest → BundleNotFoundError" contract only when the caller
+        asks for that specific name; enumeration does not raise).
+    added as the substrate-side prerequisite for substrate-ui
+        's `GET /api/bundles` endpoint. The daemon calls this and
+        surfaces `[{name, description, slot_count}]` to the UI's bundle picker.
     """
     # Two pools: shipped names (loaded without bundles_root so load_bundle
     # falls through to _shipped_bundle_dir) and user names (loaded with the

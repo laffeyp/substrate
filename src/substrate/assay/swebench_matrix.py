@@ -124,7 +124,7 @@ def _backend_topology_with_grade(
 
     Lets `container_arm` (and `host_arm`) join `SWEBENCH_ARMS=solve_and_grade` mode — the
     log-projection oracle reads GradeResult off the record, no external harness call
-    from the oracle. Same discipline as Sprint 196: audit-vs-grade split preserved, grade
+    from the oracle. Same discipline as audit-vs-grade split preserved, grade
     itself remains non-deterministic (pytest inside Docker), the audit re-derives from
     the record."""
     from .swebench_grade_producer import grade_piece
@@ -237,7 +237,7 @@ def _build_solver_arm_from_payload(
     harness reports; the topology produces a candidate patch, nothing more.
 
     Sprint 199b (roadmap v2 S7b) retired the `include_test_selection=True` opt-in.
-    The heavy retired solver topology was removed in sprint 451; its history is in
+    The heavy retired solver topology was removed in its history is in
     `topologies/swebench_solver/_deprecated/README.md`. No caller reaches it.
 
     Requires the Case to have gone through `prepare_swebench_case` upstream so
@@ -252,7 +252,7 @@ def _build_solver_arm_from_payload(
     if "base_checkout" not in payload:
         raise ValueError(
             f"matrix arm on case {case.case_id!r}: `case.payload` is empty. Cases fed into a "
-            "sprint-159 matrix arm must go through `prepare_swebench_case` upstream so the "
+            " matrix arm must go through `prepare_swebench_case` upstream so the "
             "PreparedPayload is populated (image, spec, regression_files, passed_at_base, ...)."
         )
     _ = repro_k  # kept in signature for source-compat with pre-Sprint-199b callers

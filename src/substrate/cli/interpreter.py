@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The app's own Python interpreter and the processes it starts (UI sprint 177).
+"""The app's own Python interpreter and the processes it starts ().
 
 The packaged app starts its server with `PYTHONHOME` set, because the bundled `python3` is a link
 into the bundle and cannot find its standard library without it (`electron/main.js`, F10). Every

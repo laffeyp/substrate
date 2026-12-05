@@ -66,7 +66,7 @@ __all__ = [
 class DriverIntrospectionUnavailable(Exception):
     """The driver's introspection endpoint could not be reached.
 
-    Sprint 208, sprint 207.5 bridge row: `OllamaResponder.context_tokens()` raises
+    Sprint 208.5 bridge row: `OllamaResponder.context_tokens()` raises
     this on connection refused (daemon down), malformed body, or timeout. Callers
     fall back to the `~/.substrate/config.toml` `[driver.<name>].context_tokens`
     value; the daemon logs the failure but does not halt the session open.
@@ -88,7 +88,7 @@ class ContextTokensUnknown(Exception):
 
 @runtime_checkable
 class ToolCallingResponder(Protocol):
-    """A responder that calls native function tools (stage 6, card 400). The session and `tool_loop`
+    """A responder that calls native function tools (stage 6). The session and `tool_loop`
     probe for it with `callable(getattr(driver, "achat_tools", None))` and `achat_tools_metered`
     (session `__init__.py:550,746`, `tool_loop/__init__.py:229`); this Protocol names that surface so
     the later cards replace the probe with `isinstance` narrowing. `OllamaResponder` carries both
@@ -109,7 +109,7 @@ class ToolCallingResponder(Protocol):
 
 @runtime_checkable
 class StreamingResponder(Protocol):
-    """A harness CLI that prints its own event stream (stage 6, card 400). The session's `_streams`
+    """A harness CLI that prints its own event stream (stage 6). The session's `_streams`
     probe reads `callable(getattr(driver, "astream", None)) and bool(getattr(driver, "stream_format",
     None))` (`__init__.py:855`), and `stream_format` again keys the Claude-stream check (`:1207`).
     `CliResponder` carries all three — `astream` (`models.py:689`, an async generator, so the Protocol
@@ -118,7 +118,7 @@ class StreamingResponder(Protocol):
     whether `astream` takes system text natively; a read-only property, so the Protocol names it a
     property, matching `stream_format`). `OllamaResponder` carries none, so `isinstance` separates the
     harness-stream path from the single-shot path. The session's streaming path reads
-    `driver.system_channel` under the `_streams` narrow in place of the old `getattr` probe (card 405)."""
+    `driver.system_channel` under the `_streams` narrow in place of the old `getattr` probe."""
 
     @property
     def stream_format(self) -> str | None: ...
@@ -131,7 +131,7 @@ class StreamingResponder(Protocol):
 
 @runtime_checkable
 class DriverMetadata(Protocol):
-    """The record-tagging metadata a CLI driver exposes (stage 6, card 400): `name` (the model id the
+    """The record-tagging metadata a CLI driver exposes (stage 6): `name` (the model id the
     usage event tags, session `__init__.py:757,974`) and `command` (the argv the turn record tags,
     session `:1431`, `transcript.py:147`). `CliResponder` carries both — `name` (a plain `str` attr)
     and the `command` property (`tuple[str, ...]`, `models.py:554,584`). A later card replaces those
@@ -156,7 +156,7 @@ class DriverMetadata(Protocol):
 @runtime_checkable
 class ModelIntrospection(Protocol):
     """The model-introspection a responder exposes for context sizing and record tagging (stage 6,
-    card 402): `context_tokens()` — the driver's advertised context window in tokens, raising
+    ): `context_tokens()` — the driver's advertised context window in tokens, raising
     `DriverIntrospectionUnavailable` (daemon unreachable / malformed body / timeout) or
     `ContextTokensUnknown` (the driver advertised no length) when it cannot answer — and `model`, the
     model id the turn record tags. `OllamaResponder` carries both: `context_tokens` (`models.py`, the
@@ -181,7 +181,7 @@ class ModelIntrospection(Protocol):
 
 @runtime_checkable
 class VisionCapable(Protocol):
-    """The vision capability a responder exposes for image-bearing calls (vision-tools, sprint 544):
+    """The vision capability a responder exposes for image-bearing calls (vision-tools):
     `vision_capable()` — True when the driver can read base64 image payloads, False when it cannot,
     raising `ContextTokensUnknown` when it cannot answer. Probed from `/api/show`'s `capabilities`
     list like `context_tokens` (models.py, the live probe). `OllamaResponder` carries it;
@@ -241,7 +241,7 @@ class DeterministicResponder:
         return ModelResponse(text=text, usage=usage)
 
 
-# Output cap for an OllamaResponder request when the caller sets none (UI sprint 101): the
+# Output cap for an OllamaResponder request when the caller sets none (): the
 # request's own context window, `num_ctx`. No reply can outgrow the context, so this is the
 # physical bound, not a guess at how long a model should work. Sprint 097 used 16,384, half the
 # default context; Ollama counts a thinking model's reasoning against num_predict (ollama issues
@@ -347,7 +347,7 @@ class OllamaResponder:
 
     @property
     def model(self) -> str:
-        """The model id this responder drives (card 402): the public read of the private `_model`
+        """The model id this responder drives: the public read of the private `_model`
         the turn record tags. Declared on `ModelIntrospection` so the metadata probes reach it by
         `isinstance` narrowing rather than a `getattr(responder, "_model", ...)` reach into a private
         member. Read-only; `__init__` is the single writer of `_model`."""
@@ -356,7 +356,7 @@ class OllamaResponder:
     @property
     def thinking(self) -> bool:
         """Whether this responder asks the provider for its separate `thinking` output (sprint
-        554a). The public read of the private `_think` the `/think` switch (sprint 553) writes
+        554a). The public read of the private `_think` the `/think` switch writes
         through `driver_params.think`. Read-only; `__init__` is the single writer of `_think`."""
         return self._think
 
@@ -383,7 +383,7 @@ class OllamaResponder:
             "model": self._model,
             "messages": messages,
             "stream": False,
-            "think": self._think,  # ask for the model's separate `thinking` output (sprint 554a)
+            "think": self._think,  # ask for the model's separate `thinking` output
             "options": options,
         }
         if tools:  # native function-tool calling (Ollama /api/chat `tools`)
@@ -409,7 +409,7 @@ class OllamaResponder:
         return str(text).strip()
 
     def _thinking(self, data: dict[str, object]) -> str:
-        """Read the provider's separate `thinking` field off a single-shot response (sprint 554).
+        """Read the provider's separate `thinking` field off a single-shot response.
         `_content` reads `message.content` and the one-shot call drops `message.thinking`; this is
         the same read for the reasoning a thinking-capable model writes beside its content. Missing
         or odd-typed fields degrade to "", never raise."""
@@ -529,13 +529,13 @@ class OllamaResponder:
         images: tuple[str, ...] = (),
     ) -> AsyncIterator[dict[str, object]]:
         """One POST to /api/chat with `stream: true`, yielding each NDJSON chunk as a parsed dict
-        (sprint 554a). The final line carries `done: true`; `streamed_reply` assembles the reply
-        from the accumulated `content` and that line.
+        . The final line carries `done: true`; `streamed_reply` assembles the reply
+         from the accumulated `content` and that line.
 
-        Same simple geometric retry as `_achat`: `max_retries` attempts, 1s/2s/4s backoff, then the
-        same RuntimeError. A stream is different in one way — once a line has been yielded a retry
-        would replay the caller's reasoning, so an error after the first yield re-raises at once.
-        Blank lines are skipped; every other line is `json.loads`-ed."""
+         Same simple geometric retry as `_achat`: `max_retries` attempts, 1s/2s/4s backoff, then the
+         same RuntimeError. A stream is different in one way — once a line has been yielded a retry
+         would replay the caller's reasoning, so an error after the first yield re-raises at once.
+         Blank lines are skipped; every other line is `json.loads`-ed."""
         import asyncio as _asyncio
 
         import httpx
@@ -674,7 +674,7 @@ class OllamaResponder:
         )
 
     def vision_capable(self) -> bool:
-        """Return whether the driver can read base64 image payloads (vision-tools, sprint 544).
+        """Return whether the driver can read base64 image payloads (vision-tools).
 
         Reads `POST <base>/api/show` with the responder's own model tag, then reads the
         `capabilities` list. Returns True when the list contains the string `"vision"`, False
@@ -736,7 +736,7 @@ class CliResponder:
         self._command = list(command)
         self._timeout = timeout
         self.name = name or command[0]
-        # The directory the CLI runs in: a session's workspace (UI sprint 114). A CLI agent reads
+        # The directory the CLI runs in: a session's workspace (). A CLI agent reads
         # and writes relative to it; with none set it runs wherever the caller runs, which for the
         # daemon is the app bundle or the kernel repo.
         self._cwd = cwd
@@ -783,7 +783,7 @@ class CliResponder:
 
     def at(self, cwd: Path | str) -> CliResponder:
         """The same CLI, run in `cwd`. A new instance: a cached responder keeps its own directory
-        (UI sprint 115, a delegated child runs in its own workspace)."""
+        (a delegated child runs in its own workspace)."""
         return CliResponder(
             self._command,
             timeout=self._timeout,
@@ -796,7 +796,7 @@ class CliResponder:
         )
 
     def _spawnable(self, argv: list[str]) -> list[str]:
-        """`argv`, once its program and working folder are known to exist (kernel sprint 297). A
+        """`argv`, once its program and working folder are known to exist. A
         missing one otherwise surfaces as the spawn's bare `FileNotFoundError`, which a record
         renders without the path and which never says which of the two was missing."""
         import errno

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The language view: what the app's language page draws, from one session record (sprint K313).
+"""The language view: what the app's language page draws, from one session record.
 
 The lines of `language_lines`, plus, for the user and model streams and each watched measure, the
 detector's warm-up (how many values it took, their mean and standard deviation) and every value in

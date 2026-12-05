@@ -549,7 +549,7 @@ def tool_loop_topology(
     a contract on the record, which pin to the `_Vocab` enum: the `tool` Producer kind, the three
     Trigger ids (`run-tool` / `continue` / `wrap-up`) and the `results` View. The `tool` Producer
     keeps `prev_write` across its firings (the anti-spin guard), so it is declared with the `state=`
-    form: a per-run factory whose body is shared across that run's firings (card 388)."""
+    form: a per-run factory whose body is shared across that run's firings."""
 
     from ...models import OllamaResponder
 
@@ -572,7 +572,7 @@ def tool_loop_topology(
     )
 
     # the `tool` Producer keeps `prev_write` across its firings (the anti-spin guard, arena finding
-    # 2026-07-02). That is the declaration's `state=` form (card 388): `state` is a factory called
+    # 2026-07-02). That is the declaration's `state=` form: `state` is a factory called
     # ONCE per run; the body it returns is shared across the Producer's firings within that run, and
     # each run gets its own fresh (state + body) pair. `_tool_factory(suite)` already mints a fresh
     # pair per call, so the per-run factory is `lambda: _tool_factory(suite)()`. `body=` is required

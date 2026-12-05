@@ -77,7 +77,7 @@ END_ON_EXIT_SENTINEL: Final[str] = "/exit"
 # PromptComposed.strategy from K261: the model producer's whole input for one call.
 PROMPT_STRATEGY_MODEL_INPUT: Final[str] = "model_input"
 
-# TranscriptCompacted.strategy and .reason (§ D; § S.4 from v0.7, sprint K291).
+# TranscriptCompacted.strategy and .reason (§ D; § S.4 from v0.7).
 COMPACTION_ROLLING_WINDOW: Final[str] = "rolling_window"
 COMPACTION_TOOL_OUTPUT_CLEARED: Final[str] = "tool_output_cleared"
 COMPACTION_REASON_WINDOW_EXCEEDED: Final[str] = "driver_window_exceeded"
@@ -426,7 +426,7 @@ LANGUAGE_INTENTS: Final[dict[tuple[Control, str], tuple[tuple[str, Direction], .
     ),
 }
 
-# Session vocabulary § P.3 (UI sprint 121): with `driver_params.cache_layout`, these session-stable
+# Session vocabulary § P.3 (): with `driver_params.cache_layout`, these session-stable
 # sources also go on the system channel. Off by default; never part of the default layout.
 CACHE_LAYOUT_SOURCES: Final[frozenset[PromptSource]] = frozenset(
     {
@@ -457,7 +457,7 @@ def parse_prompt_source(raw: str) -> PromptSource | None:
 
 
 class SessionProducerKind(StrEnum):
-    """Every session-topology Producer kind (sprint 071; closed as an enum in sprint 498). Each
+    """Every session-topology Producer kind (closed as an enum in ). Each
     value is the kind string on the committed record. A downstream topology that adds its own
     producer kind adds a member here."""
 
@@ -490,7 +490,7 @@ SESSION_PRODUCER_KINDS: Final[frozenset[SessionProducerKind]] = frozenset(Sessio
 
 
 class SessionTriggerId(StrEnum):
-    """Every session-topology Trigger id (sprint 071; closed as an enum in sprint 498). K264: each
+    """Every session-topology Trigger id (closed as an enum in ). K264: each
     is named `<what it starts>-on-<event>` (session-vocabulary.md § K.5, § O)."""
 
     TOOL_ON_TOOL_CALL = "tool-on-tool-call"
@@ -543,7 +543,7 @@ SESSION_CHANGE_FIELDS: Final[tuple[str, ...]] = (
     *Control,  # § T, § Y: every control, in its declared order
 )
 SKILL_SLASH_PREFIX: Final[str] = "skill:"
-# UI sprint 123 (§ P.11): a UserMessage the operator sent with `//`. The model step passes its text
+# (§ P.11): a UserMessage the operator sent with `//`. The model step passes its text
 # to the driver as written, and the history leaves the turn out.
 DRIVER_SLASH_SOURCE: Final[str] = "driver"
 # A sub-session's opening message, written by the parent model through the `delegate` tool.

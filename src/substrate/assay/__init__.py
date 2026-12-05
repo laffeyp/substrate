@@ -10,7 +10,7 @@ add the control-ran conformance check and the control plane (Suite / Arm / Trial
 
 Layering (pyproject [tool.importlinter], "layers"): assay sits above topologies and imports
 them (it builds arms from them), the model seam (substrate.models) and the public surface
-(substrate.api); nothing below assay imports it (lens audit F199, F233).
+(substrate.api); nothing below assay imports it.
 """
 
 from .conformance import FAIL, NO_CONTROL, PASS, ControlRanCheck, check_control_ran

@@ -68,12 +68,11 @@ def resolve_role_prompt_with_source(
     role: str, *, repo_root: Path | None = None
 ) -> tuple[str, Path]:
     """Return `(text, source_path)` for a role prompt.
-
-    Sprint 061: the `role_producer` yields `PromptFragment(source=role,
-    text=text, provenance={"role_name": role, "resolved_from": str(path)})`
-    so the record self-describes which file supplied the prompt. The
-    existing `resolve_role_prompt` stays as a thin wrapper for callers
-    that only want the text.
+    the `role_producer` yields `PromptFragment(source=role,
+        text=text, provenance={"role_name": role, "resolved_from": str(path)})`
+        so the record self-describes which file supplied the prompt. The
+        existing `resolve_role_prompt` stays as a thin wrapper for callers
+        that only want the text.
     """
     check_path_component("role", role)
     if repo_root is not None:

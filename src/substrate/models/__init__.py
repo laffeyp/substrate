@@ -45,8 +45,7 @@ from .rate_limit import (
 
 
 class DriverFamily(StrEnum):
-    """The two driver families the daemon dispatches on. Sprint 070:
-    raw `"deterministic"` / `"ollama"` string comparisons across the
+    """The two driver families the daemon dispatches on. raw `"deterministic"` / `"ollama"` string comparisons across the
     daemon become typed enum members. Specific model tags (e.g.
     `"kimi-k2.6:cloud"`) stay as free-form strings — those are external
     configuration values, not internal enum-shaped identifiers.
@@ -58,9 +57,9 @@ class DriverFamily(StrEnum):
 
 class DriverParamKey(StrEnum):
     """The `driver_params` keys the SessionRegistry validator accepts.
-    Sprint 070: raw-string keys become typed enum members. Adding a new
-    key means adding a member — pre-070 required editing both the
-    validator and every caller.
+    raw-string keys become typed enum members. Adding a new
+        key means adding a member — pre-070 required editing both the
+        validator and every caller.
     """
 
     THINK = "think"
@@ -70,7 +69,7 @@ class DriverParamKey(StrEnum):
     # UI Sprint 087c: the CLI model the version picker chose; the daemon's
     # driver resolver turns it into the CLI's model flag.
     DRIVER_VERSION = "driver_version"
-    # UI sprint 121 (session vocabulary § P.3): opt in to the layout that puts every
+    # (session vocabulary § P.3): opt in to the layout that puts every
     # session-stable text on the system channel. Off unless the operator sets it; the daemon
     # accepts it only for a driver whose profile names a system flag.
     CACHE_LAYOUT = "cache_layout"

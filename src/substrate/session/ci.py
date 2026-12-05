@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""CI-mode wrapper for `session_topology` — sprint 209b.
+"""CI-mode wrapper for `session_topology` —
 
 `session_topology`'s production termination is `pause_await_input(Returned)` — the
 correct shape for a driver conversation that yields between turns. That shape

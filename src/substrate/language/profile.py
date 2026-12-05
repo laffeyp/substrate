@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Every one-text measure of a text, with the parameters, preprocessing and lexicon versions it
-was computed under (round 4: a stored value names everything needed to recompute it)."""
+was computed under (: a stored value names everything needed to recompute it)."""
 
 from __future__ import annotations
 
@@ -118,7 +118,7 @@ class Profile:
         return self.instrument.sha256
 
     def provenance(self) -> dict[str, Any]:
-        """The fields a stored line names (research round 5, "What every stored value names")."""
+        """The fields a stored line names ("What every stored value names")."""
         return {
             "library": self.library,
             "preprocessing": self.preprocessing,

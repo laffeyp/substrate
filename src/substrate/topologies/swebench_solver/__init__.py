@@ -8,7 +8,7 @@ candidate patch; the shared best-of-N + correction loop reused from coding_flow)
 regression + a generated reproduction test -> rerank -> one model_patch). Graded by the proven
 `assay/swebench.py` oracle.
 
-Built sprint-by-sprint under SDD (process/sprints/sprint-133+). The record vocabulary is locked in
+Built sprint-by-sprint under SDD (process/sprints/+). The record vocabulary is locked in
 `process/signals/swebench-solver-vocabulary.md`; the SEARCH/REPLACE applier (the measurement-critical
 component) is `applier.py`.
 """

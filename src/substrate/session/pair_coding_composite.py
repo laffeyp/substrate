@@ -5,12 +5,12 @@
 Two related sessions open together: a builder session driven by
 `builder_driver_model` and a standing reviewer sub-agent driven by
 `reviewer_driver_model`. The reviewer's manifest carries
-`composite_of=<builder_session_id>` so sprint 225b's cascade tears both
+`composite_of=<builder_session_id>` so 's cascade tears both
 down when the parent ends or is removed.
 
 Note the name collision with `topologies/pair_coding/__init__.py` — the
 chunked-writer demo topology (renamed in BUNDLED to
-`pair_coding_chunked` by sprint 224). The two shapes share only the
+`pair_coding_chunked` by ). The two shapes share only the
 name; they compose from different primitives and serve different
 purposes. The application catalog (this module) is what
 `POST /api/topology/pair_coding/run` dispatches; BUNDLED is what
@@ -19,7 +19,7 @@ purposes. The application catalog (this module) is what
 This module deliberately does NOT open a DaemonClient — it reaches into
 the SessionRegistry directly. The registry IS the composition seam
 between the daemon and application code; a DaemonClient wrapper (piece
-F sprint 226) exists for cross-process callers, not for co-resident
+F ) exists for cross-process callers, not for co-resident
 code paths like this one.
 """
 
@@ -69,7 +69,7 @@ def pair_coding_application(
     """Register the builder + reviewer pair. Returns both manifests.
 
     The reviewer's `composite_of` points at the builder's session_id so
-    sprint 225b's cascade end/rm ties the lifecycle. Neither session
+    's cascade end/rm ties the lifecycle. Neither session
     fires a turn here — this call only registers manifests; the daemon
     returns both session_ids to the caller, who drives turns via
     `POST /api/session/<id>/turn`.

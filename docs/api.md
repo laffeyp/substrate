@@ -241,7 +241,7 @@ Finalise when the run goes quiescent: no Producer running, nothing queued.
 This was `quiescence_with_watchdog(seconds)`. No watchdog ever existed: `seconds` only
 capped the writer's 10 ms idle poll, so every value of 0.01 or more did nothing, and call
 sites passing 2400 s or `watchdog_seconds + grade_timeout_seconds` expected a deadline
-the kernel never set (lens audit F021). A deadline on one Producer is
+the kernel never set. A deadline on one Producer is
 `Budget(wall_seconds=Cap(...))`.
 
 ### `pause_await_input(when: 'Callable[[TermContext], bool]', resume_condition: 'str') -> 'TerminationPolicy'`
@@ -311,13 +311,13 @@ a TerminationPolicy attached at finalise. `run_id` survives across a resume.
 
 A run's outcome, as `run_graph` reads it from the record and as `Runtime.run()` returns it
 (`RunResult.status`, which is never INCOMPLETE). INCOMPLETE is no terminal RunFinalised: the
-record is still being written, or torn. UI sprint 107: bare strings before, compared in eight
+record is still being written, or torn. bare strings before, compared in eight
 places in the console and typed as a Literal in the runtime.
 
 ### `RunFailureReason(*values)`
 
 The RunFinalised reasons that mean the run itself failed (RunStatus.FAILED), as opposed to
-a clean finalise with Producer failures inside it (lens audit F033: three literals written in
+a clean finalise with Producer failures inside it (three literals written in
 the sequencer and runtime and re-listed in graph.py).
 
 ### `Budget(wall_seconds: substrate.kernel.topology.Cap | None = None, event_counts: dict[str, substrate.kernel.topology.Cap] | None = None)`
@@ -342,7 +342,7 @@ stops with `substrate.ProducerFailed` carrying
 
 One named cap in a `Budget`. `limit` is the ceiling value the runtime enforces; `reason`
 is the human-readable string the breach records: a `substrate.ProducerFailed` whose payload
-carries `budget_exceeded: {axis, limit, reason}` (lens audit F023: these docs named a
+carries `budget_exceeded: {axis, limit, reason}` (these docs named a
 `substrate.BudgetExceeded` kind that never existed).
 Named fields keep the enforcement site legible: `budget.wall_seconds.reason` reads as
 the reason for the wall-clock cap, not `budget.wall_seconds[1]` — a positional-tuple
@@ -407,7 +407,7 @@ events: a Producer can be handed a ticket to a range of its own record (claim ch
 The record's first envelope (seq 0, normally `substrate.RunStarted`), reading and CRC-checking
 only its first line. None when the record has no complete first frame. For catalog-style
 readers that need one fact per record across thousands of records; `read_record` loads and
-verifies whole segments (UI sprint 097: list_records took 7.8 s over 4,394 sessions).
+verifies whole segments (list_records took 7.8 s over 4,394 sessions).
 
 ### `read_last_envelope(root: 'Path | str') -> 'dict[str, Any] | None'`
 
@@ -419,7 +419,7 @@ frame fails its CRC; a caller that needs certainty then reads the whole record.
 Seqs are dense and append-only, so this frame's seq is the record's highest. The one
 disagreement with `read_record`: when the hot segment holds a corrupt frame BEFORE its last,
 `read_record` stops at the corruption and this still returns the last frame. For per-request
-tail cursors over long records (lens audit F310: the console read every session's whole record
+tail cursors over long records (the console read every session's whole record
 twice per turn to find this one number).
 
 ### `has_torn_tail(root: 'Path | str') -> 'bool'`
@@ -640,22 +640,21 @@ No `<bundles_root>/<name>/` directory exists on disk.
 
 Enumerate every shipped and user bundle. Returns Bundles sorted by name.
 
-Sources, in name-shadowing order (later wins if a name collides):
-  1. Shipped defaults under `topologies/session/bundles/<name>/` and
-     `topologies/applications/<app>.bundle/` (name "<app>").
-  2. User bundles under `_bundles_root(bundles_root)` — every direct
-     subdirectory that contains a `bundle.toml` file is loaded via
-     `load_bundle(name)`; per `load_bundle`, a user bundle of the same
-     name shadows the shipped default.
+    Sources, in name-shadowing order (later wins if a name collides):
+      1. Shipped defaults under `topologies/session/bundles/<name>/` and
+         `topologies/applications/<app>.bundle/` (name "<app>").
+      2. User bundles under `_bundles_root(bundles_root)` — every direct
+         subdirectory that contains a `bundle.toml` file is loaded via
+         `load_bundle(name)`; per `load_bundle`, a user bundle of the same
+         name shadows the shipped default.
 
-A missing bundles root yields the shipped list only. A subdirectory
-without a `bundle.toml` is skipped silently (matches `load_bundle`'s
-"no manifest → BundleNotFoundError" contract only when the caller
-asks for that specific name; enumeration does not raise).
-
-Sprint 238: added as the substrate-side prerequisite for substrate-ui
-sprint 034a's `GET /api/bundles` endpoint. The daemon calls this and
-surfaces `[{name, description, slot_count}]` to the UI's bundle picker.
+    A missing bundles root yields the shipped list only. A subdirectory
+    without a `bundle.toml` is skipped silently (matches `load_bundle`'s
+    "no manifest → BundleNotFoundError" contract only when the caller
+    asks for that specific name; enumeration does not raise).
+added as the substrate-side prerequisite for substrate-ui
+    's `GET /api/bundles` endpoint. The daemon calls this and
+    surfaces `[{name, description, slot_count}]` to the UI's bundle picker.
 
 ### `load_bundle(name: 'str', *, bundles_root: 'Path | None' = None, shipped_fallback: 'bool | None' = None) -> 'Bundle'`
 
@@ -910,7 +909,7 @@ lifespan at `fired_seq` (when it was scheduled), the t-free firing anchor the de
 
 ### `ProducerStatus(*values)`
 
-A Producer instance's status in `run_graph` (lens audit F034: a five-value string set).
+A Producer instance's status in `run_graph` (a five-value string set).
 
 ## Test helpers (technical §15)
 
@@ -998,7 +997,7 @@ refusal, not reinterpretation). Names the kind and the version the frame carries
 
 ### `describe_error(exc: 'BaseException', *, _depth: 'int' = 0) -> 'str'`
 
-An exception as the text a record or a message carries (kernel sprint 297; design spec §6.2:
+An exception as the text a record or a message carries (design spec §6.2:
 the detail names the place, the value and the rule). `TypeName: str(exc)`, the class alone when
 `str` is empty, then `; caused by ...` for an explicit `__cause__`, three levels at most.
 `repr()` is not used: for an `OSError` it keeps errno and the OS text and drops the path.

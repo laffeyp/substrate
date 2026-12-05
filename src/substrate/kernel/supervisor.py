@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """The ProducerSupervisor: the Producer tasks, their budgets, and cancellation.
 
-Extracted from the Runtime (refactor stage 4, card 371). The supervisor owns the live
+Extracted from the Runtime (refactor stage 4). The supervisor owns the live
 Producer tasks (`tasks`, `task_by_instance`), the maps that name each instance's kind and
 parent (`kind_by_instance`, `parent_by_instance`), the cancel-reason annotations
 (`cancel_reasons`), the per-instance began set, and the per-producer wall-clock and
@@ -61,9 +61,9 @@ class _EventCapExceeded(Exception):
 class ProducerSupervisor:
     """Owns the live Producer tasks, their budgets, and cancellation for one run.
 
-    Constructed once per `Runtime.run()`/`.resume()` call, after the Bus. Reads the Bus for
-    the admission inbox, the schedule queue and the in-flight count (fields the Bus owns
-    since card 372); owns the task set and the per-instance maps itself.
+     Constructed once per `Runtime.run()`/`.resume()` call, after the Bus. Reads the Bus for
+     the admission inbox, the schedule queue and the in-flight count (fields the Bus owns
+    ); owns the task set and the per-instance maps itself.
     """
 
     def __init__(self, reg: Registration, bus: Bus) -> None:
@@ -79,7 +79,7 @@ class ProducerSupervisor:
         # as `live_instances()`.
         self.kind_by_instance: dict[str, str] = {}
         # instance_id -> its parent's instance id (None for a root), beside kind_by_instance, so
-        # `cancel_producer` returns the real ProducerRef (lens audit F016).
+        # `cancel_producer` returns the real ProducerRef.
         self.parent_by_instance: dict[str, str | None] = {}
         # instance_id -> {"cause": str, "caller": str | None}. Written synchronously by
         # `cancel_producer` and by the `cancel_others` policy path BEFORE the target task's
@@ -150,7 +150,7 @@ class ProducerSupervisor:
         # downstream reader inspecting the error prefix can distinguish a budget breach from
         # a producer bug. `Budget.event_counts` caps each event kind this instance emits: the
         # emission that would pass a cap is not submitted, and the Producer fails the same way
-        # (axis "event_counts"; lens audit F024 — the cap was stored and only warned about).
+        # (axis "event_counts" — the cap was stored and only warned about).
         producer_kind = self._reg.producer_kinds[kind]
         budget = producer_kind.budget
         wall_cap = budget.wall_seconds if budget is not None else None
@@ -159,7 +159,7 @@ class ProducerSupervisor:
         # The wall budget's own timer. `expired()` tells its firing apart from a TimeoutError the
         # Producer's code raised (a socket or urllib timeout): asyncio.TimeoutError IS TimeoutError
         # on 3.11+, and the old `assert wall_cap is not None` turned the second case into an
-        # AssertionError that recorded nothing and left the run waiting forever (lens audit F014).
+        # AssertionError that recorded nothing and left the run waiting forever.
         wall_timer = asyncio.timeout(float(wall_cap.limit)) if wall_cap is not None else None
         try:
             start = producer_kind.factory()

@@ -113,7 +113,7 @@ def _resolved_input_hash(payload: dict[str, Any], root: Path | None) -> str | No
             return _UNRESOLVABLE  # can't resolve a blob from a bare envelope iterable
         # Read through the BlobStore, the one blob reader: it refuses a non-hex digest before it
         # becomes a path (review #20), does not follow symlinks, and verifies the content hash
-        # (lens audit F031: this rebuilt the blob path by hand and read the file directly).
+        # (this rebuilt the blob path by hand and read the file directly).
         try:
             data = BlobStore(root).get(
                 BlobRef(sha256=str(blob.get("$blob", "")), bytes=int(blob.get("bytes", 0)))

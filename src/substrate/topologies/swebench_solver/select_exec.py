@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""SELECT test-execution — the run-and-observe seam that produces TestResults (sprint 140).
+"""SELECT test-execution — the run-and-observe seam that produces TestResults.
 
 For each applied patch (design §4): run the repo-DERIVED regression set + the solver's GENERATED
 reproduction test in the instance environment, parse pass/fail -> TestResults. The producer hosting this

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""best_of_n — the reusable best-of-N + correction loop (Wave-0 shared sub-topology, sprint 136).
+"""best_of_n — the reusable best-of-N + correction loop (Wave-0 shared sub-topology).
 
 Generalizes coding_flow's pattern: a seeder fans out N Drafts; each Candidate is validated by a
 CALLER-SUPPLIED validator; when a round's N verdicts land, a judge selects the passing candidate
@@ -13,7 +13,7 @@ exception is an INDEPENDENT judge: a model of a DISJOINT family from the drafter
 no mechanical check exists (finding #42, used by `applications/best_of_n_verified`). "Never a model" is
 about SELF-grading; a disjoint-family judge is not self-grading. `Verdict.source` names which it was —
 `"gate"` / `"check"` / `"model"` — so a reader can tell a real process exit from a model's 0/1 proxy
-(review C-5, field added).
+(field added).
 
 The shared 3-consumer contract (Draft / Candidate / Verdict / Solved / Exhausted, reused from coding_flow
 per WORKING_AGREEMENT) lives in ONE place so the loop's currency / determinism invariants cannot diverge
@@ -57,7 +57,7 @@ _Body = Callable[[Any], AsyncIterator[Any]]
 
 
 def seeder_factory(n: int) -> _Factory:
-    """The seed round: fan out N Drafts (round 1, empty context)."""
+    """The seed round: fan out N Drafts (empty context)."""
 
     async def seed(_inp: Any) -> AsyncIterator[Draft]:
         for i in range(n):
@@ -95,7 +95,7 @@ def select_first_judge_factory(n: int, max_rounds: int) -> _Factory:
 # Stage 5 (topology conversion). `best_of_n_fragment` is the loop as a frozen declaration
 # `Fragment`. It takes the drafter and validator BODIES (the
 # async generators the kernel drives), not caller factories, because a Producer declared from its
-# body records that body's `fingerprint.qualname` (BLACKBOARD 2026-11-25): a declaration composed
+# body records that body's `fingerprint.qualname`: a declaration composed
 # through `Topology.__call__` cannot pin a caller's lambda qualname, so the record regenerates under
 # a body-qualname map. The caller composes the Fragment into a `Topology`, adding the run-start
 # Initial on the seeder and the termination (a Fragment carries neither).
@@ -140,7 +140,7 @@ def _round_done(n: int) -> Join:
 
 
 def _seeder_body(n: int) -> _Body:
-    """The seed round body: fan out N Drafts (round 1, empty context). The declaration twin of
+    """The seed round body: fan out N Drafts (empty context). The declaration twin of
     `seeder_factory`'s inner generator."""
 
     async def seed(_inp: Any) -> AsyncIterator[Draft]:

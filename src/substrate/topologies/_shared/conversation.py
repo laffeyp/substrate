@@ -99,7 +99,7 @@ def speakers(
     if walkthrough:
         # One speaker reply is one conversational turn: 1024 tokens (~750 words) is far above any
         # real turn and bounds a looping small model to seconds, not the 300 s read timeout x3
-        # that hung test_instrument_ablation_delta for 900 s (UI sprint 097).
+        # that hung test_instrument_ablation_delta for 900 s ().
         return [OllamaResponder(model, system=s, max_tokens=TURN_MAX_TOKENS) for s in systems]
     return [DeterministicResponder(seed=i, menu=ci_menu) for i, _ in enumerate(systems)]
 

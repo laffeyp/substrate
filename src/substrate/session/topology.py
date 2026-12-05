@@ -314,7 +314,7 @@ def _session_started_factory(
 
 
 def _first_message_factory(user_message: "UserMessage") -> Callable[[], Any]:
-    """The `first_message` producer (sprint 217a; `session_open` before K263): writes the first
+    """The `first_message` producer (`session_open` before K263): writes the first
     turn's UserMessage on a fresh record, so `model-on-user-message` starts the first model call
     from `Runtime.run`. (A `Runtime.resume` on an empty record would skip `substrate.RunStarted`:
     `_resume_bootstrap` sees `max_seq == -1` and opens no run.)
@@ -417,7 +417,7 @@ def _model_factory(
         fragments = list(inp.get("fragments", [])) if hasattr(inp, "get") else []
         driver_text = inp.get("driver_command") if hasattr(inp, "get") else None
         if driver_text:
-            # UI sprint 123 (§ P.11): the operator's `//` line goes to the driver as written, with
+            # (§ P.11): the operator's `//` line goes to the driver as written, with
             # no prompt around it; the record holds exactly that, and the history leaves it out.
             yield PromptComposed(
                 text=str(driver_text),
@@ -576,9 +576,7 @@ def _model_factory(
                 )
             return
         beside_call = ""  # what the model said beside a native tool call
-        thinking_text = (
-            ""  # § AI (K-sprint 554): the model's separate thinking, read off the one-shot response
-        )
+        thinking_text = ""  # § AI: the model's separate thinking, read off the one-shot response
         reported_window: int | None = None  # § S.9: a harness's own report of its window
         first_call: int | None = None  # § S.5 (K350): a harness's first call's whole input
         if wrap_up_reason is None and tool_mode == ToolMode.NATIVE:
@@ -705,7 +703,7 @@ def _json_text(value: Any) -> str:
 
 def _streams(driver: object) -> TypeGuard[StreamingResponder]:
     """Whether the driver is a harness CLI that prints its event stream (K283). A `TypeGuard`, so
-    `if _streams(driver):` narrows `driver` to `StreamingResponder` at the call sites (card 405)."""
+    `if _streams(driver):` narrows `driver` to `StreamingResponder` at the call sites."""
     return isinstance(driver, StreamingResponder) and bool(driver.stream_format)
 
 
@@ -969,10 +967,10 @@ _SESSION_SETTINGS: View[dict[str, str]] = View(
 _TURN_HISTORY: View[Any] = View(
     ViewName(_Vocab.V_TURN_HISTORY.value), lambda: TurnHistory(TURN_EVENT_KINDS), lambda raw: raw
 )
-# The eighth View (stage 7 wave B, card B3a): the turn machine as a reducer, folding `advance`
+# The eighth View (stage 7 wave B, ): the turn machine as a reducer, folding `advance`
 # (turn.py) from INITIAL_TURN_STATE over the session's events and exposing the current TurnState.
 # `decode` is identity, as for _TURN_HISTORY — a predicate reads the same TurnState `value()`
-# returns. No Trigger reads it yet (card B4); registering it adds `turn_state` to the manifest's
+# returns. No Trigger reads it yet (); registering it adds `turn_state` to the manifest's
 # `views` list, the one record change this card lands.
 _TURN_STATE: View[Any] = View(
     ViewName(_Vocab.V_TURN_STATE.value), lambda: TurnStateView(), lambda raw: raw
@@ -991,7 +989,7 @@ _SESSION_VIEWS: tuple[View[Any], ...] = (
 
 
 def phase_is(phase: Phase) -> Callable[[Ctx[Any]], bool]:
-    """A pure predicate: the `turn_state` View's current phase is `phase` (card B4).
+    """A pure predicate: the `turn_state` View's current phase is `phase` ().
 
     `advance` (turn.py) folds the phase the Trigger predicates used to reconstruct by hand from the
     just-started/completed Producer and the turn-open count; this reads it back off the View, so a
@@ -1026,7 +1024,7 @@ def session_topology(config: SessionConfig) -> Topology:
     `(tool_name, args)` the model fires in order, matching `tool_loop`'s script convention;
     omit for the driver-parse path.
     """
-    # Stage 7 wave A (card A4, contract phase): the builder takes one SessionConfig. The body
+    # Stage 7 wave A (contract phase): the builder takes one SessionConfig. The body
     # below reads its 32 locals from `config`, so there is one source for every field; the
     # keyword-argument path and its TypeError guard are gone now every caller passes `config`.
     driver = config.driver
@@ -1073,7 +1071,7 @@ def session_topology(config: SessionConfig) -> Topology:
 
         first_turn_user_message = _run_first_message(run)
     # `driver_name`, `workspace_path`, `parent_session_id`, `parent_seq_at_call` are
-    # placeholders on the daemon's call-site contract; sprint 213/217/225 bind them.
+    # placeholders on the daemon's call-site contract; /217/225 bind them.
     # They ride the signature so the outer daemon does not shift when they wire up.
 
     harness_driver = _streams(driver)
@@ -1091,7 +1089,7 @@ def session_topology(config: SessionConfig) -> Topology:
     # stays `deterministic=False` on those paths.
     model_is_deterministic = isinstance(driver, DeterministicResponder)
 
-    # § P.3, UI sprint 121: the opt-in layout; None keeps the default (SYSTEM_SOURCES).
+    # § P.3, the opt-in layout; None keeps the default (SYSTEM_SOURCES).
     system_sources: frozenset[str] | None = (
         frozenset(SYSTEM_SOURCES | CACHE_LAYOUT_SOURCES) if cache_layout else None
     )
@@ -1282,7 +1280,7 @@ def session_topology(config: SessionConfig) -> Topology:
         return int(c[_RETURNED_TURNS]) < int(c[_USER_TURNS])
 
     def _final_reply(c: Ctx[Any]) -> bool:
-        # `_turn_open`, not `phase_is(MODEL_STEP)` (card B4): the phase at this ModelReply is not
+        # `_turn_open`, not `phase_is(MODEL_STEP)` (): the phase at this ModelReply is not
         # always MODEL_STEP. On the harness MCP path the model runs one long step, and each MCP
         # ToolCall inside it starts the tool producer, so `advance` has moved the phase to TOOL by
         # the harness's final reply. `_turn_open` reads the live-turn count, which the phase does
@@ -1292,7 +1290,7 @@ def session_topology(config: SessionConfig) -> Topology:
     # ── Producers ───────────────────────────────────────────────────────────────
     # Every Producer body is stateless across its firings EXCEPT `tool`: its `prev_write`
     # anti-spin marker (borrowed with the tool seam from `tool_loop`) persists across the firings
-    # of one run, so it uses the `state=` form (card 388 — the state factory runs once per run and
+    # of one run, so it uses the `state=` form (— the state factory runs once per run and
     # its body is shared across that run's firings). All others use `start=body`.
 
     # SessionStarted emit on RunStarted (was `b.instrument`). The instrument is a
@@ -1355,7 +1353,7 @@ def session_topology(config: SessionConfig) -> Topology:
         deterministic=model_is_deterministic,
     )
 
-    # the `tool` Producer keeps `prev_write` across its firings — the `state=` form (card 388).
+    # the `tool` Producer keeps `prev_write` across its firings — the `state=` form.
     # `_session_tool_factory` mints a fresh (inner state + body) pair per call; calling it once
     # per run and sharing that body across the run's firings reproduces the builder form, where
     # the kernel reused the single factory's inner state on every firing.
@@ -1666,7 +1664,7 @@ def session_topology(config: SessionConfig) -> Topology:
         Trigger(
             on=ProducerFailed,
             start=return_producer,
-            # `_producer_kind_from_ref==MODEL`, not `phase_is(MODEL_STEP)` (card B4): on the harness
+            # `_producer_kind_from_ref==MODEL`, not `phase_is(MODEL_STEP)` (): on the harness
             # MCP path a nested tool producer has moved the phase to TOOL by the time the model
             # fails, so the phase no longer names the model — not equivalent; the conjunct stays.
             when=lambda c: (
@@ -1688,7 +1686,7 @@ def session_topology(config: SessionConfig) -> Topology:
             start=return_producer,
             # A hard interrupt during a tool call cancels the tool, not the model; the turn ends
             # either way (lens F093: it used to end only when the model was cancelled).
-            # `_producer_kind_from_ref in (MODEL, TOOL)`, not `phase_is` (card B4): the phase cannot
+            # `_producer_kind_from_ref in (MODEL, TOOL)`, not `phase_is` (): the phase cannot
             # tell which producer was cancelled — on the harness MCP path it sits at TOOL while the
             # model runs, and an off-path producer cancelled there would read TOOL too; the conjunct
             # stays so a cancel of exactly the model or the tool returns the turn.
@@ -1807,7 +1805,7 @@ def session_topology(config: SessionConfig) -> Topology:
     if language_producer is not None:
         producers.append(language_producer)
 
-    termination = config.termination  # the caller's choice is the one set (sprint 453)
+    termination = config.termination  # the caller's choice is the one set
     if run is not None:
         # v0.14 (§ Z.2): a run session reports when its turn ends, and finalises on the report
         # instead of pausing for a person. `compose_run` returns the report Producer and its
@@ -1865,7 +1863,7 @@ from .session_prompt_producer import (  # noqa: E402
 )
 from .skills import skill_fragment_producer_factory  # noqa: E402
 from ..language.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
-from .turn import Phase  # noqa: E402  # card B4: the phase the Triggers read via phase_is
+from .turn import Phase  # noqa: E402  # the phase the Triggers read via phase_is
 from .transcript import (  # noqa: E402
     TURN_EVENT_KINDS,
     _group_by_turn,

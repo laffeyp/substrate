@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""SELECT — the swebench solver's selection phase (sprint 139).
+"""SELECT — the swebench solver's selection phase.
 
 Reranks the round's AppliedPatches by the solver's OWN test results into one SelectedPatch. The selection
 LOGIC here is PURE and DETERMINISTIC given the recorded TestResults (design §4): it is replayable. Only
 the test EXECUTION that produces TestResults — running the repo-DERIVED regression set + a generated
 reproduction test in the instance container — is the run-and-observe Docker seam (`replayable=False`), a
-SEPARATE component (`select_exec.py`, sprint 140).
+SEPARATE component (`select_exec.py`).
 
 Agentless's rerank: filter to regression-passing, prefer reproduction-resolved, majority-vote on the
 normalized patch, deterministic tiebreak. Fall back to regression-only when no candidate passes reproduction.

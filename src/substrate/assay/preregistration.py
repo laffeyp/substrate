@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Pre-registration gate for confirmatory assay runs — sprint 151.
+"""Pre-registration gate for confirmatory assay runs —
 
 A confirmatory run is a bet with pre-declared stakes. `docs/benchmarking/benchmarking-preregistration-template.md`
 (18 sections) states the discipline: copy the template, fill every field, commit the file

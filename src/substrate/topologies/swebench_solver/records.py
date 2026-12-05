@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""swebench_solver records — the locked vocabulary (sprint 133), as frozen Structs.
+"""swebench_solver records — the locked vocabulary, as frozen Structs.
 
 Vocabulary doc: `process/signals/swebench-solver-vocabulary.md`. Registered in WORKING_AGREEMENT.
 
@@ -60,7 +60,7 @@ class SuspectElements(Struct, frozen=True):
 
 class EditLocations(Struct, frozen=True):
     """Fine-grained edit targets (`file::element` or `file:line-range`) — the REPAIR loop's input. The
-    Repairer's input_builder composes these into the shared `Draft.context` (sprint 5)."""
+    Repairer's input_builder composes these into the shared `Draft.context`."""
 
     targets: tuple[str, ...]
 

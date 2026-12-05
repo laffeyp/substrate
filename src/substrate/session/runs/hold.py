@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The caller's hold on its runs (kernel sprint 330; session vocabulary § Z.1, research r9 § 4).
+"""The caller's hold on its runs (session vocabulary § Z.1, research r9 § 4).
 
 A run started by a session belongs to that session. `RunTable.start` runs it on its own event loop in
 a worker thread and returns at once. When the run is started from inside the caller's tool, its
@@ -299,7 +299,7 @@ class RunArgs(Struct, frozen=True):
 def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
     """The `run` tool for the session `owner`: stop, step through or replay a run it started. A
     run another session started is refused. `runs` is the table the session service holds the
-    session's runs in (card 447): the run tool, the model step's drain, the session-end stop and
+    session's runs in: the run tool, the model step's drain, the session-end stop and
     the daemon's run endpoints all read that one table. A tool no session service owns gets a
     fresh table."""
     table = runs if runs is not None else RunTable()

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Session prompt builder and history window (piece A, sprint 207; rebuilt in K261).
+"""Session prompt builder and history window (piece A; rebuilt in K261).
 
 `compose_model_prompt` builds the whole prompt for one model call: the seed, the session's prompt
 fragments and per_turn by precedence, the kept turns with the current one last, any interrupt,
@@ -383,7 +383,7 @@ def _event_lines(
             return [f"[background task {payload.get('task_id', '?')} ended]"]
     if kind == _KIND_FINAL_ANSWER:
         # Records before v0.3 (vocabulary § K.3): a plain reply wrote a ModelReply and a
-        # FinalAnswer with the same text; the driver read every answer twice (UI sprint 116). A
+        # FinalAnswer with the same text; the driver read every answer twice (). A
         # FinalAnswer with its own text (a bail-out) still renders.
         final = str(payload.get("text", ""))
         return [f"FINAL: {final}"] if final != state.last_reply else []

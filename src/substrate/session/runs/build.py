@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Build: one task worked in its own worktree (kernel sprint 332; research r9 § 2, § 8.1).
+"""Build: one task worked in its own worktree (research r9 § 2, § 8.1).
 
 The input is a sprint card through the `build` tool. Only the task is required; the card's other
 fields (the files it touches, the files to read first, notes, or a whole card) are optional, and
@@ -93,7 +93,7 @@ def start_build(
 ) -> tuple[str, str]:
     """Start the build and return (its run id, its branch) at once. `driver_for(worktree)` gives the
     worker's model, run in its worktree. `script` is a deterministic worker's tool calls, for tests.
-    `tasks` is the bash-task table of the session service that runs the build (card 446): the
+    `tasks` is the bash-task table of the session service that runs the build: the
     worker's bash tools and its model step share it, and the service stops what is left in it when
     it quits. A build run on its own gets a fresh table."""
     tasks = tasks if tasks is not None else TaskTable()

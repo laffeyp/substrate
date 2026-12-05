@@ -7,8 +7,8 @@ standing-session registry, the local daemon's client, the session and tool-loop 
 the language catalog and drift detector the session's measurements use are applications built on
 that kernel, and the conformance suite (the release gate) is a client
 of it; they are exported here. Until 2026-10-08 `api` re-exported
-them, so the kernel's facade depended on the applications above it (lens audit F042), and the
-registry lived at the package root beside the kernel (F051).
+them, so the kernel's facade depended on the applications above it, and the
+registry lived at the package root beside the kernel.
 """
 
 from __future__ import annotations

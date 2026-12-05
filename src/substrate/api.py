@@ -15,7 +15,7 @@ public catch surface — torn/crc faults are handled by recovery and surfaced as
 reports or RecordIncompleteError; a non-canonical emission becomes a recorded
 ProducerEmittedInvalidEvent (never raised to the caller); FrameTooLargeError cannot reach a
 caller (oversized payloads are blob-offloaded before framing: emissions, injected events and the
-invalid-emission wrapper since 2026-10-08, lens audit F019/F040; a failed append consumes no seq); ReentrantAppendError is a
+invalid-emission wrapper since 2026-10-08; a failed append consumes no seq); ReentrantAppendError is a
 programming bug, not a condition to catch. All are reachable via the SubstrateError base if
 truly needed."""
 
@@ -263,9 +263,9 @@ __all__ = [
     "assert_event",
     "assert_no_event",
     "assert_sequence",
-    # configuration — the per-user state root (config-externalization, sprint 246)
+    # configuration — the per-user state root (config-externalization)
     "substrate_home",
-    # bundle loading surface — restored on 2026-12-04 after sprint 519 moved bundles into
+    # bundle loading surface — restored on 2026-12-04 after moved bundles into
     # session; a lazy `__getattr__` below imports each name from
     # `substrate.session.bundles` at attribute-access time, so the import does
     # not run at module-load and the wave-C-2 session→runs→tool_loop cycle stays broken.
@@ -294,7 +294,7 @@ def __getattr__(name: str) -> Any:
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-# r4:579 inlined `substrate_home` here after sprint 519 moved `bundles` out of api's import
+# r4:579 inlined `substrate_home` here after moved `bundles` out of api's import
 # cycle; the old `substrate.home` module is gone, and api is the single public home for it.
 def substrate_home() -> Path:
     """The root of substrate's per-user state tree.

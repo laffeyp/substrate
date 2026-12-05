@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Supervised background commands for the bash tool (UI sprint 103).
+"""Supervised background commands for the bash tool ().
 
 The reference is Claude Code's Bash tool (code.claude.com/docs/en/tools-reference, "Background
 commands"): `run_in_background` returns a task id at once; output streams to a file; a task is read
@@ -77,7 +77,7 @@ def _descendants(root_pids: set[int], pgid: int) -> set[int]:
 
 
 class TaskStatus(StrEnum):
-    """A background task's state, read from its processes. UI sprint 107: these were bare strings
+    """A background task's state, read from its processes. these were bare strings
     compared in eight places across the kernel and retyped in the client; `scripts/gen_kinds.py`
     now generates the client's copy from this class."""
 
@@ -253,7 +253,7 @@ class TaskTable:
                         pass
                     self.stop(t, f"its output passed {self._cap} bytes")
 
-    # ── telling the model (UI sprint 104) ──────────────────────────────────
+    # ── telling the model () ──────────────────────────────────
 
     def drain_ended(self, owner: str, tail_chars: int = 500) -> list[dict[str, Any]]:
         """Every task of `owner` that ended and has not been reported, each once: its description

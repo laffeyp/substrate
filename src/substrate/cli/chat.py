@@ -24,8 +24,7 @@ from .daemon import _ensure_daemon_running
 
 
 class ListTarget(StrEnum):
-    """CLI `/list <target>` — the four valid target values. Sprint 073:
-    argv validates via `ListTarget(raw)` at the top of the /list handler
+    """CLI `/list <target>` — the four valid target values. argv validates via `ListTarget(raw)` at the top of the /list handler
     and dispatches on enum members downstream. `ListTarget(bad)` raises
     `ValueError` naming the offending string; the /list handler catches
     and prints the CLI-facing error."""
@@ -62,7 +61,7 @@ class SlashCommand(StrEnum):
     RUN = "/run"
 
 
-# ── piece D sprint 219: REPL loop + SSE streaming during a blocked turn ─────
+# ── piece D REPL loop + SSE streaming during a blocked turn ─────
 
 
 def _readline_with_interrupt(prompt: str = "> ") -> str:
@@ -164,9 +163,9 @@ def _sse_stream(session_id: str, stop_event: Any, *, verbose: bool = False) -> N
             pass
 
 
-# ── piece D sprint 221: slash-command router (nine slashes per §6 table) ────
+# ── piece D slash-command router (nine slashes per §6 table) ────
 
-_SLASH_HELP = """slashes (piece D sprint 221):
+_SLASH_HELP = """slashes (piece D ):
   /exit                       end the session (fires SessionEnded{user_exit})
   /model <name>               PATCH the session's driver; persists across parks
   /tools <a,b,c>              PATCH the session's tool allow-list; persists
@@ -471,7 +470,7 @@ def chat(
 ) -> None:
     """Open a session against the daemon and drive it from a REPL. Reads
     defaults from `~/.substrate/config.toml [defaults]` for any option not
-    passed. Piece D: sprint 218 shipped the create step; sprint 219 wires
+    passed. Piece D shipped the create step wires
     the REPL + SSE streaming."""
 
     defaults = _defaults()
@@ -479,7 +478,7 @@ def chat(
     workspace_val = workspace or defaults["workspace"]
     if not workspace_val.startswith("~"):
         # A relative workspace names a directory under the CLI's cwd. The daemon refuses one: it
-        # would resolve against the daemon's own cwd (lens audit F002). A `~` path goes as written
+        # would resolve against the daemon's own cwd. A `~` path goes as written
         # so the daemon maps `~/.substrate/sandbox` into its own state root.
         workspace_val = os.path.abspath(workspace_val)  # symlinks kept, as the daemon keeps them
     _ensure_daemon_running()

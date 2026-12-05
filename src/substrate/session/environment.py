@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The session's environment baseline (session vocabulary § P.2, sprint K273).
+"""The session's environment baseline (session vocabulary § P.2).
 
 `session_baseline` reads the facts a model needs about where it runs: the workspace, the git
 repository it sits in, the platform, the driver, the date, and the project's own context file.

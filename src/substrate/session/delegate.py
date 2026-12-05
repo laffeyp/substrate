@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """delegate — a session hands a subtask to a child session and the answer folds back (application-
-parity W2.1; kernel sprint 323, research r8 § 4.6).
+parity W2.1, research r8 § 4.6).
 
 Every child is a session in the registry: it has a record, a pane a person can write to, and its
 caller as its parent (`composite_of`), so ending or deleting the caller ends or deletes it. A child
@@ -183,7 +183,7 @@ def _session_child(
         }
     from substrate.session import UserMessage
 
-    # interrupting the parent's turn interrupts this child's turn (UI sprint 102)
+    # interrupting the parent's turn interrupts this child's turn ()
     register_cancel(_interrupter(registry, session_id))
     try:
         _final, record_root = registry.turn_sync(
@@ -321,7 +321,7 @@ def make_delegate(
 
         # The standing session's turn_index and tail seq are read under its turn lock (the
         # builder runs inside turn_sync): read before it, two callers delegating at once got the
-        # same turn_index and one could take the other's answer (UI sprint 109, N003).
+        # same turn_index and one could take the other's answer (N003).
         snapshot = {"tail_seq": -1}
 
         def _build(_manifest: Any, record_path: Path) -> Any:
@@ -437,8 +437,8 @@ def make_delegate(
         "answered or talked through; for a change you want on its own branch, use build",
         False,  # runs a real child session
         run,
-        # The schema travels with the tool (review C-10); `x-args-passthrough` hands `run` the
-        # whole named-args dict (sprint 212).
+        # The schema travels with the tool; `x-args-passthrough` hands `run` the
+        # whole named-args dict.
         {
             "type": "object",
             "properties": {

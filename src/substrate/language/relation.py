@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Measures of the relation between a user's text and the model's (round 4). None judges whether
+"""Measures of the relation between a user's text and the model's. None judges whether
 the reply answered well; each is form or lexicon lookup."""
 
 from __future__ import annotations
@@ -128,7 +128,7 @@ def lagged_correlation(
     leader: Sequence[float], follower: Sequence[float], lag: int = 1
 ) -> float | None:
     """Pearson correlation of the change in `follower` at turn t with the change in `leader` at
-    turn t - lag: whether one side moves after the other (round 4, convergence)."""
+    turn t - lag: whether one side moves after the other (convergence)."""
     dl = [b - a for a, b in zip(leader, leader[1:], strict=False)]
     df = [b - a for a, b in zip(follower, follower[1:], strict=False)]
     pairs = list(zip(dl[: len(dl) - lag], df[lag:], strict=False))

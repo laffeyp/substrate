@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Form measures on one text (round 4, kind 1), each to its published definition.
+"""Form measures on one text (kind 1), each to its published definition.
 
 Every function is pure. Lexical measures take the word tokens of substrate-text-1 (`text.words`),
 in order. A function returns None when its input is shorter than the measure is defined for.
@@ -23,7 +23,7 @@ from substrate.language.text import FormatCounts
 
 ZLIB_LEVEL = 9
 
-# The shortest window each measure is reported for (sprint 306, docs/language/windows.md): words,
+# The shortest window each measure is reported for (docs/language/windows.md): words,
 # except DFA (sentences) and burstiness (occurrences of each word counted). MTLD's 100 words is
 # Koizumi & In'nami (2012); the rest were measured. Compression ratio has no minimum: it falls with
 # length up to 6,400 words, so its values are compared only at equal lengths.

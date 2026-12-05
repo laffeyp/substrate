@@ -15,7 +15,7 @@ from typing import Any
 
 
 def describe_error(exc: BaseException, *, _depth: int = 0) -> str:
-    """An exception as the text a record or a message carries (kernel sprint 297; design spec §6.2:
+    """An exception as the text a record or a message carries (design spec §6.2:
     the detail names the place, the value and the rule). `TypeName: str(exc)`, the class alone when
     `str` is empty, then `; caused by ...` for an explicit `__cause__`, three levels at most.
     `repr()` is not used: for an `OSError` it keeps errno and the OS text and drops the path."""

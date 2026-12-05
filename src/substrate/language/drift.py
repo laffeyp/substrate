@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Page-Hinkley test for a change in the mean of one measure's series (sprint 305).
+"""The Page-Hinkley test for a change in the mean of one measure's series.
 
 Page (1954), Hinkley (1971), in the incremental form MOA and river use: with x_bar_t the mean of
 x_1..x_t,

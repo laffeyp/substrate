@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What every profile measure is called, counted in and means (sprint K312).
+"""What every profile measure is called, counted in and means.
 
 One entry per measure `profile()` returns. The app reads this table (generated into
 `web/vm/language_measures.gen.ts`) for lane names, units, display ranges and the two-sentence
@@ -27,7 +27,7 @@ class Group(StrEnum):
 
 
 class Family(StrEnum):
-    """Research round 5's families, the order of the full page."""
+    """families, the order of the full page."""
 
     SIZE = "size and rhythm"
     DIVERSITY = "lexical diversity"

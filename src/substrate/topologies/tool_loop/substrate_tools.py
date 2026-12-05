@@ -107,7 +107,7 @@ _RUN_TOPOLOGY_POLL_SCHEMA: dict[str, Any] = {
         "run_id": {"type": "string"},
     },
     "required": ["name", "run_id"],
-    "x-args-passthrough": True,  # sprint 049 — see _RUN_TOPOLOGY_SCHEMA.
+    "x-args-passthrough": True,  # — see _RUN_TOPOLOGY_SCHEMA.
 }
 
 
@@ -213,7 +213,7 @@ def _run_topology_impl(
     # for finalised; {run_id, record_root, status} for async.
     if response.get("status") == RunStatus.FINALISED:
         # Pull the terminal envelope's payload as `output` — same as
-        # sprint 225d's status handler does. Kept here (rather than on
+        # 's status handler does. Kept here (rather than on
         # the daemon side) so a synchronous run also returns output
         # without a follow-up status call.
         record_root = response["record_root"]
@@ -297,7 +297,7 @@ def make_run_topology_poll(daemon_client: DaemonClient) -> Tool:
     )
 
 
-# ── sprint 227: inspect_record + progressive disclosure + HMAC cursor ────
+# ── inspect_record + progressive disclosure + HMAC cursor ────
 
 
 _INSPECT_RECORD_SCHEMA: dict[str, Any] = {
@@ -333,7 +333,7 @@ _INSPECT_RECORD_SCHEMA: dict[str, Any] = {
         "compare_record": {"type": "string"},
     },
     "required": ["record"],
-    "x-args-passthrough": True,  # sprint 049 — hand run() the dict, not positional list.
+    "x-args-passthrough": True,  # — hand run() the dict, not positional list.
 }
 
 
@@ -374,7 +374,7 @@ def _sign_cursor(payload: dict[str, Any], hmac_key: bytes) -> str:
     signature = hmac.new(hmac_key, payload_bytes, hashlib.sha256).digest()
     # HMAC-SHA256 is always 32 bytes; use a fixed-width prefix, not a delimiter.
     # A delimiter (b".") collides when the signature contains 0x2E, which
-    # happens with ~12% probability per cursor (sprint 242 root cause).
+    # happens with ~12% probability per cursor (root cause).
     return base64.urlsafe_b64encode(signature + payload_bytes).decode("ascii")
 
 
@@ -390,7 +390,7 @@ def _verify_cursor(cursor: str, hmac_key: bytes) -> dict[str, Any] | None:
 
     try:
         raw = base64.urlsafe_b64decode(cursor.encode("ascii"))
-        # HMAC-SHA256 is exactly 32 bytes; split at that boundary (sprint 242).
+        # HMAC-SHA256 is exactly 32 bytes; split at that boundary.
         if len(raw) < 32:
             return None
         signature, payload_bytes = raw[:32], raw[32:]
@@ -405,7 +405,7 @@ def _verify_cursor(cursor: str, hmac_key: bytes) -> dict[str, Any] | None:
 
 def _extract_application_name(record_root: str) -> str | None:
     """The record's topology/application name: RunStarted.payload.name, written by the caller of
-    `Runtime.run(..., name=...)` (UI sprint 097). This used to read payload.topology as a string;
+    `Runtime.run(..., name=...)` (). This used to read payload.topology as a string;
     payload.topology is the topology's STRUCTURE (a dict), so it never matched any real record.
     Reads only the record's first line (api.read_first_envelope)."""
     from pathlib import Path
@@ -477,7 +477,7 @@ def _inspect_record_impl(
     continue_from = args.continue_from
     cap_tokens = _cap_tokens(driver_context_tokens)
     # `limit` caps events per page (format="events"). The schema advertised it and the code
-    # never read it until UI sprint 097.
+    # never read it until
     page_limit = positive_int(args.limit, "limit", 10**9)
 
     if continue_from is not None:
@@ -581,7 +581,7 @@ def _inspect_record_impl(
                 return {"format": "events", "events": [], "has_more": False}
         envelopes = list(
             api.read_record(record_root, resolve_blobs=True)
-        )  # Sprint 095: the model reads payloads
+        )  # the model reads payloads
         filtered = _filter_events(envelopes, filt)
         if start_seq > 0:
             filtered = [env for env in filtered if int(env.get("seq", -1)) >= start_seq]
@@ -698,7 +698,7 @@ def make_inspect_record(
     )
 
 
-# ── sprint 228: four list-* read-only tool wrappers ─────────────────────
+# ── four list-* read-only tool wrappers ─────────────────────
 
 
 class _SessionRegistryLike(Protocol):
@@ -717,7 +717,7 @@ _LIST_RECORDS_SCHEMA: dict[str, Any] = {
         "session_name": {"type": "string"},
         "limit": {"type": "integer", "minimum": 1},
     },
-    "x-args-passthrough": True,  # sprint 049 — the Struct is decoded from the one dict.
+    "x-args-passthrough": True,  # — the Struct is decoded from the one dict.
 }
 
 _LIST_TOPOLOGIES_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
@@ -834,7 +834,7 @@ def _make_list_sessions_impl(
 ) -> dict[str, Any]:
     """Two buckets: live + parked. Reads `SessionStatus` members off the
     manifest so a rename or a new bucket lands at import via NameError
-    instead of drifting silently on the wire (sprint 070 promoted
+    instead of drifting silently on the wire (promoted
     STATUS_* constants to a StrEnum)."""
     from substrate.session.registry import SessionStatus
 

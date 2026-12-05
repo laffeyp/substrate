@@ -794,7 +794,7 @@ class SwebenchLogProjectionOracle:
             if isinstance(ground_truth, Mapping)
             else str(ground_truth)
         )
-        # Localization recall for the writeup (F2 fix, sprint 160) — same as the record-oracle
+        # Localization recall for the writeup (F2 fix) — same as the record-oracle
         # path. The GradeResult is the primary; recall lands on Result too.
         suspects = suspect_files_from_record(events)
         gold_patch = str(ground_truth.get("patch", "")) if isinstance(ground_truth, Mapping) else ""

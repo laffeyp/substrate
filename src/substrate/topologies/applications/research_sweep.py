@@ -169,7 +169,7 @@ def _critic_factory(question: str, responder: Responder) -> _Body:
 
     # death-resilience, as a SET with the reader (F-4 / KIT_DIARY #16): a failed critic call must
     # still emit Gaps, or the synthesize trigger never fires and the sweep finalises with no answer.
-    # K254 retires this (ledger F127, F189): the swallow becomes propagation, and this wrap goes.
+    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
     return on_failure(critic, emit=critic_failed)
 
 
@@ -195,7 +195,7 @@ def _synthesizer_factory(question: str, responder: Responder) -> _Body:
 
     # the reduce seam gets the same guard: a failed synthesizer call still emits Synthesis (a recorded
     # failure), so the run reaches its terminal with an honest marker rather than silent-no-answer.
-    # K254 retires this (ledger F127, F189): the swallow becomes propagation, and this wrap goes.
+    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
     return on_failure(synthesizer, emit=synthesis_failed)
 
 
