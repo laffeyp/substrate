@@ -15,7 +15,7 @@ import inspect
 
 import pytest
 
-from substrate.topologies.applications.registry import ApplicationSpec, load_manifests
+from substrate.topologies.session.application_registry import ApplicationSpec, load_manifests
 
 
 @pytest.fixture(scope="module")

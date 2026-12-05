@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.applications.registry import (
+from substrate.topologies.session.application_registry import (
     ApplicationSpec,
     ManifestError,
     load_manifests,
