@@ -2053,11 +2053,12 @@ def _next_turn_index_from_record(record_root: Path) -> int:
         return 0
     highest = -1
     try:
-        for env in api.read_record(
-            record_root, resolve_blobs=True
-        ):  # Sprint 095: a long UserMessage is a blob
+        # Raw read: composed-prompt blobs dominate the record and the scan never looks at them.
+        # A long UserMessage is stored as a blob stub with no turn_index, so only that kind is
+        # redeemed (Sprint 095).
+        for env in api.read_record(record_root, resolve_blobs=False):
             if env.get("kind") == UserMessage.__name__:
-                payload = env.get("payload") or {}
+                payload = api.resolve_blob_payload(env.get("payload") or {}, record_root)
                 if isinstance(payload, dict) and "turn_index" in payload:
                     highest = max(highest, int(payload["turn_index"]))
     except Exception:  # noqa: BLE001, S110 — mid-write record or torn tail: an unreadable envelope reads as "no known turn_index"; boot_scan sees the state one step later.
