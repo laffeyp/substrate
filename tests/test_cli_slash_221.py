@@ -66,20 +66,20 @@ def _capture_err(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Capture the router's stderr `_err.print` output. Not a mock of a
     boundary — this captures a UI channel so we can inspect the human
     output on unit-only slashes (/help, /run deferral, etc.)."""
-    from substrate import cli
+    from substrate.cli import _common as cli_common
 
     lines: list[str] = []
-    monkeypatch.setattr(cli._err, "print", lambda msg, **_kw: lines.append(str(msg)))
+    monkeypatch.setattr(cli_common._err, "print", lambda msg, **_kw: lines.append(str(msg)))
     return lines
 
 
 def _route(
     line: str, session: dict[str, Any], pending: dict[str, Any] | None = None
 ) -> tuple[bool, dict[str, Any]]:
-    from substrate import cli
+    from substrate.cli import chat as cli_chat
 
     p = pending if pending is not None else {}
-    handled = cli._slash_route(line, session, p)
+    handled = cli_chat._slash_route(line, session, p)
     return handled, p
 
 
@@ -93,7 +93,7 @@ def test_help_prints_slash_list_and_returns_true(
     enum instead of a hardcoded tuple means a new slash added to
     SlashCommand without updating _SLASH_HELP trips this test — no drift
     between the router's dispatch set and the help text."""
-    from substrate.cli import SlashCommand
+    from substrate.cli.chat import SlashCommand
 
     handled, _ = _route("/help", session)
     assert handled is True
@@ -114,7 +114,7 @@ def test_slash_command_exit_matches_session_end_on_exit_sentinel() -> None:
     off substrate.topologies, so the literal lives in both files; this
     test pins them equal at CI. A rename on one side without the other
     trips this test, before users notice /exit stops ending sessions."""
-    from substrate.cli import SlashCommand
+    from substrate.cli.chat import SlashCommand
     from substrate.topologies.session.vocabulary import END_ON_EXIT_SENTINEL
 
     assert SlashCommand.EXIT.value == END_ON_EXIT_SENTINEL, (

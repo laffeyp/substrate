@@ -18,7 +18,8 @@ import pytest
 from click.testing import CliRunner
 
 from substrate.api import Runtime, first_divergence, read_record
-from substrate.cli import EXIT_OK, main
+from substrate.cli import main
+from substrate.cli._common import EXIT_OK
 from substrate.reference._models import DeterministicResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topologies.pair_coding import pair_coding_topology

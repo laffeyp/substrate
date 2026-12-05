@@ -16,12 +16,12 @@ from msgspec import Struct
 
 from substrate.api import Runtime, register_topology, threshold_count
 from substrate.declaration import Initial, Producer, Topology
-from substrate.cli import (
+from substrate.cli import main
+from substrate.cli._common import (
     EXIT_CONFIG,
     EXIT_FAILED,
     EXIT_OK,
     EXIT_PAUSED,
-    main,
 )
 
 # A pause/resume topology written to a temp module so the CLI resolves it (and the resume
@@ -172,42 +172,50 @@ _CLI_ALLOWED_SUBSTRATE_IMPORTS: frozenset[str] = frozenset(
 
 
 def test_cli_imports_only_substrate_api():
-    cli_path = Path(__file__).parent.parent / "src" / "substrate" / "cli.py"
-    tree = ast.parse(cli_path.read_text())
+    cli_dir = Path(__file__).parent.parent / "src" / "substrate" / "cli"
+    cli_files = sorted(cli_dir.glob("*.py"))
+    assert cli_files, f"no cli modules under {cli_dir}"
     offenders: list[str] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom):
-            mod = node.module or ""
-            if mod == "substrate":
-                # `from substrate import api` — or one of the audited allowances
-                names = {a.name for a in node.names}
-                bad = names - _CLI_ALLOWED_SUBSTRATE_IMPORTS
-                if bad:
-                    offenders.append(f"from substrate import {sorted(bad)}")
-            elif mod.startswith("substrate."):
-                # `from substrate.<sub> import ...` — only substrate.api or an
-                # audited sub-module is allowed.
-                sub = mod.split(".", 1)[1].split(".", 1)[0]
-                if sub not in _CLI_ALLOWED_SUBSTRATE_IMPORTS:
-                    offenders.append(f"from {mod} import ...")
-        elif isinstance(node, ast.Import):
-            for a in node.names:
-                if a.name.startswith("substrate."):
-                    sub = a.name.split(".", 1)[1].split(".", 1)[0]
+    for cli_path in cli_files:
+        tree = ast.parse(cli_path.read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                if node.level:
+                    # a relative import stays inside the cli package
+                    continue
+                mod = node.module or ""
+                if mod == "substrate":
+                    # `from substrate import api` — or one of the audited allowances
+                    names = {a.name for a in node.names}
+                    bad = names - _CLI_ALLOWED_SUBSTRATE_IMPORTS
+                    if bad:
+                        offenders.append(f"{cli_path.name}: from substrate import {sorted(bad)}")
+                elif mod.startswith("substrate."):
+                    # `from substrate.<sub> import ...` — only substrate.api or an
+                    # audited sub-module is allowed.
+                    sub = mod.split(".", 1)[1].split(".", 1)[0]
                     if sub not in _CLI_ALLOWED_SUBSTRATE_IMPORTS:
-                        offenders.append(f"import {a.name}")
-        elif (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "import_module"
-            and node.args
-            and isinstance(node.args[0], ast.Constant)
-            and str(node.args[0].value).startswith("substrate")
-        ):
-            # A string import is an import (lens audit F061: the CLI reached topologies through
-            # importlib.import_module, with a comment saying it did so to pass this contract).
-            offenders.append(f"importlib.import_module({node.args[0].value!r})")
-    assert not offenders, f"cli.py imports non-api substrate modules (F-API-6): {offenders}"
+                        offenders.append(f"{cli_path.name}: from {mod} import ...")
+            elif isinstance(node, ast.Import):
+                for a in node.names:
+                    if a.name.startswith("substrate."):
+                        sub = a.name.split(".", 1)[1].split(".", 1)[0]
+                        if sub not in _CLI_ALLOWED_SUBSTRATE_IMPORTS:
+                            offenders.append(f"{cli_path.name}: import {a.name}")
+            elif (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "import_module"
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and str(node.args[0].value).startswith("substrate")
+            ):
+                # A string import is an import (lens audit F061: the CLI reached topologies through
+                # importlib.import_module, with a comment saying it did so to pass this contract).
+                offenders.append(
+                    f"{cli_path.name}: importlib.import_module({node.args[0].value!r})"
+                )
+    assert not offenders, f"cli modules import non-api substrate modules (F-API-6): {offenders}"
 
 
 # ── end-to-end smoke over a real record ────────────────────────────────────────

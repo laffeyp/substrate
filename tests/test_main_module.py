@@ -37,7 +37,7 @@ def test_substrate_install_links_the_command_and_adds_it_to_path_once(
     script.write_text("#!/bin/sh\n")
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setattr(cli, "_installed_script", lambda: script)
+    monkeypatch.setattr("substrate.cli.install._installed_script", lambda: script)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("SHELL", "/bin/zsh")
     monkeypatch.setenv("PATH", "/usr/bin:/bin")

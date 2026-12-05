@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
+from substrate.cli._common import EXIT_CONFIG
+
 from substrate.topologies.session.templates.interpolate import (
     TemplateError,
     parse_template_header,
@@ -75,9 +77,8 @@ def test_parse_template_header_missing_raises() -> None:
 @pytest.fixture
 def wizard_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Point _BUNDLES_ROOT at tmp so the CLI writes into isolation."""
-    from substrate import cli
 
-    monkeypatch.setattr(cli, "_bundles_root_cli", lambda: tmp_path)
+    monkeypatch.setattr("substrate.cli.bundle._bundles_root_cli", lambda: tmp_path)
     return tmp_path
 
 
@@ -124,5 +125,5 @@ def test_wizard_unknown_template_exits_config(wizard_env: Path) -> None:
     from substrate import cli
 
     result = CliRunner().invoke(cli.main, ["bundle", "create", "x", "--wizard=no-such-template"])
-    assert result.exit_code == cli.EXIT_CONFIG
+    assert result.exit_code == EXIT_CONFIG
     assert "template" in result.output.lower()

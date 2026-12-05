@@ -8,7 +8,8 @@ import pytest
 from click.testing import CliRunner
 
 from substrate.api import Runtime
-from substrate.cli import EXIT_OK, main
+from substrate.cli import main
+from substrate.cli._common import EXIT_OK
 from substrate.topologies.debate import debate_topology
 from substrate.topologies.natural_conversation import natural_conversation_topology
 

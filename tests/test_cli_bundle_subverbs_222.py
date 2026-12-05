@@ -14,12 +14,13 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
+from substrate.cli._common import EXIT_CONFIG
+
 
 @pytest.fixture
 def bundles_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    from substrate import cli
 
-    monkeypatch.setattr(cli, "_bundles_root_cli", lambda: tmp_path)
+    monkeypatch.setattr("substrate.cli.bundle._bundles_root_cli", lambda: tmp_path)
     return tmp_path
 
 
@@ -42,7 +43,7 @@ def test_bundle_create_on_existing_refuses(bundles_root: Path) -> None:
 
     (bundles_root / "already").mkdir()
     result = CliRunner().invoke(cli.main, ["bundle", "create", "already"])
-    assert result.exit_code == cli.EXIT_CONFIG
+    assert result.exit_code == EXIT_CONFIG
     assert "already exists" in result.output
 
 
@@ -77,5 +78,5 @@ def test_bundle_show_missing_bundle_exits_config(bundles_root: Path) -> None:
     from substrate import cli
 
     result = CliRunner().invoke(cli.main, ["bundle", "show", "no-such-bundle"])
-    assert result.exit_code == cli.EXIT_CONFIG
+    assert result.exit_code == EXIT_CONFIG
     assert "no bundle" in result.output

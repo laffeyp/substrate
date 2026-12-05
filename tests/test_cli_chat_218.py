@@ -23,12 +23,13 @@ from click.testing import CliRunner
 
 from substrate import _daemon as daemon_client
 from substrate import cli
+from substrate.cli._common import EXIT_CONFIG
 
 
 @pytest.fixture(autouse=True)
 def _stub_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
     """Skip the daemon liveness probe and the create-session HTTP call."""
-    monkeypatch.setattr(cli, "_ensure_daemon_running", lambda: None)
+    monkeypatch.setattr("substrate.cli.chat._ensure_daemon_running", lambda: None)
 
     def _fake_create(driver: str, **kw: object) -> dict[str, object]:
         return {
@@ -46,7 +47,7 @@ def _stub_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
 def config_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Point the CLI at a tmp config file."""
     p = tmp_path / "config.toml"
-    monkeypatch.setattr(cli, "_config_path_default", lambda: p)
+    monkeypatch.setattr("substrate.cli._common._config_path_default", lambda: p)
     return p
 
 
@@ -115,7 +116,7 @@ def test_daemon_verb_without_server_path_exits_64(config_path: Path) -> None:
     runner = CliRunner()
     # config missing entirely — the file doesn't exist
     result = runner.invoke(cli.main, ["daemon"], catch_exceptions=False)
-    assert result.exit_code == cli.EXIT_CONFIG
+    assert result.exit_code == EXIT_CONFIG
     # stderr goes to result.stderr when mix_stderr=False, or to output otherwise
     combined = result.output + (getattr(result, "stderr", "") or "")
     assert "server_path" in combined
@@ -130,6 +131,6 @@ def test_daemon_verb_with_missing_file_exits_64(config_path: Path, tmp_path: Pat
     )
     runner = CliRunner()
     result = runner.invoke(cli.main, ["daemon"], catch_exceptions=False)
-    assert result.exit_code == cli.EXIT_CONFIG
+    assert result.exit_code == EXIT_CONFIG
     combined = result.output + (getattr(result, "stderr", "") or "")
     assert "does not exist" in combined

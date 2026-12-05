@@ -28,12 +28,12 @@ def _capture_stdout_stderr(fn):
     _err.print. Returns (stdout_lines, stderr_lines)."""
     import click
 
-    from substrate import cli
+    from substrate.cli import _common as cli_common
 
     stdout: list[str] = []
     stderr: list[str] = []
     orig_echo = click.echo
-    orig_err = cli._err.print
+    orig_err = cli_common._err.print
 
     def _cap_echo(msg, err=False, **kw):
         (stderr if err else stdout).append(str(msg))
@@ -42,27 +42,31 @@ def _capture_stdout_stderr(fn):
         stderr.append(str(msg))
 
     click.echo = _cap_echo  # type: ignore[assignment]
-    cli._err.print = _cap_err  # type: ignore[method-assign]
+    cli_common._err.print = _cap_err  # type: ignore[method-assign]
     try:
         fn()
     finally:
         click.echo = orig_echo  # type: ignore[assignment]
-        cli._err.print = orig_err  # type: ignore[method-assign]
+        cli_common._err.print = orig_err  # type: ignore[method-assign]
     return stdout, stderr
 
 
 def test_render_stream_line_shapes() -> None:
-    from substrate import cli
+    from substrate.cli import chat as cli_chat
 
     def _run() -> None:
-        cli._render_stream_line({"kind": "ModelReply", "payload": {"text": "hello"}})
-        cli._render_stream_line(
+        cli_chat._render_stream_line({"kind": "ModelReply", "payload": {"text": "hello"}})
+        cli_chat._render_stream_line(
             {"kind": "ToolCall", "payload": {"tool": "read_file", "args": ["app.py"]}}
         )
-        cli._render_stream_line({"kind": "ToolResult", "payload": {"ok": True, "output": "abcdef"}})
-        cli._render_stream_line({"kind": "ToolResult", "payload": {"ok": False, "error": "boom"}})
-        cli._render_stream_line({"kind": "FinalAnswer", "payload": {"text": "42"}})
-        cli._render_stream_line(
+        cli_chat._render_stream_line(
+            {"kind": "ToolResult", "payload": {"ok": True, "output": "abcdef"}}
+        )
+        cli_chat._render_stream_line(
+            {"kind": "ToolResult", "payload": {"ok": False, "error": "boom"}}
+        )
+        cli_chat._render_stream_line({"kind": "FinalAnswer", "payload": {"text": "42"}})
+        cli_chat._render_stream_line(
             {"kind": "substrate.ProducerStarted", "payload": {"producer": {"kind": "model"}}}
         )
 
@@ -82,10 +86,12 @@ def test_render_stream_line_shapes() -> None:
 
 
 def test_render_stream_line_verbose_shows_substrate_events() -> None:
-    from substrate import cli
+    from substrate.cli import chat as cli_chat
 
     def _run() -> None:
-        cli._render_stream_line({"kind": "substrate.ProducerStarted", "payload": {}}, verbose=True)
+        cli_chat._render_stream_line(
+            {"kind": "substrate.ProducerStarted", "payload": {}}, verbose=True
+        )
 
     _stdout, stderr = _capture_stdout_stderr(_run)
     assert any("substrate.ProducerStarted" in line for line in stderr)
@@ -100,7 +106,8 @@ def test_sse_stream_reads_turn_events_from_running_daemon(tmp_path: Path) -> Non
     the main thread. The SSE reader thread should see the turn's ModelReply
     and format it before the loop ends."""
 
-    from substrate import _daemon, cli
+    from substrate import _daemon
+    from substrate.cli import chat as cli_chat
 
     # Boot registry + TCP daemon.
     _app, srv = ui_daemon(tmp_path)
@@ -130,7 +137,7 @@ def test_sse_stream_reads_turn_events_from_running_daemon(tmp_path: Path) -> Non
 
         stop_event = threading.Event()
         stream_thread = threading.Thread(
-            target=cli._sse_stream, args=(sid, stop_event), daemon=True
+            target=cli_chat._sse_stream, args=(sid, stop_event), daemon=True
         )
         stream_thread.start()
 

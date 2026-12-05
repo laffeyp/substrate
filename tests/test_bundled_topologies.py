@@ -7,7 +7,8 @@
 import pytest
 from click.testing import CliRunner
 
-from substrate.cli import EXIT_OK, main
+from substrate.cli import main
+from substrate.cli._common import EXIT_OK
 from substrate.topologies.bundled import names
 
 

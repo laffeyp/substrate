@@ -14,6 +14,8 @@ from __future__ import annotations
 import pytest
 from click.testing import CliRunner
 
+from substrate.cli._common import EXIT_CONFIG
+
 from tests.support._ui_daemon import ui_daemon
 
 
@@ -70,7 +72,7 @@ def test_session_end_unknown_name_exits_config(daemon_base: str) -> None:
     from substrate import cli
 
     result = CliRunner().invoke(cli.main, ["session", "end", "no-such-name"])
-    assert result.exit_code == cli.EXIT_CONFIG
+    assert result.exit_code == EXIT_CONFIG
     assert "no session named" in result.output
 
 
@@ -82,7 +84,7 @@ def test_session_rm_recent_without_force_refuses(daemon_base: str) -> None:
 
     _create("rm-recent")
     result = CliRunner().invoke(cli.main, ["session", "rm", "rm-recent"])
-    assert result.exit_code == cli.EXIT_CONFIG
+    assert result.exit_code == EXIT_CONFIG
     assert "--force" in result.output
 
 
