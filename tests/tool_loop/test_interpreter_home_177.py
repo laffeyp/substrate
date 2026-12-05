@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
+from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
 from substrate.topologies.coding_flow.gate import _gate_env
 from substrate.tools import Bash, full_suite
 

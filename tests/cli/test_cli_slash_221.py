@@ -43,7 +43,7 @@ def daemon_base(daemon_app: tuple[object, object]) -> str:
     app, srv = daemon_app
     tcp_port = srv.server_address[1]
     # Point the CLI's daemon client at this port; disable UDS.
-    from substrate import _daemon
+    from substrate.cli import _daemon
 
     _daemon.os.environ["SUBSTRATE_DAEMON_HOST"] = "127.0.0.1"
     _daemon.os.environ["SUBSTRATE_DAEMON_PORT"] = str(tcp_port)
@@ -55,7 +55,7 @@ def daemon_base(daemon_app: tuple[object, object]) -> str:
 def session(daemon_base: str) -> dict[str, Any]:
     """A fresh session per test. Each test owns a distinct session_id so
     parallel or ordering failures cannot cross-contaminate assertions."""
-    from substrate import _daemon
+    from substrate.cli import _daemon
 
     created = _daemon.create_session(driver="deterministic")
     return created

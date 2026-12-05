@@ -29,7 +29,7 @@ from tests.support._ui_daemon import ui_daemon
 @pytest.fixture
 def daemon(tmp_path: Path):
     """Spin the daemon in-process. Point the CLI's _daemon client at its TCP."""
-    from substrate import _daemon
+    from substrate.cli import _daemon
 
     app, srv = ui_daemon(tmp_path)
 

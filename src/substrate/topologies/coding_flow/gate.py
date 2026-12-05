@@ -132,7 +132,7 @@ def _gate_env() -> dict[str, str]:
     import sys
     import sysconfig
 
-    from ...interpreter import own_interpreter_env
+    from ...cli.interpreter import own_interpreter_env
 
     # The gate's `python` is the app's own interpreter, so it takes the app's Python home back.
     env = own_interpreter_env()

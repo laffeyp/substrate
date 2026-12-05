@@ -39,7 +39,7 @@ from typing import Any
 from msgspec import Struct
 
 from ..kernel.constants import PRODUCER_FAILED
-from ..interpreter import own_interpreter_env
+from ..cli.interpreter import own_interpreter_env
 from .oracle import EXTERNAL_GRADER, LOG_PROJECTION, ExternalGraderOracle, Result, Verdict
 
 # Default grader_error_band for SWE-bench Lite (Xia & Chen 2025, arxiv 2503.15223). Rides on every

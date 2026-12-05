@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from substrate import _daemon as daemon_client
+from substrate.cli import _daemon as daemon_client
 from substrate import cli
 from substrate.cli._common import EXIT_CONFIG
 
@@ -78,7 +78,7 @@ def test_chat_reads_config_defaults(config_path: Path) -> None:
             "workspace_shape": "flat",
         }
 
-    from substrate import _daemon as _d
+    from substrate.cli import _daemon as _d
 
     _d.create_session = _capture  # type: ignore[assignment]
     runner = CliRunner()
@@ -101,7 +101,7 @@ def test_chat_arg_overrides_config(config_path: Path) -> None:
             "workspace_shape": "flat",
         }
 
-    from substrate import _daemon as _d
+    from substrate.cli import _daemon as _d
 
     _d.create_session = _capture  # type: ignore[assignment]
     runner = CliRunner()

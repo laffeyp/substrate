@@ -106,7 +106,7 @@ def test_sse_stream_reads_turn_events_from_running_daemon(tmp_path: Path) -> Non
     the main thread. The SSE reader thread should see the turn's ModelReply
     and format it before the loop ends."""
 
-    from substrate import _daemon
+    from substrate.cli import _daemon
     from substrate.cli import chat as cli_chat
 
     # Boot registry + TCP daemon.

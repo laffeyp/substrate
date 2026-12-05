@@ -13,11 +13,11 @@ registry lived at the package root beside the kernel (F051).
 
 from __future__ import annotations
 
-from . import _daemon as daemon_client
+from .cli import _daemon as daemon_client
 from .conformance.conformance import CheckResult, ConformanceReport, Status, run_conformance
 from .language import catalog as language_catalog
 from .language import drift as language_drift
-from .interpreter import release_python_home
+from .cli.interpreter import release_python_home
 from .session.templates.interpolate import parse_template_header
 from .session.templates.interpolate import render as render_template
 from .topologies import bundled

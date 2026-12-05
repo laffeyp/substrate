@@ -206,7 +206,7 @@ layers = [
   "substrate.session",
   "substrate.topologies | substrate.reference",
   "substrate.tools",
-  "substrate._daemon | substrate.models",
+  "substrate.models",
   "substrate.api",
   "substrate.projections | substrate.testing",
   "substrate.composition | substrate.termination | substrate.views",
@@ -224,6 +224,14 @@ layers = [
 # cycle does not re-form at runtime; import-linter's static graph still records the edge,
 # so it is ignored here by spec.
 ignore_imports = [
+  # r4:542 moves `_daemon.py` and `interpreter.py` into `cli/`. The upward edges below
+  # (app/assay/topologies reaching into cli for the daemon client + the interpreter helpers)
+  # clear when api.py + app.py removal lands (Architect-gated per the stage-12 breakdown);
+  # until then the edges stay documented here.
+  "substrate.app -> substrate.cli._daemon",
+  "substrate.app -> substrate.cli.interpreter",
+  "substrate.assay.swebench -> substrate.cli.interpreter",
+  "substrate.topologies.coding_flow.gate -> substrate.cli.interpreter",
   # Lazy accessor in topologies/__init__.py: `ci_session_topology` is registered in the
   # bundled dict, and its body calls `from substrate.session.ci import ci_session_topology`
   # at runtime. Import-linter's static graph sees the edge even though it only runs after

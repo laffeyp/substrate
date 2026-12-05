@@ -32,7 +32,7 @@ def daemon_app(tmp_path_factory: pytest.TempPathFactory) -> object:
 def daemon_base(daemon_app: tuple[object, object]) -> str:
     app, srv = daemon_app
     tcp_port = srv.server_address[1]
-    from substrate import _daemon
+    from substrate.cli import _daemon
 
     _daemon.os.environ["SUBSTRATE_DAEMON_HOST"] = "127.0.0.1"
     _daemon.os.environ["SUBSTRATE_DAEMON_PORT"] = str(tcp_port)
@@ -41,7 +41,7 @@ def daemon_base(daemon_app: tuple[object, object]) -> str:
 
 
 def _create(name: str | None = None) -> str:
-    from substrate import _daemon
+    from substrate.cli import _daemon
 
     session = _daemon.create_session(driver="deterministic", name=name)
     return session["session_id"]
