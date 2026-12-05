@@ -10,7 +10,7 @@ instantiations, the navigator reviews each chunk (never itself), its Suggestion 
 import pytest
 
 from substrate.api import Runtime, read_record
-from substrate.reference._models import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.pair_coding import pair_coding_topology
 
 CHUNKS = ["def solve(x):\n", "    y = x + 1\n", "    return y\n"]

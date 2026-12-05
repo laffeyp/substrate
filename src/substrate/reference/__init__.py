@@ -12,7 +12,7 @@ backend implements `Responder` (`respond(request: ModelRequest) -> ModelResponse
 import it from `substrate.reference`, not the underscore `_models` module.
 """
 
-from ._models import (
+from substrate.models import (
     CliResponder,
     DeterministicResponder,
     ModelUsage,

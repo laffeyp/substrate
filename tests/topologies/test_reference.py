@@ -14,7 +14,7 @@ import pytest
 from msgspec import Struct  # noqa: F401  (re-exported shapes live in the reference modules)
 
 from substrate.api import Runtime, read_record
-from substrate.reference._models import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.reference.r1_ensemble import ensemble_topology
 from substrate.reference.r2_pipeline import pipeline_topology
 from substrate.reference.r3_codesynth import codesynth_composed_topology

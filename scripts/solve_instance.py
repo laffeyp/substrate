@@ -25,7 +25,7 @@ from datasets import load_dataset
 
 from substrate.api import Runtime, read_record
 from substrate.assay.swebench import make_prediction, read_resolved, run_swebench
-from substrate.reference._models import OllamaResponder
+from substrate.models import OllamaResponder
 from substrate.topologies.swebench_solver.assemble import swebench_repair_topology
 from substrate.topologies.swebench_solver.firewall import firewall_check
 from substrate.topologies.swebench_solver.localize import full_recall_at_k, recall_at_k

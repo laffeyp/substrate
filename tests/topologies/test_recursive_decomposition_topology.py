@@ -10,7 +10,7 @@ contains a runaway solver on the log (DepthBudgetExceeded), bounding the recursi
 import pytest
 
 from substrate.api import Runtime, read_record
-from substrate.reference._models import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.recursive_decomposition import recursive_decomposition_topology
 
 

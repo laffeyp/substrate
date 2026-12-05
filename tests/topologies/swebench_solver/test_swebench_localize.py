@@ -6,7 +6,7 @@ run in a minimal topology and the SuspectFiles / EditLocations records are the o
 from substrate import api
 from substrate.api import Runtime, read_record
 from substrate.declaration import Initial, Producer, Topology
-from substrate.reference._models import DeterministicResponder, ModelUsage
+from substrate.models import DeterministicResponder, ModelUsage
 from substrate.topologies.swebench_solver.localize import (
     full_recall_at_k,
     localizer_factory,

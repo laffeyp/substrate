@@ -15,7 +15,7 @@ from datasets import load_dataset
 
 from substrate.assay.swebench import grade_patch
 from substrate.assay.swebench_host import solve_on_host
-from substrate.reference._models import OllamaResponder
+from substrate.models import OllamaResponder
 from substrate.topologies.swebench_solver.firewall import firewall_check
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 5

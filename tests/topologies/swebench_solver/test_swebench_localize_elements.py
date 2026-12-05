@@ -17,7 +17,7 @@ from substrate import api
 from substrate.models import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
 from substrate.declaration import Initial, Producer, Topology
-from substrate.reference._models import DeterministicResponder, ModelUsage
+from substrate.models import DeterministicResponder, ModelUsage
 from substrate.topologies.swebench_solver.localize_elements import (
     element_localizer_factory,
     extract_elements,

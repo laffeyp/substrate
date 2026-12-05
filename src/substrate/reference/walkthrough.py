@@ -26,7 +26,7 @@ from pathlib import Path
 
 from .. import api
 from ..models import ModelRequest
-from ._models import OllamaResponder
+from substrate.models import OllamaResponder
 from .r1_ensemble import ensemble_topology
 from .r2_pipeline import operator_override, pipeline_topology
 from .r3_codesynth import _complete_defs, codesynth_composed_topology

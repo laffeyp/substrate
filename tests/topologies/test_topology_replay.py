@@ -11,7 +11,7 @@ topologies ship the same tier the runtime ships: Level 1/2 + 3(a) precondition.
 import pytest
 
 from substrate.api import Runtime, assert_replayable, replay
-from substrate.reference._models import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topologies.pair_coding import pair_coding_topology
 from substrate.topologies.recursive_decomposition import recursive_decomposition_topology

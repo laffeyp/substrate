@@ -7,7 +7,7 @@ from substrate import api
 from substrate.models import ModelRequest, ModelResponse
 from substrate.api import Runtime, read_record
 from substrate.declaration import Initial, Producer, Topology
-from substrate.reference._models import DeterministicResponder, ModelUsage, Responder
+from substrate.models import DeterministicResponder, ModelUsage, Responder
 from substrate.topologies.swebench_solver.records import ReproductionTest
 from substrate.topologies.swebench_solver.reproduction import (
     parse_repro_code,
@@ -174,7 +174,7 @@ async def test_repro_generator_k_greater_than_one_gathers_k_calls(tmp_path):  # 
     from substrate import api
     from substrate.api import Runtime, read_record
     from substrate.declaration import Initial, Producer, Topology
-    from substrate.reference._models import DeterministicResponder, ModelUsage
+    from substrate.models import DeterministicResponder, ModelUsage
     from substrate.topologies.swebench_solver.records import ReproductionTest
     from substrate.topologies.swebench_solver.reproduction import repro_generator_factory
 

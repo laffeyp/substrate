@@ -35,7 +35,7 @@ from substrate.declaration import (
     Trigger,
     kind_buffer,
 )
-from substrate.reference._models import DeterministicResponder
+from substrate.models import DeterministicResponder
 
 from substrate.reference.r1_ensemble_declared import (
     Candidate,

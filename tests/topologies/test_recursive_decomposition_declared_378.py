@@ -9,7 +9,7 @@ spawns included) is the golden master (`test_golden_master_18_360`).
 
 from __future__ import annotations
 
-from substrate.reference._models import DeterministicResponder
+from substrate.models import DeterministicResponder
 from substrate.topologies.recursive_decomposition import recursive_decomposition_topology
 
 

@@ -31,7 +31,7 @@ from substrate.assay import (
 )
 from substrate.models import ModelRequest
 from substrate.declaration import Initial, Producer, Topology
-from substrate.reference._models import ModelUsage, OllamaResponder
+from substrate.models import ModelUsage, OllamaResponder
 
 pytestmark = pytest.mark.realmodel
 
