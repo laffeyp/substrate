@@ -24,8 +24,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from .. import api
-from ..declaration import Producer, Trigger
+from substrate.kernel.trigger import Once
+from ..kernel.producer import Producer
+from ..kernel.trigger import Trigger
 from ..topologies.swebench_solver.records import GradeResult, SelectedPatch
 from .oracle import Verdict as _V
 from .swebench import HarnessOutcome, run_swebench_one
@@ -75,10 +76,10 @@ def grade_producer_factory(
         )
         b.trigger(
             "grade",
-            subscription=api.Subscription(kinds=frozenset({"SelectedPatch"})),
+            subscription=Subscription(kinds=frozenset({"SelectedPatch"})),
             starts="grader",
             input_builder=lambda ctx: {"model_patch": ctx.event.payload["model_patch"]},
-            policy=api.Once(),
+            policy=Once(),
         )
     """
 
@@ -154,7 +155,7 @@ def grade_piece(
         on=SelectedPatch,
         start=grader,
         input=lambda c: {"model_patch": c.event.model_patch},
-        policy=api.Once(),  # one grade per cell — the single SelectedPatch grades once
+        policy=Once(),  # one grade per cell — the single SelectedPatch grades once
         name=_GradeTrig.GRADE,
     )
     return grader, grade

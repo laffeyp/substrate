@@ -24,7 +24,8 @@ import time
 from typing import Any
 
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session import InterruptRequested, UserMessage, session_topology
 from substrate.tools import Tool, ToolContext
@@ -58,7 +59,7 @@ async def _run_and_inject(tmp_path):
     an InterruptRequested exactly then. Returns the run root."""
 
     root = tmp_path / "rec"
-    runtime = api.Runtime(root)
+    runtime = Runtime(root)
     topology = session_topology(
         config=session_config(
             driver=DeterministicResponder(seed=0, menu=["TOOL: add args=[2,3]"]),
@@ -102,7 +103,7 @@ async def _run_and_inject(tmp_path):
 
 
 def _envs(root):
-    return list(api.read_record(root))
+    return list(read_record(root))
 
 
 def test_interrupt_lands_on_record_producer_null(tmp_path):
@@ -206,7 +207,7 @@ def test_interrupt_frame_stream_is_pinned(tmp_path):
     pin covers the frame multiset. The only per-run noise normalized away is the workspace path.
     """
     root = asyncio.run(_run_and_inject(tmp_path))
-    fresh = normalize(list(api.read_record(root)), (str(tmp_path),))
+    fresh = normalize(list(read_record(root)), (str(tmp_path),))
     diffs = pin_or_regen(fresh, "interrupt_e2e.frames.json", order_invariant=True)
     assert diffs == [], f"interrupt frame stream diverged from the committed fixture: {diffs[:5]}"
 

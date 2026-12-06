@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Element-level localizer — sprint 157a (Group E of the close-the-loop roadmap).
+"""Element-level localizer — (Group E of the close-the-loop roadmap).
 
 The file-level localizer at `localize.py` names the SUSPECT FILES; this module reads those files
 and enumerates their AST elements (top-level functions + methods on classes), so the Repairer's
@@ -8,7 +8,7 @@ and enumerates their AST elements (top-level functions + methods on classes), so
 model might need to touch" (Agentless-style, per docs/swebench/swebench-solver-design.md §5). Additive
 alongside the file-level path — the roadmap card scopes it as an ablation arm, not a replacement.
 The existing `SuspectElements` record (records.py:51-55) has been defined-but-unemitted since
-sprint 138; this module is what emits it.
+this module is what emits it.
 
 Two entrypoints:
   - `extract_elements(source: str) -> list[str]` — pure, deterministic, takes Python source text

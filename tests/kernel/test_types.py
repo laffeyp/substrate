@@ -5,7 +5,7 @@
 import msgspec
 import pytest
 
-from substrate.types import BlobRef, Event, ProducerRef, Subscription
+from substrate.kernel.event import BlobRef, Event, ProducerRef, Subscription
 
 
 def test_event_constructs_with_producer_ref():

@@ -11,21 +11,19 @@ from enum import StrEnum
 import pytest
 from msgspec import Struct
 
-from substrate.api import (
-    Logical,
-    PerEvent,
-    PerKey,
-    Runtime,
-    Subscription,
-    assert_event,
-    assert_no_event,
-    quiescence,
-    read_record,
-    threshold_count,
-)
+from substrate.kernel.event import Subscription
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import Logical, PerEvent, PerKey
+from substrate.termination import quiescence, threshold_count
+from substrate.testing import assert_event, assert_no_event
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.encoding import safe_raw, try_canonical
-from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
+from substrate.kernel.view import View
+from substrate.kernel.constants import ViewName
 from substrate.kernel.errors import BusLockedError
 from substrate.kernel.topology import RegistrationError
 

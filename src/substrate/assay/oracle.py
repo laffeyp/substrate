@@ -67,7 +67,7 @@ class Result(Struct, frozen=True):
     (observed vs target, or the external grader's summary; for `NO_VERDICT` it carries the
     reason from the shared `_HARNESS_REASONS` closed set at `assay/swebench.py`).
 
-    `grader_error_band` (sprint 153, ratified 2026-08-08) is the known residual oracle error for
+    `grader_error_band` (ratified 2026-08-08) is the known residual oracle error for
     this benchmark — the fraction of `verdict=PASS` verdicts that are actually incorrect per
     external validation. Xia & Chen (2025, "Are 'Solved Issues' in SWE-bench Really Solved
     Correctly?", arxiv 2503.15223) put ~0.078 on SWE-bench Lite; SWE-Bench+ (Aleithan et al.
@@ -102,7 +102,7 @@ class Result(Struct, frozen=True):
     # grade time by the SWE-bench oracle from the SuspectFiles event on the record + the gold
     # patch's touched files in the harness metadata (neither entered the solver's context).
     # `None` for oracles that don't emit a localization signal (coding assay, log-projection).
-    # Design docstring commits this pair — without it, sprint 160-pass2 cannot attribute a low
+    # Design docstring commits this pair — without it, -pass2 cannot attribute a low
     # resolve rate to localization vs repair.
     recall_at_k: float | None = None
     full_recall_at_k: bool | None = None

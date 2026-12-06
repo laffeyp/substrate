@@ -35,21 +35,20 @@ import asyncio
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ... import api
+from substrate.termination import any_of, quiescence, threshold_count
 from ...kernel.errors import describe_error
-from ...failure import on_failure
+from ...kernel.errors import on_failure
 from ...models import (
     DeterministicResponder,
     Responder,
     ModelRequest,
     OllamaResponder,
 )
-from ...declaration import Initial, Topology
+from ...kernel.topology import Initial, Topology
 
-# The shared best-of-N + correction loop, now composed as a frozen declaration `Fragment` (stage 5,
-# card 380). Its records live in their CANONICAL home (best_of_n.contracts) — moved there (review #61)
-# so the shared loop doesn't import them from this consumer (the layering inversion / latent cycle the
-# #43 migration would hit). Re-exported here for backward compatibility.
+# The shared best-of-N + correction loop composed as a frozen declaration `Fragment`. Its
+# records (Candidate, Draft, Exhausted, Solved, Verdict) live with the fragment at
+# `substrate.topologies.best_of_n.contracts`, which is where other consumers also read them.
 from ..best_of_n import best_of_n_fragment
 from ..best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
@@ -99,10 +98,10 @@ def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
 
     # A failed model call is a failed CANDIDATE. A drafter that raised left its slot without a Verdict;
     # the round never reached n verdicts and the run ended on the watchdog with no Solved/Exhausted
-    # (UI sprint 097: deepseek-r1 hit its token cap). The same rule run_gate follows — a crashing
+    # (deepseek-r1 hit its token cap). The same rule run_gate follows — a crashing
     # candidate must not take the run down — applies to drafting: the slot gets a Candidate with no
     # files, the gate grades it "no artifacts", and the round completes.
-    # K254 retires this (ledger F127, F189): the swallow becomes propagation, and this wrap goes.
+    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
     return on_failure(draft, emit=draft_failed)
 
 
@@ -171,7 +170,7 @@ def coding_flow_topology(
     timeout: float = 60.0,
     deterministic: bool = False,
 ) -> Topology:
-    """The coding-flow topology as a frozen `Topology` declaration (stage 5, card 382): a seeder fans
+    """The coding-flow topology as a frozen `Topology` declaration (stage 5): a seeder fans
     out N drafters; each Candidate is gate-validated by a validator; when a round's N verdicts are all
     in, the judge selects the passing candidate (-> Solved), or — if none passed — re-drafts N
     candidates with every failure fed back (round+1), or, out of rounds, emits Exhausted. Terminates on
@@ -201,17 +200,17 @@ def coding_flow_topology(
         views=frag.views,
         triggers=frag.triggers,
         initial=(Initial(seeder, None),),
-        termination=api.any_of(
-            api.threshold_count("Solved", 1),
-            api.threshold_count("Exhausted", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Solved", 1),
+            threshold_count("Exhausted", 1),
+            quiescence(),
         ),
     )
 
 
 def ci_responders(task: CodingTask, n: int = 3) -> list[Responder]:
     """CI stand-ins: a deliberate best-of-N mix — the last slot drafts the known-GOOD candidate, the
-    rest draft the known-BAD one. So round 1 shows real candidates failing the gate and one passing,
+    rest draft the known-BAD one. So shows real candidates failing the gate and one passing,
     the passing one selected. Deterministic in OUTCOME (which is what the CI test asserts)."""
     return [
         DeterministicResponder(seed=i, menu=[task.ci_good if i == n - 1 else task.ci_bad])
@@ -229,5 +228,5 @@ def walkthrough_responders(
     degenerate best-of-N, sampling-temperature diversity only — but the point is heterogeneity."""
     names = [models] if isinstance(models, str) else list(models)
     # 4096: three small files plus a reasoning model's preamble. 900 truncated deepseek-r1 routinely
-    # (UI sprint 097); a truncated reply now fails loud and becomes a failed candidate.
+    # (); a truncated reply now fails loud and becomes a failed candidate.
     return [OllamaResponder(m, temperature=temperature, max_tokens=max_tokens) for m in names]

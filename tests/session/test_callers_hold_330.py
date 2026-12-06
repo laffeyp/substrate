@@ -16,7 +16,8 @@ from typing import Any
 import pytest
 
 from tests.support.tool_bytes import run_decoded
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session.runs.hold import RunTable, make_run_tool
 from substrate.session.run import RunSpec
@@ -89,7 +90,7 @@ def test_the_caller_stops_a_run_and_ending_the_caller_stops_its_runs(tmp_path: P
     _wait(table, "caller", "r_2", timeout=30)
     (ended,) = table.drain_ended("caller")
     assert ended.outcome is RunOutcome.STOPPED
-    ends = [e["payload"] for e in api.read_record(root) if e["kind"] == "SessionEnded"]
+    ends = [e["payload"] for e in read_record(root) if e["kind"] == "SessionEnded"]
     assert ends and ends[-1]["reason"] == "caller_stop"
     root3 = tmp_path / "run3"
     table.start(
@@ -152,7 +153,7 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
 
     root = tmp_path / "caller"
     asyncio.run(
-        api.Runtime(root, persistent=True).resume(
+        Runtime(root, persistent=True).resume(
             caller([("start_run", [])]),
             resume_event=UserMessage(
                 text="build it", turn_index=0, assembled_prompt="", slash_source="chat"
@@ -161,14 +162,14 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
     )
     _wait(table, "s_caller", "r_5")
     asyncio.run(
-        api.Runtime(root, persistent=True).resume(
+        Runtime(root, persistent=True).resume(
             caller([]),
             resume_event=UserMessage(
                 text="and?", turn_index=1, assembled_prompt="", slash_source="chat"
             ),
         )
     )
-    events = list(api.read_record(root, resolve_blobs=True))
+    events = list(read_record(root, resolve_blobs=True))
     calls = [e for e in events if e["kind"] == "ToolCall"]
     starts = [e for e in events if e["kind"] == "TopologyRunStarted"]
     ends = [e for e in events if e["kind"] == "TopologyRunEnded"]

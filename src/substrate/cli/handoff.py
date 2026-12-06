@@ -8,8 +8,8 @@ from pathlib import Path
 
 import click
 
-from substrate import api, app
-
+from substrate.kernel.log.record import read_record
+from substrate.session.handoff import handoff_calls
 from . import main
 from ._common import (
     _err,
@@ -23,7 +23,7 @@ def handoff(root: str) -> None:
     handoff position and model (session vocabulary § Y.3). Read-only."""
     import json as _json
 
-    rows = app.handoff_calls(api.read_record(Path(root), resolve_blobs=True))
+    rows = handoff_calls(read_record(Path(root), resolve_blobs=True))
     for row in rows:
         click.echo(_json.dumps(row, separators=(",", ":")))
     if rows:

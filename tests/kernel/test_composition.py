@@ -10,15 +10,15 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.api import (
-    Runtime,
-    Subscription,
-    EmbeddedSubstrate,
-    quiescence,
-    read_record,
-    threshold_count,
-)
-from substrate.declaration import Embedded, Initial, Producer, Topology, View, ViewName
+from substrate.composition import EmbeddedSubstrate
+from substrate.kernel.event import Subscription
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.termination import quiescence, threshold_count
+from substrate.kernel.producer import Embedded, Producer
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.view import View
+from substrate.kernel.constants import ViewName
 
 
 class _Kind(StrEnum):

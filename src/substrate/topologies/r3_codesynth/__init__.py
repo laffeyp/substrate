@@ -37,8 +37,14 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
-from ...declaration import Embedded, Initial, Producer, Topology, Trigger, View, ViewName
+from substrate.kernel.trigger import Once, PerEvent, PerKey
+from substrate.termination import all_completed, quiescence
+from substrate.views import BufferView
+from ...kernel.producer import Embedded, Producer
+from ...kernel.topology import Initial, Topology
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.constants import ViewName
 from ...composition import EmbeddedInput
 
 
@@ -153,7 +159,7 @@ def _code_view(writer: Producer[None, CodeChunk]) -> View[list[Any]]:
     reads: ``buffer-<writer kind>``."""
     return View(
         ViewName(f"buffer-{writer.kind}"),
-        lambda: api.BufferView(writer.kind),
+        lambda: BufferView(writer.kind),
         lambda v: v,
     )
 
@@ -182,14 +188,14 @@ def codesynth_inner_topology(chunks: list[str], *, deterministic: bool = True) -
                     "index": len(_complete_defs(c[code])) - 1,
                     "source": _complete_defs(c[code])[-1],
                 },
-                policy=api.PerKey(_DeclCountKey()),
+                policy=PerKey(_DeclCountKey()),
             ),
             # AST -> typecheck (PerEvent per declaration)
             Trigger(
                 on=Declaration,
                 start=typechecker,
                 input=lambda c: {"index": c.event.index, "source": c.event.source},
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
             # once a typecheck PASSES (ok), the artifact is ready
             Trigger(
@@ -197,11 +203,11 @@ def codesynth_inner_topology(chunks: list[str], *, deterministic: bool = True) -
                 start=artifactor,
                 when=lambda c: c.event.ok,
                 input=lambda c: {"declarations": c.event.index + 1},
-                policy=api.Once(),
+                policy=Once(),
             ),
         ),
         initial=(Initial(writer, None),),  # the writer is the inner run's initial Producer
-        termination=api.all_completed(),
+        termination=all_completed(),
     )
 
 
@@ -223,5 +229,5 @@ def codesynth_composed_topology(
     return Topology(
         producers=(codesynth,),
         initial=(Initial(codesynth, EmbeddedInput(inner_root=inner_root)),),
-        termination=api.quiescence(),
+        termination=quiescence(),
     )

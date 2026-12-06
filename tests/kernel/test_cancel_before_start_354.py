@@ -21,9 +21,11 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.termination import quiescence
 from substrate.models import DeterministicResponder
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
 from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
@@ -43,7 +45,7 @@ _tick = Producer(_ticks, (Tick,))
 _tick_topo = Topology(
     producers=(_tick,),
     initial=(Initial(_tick, input=None),),
-    termination=api.quiescence(),
+    termination=quiescence(),
 )
 
 
@@ -72,7 +74,7 @@ def test_a_run_whose_producer_is_cancelled_before_it_starts_ends(
 
     result = asyncio.run(asyncio.wait_for(Runtime(tmp_path / "rec").run(_tick_topo), timeout=10))
     assert result.status == "finalised"
-    events = list(api.read_record(tmp_path / "rec"))
+    events = list(read_record(tmp_path / "rec"))
     kinds = [e["kind"] for e in events]
     assert "Tick" not in kinds  # the body never ran
     (started,) = [e for e in events if e["kind"] == PRODUCER_STARTED]
@@ -86,7 +88,7 @@ def test_a_run_whose_producer_is_cancelled_before_it_starts_ends(
 
 def test_a_producer_that_ran_records_what_it_did_before(tmp_path: Path) -> None:
     asyncio.run(Runtime(tmp_path / "rec").run(_tick_topo))
-    kinds = [e["kind"] for e in api.read_record(tmp_path / "rec")]
+    kinds = [e["kind"] for e in read_record(tmp_path / "rec")]
     assert kinds.count(PRODUCER_STARTED) == 1 and "Tick" in kinds
     assert PRODUCER_CANCELLED not in kinds
 
@@ -138,7 +140,7 @@ def test_a_turn_interrupted_during_its_bootstrap_ends_interrupted(
     final, _root = reg.turn_sync(
         sid, resume_event_builder=lambda m, r: build(m, r, "second"), timeout_seconds=30
     )
-    events = list(api.read_record(manifest.record_root))
+    events = list(read_record(manifest.record_root))
     tail = [e["kind"] for e in events[-6:]]
     assert tail == [
         PRODUCER_STARTED,
@@ -153,5 +155,5 @@ def test_a_turn_interrupted_during_its_bootstrap_ends_interrupted(
     # The session takes its next turn: nothing was left holding it.
     cancel_on_creation.clear()
     reg.turn_sync(sid, resume_event_builder=lambda m, r: build(m, r, "third"), timeout_seconds=30)
-    replies = [e for e in api.read_record(manifest.record_root) if e["kind"] == "ModelReply"]
+    replies = [e for e in read_record(manifest.record_root) if e["kind"] == "ModelReply"]
     assert replies[-1]["payload"]["turn_index"] == 2

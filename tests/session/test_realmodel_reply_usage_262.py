@@ -15,7 +15,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.tools import CALCULATOR
@@ -55,9 +56,9 @@ async def test_each_call_records_the_providers_counts(tmp_path: Path) -> None:
         )
     )
     root = tmp_path / "record"
-    result = await api.Runtime(root, persistent=True).run(topo, name="session")
+    result = await Runtime(root, persistent=True).run(topo, name="session")
     assert result.status == "paused"
-    envs = list(api.read_record(root, resolve_blobs=True))
+    envs = list(read_record(root, resolve_blobs=True))
     replies = [e["payload"] for e in envs if e["kind"] == "ModelReply"]
     calls = [e["payload"] for e in envs if e["kind"] == "ToolCall"]
 

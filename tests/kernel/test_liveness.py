@@ -17,15 +17,13 @@ from enum import StrEnum
 import pytest
 from msgspec import Struct
 
-from substrate.api import (
-    Once,
-    PerEvent,
-    PerKey,
-    Runtime,
-    quiescence,
-    read_record,
-)
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import Once, PerEvent, PerKey
+from substrate.termination import quiescence
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 from substrate.kernel.trigger import Logical
 
 

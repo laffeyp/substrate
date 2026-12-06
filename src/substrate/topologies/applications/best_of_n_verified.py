@@ -21,10 +21,10 @@ import re
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ... import api
+from substrate.termination import any_of, quiescence, threshold_count
 from ...models import ModelRequest, ModelUsage, Responder
-from ...declaration import Initial, Topology
-from ...failure import on_failure
+from ...kernel.topology import Initial, Topology
+from ...kernel.errors import on_failure
 from ..best_of_n import Candidate, Verdict, best_of_n_fragment
 
 # A deterministic verify: given the candidate text, return (passed, reason). The substrate-preferred
@@ -76,7 +76,7 @@ def _drafter_body(task: str, drafter: Responder) -> Callable[[Any], AsyncIterato
     # death-resilience as a SET (F-4 / KIT_DIARY #16): a failed drafter call must still emit a
     # Candidate — otherwise this slot produces no Verdict, the judge never sees n verdicts, and the
     # round stalls to the silent-no-answer terminal. A failed draft becomes a failing candidate.
-    # K254 retires this (ledger F127, F189): the swallow becomes propagation, and this wrap goes.
+    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
     return on_failure(draft, emit=_draft_failed)
 
 
@@ -134,7 +134,7 @@ def _validator_body(
 
     # the verify seam gets the SET guard too: a raising check or a failed judge call still emits a
     # Verdict (a failed one), so the judge always sees n verdicts and the round never stalls.
-    # K254 retires this (ledger F127, F189).
+    # K254 retires this (ledger F127).
     return on_failure(validate, emit=verify_failed)
 
 
@@ -155,7 +155,7 @@ def best_of_n_verified_topology(
 
     Raises ValueError on `n < 1`: with no candidates the seeder emits nothing, nothing is drafted or
     verified, and the run finalises via `all_completed` with NO terminal application event — the same
-    silent-no-answer class as research_sweep's empty-corpus hole (review C-8; the empty-input guard is a
+    silent-no-answer class as research_sweep's empty-corpus hole (the empty-input guard is a
     CLASS, applied to every application, not just the one the first fix touched — KIT_DIARY #16)."""
     if n < 1:
         raise ValueError(f"best_of_n_verified_topology: n must be >= 1, got {n}")
@@ -177,9 +177,9 @@ def best_of_n_verified_topology(
         views=frag.views,
         triggers=frag.triggers,
         initial=(Initial(seeder, None),),
-        termination=api.any_of(
-            api.threshold_count("Solved", 1),
-            api.threshold_count("Exhausted", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Solved", 1),
+            threshold_count("Exhausted", 1),
+            quiescence(),
         ),
     )

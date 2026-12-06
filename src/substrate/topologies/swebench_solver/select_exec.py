@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""SELECT test-execution — the run-and-observe seam that produces TestResults (sprint 140).
+"""SELECT test-execution — the run-and-observe seam that produces TestResults.
 
 For each applied patch (design §4): run the repo-DERIVED regression set + the solver's GENERATED
 reproduction test in the instance environment, parse pass/fail -> TestResults. The producer hosting this
@@ -104,7 +104,7 @@ def regression_held(
 
 def reproduction_status(output: str) -> Reproduction:
     """Parse the reproduction test's self-reported marker with MAJORITY VOTE over marker
-    occurrences (F4 fix, review 2026-08-08). The pre-fix parser tested `"Issue resolved" in
+    occurrences. The pre-fix parser tested `"Issue resolved" in
     output` first and returned RESOLVED on any occurrence — one Bernoulli draw per candidate
     with a hard bias toward RESOLVED when both markers appeared. With K > 1 sampling now
     running K variants in one Docker invocation (see `combine_repro_scripts` in

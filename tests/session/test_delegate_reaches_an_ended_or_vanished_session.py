@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from substrate.models import DeterministicResponder
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.session import session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate

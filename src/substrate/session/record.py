@@ -58,7 +58,7 @@ class Turn(Struct, frozen=True):
     `index` is the turn's `turn_index`; `user_text` is the text of the `UserMessage` that opened it;
     `replies` is the turn's `ModelReply` events in record order as `(seq, text, stop_reason)` — every
     model step's reply, the tool-calling ones included; `thinking` is the `ModelThinking` chunks the
-    turn's model steps wrote, in record order (sprint 554, § AI — a thinking kind rides a turn and
+    turn's model steps wrote, in record order (§ AI — a thinking kind rides a turn and
     starts no producer, so it folds into the `Turn` and no reply reader depends on it). `final_reply_seq`
     / `final_reply_text` name the reply `is_final_reply` matched — the turn's answer — or `None` / ""
     when the turn produced none. Not a record vocabulary Struct: never emitted or serialized, so it

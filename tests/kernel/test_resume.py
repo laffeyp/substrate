@@ -16,18 +16,20 @@ from enum import StrEnum
 import pytest
 from msgspec import Struct
 
-from substrate.api import (
-    PerEvent,
-    RegistrationError,
-    Runtime,
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import RegistrationError
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import (
     all_completed,
     any_of,
     pause_await_input,
     quiescence,
-    read_record,
     threshold_count,
 )
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 from tests._characterization_361 import normalize, pin_or_regen
 
 

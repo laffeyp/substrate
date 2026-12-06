@@ -22,7 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session.bundles import Bundle
 from substrate.session import session_prompt_producer as sp
 from substrate.session.ci import ci_session_topology
@@ -39,10 +40,10 @@ def test_bundle_methodology_fragment_lands_for_shipped_session_bundle(tmp_path: 
             session_id="s_bundle_meth",
             bundle="session",
         )
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     frags = [
         e
         for e in envs
@@ -71,10 +72,10 @@ def test_bundle_style_empty_for_shipped_harness_bundle(tmp_path: Path) -> None:
             session_id="s_bundle_pers_empty",
             bundle="session",
         )
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     frags = [
         e
         for e in envs
@@ -124,10 +125,10 @@ def test_no_bundle_kwarg_yields_zero_bundle_fragments(tmp_path: Path) -> None:
             turns=("hi", "/exit"),
             session_id="s_no_bundle",
         )
-        await api.Runtime(tmp_path / "ci").run(topology)
+        await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     for source in ("bundle_methodology", "bundle_style"):
         matching = [
             e

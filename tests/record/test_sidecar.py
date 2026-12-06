@@ -12,14 +12,14 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.api import (
-    Runtime,
-    first_divergence,
-    read_record,
-    read_sidecar,
-    threshold_count,
-)
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.log.record import read_record
+from substrate.kernel.log.sidecar import read_sidecar
+from substrate.kernel.runtime import Runtime
+from substrate.record import first_divergence
+from substrate.termination import threshold_count
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 from substrate.kernel.trigger import PerEvent
 
 

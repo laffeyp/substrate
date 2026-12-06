@@ -8,8 +8,7 @@ import sys
 
 import click
 
-from substrate import app
-
+from substrate import topologies as bundled
 from . import main
 from ._common import (
     EXIT_CONFIG,
@@ -29,7 +28,7 @@ def demo() -> None:
 @click.pass_context
 def demo_replay(ctx: click.Context, name: str) -> None:
     """Replay a bundled topology's committed CI record — tail it (no run, no network)."""
-    record = app.bundled.record_path(name)
+    record = bundled.record_path(name)
     if not record.exists():
         _err.print(
             f"[config] no committed record for {name!r}. Try `substrate topology list`, "

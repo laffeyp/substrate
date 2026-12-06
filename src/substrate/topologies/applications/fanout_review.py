@@ -6,7 +6,7 @@ The agent-CLI "fan out a review over the changed files" pattern is `code_review_
 already: N role reviewers in parallel, a quorum-gated judge, cancel-all-others. The only
 missing piece was real input. `changed_files` gathers a repo's diff (read-only git); the
 topology hands it to the existing panel AND emits it as a `ReviewSubject` event so the record
-carries WHAT WAS REVIEWED, not just the verdict (review C-2). One record-completeness kind,
+carries WHAT WAS REVIEWED, not just the verdict. One record-completeness kind,
 locked in `process/signals/applications-vocabulary.md`; otherwise it reuses code_review's kinds.
 """
 
@@ -20,7 +20,8 @@ from typing import Any
 from msgspec import Struct
 
 from ...models import Responder
-from ...declaration import Initial, Producer, Topology
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
 from ..code_review import DEFAULT_ROLES, code_review_topology
 
 # Bound the gathered diff so a large changeset cannot blow the reviewer prompt (the tool-result
@@ -30,7 +31,7 @@ _MAX_DIFF_CHARS = 24_000
 
 class ReviewSubject(Struct, frozen=True):
     """The material the panel reviewed — the gathered diff — recorded so a replay reconstructs the
-    review's SUBJECT, not just its opinions (review C-2). Emitted once, before the critiques."""
+    review's SUBJECT, not just its opinions. Emitted once, before the critiques."""
 
     ref: str
     chars: int
@@ -51,7 +52,7 @@ def changed_files(repo: str | Path, ref: str = "HEAD~1") -> str:
     Read-only: runs `git -C <repo> diff` variants and nothing that mutates the repo. Covers BOTH
     tracked changes (`git diff <ref>`) AND new untracked files (`git diff --no-index /dev/null
     <file>`) — a new file is the most review-worthy change there is, and a bare `git diff <ref>`
-    silently omits it (review F-6). Returns a bounded unified diff; no changes yields an honest
+    silently omits it. Returns a bounded unified diff; no changes yields an honest
     no-op marker (not a crash). A non-repo path or a bad ref raises CalledProcessError — the caller
     surfaces it, it is not swallowed.
     """

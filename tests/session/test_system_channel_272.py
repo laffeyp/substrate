@@ -15,7 +15,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import CliResponder, ModelRequest, OllamaResponder
 from tests.support.async_respond_to import channel_respond_to
 from tests.support.plain_respond_to import plain_respond_to
@@ -80,11 +81,9 @@ def _run(root: Path, driver: Any) -> list[dict[str, Any]]:
             first_turn_user_message=um,
         )
     )
-    asyncio.run(api.Runtime(root).run(topo, name="session"))
+    asyncio.run(Runtime(root).run(topo, name="session"))
     return [
-        e["payload"]
-        for e in api.read_record(root, resolve_blobs=True)
-        if e["kind"] == "PromptComposed"
+        e["payload"] for e in read_record(root, resolve_blobs=True) if e["kind"] == "PromptComposed"
     ]
 
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The language view: what the app's language page draws, from one session record (sprint K313).
+"""The language view: what the app's language page draws, from one session record.
 
 The lines of `language_lines`, plus, for the user and model streams and each watched measure, the
 detector's warm-up (how many values it took, their mean and standard deviation) and every value in
@@ -16,7 +16,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .. import api
+from substrate.kernel.log.record import read_record
 from ..language.catalog import CATALOG
 from ..language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
 from .language_lines import language_lines
@@ -86,7 +86,7 @@ def _window_value(line: Mapping[str, Any], measure: str) -> float | None:
 
 def language_view(record: Path) -> dict[str, Any]:
     """Everything the language page draws for one session record."""
-    events = list(api.read_record(record, resolve_blobs=True))
+    events = list(read_record(record, resolve_blobs=True))
     lines = list(language_lines(events))
     turn = -1
     shifts: list[dict[str, Any]] = []

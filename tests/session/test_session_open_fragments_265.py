@@ -16,7 +16,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session.bundles import Bundle
 from substrate.session import UserMessage, session_topology
@@ -67,11 +68,11 @@ def test_every_link_of_a_bundle_chain_reaches_the_prompt_across_a_resume(
     ]
     monkeypatch.setattr(sp, "resolve_chain", lambda _name: chain)
     root = tmp_path / "rec"
-    asyncio.run(api.Runtime(root, persistent=True).run(_topo(tmp_path, _um("one", 0))))
+    asyncio.run(Runtime(root, persistent=True).run(_topo(tmp_path, _um("one", 0))))
     asyncio.run(
-        api.Runtime(root, persistent=True).resume(_topo(tmp_path, None), resume_event=_um("two", 1))
+        Runtime(root, persistent=True).resume(_topo(tmp_path, None), resume_event=_um("two", 1))
     )
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     fragments = [e for e in envs if e["kind"] == "PromptFragment"]
     # Written once, in the first run; the resumed turn writes none.
     assert [f["payload"]["precedence"] for f in fragments] == [5, 5]

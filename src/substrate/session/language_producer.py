@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The `language` producer (session vocabulary v0.11 § W.3, sprint K310).
+"""The `language` producer (session vocabulary v0.11 § W.3).
 
 One run per turn that ends in a reply, between the final reply and Returned. Its input is the
 turn's seq range (`language_input`); it reads the turn's events, and the session's earlier
-LanguageProfile events, from its own record (`api.read_range`, the claim check the model step uses
+LanguageProfile events, from its own record (`read_range`, the claim check the model step uses
 for its history, § L), so the recorded input holds three numbers and no text. It emits the turn's
 LanguageProfile events, then a LanguageDrift for each watched measure whose detector alarms on the
 newest value.
@@ -18,7 +18,7 @@ from typing import Any
 
 import msgspec
 
-from .. import api
+from substrate.kernel.log.record import read_range
 from ..language import PREPROCESSING, profile
 from ..language.drift import DEFAULT_DRIFT, WATCHED, detect
 from .language_lines import relation_values
@@ -59,7 +59,7 @@ def language_producer_factory(own_record: Callable[[], Path]) -> Callable[[], An
     async def _language(inp: Any) -> AsyncIterator[Any]:
         root = own_record()
         turn, first, last = int(inp[_TURN_INDEX]), int(inp[_FROM_SEQ]), int(inp[_TO_SEQ])
-        envelopes = list(api.read_range(root, first, last, resolve_blobs=True))
+        envelopes = list(read_range(root, first, last, resolve_blobs=True))
         message_env = next(e for e in envelopes if e["kind"] == UserMessage.__name__)
         message = msgspec.convert(message_env["payload"], UserMessage)
         replies = [
@@ -108,7 +108,7 @@ def language_producer_factory(own_record: Callable[[], Path]) -> Callable[[], An
 
         earlier = [
             msgspec.convert(e["payload"], LanguageProfile)
-            for e in api.read_range(root, 0, first - 1)
+            for e in read_range(root, 0, first - 1)
             if e["kind"] == LanguageProfile.__name__
         ]
         # The final reply is the turn's last: `language-on-reply` fires on it.

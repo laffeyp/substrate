@@ -53,7 +53,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, quiescence, threshold_count
 from ...models import (
     DeterministicResponder,
     Responder,
@@ -61,7 +62,10 @@ from ...models import (
     ModelUsage,
     OllamaResponder,
 )
-from ...declaration import Initial, Producer, Topology, Trigger, kind_buffer
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.trigger import Trigger
+from ...kernel.view import kind_buffer
 from ...joins import Join
 from ..coding_flow.gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from ..coding_flow.task import CodingTask, kvstore_task
@@ -339,8 +343,8 @@ def code_evolution_topology(
         producers=(seeder, mutator, evaluator, breeder),
         views=(genomes, fitness),
         triggers=(
-            Trigger(on=Spawn, start=mutator, input=_mutate_input, policy=api.PerEvent()),
-            Trigger(on=Genome, start=evaluator, input=_evaluate_input, policy=api.PerEvent()),
+            Trigger(on=Spawn, start=mutator, input=_mutate_input, policy=PerEvent()),
+            Trigger(on=Genome, start=evaluator, input=_evaluate_input, policy=PerEvent()),
             # a generation is done when all N of its fitnesses are in; the breeder fires ONCE per
             # generation (at that generation's Nth fitness) — the full population is on the record
             # before it selects. A lambda `when` keeps the derived id ``breed-on-fitness`` unqualified.
@@ -349,14 +353,14 @@ def code_evolution_topology(
                 start=breeder,
                 when=lambda c: generation_done.ready_in(c),
                 input=_breed_input,
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
         ),
         initial=(Initial(seeder, None),),
-        termination=api.any_of(
-            api.threshold_count("Evolved", 1),
-            api.threshold_count("Exhausted", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Evolved", 1),
+            threshold_count("Exhausted", 1),
+            quiescence(),
         ),
     )
 

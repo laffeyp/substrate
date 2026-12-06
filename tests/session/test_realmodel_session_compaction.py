@@ -32,7 +32,8 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
@@ -130,17 +131,17 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
     workspace.mkdir()
 
     def _compactions() -> list[dict[str, Any]]:
-        return [e for e in api.read_record(root) if e["kind"] == "TranscriptCompacted"]
+        return [e for e in read_record(root) if e["kind"] == "TranscriptCompacted"]
 
     first = UserMessage(text=_turn_text(0), turn_index=0, assembled_prompt="", slash_source="test")
-    result = await api.Runtime(root, persistent=True).run(_topology(first, workspace))
+    result = await Runtime(root, persistent=True).run(_topology(first, workspace))
     assert result.status == "paused", result.status
     turns_after_compaction = 0
     for i in range(1, _MAX_TURNS):
         message = UserMessage(
             text=_turn_text(i), turn_index=i, assembled_prompt="", slash_source="test"
         )
-        result = await api.Runtime(root, persistent=True).resume(
+        result = await Runtime(root, persistent=True).resume(
             _topology(None, workspace), resume_event=message
         )
         assert result.status == "paused", f"turn {i + 1}: {result.status}"
@@ -149,7 +150,7 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
             if turns_after_compaction >= 3:
                 break
 
-    envelopes = list(api.read_record(root, resolve_blobs=True))
+    envelopes = list(read_record(root, resolve_blobs=True))
     compactions = [e for e in envelopes if e["kind"] == "TranscriptCompacted"]
     assert compactions, f"no TranscriptCompacted in {_MAX_TURNS} turns at a {_WINDOW}-token window"
 

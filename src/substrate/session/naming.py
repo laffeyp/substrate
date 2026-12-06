@@ -2,7 +2,7 @@
 
 A bundle name or a role name is joined onto a directory (`<bundles_root>/<name>/`,
 `<prompts>/<role>.md`). Each must name one entry in that directory: a name with a separator or a
-`..` would reach outside it (lens audit F074, F110: `PATCH /api/session {bundle: "../x"}`).
+`..` would reach outside it ( F110: `PATCH /api/session {bundle: "../x"}`).
 """
 
 from __future__ import annotations

@@ -24,7 +24,14 @@ import asyncio
 import sys
 from pathlib import Path
 
-from ... import api
+from substrate.kernel.constants import (
+    INPUT_BUILD_FAILED,
+    PRODUCER_CANCELLED,
+    PRODUCER_EMITTED_INVALID,
+    TERMINATION_MATCHED,
+)
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from ...models import ModelRequest
 from substrate.models import OllamaResponder
 from ..r1_ensemble import ensemble_topology
@@ -35,7 +42,7 @@ _WEAK = "llama3.2:1b"
 _STRONG = "huihui_ai/qwen2.5-coder-abliterate:7b"
 # Token caps bound a demo's cost; the system prompts ask for the short answer. A reply that
 # reaches its cap fails the producer (OllamaResponder raises on done_reason "length" since UI
-# sprint 097), so each cap sits well above the answer asked for. The old 12/16/24-token caps
+# ), so each cap sits well above the answer asked for. The old 12/16/24-token caps
 # left no room for a model that adds one word; 160 could cut R-3's code mid-function.
 _SHORT_CAP = 64
 _CODE_CAP = 1024
@@ -81,8 +88,8 @@ async def _run_r1(root: Path) -> None:
         linger_seconds=8.0,  # still running when the 3 fast members fire the adjudicator
         deterministic=False,  # a real LLM is not author-deterministic
     )
-    result = await api.Runtime(root).run(topo)
-    envs = list(api.read_record(root))
+    result = await Runtime(root).run(topo)
+    envs = list(read_record(root))
     print(f"R-1 status: {result.status}")
     answers = [e["payload"]["answer"] for e in envs if e["kind"] == "Candidate"]
     for e in envs:
@@ -90,7 +97,7 @@ async def _run_r1(root: Path) -> None:
             print(f"  Candidate {e['payload']['member']}: {e['payload']['answer']!r}")
         elif e["kind"] == "Verdict":
             print(f"  VERDICT: {e['payload']['chosen']} -> {e['payload']['answer']!r}")
-        elif e["kind"] == api.PRODUCER_CANCELLED:
+        elif e["kind"] == PRODUCER_CANCELLED:
             print(f"  CANCELLED (lingering loser): {e['payload']['producer']['kind']}")
     print(
         f"  distinct answers among candidates: {len(set(a.lower() for a in answers))} of {len(answers)}"
@@ -117,19 +124,19 @@ async def _run_r2(root: Path) -> None:
         deterministic=False,  # a real LLM is not author-deterministic
     )
 
-    paused = await api.Runtime(root, persistent=True).run(topo)
+    paused = await Runtime(root, persistent=True).run(topo)
     print(f"R-2 (run-to-pause) status: {paused.status}")
-    for e in api.read_record(root):
+    for e in read_record(root):
         k = e["kind"]
         if k == "Transformed":
             print(
                 f"  Transformed row={e['payload']['row']} attempt={e['payload']['attempt']}: {e['payload']['out']!r}"
             )
-        elif k == api.PRODUCER_EMITTED_INVALID:
+        elif k == PRODUCER_EMITTED_INVALID:
             print(
                 f"  INVALID-EMISSION row={(e['payload'].get('raw_payload') or {}).get('row')} reason={e['payload']['reason']}"
             )
-        elif k == api.INPUT_BUILD_FAILED:
+        elif k == INPUT_BUILD_FAILED:
             print(
                 f"  INPUT-BUILD-FAILED trigger={e['payload'].get('trigger_id')}: {e['payload'].get('error')}"
             )
@@ -137,20 +144,20 @@ async def _run_r2(root: Path) -> None:
             print(
                 f"  RETRY-EXHAUSTED row={e['payload']['row']} after {e['payload']['attempts']} attempt(s)"
             )
-        elif k == api.TERMINATION_MATCHED:
+        elif k == TERMINATION_MATCHED:
             print(
                 f"  TERMINATION: {e['payload']['decision']} (resume_condition={e['payload'].get('resume_condition')})"
             )
 
     # Resume in a FRESH Runtime — the F-PERS-2 cross-process promise — injecting the operator
     # override; the recovery Producer runs and the run finalises on the SAME seq sequence.
-    resumed = await api.Runtime(root, persistent=True).resume(
+    resumed = await Runtime(root, persistent=True).resume(
         topo, resume_event=operator_override(row=2)
     )
     print(
         f"R-2 (resume) status: {resumed.status} | run_id continuous: {paused.run_id == resumed.run_id}"
     )
-    after = list(api.read_record(root))
+    after = list(read_record(root))
     for e in after:
         if e["kind"] == "Recovered":
             print(f"  RECOVERED row={e['payload']['row']} by={e['payload']['by']}")
@@ -173,9 +180,9 @@ async def _run_r3(root: Path, inner_root: Path) -> None:
     ).text
     chunks = [code[i : i + 30] for i in range(0, len(code), 30)]  # ~30-char chunks => overlap
     topo = codesynth_composed_topology(chunks, str(inner_root), deterministic=False)
-    result = await api.Runtime(root).run(topo)
-    inner = list(api.read_record(inner_root))
-    outer = list(api.read_record(root))
+    result = await Runtime(root).run(topo)
+    inner = list(read_record(inner_root))
+    outer = list(read_record(root))
     print(
         f"R-3 status: {result.status} | chunks: {len(chunks)} | complete defs: {len(_complete_defs([{'text': code}]))}"
     )

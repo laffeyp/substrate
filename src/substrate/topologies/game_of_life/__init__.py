@@ -42,8 +42,14 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
-from ...declaration import Body, Initial, Producer, Topology, Trigger, View, ViewName
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, quiescence, threshold_count
+from substrate.views import KindBuffer
+from ...kernel.producer import Body, Producer
+from ...kernel.topology import Initial, Topology
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.constants import ViewName
 
 
 class Generation(Struct, frozen=True):
@@ -127,10 +133,10 @@ class _Vocab(StrEnum):
 # predicate and input index them as dicts (`["grid"]`, `["tick"]`), as the builder form did — so the
 # View does not convert them to Structs. The names pin to `_Vocab` (enum, not author literals).
 _GENS: View[tuple[dict[str, Any], ...]] = View(
-    ViewName(_Vocab.GENS.value), lambda: api.KindBuffer("Generation"), lambda raw: tuple(raw)
+    ViewName(_Vocab.GENS.value), lambda: KindBuffer("Generation"), lambda raw: tuple(raw)
 )
 _NEXTS: View[tuple[dict[str, Any], ...]] = View(
-    ViewName(_Vocab.NEXTS.value), lambda: api.KindBuffer("CellNext"), lambda raw: tuple(raw)
+    ViewName(_Vocab.NEXTS.value), lambda: KindBuffer("CellNext"), lambda raw: tuple(raw)
 )
 
 
@@ -202,7 +208,7 @@ def game_of_life_topology(
             "col": c.event.col,
             "patch": _patch(c[_GENS][-1]["grid"], c.event.row, c.event.col),
         },
-        policy=api.PerEvent(),
+        policy=PerEvent(),
     )
     # when every cell of this generation has reported, assemble the next grid and advance the tick —
     # the predicate is true exactly once per generation, when the last cell lands. The id derives as
@@ -215,7 +221,7 @@ def game_of_life_topology(
             "tick": c.event.tick + 1,
             "grid": _assemble(list(c[_NEXTS]), c.event.tick, rows, cols),
         },
-        policy=api.PerEvent(),
+        policy=PerEvent(),
     )
     # the run ends when the final generation's grid lands (generations + 1 grids total).
     return Topology(
@@ -223,8 +229,8 @@ def game_of_life_topology(
         views=(_GENS, _NEXTS),
         triggers=(compute_cell, step),
         initial=(Initial(world, {"tick": 0, "grid": grid0}),),
-        termination=api.any_of(
-            api.threshold_count("Generation", generations + 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Generation", generations + 1),
+            quiescence(),
         ),
     )

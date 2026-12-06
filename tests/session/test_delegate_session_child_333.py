@@ -12,9 +12,12 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.termination import threshold_count
 from substrate.models import DeterministicResponder
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.session import session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate
@@ -67,7 +70,7 @@ def _registry(tmp_path: Path, **parent: Any) -> SessionRegistry:
 
 
 def _child_events(result: dict[str, Any]) -> list[dict[str, Any]]:
-    return list(api.read_record(Path(result["child_root"]), resolve_blobs=True))
+    return list(read_record(Path(result["child_root"]), resolve_blobs=True))
 
 
 def test_a_child_is_a_session_on_the_callers_model(tmp_path: Path) -> None:
@@ -126,11 +129,11 @@ def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> No
     parent_topology = Topology(
         producers=(emitter,),
         initial=(Initial(emitter, input={}),),
-        termination=api.threshold_count("ParentReply", 1),
+        termination=threshold_count("ParentReply", 1),
     )
 
     parent_root = tmp_path / "parent-record"
-    asyncio.run(api.Runtime(parent_root).run(parent_topology))
+    asyncio.run(Runtime(parent_root).run(parent_topology))
     reg = _registry(tmp_path)
     result = run_decoded(
         make_delegate(

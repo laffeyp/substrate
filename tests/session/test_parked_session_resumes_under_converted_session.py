@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage
 
 # the exact topology that parked the fixture (session_topology + the one-turn driver stepper).
@@ -31,7 +32,7 @@ async def test_parked_session_resumes_under_converted_topology(tmp_path: Path) -
     assert _PARKED.exists(), f"committed parked fixture missing at {_PARKED}"
 
     # the committed record is genuinely parked: a turn replied, no SessionEnded.
-    before = list(api.read_record(_PARKED))
+    before = list(read_record(_PARKED))
     assert before, "the parked fixture is empty"
     assert not any("SessionEnded" in e["kind"] for e in before), "fixture is not parked"
     run_id_before = before[0]["payload"]["run_id"]
@@ -40,7 +41,7 @@ async def test_parked_session_resumes_under_converted_topology(tmp_path: Path) -
     # copy it to a writable persistent root and resume under the converted session topology.
     root = tmp_path / "parked.record"
     shutil.copytree(_PARKED, root)
-    resumed = await api.Runtime(root, persistent=True).resume(
+    resumed = await Runtime(root, persistent=True).resume(
         _parked_session_topology(),
         resume_event=UserMessage(
             text="what is 5 plus 6?",
@@ -54,7 +55,7 @@ async def test_parked_session_resumes_under_converted_topology(tmp_path: Path) -
     assert resumed.run_id == run_id_before, "resume must continue the same run"
     assert resumed.status in {"paused", "finalised"}, f"unexpected status {resumed.status}"
 
-    after = list(api.read_record(root))
+    after = list(read_record(root))
     assert len(after) > len(before), "resume appended no frames"
     # the injected UserMessage landed on the bus (externally supplied, producer=null).
     um = next(e for e in after if e["kind"] == "UserMessage" and e["seq"] > last_seq_before)

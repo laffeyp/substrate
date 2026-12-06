@@ -138,7 +138,7 @@ def _event_gist(env: dict[str, object]) -> str:
 
 
 def _follow_records(tmp_path: Path, name: str, stop: "threading.Event", started: float) -> None:
-    from substrate import api
+    from substrate.kernel.log.live import attach
 
     followers: dict[Path, object] = {}
 
@@ -146,7 +146,7 @@ def _follow_records(tmp_path: Path, name: str, stop: "threading.Event", started:
         for events_file in tmp_path.rglob("events-*.jsonl"):
             root = events_file.parent
             if root not in followers:
-                followers[root] = api.attach(root)
+                followers[root] = attach(root)
         for root, follower in followers.items():
             try:
                 batch = follower.read_new()  # type: ignore[attr-defined]

@@ -39,9 +39,9 @@ from ..constants import (
     TRIGGER_FIRED,
 )
 from ..errors import ProducerNotFound, RecordIncompleteError, UnsupportedFrameVersion
-from ...lifecycle import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
-from ...manifest import TopologyManifest
-from ...types import Event, ProducerRef
+from ...kernel.event import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
+from ...kernel.event import TopologyManifest
+from ...kernel.event import Event, ProducerRef
 from .record import _read_record_raw, resolve_blob_payload
 
 

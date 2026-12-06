@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import asyncio
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import best_of_n_verified_topology
 from substrate.topologies.applications.best_of_n_verified import _verdict_passed
@@ -61,8 +62,8 @@ class _SpyResponder:
 
 
 def _run(topo, tmp_path):
-    result = asyncio.run(api.Runtime(tmp_path / "run").run(topo))
-    events = list(api.read_record(tmp_path / "run"))
+    result = asyncio.run(Runtime(tmp_path / "run").run(topo))
+    events = list(read_record(tmp_path / "run"))
     return result, events, [e["kind"] for e in events]
 
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Skills: guides a model loads only when asked (session vocabulary § P.6, sprint K277).
+"""Skills: guides a model loads only when asked (session vocabulary § P.6).
 
 A skill is a `SKILL.md` file with a `name` and `description` in its frontmatter. It resolves
 through the same layers as roles, most specific first:
@@ -48,7 +48,7 @@ def _shipped_skills_dir() -> Path:
 
 
 def _user_skills_dir() -> Path:
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return substrate_home() / "skills"
 

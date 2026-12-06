@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from substrate.api import read_range
+from substrate.kernel.log.record import read_range
 from substrate.kernel.errors import RecordGapError
 from substrate.kernel.log import record as record_mod
 from substrate.kernel.log.record import RecordWriter, read_record, sealed_segments

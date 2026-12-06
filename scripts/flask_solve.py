@@ -112,7 +112,8 @@ def main() -> None:
     import asyncio
 
     from substrate.models import ModelRequest, ModelResponse, ModelUsage
-    from substrate.api import Runtime, read_record
+    from substrate.kernel.log.record import read_record
+    from substrate.kernel.runtime import Runtime
     from substrate.assay.swebench import make_prediction, read_resolved, run_swebench
     from substrate.topologies.swebench_solver.assemble import swebench_repair_topology
 

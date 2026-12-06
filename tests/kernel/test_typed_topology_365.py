@@ -24,17 +24,15 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.api import Once, Runtime, all_completed, read_record
-from substrate.declaration import (
-    Fragment,
-    Initial,
-    Producer,
-    Route,
-    Slot,
-    Topology,
-    Trigger,
-    kind_buffer,
-)
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import Once
+from substrate.termination import all_completed
+from substrate.kernel.topology import Fragment, Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.route import Route, Slot
+from substrate.kernel.trigger import Trigger
+from substrate.kernel.view import kind_buffer
 from substrate.models import DeterministicResponder
 
 from substrate.topologies.r1_ensemble_declared import (

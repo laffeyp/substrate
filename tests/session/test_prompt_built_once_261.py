@@ -15,7 +15,8 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.tools import CALCULATOR
 from tests.support.plain_respond_to import plain_respond_to
@@ -55,7 +56,7 @@ def _run(root: Path, driver: Capture, text: str, turn_index: int, tools: dict[st
             first_turn_user_message=um if turn_index == 0 else None,
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
@@ -65,7 +66,7 @@ def _run(root: Path, driver: Capture, text: str, turn_index: int, tools: dict[st
 def _composed(root: Path) -> list[str]:
     return [
         e["payload"]["text"]
-        for e in api.read_record(root, resolve_blobs=True)
+        for e in read_record(root, resolve_blobs=True)
         if e["kind"] == "PromptComposed"
     ]
 
@@ -108,7 +109,7 @@ def test_the_first_prompt_of_a_new_session_has_its_session_pieces(tmp_path: Path
     driver = Capture(["It is 5."])
     _run(root, driver, "ADD-2-3", 0, CALCULATOR)
     assert "add(a, b)" in driver.prompts[0], driver.prompts[0]
-    kinds = [e["kind"] for e in api.read_record(root)]
+    kinds = [e["kind"] for e in read_record(root)]
     assert kinds.index("PromptFragment") < kinds.index("UserMessage"), kinds
 
 
@@ -135,6 +136,6 @@ def test_a_resume_never_writes_a_second_first_message(tmp_path: Path) -> None:
             ),
         )
     )
-    asyncio.run(api.Runtime(root, persistent=True).resume(topo, resume_event=um))
-    texts = [e["payload"]["text"] for e in api.read_record(root) if e["kind"] == "UserMessage"]
+    asyncio.run(Runtime(root, persistent=True).resume(topo, resume_event=um))
+    texts = [e["payload"]["text"] for e in read_record(root) if e["kind"] == "UserMessage"]
     assert texts == ["FIRST", "SECOND"], texts

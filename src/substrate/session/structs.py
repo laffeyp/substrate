@@ -69,7 +69,7 @@ class ModelReply(Struct, frozen=True):
 
 class ModelThinking(Struct, frozen=True):
     """The model's separate thinking output, written by the model producer before the step's
-    `ModelReply` (session vocabulary § AI, v0.24; sprint 554). A thinking-capable model writes its
+    `ModelReply` (session vocabulary § AI, v0.24). A thinking-capable model writes its
     reasoning to `message.thinking` beside `content`; the one-shot call used to drop it. The text
     arrives whole on a single-shot response, so the producer emits one frame when it is under
     `BLOB_THRESHOLD_BYTES`, and splits only when it is larger. `offset` is the running sum of prior
@@ -83,7 +83,7 @@ class ModelThinking(Struct, frozen=True):
 
 
 class BackgroundTaskEnded(Struct, frozen=True):
-    """A bash background task of this session ended without the model stopping it (UI sprint 104).
+    """A bash background task of this session ended without the model stopping it ().
     Written by the model producer before the step that tells the model, so the record shows what
     the model was told and when."""
 
@@ -190,7 +190,7 @@ class SessionWarning(Struct, frozen=True):
     detail: str | None = None
 
 
-# v0.2 additions (session-vocabulary.md § I, sprint 058; § L, K261). `PromptFragment` is written
+# v0.2 additions (session-vocabulary.md § I; § L, K261). `PromptFragment` is written
 # by `session_prompt` (one per session-open source) and by `interrupt_fragment`. `PromptComposed`
 # is written by the `model` producer once per model call: the exact text the driver reads, and the
 # seqs of the fragments it used.
@@ -314,3 +314,9 @@ __all__ = [
     "TopologyRunEnded",
     "TranscriptCompacted",
 ]
+
+
+# MODEL_REPLY — the kind string the ModelReply Struct carries on the wire. Inlined here
+# when substrate.app was removed (r4:600-606); before that it was derived at module load
+# in app.py as `ModelReply.__name__`.
+MODEL_REPLY: str = ModelReply.__name__

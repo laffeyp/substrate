@@ -29,10 +29,16 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import Once, PerEvent
+from substrate.termination import all_completed, any_of, quiescence, threshold_count
+from substrate.views import KindBuffer
 from ...models import Responder, ModelRequest, ModelUsage
-from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName
-from ...failure import on_failure
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.constants import ViewName
+from ...kernel.errors import on_failure
 from ...joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol is
@@ -89,7 +95,7 @@ class Synthesis(Struct, frozen=True):
 # the bodies index them as dicts. The name pins to `findings` (enum, not an author literal).
 FINDINGS: View[tuple[dict[str, Any], ...]] = View(
     ViewName(_Vocab.FINDINGS.value),
-    lambda: api.KindBuffer(Finding.__name__),
+    lambda: KindBuffer(Finding.__name__),
     lambda raw: tuple(raw),
 )
 
@@ -165,7 +171,7 @@ def _critic_factory(question: str, responder: Responder) -> _Body:
 
     # death-resilience, as a SET with the reader (F-4 / KIT_DIARY #16): a failed critic call must
     # still emit Gaps, or the synthesize trigger never fires and the sweep finalises with no answer.
-    # K254 retires this (ledger F127, F189): the swallow becomes propagation, and this wrap goes.
+    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
     return on_failure(critic, emit=critic_failed)
 
 
@@ -191,7 +197,7 @@ def _synthesizer_factory(question: str, responder: Responder) -> _Body:
 
     # the reduce seam gets the same guard: a failed synthesizer call still emits Synthesis (a recorded
     # failure), so the run reaches its terminal with an honest marker rather than silent-no-answer.
-    # K254 retires this (ledger F127, F189): the swallow becomes propagation, and this wrap goes.
+    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
     return on_failure(synthesizer, emit=synthesis_failed)
 
 
@@ -242,7 +248,7 @@ def research_sweep_topology(
             "source": c.event.source,
             "content": c.event.content,
         },
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Vocab.READ,
     )
     findings_in = Join(on=Finding, view=FINDINGS, count=n)
@@ -252,7 +258,7 @@ def research_sweep_topology(
         start=critic_producer,
         when=findings_in.ready_in,
         input=lambda c: {"findings": findings_in.group_in(c)},
-        policy=api.Once(),
+        policy=Once(),
         name=_Vocab.CRITIQUE,
     )
     # reduce: the synthesizer fires once on the gaps, reading all findings.
@@ -260,7 +266,7 @@ def research_sweep_topology(
         on=Gaps,
         start=synthesizer_producer,
         input=lambda c: {"findings": list(c[FINDINGS]), "gaps": c.event.note},
-        policy=api.Once(),
+        policy=Once(),
         name=_Vocab.SYNTHESIZE,
     )
 
@@ -269,9 +275,9 @@ def research_sweep_topology(
         views=(FINDINGS,),
         triggers=(read, critique, synthesize),
         initial=(Initial(seeder, None),),
-        termination=api.any_of(
-            api.threshold_count("Synthesis", 1),
-            api.all_completed(),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Synthesis", 1),
+            all_completed(),
+            quiescence(),
         ),
     )

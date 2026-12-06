@@ -13,15 +13,13 @@ from enum import StrEnum
 import pytest
 from msgspec import Struct
 
-from substrate.api import (
-    Once,
-    Runtime,
-    all_completed,
-    any_of,
-    cancel_all_others,
-    read_record,
-)
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import Once
+from substrate.termination import all_completed, any_of, cancel_all_others
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 
 
 class Candidate(Struct, frozen=True):

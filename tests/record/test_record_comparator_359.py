@@ -24,8 +24,10 @@ import copy
 from pathlib import Path
 from typing import Any
 
-from substrate import api
-from substrate.topologies import bundled
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.record import all_divergences, first_divergence, load_name_map
+from substrate import topologies as bundled
 
 _COMMITTED_RECORD = (
     Path(__file__).resolve().parent.parent.parent
@@ -40,7 +42,7 @@ _NAME_MAP_FILE = Path(__file__).resolve().parent.parent / "golden" / "name_map.j
 
 def _committed_envs() -> list[dict[str, Any]]:
     """The committed session record as a fresh list of envelope dicts (read-only on disk)."""
-    return list(api.read_record(_COMMITTED_RECORD))
+    return list(read_record(_COMMITTED_RECORD))
 
 
 def _rename_value(value: Any, old: str, new: str) -> Any:
@@ -59,7 +61,7 @@ def _rename_value(value: Any, old: str, new: str) -> Any:
 async def _fresh_session_root(tmp_path: Path) -> Path:
     """Run the bundled CI session to a fresh record root (new run_id / instance ULIDs / t)."""
     root = tmp_path / "sess-fresh"
-    await api.Runtime(root).run(bundled.BUNDLED["session"]())
+    await Runtime(root).run(bundled.BUNDLED["session"]())
     return root
 
 
@@ -69,13 +71,13 @@ async def _fresh_session_root(tmp_path: Path) -> Path:
 async def test_equivalent_records_give_empty_list(tmp_path: Path) -> None:
     assert _COMMITTED_RECORD.exists(), f"committed CI record missing at {_COMMITTED_RECORD}"
     fresh = await _fresh_session_root(tmp_path)
-    name_map = api.load_name_map(_NAME_MAP_FILE)  # the committed stage-1 map: {}
+    name_map = load_name_map(_NAME_MAP_FILE)  # the committed stage-1 map: {}
     assert name_map == {}
-    diffs = api.all_divergences(fresh, _COMMITTED_RECORD, name_map)
+    diffs = all_divergences(fresh, _COMMITTED_RECORD, name_map)
     print(f"[demo 1] fresh run vs committed, empty map -> {len(diffs)} differences")
     assert diffs == []
     # the empty-map verdict matches first_divergence on the same (equivalent) pair
-    assert (diffs == []) == (api.first_divergence(fresh, _COMMITTED_RECORD) is None)
+    assert (diffs == []) == (first_divergence(fresh, _COMMITTED_RECORD) is None)
 
 
 # ── 2. one flipped payload field is reported, naming the frame and the field ──────
@@ -89,7 +91,7 @@ async def test_flipped_payload_field_is_named(tmp_path: Path) -> None:
     original_text = mutated[target]["payload"]["text"]
     mutated[target]["payload"]["text"] = original_text + " [flipped by test]"
 
-    diffs = api.all_divergences(base, mutated, {})
+    diffs = all_divergences(base, mutated, {})
     print(
         f"[demo 2] flipped UserMessage.text at seq {flipped_seq} -> "
         f"{[(d.seq, d.field) for d in diffs]}"
@@ -104,8 +106,8 @@ async def test_flipped_payload_field_is_named(tmp_path: Path) -> None:
     # the committed record on disk was not touched
     assert _committed_envs()[target]["payload"]["text"] == original_text
     # verdict matches first_divergence: a real difference, non-empty both ways
-    assert (diffs == []) == (api.first_divergence(base, mutated) is None)
-    assert api.first_divergence(base, mutated) is not None
+    assert (diffs == []) == (first_divergence(base, mutated) is None)
+    assert first_divergence(base, mutated) is not None
 
 
 # ── 3. a mapped rename reconciles; an unmapped rename is reported ─────────────────
@@ -117,12 +119,12 @@ async def test_mapped_rename_reconciles_unmapped_rename_reported() -> None:
     assert renamed != base  # the rename did change the copy
 
     # with the matching map, applied to record A, the rename reads as no difference
-    reconciled = api.all_divergences(base, renamed, {"driver_stepper": "stepper"})
+    reconciled = all_divergences(base, renamed, {"driver_stepper": "stepper"})
     print(f"[demo 3a] renamed producer + matching map -> {len(reconciled)} differences")
     assert reconciled == []
 
     # remove the map entry and the rename surfaces, naming the field
-    reported = api.all_divergences(base, renamed, {})
+    reported = all_divergences(base, renamed, {})
     factory_diffs = [(d.seq, d.value_a, d.value_b) for d in reported if d.field == "factory"]
     print(
         f"[demo 3b] renamed producer, empty map -> {len(reported)} differences; "
@@ -133,7 +135,7 @@ async def test_mapped_rename_reconciles_unmapped_rename_reported() -> None:
     assert all(va == "driver_stepper" and vb == "stepper" for _, va, vb in factory_diffs)
     assert len(factory_diffs) == 3  # the three driver_stepper firings
     # and first_divergence agrees the two records differ without the map
-    assert api.first_divergence(base, renamed) is not None
+    assert first_divergence(base, renamed) is not None
 
 
 # ── the card invariant: empty-map verdict == (first_divergence is None) ───────────
@@ -144,20 +146,18 @@ async def test_empty_map_verdict_matches_first_divergence(tmp_path: Path) -> Non
 
     # equivalent pair (fresh run vs committed): both say "same"
     fresh = await _fresh_session_root(tmp_path)
-    assert (api.all_divergences(fresh, _COMMITTED_RECORD, {}) == []) is True
-    assert api.first_divergence(fresh, _COMMITTED_RECORD) is None
+    assert (all_divergences(fresh, _COMMITTED_RECORD, {}) == []) is True
+    assert first_divergence(fresh, _COMMITTED_RECORD) is None
 
     # flipped-field pair: both say "different"
     flipped = copy.deepcopy(base)
     i = next(k for k, e in enumerate(flipped) if e["kind"] == "ModelReply")
     flipped[i]["payload"]["text"] = flipped[i]["payload"]["text"] + "!"
-    assert (api.all_divergences(base, flipped, {}) == []) == (
-        api.first_divergence(base, flipped) is None
-    )
-    assert api.all_divergences(base, flipped, {}) != []
+    assert (all_divergences(base, flipped, {}) == []) == (first_divergence(base, flipped) is None)
+    assert all_divergences(base, flipped, {}) != []
 
     # length-mismatch pair: a dropped frame is a prefix divergence for both
     shorter = copy.deepcopy(base)[:-1]
-    drop_diffs = api.all_divergences(base, shorter, {})
-    assert (drop_diffs == []) == (api.first_divergence(base, shorter) is None)
+    drop_diffs = all_divergences(base, shorter, {})
+    assert (drop_diffs == []) == (first_divergence(base, shorter) is None)
     assert drop_diffs and drop_diffs[-1].field == "<frame-only-in-a>"

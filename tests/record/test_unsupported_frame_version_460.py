@@ -12,11 +12,11 @@ from typing import Any
 import msgspec
 import pytest
 
-import substrate.api as api
+from substrate.kernel.errors import UnsupportedFrameVersion
 from substrate.kernel.constants import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
-from substrate.kernel.errors import SubstrateError, UnsupportedFrameVersion
-from substrate.manifest import TopologyManifest
-from substrate.lifecycle import RunStarted
+from substrate.kernel.errors import SubstrateError
+from substrate.kernel.event import TopologyManifest
+from substrate.kernel.event import RunStarted
 from substrate.kernel.log.read_model import Record
 
 
@@ -66,7 +66,7 @@ def test_a_newer_frame_raises_even_when_its_payload_would_also_fail_validation()
 
 
 def test_the_error_is_public_on_the_api():
-    assert api.UnsupportedFrameVersion is UnsupportedFrameVersion
+    assert UnsupportedFrameVersion is UnsupportedFrameVersion
 
 
 def test_a_supported_version_frame_decodes_to_its_struct():

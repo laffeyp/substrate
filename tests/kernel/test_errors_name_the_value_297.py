@@ -16,11 +16,15 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate import api
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.constants import PRODUCER_FAILED
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.termination import quiescence
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.models.models import CliResponder, ModelRequest
 from substrate.kernel.errors import describe_error
-from substrate.projections.inspect import _error_sentinel
+from substrate.record import _error_sentinel
 
 
 class Tick(Struct, frozen=True):
@@ -70,13 +74,11 @@ async def test_producer_failed_names_the_path(tmp_path: Path) -> None:
 
     reader = Producer(_reads, (Tick,))
     topo = Topology(
-        producers=(reader,), initial=(Initial(reader, input=None),), termination=api.quiescence()
+        producers=(reader,), initial=(Initial(reader, input=None),), termination=quiescence()
     )
 
-    await api.Runtime(tmp_path / "rec").run(topo)
-    failed = [
-        e["payload"] for e in api.read_record(tmp_path / "rec") if e["kind"] == api.PRODUCER_FAILED
-    ]
+    await Runtime(tmp_path / "rec").run(topo)
+    failed = [e["payload"] for e in read_record(tmp_path / "rec") if e["kind"] == PRODUCER_FAILED]
     assert len(failed) == 1
     assert str(missing) in failed[0]["error"], failed[0]["error"]
 

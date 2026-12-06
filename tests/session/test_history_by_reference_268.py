@@ -4,7 +4,7 @@
 
 Before: every model step recorded the whole turn history in its input, so the record grew with
 the square of the session's length. Now the input carries the record path and the kept seq
-range; the model step reads those events back with `api.read_range`. The prompt built from the
+range; the model step reads those events back with `read_range`. The prompt built from the
 ticket must equal one built from the full record over the same range.
 """
 
@@ -14,7 +14,8 @@ import asyncio
 import json
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
 from tests.support.plain_respond_to import plain_respond_to
@@ -49,7 +50,7 @@ def _session(root: Path, turns: int) -> None:
                 first_turn_user_message=um if i == 0 else None,
             )
         )
-        rt = api.Runtime(root, persistent=True)
+        rt = Runtime(root, persistent=True)
         asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))
 
 
@@ -58,7 +59,7 @@ def test_the_recorded_input_is_a_small_ticket_and_the_prompt_matches_the_record(
 ) -> None:
     root = tmp_path / "record"
     _session(root, 20)
-    envs = list(api.read_record(root, resolve_blobs=True))
+    envs = list(read_record(root, resolve_blobs=True))
     model_fires = [
         e
         for e in envs

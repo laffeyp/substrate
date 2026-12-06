@@ -28,9 +28,16 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import Once
+from substrate.termination import all_completed, any_of, cancel_all_others, quiescence
+from substrate.views import KindBuffer
 from ...models import Responder, ModelRequest, ModelUsage
-from ...declaration import Initial, Producer, Topology, Trigger, View, ViewName, completed
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.constants import ViewName
+from ...predicates import completed
 from ...joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body`
@@ -57,7 +64,7 @@ class _Vocab(StrEnum):
 # the judge body indexes them as dicts. The name pins to `critiques` (enum, not an author literal).
 CRITIQUES: View[tuple[dict[str, Any], ...]] = View(
     ViewName(_Vocab.CRITIQUES.value),
-    lambda: api.KindBuffer("CritiquePosted"),
+    lambda: KindBuffer("CritiquePosted"),
     lambda raw: tuple(raw),
 )
 
@@ -101,7 +108,7 @@ def _reviewer_factory(
             )
         )
         text, usage = reply.text, reply.usage
-        yield usage  # every model call metered onto the record (review C-7) so the panel is assayable
+        yield usage  # every model call metered onto the record so the panel is assayable
         yield CritiquePosted(role=role, severity=_severity_of(text), summary=text[:200])
 
     return reviewer
@@ -125,7 +132,7 @@ def _judge_factory(responder: Responder) -> _Body:
         max_sev = max((int(c["severity"]) for c in crits), default=0)
         # the judge adjudicates: in CI the decision is a deterministic function of the critiques'
         # severities; in the walkthrough the real model reads the critique summaries and names the
-        # verdict. UI sprint 099: the model's reply used to be discarded and the severity rule
+        # verdict. the model's reply used to be discarded and the severity rule
         # decided anyway, and severity is a hash of the critique text, so the walkthrough verdict
         # was noise. The rule now decides only when no model ran or its reply named no verdict.
         model_decision = None
@@ -196,7 +203,7 @@ def code_review_topology(
         # the Bus-view predicate gates on the critique count — the "≥ quorum critiques in" fan-in.
         when=critiques_in.ready_in,
         input=lambda c: {"critiques": critiques_in.group_in(c)},
-        policy=api.Once(),  # exactly one adjudication
+        policy=Once(),  # exactly one adjudication
         name=_Vocab.ADJUDICATE,
     )
     return Topology(
@@ -219,9 +226,9 @@ def code_review_topology(
         # ProducerFailed → ends → finalises). In CI (finite DeterministicResponder) it cannot arise.
         # Quiescence has no timer and no Trigger WallClock cooldown, so it does NOT demote the
         # record's replay ceiling below 3a. Kept for the defensive zero-Producer guard.
-        termination=api.any_of(
-            api.cancel_all_others(completed(judge_producer)),
-            api.all_completed(),
-            api.quiescence(),
+        termination=any_of(
+            cancel_all_others(completed(judge_producer)),
+            all_completed(),
+            quiescence(),
         ),
     )

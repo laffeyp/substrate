@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""EnsembleResponder — sprint 157b.
+"""EnsembleResponder —
 
 One Responder object that internally routes each successive call to a distinct backend
 Responder, so a best-of-N loop that today writes

@@ -17,9 +17,14 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Registration
+from substrate.replay import assert_replayable
+from substrate.termination import threshold_count
 from substrate.models import DeterministicResponder
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.testing import assert_event
 from substrate.session import SessionWarning, session_topology
 from substrate.session.vocabulary import SessionProducerKind
@@ -38,7 +43,7 @@ def _open(
     driver_context_tokens: int,
     per_turn: str = "",
     session_id: str = "sess-1",
-) -> api.Registration:
+) -> Registration:
     return session_topology(
         config=session_config(
             driver=DeterministicResponder("x"),
@@ -99,14 +104,14 @@ async def test_session_prompt_emits_exactly_one_warning_and_completes(tmp_path: 
     solo_topo = Topology(
         producers=(session_prompt,),
         initial=(Initial(session_prompt, input={}),),
-        termination=api.threshold_count("SessionWarning", 1),
+        termination=threshold_count("SessionWarning", 1),
     )
 
     record_root = tmp_path / "sess-warn"
-    await api.Runtime(record_root).run(solo_topo)
+    await Runtime(record_root).run(solo_topo)
     # Exactly-one contract via assert_sequence over the payload-carrying kinds.
     payload_kinds = [
-        e["kind"] for e in api.read_record(record_root) if not e["kind"].startswith("substrate.")
+        e["kind"] for e in read_record(record_root) if not e["kind"].startswith("substrate.")
     ]
     assert payload_kinds == ["SessionWarning"]
     # Payload assertions via the F-API-4 primitive. `SessionWarning.kind` collides
@@ -122,4 +127,4 @@ async def test_session_prompt_emits_exactly_one_warning_and_completes(tmp_path: 
     assert warning["payload"]["kind"] == "seed_alone_exceeds"
     assert warning["payload"]["seed_tokens"] > warning["payload"]["driver_context_tokens"] * 0.6
     # The session_prompt producer is declared deterministic; the record must replay byte-identical.
-    api.assert_replayable(record_root, "3a")
+    assert_replayable(record_root, "3a")

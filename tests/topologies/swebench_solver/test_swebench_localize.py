@@ -3,9 +3,11 @@
 """Observation contract for LOCALIZE (sprint 138). The parser + recall@k are pure units; the producer is
 run in a minimal topology and the SuspectFiles / EditLocations records are the observable (#24)."""
 
-from substrate import api
-from substrate.api import Runtime, read_record
-from substrate.declaration import Initial, Producer, Topology
+from substrate.termination import any_of, quiescence, threshold_count
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.models import DeterministicResponder, ModelUsage
 from substrate.topologies.swebench_solver.localize import (
     full_recall_at_k,
@@ -52,7 +54,7 @@ async def test_localizer_emits_suspects_and_edit_locations(tmp_path) -> None:  #
     topo = Topology(
         producers=(localizer,),
         initial=(Initial(localizer, input=None),),
-        termination=api.any_of(api.threshold_count("EditLocations", 1), api.quiescence()),
+        termination=any_of(threshold_count("EditLocations", 1), quiescence()),
     )
 
     await Runtime(tmp_path / "run").run(topo)

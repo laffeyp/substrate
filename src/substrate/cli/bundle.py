@@ -8,8 +8,8 @@ from pathlib import Path
 
 import click
 
-from substrate import app
-
+from substrate.session.templates.interpolate import parse_template_header
+from substrate.session.templates.interpolate import render as render_template
 from . import main
 from ._common import (
     EXIT_CONFIG,
@@ -20,7 +20,7 @@ from ._common import (
 
 
 def _bundles_root_cli() -> Path:
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return substrate_home() / "bundles"
 
@@ -43,7 +43,7 @@ _BUNDLE_SLOTS = ("methodology.md", "style.md", "per-turn.md")
 def bundle_group() -> None:
     """Bundle scaffolding subverbs: `create`, `ls`, `show`, `edit`.
 
-    Piece H (sprint 229) ships `bundles.py` with the real loader; these
+    Piece H ships `bundles.py` with the real loader; these
     subverbs are CLI-side filesystem operations only. `create` writes a
     valid directory skeleton the piece-H loader will accept.
     """
@@ -67,7 +67,7 @@ def bundle_create(name: str, template: str | None) -> None:
     per-turn.md) + bundle.toml + corpus/.
     --wizard[=<template>]: walks the named template's slots via
     click.prompt, interpolates the answers, writes the rendered
-    bundle.toml + prose files (sprint 232).
+    bundle.toml + prose files.
     """
     target = _bundles_root_cli() / name
     if target.exists():
@@ -92,8 +92,7 @@ def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
     body. The template body uses `== <filename> ==` headers to demarcate
     which slice writes to which slot file — one template renders four
     files."""
-    parse_template_header = app.parse_template_header
-    render = app.render_template
+    render = render_template
 
     template_path = (
         Path(__file__).parent.parent

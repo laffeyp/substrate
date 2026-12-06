@@ -5,7 +5,7 @@
 It runs once at session open and emits, in order:
 
 1. `SessionWarning(kind=seed_alone_exceeds)` when the seed and `per_turn` alone pass the driver's
-   headroom (sprint 208);
+   headroom;
 2. one or more `PromptFragment` per source the session names: `role` (precedence 0),
    `bundle_style` (3) and `bundle_methodology` (5), each one fragment per non-empty link of the
    bundle's `extends` chain, ancestor first (session vocabulary § P.2), `parent_context` (30, a
@@ -171,7 +171,7 @@ def per_turn_fragments(per_turn: str, bundle: str | None) -> list[PromptFragment
 
 def memory_dirs(repo_root: Path | None) -> list[tuple[str, Path]]:
     """The memory directories a session reads (K276): the operator's, then the repo's."""
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     dirs = [("operator", substrate_home() / "memory")]
     if repo_root is not None:

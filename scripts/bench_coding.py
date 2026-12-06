@@ -34,7 +34,7 @@ import sys
 import time
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.assay import run_arm_on_case
 from substrate.assay.cells import CellSource
 from substrate.assay.coding import coding_suite
@@ -276,9 +276,7 @@ async def main() -> None:
                 try:
                     passed = await asyncio.to_thread(
                         lambda: (
-                            suite.oracle.grade(
-                                list(api.read_record(salv)), case.ground_truth
-                            ).passed
+                            suite.oracle.grade(list(read_record(salv)), case.ground_truth).passed
                         )
                     )
                     row = _row(

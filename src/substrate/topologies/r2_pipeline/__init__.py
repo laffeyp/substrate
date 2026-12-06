@@ -43,11 +43,19 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.constants import PRODUCER_EMITTED_INVALID
+from substrate.kernel.event import Subscription
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, pause_await_input, quiescence
 from ...models import Responder, ModelRequest
-from ...declaration import Initial, Producer, Route, Slot, Topology, Trigger, View, ViewName, _kebab
-from ...lifecycle import ProducerEmittedInvalidEvent
-from ...types import Event
+from ...kernel.constants import ViewName, _kebab
+from ...kernel.producer import Producer
+from ...kernel.route import Route, Slot
+from ...kernel.topology import Initial, Topology
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.event import ProducerEmittedInvalidEvent
+from ...kernel.event import Event
 
 # the per-row retry budget: attempts beyond this escalate to RetryExhausted instead of looping.
 MAX_RETRIES = 1
@@ -109,7 +117,7 @@ class _InvalidByRow:
     deterministic = True
 
     def __init__(self) -> None:
-        self.subscription = api.Subscription(kinds=frozenset({api.PRODUCER_EMITTED_INVALID}))
+        self.subscription = Subscription(kinds=frozenset({PRODUCER_EMITTED_INVALID}))
         self._by_row: dict[int, int] = {}
 
     def update(self, event: Event) -> None:
@@ -273,7 +281,7 @@ def pipeline_topology(
                 on=Row,
                 start=transform,
                 input=_to_transform_input,
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
             # retry within budget (mechanism 2): on an invalid emission, if this row is still under
             # the retry cap, re-fire the transform (attempt=2) enriched with the staged reason.
@@ -282,7 +290,7 @@ def pipeline_topology(
                 start=transform,
                 when=lambda c: _under_cap(c.event.raw_payload, c[invalid_view]),
                 input=_retry_input,
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
             # escalate past budget (mechanism 3): once the cap is exceeded, fire the escalator, which
             # emits RetryExhausted.
@@ -291,7 +299,7 @@ def pipeline_topology(
                 start=escalator,
                 when=lambda c: not _under_cap(c.event.raw_payload, c[invalid_view]),
                 input=_escalate_input,
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
             # operator override resumes a paused run (mechanism 5): the external OperatorOverride
             # fires the recovery Producer.
@@ -299,7 +307,7 @@ def pipeline_topology(
                 on=OperatorOverride,
                 start=recovery,
                 input=lambda c: {"row": c.event.row, "by": "operator"},
-                policy=api.PerEvent(),
+                policy=PerEvent(),
             ),
         ),
         initial=(Initial(parser, None),),
@@ -310,11 +318,11 @@ def pipeline_topology(
         # resume runs in a fresh process: the started/ended COUNTS carry the whole prior record, so a
         # completed>=started terminal could never be met across the pause boundary. ``running == 0``
         # is process-local and correct for both the initial pause and the resumed finalise.
-        termination=api.any_of(
-            api.pause_await_input(
+        termination=any_of(
+            pause_await_input(
                 lambda c: c.counts("RetryExhausted") >= 1 and c.counts("OperatorOverride") == 0,
                 resume_condition="OperatorOverride",
             ),
-            api.quiescence(),
+            quiescence(),
         ),
     )

@@ -64,9 +64,9 @@ _SHIPPED_APPLICATION_BUNDLES = Path(__file__).parent.parent / "topologies" / "ap
 
 
 def _default_bundles_root() -> Path:
-    from .. import api as _api
+    from substrate.kernel.constants import substrate_home
 
-    substrate_home = _api.substrate_home
+    substrate_home = substrate_home
 
     return substrate_home() / "bundles"
 
@@ -194,9 +194,8 @@ def load_bundle(
     # The ternary that used to live here read the same key twice and
     # mypy could not narrow across it (REVIEW-2026-08-28 Q1).
     metadata: dict[str, Any] = bundle_block if isinstance(bundle_block, dict) else {}
-    # Piece-B compat: 224a-e's scaffolding wrote top-level `name` too.
-    # Fall back to that shape so a `substrate bundle create <n>` bundle
-    # loads without needing a manual re-shape.
+    # Some bundles write their metadata at the top level rather than under `[bundle]`;
+    # fall back to that shape so both load without a manual re-shape.
     bundle_name = str(metadata.get("name") or raw.get("name") or name)
     description = str(metadata.get("description") or raw.get("description") or "")
     schema_version = int(metadata.get("schema_version") or raw.get("schema_version") or 1)
@@ -282,22 +281,21 @@ def _c3_linearise(
 def list_bundles(bundles_root: Path | None = None) -> list[Bundle]:
     """Enumerate every shipped and user bundle. Returns Bundles sorted by name.
 
-    Sources, in name-shadowing order (later wins if a name collides):
-      1. Shipped defaults under `topologies/session/bundles/<name>/` and
-         `topologies/applications/<app>.bundle/` (name "<app>").
-      2. User bundles under `_bundles_root(bundles_root)` — every direct
-         subdirectory that contains a `bundle.toml` file is loaded via
-         `load_bundle(name)`; per `load_bundle`, a user bundle of the same
-         name shadows the shipped default.
+        Sources, in name-shadowing order (later wins if a name collides):
+          1. Shipped defaults under `topologies/session/bundles/<name>/` and
+             `topologies/applications/<app>.bundle/` (name "<app>").
+          2. User bundles under `_bundles_root(bundles_root)` — every direct
+             subdirectory that contains a `bundle.toml` file is loaded via
+             `load_bundle(name)`; per `load_bundle`, a user bundle of the same
+             name shadows the shipped default.
 
-    A missing bundles root yields the shipped list only. A subdirectory
-    without a `bundle.toml` is skipped silently (matches `load_bundle`'s
-    "no manifest → BundleNotFoundError" contract only when the caller
-    asks for that specific name; enumeration does not raise).
-
-    Sprint 238: added as the substrate-side prerequisite for substrate-ui
-    sprint 034a's `GET /api/bundles` endpoint. The daemon calls this and
-    surfaces `[{name, description, slot_count}]` to the UI's bundle picker.
+        A missing bundles root yields the shipped list only. A subdirectory
+        without a `bundle.toml` is skipped silently (matches `load_bundle`'s
+        "no manifest → BundleNotFoundError" contract only when the caller
+        asks for that specific name; enumeration does not raise).
+    added as the substrate-side prerequisite for substrate-ui
+        's `GET /api/bundles` endpoint. The daemon calls this and
+        surfaces `[{name, description, slot_count}]` to the UI's bundle picker.
     """
     # Two pools: shipped names (loaded without bundles_root so load_bundle
     # falls through to _shipped_bundle_dir) and user names (loaded with the

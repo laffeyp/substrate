@@ -91,7 +91,7 @@ def verify_line(line: bytes) -> dict[str, Any]:
     try:
         # NaN/Infinity are not JSON (RFC 8259) and never written by the framer; json.loads
         # accepts them, and the canonicalizer below then raised outside recover()'s catch, so a
-        # corrupt frame crashed recovery instead of being cut (lens audit F012).
+        # corrupt frame crashed recovery instead of being cut.
         obj = json.loads(line, parse_constant=_reject_constant)
     except (json.JSONDecodeError, ValueError) as exc:
         raise TornFrameError(f"unparseable frame line: {exc}") from exc

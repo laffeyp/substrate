@@ -30,9 +30,13 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
 from substrate.models import DeterministicResponder
-from substrate.declaration import Ctx, Initial, Producer, Topology, Trigger
+from substrate.kernel.trigger import Ctx, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.session import Park, Returned, UserMessage, session_topology
 from substrate.session.config import SessionConfig
 from substrate.session.vocabulary import SessionProducerKind, SessionTriggerId
@@ -92,7 +96,7 @@ def _parked_session_topology() -> Topology:
         when=_more_turns,
         input=lambda c: {"turn_index": c.event.turn_index + 1},
         name=SessionTriggerId.DRIVER_STEPPER_ON_RETURNED,
-        policy=api.PerEvent(),
+        policy=PerEvent(),
     )
     # No termination override: session_topology's pause_await_input stands, so the run ends
     # with the session parked, awaiting the next UserMessage.
@@ -111,8 +115,8 @@ def _parked_session_topology() -> Topology:
 async def _main() -> None:
     if _FIXTURE.exists():
         shutil.rmtree(_FIXTURE)
-    result = await api.Runtime(_FIXTURE).run(_parked_session_topology())
-    frames = list(api.read_record(_FIXTURE))
+    result = await Runtime(_FIXTURE).run(_parked_session_topology())
+    frames = list(read_record(_FIXTURE))
     domain = [e["kind"] for e in frames if not e["kind"].startswith("substrate.")]
     print(f"wrote {_FIXTURE} ({len(frames)} frames)")
     print(f"run status: {result.status}")

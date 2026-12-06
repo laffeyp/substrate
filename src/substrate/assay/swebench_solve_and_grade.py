@@ -1,7 +1,6 @@
 """The solve-and-grade topology: the swebench solver plus a grade producer on its SelectedPatch.
 
-An evaluation composition, so it lives in assay with the grade producer it adds (lens audit F199:
-it sat in `topologies/swebench_solver`, which then imported assay while assay imported the solver,
+An evaluation composition, so it lives in assay with the grade producer it adds (it sat in `topologies/swebench_solver`, which then imported assay while assay imported the solver,
 a package cycle).
 """
 
@@ -9,9 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import api
+from substrate.termination import any_of, quiescence, threshold_count
 from ..models import Responder
-from ..declaration import Topology
+from ..kernel.topology import Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 
 
@@ -91,9 +90,9 @@ def swebench_solve_and_grade_topology(
         triggers=(*frag.triggers, grade),
         routes=frag.routes,
         initial=repair.initial,
-        termination=api.any_of(
-            api.threshold_count("GradeResult", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("GradeResult", 1),
+            quiescence(),
         ),
     )
 

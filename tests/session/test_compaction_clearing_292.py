@@ -13,7 +13,8 @@ import asyncio
 import json
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session.transcript import (
     TURN_EVENT_KINDS,
@@ -145,14 +146,14 @@ def _session(root: Path, turns: int) -> None:
                 first_turn_user_message=um if i == 0 else None,
             )
         )
-        rt = api.Runtime(root, persistent=True)
+        rt = Runtime(root, persistent=True)
         asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))
 
 
 def test_a_session_clears_tool_output_and_keeps_every_request(tmp_path: Path) -> None:
     root = tmp_path / "record"
     _session(root, 8)
-    envs = list(api.read_record(root, resolve_blobs=True))
+    envs = list(read_record(root, resolve_blobs=True))
     prompts = [e for e in envs if e["kind"] == "PromptComposed"]
     last = prompts[-1]["payload"]["text"]
     assert all(f"USER: request-{i}" in last for i in range(8))

@@ -8,8 +8,7 @@ from typing import Any
 
 import click
 
-from substrate import app
-
+from substrate.cli import _daemon as daemon_client
 from . import main
 from ._common import (
     EXIT_CONFIG,
@@ -31,12 +30,12 @@ def _resolve_session(name_or_id: str) -> dict[str, Any]:
     try:
         if name_or_id.startswith("s_"):
             return {"session_id": name_or_id}
-        record = app.daemon_client.by_name(name_or_id)
+        record = daemon_client.by_name(name_or_id)
         if record is None:
             _err.print(f"[config] no session named {name_or_id!r}")
             raise SystemExit(EXIT_CONFIG)
         return record
-    except app.daemon_client.DaemonNotRunning as exc:
+    except daemon_client.DaemonNotRunning as exc:
         _err.print(f"[config] daemon unreachable: {exc}")
         raise SystemExit(EXIT_CONFIG) from exc
 
@@ -51,8 +50,8 @@ def session_ls() -> None:
     """List every session bucketed by status. One row per session."""
 
     try:
-        buckets = app.daemon_client.list_sessions()
-    except app.daemon_client.DaemonNotRunning as exc:
+        buckets = daemon_client.list_sessions()
+    except daemon_client.DaemonNotRunning as exc:
         _err.print(f"[config] daemon unreachable: {exc}")
         raise SystemExit(EXIT_CONFIG) from exc
     header = f"{'name':<24} {'session_id':<28} {'driver':<20} {'status':<12} {'shape':<10}"
@@ -83,9 +82,9 @@ def session_end(name_or_id: str) -> None:
     resolved = _resolve_session(name_or_id)
     sid = resolved["session_id"]
     try:
-        app.daemon_client.end_session(sid, source="user_end")
+        daemon_client.end_session(sid, source="user_end")
         _err.print(f"[session] {name_or_id} ended")
-    except app.daemon_client.DaemonError as exc:
+    except daemon_client.DaemonError as exc:
         _err.print(f"[session] end failed: HTTP {exc.status}: {exc.body}")
         raise SystemExit(EXIT_FAILED) from exc
 
@@ -106,8 +105,8 @@ def session_rm(name_or_id: str, force: bool) -> None:
     sid = resolved["session_id"]
     if not force:
         try:
-            buckets = app.daemon_client.list_sessions()
-        except app.daemon_client.DaemonNotRunning as exc:
+            buckets = daemon_client.list_sessions()
+        except daemon_client.DaemonNotRunning as exc:
             _err.print(f"[config] daemon unreachable: {exc}")
             raise SystemExit(EXIT_CONFIG) from exc
         created_at: float | None = None
@@ -126,9 +125,9 @@ def session_rm(name_or_id: str, force: bool) -> None:
             )
             raise SystemExit(EXIT_CONFIG)
     try:
-        app.daemon_client.delete_session(sid)
+        daemon_client.delete_session(sid)
         _err.print(f"[session] {name_or_id} removed (record dir preserved on disk)")
-    except app.daemon_client.DaemonError as exc:
+    except daemon_client.DaemonError as exc:
         _err.print(f"[session] rm failed: HTTP {exc.status}: {exc.body}")
         raise SystemExit(EXIT_FAILED) from exc
 
@@ -140,8 +139,8 @@ def session_set_name(session_id: str, new_name: str) -> None:
     """Rename a session in the by-name.json index (PATCH /api/session/<id>)."""
 
     try:
-        app.daemon_client.patch_session(session_id, name=new_name)
+        daemon_client.patch_session(session_id, name=new_name)
         _err.print(f"[session] {session_id} renamed to {new_name}")
-    except app.daemon_client.DaemonError as exc:
+    except daemon_client.DaemonError as exc:
         _err.print(f"[session] rename failed: HTTP {exc.status}: {exc.body}")
         raise SystemExit(EXIT_FAILED) from exc

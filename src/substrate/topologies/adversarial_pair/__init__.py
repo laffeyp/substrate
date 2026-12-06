@@ -31,18 +31,14 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
 from ...models import Responder, ModelRequest
-from ...declaration import (
-    Ctx,
-    Initial,
-    Producer,
-    Route,
-    Slot,
-    Topology,
-    Trigger,
-    kind_buffer,
-)
+from ...kernel.trigger import Ctx, Trigger
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.route import Route, Slot
+from ...kernel.view import kind_buffer
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 
@@ -160,7 +156,7 @@ def adversarial_pair_topology(
         on=Artifact,
         start=finder_producer,
         input=lambda c: {"artifact": c.event.text, "version": int(c.event.version)},
-        policy=api.PerEvent(),
+        policy=PerEvent(),
     )
     # stage the challenge into the writer's next instantiation (recorded as InjectionApplied): id
     # `challenge-on-challenge`.
@@ -177,7 +173,7 @@ def adversarial_pair_topology(
         start=writer_producer,
         when=lambda c: int(c.event.version) < max_attempts,
         input=_refine_input,
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Vocab.REFINE,
     )
 
@@ -187,7 +183,7 @@ def adversarial_pair_topology(
         triggers=(to_finder, refine),
         routes=(stage_challenge,),
         initial=(Initial(writer_producer, {"version": 0, "challenge": None}),),
-        termination=api.quiescence(),
+        termination=quiescence(),
     )
 
 

@@ -11,7 +11,9 @@ from pathlib import Path
 
 import click
 
-from substrate import api
+from substrate.kernel.errors import BusLockedError, UnsupportedPlatformError
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import RegistrationError
 
 from . import main
 from ._common import (
@@ -83,7 +85,7 @@ def run(
         click.echo(str(record_root))
         sys.exit(EXIT_CONFIG)
 
-    rt = api.Runtime(
+    rt = Runtime(
         record_root, persistent=persistent, writer_stats=writer_stats, diagnostics=diagnostics
     )
     try:
@@ -91,11 +93,11 @@ def run(
     except KeyboardInterrupt:
         click.echo(str(record_root))
         sys.exit(EXIT_SIGINT)
-    except api.BusLockedError as exc:  # by TYPE via the public api surface, not string-match
+    except BusLockedError as exc:  # by TYPE via the public api surface, not string-match
         _err.print(f"[lock] {exc}")
         click.echo(str(record_root))
         sys.exit(EXIT_LOCKED)
-    except (api.RegistrationError, api.UnsupportedPlatformError) as exc:
+    except (RegistrationError, UnsupportedPlatformError) as exc:
         _err.print(f"[config] {type(exc).__name__}: {exc}")
         click.echo(str(record_root))
         sys.exit(EXIT_CONFIG)

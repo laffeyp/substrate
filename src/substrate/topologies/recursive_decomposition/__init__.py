@@ -14,7 +14,7 @@ so an unbounded, data-dependent spawn tree has no static shape to declare. Here 
 out of one recursive Trigger and a budget predicate.
 
 DepthBudgetExceeded is an APPLICATION-level kind, not a reserved substrate.* kind (answering
-sprint-132's open question): the runtime cannot know a topology's budget, so the bound is the
+'s open question): the runtime cannot know a topology's budget, so the bound is the
 topology's to declare and emit. The recursion is bounded BY THE TOPOLOGY (the spawn Trigger's
 predicate), verifiable by reading the record — the runaway-prevention test proves a solver that
 tries to recurse past the budget is stopped at the boundary.
@@ -28,9 +28,12 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
 from ...models import Responder, ModelRequest
-from ...declaration import Initial, Producer, Topology, Trigger
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.trigger import Trigger
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 
@@ -178,7 +181,7 @@ def recursive_decomposition_topology(
                     "task": c.event.task,
                     "depth": c.event.depth,
                 },
-                policy=api.PerEvent(),
+                policy=PerEvent(),
                 name=_Vocab.SPAWN_SOLVER,
             ),
             # the depth-budget boundary: a subtask proposed beyond max_depth fires the guard (which
@@ -193,12 +196,12 @@ def recursive_decomposition_topology(
                     "depth": c.event.depth,
                     "budget": max_depth,
                 },
-                policy=api.PerEvent(),
+                policy=PerEvent(),
                 name=_Vocab.DEPTH_BUDGET,
             ),
         ),
         initial=(Initial(planner, None),),
         # quiescence: the run finalises when no Producer is running and no subtask is in flight
         # (all_completed cannot be used — the started count grows as the tree spawns).
-        termination=api.quiescence(),
+        termination=quiescence(),
     )

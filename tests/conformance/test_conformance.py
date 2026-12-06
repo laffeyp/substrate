@@ -42,7 +42,7 @@ async def test_check_6_fails_on_a_level2_mismatch_not_masked_as_deferred():
     # FIX A (honesty): Level 2 SHIPS — a genuine Level-2 input-hash mismatch inside check 6
     # must FAIL, NOT be masked as DEFERRED. Drive it by patching replay to report a mismatch.
     import substrate.conformance.conformance as conf
-    from substrate.projections.replay import HashMismatch, ReplayResult
+    from substrate.replay import HashMismatch, ReplayResult
 
     real_replay = conf.replay
 

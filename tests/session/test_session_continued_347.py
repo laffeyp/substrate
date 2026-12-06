@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
@@ -78,7 +78,7 @@ def _run(
 
 
 def _events(manifest: SessionManifest) -> list[dict[str, Any]]:
-    return list(api.read_record(manifest.record_root))
+    return list(read_record(manifest.record_root))
 
 
 def test_a_session_that_names_a_continuation_opens_with_it(tmp_path: Path) -> None:

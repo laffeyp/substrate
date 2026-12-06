@@ -7,7 +7,7 @@ Each topology is a small, self-contained demonstration built ONLY on the public
 dual-mode like the §8 reference topologies: a CI mode with deterministic stand-in
 Producers (proves the wiring, runs every commit, no network) and a walkthrough mode with
 real local LLMs (proves the claim). The model seam is `substrate.models` (the `Responder`
-implementations); the `Responder` protocol is public as `substrate.api.Responder`.
+implementations); the `Responder` protocol is public as `substrate.Responder`.
 
 Sprint 140 formalizes a registry + entry-point discovery; until then, import topologies
 directly (e.g. `from substrate.topologies.code_review import code_review_topology`).
@@ -29,9 +29,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import api
+from substrate.kernel.topology import register_topology
 from ..models import DeterministicResponder
-from ..declaration import Topology
+from ..kernel.topology import Topology
 from .adversarial_pair import adversarial_pair_topology
 from .applications.best_of_n_verified import best_of_n_verified_topology
 from .applications.fanout_review import fanout_review_topology
@@ -89,7 +89,7 @@ def _recursive() -> _Topo:
     )
 
 
-# ── sprint 224b: CI-mode factories for the four shipped applications ────
+# ── CI-mode factories for the four shipped applications ────
 
 
 def _fanout_review_ci() -> _Topo:
@@ -98,7 +98,7 @@ def _fanout_review_ci() -> _Topo:
     seeded with one file + two commits (initial + a diff)."""
     import subprocess
 
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     fixture = substrate_home() / "ci-fixtures" / "fanout_review_repo"
     if not (fixture / ".git").is_dir():
@@ -162,7 +162,7 @@ def _research_sweep_ci() -> _Topo:
 
 def _daily_ci() -> _Topo:
     """`daily` wraps session_topology. The CI variant reuses the
-    scripted opener sprint 209 shipped for `session` — a three-turn
+    scripted opener shipped for `session` — a three-turn
     walk ending in /exit that finalises the record cleanly."""
     return ci_session_topology()
 
@@ -170,7 +170,12 @@ def _daily_ci() -> _Topo:
 # name -> a zero-arg factory returning the CI-default configured topology.
 BUNDLED: dict[str, Callable[[], _Topo]] = {
     "code_review": _code_review,
-    "pair_coding": _pair_coding,
+    # `pair_coding` as an application name is taken by the session-composite in
+    # substrate/session/pair_coding_composite.py (the builder+reviewer roles). The
+    # bundled chunked-writer demo registers under `pair_coding_chunked` so the two
+    # names do not collide in the catalog. The Python package at
+    # `topologies/pair_coding/` keeps its directory name.
+    "pair_coding_chunked": _pair_coding,
     "recursive_decomposition": _recursive,
     "debate": debate_topology,
     "prisoners_dilemma": prisoners_dilemma_topology,
@@ -206,21 +211,9 @@ BUNDLED: dict[str, Callable[[], _Topo]] = {
     "daily": _daily_ci,
 }
 
-# `pair_coding` name collision. Sprint 225 adds
-# `substrate/session/pair_coding_composite.py` — a session-composite that owns
-# the name unambiguously in the application catalog. The existing
-# BUNDLED entry (the chunked-writer demo topology) renames to
-# `pair_coding_chunked` here. The Python function name at
-# `topologies/pair_coding/__init__.py:87` stays the same for source
-# compatibility; only the BUNDLED key changes. The module directory
-# at `topologies/pair_coding/` also stays (renaming a Python package
-# for a naming decision would ripple through imports everywhere and
-# is not what the collision-fix asked for).
-_KEY_RENAMES: dict[str, str] = {"pair_coding": "pair_coding_chunked"}
-BUNDLED = {_KEY_RENAMES.get(k, k): v for k, v in BUNDLED.items()}
-
-# Map a BUNDLED key back to the directory where its committed CI record
-# lives. Populated only for renamed keys; the default is `key == dirname`.
+# Map a BUNDLED key back to the directory where its committed CI record lives.
+# Populated for keys whose directory name differs from the registry name; the
+# default is `key == dirname`.
 _KEY_TO_RECORD_DIR: dict[str, str] = {"pair_coding_chunked": "pair_coding"}
 
 _registered = False
@@ -232,7 +225,7 @@ def register_all() -> None:
     if _registered:
         return
     for name, factory in BUNDLED.items():
-        api.register_topology(name, factory())
+        register_topology(name, factory())
     _registered = True
 
 
@@ -244,18 +237,11 @@ def names() -> list[str]:
 def record_path(name: str) -> Path:
     """The committed CI-mode record path for a bundled topology (for `demo replay <name>`).
 
-    A renamed BUNDLED key (e.g. `pair_coding_chunked`) maps back to its
-    original module directory via `_KEY_TO_RECORD_DIR`. Old callers
-    passing the pre-rename key still resolve via the same lookup — the
-    old name is a valid alias for record lookup purposes only.
+    A BUNDLED key whose directory name differs (e.g. `pair_coding_chunked` under
+    `topologies/pair_coding/`) is mapped via `_KEY_TO_RECORD_DIR`.
     """
     # The session topology lives at substrate/session/ (r4:932-933 unified package).
     if name == "session":
         return Path(__file__).resolve().parent.parent / "session" / "records" / "ci_mode.record"
     directory = _KEY_TO_RECORD_DIR.get(name, name)
-    # Backwards-compat: a caller passing the pre-rename key (e.g.
-    # `pair_coding`) resolves to the same directory the new key does.
-    for renamed_from, renamed_to in _KEY_RENAMES.items():
-        if name == renamed_from:
-            directory = _KEY_TO_RECORD_DIR.get(renamed_to, renamed_to)
     return Path(__file__).resolve().parent / directory / "records" / "ci_mode.record"

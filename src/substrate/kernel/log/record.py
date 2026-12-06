@@ -37,7 +37,7 @@ from msgspec import Struct
 
 from ..constants import SEGMENT_MAX_BYTES
 from ..errors import CRCMismatchError, FsyncError, RecordGapError, TornFrameError
-from ...types import BlobRef
+from ...kernel.event import BlobRef
 from . import framing
 from .blobstore import BlobStore, fsync_dir
 
@@ -221,7 +221,7 @@ class RecordWriter:
         """Set the manifest's replay ceiling and extra fields (run_id, …) and write it. They are
         kept on the record, so every later write (a segment roll, close) carries them; before
         2026-10-08 roll and close rewrote the manifest with the defaults, so no manifest on disk
-        had a run_id and a 3b run read as 3a (lens audit F009, F015)."""
+        had a run_id and a 3b run read as 3a."""
         if replay_ceiling is not None:
             self._manifest_ceiling = replay_ceiling
         if extra:
@@ -307,7 +307,7 @@ def read_first_envelope(root: Path | str) -> dict[str, Any] | None:
     """The record's first envelope (seq 0, normally `substrate.RunStarted`), reading and CRC-checking
     only its first line. None when the record has no complete first frame. For catalog-style
     readers that need one fact per record across thousands of records; `read_record` loads and
-    verifies whole segments (UI sprint 097: list_records took 7.8 s over 4,394 sessions)."""
+    verifies whole segments (list_records took 7.8 s over 4,394 sessions)."""
     root = Path(root)
     segs = sealed_segments(root)
     first = segs[0] if segs else hot_segment(root)
@@ -338,7 +338,7 @@ def read_last_envelope(root: Path | str) -> dict[str, Any] | None:
     Seqs are dense and append-only, so this frame's seq is the record's highest. The one
     disagreement with `read_record`: when the hot segment holds a corrupt frame BEFORE its last,
     `read_record` stops at the corruption and this still returns the last frame. For per-request
-    tail cursors over long records (lens audit F310: the console read every session's whole record
+    tail cursors over long records (the console read every session's whole record
     twice per turn to find this one number).
     """
     root = Path(root)
@@ -616,7 +616,7 @@ def recover_open_segment(root: Path | str) -> int:
 
 def recover_and_read(root: Path | str, *, resolve_blobs: bool = False) -> list[dict[str, Any]]:
     """`recover_open_segment` then `read_record`, in one pass over the hot segment: a resume
-    needs both, and each verified every frame (lens audit F017: a session turn read its whole
+    needs both, and each verified every frame (a session turn read its whole
     record three times). Raises what `read_record` raises on a gap or a corrupt sealed segment."""
     root = Path(root)
     envs = list(_read_record_raw(root, hot_frames=_recover_hot(root) or []))

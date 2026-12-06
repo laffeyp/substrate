@@ -9,7 +9,8 @@ from typing import Any
 
 import click
 
-from substrate import api
+from substrate.kernel.log.live import attach
+from substrate.kernel.log.record import read_record
 
 from . import main
 from ._common import (
@@ -66,12 +67,12 @@ def tail(
             click.echo(_format_event_line(env))
 
     if follow:
-        live = api.attach(root)
+        live = attach(root)
         try:
             for env in live.follow(until_finalised=True):
                 _emit(env)
         except KeyboardInterrupt:
             sys.exit(EXIT_SIGINT)
     else:
-        for env in api.read_record(root):
+        for env in read_record(root):
             _emit(env)

@@ -46,9 +46,15 @@ from typing import Any
 
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, quiescence, threshold_count
+from substrate.views import KindBuffer
 from ...models import Responder, ModelRequest, ToolCallingResponder
-from ...declaration import Ctx, Initial, Producer, Topology, Trigger, View, ViewName
+from ...kernel.trigger import Ctx, Trigger
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.view import View
+from ...kernel.constants import ViewName
 from ...kernel.encoding import canonical_bytes
 from ...kernel.errors import describe_error
 from .kinds import ToolCallOrigin
@@ -545,7 +551,7 @@ def tool_loop_topology(
     a contract on the record, which pin to the `_Vocab` enum: the `tool` Producer kind, the three
     Trigger ids (`run-tool` / `continue` / `wrap-up`) and the `results` View. The `tool` Producer
     keeps `prev_write` across its firings (the anti-spin guard), so it is declared with the `state=`
-    form: a per-run factory whose body is shared across that run's firings (card 388)."""
+    form: a per-run factory whose body is shared across that run's firings."""
 
     from ...models import OllamaResponder
 
@@ -568,7 +574,7 @@ def tool_loop_topology(
     )
 
     # the `tool` Producer keeps `prev_write` across its firings (the anti-spin guard, arena finding
-    # 2026-07-02). That is the declaration's `state=` form (card 388): `state` is a factory called
+    # 2026-07-02). That is the declaration's `state=` form: `state` is a factory called
     # ONCE per run; the body it returns is shared across the Producer's firings within that run, and
     # each run gets its own fresh (state + body) pair. `_tool_factory(suite)` already mints a fresh
     # pair per call, so the per-run factory is `lambda: _tool_factory(suite)()`. `body=` is required
@@ -590,7 +596,7 @@ def tool_loop_topology(
     # bodies index the results as dicts (`r.get("tool")`), so a typed decode would break them.
     results_view: View[list[dict[str, Any]]] = View(
         ViewName(_Vocab.RESULTS.value),
-        lambda: api.KindBuffer("ToolResult"),
+        lambda: KindBuffer("ToolResult"),
         lambda raw: list(raw),
     )
 
@@ -613,7 +619,7 @@ def tool_loop_topology(
             "args": list(c.event.args),
             "step": c.event.step,
         },
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Vocab.RUN_TOOL,
     )
     # within budget: each ToolResult re-fires the model with the result appended.
@@ -622,7 +628,7 @@ def tool_loop_topology(
         start=model_producer,
         when=_within_budget,
         input=lambda c: _continue_input(c, final=False),
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Vocab.CONTINUE,
     )
     # at the budget: fire the model once more with tools disabled so the run ends on a FinalAnswer
@@ -632,7 +638,7 @@ def tool_loop_topology(
         start=model_producer,
         when=_at_budget,
         input=lambda c: _continue_input(c, final=True),
-        policy=api.PerEvent(),
+        policy=PerEvent(),
         name=_Vocab.WRAP_UP,
     )
 
@@ -642,8 +648,15 @@ def tool_loop_topology(
         triggers=(run_tool, continue_loop, wrap_up),
         initial=(Initial(model_producer, {"step": 0, "results": [], "final": False}),),
         # end the instant the model answers; quiescence backstops a wedged Producer.
-        termination=api.any_of(
-            api.threshold_count("FinalAnswer", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("FinalAnswer", 1),
+            quiescence(),
         ),
     )
+
+
+# Kind-name constants for the three tool-loop Structs. Inlined here when substrate.app was
+# removed (r4:600-606); app.py used to derive these as `<Class>.__name__`.
+FINAL_ANSWER: str = FinalAnswer.__name__
+TOOL_CALL: str = ToolCall.__name__
+TOOL_RESULT: str = ToolResult.__name__

@@ -18,7 +18,7 @@ import pytest
 from tests.support._text import varied_text
 
 import substrate.session.topology as session_pkg
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.session import PromptFragment, UserMessage, session_topology
 from substrate.session.topology import _continued_turns
@@ -126,7 +126,7 @@ def _old_form_session(
         else:
             monkeypatch.setattr(session_pkg, "session_prompt_sources", original)
         reg.turn_sync(sid, resume_event_builder=build)
-    return list(api.read_record(manifest.record_root, resolve_blobs=True))
+    return list(read_record(manifest.record_root, resolve_blobs=True))
 
 
 def test_the_old_fragment_leaves_the_head_and_its_turns_are_history(

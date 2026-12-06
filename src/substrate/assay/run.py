@@ -35,7 +35,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from .. import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from .oracle import Oracle, Result, Verdict
 from .suite import Arm, Case, Suite
 
@@ -91,7 +92,7 @@ def _sum_usage(record: Sequence[Mapping[str, Any]]) -> UsageTotals:
 
 def project_reproduction_for_selected(record: Sequence[Mapping[str, Any]]) -> str:
     """The `reproduction` status the SWE-bench SELECT reported for the winning slot — projected
-    off the record for sprint 158's 2x2 vs. held-out grade. Returns one of `"reproduced"` /
+    off the record for 's 2x2 vs. held-out grade. Returns one of `"reproduced"` /
     `"resolved"` / `"other"` (the `Reproduction` enum's wire values) or `""` when the record
     carries no `SelectedPatch` or no matching `TestResults` (a coding-assay record, an errored
     run, an Arm that never emitted a patch — all legitimately no-signal states).
@@ -118,10 +119,10 @@ class CaseResult:
     """The graded outcome of one Arm running one Case on one Trial, plus the run's token/inference
     totals, the REAL elapsed wall-clock of the run (`elapsed_ms` — the latency axis, where concurrency
     shows up), the root its record sits at (so a reader can open the inner record behind any number),
-    and the SWE-bench SELECT's reproduction verdict for the winning slot (sprint 158, projected off
+    and the SWE-bench SELECT's reproduction verdict for the winning slot (projected off
     the record via `project_reproduction_for_selected`). `reproduction` is `""` for coding assays and
     for SWE-bench runs that produced no SelectedPatch / TestResults — a legitimate no-signal state
-    that sprint 158's 2x2 aggregation reads as "no repro data for this cell"."""
+    that 's 2x2 aggregation reads as "no repro data for this cell"."""
 
     arm: str
     role: str
@@ -142,9 +143,9 @@ async def run_arm_on_case(
     totals carry tokens + summed inference time (work). The record stays on disk at `root` as evidence."""
     topology = arm.build(case)
     started = time.monotonic()
-    await api.Runtime(root).run(topology)
+    await Runtime(root).run(topology)
     elapsed_ms = int((time.monotonic() - started) * 1000)
-    record: list[Mapping[str, Any]] = list(api.read_record(root))
+    record: list[Mapping[str, Any]] = list(read_record(root))
     # oracle.grade may be a heavy sync call (SwebenchRecordOracle -> run_swebench_one shells
     # out to Docker for up to `timeout_for_instance` seconds). asyncio.to_thread hands it to
     # the default thread pool so the event loop stays free for sibling cells at CONCURRENCY>1.
@@ -309,7 +310,7 @@ async def run_suite_with_salvage(
                 # a real bug (the record already exists — either it reads or it does not); the
                 # exception surfaces via the classifier just like a fresh-run exception.
                 try:
-                    events: list[Mapping[str, Any]] = list(api.read_record(salv))
+                    events: list[Mapping[str, Any]] = list(read_record(salv))
                     grade = suite.oracle.grade(events, case.ground_truth)
                     outcome = CellOutcome(
                         arm=arm,

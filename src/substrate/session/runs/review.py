@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Review: a one-shot run that reviews a target in a style (kernel sprint 331; research r9 § 8.3).
+"""Review: a one-shot run that reviews a target in a style (research r9 § 8.3).
 
 A target is a branch or commit (its changes since it left the repository's HEAD), a range
 (`base..head`), or paths in the repository. A style is a text in `review_styles/`, picked from

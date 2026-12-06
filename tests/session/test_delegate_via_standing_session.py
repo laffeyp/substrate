@@ -26,9 +26,12 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.termination import threshold_count
 from substrate.models import DeterministicResponder
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.session import (
     UserMessage,
     session_topology,
@@ -74,7 +77,7 @@ async def _open_reviewer(record_root: Path) -> None:
     """First turn: opens the record via .run() so substrate.RunStarted lands
     at seq 0, then pauses on Returned after the DeterministicResponder answers.
     """
-    await api.Runtime(record_root, persistent=True).resume(
+    await Runtime(record_root, persistent=True).resume(
         _reviewer_topology(record_root),
         resume_event=UserMessage(
             text="hello",
@@ -117,12 +120,12 @@ async def test_delegate_routes_into_standing_session(tmp_path: Path) -> None:
     assert result["via"] == "standing_session:reviewer"
     assert Path(result["child_root"]) == reviewer_record
     # Reviewer's record grew: a second UserMessage lands + a second ModelReply.
-    user_msgs = [e for e in api.read_record(reviewer_record) if e["kind"] == "UserMessage"]
+    user_msgs = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     assert len(user_msgs) == 2
     assert user_msgs[1]["payload"]["text"] == "please review this diff"
     assert user_msgs[1]["payload"]["slash_source"] == "delegate"
     # The parent reads the reviewer's last reply.
-    replies = turn_replies(api.read_record(reviewer_record))
+    replies = turn_replies(read_record(reviewer_record))
     assert result["answer"] == replies[-1][1]
 
 
@@ -170,10 +173,10 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
     parent_topology = Topology(
         producers=(emitter,),
         initial=(Initial(emitter, input={}),),
-        termination=api.threshold_count("Tick", 46),
+        termination=threshold_count("Tick", 46),
     )
 
-    await api.Runtime(parent_record).run(parent_topology)
+    await Runtime(parent_record).run(parent_topology)
 
     d = make_delegate(
         session_registry=registry,
@@ -188,7 +191,7 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
         lambda: run_decoded(d, [{"task": "hi via delegate", "child_session_name": "reviewer"}]),
     )
     assert result["via"] == "standing_session:reviewer"
-    user_msgs = [e for e in api.read_record(reviewer_record) if e["kind"] == "UserMessage"]
+    user_msgs = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     # The reviewer saw one UserMessage at open (turn_index=0), then the delegate's.
     # The delegated turn_index must be 1 — reviewer's tail turn_index (0) + 1 —
     # NOT 45 (the parent record's tail seq).
@@ -223,7 +226,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     await _open_reviewer(reviewer_record)
     from substrate.session import UserMessage as SessionUserMessage
 
-    await api.Runtime(reviewer_record, persistent=True).resume(
+    await Runtime(reviewer_record, persistent=True).resume(
         _reviewer_topology(reviewer_record),
         resume_event=SessionUserMessage(
             text="prior turn one",
@@ -232,7 +235,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
             slash_source="chat",
         ),
     )
-    prior_last_final_seq, prior_last_final_text = turn_replies(api.read_record(reviewer_record))[-1]
+    prior_last_final_seq, prior_last_final_text = turn_replies(read_record(reviewer_record))[-1]
 
     d = make_delegate(
         session_registry=registry,
@@ -248,7 +251,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
         ),
     )
     # The delegated turn's reply sits at a seq > prior_last_final_seq.
-    all_finals = turn_replies(api.read_record(reviewer_record))
+    all_finals = turn_replies(read_record(reviewer_record))
     delegated_finals = [(seq, text) for seq, text in all_finals if seq > prior_last_final_seq]
     assert len(delegated_finals) == 1
     # The parent's ToolResult reads exactly that seq's answer, not the earlier one.
@@ -306,11 +309,11 @@ async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path)
     assert errors == [], f"unexpected errors under concurrent delegate: {errors[:2]}"
     assert all(r is not None for r in results)
     # Reviewer's record now carries three UserMessages: the opener + both parents' turns.
-    user_msgs = [e for e in api.read_record(reviewer_record) if e["kind"] == "UserMessage"]
+    user_msgs = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     assert len(user_msgs) == 3
     texts = {u["payload"]["text"] for u in user_msgs[1:]}
     assert texts == {"review diff A", "review diff B"}
-    _assert_turns_serialized(list(api.read_record(reviewer_record)), 3)
+    _assert_turns_serialized(list(read_record(reviewer_record)), 3)
 
 
 def _assert_turns_serialized(envs: list[dict], n_turns: int) -> None:

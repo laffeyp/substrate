@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Session registry — the daemon-side name index + manifest catalog (sprint 211).
+"""Session registry — the daemon-side name index + manifest catalog.
 
 Piece C Named standing sessions are the
 daily-driver's identity: `substrate chat --name reviewer` opens a persistent
@@ -20,7 +20,7 @@ finds it by the same name. The registry:
     rewritten on every state change. The record is the source of truth; the
     manifest is a hint the boot scan reads to rebuild the in-memory catalog.
   - **Boot scan** walks `~/.substrate/sessions/*/`, checks each record's status
-    via `api.recover_open_segment` (hot segment → `interrupted`) and read_record
+    via `recover_open_segment` (hot segment → `interrupted`) and read_record
     (RunFinalised present → `ended`; otherwise → `parked`), and rewrites the
     manifest status field to match reality.
 
@@ -34,7 +34,7 @@ record's `substrate.RunStarted` payload alone (`runtime.py:_manifest:452-532`);
 this module keeps it as a hint so a daemon boot does not need to open every
 record's writer just to enumerate what exists.
 
-Structure (sprint 429): `SessionRegistry` is a facade that owns the shared
+Structure: `SessionRegistry` is a facade that owns the shared
 in-memory state and composes three services, each a job:
 
   - `_SessionNameIndex` — the name → session_id index and the manifest catalog
@@ -75,23 +75,28 @@ from typing import TYPE_CHECKING, Any, cast
 # threading.Lock (see the __init__ note), not an asyncio.Lock.
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.constants import RUN_FINALISED, RunStatus, TERMINATION_MATCHED
+from substrate.kernel.errors import RecordGapError
+from substrate.kernel.log.record import (
+    has_torn_tail,
+    read_first_envelope,
+    read_record,
+    resolve_blob_payload,
+)
+from substrate.kernel.runtime import Runtime, append_at_rest
+from substrate.kernel.termination import Decision
 from substrate.models import DriverParamKey
 from substrate.kernel.errors import CRCMismatchError
 from .mcp_channel import McpChannels
 
 if TYPE_CHECKING:
-    from substrate.declaration import Topology
+    from substrate.kernel.topology import Topology
 
 
 class SessionStatus(StrEnum):
-    """The four SessionManifest.status values. Sprint 070: promoted from
-    `Literal["running", ...]` + four STATUS_* string constants (the
-    inline-subset-enumeration antipattern) to a proper StrEnum. Members
-    still compare `==` with the underlying string; msgspec Struct fields
-    typed as `SessionStatus` serialise as string on the wire. Existing
-    STATUS_* module constants below stay as aliases for backwards compat
-    during the sweep (drop in a follow-up)."""
+    """The four SessionManifest.status values. A StrEnum: members compare `==` with the
+    underlying string; msgspec Struct fields typed as `SessionStatus` serialise as string
+    on the wire."""
 
     RUNNING = "running"
     PARKED = "parked"
@@ -100,7 +105,7 @@ class SessionStatus(StrEnum):
 
 
 class WorkspaceShape(StrEnum):
-    """SessionManifest.workspace_shape. Sprint 070: raw-string field
+    """SessionManifest.workspace_shape. raw-string field
     values become typed enum members. Three values per the daemon's
     three workspace modes."""
 
@@ -110,7 +115,7 @@ class WorkspaceShape(StrEnum):
 
 
 def _sessions_base_default() -> Path:
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return substrate_home() / "sessions"
 
@@ -157,7 +162,7 @@ class SessionManifest(Struct, frozen=True):
     per_turn: str = ""
     # Sprint 225b: composite parent linkage. `None` for standalone
     # sessions. For a child sub-agent in a session composite (e.g.
-    # sprint 225c's pair_coding reviewer), holds the parent's session_id.
+    # 's pair_coding reviewer), holds the parent's session_id.
     # POST /end and DELETE on the parent cascade to every child via
     # list_children(parent_id). Kernel K333: delegate children nest, so the
     # cascades walk `descendants(parent_id)`, deepest first.
@@ -232,7 +237,7 @@ class NameCollision(Exception):
 class SessionEndedMidTurn(Exception):
     """Raised by `turn_sync` when the target session has already ended (or ended
     between the caller's resolve and the .resume() call). The delegate seam
-    (sprint 213b) surfaces this as `ToolResult(ok=False, error="session_ended_mid_delegate")`.
+    surfaces this as `ToolResult(ok=False, error="session_ended_mid_delegate")`.
     """
 
 
@@ -254,7 +259,7 @@ class FreshSessionRequiresUserMessage(Exception):
 
 class TornRecordOnResume(Exception):
     """Sprint 220b: raised by `turn_sync` when a session's record directory
-    exists but `api.read_record` raises (RecordGapError, TornFrameError,
+    exists but `read_record` raises (RecordGapError, TornFrameError,
     CRCMismatchError, FsyncError, or any IO error). The daemon refuses to
     dispatch either primitive: `Runtime.run` on a directory with existing
     sealed segments would double-head the record; `Runtime.resume` would
@@ -298,13 +303,13 @@ class TurnHandle:
         self.record_root_key: str | None = None
         self.loop: asyncio.AbstractEventLoop | None = None
         self.task: asyncio.Task[Any] | None = None
-        self.runtime: api.Runtime | None = None
+        self.runtime: Runtime | None = None
         self.pending: tuple[str, str] | None = None
 
 
 def record_root_key(record_root: str | Path) -> str:
     """The key for a record root: the resolved absolute path, so a relative and an absolute
-    spelling of one root reach the same running turn (lens audit F018)."""
+    spelling of one root reach the same running turn."""
     return str(Path(record_root).resolve())
 
 
@@ -364,7 +369,7 @@ class _SessionNameIndex:
         because they could not be parsed — the daemon reports the count on
         stderr so a corrupt manifest does not vanish silently (review finding 12).
 
-        The daemon runs this on a background thread while requests are served (lens audit F319).
+        The daemon runs this on a background thread while requests are served.
         Each entry is published as a compare-and-set under `_manifest_write_lock`: the scan
         notes the in-memory manifest before reading disk and publishes only if that entry is
         still the same object, so a create, PATCH or turn that landed meanwhile is never
@@ -394,7 +399,7 @@ class _SessionNameIndex:
             # a fresh session at shutdown). Never re-derive it: `_scan_record_status`
             # returns `"parked"` for a missing record dir, which would overwrite
             # a fresh-session shutdown that had no record to write to. This was
-            # the shape sprint 217a's shutdown path exposed — surfaced by the
+            # the shape 's shutdown path exposed — surfaced by the
             # `test_fresh_session_transitions_to_ended_and_survives_reboot` test.
             if manifest.status == SessionStatus.ENDED:
                 true_status = SessionStatus.ENDED
@@ -618,7 +623,7 @@ class _SessionNameIndex:
         manifest = reg._manifests.get(session_id)
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
-        # turns have no time limit (UI sprint 101), so a running turn could hold
+        # turns have no time limit (), so a running turn could hold
         # the lock past the 30 s bound below and every delete mid-turn failed. Interrupt it first,
         # as quit and `/end` do; the turn parks within milliseconds and releases the lock.
         if manifest.status == SessionStatus.RUNNING:
@@ -728,7 +733,7 @@ class _SessionManifestStore:
         return reg._update_manifest(session_id, per_turn=per_turn)
 
     def set_driver_params(self, session_id: str, params: dict[str, Any] | None) -> SessionManifest:
-        """Change the per-session driver params mid-flight (piece G sprint 032c).
+        """Change the per-session driver params mid-flight (piece G ).
 
         `params` shape (all optional; unset keys mean "use responder default"):
           - "think"      (bool)             — Ollama thinking mode
@@ -737,9 +742,9 @@ class _SessionManifestStore:
           - "num_ctx"    (int ≥ 1)          — Ollama context window override
           - "driver_version" (str)          — CLI model chosen in the version picker
           - "cache_layout" (bool)           — session-stable texts on the system channel
-                                               (UI sprint 121; the daemon checks the driver)
+                                               (the daemon checks the driver)
           - "script"     (list)             — a deterministic session's [tool, args] calls
-                                               (UI sprint 182)
+                                               ()
 
         None clears every override — the resolver builds Responders with
         pure defaults again. An unknown key or wrong type raises
@@ -845,7 +850,7 @@ class _SessionManifestStore:
         turn, if any, completes on its prior seed; the next turn's
         UserMessage.assembled_prompt carries the new seed prefix).
 
-        Sprint 032b (piece-G prereq for sprint 036b's mid-session bundle
+        Sprint 032b (piece-G prereq for 's mid-session bundle
         picker): lifts `bundle` from `_NOT_YET` to `_PATCHABLE` in
         `substrate-ui/server.py::_session_patch`. Bundle name is validated
         by attempting `load_bundle(name)`; an unknown bundle raises
@@ -895,7 +900,7 @@ class _SessionManifestStore:
         return reg._update_manifest(session_id, length=length, tone=tone, handoff=handoff)
 
     def set_language(self, session_id: str, language: bool) -> SessionManifest:
-        """Sprint 550: toggle the language module for a session. The next turn's topology build
+        """toggle the language module for a session. The next turn's topology build
         reads `manifest.language` (substrate-ui server.py passes it to session_topology), so a
         mid-session flip reaches the next turn. Raises KeyError on unknown session_id."""
         reg = self._reg
@@ -935,7 +940,7 @@ class _SessionManifestStore:
         (editor shared item 0(d)). A view's edit is the use: the person saved a file, and the
         record says so beside the session's own edits.
 
-        Between turns the per-session lock is free: the event goes through `api.append_at_rest`,
+        Between turns the per-session lock is free: the event goes through `append_at_rest`,
         which appends it without starting a turn. During a turn the lock is held: the event goes
         through the running turn's `Runtime.inject_event`, on the turn's own loop, and only while
         the run there is still running, so an event queued as the turn pauses is not left on an
@@ -944,7 +949,7 @@ class _SessionManifestStore:
 
         Returns `{"written": "at_rest", "seq": <int>}` or `{"written": "live", "seq": None}` (an
         injected event's seq is assigned by the run's writer, after this returns). Raises
-        `KeyError` for an unknown session, `api.RecordNotAtRestError` for a session with no
+        `KeyError` for an unknown session, `RecordNotAtRestError` for a session with no
         record yet, a record left mid-turn, or an ended session (its `RunFinalised` is terminal), `TimeoutError` when neither path opened in time.
         """
         import concurrent.futures
@@ -959,7 +964,7 @@ class _SessionManifestStore:
         while True:
             if threading_lock.acquire(blocking=False):
                 try:
-                    return {"written": "at_rest", "seq": api.append_at_rest(record_root, event)}
+                    return {"written": "at_rest", "seq": append_at_rest(record_root, event)}
                 finally:
                     threading_lock.release()
             handle = reg._running_handles.get(session_id)
@@ -1003,8 +1008,8 @@ class _SessionManifestStore:
     def _update_manifest(self, session_id: str, **fields: Any) -> SessionManifest:
         """One read-modify-write of a session's manifest, under `_manifest_write_lock`.
 
-        UI sprint 107: the setters used to take the per-session TURN lock for this, which a turn
-        holds for its whole run (no time limit since UI sprint 101). A rename or a driver change
+        the setters used to take the per-session TURN lock for this, which a turn
+        holds for its whole run (no time limit). A rename or a driver change
         sent mid-turn then waited for the model to finish, against their own contract ("the
         in-flight turn completes on its prior driver; the next turn sees the new one"). Each
         invariant now has its own lock, held only for its critical section (lock splitting;
@@ -1052,7 +1057,7 @@ class _SessionTurnDispatcher:
         lock_timeout_seconds: float | None = None,
     ) -> tuple[SessionManifest, Path]:
         """Run one turn against a standing session synchronously. Called from
-        the delegate seam (sprint 213b) inside tool_loop's worker thread — NOT
+        the delegate seam inside tool_loop's worker thread — NOT
         from the daemon's asyncio loop. Returns `(final_manifest, record_root)`.
 
         Serializes on the per-session `threading.Lock`, so two concurrent parents
@@ -1110,7 +1115,7 @@ class _SessionTurnDispatcher:
             # state (like next turn_index computed from the reviewer's tail) is atomic
             # with the write. Two concurrent callers thus see two different next-turn
             # values, not the same pre-lock snapshot. When only `resume_event` is
-            # given (delegate's existing shape), it is used verbatim — backwards compat.
+            # given, it is used verbatim.
             if resume_event_builder is not None:
                 effective_resume_event = resume_event_builder(live_manifest, record_root)
             else:
@@ -1176,7 +1181,7 @@ class _SessionTurnDispatcher:
                         timeout_seconds=timeout_seconds,
                         handle_out=turn_handle,
                     )
-            except (api.RecordGapError, CRCMismatchError) as exc:
+            except (RecordGapError, CRCMismatchError) as exc:
                 # The resume's own read found the record damaged past its first frame.
                 reg.update_status(session_id, SessionStatus.INTERRUPTED)
                 raise TornRecordOnResume(session_id, record_root, exc) from exc
@@ -1194,9 +1199,9 @@ class _SessionTurnDispatcher:
             finally:
                 reg._running_handles.pop(session_id, None)
             status_str = getattr(result, "status", "paused")
-            if status_str == api.RunStatus.FINALISED:
+            if status_str == RunStatus.FINALISED:
                 new_status: SessionStatus = SessionStatus.ENDED
-            elif status_str == api.RunStatus.FAILED:
+            elif status_str == RunStatus.FAILED:
                 new_status = SessionStatus.INTERRUPTED
             else:
                 new_status = SessionStatus.PARKED
@@ -1239,7 +1244,7 @@ class _SessionTurnDispatcher:
 
     def next_turn_index(self, session_id: str) -> int:
         """F14: the next turn_index for this session. The first call for a
-        known session scans its record once (Sprint 094: lazy, not at
+        known session scans its record once (lazy, not at
         boot); later calls read the in-memory counter. Returns 0 for
         unknown sessions."""
         reg = self._reg
@@ -1344,29 +1349,28 @@ class _SessionTurnDispatcher:
 class SessionRegistry:
     """The daemon's in-memory session catalog + persistent name index.
 
-    Owns three pieces of state:
-      - `_by_name`: dict[str, str] mirroring `~/.substrate/sessions/by-name.json`.
-      - `_manifests`: dict[str, SessionManifest] keyed by session_id.
-      - `_turn_threading_locks`: dict[str, threading.Lock] — one lock per
-        session for turn serialization (per product spec §6 "one turn at a
-        time per session_id"). Every caller of `turn_sync` — delegate seam
-        (tool_loop worker thread) and daemon POST /turn handler
-        (ThreadingHTTPServer worker thread) — takes the same lock. The
-        earlier `_locks: dict[str, asyncio.Lock]` map is gone (piece-C
-        review finding 3).
+        Owns three pieces of state:
+          - `_by_name`: dict[str, str] mirroring `~/.substrate/sessions/by-name.json`.
+          - `_manifests`: dict[str, SessionManifest] keyed by session_id.
+          - `_turn_threading_locks`: dict[str, threading.Lock] — one lock per
+            session for turn serialization (per product spec §6 "one turn at a
+            time per session_id"). Every caller of `turn_sync` — delegate seam
+            (tool_loop worker thread) and daemon POST /turn handler
+            (ThreadingHTTPServer worker thread) — takes the same lock. The
+            earlier `_locks: dict[str, asyncio.Lock]` map is gone (piece-C
+            review finding 3).
 
-    Not thread-safe in the general sense; the daemon runs one event loop. No
-    process-level lock refuses a second daemon on the same store: one store
-    per daemon is the caller's job (each install names its own
-    `SUBSTRATE_HOME`). `fcntl.flock` on `by-name.json` protects that file
-    against corruption from ANY writer.
-
-    Sprint 429: the facade owns the shared state above and composes three
-    services by job — `_SessionNameIndex` (the name index and the catalog as a
-    set of sessions), `_SessionManifestStore` (one session's manifest as
-    mutable state), `_SessionTurnDispatcher` (running a turn). Each public
-    method below delegates to the service that owns it; the state stays here on
-    the facade, where the daemon and the tests reach it.
+        Not thread-safe in the general sense; the daemon runs one event loop. No
+        process-level lock refuses a second daemon on the same store: one store
+        per daemon is the caller's job (each install names its own
+        `SUBSTRATE_HOME`). `fcntl.flock` on `by-name.json` protects that file
+        against corruption from ANY writer.
+    the facade owns the shared state above and composes three
+        services by job — `_SessionNameIndex` (the name index and the catalog as a
+        set of sessions), `_SessionManifestStore` (one session's manifest as
+        mutable state), `_SessionTurnDispatcher` (running a turn). Each public
+        method below delegates to the service that owns it; the state stays here on
+        the facade, where the daemon and the tests reach it.
     """
 
     def __init__(
@@ -1401,8 +1405,8 @@ class SessionRegistry:
         # avoid schema growth for a runtime-only optimization.
         self._next_turn_index: dict[str, int] = {}
         # Per-session `threading.Lock` map. Every caller of turn_sync — the delegate
-        # seam (sprint 213b, tool_loop worker thread) AND the daemon's POST
-        # /api/session/<id>/turn handler (sprint 214a, ThreadingHTTPServer worker
+        # seam (tool_loop worker thread) AND the daemon's POST
+        # /api/session/<id>/turn handler (ThreadingHTTPServer worker
         # thread) — acquires the same lock; no two Runtime.resume calls race the
         # same record's writer.
         #
@@ -1653,7 +1657,7 @@ def _record_state(record_root: Path) -> tuple[str, BaseException | None]:
                      `turn_sync` composes `Runtime.run(session_topology)` and
                      the `first_message` producer emits the first `UserMessage`.
       - `"has_envelopes"` → at least one complete envelope; `Runtime.resume`.
-      - `"torn"`    → `api.read_record` raised. The daemon must refuse both
+      - `"torn"`    → `read_record` raised. The daemon must refuse both
                      primitives: `.run` would write a fresh `RunStarted` at
                      seq 0 alongside sealed segments (double-head or
                      persistent-bus lock throw); `.resume` would try to read
@@ -1666,33 +1670,24 @@ def _record_state(record_root: Path) -> tuple[str, BaseException | None]:
 
     A readable first frame settles it from one line (`read_first_envelope`). Breaking out of
     `read_record` after its first envelope did not: the reader recovers a whole hot segment
-    before it yields, so every turn verified every frame here (lens audit F017). Corruption
+    before it yields, so every turn verified every frame here. Corruption
     past the first frame surfaces from the resume's own read, which `turn_sync` maps to
     `TornRecordOnResume` the same way.
     """
     if not record_root.exists():
         return ("empty", None)
-    if api.read_first_envelope(record_root) is not None:
+    if read_first_envelope(record_root) is not None:
         return ("has_envelopes", None)
     try:
-        has_any = any(True for _ in api.read_record(record_root))
+        has_any = any(True for _ in read_record(record_root))
     except Exception as exc:  # noqa: BLE001 — reclassify below as torn
         return ("torn", exc)
     return ("has_envelopes" if has_any else "empty", None)
 
 
-def _record_has_envelopes(record_root: Path) -> bool:
-    """Back-compat wrapper. `_record_state` is the authoritative call; this
-    exists only for older callers that predate the three-state split. New
-    call sites must switch to `_record_state` so torn records surface.
-    """
-    state, _ = _record_state(record_root)
-    return state == "has_envelopes"
-
-
 def _stop_background_tasks(reg: "SessionRegistry", session_id: str, because: str) -> None:
     """Run the end-of-session callbacks the daemon registered (design r4:577). They stop the bash
-    tool's background tasks (UI sprint 103) and the topology runs (§ Z.1, K330) the session owns, in
+    tool's background tasks () and the topology runs (§ Z.1, K330) the session owns, in
     the tables the daemon built the session's tools with."""
     for callback in reg._on_session_end:
         callback(session_id, because)
@@ -1713,7 +1708,7 @@ def _cancel_step(
             # tiers cancel it (soft stops before the next tool by
             # returning; hard is the same verb at the primitive layer).
             # `live_instances()` is `{}` when no run is live, so the loop finds
-            # nothing and the fall-through sets the future to None (card 371).
+            # nothing and the fall-through sets the future to None.
             live_model = None
             live_tool = None
             for inst, kind in list(runtime.live_instances().items()):
@@ -1785,7 +1780,7 @@ _STOP_GRACE_S = 10.0
 
 
 def _stop_timed_out_turn(handle: TurnHandle | None, done: threading.Event) -> None:
-    """End a turn whose caller-set time limit passed (UI sprint 101).
+    """End a turn whose caller-set time limit passed ().
 
     First the way the user's interrupt does it: cancel every live producer through
     `Runtime.cancel_producer(cause="timeout")`. The session topology's return-on-interrupt trigger
@@ -1843,7 +1838,7 @@ def _run_run_sync(
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            runtime = api.Runtime(record_root, persistent=True)
+            runtime = Runtime(record_root, persistent=True)
             task = loop.create_task(runtime.run(factory, name="session"))
             if handle_out is not None:
                 handle_out.loop = loop
@@ -1892,12 +1887,12 @@ def _run_resume_sync(
 
     Returns the `RunResult` (has `.status` in `{"paused", "finalised", "failed"}`).
     Raises `TimeoutError` on wall-clock overrun when `timeout_seconds` is set (None, the
-    turn_sync default since UI sprint 101, waits for the turn however long the model works); re-raises the child's exception
+    turn_sync default, waits for the turn however long the model works); re-raises the child's exception
     on kernel failure.
 
     `handle_out`, when provided, is populated with loop/task/runtime once the
     worker's event loop is live — the caller can reach `runtime.cancel_producers`
-    via `loop.call_soon_threadsafe` from another thread (sprint 215b interrupt).
+    via `loop.call_soon_threadsafe` from another thread (interrupt).
     """
     box: dict[str, Any] = {}
     ready = threading.Event()
@@ -1907,7 +1902,7 @@ def _run_resume_sync(
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            runtime = api.Runtime(record_root, persistent=True)
+            runtime = Runtime(record_root, persistent=True)
             task = loop.create_task(runtime.resume(factory, resume_event=resume_event))
             if handle_out is not None:
                 handle_out.loop = loop
@@ -2008,7 +2003,7 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
       - record dir absent → `parked` (session created but never ran)
       - the hot segment ends inside a frame (a write cut by the daemon's death) → `interrupted`;
         `read_record` would skip that frame and the last whole envelope could read as a clean
-        pause (UI sprint 109, N002)
+        pause (N002)
       - `read_record` raises (gap, torn seal, malformed frames) → `interrupted`
       - last envelope is `substrate.RunFinalised` → `ended`
       - last envelope is `substrate.TerminationMatched` with decision
@@ -2017,28 +2012,28 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
         landed; the record's tail is honest but the run is not resumable
         without a specific decision from the operator)
 
-    `api.recover_open_segment` is deliberately NOT called here: it truncates a
+    `recover_open_segment` is deliberately NOT called here: it truncates a
     torn tail, which is a write operation the boot scan must not perform.
     """
     if not record_root.exists():
         return SessionStatus.PARKED
-    if api.has_torn_tail(record_root):
+    if has_torn_tail(record_root):
         return SessionStatus.INTERRUPTED
     try:
-        envelopes = list(api.read_record(record_root))
+        envelopes = list(read_record(record_root))
     except Exception:  # noqa: BLE001 — a corrupt record is a real state, not a crash
         return SessionStatus.INTERRUPTED
     if not envelopes:
         return SessionStatus.INTERRUPTED
     last = envelopes[-1]
     kind = last.get("kind", "")
-    if kind == api.RUN_FINALISED:
+    if kind == RUN_FINALISED:
         return SessionStatus.ENDED
-    if kind == api.TERMINATION_MATCHED:
+    if kind == TERMINATION_MATCHED:
         payload = last.get("payload") or {}
         if (
             isinstance(payload, dict)
-            and payload.get("decision") == api.Decision.PAUSE_AWAIT_INPUT.value
+            and payload.get("decision") == Decision.PAUSE_AWAIT_INPUT.value
         ):
             return SessionStatus.PARKED
     return SessionStatus.INTERRUPTED
@@ -2054,11 +2049,10 @@ def _next_turn_index_from_record(record_root: Path) -> int:
     highest = -1
     try:
         # Raw read: composed-prompt blobs dominate the record and the scan never looks at them.
-        # A long UserMessage is stored as a blob stub with no turn_index, so only that kind is
-        # redeemed (Sprint 095).
-        for env in api.read_record(record_root, resolve_blobs=False):
+        # A long UserMessage is a blob stub with no turn_index, so only that kind is resolved.
+        for env in read_record(record_root, resolve_blobs=False):
             if env.get("kind") == UserMessage.__name__:
-                payload = api.resolve_blob_payload(env.get("payload") or {}, record_root)
+                payload = resolve_blob_payload(env.get("payload") or {}, record_root)
                 if isinstance(payload, dict) and "turn_index" in payload:
                     highest = max(highest, int(payload["turn_index"]))
     except Exception:  # noqa: BLE001, S110 — mid-write record or torn tail: an unreadable envelope reads as "no known turn_index"; boot_scan sees the state one step later.
@@ -2159,7 +2153,7 @@ def _replace(m: SessionManifest, **kwargs: Any) -> SessionManifest:
 
 
 # public read projections over on-disk registry state. Same
-# class as `api.read_record` — pure reads, no side effects. Substrate-ui
+# class as `read_record` — pure reads, no side effects. Substrate-ui
 # and any other consumer that wants to classify a session's true status
 # without opening a Runtime imports these public names; the underscore
 # originals stay in place as the primary definitions so every internal

@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .. import api
+from substrate.kernel.log.record import read_record
 from ..topologies.tool_loop import FinalAnswer
 from .record import is_final_reply
 
@@ -53,7 +53,7 @@ def extract_context_slice(
     lo, hi = parent_seq_range
     kinds_set = set(kinds) if kinds else None
     matching: list[dict[str, Any]] = []
-    for env in api.read_record(record_root, resolve_blobs=True):  # Sprint 095
+    for env in read_record(record_root, resolve_blobs=True):  # Sprint 095
         seq = int(env.get("seq", -1))
         if seq < lo or seq > hi:
             continue

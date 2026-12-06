@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""REPAIR — the swebench solver's repair phase (sprint 137).
+"""REPAIR — the swebench solver's repair phase.
 
 Nests the shared best-of-N + correction loop (`topologies/best_of_n`) with two swebench-specific factories:
 
@@ -86,7 +86,7 @@ def repair_validate_factory(base_checkout: str) -> _Factory:
     precondition), apply the edits, emit Verdict + (on success) AppliedPatch. The clone is local
     (hardlinked objects) and torn down once the model_patch string is captured.
 
-    DETERMINISTIC ADMISSION (card 363). The N candidates of a round validate CONCURRENTLY — each clones
+    DETERMINISTIC ADMISSION. The N candidates of a round validate CONCURRENTLY — each clones
     and applies in its own worker thread — and the git-apply I/O finishes in a wall-clock order the
     event loop does not fix, so the two `Verdict` frames entered the bus in completion order and the
     committed `ci_mode.record` was not reproducible (~40% of runs flipped at the Verdict frames; the
@@ -133,7 +133,7 @@ def repair_validate_factory(base_checkout: str) -> _Factory:
                 shutil.rmtree(clone, ignore_errors=True)
             # Slot-ordering gate: emit only after the previous slot of this round has emitted, so the
             # concurrent candidates' frames enter the record in candidate-index order, not completion
-            # order (card 363). The clone+apply above already ran in parallel; only emission is ordered.
+            # order. The clone+apply above already ran in parallel; only emission is ordered.
             if slot > 0:
                 await _gate(rnd, slot - 1).wait()
             yield Verdict(

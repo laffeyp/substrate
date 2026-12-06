@@ -22,7 +22,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import CliResponder, OllamaResponder
 from substrate.models.harness_streams import CLAUDE_STREAM_JSON, CODEX_JSON, CURSOR_STREAM_JSON
 from substrate.session import UserMessage, session_topology
@@ -119,10 +120,10 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(tmp_path: Path, name: str)
                 driver_headroom_frac=0.0018 if name == "claude" else 0.6,
             )
         )
-        rt = api.Runtime(root, persistent=True)
+        rt = Runtime(root, persistent=True)
         asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))
 
-    envs = list(api.read_record(root, resolve_blobs=True))
+    envs = list(read_record(root, resolve_blobs=True))
     if name == "claude":
         windows = [
             e["payload"]["usage"].get("context_window") for e in envs if e["kind"] == "ModelReply"

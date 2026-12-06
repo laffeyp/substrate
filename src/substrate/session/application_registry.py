@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Application registry — scan `applications/*.manifest.toml` at daemon boot.
 
-the tech spec (round 6) locks the flat manifest shape: one
+the tech spec locks the flat manifest shape: one
 `<name>.manifest.toml` next to each application module, parsed at boot,
 served by the daemon at `GET /api/applications`. The daemon reads the
 `[inputs]` schema at `POST /api/topology/<name>/run` and resolves each
@@ -29,7 +29,7 @@ from msgspec import Struct
 
 class SlotKind(StrEnum):
     """SlotSpec.kind — the five slot value shapes an application manifest
-    declares. Sprint 070: raw-string kind values become typed enum
+    declares. raw-string kind values become typed enum
     members. `_parse_slot_spec` validates the incoming string via
     `SlotKind(kind)` which raises `ValueError` on mismatch — caller
     catches and re-raises as `ManifestError`."""
@@ -46,14 +46,14 @@ class ApplicationRuns(StrEnum):
     declares. Drift-grooming 2026-09-02: `_parse_one` validates the raw
     manifest string via `ApplicationRuns(raw)`; the daemon's
     `_topology_run` compares against enum members instead of the three
-    raw literals sprint 225a inlined.
+    raw literals inlined.
 
     - `ONE_SHOT`: launches through POST /api/topology/<name>/run,
       terminates on its own signal (Verdict, Solved, Synthesis).
     - `SESSION`: opens through POST /api/session; the /run endpoint
       refuses with a 400 pointing at the right seam.
-    - `SESSION_COMPOSITE`: sprint 225c — two or more related sessions
-      opened together (e.g. pair_coding); sprint 225b's cascade
+    - `SESSION_COMPOSITE` — two or more related sessions
+      opened together (e.g. pair_coding); 's cascade
       lifecycle ties them via SessionManifest.composite_of.
     """
 
@@ -73,12 +73,12 @@ class ManifestError(Exception):
 
 
 class SlotSpec(Struct, frozen=True):
-    """Sprint 230: one entry in a manifest's `[slots]` block per §9.
+    """one entry in a manifest's `[slots]` block per §9.
 
     `kind`: `"prose" | "line" | "bool" | "int" | "choice"`.
     `required`: `True` marks the slot as mandatory for the topology; the
     consumer that reads a `SlotSpec` decides how to enforce (the previous
-    `bind_slots` binder was deleted in sprint 065 alongside the rest of
+    `bind_slots` binder was deleted in alongside the rest of
     the dead prompt-composition machinery; the type stays as a shape
     declaration until a real consumer surfaces).
     `default`: a literal (bool, int, str), the marker `"bundle:<field>"`
@@ -126,7 +126,7 @@ class ApplicationSpec(Struct, frozen=True):
     - `output_kind`: `[output].kind`.
     - `default_bundle`: optional bundle name for piece-H binding.
     - `slots`: parsed `[slots]` block — every value is a `SlotSpec`
-      per sprint 230 (was `dict[str, Any]` in sprint 223; the       spec always wanted typed slots but 223 punted until 230 shipped
+      per (was `dict[str, Any]` in the       spec always wanted typed slots but 223 punted until 230 shipped
       the binding algorithm).
     """
 

@@ -14,7 +14,7 @@ from msgspec import Struct
 
 from substrate.kernel.errors import InputTypeError
 from substrate.kernel.log.inputs import check_input
-from substrate.types import BlobRef
+from substrate.kernel.event import BlobRef
 
 
 class Frozen(Struct, frozen=True):

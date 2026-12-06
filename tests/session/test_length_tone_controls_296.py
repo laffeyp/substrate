@@ -16,7 +16,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session.session_prompt_producer import control_fragments
 from substrate.session.vocabulary import (
@@ -63,7 +64,7 @@ def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: s
             tone=tone,
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
@@ -71,7 +72,7 @@ def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: s
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(root, resolve_blobs=True))
+    return list(read_record(root, resolve_blobs=True))
 
 
 def test_each_position_writes_its_text_and_the_defaults_write_nothing() -> None:

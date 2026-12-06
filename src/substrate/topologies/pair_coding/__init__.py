@@ -44,18 +44,16 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from ... import api
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import quiescence
+from substrate.views import KindBuffer
 from ...models import Responder, ModelRequest
-from ...declaration import (
-    Initial,
-    Producer,
-    Route,
-    Slot,
-    Topology,
-    Trigger,
-    View,
-    ViewName,
-)
+from ...kernel.topology import Initial, Topology
+from ...kernel.producer import Producer
+from ...kernel.route import Route, Slot
+from ...kernel.trigger import Trigger
+from ...kernel.view import View
+from ...kernel.constants import ViewName
 
 
 class CodeChunk(Struct, frozen=True):
@@ -98,7 +96,7 @@ class _Vocab(StrEnum):
 # navigator Trigger's input and by the next-chunk Trigger's predicate and input.
 CODE: View[tuple[Any, ...]] = View(
     ViewName(_Vocab.CODE.value),
-    lambda: api.KindBuffer("CodeChunk"),
+    lambda: KindBuffer("CodeChunk"),
     lambda raw: tuple(raw),
 )
 
@@ -192,7 +190,7 @@ def pair_coding_topology(
                     "anchor_seq": c.seq,
                     "code_so_far": list(c[CODE]),
                 },
-                policy=api.PerEvent(),
+                policy=PerEvent(),
                 name=_Vocab.TO_NAVIGATOR,
             ),
             # the navigator's Suggestion gates the driver's NEXT chunk (the real data dependency). The
@@ -206,7 +204,7 @@ def pair_coding_topology(
                     "index": len(c[CODE]),
                     "suggestions": c[SUGGESTIONS],
                 },
-                policy=api.PerEvent(),
+                policy=PerEvent(),
                 name=_Vocab.NEXT_CHUNK,
             ),
         ),
@@ -221,5 +219,5 @@ def pair_coding_topology(
             ),
         ),
         initial=(Initial(driver, {"index": 0, "suggestions": None}),),
-        termination=api.quiescence(),
+        termination=quiescence(),
     )

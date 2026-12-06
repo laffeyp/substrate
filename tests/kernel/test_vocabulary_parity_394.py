@@ -28,7 +28,7 @@ from pathlib import Path
 
 import msgspec
 
-import substrate.lifecycle as lifecycle
+import substrate.kernel.event as lifecycle
 from substrate.kernel.constants import RESERVED_PREFIX
 
 _CURRENT_VOCAB = Path(__file__).resolve().parents[2] / "process" / "signals" / "current.json"
@@ -49,6 +49,12 @@ def _code_lifecycle_kind_names() -> set[str]:
             and obj is not msgspec.Struct
             and obj.__module__ == lifecycle.__name__
             and obj.__struct_config__.frozen
+            # Lifecycle Structs carry `wire_kind: ClassVar[str]` (RUN_STARTED, TRIGGER_FIRED, ...).
+            # The merged kernel/event.py also holds types.py's data carriers (Event, ProducerRef,
+            # BlobRef, Subscription, ModelRequest, ModelResponse, ModelUsage) and the manifest
+            # Structs (Fingerprint, ProducerKindManifest, TriggerManifest, RouteManifest,
+            # TopologyManifest); none of those is a lifecycle event.
+            and "wire_kind" in getattr(obj, "__annotations__", {})
         ):
             names.add(obj.__name__)
     return names

@@ -13,8 +13,9 @@ from typing import Any
 
 import msgspec
 
-from substrate.declaration import Embedded, Initial, Producer, Topology
-from substrate.topologies import bundled
+from substrate.kernel.producer import Embedded, Producer
+from substrate.kernel.topology import Initial, Topology
+from substrate import topologies as bundled
 
 
 class Ping(msgspec.Struct, frozen=True):

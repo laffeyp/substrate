@@ -13,7 +13,8 @@ appear on the record in the right relationships."""
 import pytest
 from msgspec import Struct  # noqa: F401  (re-exported shapes live in the reference modules)
 
-from substrate.api import Runtime, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.topologies.r1_ensemble import ensemble_topology
 from substrate.topologies.r2_pipeline import pipeline_topology

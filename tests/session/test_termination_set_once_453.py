@@ -8,7 +8,7 @@ The CI session topology records `threshold_count(SessionEnded.__name__, 1)` thro
 
 from __future__ import annotations
 
-from substrate import api
+from substrate.termination import threshold_count
 from substrate.models import DeterministicResponder
 from substrate.kernel.termination import TerminationPolicy
 from substrate.session import SessionEnded, session_topology
@@ -43,7 +43,7 @@ def test_daemon_shaped_session_records_pause_await_input() -> None:
 
 
 def test_config_termination_is_the_one_set() -> None:
-    chosen = api.threshold_count(SessionEnded.__name__, 1)
+    chosen = threshold_count(SessionEnded.__name__, 1)
     assert session_topology(_config(termination=chosen)).termination is chosen
 
 

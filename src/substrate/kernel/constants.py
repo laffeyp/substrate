@@ -57,7 +57,7 @@ INITIAL_TRIGGER_ID = "__initial__"
 
 class InvalidReason(StrEnum):
     """Why an emission or a value was refused: the `reason` of substrate.ProducerEmittedInvalidEvent
-    and of a failed `try_canonical`. One closed set (lens audit F005: bare strings in encoding.py,
+    and of a failed `try_canonical`. One closed set (bare strings in encoding.py,
     the sequencer and conformance)."""
 
     UNKNOWN_KIND = "unknown_kind"
@@ -112,7 +112,7 @@ def is_reserved(kind: str) -> bool:
 class RunStatus(StrEnum):
     """A run's outcome, as `run_graph` reads it from the record and as `Runtime.run()` returns it
     (`RunResult.status`, which is never INCOMPLETE). INCOMPLETE is no terminal RunFinalised: the
-    record is still being written, or torn. UI sprint 107: bare strings before, compared in eight
+    record is still being written, or torn. bare strings before, compared in eight
     places in the console and typed as a Literal in the runtime."""
 
     INCOMPLETE = "incomplete"
@@ -123,7 +123,7 @@ class RunStatus(StrEnum):
 
 class RunFailureReason(StrEnum):
     """The RunFinalised reasons that mean the run itself failed (RunStatus.FAILED), as opposed to
-    a clean finalise with Producer failures inside it (lens audit F033: three literals written in
+    a clean finalise with Producer failures inside it (three literals written in
     the sequencer and runtime and re-listed in graph.py)."""
 
     VIEW_FAILURE = "view_failure"
@@ -132,8 +132,91 @@ class RunFailureReason(StrEnum):
 
 
 # The lifecycle kinds that report an authoring or runtime failure inside a run. A finalised run
-# that recorded any of these finished but did not work; summaries count them (lens audit F039:
-# narrate.py and cli.py each kept a copy).
+# that recorded any of these finished but did not work; summaries count them (# narrate.py and cli.py each kept a copy).
 FAILURE_KINDS: frozenset[str] = frozenset(
     {PRODUCER_FAILED, INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, PRODUCER_EMITTED_INVALID}
 )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Shared helpers and identifier NewTypes (merged from declaration.py, r4:906-921).
+# ─────────────────────────────────────────────────────────────────────────────
+
+import re as _re  # noqa: E402
+from typing import NewType as _NewType  # noqa: E402
+
+# Identifier types the runtime computes from the declaration (design review r3,
+# "Names on the record"). They are `str` at run time and distinct to the type checker.
+ProducerKind = _NewType("ProducerKind", str)
+TriggerId = _NewType("TriggerId", str)
+RouteId = _NewType("RouteId", str)
+ViewName = _NewType("ViewName", str)
+InstanceId = _NewType("InstanceId", str)
+ContentHash = _NewType("ContentHash", str)
+CanonicalValue = _NewType("CanonicalValue", str)
+
+
+def _kebab(name: str) -> str:
+    """Kebab-case a PascalCase / snake_case identifier."""
+    return _re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower().replace("_", "-")
+
+
+def _wire_kind(t: type) -> str:
+    """The event kind a Struct type names on the bus. A lifecycle Struct reserves a dotted
+    kernel kind via a ``wire_kind`` ClassVar; an application Struct's kind is its class name."""
+    wk = getattr(t, "wire_kind", None)
+    return wk if isinstance(wk, str) else t.__name__
+
+
+def _always(_c):  # type: ignore[no-untyped-def]
+    return True
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RunPhase — merged from the retired kernel/runstate.py (r2 breakdown A7, r4:471-477).
+# `RunPhase` replaces the four ad-hoc booleans (terminated/paused/failed/record_closed)
+# with one explicit lifecycle enum. The Runtime decides the phase; the Bus reads it each
+# cycle to stop appending once the run is terminal. The enum lives in constants.py so both
+# bus and runtime can import it without an import cycle.
+# ─────────────────────────────────────────────────────────────────────────────
+
+import enum as _enum  # noqa: E402
+
+
+class RunPhase(_enum.StrEnum):
+    """The run's lifecycle phase. Legal transitions: RUNNING -> {FINALISED, PAUSED, FAILED};
+    PAUSED is a non-terminal rest (a resume re-enters RUNNING). Terminal phases (FINALISED,
+    FAILED) forbid any further bus append (the RUN-BOUNDARY at-most-once rule). `record_closed`
+    is tracked separately (on the Runtime) because it is an I/O fact (the fd state), orthogonal
+    to the logical phase."""
+
+    RUNNING = "running"
+    PAUSED = RunStatus.PAUSED.value
+    FINALISED = RunStatus.FINALISED.value
+    FAILED = RunStatus.FAILED.value
+
+    @property
+    def is_terminal(self) -> bool:
+        """A terminal phase forbids further bus appends (RunFinalised is last-if-present)."""
+        return self in (RunPhase.FINALISED, RunPhase.FAILED)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# substrate_home — the root of substrate's per-user state tree. Inlined here when
+# substrate.api was removed (r4:583-598); the kernel is the lowest home that every
+# higher layer can reach without inverting the import graph.
+# ─────────────────────────────────────────────────────────────────────────────
+
+import os as _os  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+
+def substrate_home() -> _Path:
+    """The root of substrate's per-user state tree.
+
+    Returns ``Path(os.environ["SUBSTRATE_HOME"])`` when set, else ``Path.home() / ".substrate"``.
+    """
+    raw = _os.environ.get("SUBSTRATE_HOME")
+    if raw:
+        return _Path(raw)
+    return _Path.home() / ".substrate"

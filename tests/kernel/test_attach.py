@@ -11,14 +11,12 @@ import os
 
 from msgspec import Struct
 
-from substrate.api import (
-    LiveRecord,
-    Runtime,
-    attach,
-    read_record,
-    threshold_count,
-)
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.log.live import LiveRecord, attach
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.termination import threshold_count
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 
 
 class CountReached(Struct, frozen=True):

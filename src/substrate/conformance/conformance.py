@@ -51,7 +51,9 @@ from ..kernel.constants import (
 # The check topologies are frozen `declaration.Topology` values built from typed parts (refactor
 # stage 5): a Producer derives its kind from its body, a Trigger its id as `<start>-on-<event>`,
 # so no author string names a part. `declaration.py` is untouched by this conversion.
-from ..declaration import Embedded, Initial, Producer, Topology, Trigger
+from ..kernel.producer import Embedded, Producer
+from ..kernel.topology import Initial, Topology
+from ..kernel.trigger import Trigger
 from ..kernel.errors import BusLockedError, ProducerNotFound
 from ..composition import EmbeddedInput
 from ..kernel.termination import Decision, TerminationPolicy
@@ -59,9 +61,9 @@ from ..termination import quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.trigger import Once, PerEvent
 from ..views import KindCount
-from ..lifecycle import ProducerFailed
-from ..projections.inspect import first_divergence, trace_ancestry, view_at
-from ..projections.replay import replay
+from ..kernel.event import ProducerFailed
+from ..record import first_divergence, trace_ancestry, view_at
+from ..replay import replay
 from ..kernel.log.record import read_record
 
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.kernel.runtime import Runtime
 from substrate.session import (
@@ -56,8 +56,8 @@ def _drive_session(tmp_path: Path) -> Path:
 
 
 def _read_all_envelopes(record_root: Path) -> list[dict]:
-    """Read every envelope on the record via api.read_record."""
-    return list(api.read_record(record_root))
+    """Read every envelope on the record via read_record."""
+    return list(read_record(record_root))
 
 
 def test_session_started_fires_exactly_once(tmp_path: Path) -> None:

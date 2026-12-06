@@ -45,9 +45,10 @@ import httpx
 import pytest
 
 from substrate.session.vocabulary import turn_replies
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionRegistry
 from substrate.session.delegate import make_delegate
@@ -134,7 +135,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
 
     # First turn opens the record and confirms the reviewer's identity
     # is live in its transcript.
-    await api.Runtime(reviewer_record, persistent=True).resume(
+    await Runtime(reviewer_record, persistent=True).resume(
         factory(None),
         resume_event=UserMessage(
             text="what is your name?",
@@ -143,7 +144,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
             slash_source="chat",
         ),
     )
-    first_finals = turn_replies(api.read_record(reviewer_record))
+    first_finals = turn_replies(read_record(reviewer_record))
     assert first_finals, "reviewer must reply on its first turn"
     assert "REVIEWER-42" in first_finals[-1][1], (
         f"reviewer's own first-turn answer must carry its identity; got {first_finals[-1][1]!r}"
@@ -202,11 +203,11 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     )
     # delegate.turn_sync uses threads; we drive the parent Runtime in the
     # current loop and let the tool_loop worker call turn_sync in a thread.
-    result = await api.Runtime(parent_record, persistent=True).run(parent_factory)
+    result = await Runtime(parent_record, persistent=True).run(parent_factory)
     assert result.status == "paused", f"parent expected paused, got {result.status}"
 
     # ── assertions ──────────────────────────────────────────────────────
-    parent_envs = list(api.read_record(parent_record))
+    parent_envs = list(read_record(parent_record))
     tool_calls = [e for e in parent_envs if e["kind"] == "ToolCall"]
     tool_results = [e for e in parent_envs if e["kind"] == "ToolResult"]
     final_answers = turn_replies(parent_envs)
@@ -235,7 +236,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     )
 
     # The reviewer's record grew with the parent's delegated turn.
-    reviewer_users = [e for e in api.read_record(reviewer_record) if e["kind"] == "UserMessage"]
+    reviewer_users = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     assert len(reviewer_users) >= 2, (
         f"reviewer must have received a second UserMessage from the parent; "
         f"got {len(reviewer_users)}"
@@ -261,7 +262,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     # from the seed (proves the role prompt persisted, not just the wire).
     reviewer_users_after_turn_1 = len(reviewer_users)
 
-    result_2 = await api.Runtime(parent_record, persistent=True).resume(
+    result_2 = await Runtime(parent_record, persistent=True).resume(
         parent_factory,
         resume_event=UserMessage(
             text=(
@@ -281,7 +282,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     assert result_2.status == "paused", f"parent turn 2 expected paused, got {result_2.status}"
 
     # ── turn-2 assertions ───────────────────────────────────────────────
-    parent_envs_2 = list(api.read_record(parent_record))
+    parent_envs_2 = list(read_record(parent_record))
     parent_finals_2 = turn_replies(parent_envs_2)
     parent_tool_results_2 = [e for e in parent_envs_2 if e["kind"] == "ToolResult"]
 
@@ -313,9 +314,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     )
 
     # The reviewer's own record grew again.
-    reviewer_users_final = [
-        e for e in api.read_record(reviewer_record) if e["kind"] == "UserMessage"
-    ]
+    reviewer_users_final = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     assert len(reviewer_users_final) > reviewer_users_after_turn_1, (
         f"reviewer's record must have grown between parent turns; "
         f"was {reviewer_users_after_turn_1}, now {len(reviewer_users_final)}"

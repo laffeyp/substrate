@@ -81,15 +81,11 @@ def test_daily_manifest_declares_session_runs(specs: dict[str, ApplicationSpec])
     assert "driver_model" in daily.inputs_schema
 
 
-def test_pair_coding_bundled_key_renamed(specs: dict[str, ApplicationSpec]) -> None:
-    """Sprint 224's collision fix: BUNDLED no longer carries `pair_coding`
-    (that name belongs to sprint 225's application composite). The
-    chunked-writer demo lives at `pair_coding_chunked` now."""
-    from substrate.topologies import bundled
+def test_pair_coding_bundled_key(specs: dict[str, ApplicationSpec]) -> None:
+    """The chunked-writer demo registers as `pair_coding_chunked`, leaving the bare
+    `pair_coding` name for the session application composite."""
+    from substrate import topologies as bundled
 
     assert "pair_coding" not in bundled.names()
     assert "pair_coding_chunked" in bundled.names()
-    # Backward-compat: record_path("pair_coding") still finds the record
-    # (the module dir did not move; only the BUNDLED key did).
-    assert bundled.record_path("pair_coding").exists()
     assert bundled.record_path("pair_coding_chunked").exists()

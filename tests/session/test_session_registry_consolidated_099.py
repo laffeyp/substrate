@@ -18,7 +18,6 @@ from typing import Any
 
 import pytest
 
-from substrate import api
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry, SessionStatus
@@ -142,12 +141,9 @@ def test_boot_scan_reads_no_record_for_turn_indexes(
     assert len(calls) == 1
 
 
-def test_app_and_module_export_the_same_classes() -> None:
-    """The registry's public names are `substrate.app`'s (lens audit K258 moved them off `api`,
-    which is the kernel surface)."""
-    from substrate import app
+def test_registry_public_names_are_importable_from_their_module() -> None:
+    """The registry's public names are importable from `substrate.session.registry` itself."""
     from substrate.session import registry as sr
 
     for name in sr.__all__:
-        assert getattr(app, name) is getattr(sr, name), name
-        assert not hasattr(api, name), name
+        assert hasattr(sr, name), name

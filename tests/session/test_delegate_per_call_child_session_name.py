@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Any
 
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
@@ -66,7 +67,7 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
 
     # Open the reviewer's record with a first UserMessage.
     asyncio.run(
-        api.Runtime(reviewer_record, persistent=True).resume(
+        Runtime(reviewer_record, persistent=True).resume(
             _reviewer_factory(registry.get("s_reviewer")),
             resume_event=UserMessage(
                 text="hello",
@@ -91,7 +92,7 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
     assert "answer" in result and result["answer"], result
 
     # Reviewer's record grew with the delegated UserMessage.
-    envelopes = list(api.read_record(reviewer_record))
+    envelopes = list(read_record(reviewer_record))
     delegated = [
         e
         for e in envelopes

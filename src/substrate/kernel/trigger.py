@@ -16,7 +16,7 @@ from typing import Any
 from msgspec import Struct
 
 from .encoding import canonical_bytes
-from ..types import Event
+from ..kernel.event import Event
 
 
 # ── cooldowns ──────────────────────────────────────────────────────────────────
@@ -44,7 +44,7 @@ Cooldown = Logical | WallClock
 # canonical keys PerKey has admitted). `admit` reads and writes that state through the two
 # containers the Bus passes, exactly as the cycle already keeps `trigger_match_count`
 # per run. (Card 369 moved `Once._fired`/`PerKey._seen` off the objects and onto the Bus;
-# card 372 moves the Bus's own per-run state home onto the Bus itself.)
+# moves the Bus's own per-run state home onto the Bus itself.)
 #
 # `admit(event, append_index, fired, seen, idx)` is one signature across the closed set:
 # a Query-from-Modifier split would separate "does it fire?" from "record that it fired",
@@ -154,3 +154,102 @@ class WhileTrue:
 # (firing semantics are part of the replay contract) and is stated here so an author doesn't try —
 # unlike Views and TerminationPolicies, which ARE open (constructible Protocols / callbacks).
 FiringPolicy = Once | PerEvent | PerKey | WhileTrue
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Ctx and Trigger (merged from declaration.py, r4:910). Ctx wraps the raw TriggerContext
+# so a predicate/input written against Ctx[E] gets a typed event payload and typed View reads.
+# ─────────────────────────────────────────────────────────────────────────────
+
+from typing import TYPE_CHECKING, overload  # noqa: E402
+
+import msgspec  # noqa: E402
+
+from .constants import TriggerId, _always, _kebab  # noqa: E402
+from .event import ProducerRef  # noqa: E402
+
+if TYPE_CHECKING:
+    from .route import Slot
+    from .view import View
+
+
+class Ctx[E]:
+    """What a Trigger's ``when`` predicate and ``input`` mapping receive. ``c.event`` is the
+    typed payload of the event that fired the Trigger (decoded to the Trigger's event type);
+    ``c.seq`` and ``c.producer`` are the envelope's fields; ``c[view]`` reads a View's typed
+    value and ``c[slot]`` a Route slot's ``S | None``."""
+
+    def __init__(self, raw: Any, on: type[E]) -> None:
+        self._raw = raw
+        self._on = on
+
+    @property
+    def event(self) -> E:
+        return msgspec.convert(self._raw.event.payload, self._on)
+
+    @property
+    def seq(self) -> int:
+        return int(self._raw.event.seq)
+
+    @property
+    def producer(self) -> ProducerRef | None:
+        p = self._raw.event.producer
+        return p if p is None else p
+
+    @overload
+    def __getitem__[T](self, key: "View[T]") -> T: ...
+    @overload
+    def __getitem__[S](self, key: "Slot[S]") -> S | None: ...
+    def __getitem__(self, key: Any) -> Any:
+        from .route import Slot
+
+        if isinstance(key, Slot):
+            raw = self._raw.staged.get(key.wire_name)
+            return None if raw is None else key.decode(raw)
+        return key.decode(self._raw.views[key.wire_name].value())
+
+
+# Trigger uses Producer (from kernel.producer) in its `start` field; import at bottom to keep
+# kernel.producer's module-load order simple (producer imports kernel.topology.Budget; topology
+# imports Trigger — the cycle resolves via this bottom-of-module import).
+from enum import StrEnum  # noqa: E402
+
+from .producer import Producer  # noqa: E402
+
+
+from dataclasses import dataclass as _dataclass  # noqa: E402
+
+# Predicate[E] is the shape of a Trigger's `when` callback — Ctx[E] in, bool out.
+from .predicate import Predicate as Predicate  # noqa: E402  (re-export; canonical home is kernel/predicate.py per r4:909)
+
+
+@_dataclass(frozen=True)
+class Trigger[E, In]:
+    """When an event of kind ``on`` is appended and ``when`` holds over the Views, start ``start``
+    with the input ``input`` builds. The id on the wire derives as ``<what-it-starts>-on-<event>``
+    unless ``name`` pins it. ``on`` may be several kinds (``E`` their union). A fresh policy is
+    minted per run so the declaration holds no run state."""
+
+    on: type[E] | tuple[type[Any], ...]
+    start: Producer[In, Any]
+    input: Callable[[Ctx[E]], In]
+    when: Predicate[E] = _always
+    policy: FiringPolicy | None = None
+    cooldown: Cooldown | None = None
+    name: StrEnum | None = None
+    namespace: str | None = None
+
+    @property
+    def _on_kinds(self) -> tuple[type[Any], ...]:
+        return self.on if isinstance(self.on, tuple) else (self.on,)
+
+    @property
+    def id(self) -> TriggerId:
+        if self.name is not None:
+            base = self.name.value
+        else:
+            event = "-".join(_kebab(k.__name__) for k in self._on_kinds)
+            when_name = getattr(self.when, "__name__", "<lambda>")
+            qualifier = "" if when_name in ("_always", "<lambda>") else f"-{_kebab(when_name)}"
+            base = f"{self.start.kind}{qualifier}-on-{event}"
+        return TriggerId(base if self.namespace is None else f"{self.namespace}-{base}")

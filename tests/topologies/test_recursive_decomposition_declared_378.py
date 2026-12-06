@@ -24,7 +24,7 @@ def _ci_topology() -> object:
 def test_names_pinned_and_declaration_form() -> None:
     """The producer kinds and Trigger ids the record and the structural tests read are pinned (a
     contract on the record), and the topology is a frozen declaration, not a builder callback."""
-    from substrate.declaration import Topology
+    from substrate.kernel.topology import Topology
 
     topo = _ci_topology()
     assert isinstance(topo, Topology)

@@ -27,7 +27,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder
 from substrate.session import session_topology
 from substrate.tools import CALCULATOR
@@ -87,10 +88,10 @@ def _run_one_turn(
                 role=role,
             )
         )
-        await api.Runtime(record_root).run(topology)
+        await Runtime(record_root).run(topology)
 
     asyncio.run(_run())
-    return list(api.read_record(tmp_path / "ci"))
+    return list(read_record(tmp_path / "ci"))
 
 
 @pytest.mark.realmodel

@@ -47,7 +47,7 @@ def read_rows(cells_path: Path) -> list[dict[str, Any]]:
 def caseresult_from_row(r: dict[str, Any]) -> CaseResult:
     """One JSONL row -> a CaseResult. Null compute (salvage/fail cells — no calls MADE) coerces to 0
     for the totals; the report's compute axis then reflects only what was measured. `reproduction`
-    (sprint 158) reads the optional column added by the confirmatory runner.
+    reads the optional column added by the confirmatory runner.
 
     Design v3 (ratified 2026-08-10): rows carry a typed `verdict` field
     (pass / fail / no_verdict). Rows without the field are pre-v3 and fall back to `passed`
@@ -93,7 +93,7 @@ def caseresult_from_row(r: dict[str, Any]) -> CaseResult:
 
 def read_cases_sidecar(cells_path: Path) -> list[dict[str, Any]]:
     """The `.cases.json` sidecar the SWE-bench confirmatory runner writes alongside the JSONL
-    (sprint 144a gap #7 at scripts/assay_swebench_confirmatory.py:177). One entry per prepared Case,
+    (gap #7 at scripts/assay_swebench_confirmatory.py:177). One entry per prepared Case,
     carrying `case_id`, `instance_id`, `repo`, `base_commit`, `image`, `regression_files`, `exclude`,
     `passed_at_base`. Missing sidecar returns `[]` — `suite_from_meta` then reconstructs the case
     set from the observed cell rows, which is enough for the paired-comparison report even without
@@ -127,7 +127,7 @@ def _stub_oracle() -> LogProjectionOracle:
 
 
 def _suite_from_meta_coding(meta: dict[str, Any]) -> Suite:
-    """The pre-sprint-152 shape kept intact for `assay_kind == "coding"` (the default). Model names
+    """The pre- shape kept intact for `assay_kind == "coding"` (the default). Model names
     are labels; the arm STRUCTURE (strong control + the ablation ladder) is what `build_report`
     pairs on."""
     problems = coding_problem_bank()
@@ -148,7 +148,7 @@ def _suite_from_meta_swebench(
 ) -> Suite:
     """Reconstruct a SWE-bench Suite for report generation.
 
-    The confirmatory runner (`scripts/assay_swebench_confirmatory.py`, sprint 144a) writes three
+    The confirmatory runner (`scripts/assay_swebench_confirmatory.py`) writes three
     files per sweep: `<name>.jsonl` (one row per (arm, case, trial) cell), `<name>.meta.json`
     (config + fingerprint + arm/margin/pass_k), and `<name>.cases.json` (the per-case sidecar for
     reconstruction without re-cloning). This branch reads the last two — the arm structure comes
@@ -222,10 +222,10 @@ def suite_from_meta(
     rows: list[dict[str, Any]] | None = None,
     cases_sidecar: list[dict[str, Any]] | None = None,
 ) -> Suite:
-    """Dispatch on `meta.get("assay_kind")` (sprint 152). The default is `"coding"` so
+    """Dispatch on `meta.get("assay_kind")`. The default is `"coding"` so
     pre-152 cells files (which never wrote the key) read the same way they always did. The
     `"swebench"` branch reconstructs from the `.cases.json` sidecar the confirmatory runner writes
-    (sprint 144a gap #7); rows are used to recover the observed arm structure so a report grades
+    (gap #7); rows are used to recover the observed arm structure so a report grades
     whatever actually ran, not what meta was configured to run.
 
     A new `assay_kind` value raises rather than silently coding-parsing SWE-bench data. That's the
@@ -276,11 +276,10 @@ def report_from_cells(cells_path: Path) -> tuple[Report, dict[str, Any]]:
     flags whether the recorded config (the margin the verdict binds to) is verified / tampered /
     unverified — so a post-hoc-edited margin cannot silently drive a confirmatory verdict.
 
-    Sprint 177 (F3 real closure — external round-2 M3): threads `meta.get("graded_rate_floor")`
-    (stored by the confirmatory runner when a pre-registration is present) into `build_report`
-    so Sprint 170's `RunUnpublishable` branch actually fires. When the meta carries no floor
-    (a pre-Sprint-170 run, a runner without a pre-reg gate), `build_report` sees `None` and
-    behaves identically to the pre-Sprint-170 arm-completeness gate — backward compatible."""
+    Threads `meta.get("graded_rate_floor")` (stored by the confirmatory runner when a
+    pre-registration is present) into `build_report` so the `RunUnpublishable` branch fires
+    on a configured floor; when the meta carries no floor, `build_report` sees `None` and
+    falls back to the arm-completeness gate."""
     meta = read_meta(cells_path)
     rows = read_rows(cells_path)
     cases_sidecar = read_cases_sidecar(cells_path)

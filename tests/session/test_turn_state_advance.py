@@ -35,7 +35,7 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.kernel.constants import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
@@ -52,7 +52,7 @@ from substrate.session.turn import (
 from substrate.session import ModelReply, Returned, SessionEnded, UserMessage
 from substrate.session.vocabulary import SessionProducerKind
 from substrate.topologies.tool_loop import ToolCall, ToolResult
-from substrate.types import Event
+from substrate.kernel.event import Event
 
 _REPO = Path(__file__).resolve().parents[2]
 _COMMITTED_RECORDS: dict[str, Path] = {
@@ -154,7 +154,7 @@ def _subject(payload: Any) -> str | None:
 
 def _envelopes(root: Path) -> list[dict[str, Any]]:
     assert root.exists(), f"committed record missing at {root}"
-    envs = list(api.read_record(root))
+    envs = list(read_record(root))
     assert envs, f"committed record is empty at {root}"
     return envs
 

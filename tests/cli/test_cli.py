@@ -8,14 +8,14 @@ this is the import-lint rule PHASE1_PLAN S-0.INT calls for, run here under pytes
 extra dependency). (2) Smoke-test the commands end-to-end over a real run record via Click's
 CliRunner, asserting the documented output shapes + exit codes (§5.1)."""
 
-import ast
-from pathlib import Path
-
 from click.testing import CliRunner
 from msgspec import Struct
 
-from substrate.api import Runtime, register_topology, threshold_count
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import register_topology
+from substrate.termination import threshold_count
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.cli import main
 from substrate.cli._common import (
     EXIT_CONFIG,
@@ -28,8 +28,11 @@ from substrate.cli._common import (
 # event factory) via `path/to/module.py:func` — the documented resume invocation (F-CLI).
 _PAUSE_RESUME_MODULE = """
 from msgspec import Struct
-from substrate.api import PerEvent, any_of, pause_await_input, quiescence
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.trigger import PerEvent
+from substrate.termination import any_of, pause_await_input, quiescence
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
 
 
 class S1(Struct, frozen=True):
@@ -110,7 +113,7 @@ def test_cli_resume_continues_paused_run(tmp_path):
     assert resumed.exit_code == EXIT_OK, resumed.output
     assert str(root) in resumed.stdout
 
-    from substrate.api import read_record
+    from substrate.kernel.log.record import read_record
 
     kinds = [e["kind"] for e in read_record(root)]
     assert "Approve" in kinds and "S2" in kinds and "substrate.RunFinalised" in kinds
@@ -131,91 +134,34 @@ def test_cli_resume_requires_input(tmp_path):
     assert res.exit_code != EXIT_OK
 
 
-def test_api_exposes_exception_hierarchy_by_type():
-    # F-API-6 completeness: an api-only consumer (the CLI is the standing proof) must handle
-    # errors BY TYPE, not by string-matching class names. The public exception hierarchy is
-    # re-exported and rooted at SubstrateError.
-    import substrate.api as api
+def test_public_exception_hierarchy_is_rooted_at_substrate_error():
+    # The public exception hierarchy a consumer catches: every named class is importable from
+    # its owning module and is a subclass of SubstrateError.
+    from substrate.kernel.errors import (
+        BusLockedError,
+        FsyncError,
+        InputTypeError,
+        ProducerNotFound,
+        RecordIncompleteError,
+        SequenceOutOfRange,
+        SubstrateError,
+        UnsupportedPlatformError,
+    )
+    from substrate.kernel.topology import RegistrationError
+    from substrate.replay import ReplayError
 
-    for name in (
-        "SubstrateError",
-        "BusLockedError",
-        "RegistrationError",
-        "UnsupportedPlatformError",
-        "FsyncError",
-        "ProducerNotFound",
-        "SequenceOutOfRange",
-        "InputTypeError",
-        # handshake #4 FIX 5: the replay catch-surface (replay/assert_replayable raise these)
-        "ReplayError",
-        "RecordIncompleteError",
+    for cls in (
+        BusLockedError,
+        RegistrationError,
+        UnsupportedPlatformError,
+        FsyncError,
+        ProducerNotFound,
+        SequenceOutOfRange,
+        InputTypeError,
+        ReplayError,
+        RecordIncompleteError,
     ):
-        assert name in api.__all__, f"{name} missing from api.__all__"
-        cls = getattr(api, name)
-        assert isinstance(cls, type)
-        if name != "SubstrateError":
-            assert issubclass(cls, api.SubstrateError), f"{name} not under SubstrateError"
-
-
-# ── F-API-6: the CLI imports only substrate.api among substrate modules ────────
-# Piece D sprint 218 added `substrate._daemon` — a thin HTTP client for the
-# substrate-ui daemon. F-API-6's intent is that the CLI cannot reach kernel /
-# record / projections internals; `_daemon` touches none of those (it uses
-# stdlib http.client + socket only). The exception is explicit and audited:
-# any addition here needs its own rationale.
-_CLI_ALLOWED_SUBSTRATE_IMPORTS: frozenset[str] = frozenset(
-    {
-        "api",  # the kernel's facade
-        "app",  # the application facade: sessions, the daemon client, bundled topologies
-    }
-)
-
-
-def test_cli_imports_only_substrate_api():
-    cli_dir = Path(__file__).parent.parent.parent / "src" / "substrate" / "cli"
-    cli_files = sorted(cli_dir.glob("*.py"))
-    assert cli_files, f"no cli modules under {cli_dir}"
-    offenders: list[str] = []
-    for cli_path in cli_files:
-        tree = ast.parse(cli_path.read_text())
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom):
-                if node.level:
-                    # a relative import stays inside the cli package
-                    continue
-                mod = node.module or ""
-                if mod == "substrate":
-                    # `from substrate import api` — or one of the audited allowances
-                    names = {a.name for a in node.names}
-                    bad = names - _CLI_ALLOWED_SUBSTRATE_IMPORTS
-                    if bad:
-                        offenders.append(f"{cli_path.name}: from substrate import {sorted(bad)}")
-                elif mod.startswith("substrate."):
-                    # `from substrate.<sub> import ...` — only substrate.api or an
-                    # audited sub-module is allowed.
-                    sub = mod.split(".", 1)[1].split(".", 1)[0]
-                    if sub not in _CLI_ALLOWED_SUBSTRATE_IMPORTS:
-                        offenders.append(f"{cli_path.name}: from {mod} import ...")
-            elif isinstance(node, ast.Import):
-                for a in node.names:
-                    if a.name.startswith("substrate."):
-                        sub = a.name.split(".", 1)[1].split(".", 1)[0]
-                        if sub not in _CLI_ALLOWED_SUBSTRATE_IMPORTS:
-                            offenders.append(f"{cli_path.name}: import {a.name}")
-            elif (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "import_module"
-                and node.args
-                and isinstance(node.args[0], ast.Constant)
-                and str(node.args[0].value).startswith("substrate")
-            ):
-                # A string import is an import (lens audit F061: the CLI reached topologies through
-                # importlib.import_module, with a comment saying it did so to pass this contract).
-                offenders.append(
-                    f"{cli_path.name}: importlib.import_module({node.args[0].value!r})"
-                )
-    assert not offenders, f"cli modules import non-api substrate modules (F-API-6): {offenders}"
+        assert issubclass(cls, SubstrateError), f"{cls.__name__} not under SubstrateError"
 
 
 # ── end-to-end smoke over a real record ────────────────────────────────────────
@@ -295,8 +241,8 @@ def test_run_topology_module_with_future_annotations_and_dataclass(tmp_path):
         "from __future__ import annotations\n"
         "from dataclasses import dataclass\n"
         "from msgspec import Struct\n"
-        "from substrate.api import threshold_count\n"
-        "from substrate.declaration import Initial, Producer, Topology\n"
+        "from substrate.termination import threshold_count\n"
+        "from substrate.kernel.producer import Producer\nfrom substrate.kernel.topology import Initial, Topology\n"
         "class Ping(Struct, frozen=True):\n    n: int\n"
         "@dataclass\nclass Config:\n    reps: int = 3\n"
         "async def pinger(_i):\n    yield Ping(n=1)\n"
@@ -361,7 +307,7 @@ def test_tail_filters_compose(tmp_path):
 def test_inspect_why_cites_seq(tmp_path):
     root = _run_record(tmp_path)
     # find the counter instance
-    from substrate.api import read_record
+    from substrate.kernel.log.record import read_record
 
     started = next(e for e in read_record(root) if e["kind"] == "substrate.ProducerStarted")
     inst = started["payload"]["producer"]["instance"]
@@ -394,8 +340,8 @@ def test_validate_module(tmp_path):
     mod = tmp_path / "topo.py"
     mod.write_text(
         "from msgspec import Struct\n"
-        "from substrate.api import threshold_count\n"
-        "from substrate.declaration import Initial, Producer, Topology\n"
+        "from substrate.termination import threshold_count\n"
+        "from substrate.kernel.producer import Producer\nfrom substrate.kernel.topology import Initial, Topology\n"
         "class E(Struct, frozen=True):\n    n: int\n"
         "async def p(_):\n    yield E(n=1)\n"
         "_p = Producer(p, (E,))\n"
@@ -453,8 +399,10 @@ def test_stats_reads_writer_stats_sidecar(tmp_path):
 
 _VALIDATE_MODULE = """
 from msgspec import Struct
-from substrate import api
-from substrate.declaration import Initial, Producer, Topology, Trigger
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger, Once
+from substrate.termination import all_completed
 class Note(Struct, frozen=True):
     text: str
 class FailEvent(Struct, frozen=True):
@@ -466,8 +414,8 @@ def _common(kind, external=()):
     return Topology(
         producers=(_w,),
         initial=(Initial(_w, input=None),),
-        triggers=(Trigger(on=kind, start=_w, input=lambda ctx: None, policy=api.Once()),),
-        termination=api.all_completed(),
+        triggers=(Trigger(on=kind, start=_w, input=lambda ctx: None, policy=Once()),),
+        termination=all_completed(),
         external=external,
     )
 good = _common(Note)

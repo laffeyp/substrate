@@ -221,7 +221,7 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
     instance's base_commit), atomically, and return the `git diff` as `model_patch`. All-or-nothing:
     on any block failure, nothing is written and `error` carries the structured reason.
 
-    PRECONDITION (the topology's contract, sprint 5): `repo_dir` is a PRISTINE clone at the instance's
+    PRECONDITION (the topology's contract): `repo_dir` is a PRISTINE clone at the instance's
     base_commit and `base_ref` names that commit (the `HEAD` default assumes HEAD==base_commit). A
     correction loop reusing one clone across rounds MUST `git reset --hard base_ref` between candidates,
     else the diff accumulates the prior rounds' edits."""

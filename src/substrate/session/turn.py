@@ -42,7 +42,7 @@ from .structs import ModelReply, Returned, SessionEnded, UserMessage
 from .vocabulary import SessionProducerKind
 
 if TYPE_CHECKING:
-    from ..types import Event
+    from ..kernel.event import Event
 
 
 class Phase(Enum):

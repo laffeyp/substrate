@@ -166,7 +166,7 @@ class Tool(NamedTuple):
     # extension seam — a caller-composed suite) carries its schema HERE, and the schema helpers below
     # fall back to it when the tool has no `args_type`, or is `x-args-passthrough`. Without this a
     # third tool is invisible to native tool-calling (dropped by ollama_tools, args unmappable) with no
-    # error — the sprint-141 delegate bug, fixed at the CLASS level this time (review C-10, Addendum D4).
+    # error — the  delegate bug, fixed at the CLASS level this time (Addendum D4).
     schema: dict[str, Any] | None = None
     # a migrated tool names its typed args Struct here. The recorded `ToolCall.args` stays
     # the positional list; `decode_args` builds this Struct from that list, by field order, as the
@@ -476,7 +476,7 @@ def positive_int(value: Any, name: str, default: int) -> int:
     """A count argument a model supplied (`limit`, `offset`): absent means `default`; anything
     below 1 is an error the model can read and correct (errors-as-observations). Silently
     honoring `limit: 0` returned an empty result as a success; a real model sent exactly
-    that to list_records on 2026-10-01 (UI sprint 097 / real-model tier)."""
+    that to list_records on 2026-10-01 (real-model tier)."""
     if value is None:
         return default
     try:
@@ -501,7 +501,7 @@ class ToolCancelled(Exception):
 
 def _walk_files(where: Path, ctx: ToolContext | None = None) -> Any:
     """Every file under `where`, lazily, in a stable sorted order, stopping when the call is
-    cancelled. UI sprint 107: glob sorted the whole match set and grep sorted `rglob("*")` before
+    cancelled. glob sorted the whole match set and grep sorted `rglob("*")` before
     capping, so a model's `glob("**/*", "/")` walked the entire disk; and the walk ran in a worker
     thread the interrupt could not reach. This walks one directory at a time and checks the
     cancel event `run_tool` sets on interrupt (registered through `ctx.on_cancel`). Symlinked dirs are not
@@ -542,7 +542,7 @@ def _glob_parts_match(pat: list[str], parts: tuple[str, ...]) -> bool:
 def _glob(root: Path, args: Glob, ctx: ToolContext | None = None) -> list[str]:
     # canonical `glob`: fast pattern file-find (e.g. "**/*.py"), CAPPED. Uncapped, a match over a big
     # tree ("**/*.py" in a repo) returns 100s of KB, which the model then reads as context and the
-    # record stores whole. Cap + report instead; the walk stops at the cap (UI sprint 107), so the
+    # record stores whole. Cap + report instead; the walk stops at the cap (), so the
     # cost is bounded by the hits, not the tree.
     pattern, where = str(args.pattern), _resolve(root, args.root)
     pat = [seg for seg in pattern.split("/") if seg not in ("", ".")]
@@ -877,11 +877,11 @@ def full_suite(
     Relative paths and `bash` resolve against `root`; absolute paths still go where named. Pass the
     per-conversation workspace here so the agent operates inside it, the way Claude Code works in a repo.
 
-    `owner` names who the bash tool's background tasks belong to (UI sprint 103): the daemon passes
+    `owner` names who the bash tool's background tasks belong to (): the daemon passes
     the session id, so the session's tools see only its tasks and ending the session stops them.
     Default: the workspace path.
 
-    `tasks` is the table those tasks live in (card 446): the session service passes its own, so the
+    `tasks` is the table those tasks live in: the session service passes its own, so the
     tools that start a task and the session end that stops it hold the same one. Default: a fresh
     table, for a suite no session service owns."""
     r = Path(root)
@@ -1052,8 +1052,8 @@ def decode_args(tool: Tool, args: list[Any]) -> Any:
 
 def _schema_for(name: str, suite: dict[str, Tool] | None = None) -> dict[str, Any] | None:
     """The parameter schema for a tool: its `args_type`'s schema (a migrated, non-passthrough tool),
-    else the tool's own `schema` field (a passthrough tool, or one authored outside tools.py —
-    review C-10). None if it has neither."""
+    else the tool's own `schema` field (a passthrough tool, or one authored outside tools.py).
+    None if it has neither."""
     if (
         suite is not None
         and name in suite
@@ -1129,7 +1129,7 @@ def required_params(name: str, suite: dict[str, Tool] | None = None) -> list[str
     """The tool's required parameter names (schema order) — used to turn a model's under-specified
     call (too few args) into a CLEAR typed error the model can act on, instead of a raw IndexError
     from the tool body. Surfaced by a live llama3.2:1b run that re-called write_file with no args.
-    Falls back to a caller-composed tool's own schema (review C-10).
+    Falls back to a caller-composed tool's own schema.
 
     Sprint 052 fix: a schema carrying `x-args-passthrough: true` produces a positional args list
     of exactly ONE element (the whole named-args dict) via `_named_to_positional`. Its `required`
@@ -1148,16 +1148,16 @@ def _named_to_positional(
     name: str, args: dict[str, Any], suite: dict[str, Tool] | None = None
 ) -> list[Any]:
     """Map a model's NAMED tool args back to the positional list `Tool.run` expects, in schema order.
-    Stops at the first missing param so a later arg can never mis-align onto an earlier slot (required
-    params are contiguous leading ones, so a trailing optional the model omitted just isn't passed).
-    Falls back to a caller-composed tool's own schema (review C-10).
+     Stops at the first missing param so a later arg can never mis-align onto an earlier slot (required
+     params are contiguous leading ones, so a trailing optional the model omitted just isn't passed).
+     Falls back to a caller-composed tool's own schema.
 
-    A tool whose schema carries `"x-args-passthrough": true` bypasses the iteration and receives
-    the full named-args dict as a single positional element: `[args]`. This is the delegate seam
-    (sprint 212): delegate's five optional kwargs (`model`, `child_session_name`, `context`,
-    `baseline`, `timeout_seconds`) don't survive the "stop at first missing" contract — a model
-    that skipped `model` but sent `timeout_seconds` would lose the trailing arg. The passthrough
-    marker keeps every arg the model set."""
+     A tool whose schema carries `"x-args-passthrough": true` bypasses the iteration and receives
+     the full named-args dict as a single positional element: `[args]`. This is the delegate seam
+    : delegate's five optional kwargs (`model`, `child_session_name`, `context`,
+     `baseline`, `timeout_seconds`) don't survive the "stop at first missing" contract — a model
+     that skipped `model` but sent `timeout_seconds` would lose the trailing arg. The passthrough
+     marker keeps every arg the model set."""
     schema = _schema_for(name, suite) or {}
     if schema.get("x-args-passthrough"):
         return [dict(args)]

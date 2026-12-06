@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """delegate — a session hands a subtask to a child session and the answer folds back (application-
-parity W2.1; kernel sprint 323, research r8 § 4.6).
+parity W2.1, research r8 § 4.6).
 
 Every child is a session in the registry: it has a record, a pane a person can write to, and its
 caller as its parent (`composite_of`), so ending or deleting the caller ends or deletes it. A child
@@ -30,7 +30,7 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from substrate import api
+from substrate.kernel.log.record import read_record
 from substrate.kernel.errors import describe_error
 from substrate.tools import TOOL_NAME_DELEGATE, Tool, ToolContext
 from substrate.session.context_slice import extract_context_slice
@@ -124,7 +124,7 @@ def _tree_size(registry: SessionRegistry, session_id: str) -> int:
 
 
 def _iter_record(record_root: Path) -> Any:
-    return list(api.read_record(record_root, resolve_blobs=True))  # Sprint 095
+    return list(read_record(record_root, resolve_blobs=True))  # Sprint 095
 
 
 def _classify_failure(error: Any) -> str:
@@ -183,7 +183,7 @@ def _session_child(
         }
     from substrate.session import UserMessage
 
-    # interrupting the parent's turn interrupts this child's turn (UI sprint 102)
+    # interrupting the parent's turn interrupts this child's turn ()
     register_cancel(_interrupter(registry, session_id))
     try:
         _final, record_root = registry.turn_sync(
@@ -321,14 +321,14 @@ def make_delegate(
 
         # The standing session's turn_index and tail seq are read under its turn lock (the
         # builder runs inside turn_sync): read before it, two callers delegating at once got the
-        # same turn_index and one could take the other's answer (UI sprint 109, N003).
+        # same turn_index and one could take the other's answer (N003).
         snapshot = {"tail_seq": -1}
 
         def _build(_manifest: Any, record_path: Path) -> Any:
             next_turn_index = 0
             tail_seq = -1
             if record_path.exists():
-                for env in api.read_record(record_path):
+                for env in read_record(record_path):
                     tail_seq = max(tail_seq, int(env.get("seq", -1)))
                     if env.get("kind") == UserMessage.__name__:
                         payload = env.get("payload") or {}
@@ -353,7 +353,7 @@ def make_delegate(
         # This turn's answer: the first past the snapshot taken under the lock.
         finals = [
             (seq, text)
-            for seq, text in turn_replies(api.read_record(Path(root), resolve_blobs=True))
+            for seq, text in turn_replies(read_record(Path(root), resolve_blobs=True))
             if seq > snapshot["tail_seq"]
         ]
         if not finals:
@@ -437,8 +437,8 @@ def make_delegate(
         "answered or talked through; for a change you want on its own branch, use build",
         False,  # runs a real child session
         run,
-        # The schema travels with the tool (review C-10); `x-args-passthrough` hands `run` the
-        # whole named-args dict (sprint 212).
+        # The schema travels with the tool; `x-args-passthrough` hands `run` the
+        # whole named-args dict.
         {
             "type": "object",
             "properties": {

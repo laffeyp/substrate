@@ -13,7 +13,8 @@ import asyncio
 import subprocess
 from pathlib import Path
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.topologies.applications import (
     best_of_n_verified_topology,
@@ -40,8 +41,8 @@ def _repo_with_change(root: Path) -> Path:
 
 
 def _run(topo, root: Path):
-    result = asyncio.run(api.Runtime(root).run(topo))
-    kinds = [e["kind"] for e in api.read_record(root)]
+    result = asyncio.run(Runtime(root).run(topo))
+    kinds = [e["kind"] for e in read_record(root)]
     return result, kinds
 
 

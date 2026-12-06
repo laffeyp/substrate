@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 from tests.support.tool_bytes import run_decoded
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session.runs.hold import RunTable
 from substrate.session.runs.review import (
@@ -113,7 +114,7 @@ def test_one_reviewer_per_style_each_ends_done_with_its_review(tmp_path: Path) -
         wt = tmp_path / "wt" / rid
         assert (wt / "b.py").read_text() == "y = x / 0\n"  # checked out at the target
         assert _git(wt, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"  # detached
-        events = api.read_record(tmp_path / "records" / rid)
+        events = read_record(tmp_path / "records" / rid)
         suite = next(ev for ev in events if ev["kind"] == "PromptFragment")
         assert suite["payload"]["provenance"]["tool_names"] == sorted(REVIEW_TOOLS)
         first = next(ev for ev in events if ev["kind"] == "UserMessage")
@@ -196,7 +197,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
 
     root = tmp_path / "caller"
     asyncio.run(
-        api.Runtime(root, persistent=True).resume(
+        Runtime(root, persistent=True).resume(
             caller([("review", [{"target": "feature", "styles": ["defects", "design"]}])]),
             resume_event=UserMessage(
                 text="review it", turn_index=0, assembled_prompt="", slash_source="chat"
@@ -206,14 +207,14 @@ def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
     for rid in ("r_c-defects", "r_c-design"):
         _wait(table, "s_caller", rid)
     asyncio.run(
-        api.Runtime(root, persistent=True).resume(
+        Runtime(root, persistent=True).resume(
             caller([]),
             resume_event=UserMessage(
                 text="and?", turn_index=1, assembled_prompt="", slash_source="chat"
             ),
         )
     )
-    events = list(api.read_record(root, resolve_blobs=True))
+    events = list(read_record(root, resolve_blobs=True))
     starts = {e["payload"]["run_id"] for e in events if e["kind"] == "TopologyRunStarted"}
     ends = {e["payload"]["run_id"]: e["payload"] for e in events if e["kind"] == "TopologyRunEnded"}
     assert starts == set(ends) == {"r_c-defects", "r_c-design"}

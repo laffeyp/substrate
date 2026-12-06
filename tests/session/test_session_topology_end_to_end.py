@@ -22,7 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.testing import assert_event, assert_no_event
 from substrate.session import UserMessage, session_topology
@@ -61,7 +62,7 @@ async def test_one_turn_scripted_pauses_on_returned(tmp_path: Path) -> None:
         session_id="sess-1",
         script=[("add", [2, 3]), ("mul", [5, 4])],
     )
-    result = await api.Runtime(record_root, persistent=True).resume(
+    result = await Runtime(record_root, persistent=True).resume(
         factory,
         resume_event=UserMessage(
             text="please compute (2 + 3) * 4",
@@ -94,7 +95,7 @@ async def test_one_turn_scripted_pauses_on_returned(tmp_path: Path) -> None:
 async def test_second_turn_appends_to_the_same_record(tmp_path: Path) -> None:
     record_root = tmp_path / "sess-2"
     factory = _factory(session_id="sess-2", script=[("add", [1, 1])])
-    await api.Runtime(record_root, persistent=True).resume(
+    await Runtime(record_root, persistent=True).resume(
         factory,
         resume_event=UserMessage(
             text="first",
@@ -104,7 +105,7 @@ async def test_second_turn_appends_to_the_same_record(tmp_path: Path) -> None:
         ),
     )
     factory_2 = _factory(session_id="sess-2", script=[("add", [10, 20])])
-    result = await api.Runtime(record_root, persistent=True).resume(
+    result = await Runtime(record_root, persistent=True).resume(
         factory_2,
         resume_event=UserMessage(
             text="second",
@@ -115,7 +116,7 @@ async def test_second_turn_appends_to_the_same_record(tmp_path: Path) -> None:
     )
     assert result.status == "paused"
     # Turn 0's Returned and turn 1's Returned both land — one per turn.
-    parks = [e for e in api.read_record(record_root) if e["kind"] == "Returned"]
+    parks = [e for e in read_record(record_root) if e["kind"] == "Returned"]
     assert len(parks) == 2
     assert parks[0]["payload"]["turn_index"] == 0
     assert parks[1]["payload"]["turn_index"] == 1
@@ -127,7 +128,7 @@ async def test_second_turn_appends_to_the_same_record(tmp_path: Path) -> None:
 async def test_slash_exit_lands_session_ended_user_exit(tmp_path: Path) -> None:
     record_root = tmp_path / "sess-3"
     factory = _factory(session_id="sess-3", script=[("add", [1, 1])])
-    await api.Runtime(record_root, persistent=True).resume(
+    await Runtime(record_root, persistent=True).resume(
         factory,
         resume_event=UserMessage(
             text="hi",
@@ -137,7 +138,7 @@ async def test_slash_exit_lands_session_ended_user_exit(tmp_path: Path) -> None:
         ),
     )
     factory_exit = _factory(session_id="sess-3", script=[])
-    result = await api.Runtime(record_root, persistent=True).resume(
+    result = await Runtime(record_root, persistent=True).resume(
         factory_exit,
         resume_event=UserMessage(
             text="/exit",

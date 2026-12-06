@@ -23,7 +23,8 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-from substrate.api import Runtime, read_record
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.assay.swebench import make_prediction, read_resolved, run_swebench
 from substrate.models import OllamaResponder
 from substrate.topologies.swebench_solver.assemble import swebench_repair_topology

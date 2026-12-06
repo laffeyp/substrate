@@ -16,7 +16,8 @@ from typing import Any
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.tools import CALCULATOR
 from tests.support.plain_respond_to import plain_respond_to
@@ -74,7 +75,7 @@ def _turn(
             first_turn_user_message=um if turn_index == 0 else None,
         )
     )
-    rt = api.Runtime(root, persistent=True)
+    rt = Runtime(root, persistent=True)
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
@@ -82,7 +83,7 @@ def _turn(
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
-    return list(api.read_record(root, resolve_blobs=True))
+    return list(read_record(root, resolve_blobs=True))
 
 
 def test_the_reminder_line_sits_after_the_message_on_every_step(tmp_path: Path) -> None:

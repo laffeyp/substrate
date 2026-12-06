@@ -30,7 +30,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import RegistrationError
 from substrate.session.ci import ci_session_topology
 from substrate.session.roles import (
@@ -55,10 +56,10 @@ def test_role_fragment_lands_for_reviewer(tmp_path: Path) -> None:
             session_id="s_role_reviewer",
             role="reviewer",
         )
-        await api.Runtime(record_root).run(topology)
+        await Runtime(record_root).run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     role_frags = [
         e
         for e in envs
@@ -83,10 +84,10 @@ def test_role_fragment_absent_when_role_kwarg_omitted(tmp_path: Path) -> None:
             turns=("hi", "/exit"),
             session_id="s_no_role",
         )
-        await api.Runtime(record_root).run(topology)
+        await Runtime(record_root).run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     role_frags = [
         e
         for e in envs
@@ -106,10 +107,10 @@ def test_role_fragment_fires_exactly_once_across_turns(tmp_path: Path) -> None:
             session_id="s_role_once",
             role="planner",
         )
-        await api.Runtime(record_root).run(topology)
+        await Runtime(record_root).run(topology)
 
     asyncio.run(_run())
-    envs = list(api.read_record(tmp_path / "ci"))
+    envs = list(read_record(tmp_path / "ci"))
     role_frags = [
         e
         for e in envs

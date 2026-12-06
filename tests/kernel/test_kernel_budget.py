@@ -24,8 +24,9 @@ from __future__ import annotations
 
 from msgspec import Struct
 
-from substrate import api
-from substrate.declaration import Initial, Producer, Topology
+from substrate.kernel.topology import Budget, Cap
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
 from substrate.kernel.topology import ProducerKindReg
 
 
@@ -42,14 +43,14 @@ async def _noop_producer(_inp):  # type: ignore[no-untyped-def]
         yield
 
 
-def _registration(budget: api.Budget | None = None) -> ProducerKindReg:
+def _registration(budget: Budget | None = None) -> ProducerKindReg:
     """Declare a single Producer carrying `budget` and return its kernel registration."""
     noop = Producer(_noop_producer, (_Note,), budget=budget)
     topology = Topology(producers=(noop,), initial=(Initial(noop, input=None),))
     return topology.to_registration().producer_kinds[noop.kind]
 
 
-def _build(*, budget: api.Budget | None = None) -> ProducerKindReg:
+def _build(*, budget: Budget | None = None) -> ProducerKindReg:
     """Register a single Producer on a fresh declaration and return its Reg.
     Suppresses the Sprint 172 UserWarning about unenforced Budget declarations — the
     per-test suppression keeps every existing budget-carrying test quiet; the dedicated
@@ -72,7 +73,7 @@ def test_producer_kind_without_budget_stores_none() -> None:
 def test_producer_kind_with_wall_seconds_budget_round_trips() -> None:
     """A Budget with only wall_seconds set stores verbatim on the Reg. Sprint 166:
     the cap is a named Cap(limit=..., reason=...), not a positional tuple."""
-    b = api.Budget(wall_seconds=api.Cap(limit=30.0, reason="unit-test wall cap"))
+    b = Budget(wall_seconds=Cap(limit=30.0, reason="unit-test wall cap"))
     pkr = _build(budget=b)
     assert pkr.budget is b
     assert pkr.budget.wall_seconds is not None
@@ -83,7 +84,7 @@ def test_producer_kind_with_wall_seconds_budget_round_trips() -> None:
 
 def test_producer_kind_with_event_counts_budget_round_trips() -> None:
     """A Budget with only event_counts set stores verbatim. Every entry's value is a Cap."""
-    b = api.Budget(event_counts={"ModelUsage": api.Cap(limit=6, reason="matched-compute cap")})
+    b = Budget(event_counts={"ModelUsage": Cap(limit=6, reason="matched-compute cap")})
     pkr = _build(budget=b)
     assert pkr.budget is b
     assert pkr.budget.wall_seconds is None
@@ -95,11 +96,11 @@ def test_producer_kind_with_event_counts_budget_round_trips() -> None:
 
 def test_producer_kind_with_full_budget_round_trips() -> None:
     """A Budget with both caps stores verbatim; per-kind caps preserve identity."""
-    b = api.Budget(
-        wall_seconds=api.Cap(limit=600.0, reason="per-cell wall"),
+    b = Budget(
+        wall_seconds=Cap(limit=600.0, reason="per-cell wall"),
         event_counts={
-            "ContainerRequested": api.Cap(limit=1, reason="one grade container per instance"),
-            "ModelUsage": api.Cap(limit=7, reason="n*max_rounds+localize"),
+            "ContainerRequested": Cap(limit=1, reason="one grade container per instance"),
+            "ModelUsage": Cap(limit=7, reason="n*max_rounds+localize"),
         },
     )
     pkr = _build(budget=b)
@@ -119,7 +120,7 @@ def test_producer_kind_with_full_budget_round_trips() -> None:
 def test_empty_budget_is_legal() -> None:
     """Budget() with every cap None is legal — an advisory-only marker for the
     producer, no enforcement axis declared."""
-    b = api.Budget()
+    b = Budget()
     pkr = _build(budget=b)
     assert pkr.budget is b
     assert pkr.budget.wall_seconds is None
@@ -129,9 +130,9 @@ def test_empty_budget_is_legal() -> None:
 def test_budget_frozen() -> None:
     """Budget is a frozen msgspec Struct — mutating raises AttributeError, matching the
     kernel-vocabulary discipline that every payload/config type is immutable."""
-    b = api.Budget(wall_seconds=api.Cap(limit=10.0, reason="test"))
+    b = Budget(wall_seconds=Cap(limit=10.0, reason="test"))
     try:
-        b.wall_seconds = api.Cap(limit=20.0, reason="mutated")  # type: ignore[misc]
+        b.wall_seconds = Cap(limit=20.0, reason="mutated")  # type: ignore[misc]
     except AttributeError as exc:
         assert "immutable type: 'Budget'" in str(exc)
     else:
@@ -140,7 +141,7 @@ def test_budget_frozen() -> None:
 
 def test_cap_frozen() -> None:
     """Cap is frozen too — the reason string can't be swapped after construction."""
-    c = api.Cap(limit=10.0, reason="original")
+    c = Cap(limit=10.0, reason="original")
     try:
         c.reason = "mutated"  # type: ignore[misc]
     except AttributeError as exc:
@@ -152,19 +153,18 @@ def test_cap_frozen() -> None:
 def test_cap_accepts_int_or_float_limit() -> None:
     """Cap.limit is typed int | float — wall_seconds caps use float, event_counts caps
     use int. msgspec preserves the input type."""
-    wall = api.Cap(limit=30.0, reason="wall")
-    count = api.Cap(limit=6, reason="count")
+    wall = Cap(limit=30.0, reason="wall")
+    count = Cap(limit=6, reason="count")
     assert isinstance(wall.limit, float)
     assert isinstance(count.limit, int)
 
 
-def test_budget_and_cap_exported_from_api() -> None:
-    """Budget and Cap are re-exported from substrate.api per hard rule F-API-1
-    (public surface)."""
-    assert hasattr(api, "Budget")
-    assert hasattr(api, "Cap")
-    assert "Budget" in api.__all__
-    assert "Cap" in api.__all__
+def test_budget_and_cap_importable_from_kernel_topology() -> None:
+    """Budget and Cap are the public types a caller imports to declare per-Producer limits."""
+    from substrate.kernel.topology import Budget, Cap
+
+    assert isinstance(Budget, type)
+    assert isinstance(Cap, type)
 
 
 # ── Sprint 172 (F7): Budget declared without runtime enforcement emits UserWarning ─────
@@ -180,7 +180,7 @@ def test_wall_seconds_budget_no_longer_warns_after_sprint_199() -> None:
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        _registration(api.Budget(wall_seconds=api.Cap(limit=1.0, reason="test")))
+        _registration(Budget(wall_seconds=Cap(limit=1.0, reason="test")))
     budget_warnings = [
         w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
     ]
@@ -196,7 +196,7 @@ def test_event_counts_budget_registers_without_a_warning() -> None:
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        _registration(api.Budget(event_counts={"_Note": api.Cap(limit=6, reason="test")}))
+        _registration(Budget(event_counts={"_Note": Cap(limit=6, reason="test")}))
     matching = [
         w
         for w in caught

@@ -19,7 +19,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from ...declaration import Topology
+from ...kernel.topology import Topology
 from .assemble import swebench_repair_topology
 
 
@@ -29,7 +29,7 @@ def _fixture_root() -> Path:
     override = os.environ.get("SUBSTRATE_CI_FIXTURE_ROOT")
     if override:
         return Path(override) / "swebench_repair"
-    from substrate.api import substrate_home
+    from substrate.kernel.constants import substrate_home
 
     return substrate_home() / "ci-fixtures" / "swebench_repair"
 

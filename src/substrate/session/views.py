@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Session-topology Views (piece A, sprint 205).
+"""Session-topology Views (piece A).
 
 `TurnHistory` keeps each turn's seq span and size, for the model step's history window.
 
@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from ..kernel.constants import PRODUCER_STARTED, RUN_STARTED
-from ..types import Event, Subscription
+from ..kernel.event import Event, Subscription
 from ..topologies.tool_loop import ToolResult
 from .structs import (
     ModelReply,
@@ -300,7 +300,7 @@ class TurnStateView:
     is total — every other kind leaves the state unchanged — so an unseen kind costs no transition.
     Deterministic (payload-derived, no wall-clock read).
 
-    No predicate reads this View yet (card B4 moves the Triggers onto `phase_is` reading it);
+    No predicate reads this View yet (moves the Triggers onto `phase_is` reading it);
     registering it adds its name to the manifest's `views` list and changes nothing else.
     """
 

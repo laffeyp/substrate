@@ -15,9 +15,11 @@ from unittest.mock import patch
 
 import pytest
 
-from substrate import api
+from substrate.kernel.termination import TerminationPolicy
+from substrate.kernel.topology import RegistrationError
+from substrate.termination import all_completed, all_of, any_of, quiescence, threshold_count
 from substrate.models import DeterministicResponder
-from substrate.declaration import Topology
+from substrate.kernel.topology import Topology
 from substrate.session.topology import _refuse_all_completed, session_topology
 from tests.support.session_build import session_config
 
@@ -26,7 +28,7 @@ from tests.support.session_build import session_config
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
 
-def _open_scaffold() -> tuple[Topology, "api.TerminationPolicy | None"]:
+def _open_scaffold() -> tuple[Topology, "TerminationPolicy | None"]:
     """Build the session topology and return the composed termination policy.
 
     The scaffold's `_refuse_all_completed` is called against a policy that this
@@ -53,42 +55,42 @@ def test_scaffold_termination_passes_refusal() -> None:
 
 
 def test_direct_all_completed_is_refused() -> None:
-    policy = api.all_completed()
-    with pytest.raises(api.RegistrationError) as info:
+    policy = all_completed()
+    with pytest.raises(RegistrationError) as info:
         _refuse_all_completed(policy)
     assert "all_completed" in str(info.value)
     assert "policies.py::all_completed" in str(info.value)
 
 
 def test_all_completed_inside_any_of_is_refused() -> None:
-    policy = api.any_of(api.all_completed(), api.threshold_count("SessionEnded", 1))
-    with pytest.raises(api.RegistrationError):
+    policy = any_of(all_completed(), threshold_count("SessionEnded", 1))
+    with pytest.raises(RegistrationError):
         _refuse_all_completed(policy)
 
 
 def test_all_completed_inside_nested_any_of_is_refused() -> None:
-    policy = api.any_of(
-        api.any_of(api.all_completed(), api.quiescence()),
-        api.threshold_count("SessionEnded", 1),
+    policy = any_of(
+        any_of(all_completed(), quiescence()),
+        threshold_count("SessionEnded", 1),
     )
-    with pytest.raises(api.RegistrationError):
+    with pytest.raises(RegistrationError):
         _refuse_all_completed(policy)
 
 
 def test_all_completed_inside_all_of_is_refused() -> None:
-    policy = api.all_of(api.all_completed(), api.threshold_count("SessionEnded", 1))
-    with pytest.raises(api.RegistrationError):
+    policy = all_of(all_completed(), threshold_count("SessionEnded", 1))
+    with pytest.raises(RegistrationError):
         _refuse_all_completed(policy)
 
 
 def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
     """A composer that reaches `session_topology`'s termination path with `all_completed`
     inside it raises at build time. The scaffolded topology composes its own good
-    termination; simulate the failure by monkey-patching `api.any_of` on the module
+    termination; simulate the failure by monkey-patching `any_of` on the module
     to return a policy whose name contains `all_completed`.
     """
 
-    poisoned = api.all_completed()
+    poisoned = all_completed()
 
     # `session_topology` now returns a frozen `Topology` value and runs `_refuse_all_completed`
     # against its composed termination at construction — strictly earlier than the builder form,
@@ -97,8 +99,8 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
     # `session_topology(...)` call.
     import substrate.session.topology as session_topology_mod
 
-    with patch.object(session_topology_mod.api, "any_of", lambda *args: poisoned):
-        with pytest.raises(api.RegistrationError) as info:
+    with patch.object(session_topology_mod, "any_of", lambda *args: poisoned):
+        with pytest.raises(RegistrationError) as info:
             session_topology(
                 config=session_config(
                     driver=DeterministicResponder("x"),

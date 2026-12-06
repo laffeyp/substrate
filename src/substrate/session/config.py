@@ -80,21 +80,21 @@ class SessionConfig(Struct, frozen=True):
     language: bool = False
     run: RunSpec | None = None
     continued_session: dict[str, Any] | None = None
-    # The session service's MCP channels (card 445): the model step opens its channel here and the
+    # The session service's MCP channels: the model step opens its channel here and the
     # tool producer delivers MCP results to it. The daemon sets it from `registry.channels`; a
     # session built without MCP (`mcp=False`) never reaches it.
     channels: McpChannels | None = None
-    # The session service's bash-task table (card 446): the model step drains this session's ended
+    # The session service's bash-task table: the model step drains this session's ended
     # tasks from it. The caller builds the session's `full_suite(tasks=...)` with the same table, so
     # the tools that start a task and the step that reports it hold one table. None: the session
     # has no bash tasks to report.
     tasks: TaskTable | None = None
-    # The session service's held-run table (card 447): the model step drains this session's ended
+    # The session service's held-run table: the model step drains this session's ended
     # runs from it. The caller builds the session's `make_run_tool(runs=)` with the same table, so
     # the tool that starts a run and the step that reports it hold one table. None: the session
     # has no held runs to report.
     runs: RunTable | None = None
-    # The run's termination, chosen once where the session is built (sprint 453: a termination is
+    # The run's termination, chosen once where the session is built (a termination is
     # set once, never overwritten). None: the session's own — `any_of(pause_await_input(Returned ->
     # UserMessage), finalise_on(SessionEnded))` for the daemon, or the report-and-end pair for a run
     # session. The CI path sets `threshold_count(SessionEnded.__name__, 1)` so one `.run()` finalises.

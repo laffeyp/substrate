@@ -8,7 +8,7 @@ counter, the six-step append cycle, the one append path, and the control queue. 
 instance per run. The Runtime keeps the run lifecycle, Producer-task supervision, locking
 and termination; it constructs the Bus, hands it the run, and delegates each event to it.
 
-Admission is the credit semaphore plus the inbox; the Bus owns both (card 372 dissolved the
+Admission is the credit semaphore plus the inbox; the Bus owns both (dissolved the
 former per-run state bag onto its two deciders — the admission/sequencing/cycle/firing fields onto the
 Bus here, the outcome and identity fields onto the Runtime). Lifecycle messages skip the
 semaphore, so a full admission queue cannot starve the writer's own bookkeeping.
@@ -60,10 +60,10 @@ from .constants import (
 from .encoding import SafeCanonical, content_hash, safe_raw, try_canonical
 from .errors import InputTypeError, ReentrantAppendError, describe_error
 from .log.inputs import check_input
-from ..protocols import TriggerContext
+from .protocols import TriggerContext
 from .log.sidecar import DiagnosticSidecar
-from ..types import Event, ProducerRef, Subscription
-from .runstate import RunPhase
+from ..kernel.event import Event, ProducerRef, Subscription
+from .constants import RunPhase
 from .trigger import Logical
 
 if TYPE_CHECKING:
@@ -119,7 +119,7 @@ def build_envelope(
 
 class _SubscriptionIndex:
     """The subscription dispatch index over one fixed list of subscribers (technical §6.5;
-    card 370). Built once per run from the Registration; `select(event)` returns the ordinals
+    ). Built once per run from the Registration; `select(event)` returns the ordinals
     of exactly the subscribers whose `Subscription.matches(event)` is True — the same set, in
     ascending (registration) order, the per-event scan selected by calling `matches` on every
     subscriber, so the cost per event follows the matches, not the number registered.
@@ -179,7 +179,7 @@ class Bus:
     counter, the six-step append cycle, the append path, and the firing state. One instance
     per run.
 
-    Owns the admission/sequencing/cycle/firing fields (card 372, dissolved off the per-run bag):
+    Owns the admission/sequencing/cycle/firing fields (dissolved off the per-run bag):
     the credit-gated `inbox`, the `credits` semaphore, the writer-internal `control` FIFO,
     the `scheduled` queue; the dense `next_seq` counter, the `in_cycle` reentrancy guard, the
     cross-cycle `staged` Route messages; the kind `counts`, `inflight`/`started_total`/
@@ -209,7 +209,7 @@ class Bus:
         self._runtime = runtime
         self._budget_us = budget_us
         self._hysteresis_k = hysteresis_k
-        # ── the per-run admission / sequencing / cycle / firing state (card 372) ──
+        # ── the per-run admission / sequencing / cycle / firing state ──
         # Admission: the credit-gated inbox (Producer emissions + control), the credit
         # semaphore (its pool = the admission bound), the writer-internal control FIFO drained
         # in append-cycle step 6, and the schedule queue of Producers awaiting a task.
@@ -235,7 +235,7 @@ class Bus:
         self.pred_violations: dict[int, int] = {}
         self.trigger_match_count: dict[int, int] = {}
         self.trigger_last_fired_match: dict[int, int] = {}
-        # Per-run firing-policy state, keyed by Trigger index (card 369; moved off
+        # Per-run firing-policy state, keyed by Trigger index (moved off
         # Once._fired / PerKey._seen so a firing policy is a frozen, reusable description).
         # `fired` holds the Trigger indices whose Once has fired; `seen[idx]` holds the
         # canonical keys PerKey has admitted for that Trigger. Fresh per run and per resume.
@@ -246,7 +246,7 @@ class Bus:
         # (conformance check 14). It is fed AFTER the predicate decision, buffered, and
         # never touches the appended frame's bytes.
         self._diag = diagnostics
-        # Subscription dispatch index (technical §6.5; card 370), built ONCE here from the
+        # Subscription dispatch index (technical §6.5), built ONCE here from the
         # Registration — Views, Routes and Triggers are fixed for the run. Each cycle looks up
         # the subscribers an event matches instead of scanning every subscriber and calling
         # Subscription.matches on each. `select` returns registration-order ordinals; the loops
@@ -439,7 +439,7 @@ class Bus:
         if isinstance(pending, _Lifecycle):
             # Externally injected events (resume_event, inject_event: any kind outside the
             # reserved namespace) carry payloads from outside the topology; an oversized one is
-            # offloaded like an emission (lens audit F019: a 100 KB resume_event was written
+            # offloaded like an emission (a 100 KB resume_event was written
             # inline, a 2 MB one failed the frame). The kernel's own lifecycle frames are small
             # by construction and skip the extra canonicalization.
             if not is_reserved(pending.kind):

@@ -14,7 +14,7 @@ change of stage 10. After `scripts/gen_topology_records.py` rewrites the eightee
     are equal;
   * `initial_producers` equals the kinds of the old record's `__initial__` TriggerFired frames,
     in order, so the field restates what the record already held;
-  * `api.all_divergences` (run_id, instance ULIDs, `t` and error reprs excluded, as the golden
+  * `all_divergences` (run_id, instance ULIDs, `t` and error reprs excluded, as the golden
     master excludes them) reports exactly one difference, at seq 0, in the `topology` field
     (the comparator names the whole descriptor; the equality check above narrows it).
 
@@ -34,7 +34,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.record import all_divergences
 from substrate.kernel.constants import INITIAL_TRIGGER_ID, RUN_STARTED, TRIGGER_FIRED
 from substrate.topologies import bundled
 
@@ -104,7 +105,7 @@ def _check(
     ]
     if new_field is not None and list(new_field) != firings:
         problems.append(f"{FIELD} {new_field!r} != the base's __initial__ firings {firings!r}")
-    diffs = api.all_divergences(new_root, old_root, {})
+    diffs = all_divergences(new_root, old_root, {})
     if [(d.seq, d.field.split(".")[0]) for d in diffs] != [(0, "topology")]:
         problems.append("comparator: " + repr([(d.seq, d.field) for d in diffs]))
     return problems
@@ -119,8 +120,8 @@ def main() -> int:
         for name in sorted(bundled.names()):
             new_root = bundled.record_path(name)
             old_root = _base_copy(new_root, base, Path(tmp) / name)
-            old = list(api.read_record(old_root))
-            new = list(api.read_record(new_root))
+            old = list(read_record(old_root))
+            new = list(read_record(new_root))
             problems = _check(name, old, new, old_root, new_root)
             print(
                 f"{'FAIL' if problems else 'ok  '} {name}: {len(new)} frames"

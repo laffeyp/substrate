@@ -22,7 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate import api
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.session import UserMessage, session_topology, thinking_frames
@@ -92,14 +93,14 @@ def test_thinking_frames_split_at_the_blob_threshold() -> None:
 async def test_thinking_is_recorded_as_frames_before_the_reply(tmp_path: Path) -> None:
     topo = _topology("s_think_554")
     root = tmp_path / "record"
-    result = await api.Runtime(root, persistent=True).resume(
+    result = await Runtime(root, persistent=True).resume(
         topo,
         resume_event=UserMessage(
             text="think", turn_index=0, assembled_prompt="think", slash_source="chat"
         ),
     )
     assert result.status == "paused"
-    envs = list(api.read_record(root, resolve_blobs=True))
+    envs = list(read_record(root, resolve_blobs=True))
 
     frames = [e for e in envs if e["kind"] == "ModelThinking"]
     replies = [e for e in envs if e["kind"] == "ModelReply"]
@@ -120,14 +121,14 @@ async def test_thinking_is_recorded_as_frames_before_the_reply(tmp_path: Path) -
 async def test_thinking_never_enters_any_prompt(tmp_path: Path) -> None:
     """Turn 0 produces thinking; turn 1's prompt reads the record's history and must not carry it."""
     root = tmp_path / "record"
-    r0 = await api.Runtime(root, persistent=True).resume(
+    r0 = await Runtime(root, persistent=True).resume(
         _topology("s_think_554"),
         resume_event=UserMessage(
             text="think", turn_index=0, assembled_prompt="think", slash_source="chat"
         ),
     )
     assert r0.status == "paused"
-    r1 = await api.Runtime(root, persistent=True).resume(
+    r1 = await Runtime(root, persistent=True).resume(
         _topology("s_think_554"),
         resume_event=UserMessage(
             text="again", turn_index=1, assembled_prompt="again", slash_source="chat"
@@ -135,7 +136,7 @@ async def test_thinking_never_enters_any_prompt(tmp_path: Path) -> None:
     )
     assert r1.status == "paused"
 
-    envs = list(api.read_record(root, resolve_blobs=True))
+    envs = list(read_record(root, resolve_blobs=True))
     prompts = [e["payload"]["text"] for e in envs if e["kind"] == "PromptComposed"]
     assert prompts, "no PromptComposed recorded"
     for text in prompts:

@@ -38,8 +38,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from substrate import api
-from substrate.projections.inspect import frame_sort_key
+from substrate.record import all_divergences
+from substrate.record import frame_sort_key
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "characterization"
 _REGEN_ENV = "SUBSTRATE_REGEN_CHARACTERIZATION_361"
@@ -107,4 +107,4 @@ def pin_or_regen(
     committed = json.loads(fixture.read_text(encoding="utf-8"))
     if order_invariant:
         committed = sorted(committed, key=_frame_key)
-    return api.all_divergences(envs, committed, {})
+    return all_divergences(envs, committed, {})

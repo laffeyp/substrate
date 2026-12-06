@@ -13,9 +13,10 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate import api
-from substrate.api import Runtime, read_record
-from substrate.declaration import Initial, Topology
+from substrate.termination import any_of, quiescence, threshold_count
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Initial, Topology
 from substrate.topologies.best_of_n import best_of_n_fragment
 from substrate.topologies.coding_flow import Candidate, Verdict
 
@@ -80,10 +81,10 @@ def _topology(
         views=frag.views,
         triggers=frag.triggers,
         initial=(Initial(frag.producers[0], None),),
-        termination=api.any_of(
-            api.threshold_count("Solved", 1),
-            api.threshold_count("Exhausted", 1),
-            api.quiescence(),
+        termination=any_of(
+            threshold_count("Solved", 1),
+            threshold_count("Exhausted", 1),
+            quiescence(),
         ),
     )
 

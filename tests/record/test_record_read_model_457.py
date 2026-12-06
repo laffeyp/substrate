@@ -14,19 +14,20 @@ import pytest
 from msgspec import Struct
 
 import substrate.kernel.log.read_model as read_model
-from substrate.api import (
-    PerEvent,
-    PerKindLatest,
-    Runtime,
-    any_of,
-    explain_producer,
-    quiescence,
-    read_record,
-)
+from substrate.kernel.log.record import read_record
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.trigger import PerEvent
+from substrate.record import explain_producer
+from substrate.termination import any_of, quiescence
+from substrate.views import PerKindLatest
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES, LIFECYCLE_KINDS
-from substrate.declaration import Initial, Producer, Topology, Trigger, View, ViewName
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+from substrate.kernel.trigger import Trigger
+from substrate.kernel.view import View
+from substrate.kernel.constants import ViewName
 from substrate.kernel.errors import ProducerNotFound
-from substrate.lifecycle import (
+from substrate.kernel.event import (
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerCompleted,
     ProducerStarted,
@@ -34,7 +35,7 @@ from substrate.lifecycle import (
     TriggerFired,
 )
 from substrate.kernel.log.read_model import Record
-from substrate.types import Event
+from substrate.kernel.event import Event
 
 CI_RECORD = (
     Path(__file__).resolve().parent.parent.parent / "src/substrate/session/records/ci_mode.record"
