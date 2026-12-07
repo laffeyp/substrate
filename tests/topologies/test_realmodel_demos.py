@@ -289,9 +289,10 @@ async def test_adversarial_pair_real_findings_and_bounded_loop(tmp_path):
     _require(_SMART)
     topo = adversarial_pair_topology(
         writer_model=OllamaResponder(
-            _SMART, max_tokens=256, temperature=0.7, system="You write a short artifact."
+            _SMART, max_tokens=256, temperature=0.7, system="You write a short artifact.", seed=0
         ),
-        finder_model=OllamaResponder(_SMART, max_tokens=256, system="You find one flaw."),
+        # seeded: unseeded sampling wrote a 15-character Chinese finding one run in many.
+        finder_model=OllamaResponder(_SMART, max_tokens=256, system="You find one flaw.", seed=0),
         max_attempts=2,
         deterministic=False,
     )
