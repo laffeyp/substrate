@@ -110,6 +110,7 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.session.vocabulary", "Attachment"),
     ("substrate.session.vocabulary", "Control"),
     ("substrate.session.vocabulary", "HANDOFF_DEFAULT"),
+    ("substrate.session.vocabulary", "HANDOFF_TEXTS"),
     ("substrate.session.vocabulary", "HandoffPosition"),
     ("substrate.session.vocabulary", "LANGUAGE_INTENTS"),
     ("substrate.session.vocabulary", "LEGACY_SESSION_KINDS"),
