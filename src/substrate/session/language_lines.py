@@ -65,7 +65,10 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
     settings: dict[str, Any] = {}
     guidance: str | None = None
     windows = {Stream.USER: _Window(), Stream.MODEL: _Window()}
-    turns: dict[int, dict[str, Any]] = {}
+    # The turn a reply belongs to is the latest UserMessage before it, by record order: the
+    # session topology pairs them so, and the turn_index fields of records written before the
+    # registry counted live messages can disagree between a message and its replies.
+    current: dict[str, Any] | None = None
 
     def base(e: Mapping[str, Any], stream: Stream) -> dict[str, Any]:
         return {
@@ -100,11 +103,11 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
                 "values": values,
             }
 
-    pending: int | None = None  # the turn whose relation lines are due
+    pending: dict[str, Any] | None = None  # the turn whose relation lines are due
     for e in events:
         kind, p = e["kind"], e["payload"]
         if pending is not None and kind == UserMessage.__name__:
-            yield from relation_lines(turns[pending])
+            yield from relation_lines(pending)
             pending = None
         if kind == RUN_STARTED:
             keys["topology"] = p.get("name")
@@ -133,7 +136,7 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
             stream = Stream.DELEGATE if delegate else Stream.USER
             if not delegate:
                 windows[Stream.USER].add(p["text"])
-            turns[p["turn_index"]] = {"turn": p["turn_index"], "text": p["text"], "replies": []}
+            current = {"turn": p["turn_index"], "text": p["text"], "replies": []}
             yield _text_line(
                 e, base(e, stream), p["text"], windows[Stream.USER] if not delegate else None
             ) | {
@@ -142,13 +145,13 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
             }
         elif kind == ModelReply.__name__:
             windows[Stream.MODEL].add(p["text"])
-            turn = turns.setdefault(
-                p["turn_index"], {"turn": p["turn_index"], "text": "", "replies": []}
-            )
+            if current is None:
+                current = {"turn": p["turn_index"], "text": "", "replies": []}
+            turn = current
             turn["replies"].append(p)
             # The relation lines carry the keys as they stand at the turn's last reply.
             turn["base"] = base(e, Stream.RELATION)
-            pending = p["turn_index"]
+            pending = turn
             yield _text_line(e, base(e, Stream.MODEL), p["text"], windows[Stream.MODEL]) | {
                 "turn": p["turn_index"],
                 "step": p.get("step"),
@@ -157,7 +160,7 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
                 "reply_model": (p.get("usage") or p.get("model_usage") or {}).get("model"),
             }
     if pending is not None:
-        yield from relation_lines(turns[pending])
+        yield from relation_lines(pending)
 
 
 def relation_values(user_text: str, reply_text: str) -> dict[str, Any]:
