@@ -330,10 +330,10 @@ def make_delegate(
             if record_path.exists():
                 for env in read_record(record_path):
                     tail_seq = max(tail_seq, int(env.get("seq", -1)))
+                    # the session topology's rule (`LiveUserTurns`): a turn's index is the count
+                    # of live UserMessages before it; a child session imports none.
                     if env.get("kind") == UserMessage.__name__:
-                        payload = env.get("payload") or {}
-                        if isinstance(payload, dict) and "turn_index" in payload:
-                            next_turn_index = int(payload["turn_index"]) + 1
+                        next_turn_index += 1
             snapshot["tail_seq"] = tail_seq
             return UserMessage(
                 text=task,

@@ -1132,6 +1132,7 @@ class _SessionTurnDispatcher:
             # that emits the first UserMessage from an initial), `.resume()`
             # otherwise. Neither `Runtime.run` nor `Runtime.resume` changes.
             from . import UserMessage
+            from .vocabulary import CONTINUED_SLASH_SOURCE
 
             record_state, torn_cause = _record_state(record_root)
             if record_state == "torn":
@@ -1206,7 +1207,12 @@ class _SessionTurnDispatcher:
             else:
                 new_status = SessionStatus.PARKED
             updated = reg.update_status(session_id, new_status)
-            reg.advance_turn_index(session_id)
+            # Only a turn that appended a live UserMessage is a turn: a resume on another event
+            # (the shutdown's) adds none, and advancing on it numbered the next message one ahead.
+            if isinstance(effective_resume_event, UserMessage) and (
+                effective_resume_event.slash_source != CONTINUED_SLASH_SOURCE
+            ):
+                reg.advance_turn_index(session_id)
             if new_status == SessionStatus.ENDED:
                 _stop_background_tasks(self._reg, session_id, "its session ended")
             return updated, record_root
@@ -2040,24 +2046,30 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
 
 
 def _next_turn_index_from_record(record_root: Path) -> int:
-    """Scan the record for the highest UserMessage.turn_index + 1. Used once at
-    boot_scan; afterward the in-memory counter is incremented per turn."""
+    """The next turn's index: the count of live `UserMessage`s in the record, the rule the session
+    topology numbers its turns by (`LiveUserTurns`). A continued session's imported messages are
+    history, not turns, and are not counted. Used once per session; afterward the in-memory
+    counter is incremented per turn that appended a live `UserMessage`."""
     from .structs import UserMessage
+    from .vocabulary import CONTINUED_SLASH_SOURCE
 
     if not record_root.exists():
         return 0
-    highest = -1
+    live = 0
     try:
         # Raw read: composed-prompt blobs dominate the record and the scan never looks at them.
-        # A long UserMessage is a blob stub with no turn_index, so only that kind is resolved.
+        # A long UserMessage is a blob stub, so only that kind is resolved.
         for env in read_record(record_root, resolve_blobs=False):
             if env.get("kind") == UserMessage.__name__:
                 payload = resolve_blob_payload(env.get("payload") or {}, record_root)
-                if isinstance(payload, dict) and "turn_index" in payload:
-                    highest = max(highest, int(payload["turn_index"]))
-    except Exception:  # noqa: BLE001, S110 — mid-write record or torn tail: an unreadable envelope reads as "no known turn_index"; boot_scan sees the state one step later.
+                if not (
+                    isinstance(payload, dict)
+                    and payload.get("slash_source") == CONTINUED_SLASH_SOURCE
+                ):
+                    live += 1
+    except Exception:  # noqa: BLE001, S110 — mid-write record or torn tail: the messages read so far are counted; boot_scan sees the state one step later.
         pass
-    return highest + 1 if highest >= 0 else 0
+    return live
 
 
 def _manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
