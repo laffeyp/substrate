@@ -343,7 +343,9 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.timeout(90)
-async def test_inspect_record_summary_read_back_by_model(tmp_path: Path) -> None:
+async def test_inspect_record_summary_read_back_by_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Seed a real substrate record (a tiny scripted session ends at
     /exit), then in a NEW session ask the model to inspect_record on it.
     The tool's summary output should carry `finalised: True` and
@@ -360,6 +362,10 @@ async def test_inspect_record_summary_read_back_by_model(tmp_path: Path) -> None
     )
 
     tools = {"inspect_record": make_inspect_record(driver_context_tokens=8192)}
+    # The prompt names the record by a path relative to the test's own folder: the model runs at
+    # temperature 0, so its reply is a function of the prompt, and pytest's absolute tmp path
+    # (`pytest-NNNN`) changed the prompt, and with it the reply, on every run.
+    monkeypatch.chdir(tmp_path)
     # The session's own record goes in its own folder, not beside the seeded one: a mistyped path
     # (the model drops `/seeded` from pytest's long tmp path, K340-Q-1) then gets an error naming one
     # record, the seeded one (K341), where beside it the error named the session's own live record too
@@ -368,7 +374,7 @@ async def test_inspect_record_summary_read_back_by_model(tmp_path: Path) -> None
         tmp_path=tmp_path / "session",
         tools=tools,
         first_text=(
-            f'Call inspect_record on the record at {seeded_root} with format="summary". '
+            'Call inspect_record on the record at seeded with format="summary". '
             "Then tell me whether the record finalised."
         ),
     )
