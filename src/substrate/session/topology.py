@@ -797,7 +797,9 @@ async def _harness_stream(
     session_id: str = "",
     mcp_tools: dict[str, Tool] | None = None,
     channels: McpChannels | None = None,
-) -> AsyncIterator[HarnessToolCall | HarnessToolResult | ToolCall]:
+) -> AsyncIterator[
+    HarnessToolCall | HarnessToolResult | ToolCall | ModelThinking | ModelReplyFragment
+]:
     """One call of a harness driver (session vocabulary § Q). Yields what happens as it happens:
     each of the driver's own tool calls and results, read from its stream, as `HarnessToolCall` /
     `HarnessToolResult` (K283); and, with `mcp_tools`, each call it makes to the session's tools
@@ -810,6 +812,8 @@ async def _harness_stream(
 
     from ..models.harness_streams import (
         StreamReply,
+        StreamText,
+        StreamThinking,
         StreamToolCall,
         StreamToolResult,
         StreamUsage,
@@ -828,6 +832,7 @@ async def _harness_stream(
     counts: StreamUsage | None = None
     done = object()
     merged: asyncio.Queue[Any] = asyncio.Queue()
+    offsets = {"thinking": 0, "content": 0}
 
     async def pump() -> None:
         try:
@@ -893,6 +898,24 @@ async def _harness_stream(
                     )
                 elif isinstance(item, StreamToolResult):
                     yield HarnessToolResult(call_id=item.call_id, ok=item.ok, output=item.output)
+                elif isinstance(item, StreamThinking):
+                    yield ModelThinking(
+                        turn_index=turn_index,
+                        step=step,
+                        chunk=item.text,
+                        offset=offsets["thinking"],
+                        eof=False,
+                    )
+                    offsets["thinking"] += len(item.text)
+                elif isinstance(item, StreamText):
+                    yield ModelReplyFragment(
+                        chunk=item.text,
+                        offset=offsets["content"],
+                        eof=False,
+                        turn_index=turn_index,
+                        step=step,
+                    )
+                    offsets["content"] += len(item.text)
                 elif isinstance(item, StreamUsage):
                     counts = item
                 elif isinstance(item, StreamReply):
@@ -903,6 +926,14 @@ async def _harness_stream(
                     task.cancel()
                     with contextlib.suppress(BaseException):
                         await task
+    if offsets["thinking"]:
+        yield ModelThinking(
+            turn_index=turn_index, step=step, chunk="", offset=offsets["thinking"], eof=True
+        )
+    if offsets["content"]:
+        yield ModelReplyFragment(
+            chunk="", offset=offsets["content"], eof=True, turn_index=turn_index, step=step
+        )
     wall_ms = int((time.monotonic() - started) * 1000)
     name = str(driver.name if isinstance(driver, DriverMetadata) else type(driver).__name__)
     if counts is not None:

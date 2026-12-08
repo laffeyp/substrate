@@ -56,7 +56,19 @@ class StreamReply:
     text: str
 
 
-StreamItem = StreamToolCall | StreamToolResult | StreamUsage | StreamReply
+@dataclass(frozen=True)
+class StreamThinking:
+    text: str
+
+
+@dataclass(frozen=True)
+class StreamText:
+    text: str
+
+
+StreamItem = (
+    StreamToolCall | StreamToolResult | StreamUsage | StreamReply | StreamThinking | StreamText
+)
 
 # The name Substrate's MCP server goes by in a harness's config (kernel K284).
 SUBSTRATE_MCP_SERVER: Final[str] = "substrate"
@@ -158,6 +170,12 @@ class ClaudeStreamParser(_Parser):
                             output=_text(part.get("content")),
                         )
                     )
+                elif kind == "assistant" and part.get("type") == "thinking":
+                    if part.get("thinking"):
+                        items.append(StreamThinking(str(part["thinking"])))
+                elif kind == "assistant" and part.get("type") == "text":
+                    if part.get("text"):
+                        items.append(StreamText(str(part["text"])))
         elif kind == "result":
             if event.get("is_error"):
                 raise HarnessStreamError(str(event.get("result") or event.get("subtype")))
@@ -217,7 +235,7 @@ class CodexJsonParser(_Parser):
         item_id = str(item.get("id", ""))
         if item_type == "agent_message" and kind == "item.completed":
             self.final_text = str(item.get("text", "")).strip()
-            return []
+            return [StreamText(self.final_text)] if self.final_text else []
         if item_type not in _CODEX_TOOL_ITEMS:
             return []
         items: list[StreamItem] = []
@@ -263,6 +281,17 @@ class CursorStreamParser(_Parser):
 
     def _event(self, event: dict[str, Any]) -> list[StreamItem]:
         kind = event.get("type")
+        if kind == "thinking":
+            delta = event.get("text")
+            if event.get("subtype") == "delta" and delta:
+                return [StreamThinking(str(delta))]
+            return []
+        if kind == "assistant":
+            return [
+                StreamText(str(part["text"]))
+                for part in (event.get("message") or {}).get("content") or []
+                if isinstance(part, dict) and part.get("type") == "text" and part.get("text")
+            ]
         if kind == "tool_call":
             body = event.get("tool_call") or {}
             name = next((k for k in body if k.endswith("ToolCall")), None)
@@ -326,6 +355,8 @@ __all__ = [
     "HarnessStreamError",
     "StreamItem",
     "StreamReply",
+    "StreamText",
+    "StreamThinking",
     "StreamToolCall",
     "StreamToolResult",
     "StreamUsage",
