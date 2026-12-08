@@ -284,6 +284,14 @@ class ToolStreamEvent:
     usage: ModelUsage | None = None
 
 
+def ollama_think_field(reasoning_effort: str | None, think: bool) -> bool | str:
+    if reasoning_effort is None:
+        return think
+    if reasoning_effort == "off":
+        return False
+    return reasoning_effort
+
+
 class OllamaResponder:
     """A real local-LLM responder over Ollama's native `/api/chat` (walkthrough mode).
 
@@ -320,6 +328,7 @@ class OllamaResponder:
         max_retries: int = 3,
         system: str | None = None,
         seed: int | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         self._endpoint = f"{ollama_base_url(base_url)}/api/chat"
         self._model = model
@@ -343,6 +352,7 @@ class OllamaResponder:
             self._max_tokens = num_ctx
         self._num_ctx = num_ctx
         self._think = think
+        self._reasoning_effort = reasoning_effort
         # no default limit on how long the model works. num_predict above ends every
         # generation; `timeout` (driver_params) caps reading the reply only when set. Connecting to
         # Ollama still fails after 10 s.
@@ -367,6 +377,8 @@ class OllamaResponder:
         """Whether this responder asks the provider for its separate `thinking` output (sprint
         554a). The public read of the private `_think` the `/think` switch writes
         through `driver_params.think`. Read-only; `__init__` is the single writer of `_think`."""
+        if self._reasoning_effort is not None and self._reasoning_effort != "off":
+            return True
         return self._think
 
     def _request(
@@ -388,11 +400,12 @@ class OllamaResponder:
             options["num_predict"] = self._max_tokens
         if self._seed is not None:
             options["seed"] = self._seed
+        think = ollama_think_field(self._reasoning_effort, self._think)
         payload: dict[str, object] = {
             "model": self._model,
             "messages": messages,
             "stream": False,
-            "think": self._think,  # ask for the model's separate `thinking` output
+            "think": think,  # ask for the model's separate `thinking` output
             "options": options,
         }
         if tools:  # native function-tool calling (Ollama /api/chat `tools`)
