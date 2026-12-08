@@ -599,13 +599,18 @@ class OllamaResponder:
         return ModelResponse(text=self._content(merged), usage=self._usage(merged, self._model))
 
     async def astream_tools(
-        self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
+        self,
+        prompt: str,
+        tools: list[dict[str, object]],
+        *,
+        system: str = "",
+        images: tuple[str, ...] = (),
     ) -> AsyncIterator[ToolStreamEvent]:
         content = ""
         thinking = ""
         tool_calls: list[object] = []
         final: dict[str, object] = {}
-        async for chunk in self.astream_chat(prompt, tools, system):
+        async for chunk in self.astream_chat(prompt, tools, system, images):
             message = chunk.get("message")
             if isinstance(message, dict):
                 delta = message.get("thinking")

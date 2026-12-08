@@ -165,9 +165,12 @@ async def _native_stream(
     turn_index: int,
     step: int,
     out: dict[str, Any],
+    images: tuple[str, ...] = (),
 ) -> AsyncIterator[ModelThinking | ModelReplyFragment]:
     offsets = {"thinking": 0, "content": 0}
-    async for ev in driver.astream_tools(prompt, tools_spec, **_system_kw(system_text)):
+    async for ev in driver.astream_tools(
+        prompt, tools_spec, images=images, **_system_kw(system_text)
+    ):
         if ev.kind == "thinking":
             yield ModelThinking(
                 turn_index=turn_index,
@@ -684,11 +687,26 @@ def _model_factory(
                 images: tuple[str, ...] = ()
                 if isinstance(driver, VisionCapable) and driver.vision_capable():
                     images = _image_payloads(results, _own_record())
-                reply = await driver.respond(
-                    ModelRequest(prompt=prompt, system=system_text, images=images)
-                )
-                reply_text, usage = reply.text, reply.usage
-                thinking_text = reply.thinking
+                if callable(getattr(driver, "astream_tools", None)):
+                    async for stream_frame in _native_stream(
+                        driver,
+                        prompt,
+                        [],
+                        system_text,
+                        turn_index=turn_index,
+                        step=step,
+                        out=streamed,
+                        images=images,
+                    ):
+                        yield stream_frame
+                    reply_text = str(streamed["message"]["content"]).strip()
+                    usage = streamed["usage"]
+                else:
+                    reply = await driver.respond(
+                        ModelRequest(prompt=prompt, system=system_text, images=images)
+                    )
+                    reply_text, usage = reply.text, reply.usage
+                    thinking_text = reply.thinking
             if wrap_up_reason is None and tool_mode == ToolMode.TEXT:
                 kind, chosen = parse_tool_call({"content": reply_text, "tool_calls": []}, tools)
             else:

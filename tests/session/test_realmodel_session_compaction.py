@@ -102,6 +102,28 @@ class _Observed(OllamaResponder):
         )
         return data
 
+    async def astream_chat(
+        self,
+        prompt: str,
+        tools: Any = None,
+        system: str = "",
+        images: tuple[str, ...] = (),
+    ) -> Any:
+        _headers, payload = self._request(prompt, tools, system, images=images)
+        async for chunk in super().astream_chat(prompt, tools, system, images=images):
+            if chunk.get("done"):
+                OBSERVED.append(
+                    {
+                        "num_ctx": payload["options"]["num_ctx"],  # type: ignore[index]
+                        "num_predict": payload["options"].get("num_predict"),  # type: ignore[union-attr]
+                        "prompt_chars": len(prompt),
+                        "prompt_eval_count": chunk.get("prompt_eval_count"),
+                        "eval_count": chunk.get("eval_count"),
+                        "done_reason": chunk.get("done_reason"),
+                    }
+                )
+            yield chunk
+
 
 def _topology(first: UserMessage | None, workspace: Path) -> Any:
     return session_topology(
