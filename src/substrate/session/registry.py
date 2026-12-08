@@ -62,6 +62,7 @@ import asyncio
 import fcntl
 import json
 import os
+import re
 import tempfile
 import threading
 import time
@@ -745,8 +746,8 @@ class _SessionManifestStore:
                                                (the daemon checks the driver)
           - "script"     (list)             — a deterministic session's [tool, args] calls
                                                ()
-          - "reasoning_effort" (str)        — one of off, minimal, low, medium, high, xhigh;
-                                               shape only, the driver judges support
+          - "reasoning_effort" (str)        — a driver-defined reasoning level, shape-validated;
+                                               the driver judges support
 
         None clears every override — the resolver builds Responders with
         pure defaults again. An unknown key or wrong type raises
@@ -831,17 +832,12 @@ class _SessionManifestStore:
                     for step in cast(list[Any], value)
                 ):
                     raise ValueError("driver_params.script must be a list of [tool, args] pairs")
-                if key_enum is DriverParamKey.REASONING_EFFORT and value not in {
-                    "off",
-                    "minimal",
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                }:
+                if key_enum is DriverParamKey.REASONING_EFFORT and not (
+                    isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,15}", value)
+                ):
                     raise ValueError(
-                        f"driver_params.reasoning_effort must be one of "
-                        f"off, minimal, low, medium, high, xhigh; got {value!r}"
+                        f"driver_params.reasoning_effort must match [a-z][a-z0-9-]{{0,15}}; "
+                        f"got {value!r}"
                     )
                 if key_enum is DriverParamKey.MAX_TOKENS:
                     v_int = cast(int, value)
