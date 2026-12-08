@@ -745,6 +745,8 @@ class _SessionManifestStore:
                                                (the daemon checks the driver)
           - "script"     (list)             — a deterministic session's [tool, args] calls
                                                ()
+          - "reasoning_effort" (str)        — one of off, minimal, low, medium, high, xhigh;
+                                               shape only, the driver judges support
 
         None clears every override — the resolver builds Responders with
         pure defaults again. An unknown key or wrong type raises
@@ -779,6 +781,7 @@ class _SessionManifestStore:
                 DriverParamKey.DRIVER_VERSION: str,
                 DriverParamKey.CACHE_LAYOUT: bool,
                 DriverParamKey.SCRIPT: list,
+                DriverParamKey.REASONING_EFFORT: str,
             }
             allowed_names = {k.value for k in allowed}
             unknown = set(params.keys()) - allowed_names
@@ -828,6 +831,18 @@ class _SessionManifestStore:
                     for step in cast(list[Any], value)
                 ):
                     raise ValueError("driver_params.script must be a list of [tool, args] pairs")
+                if key_enum is DriverParamKey.REASONING_EFFORT and value not in {
+                    "off",
+                    "minimal",
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                }:
+                    raise ValueError(
+                        f"driver_params.reasoning_effort must be one of "
+                        f"off, minimal, low, medium, high, xhigh; got {value!r}"
+                    )
                 if key_enum is DriverParamKey.MAX_TOKENS:
                     v_int = cast(int, value)
                     if v_int < 0:

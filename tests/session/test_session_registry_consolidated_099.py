@@ -122,6 +122,21 @@ def test_script_is_a_list_of_tool_and_args_pairs(tmp_path: Path) -> None:
             reg.set_driver_params(sid, {"script": bad})
 
 
+def test_reasoning_effort_accepts_six_levels_and_rejects_the_rest(tmp_path: Path) -> None:
+    reg = _registry(tmp_path, _RecordingResponder())
+    sid = _create(reg, tmp_path)
+    for level in ("off", "minimal", "low", "medium", "high", "xhigh"):
+        m = reg.set_driver_params(sid, {"reasoning_effort": level})
+        assert m.driver_params == {"reasoning_effort": level}
+    for bad in ("turbo", 123):
+        with pytest.raises(ValueError, match="reasoning_effort"):
+            reg.set_driver_params(sid, {"reasoning_effort": bad})
+    assert reg.set_driver_params(sid, {"think": True}).driver_params == {"think": True}
+    both = reg.set_driver_params(sid, {"reasoning_effort": "high", "think": False})
+    assert both.driver_params == {"reasoning_effort": "high", "think": False}
+    assert reg.set_driver_params(sid, None).driver_params is None
+
+
 def test_boot_scan_reads_no_record_for_turn_indexes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

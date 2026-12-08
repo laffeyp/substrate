@@ -71,6 +71,7 @@ class DriverParamKey(StrEnum):
     # a `deterministic` session's tool calls, each [tool, args], made in order every
     # turn (the session topology's `script`). Other drivers ignore it.
     SCRIPT = "script"
+    REASONING_EFFORT = "reasoning_effort"
 
 
 __all__ = [
