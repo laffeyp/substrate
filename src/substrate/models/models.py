@@ -31,6 +31,7 @@ import hashlib
 import json
 import os
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
@@ -273,6 +274,14 @@ def ollama_base_url(base_url: str | None = None) -> str:
     """
     base = (base_url or os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434").rstrip("/")
     return base[:-3] if base.endswith("/v1") else base
+
+
+@dataclass(frozen=True)
+class ToolStreamEvent:
+    kind: str
+    text: str = ""
+    message: dict[str, object] | None = None
+    usage: ModelUsage | None = None
 
 
 class OllamaResponder:
@@ -588,6 +597,35 @@ class OllamaResponder:
         base = message if isinstance(message, dict) else {}
         merged: dict[str, object] = {**final, "message": {**base, "content": content}}
         return ModelResponse(text=self._content(merged), usage=self._usage(merged, self._model))
+
+    async def astream_tools(
+        self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
+    ) -> AsyncIterator[ToolStreamEvent]:
+        content = ""
+        thinking = ""
+        tool_calls: list[object] = []
+        final: dict[str, object] = {}
+        async for chunk in self.astream_chat(prompt, tools, system):
+            message = chunk.get("message")
+            if isinstance(message, dict):
+                delta = message.get("thinking")
+                if isinstance(delta, str) and delta:
+                    thinking += delta
+                    yield ToolStreamEvent(kind="thinking", text=delta)
+                delta = message.get("content")
+                if isinstance(delta, str) and delta:
+                    content += delta
+                    yield ToolStreamEvent(kind="content", text=delta)
+                calls = message.get("tool_calls")
+                if isinstance(calls, list):
+                    tool_calls.extend(calls)
+            if chunk.get("done"):
+                final = chunk
+        yield ToolStreamEvent(
+            kind="done",
+            message={"content": content, "thinking": thinking, "tool_calls": tool_calls},
+            usage=self._usage(final, self._model),
+        )
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
         """Async, cancellable call (see `_achat`) — a private helper kept for callers that want the

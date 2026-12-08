@@ -19,7 +19,7 @@ import shutil
 from pathlib import Path
 
 from substrate.kernel.runtime import Runtime
-from substrate.topologies import bundled
+from substrate import topologies as bundled
 
 TOPOS = Path(__file__).resolve().parent.parent / "src" / "substrate" / "topologies"
 

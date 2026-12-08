@@ -88,6 +88,7 @@ from .structs import (
     SessionStarted,
     UserMessage,
     ModelReply,
+    ModelReplyFragment,
     ModelThinking,
     BackgroundTaskEnded,
     Park,
@@ -153,6 +154,48 @@ def thinking_frames(thinking: str, turn_index: int, step: int) -> list[ModelThin
         )
         offset = end
     return frames
+
+
+async def _native_stream(
+    driver: Any,
+    prompt: str,
+    tools_spec: list[dict[str, Any]],
+    system_text: str,
+    *,
+    turn_index: int,
+    step: int,
+    out: dict[str, Any],
+) -> AsyncIterator[ModelThinking | ModelReplyFragment]:
+    offsets = {"thinking": 0, "content": 0}
+    async for ev in driver.astream_tools(prompt, tools_spec, **_system_kw(system_text)):
+        if ev.kind == "thinking":
+            yield ModelThinking(
+                turn_index=turn_index,
+                step=step,
+                chunk=ev.text,
+                offset=offsets["thinking"],
+                eof=False,
+            )
+            offsets["thinking"] += len(ev.text)
+        elif ev.kind == "content":
+            yield ModelReplyFragment(
+                chunk=ev.text,
+                offset=offsets["content"],
+                eof=False,
+                turn_index=turn_index,
+                step=step,
+            )
+            offsets["content"] += len(ev.text)
+        else:
+            out["message"], out["usage"] = ev.message, ev.usage
+    if offsets["thinking"]:
+        yield ModelThinking(
+            turn_index=turn_index, step=step, chunk="", offset=offsets["thinking"], eof=True
+        )
+    if offsets["content"]:
+        yield ModelReplyFragment(
+            chunk="", offset=offsets["content"], eof=True, turn_index=turn_index, step=step
+        )
 
 
 def background_notice(e: BackgroundTaskEnded) -> str:
@@ -414,6 +457,7 @@ def _model_factory(
         | HarnessToolCall
         | HarnessToolResult
         | ModelThinking
+        | ModelReplyFragment
     ]:
         step = int(inp.get("step", 0)) if hasattr(inp, "get") else 0
         results = list(inp.get("results", [])) if hasattr(inp, "get") else []
@@ -582,8 +626,21 @@ def _model_factory(
         thinking_text = ""  # § AI: the model's separate thinking, read off the one-shot response
         reported_window: int | None = None  # § S.9: a harness's own report of its window
         first_call: int | None = None  # § S.5 (K350): a harness's first call's whole input
+        streamed: dict[str, Any] = {}
         if wrap_up_reason is None and tool_mode == ToolMode.NATIVE:
-            if isinstance(driver, ToolCallingResponder):
+            if callable(getattr(driver, "astream_tools", None)):
+                async for stream_frame in _native_stream(
+                    driver,
+                    prompt,
+                    ollama_tools(tools),
+                    system_text,
+                    turn_index=turn_index,
+                    step=step,
+                    out=streamed,
+                ):
+                    yield stream_frame
+                message, usage = streamed["message"], streamed["usage"]
+            elif isinstance(driver, ToolCallingResponder):
                 message, usage = await driver.achat_tools_metered(
                     prompt, ollama_tools(tools), **_system_kw(system_text)
                 )
@@ -600,7 +657,8 @@ def _model_factory(
                 )
             kind, chosen = parse_tool_call(message, tools)
             beside_call = str(message.get("content", "") or "")
-            thinking_text = str(message.get("thinking", "") or "")
+            if not streamed:
+                thinking_text = str(message.get("thinking", "") or "")
         else:
             if _streams(driver):
                 # a harness driver's own tool calls go on the record as they happen.
@@ -1351,6 +1409,7 @@ def session_topology(config: SessionConfig) -> Topology:
             HarnessToolCall,
             HarnessToolResult,
             ModelThinking,
+            ModelReplyFragment,
         ),
         name=SessionProducerKind.MODEL,
         deterministic=model_is_deterministic,

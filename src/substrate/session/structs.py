@@ -82,6 +82,21 @@ class ModelThinking(Struct, frozen=True):
     eof: bool
 
 
+class ModelReplyFragment(Struct, frozen=True):
+    """One slice of a model call's reply text, written by the model producer before the step's
+    `ModelReply` (session vocabulary § AJ, v0.25). Non-terminal by construction: no `stop_reason`
+    and no `usage`, and no trigger subscribes to it, so it cannot start, return or end a turn;
+    `ModelReply` stays one per call and carries the whole text. Same shape as `ModelThinking`:
+    `offset` is the running sum of prior `chunk` lengths over the same `(turn_index, step)`,
+    starting at 0; exactly one frame has `eof: true` and it is last."""
+
+    chunk: str
+    offset: int
+    eof: bool
+    turn_index: int
+    step: int
+
+
 class BackgroundTaskEnded(Struct, frozen=True):
     """A bash background task of this session ended without the model stopping it ().
     Written by the model producer before the step that tells the model, so the record shows what
@@ -294,6 +309,7 @@ __all__ = [
     "UserMessage",
     "ModelReply",
     "ModelThinking",
+    "ModelReplyFragment",
     "BackgroundTaskEnded",
     "Park",
     "Returned",

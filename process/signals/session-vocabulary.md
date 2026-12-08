@@ -1,3 +1,5 @@
+**Status: RATIFIED — v0.25 (2026-12-07).** Sprint 01 of the streaming-model-output subproject adds § AJ: `ModelReplyFragment`, a non-terminal frame that carries a model reply's text as deltas before that step's `ModelReply`, mirroring § AI's `ModelThinking`. Additive: `ModelReply` (§ K) is unchanged, one per model call, terminal, with `stop_reason` and `usage`. No producer writes the new kind at v0.25; sprint 03 is its first emitter. Agent-resolved.
+
 **Status: RATIFIED — v0.24 (2026-11-30).** Sprint 554 adds § AI: `ModelThinking`, a thinking-capable model's separate reasoning written by the model step before its `ModelReply`, read off the single-shot response's `message.thinking`. Additive: a reply without thinking writes nothing. Agent-resolved.
 
 **Status: RATIFIED — v0.20 (2026-11-14).** Sprint K350 amends § S.5: a harness driver's history scale comes from its first call's whole input, `ModelReply.usage.first_call_prompt_tokens` (§ AE). Additive: a reply without it reads as before. Agent-resolved.
@@ -1373,3 +1375,37 @@ The model step reads `message.thinking` off the single-shot response on both rea
 ### Ratification signature
 
 - **v0.24** — Sprint 554, 2026-11-30, agent-resolved on the grounds recorded on `../substrate-ui/BLACKBOARD.md`, recorded by the Agent. §§ A–AH byte-preserved.
+
+## AJ. v0.25 — the model's reply text as live fragments (2026-12-07, streaming-model-output sprint 01)
+
+Plan: `process/planning/2026-12-07-streaming-model-output/PLAN-2026-12-07-streaming-model-output-r2.md`, stage SV. `ModelReply` (§ K.1) is one per model call and terminal: it carries the call's `stop_reason` and `usage`, and the turn's triggers read it (`return-on-reply`, `language-on-reply`, both gated on a final reply). A `ModelReply` written per delta would return the turn on the first one. Reply text that streams therefore needs a frame of its own. § AJ declares it, in the shape § AI gave `ModelThinking`.
+
+### AJ.1 The event
+
+`ModelReplyFragment` carries one slice of a model call's reply text. Fields, as `ModelThinking` carries them:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `chunk` | `str` | One slice of the reply text. |
+| `offset` | `int` | The running sum of the prior `chunk` lengths over the same `(turn_index, step)`, starting at 0, counted as § AI.1 counts it. |
+| `eof` | `bool` | True on the last frame of that `(turn_index, step)`; exactly one frame carries it. |
+| `turn_index` | `int` | The turn; matches the enclosing `UserMessage` and the step's `ModelReply`. |
+| `step` | `int` | The 0-based model call within the turn; matches the step's `ModelReply`. |
+
+Stratum: **event**. Zero or more per model call; many per call when the reply streams.
+
+### AJ.2 Non-terminal by construction
+
+`ModelReplyFragment` has no `stop_reason` and no `usage`, and no trigger subscribes to it, so nothing can start, return or end a turn on it. `ModelReply` is unchanged: one per call, written after the call's fragments, carrying the whole reply text, `stop_reason` and `usage`. `is_final_reply` and the turn's reply list read `ModelReply` only. The fragments are the live view of the reply as it arrives; the `ModelReply.text` that follows is authoritative, and a reader reconciles to it.
+
+### AJ.3 When it writes
+
+At v0.25 nothing writes it: § AJ declares the kind and its Struct (`session/structs.py`, beside `ModelThinking`). Sprint 03 of the streaming-model-output subproject (Ollama native-tools streaming) is the first emitter, one frame per reply-text delta as it arrives; later sprints extend it to the Ollama respond path and to harness drivers. A record written before its first emitter holds none, and every reader of session records reads such a record as before.
+
+### AJ.4 It never enters the prompt
+
+Like `ModelThinking` (§ AI.3), `ModelReplyFragment` is not a turn event: it must stay out of `TURN_EVENT_KINDS`, so the history that builds the next prompt reads the step's `ModelReply` and never its fragments.
+
+### Ratification signature
+
+- **v0.25** — Streaming-model-output sprint 01, 2026-12-07, agent-resolved on the grounds recorded on `process/BLACKBOARD.md` (two 2026-12-07 entries on why `ModelReply` cannot be split), recorded by the Agent. §§ A–AI byte-preserved. The kernel vocabulary `process/signals/0.7.json` does not change.
