@@ -626,9 +626,10 @@ class OllamaResponder:
                     tool_calls.extend(calls)
             if chunk.get("done"):
                 final = chunk
+        checked = self._content({**final, "message": {"content": content}})
         yield ToolStreamEvent(
             kind="done",
-            message={"content": content, "thinking": thinking, "tool_calls": tool_calls},
+            message={"content": checked, "thinking": thinking, "tool_calls": tool_calls},
             usage=self._usage(final, self._model),
         )
 

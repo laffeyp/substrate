@@ -7,6 +7,8 @@ import json
 from collections.abc import AsyncIterator
 from typing import Any
 
+import pytest
+
 from substrate.models import OllamaResponder
 from substrate.models.models import ToolStreamEvent
 
@@ -125,3 +127,24 @@ async def test_astream_tools_matches_the_blocking_message_for_the_same_output() 
     assert done.message["content"] == blocked_msg["content"]
     assert done.message["tool_calls"] == blocked_msg["tool_calls"]
     assert done.usage == blocked_usage
+
+
+async def test_astream_tools_raises_when_the_reply_is_truncated_at_the_cap() -> None:
+    r = OllamaResponder("m")
+    _scripted(
+        r,
+        [
+            json.dumps({"message": {"content": "half "}, "done": False}),
+            json.dumps(
+                {
+                    "message": {"content": "an ans"},
+                    "done": True,
+                    "done_reason": "length",
+                    "eval_count": 800,
+                    "prompt_eval_count": 10,
+                }
+            ),
+        ],
+    )
+    with pytest.raises(RuntimeError):
+        await _drain(r)
