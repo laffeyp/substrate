@@ -35,13 +35,12 @@ from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import RegistrationError
 from substrate.session.ci import ci_session_topology
 from substrate.session.roles import (
+    _shipped_prompts_dir,
     resolve_role_prompt,
     resolve_role_prompt_with_source,
 )
 
-_SHIPPED_PROMPTS = (
-    Path(__file__).resolve().parent.parent.parent / "src" / "substrate" / "session" / "prompts"
-)
+_SHIPPED_PROMPTS = _shipped_prompts_dir()
 
 
 def test_role_fragment_lands_for_reviewer(tmp_path: Path) -> None:
