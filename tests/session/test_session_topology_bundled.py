@@ -106,6 +106,22 @@ def test_committed_record_carries_the_expected_sequence() -> None:
     # depending on the append cycle. Both shapes are legitimate; the assertion is
     # bounded.
     assert 2 <= payload_kinds.count("Returned") <= 3
-    assert_sequence
+    assert_sequence(
+        envs[:12],
+        [
+            "substrate.RunStarted",
+            "substrate.TriggerFired",
+            "substrate.TriggerFired",
+            "substrate.TriggerFired",
+            "substrate.ProducerStarted",
+            "SessionStarted",
+            "substrate.ProducerCompleted",
+            "substrate.ProducerStarted",
+            "PromptFragment",
+            "substrate.ProducerCompleted",
+            "substrate.ProducerStarted",
+            "UserMessage",
+        ],
+    )
     # Envelope seq 0 is substrate.RunStarted; the very first event kind must be that.
     assert envs[0]["kind"] == "substrate.RunStarted"
