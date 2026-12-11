@@ -12,6 +12,7 @@ where the body coerces, a bare string, a malformed field), the class sprint 434'
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -122,35 +123,29 @@ def test_skill_schema_is_the_args_schema(tmp_path: Path) -> None:
     )
 
 
-_SKILL_CASES = [
+_TABLES = json.loads(
     (
-        {"name": "polish"},
-        ["polish"],
-        ("ok", "---\nname: polish\ndescription: tidy prose\n---\nbody\n"),
-    ),
-    (
-        {"name": "nope"},
-        ["nope"],
-        ("ValueError", "no skill named 'nope'; available: polish: tidy prose"),
-    ),
-    (
-        {"name": "../escape"},
-        ["../escape"],
-        ("ValueError", "skill name '../escape' is not a plain name (letters, digits, . _ -)"),
-    ),
-    (
-        {"name": ""},
-        [""],
-        ("ValueError", "skill name '' is not a plain name (letters, digits, . _ -)"),
-    ),
-    ({"name": 5}, [5], ("ValueError", "no skill named 5; available: polish: tidy prose")),
-    ({"name": None}, [None], ("ValueError", "no skill named None; available: polish: tidy prose")),
-    (
-        {"name": ["polish"]},
-        [["polish"]],
-        ("ValueError", "skill name \"['polish']\" is not a plain name (letters, digits, . _ -)"),
-    ),
-]
+        Path(__file__).resolve().parents[2] / "fixtures" / "tool_args" / "skill_and_runs.json"
+    ).read_text(encoding="utf-8")
+)
+
+
+def _pair(value: Any) -> tuple[Any, ...] | None:
+    return None if value is None else tuple(value)
+
+
+def _tuples(value: Any) -> list[tuple[Any, ...]]:
+    return [tuple(item) for item in value]
+
+
+def _rows(key: str, **convert: Callable[[Any], Any]) -> list[tuple[Any, ...]]:
+    return [
+        tuple(convert[field](value) if field in convert else value for field, value in case.items())
+        for case in _TABLES[key]
+    ]
+
+
+_SKILL_CASES = _rows("skill_cases", result=_pair)
 
 
 @pytest.mark.parametrize(
@@ -207,192 +202,9 @@ class _FakeTable:
 
 # The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict first item.
 # The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict first item.
-_RUN_CASES = [
-    (
-        {"run_id": "r1", "action": "stop"},
-        ("ok", {"run_id": "r1", "action": "stop", "ok": True}),
-        [("stop", "s_owner", "r1")],
-    ),
-    (
-        {"run_id": "r1", "action": "replay"},
-        ("ok", {"frame_count": 3, "complete": True, "decisions_verified": 1, "mismatches": []}),
-        [("replay", "s_owner", "r1")],
-    ),
-    (
-        {"run_id": "r1", "action": "events"},
-        (
-            "ok",
-            {
-                "events": [
-                    {"seq": 0, "kind": "k", "payload": None},
-                    {"seq": 1, "kind": "k", "payload": None},
-                ]
-            },
-        ),
-        [("events", "s_owner", "r1", 0, 50)],
-    ),
-    (
-        {"run_id": "r1", "action": "events", "from_seq": 3, "limit": 2},
-        (
-            "ok",
-            {
-                "events": [
-                    {"seq": 3, "kind": "k", "payload": None},
-                    {"seq": 4, "kind": "k", "payload": None},
-                ],
-                "next": "more follow: run(run_id='r1', action='events', from_seq=5)",
-            },
-        ),
-        [("events", "s_owner", "r1", 3, 2)],
-    ),
-    (
-        {"run_id": "r1", "action": "events", "from_seq": "3", "limit": "5"},
-        (
-            "ok",
-            {
-                "events": [
-                    {"seq": 3, "kind": "k", "payload": None},
-                    {"seq": 4, "kind": "k", "payload": None},
-                ]
-            },
-        ),
-        [("events", "s_owner", "r1", 3, 5)],
-    ),
-    (
-        {"run_id": "r1", "action": "events", "limit": "many"},
-        ("ValueError", "invalid literal for int() with base 10: 'many'"),
-        [],
-    ),
-    (
-        {"run_id": "r1", "action": "events", "from_seq": [1]},
-        (
-            "TypeError",
-            "int() argument must be a string, a bytes-like object or a real number, not 'list'",
-        ),
-        [],
-    ),
-    (
-        {"run_id": "r1", "action": "events", "from_seq": None},
-        (
-            "TypeError",
-            "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
-        ),
-        [],
-    ),
-    (
-        {"run_id": "r1", "action": "events", "limit": None},
-        (
-            "TypeError",
-            "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
-        ),
-        [],
-    ),
-    (
-        {"run_id": "r1", "action": "events", "limit": 2.9},
-        (
-            "ok",
-            {
-                "events": [
-                    {"seq": 0, "kind": "k", "payload": None},
-                    {"seq": 1, "kind": "k", "payload": None},
-                ],
-                "next": "more follow: run(run_id='r1', action='events', from_seq=2)",
-            },
-        ),
-        [("events", "s_owner", "r1", 0, 2)],
-    ),
-    (
-        {"run_id": "r1", "action": "events", "limit": True},
-        (
-            "ok",
-            {
-                "events": [
-                    {"seq": 0, "kind": "k", "payload": None},
-                    {"seq": 1, "kind": "k", "payload": None},
-                ]
-            },
-        ),
-        [("events", "s_owner", "r1", 0, 1)],
-    ),
-    (
-        {"run_id": "r1", "action": "pause"},
-        ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got 'pause'"),
-        [],
-    ),
-    (
-        {"run_id": "r1", "action": 5},
-        ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got '5'"),
-        [],
-    ),
-    (
-        {"run_id": "r1", "action": None},
-        ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got 'None'"),
-        [],
-    ),
-    (
-        {"run_id": "r1", "action": ["stop"]},
-        ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got \"['stop']\""),
-        [],
-    ),
-    (
-        {"run_id": "r1"},
-        ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got ''"),
-        [],
-    ),
-    (
-        {"action": "stop"},
-        ("ok", {"run_id": "", "action": "stop", "ok": True}),
-        [("stop", "s_owner", "")],
-    ),
-    (
-        {"run_id": None, "action": "stop"},
-        ("ok", {"run_id": "None", "action": "stop", "ok": True}),
-        [("stop", "s_owner", "None")],
-    ),
-    (
-        {"run_id": 7, "action": "stop"},
-        ("ok", {"run_id": "7", "action": "stop", "ok": True}),
-        [("stop", "s_owner", "7")],
-    ),
-    (
-        {"run_id": "missing", "action": "stop"},
-        ("ValueError", "run: no run 'missing'; this session's runs: r_a, r_b"),
-        [("stop", "s_owner", "missing"), ("listing", "s_owner")],
-    ),
-    (
-        {"run_id": "missing", "action": "events"},
-        ("ValueError", "run: no run 'missing'; this session's runs: r_a, r_b"),
-        [("events", "s_owner", "missing", 0, 50), ("listing", "s_owner")],
-    ),
-    (
-        {"run_id": "missing", "action": "replay"},
-        ("ValueError", "run: no run 'missing'; this session's runs: r_a, r_b"),
-        [("replay", "s_owner", "missing"), ("listing", "s_owner")],
-    ),
-    (
-        {"run_id": "r1", "action": "stop", "unknown": 1},
-        ("ok", {"run_id": "r1", "action": "stop", "ok": True}),
-        [("stop", "s_owner", "r1")],
-    ),
-    ({}, ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got ''"), []),
-]
+_RUN_CASES = _rows("run_cases", result=_pair, calls=_tuples)
 
-_RUN_RAW_CASES = [
-    (
-        ["stop"],
-        ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got ''"),
-        [],
-    ),
-    ([], ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got ''"), []),
-    ([5], ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got ''"), []),
-    (
-        [["x"]],
-        ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got ''"),
-        [],
-    ),
-    ([None], ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got ''"), []),
-    ([{}], ("ValueError", "run: action must be one of ['stop', 'events', 'replay']; got ''"), []),
-]
+_RUN_RAW_CASES = _rows("run_raw_cases", result=_pair, calls=_tuples)
 
 
 @pytest.mark.parametrize(
@@ -432,93 +244,12 @@ def _prep_build_root(tmp_path: Path) -> Path:
     return root
 
 
-_BUILT = (
-    "ok",
-    {
-        "run_id": "r",
-        "branch": "build/r",
-        "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it.",
-    },
-)
-
-_CARD = {"task": "", "files": [], "read_first": [], "notes": "", "text": ""}
-
 # A bare string is the task. (A bare falsy NON-string first item, `[0]` or `[[]]`, is the one raw-list
 # input that differs: `card_from_form` reads `form.get("task") or ""`, and the Struct cannot tell a
 # bare `0` from `{"task": 0}`. The loop never produces it: a passthrough call is always `[dict]`.)
-_BUILD_CASES = [
-    ({"task": "add b.txt"}, _BUILT, [{**_CARD, "task": "add b.txt"}]),
-    ({"task": "  padded  "}, _BUILT, [{**_CARD, "task": "padded"}]),
-    (
-        {"task": "t", "files": ["a.py", "b.py"], "read_first": ["c.py"], "notes": " n "},
-        _BUILT,
-        [{**_CARD, "task": "t", "files": ["a.py", "b.py"], "read_first": ["c.py"], "notes": " n "}],
-    ),
-    (
-        {"task": "t", "files": "a.py"},
-        _BUILT,
-        [{**_CARD, "task": "t", "files": ["a", ".", "p", "y"]}],
-    ),
-    ({"task": "t", "files": 5}, ("TypeError", "'int' object is not iterable"), []),
-    ({"task": "t", "files": [1, None]}, _BUILT, [{**_CARD, "task": "t", "files": ["1", "None"]}]),
-    ({"task": "t", "read_first": {"k": 1}}, _BUILT, [{**_CARD, "task": "t", "read_first": ["k"]}]),
-    ({"task": "t", "files": None, "read_first": None}, _BUILT, [{**_CARD, "task": "t"}]),
-    ({"task": "t", "notes": 7}, _BUILT, [{**_CARD, "task": "t", "notes": "7"}]),
-    ({"task": "t", "notes": None}, _BUILT, [{**_CARD, "task": "t"}]),
-    (
-        {"task": "t", "card": "## scope\ncard text"},
-        _BUILT,
-        [{**_CARD, "task": "t", "text": "## scope\ncard text"}],
-    ),
-    ({"task": "t", "card": 12}, _BUILT, [{**_CARD, "task": "t", "text": "12"}]),
-    (
-        {"task": "t", "card_file": "card.md"},
-        _BUILT,
-        [{**_CARD, "task": "t", "text": "## scope\nadd d.txt\n"}],
-    ),
-    (
-        {"task": "t", "card_file": "../outside.md"},
-        ("ValueError", "build: the card file '../outside.md' is outside the workspace"),
-        [],
-    ),
-    (
-        {"task": "t", "card_file": "absent.md"},
-        ("FileNotFoundError", "[Errno 2] No such file or directory: '<root>/absent.md'"),
-        [],
-    ),
-    (
-        {"task": "t", "card_file": "  card.md  "},
-        _BUILT,
-        [{**_CARD, "task": "t", "text": "## scope\nadd d.txt\n"}],
-    ),
-    (
-        {"task": "t", "card_file": 5},
-        ("FileNotFoundError", "[Errno 2] No such file or directory: '<root>/5'"),
-        [],
-    ),
-    (
-        {"task": "t", "card": "kept?", "card_file": "card.md"},
-        _BUILT,
-        [{**_CARD, "task": "t", "text": "## scope\nadd d.txt\n"}],
-    ),
-    ({"task": 5}, _BUILT, [{**_CARD, "task": "5"}]),
-    ({"task": 0}, ("ValueError", "build: say what to build (task)"), []),
-    ({"task": ""}, ("ValueError", "build: say what to build (task)"), []),
-    ({"task": None}, ("ValueError", "build: say what to build (task)"), []),
-    ({"task": ["a", "b"]}, _BUILT, [{**_CARD, "task": "['a', 'b']"}]),
-    ({"task": "   "}, ("ValueError", "build: say what to build (task)"), []),
-    ({"files": ["x"]}, ("ValueError", "build: say what to build (task)"), []),
-    ({"task": "t", "unknown": 1}, _BUILT, [{**_CARD, "task": "t"}]),
-    ({}, ("ValueError", "build: say what to build (task)"), []),
-]
+_BUILD_CASES = _rows("build_cases", result=_pair)
 
-_BUILD_RAW_CASES = [
-    (["add c.txt"], _BUILT, [{**_CARD, "task": "add c.txt"}]),
-    ([], ("ValueError", "build: say what to build (task)"), []),
-    (["  "], ("ValueError", "build: say what to build (task)"), []),
-    ([[1]], _BUILT, [{**_CARD, "task": "[1]"}]),
-    (["0"], _BUILT, [{**_CARD, "task": "0"}]),
-]
+_BUILD_RAW_CASES = _rows("build_raw_cases", result=_pair)
 
 
 @pytest.mark.parametrize(
@@ -561,234 +292,9 @@ def _review_tool() -> tuple[Tool, list[tuple[str, list[str], str]]]:
 
 # (A bare `[None]` differs, as for build: `decode_args` skips a `None` element so the field default
 # applies, where the old body read `str(None)`. The loop never produces it.)
-_REVIEW_CASES = [
-    (
-        {"target": "feature"},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("feature", ["defects"], "")],
-    ),
-    (
-        {"target": "main..x", "styles": ["design"], "focus": "names"},
-        (
-            "ok",
-            {
-                "runs": ["r-design"],
-                "styles": ["design"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-design', action='events') shows its progress; run(run_id='r-design', action='stop') stops it.",
-            },
-        ),
-        [("main..x", ["design"], "names")],
-    ),
-    (
-        {"target": "t", "styles": ["defects", "security"]},
-        (
-            "ok",
-            {
-                "runs": ["r-defects", "r-security"],
-                "styles": ["defects", "security"],
-                "next": "each reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id=<one of r-defects, r-security>, action='events') shows its progress; action='stop' stops it.",
-            },
-        ),
-        [("t", ["defects", "security"], "")],
-    ),
-    (
-        {"target": "t", "styles": "design"},
-        (
-            "ok",
-            {
-                "runs": ["r-d", "r-e", "r-s", "r-i", "r-g", "r-n"],
-                "styles": ["d", "e", "s", "i", "g", "n"],
-                "next": "each reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id=<one of r-d, r-e, r-s, r-i, r-g, r-n>, action='events') shows its progress; action='stop' stops it.",
-            },
-        ),
-        [("t", ["d", "e", "s", "i", "g", "n"], "")],
-    ),
-    (
-        {"target": "t", "styles": [1, 2]},
-        (
-            "ok",
-            {
-                "runs": ["r-1", "r-2"],
-                "styles": ["1", "2"],
-                "next": "each reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id=<one of r-1, r-2>, action='events') shows its progress; action='stop' stops it.",
-            },
-        ),
-        [("t", ["1", "2"], "")],
-    ),
-    (
-        {"target": "t", "styles": []},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("t", ["defects"], "")],
-    ),
-    (
-        {"target": "t", "styles": None},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("t", ["defects"], "")],
-    ),
-    ({"target": "t", "styles": 5}, ("TypeError", "'int' object is not iterable"), []),
-    (
-        {"target": "t", "styles": {"a": 1}},
-        (
-            "ok",
-            {
-                "runs": ["r-a"],
-                "styles": ["a"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-a', action='events') shows its progress; run(run_id='r-a', action='stop') stops it.",
-            },
-        ),
-        [("t", ["a"], "")],
-    ),
-    (
-        {"target": "t", "focus": 7},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("t", ["defects"], "7")],
-    ),
-    (
-        {"target": "t", "focus": None},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("t", ["defects"], "None")],
-    ),
-    (
-        {"target": 5},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("5", ["defects"], "")],
-    ),
-    (
-        {"target": None},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("None", ["defects"], "")],
-    ),
-    (
-        {"target": ["a.py", "b.py"]},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("['a.py', 'b.py']", ["defects"], "")],
-    ),
-    (
-        {"target": "   "},
-        ("ValueError", "review: say what to review (target): a branch, a range or files"),
-        [],
-    ),
-    (
-        {"target": ""},
-        ("ValueError", "review: say what to review (target): a branch, a range or files"),
-        [],
-    ),
-    (
-        {"styles": ["design"]},
-        ("ValueError", "review: say what to review (target): a branch, a range or files"),
-        [],
-    ),
-    (
-        {"target": "t", "unknown": 1},
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("t", ["defects"], "")],
-    ),
-    ({}, ("ValueError", "review: say what to review (target): a branch, a range or files"), []),
-]
+_REVIEW_CASES = _rows("review_cases", result=_pair, seen=_tuples)
 
-_REVIEW_RAW_CASES = [
-    (
-        ["feature"],
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("feature", ["defects"], "")],
-    ),
-    ([], ("ValueError", "review: say what to review (target): a branch, a range or files"), []),
-    (["  "], ("ValueError", "review: say what to review (target): a branch, a range or files"), []),
-    (
-        [5],
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("5", ["defects"], "")],
-    ),
-    (
-        [["a"]],
-        (
-            "ok",
-            {
-                "runs": ["r-defects"],
-                "styles": ["defects"],
-                "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it.",
-            },
-        ),
-        [("['a']", ["defects"], "")],
-    ),
-]
+_REVIEW_RAW_CASES = _rows("review_raw_cases", result=_pair, seen=_tuples)
 
 
 @pytest.mark.parametrize(

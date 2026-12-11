@@ -1,0 +1,3062 @@
+{
+ "tool_surface": {
+  "run_topology": {
+   "schema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "inputs": {
+      "type": "object"
+     },
+     "bundle": {
+      "type": "string"
+     },
+     "baseline": {
+      "type": "object"
+     },
+     "context": {
+      "type": "object"
+     },
+     "await_completion": {
+      "type": "boolean"
+     },
+     "timeout_seconds": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "inputs"
+    ],
+    "x-args-passthrough": true
+   },
+   "describe": "run_topology(name, inputs, bundle?, baseline?, context?, await_completion?=true, timeout_seconds?=600) -> {output, child_root, run_id} on completion OR {run_id, record_root, status:'running'} when await_completion=false",
+   "deterministic": false,
+   "required": [
+    "<args>"
+   ]
+  },
+  "run_topology_poll": {
+   "schema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "run_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "run_id"
+    ],
+    "x-args-passthrough": true
+   },
+   "describe": "run_topology_poll(name, run_id) -> {status, record_root, output?, elapsed_seconds}",
+   "deterministic": false,
+   "required": [
+    "<args>"
+   ]
+  },
+  "inspect_record": {
+   "schema": {
+    "type": "object",
+    "properties": {
+     "record": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "narrate",
+       "events",
+       "first_divergence",
+       "run_graph"
+      ]
+     },
+     "filter": {
+      "type": "object",
+      "properties": {
+       "kinds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "seq_range": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "producer": {
+        "type": "string"
+       },
+       "application": {
+        "type": "string"
+       },
+       "time_range": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      }
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "continue_from": {
+      "type": "string"
+     },
+     "compare_record": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "record"
+    ],
+    "x-args-passthrough": true
+   },
+   "describe": "inspect_record(record, format?=summary|narrate|events|first_divergence|run_graph, filter?={kinds,seq_range,producer,application,time_range}, continue_from?) -> {format, ..., has_more?, cursor?}",
+   "deterministic": false,
+   "required": [
+    "<args>"
+   ]
+  },
+  "list_records": {
+   "schema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "since_ts": {
+      "type": "number"
+     },
+     "topology": {
+      "type": "string"
+     },
+     "session_name": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "x-args-passthrough": true
+   },
+   "describe": "list_records(status?, since_ts?, topology?, session_name?, limit?=20) -> {records: [{session_id, record_root, created_at, status, name, topology}], count}",
+   "deterministic": false,
+   "required": []
+  },
+  "list_topologies": {
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "describe": "list_topologies() -> {topologies: [<name>, ...]}",
+   "deterministic": true,
+   "required": []
+  },
+  "list_applications": {
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "describe": "list_applications() -> {applications: [{name, description, runs, output_kind}], count}",
+   "deterministic": false,
+   "required": []
+  },
+  "list_sessions": {
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "describe": "list_sessions() -> {live: [...], parked: [...]}",
+   "deterministic": false,
+   "required": []
+  }
+ },
+ "started": {
+  "running": [
+   "ok",
+   {
+    "run_id": "s_1",
+    "record_root": "/nowhere/rec",
+    "status": "running"
+   }
+  ],
+  "finalised": [
+   "ok",
+   {
+    "run_id": "s_2",
+    "child_root": "/nowhere/rec",
+    "status": "finalised",
+    "output": null
+   }
+  ]
+ },
+ "run_cases": [
+  {
+   "label": "minimal",
+   "named": {
+    "name": "code_review",
+    "inputs": {
+     "repo": "/tmp/x"
+    }
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "code_review",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "full",
+   "named": {
+    "name": "code_review",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "bundle": "b1",
+    "baseline": {
+     "a": 1
+    },
+    "context": {
+     "c": 2
+    },
+    "await_completion": false,
+    "timeout_seconds": 12.5
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "code_review",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "bundle": "b1",
+      "baseline": {
+       "a": 1
+      },
+      "context": {
+       "c": 2
+      },
+      "await_completion": false,
+      "timeout_seconds": 12.5
+     }
+    ]
+   ]
+  },
+  {
+   "label": "empty dict",
+   "named": {},
+   "result": [
+    "ValueError",
+    "run_topology: missing required argument 'name'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "missing name",
+   "named": {
+    "inputs": {
+     "repo": "/tmp/x"
+    }
+   },
+   "result": [
+    "ValueError",
+    "run_topology: missing required argument 'name'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "missing inputs",
+   "named": {
+    "name": "code_review"
+   },
+   "result": [
+    "ValueError",
+    "run_topology: missing required argument 'inputs'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "name null",
+   "named": {
+    "name": null,
+    "inputs": {
+     "repo": "/tmp/x"
+    }
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "None",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "name int",
+   "named": {
+    "name": 7,
+    "inputs": {
+     "repo": "/tmp/x"
+    }
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "7",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "name list",
+   "named": {
+    "name": [
+     "a"
+    ],
+    "inputs": {
+     "repo": "/tmp/x"
+    }
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "['a']",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "inputs string",
+   "named": {
+    "name": "x",
+    "inputs": "repo=."
+   },
+   "result": [
+    "ValueError",
+    "run_topology: `inputs` must be an object; got str"
+   ],
+   "calls": []
+  },
+  {
+   "label": "inputs list",
+   "named": {
+    "name": "x",
+    "inputs": [
+     1,
+     2
+    ]
+   },
+   "result": [
+    "ValueError",
+    "run_topology: `inputs` must be an object; got list"
+   ],
+   "calls": []
+  },
+  {
+   "label": "inputs null",
+   "named": {
+    "name": "x",
+    "inputs": null
+   },
+   "result": [
+    "ValueError",
+    "run_topology: `inputs` must be an object; got NoneType"
+   ],
+   "calls": []
+  },
+  {
+   "label": "inputs number",
+   "named": {
+    "name": "x",
+    "inputs": 5
+   },
+   "result": [
+    "ValueError",
+    "run_topology: `inputs` must be an object; got int"
+   ],
+   "calls": []
+  },
+  {
+   "label": "inputs empty object",
+   "named": {
+    "name": "x",
+    "inputs": {}
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {}
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "missing both, others given",
+   "named": {
+    "bundle": "b",
+    "timeout_seconds": 3
+   },
+   "result": [
+    "ValueError",
+    "run_topology: missing required argument 'name'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "bundle int",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "bundle": 7
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "bundle": "7"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "bundle null",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "bundle": null
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "bundle empty string",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "bundle": ""
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "bundle": ""
+     }
+    ]
+   ]
+  },
+  {
+   "label": "baseline string",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "baseline": "snap"
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "baseline": "snap"
+     }
+    ]
+   ]
+  },
+  {
+   "label": "baseline null",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "baseline": null
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "baseline falsy",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "baseline": {}
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "baseline": {}
+     }
+    ]
+   ]
+  },
+  {
+   "label": "context list",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "context": [
+     1
+    ]
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "context": [
+       1
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "label": "context null",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "context": null
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "await string false",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "await_completion": "false"
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "await_completion": true
+     }
+    ]
+   ]
+  },
+  {
+   "label": "await null",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "await_completion": null
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "await_completion": false
+     }
+    ]
+   ]
+  },
+  {
+   "label": "await zero",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "await_completion": 0
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "await_completion": false
+     }
+    ]
+   ]
+  },
+  {
+   "label": "await true",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "await_completion": true
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "await_completion": true
+     }
+    ]
+   ]
+  },
+  {
+   "label": "timeout stringified",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "timeout_seconds": "5"
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "timeout_seconds": 5.0
+     }
+    ]
+   ]
+  },
+  {
+   "label": "timeout text",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "timeout_seconds": "soon"
+   },
+   "result": [
+    "ValueError",
+    "could not convert string to float: 'soon'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "timeout null",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "timeout_seconds": null
+   },
+   "result": [
+    "TypeError",
+    "float() argument must be a string or a real number, not 'NoneType'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "timeout list",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "timeout_seconds": [
+     1
+    ]
+   },
+   "result": [
+    "TypeError",
+    "float() argument must be a string or a real number, not 'list'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "timeout bool",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "timeout_seconds": true
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "timeout_seconds": 1.0
+     }
+    ]
+   ]
+  },
+  {
+   "label": "timeout int",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "timeout_seconds": 9
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {
+      "timeout_seconds": 9.0
+     }
+    ]
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "name": "x",
+    "inputs": {
+     "repo": "/tmp/x"
+    },
+    "surprise": 1
+   },
+   "result": null,
+   "calls": [
+    [
+     "run_topology",
+     [
+      "x",
+      {
+       "repo": "/tmp/x"
+      }
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "unknown key only",
+   "named": {
+    "surprise": 1
+   },
+   "result": [
+    "ValueError",
+    "run_topology: missing required argument 'name'"
+   ],
+   "calls": []
+  }
+ ],
+ "poll_cases": [
+  {
+   "label": "full",
+   "named": {
+    "name": "code_review",
+    "run_id": "s_1"
+   },
+   "result": [
+    "ok",
+    {
+     "status": "running",
+     "record_root": "/nowhere/rec",
+     "elapsed_seconds": 1.5
+    }
+   ],
+   "calls": [
+    [
+     "topology_status",
+     [
+      "code_review",
+      "s_1"
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "empty dict",
+   "named": {},
+   "result": [
+    "ValueError",
+    "run_topology_poll: missing required argument 'name'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "missing name",
+   "named": {
+    "run_id": "s_1"
+   },
+   "result": [
+    "ValueError",
+    "run_topology_poll: missing required argument 'name'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "missing run_id",
+   "named": {
+    "name": "code_review"
+   },
+   "result": [
+    "ValueError",
+    "run_topology_poll: missing required argument 'run_id'"
+   ],
+   "calls": []
+  },
+  {
+   "label": "name null",
+   "named": {
+    "name": null,
+    "run_id": "s_1"
+   },
+   "result": [
+    "ok",
+    {
+     "status": "running",
+     "record_root": "/nowhere/rec",
+     "elapsed_seconds": 1.5
+    }
+   ],
+   "calls": [
+    [
+     "topology_status",
+     [
+      "None",
+      "s_1"
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "run_id int",
+   "named": {
+    "name": "x",
+    "run_id": 7
+   },
+   "result": [
+    "ok",
+    {
+     "status": "running",
+     "record_root": "/nowhere/rec",
+     "elapsed_seconds": 1.5
+    }
+   ],
+   "calls": [
+    [
+     "topology_status",
+     [
+      "x",
+      "7"
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "run_id null",
+   "named": {
+    "name": "x",
+    "run_id": null
+   },
+   "result": [
+    "ok",
+    {
+     "status": "running",
+     "record_root": "/nowhere/rec",
+     "elapsed_seconds": 1.5
+    }
+   ],
+   "calls": [
+    [
+     "topology_status",
+     [
+      "x",
+      "None"
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "run_id list",
+   "named": {
+    "name": "x",
+    "run_id": [
+     "a"
+    ]
+   },
+   "result": [
+    "ok",
+    {
+     "status": "running",
+     "record_root": "/nowhere/rec",
+     "elapsed_seconds": 1.5
+    }
+   ],
+   "calls": [
+    [
+     "topology_status",
+     [
+      "x",
+      "['a']"
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "name dict",
+   "named": {
+    "name": {
+     "a": 1
+    },
+    "run_id": "s_1"
+   },
+   "result": [
+    "ok",
+    {
+     "status": "running",
+     "record_root": "/nowhere/rec",
+     "elapsed_seconds": 1.5
+    }
+   ],
+   "calls": [
+    [
+     "topology_status",
+     [
+      "{'a': 1}",
+      "s_1"
+     ],
+     {}
+    ]
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "name": "x",
+    "run_id": "s_1",
+    "surprise": 1
+   },
+   "result": [
+    "ok",
+    {
+     "status": "running",
+     "record_root": "/nowhere/rec",
+     "elapsed_seconds": 1.5
+    }
+   ],
+   "calls": [
+    [
+     "topology_status",
+     [
+      "x",
+      "s_1"
+     ],
+     {}
+    ]
+   ]
+  }
+ ],
+ "inspect_results": {
+  "summary": [
+   "ok",
+   {
+    "format": "summary",
+    "finalised": true,
+    "final_reason": null,
+    "total_events": 30,
+    "producers_started": 6,
+    "producers_completed": 4,
+    "producers_cancelled": 2,
+    "producers_failed": 0,
+    "input_build_failures": 0,
+    "application_events": {
+     "ModelUsage": 4,
+     "CritiquePosted": 3,
+     "VerdictRendered": 1
+    }
+   }
+  ],
+  "run_graph": [
+   "ok",
+   {
+    "format": "run_graph",
+    "status": "finalised",
+    "final_reason": null,
+    "producers": [
+     {
+      "kind": "reviewer-security",
+      "instance": "01M8YERE7641M3KV55V76P66PT",
+      "status": "completed",
+      "parent": null,
+      "trigger_id": "__initial__",
+      "fired_seq": 1,
+      "started_seq": 6,
+      "ended_seq": 9,
+      "emitted": [
+       "ModelUsage",
+       "CritiquePosted"
+      ]
+     },
+     {
+      "kind": "reviewer-performance",
+      "instance": "01M8YERE77WSNKNBNVWYMTXJQD",
+      "status": "completed",
+      "parent": null,
+      "trigger_id": "__initial__",
+      "fired_seq": 2,
+      "started_seq": 10,
+      "ended_seq": 13,
+      "emitted": [
+       "ModelUsage",
+       "CritiquePosted"
+      ]
+     },
+     {
+      "kind": "reviewer-style",
+      "instance": "01M8YERE77WSNKNBNVWYMTXJQE",
+      "status": "completed",
+      "parent": null,
+      "trigger_id": "__initial__",
+      "fired_seq": 3,
+      "started_seq": 14,
+      "ended_seq": 18,
+      "emitted": [
+       "ModelUsage",
+       "CritiquePosted"
+      ]
+     },
+     {
+      "kind": "reviewer-correctness",
+      "instance": "01M8YERE77WSNKNBNVWYMTXJQF",
+      "status": "cancelled",
+      "parent": null,
+      "trigger_id": "__initial__",
+      "fired_seq": 4,
+      "started_seq": 19,
+      "ended_seq": 26,
+      "emitted": []
+     },
+     {
+      "kind": "reviewer-clarity",
+      "instance": "01M8YERE77WSNKNBNVWYMTXJQG",
+      "status": "cancelled",
+      "parent": null,
+      "trigger_id": "__initial__",
+      "fired_seq": 5,
+      "started_seq": 20,
+      "ended_seq": 27,
+      "emitted": []
+     },
+     {
+      "kind": "judge",
+      "instance": "01M8YERE77WSNKNBNVWYMTXJQH",
+      "status": "completed",
+      "parent": "01M8YERE77WSNKNBNVWYMTXJQE",
+      "trigger_id": "adjudicate",
+      "fired_seq": 17,
+      "started_seq": 21,
+      "ended_seq": 24,
+      "emitted": [
+       "ModelUsage",
+       "VerdictRendered"
+      ]
+     }
+    ]
+   }
+  ],
+  "narrate": [
+   "ok",
+   {
+    "format": "narrate",
+    "text": "NarrationLine(seq=0, kind='substrate.RunStarted', text='Run started (run_id=01M8YERE7641M3KV55V76P66PS).')\nNarrationLine(seq=1, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-security.')\nNarrationLine(seq=2, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-performance.')\nNarrationLine(seq=3, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-style.')\nNarrationLine(seq=4, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-correctness.')\nNarrationLine(seq=5, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-clarity.')\nNarrationLine(seq=7, kind='ModelUsage', text='reviewer-security -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=8, kind='CritiquePosted', text='reviewer-security -> CritiquePosted (line_refs=[], role=security, severity=1, summary=stub[0]:9d7d13d8a073)')\nNarrationLine(seq=11, kind='ModelUsage', text='reviewer-performance -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=12, kind='CritiquePosted', text='reviewer-performance -> CritiquePosted (line_refs=[], role=performance, severity=1, summary=stub[1]:7072346e0ff7)')\nNarrationLine(seq=15, kind='ModelUsage', text='reviewer-style -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=16, kind='CritiquePosted', text='reviewer-style -> CritiquePosted (line_refs=[], role=style, severity=2, summary=stub[2]:14cdfd5217cd)')\nNarrationLine(seq=17, kind='substrate.TriggerFired', text='Trigger adjudicate fired -> starts judge.')\nNarrationLine(seq=22, kind='ModelUsage', text='judge -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=31, wall_ms=0)')\nNarrationLine(seq=23, kind='VerdictRendered', text=\"judge -> VerdictRendered (cited_roles=['security', 'performance', 'style'], decision=request-changes, n_critiques=3)\")\nNarrationLine(seq=25, kind='substrate.TerminationMatched', text='Termination matched: cancel-others.')\nNarrationLine(seq=26, kind='substrate.ProducerCancelled', text='reviewer-correctness cancelled.')\nNarrationLine(seq=27, kind='substrate.ProducerCancelled', text='reviewer-clarity cancelled.')\nNarrationLine(seq=28, kind='substrate.TerminationMatched', text='Termination matched: finalise-run.')\nNarrationLine(seq=29, kind='substrate.RunFinalised', text='Run finalised.')"
+   }
+  ],
+  "events": [
+   "ok",
+   {
+    "format": "events",
+    "events": [
+     {
+      "kind": "substrate.RunStarted",
+      "payload": {
+       "baseline": {},
+       "config": {
+        "admission": 1024,
+        "budget_us": 100,
+        "fsync": "Interval",
+        "hysteresis_k": 3,
+        "replay_ceiling": "3a",
+        "vocab_version": "0.4"
+       },
+       "run_id": "01M8YERE7641M3KV55V76P66PS",
+       "topology": {
+        "exports": {},
+        "initial_producers": [
+         "reviewer-security",
+         "reviewer-performance",
+         "reviewer-style",
+         "reviewer-correctness",
+         "reviewer-clarity"
+        ],
+        "policies": [
+         "any_of(cancel_all_others,all_completed,quiescence)"
+        ],
+        "producer_kinds": [
+         {
+          "deterministic": true,
+          "fingerprint": {
+           "author_version": null,
+           "qualname": "_reviewer_factory.<locals>.reviewer"
+          },
+          "kind": "reviewer-security",
+          "schema_version": 1,
+          "schemas": {
+           "CritiquePosted": {
+            "$defs": {
+             "CritiquePosted": {
+              "properties": {
+               "line_refs": {
+                "default": [],
+                "items": {
+                 "type": "integer"
+                },
+                "type": "array"
+               },
+               "role": {
+                "type": "string"
+               },
+               "severity": {
+                "type": "integer"
+               },
+               "summary": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "role",
+               "severity",
+               "summary"
+              ],
+              "title": "CritiquePosted",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/CritiquePosted"
+           },
+           "ModelUsage": {
+            "$defs": {
+             "ModelUsage": {
+              "properties": {
+               "completion_tokens": {
+                "type": "integer"
+               },
+               "estimated": {
+                "default": false,
+                "type": "boolean"
+               },
+               "model": {
+                "type": "string"
+               },
+               "prompt_tokens": {
+                "type": "integer"
+               },
+               "wall_ms": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "model",
+               "prompt_tokens",
+               "completion_tokens",
+               "wall_ms"
+              ],
+              "title": "ModelUsage",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/ModelUsage"
+           }
+          }
+         },
+         {
+          "deterministic": true,
+          "fingerprint": {
+           "author_version": null,
+           "qualname": "_reviewer_factory.<locals>.reviewer"
+          },
+          "kind": "reviewer-performance",
+          "schema_version": 1,
+          "schemas": {
+           "CritiquePosted": {
+            "$defs": {
+             "CritiquePosted": {
+              "properties": {
+               "line_refs": {
+                "default": [],
+                "items": {
+                 "type": "integer"
+                },
+                "type": "array"
+               },
+               "role": {
+                "type": "string"
+               },
+               "severity": {
+                "type": "integer"
+               },
+               "summary": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "role",
+               "severity",
+               "summary"
+              ],
+              "title": "CritiquePosted",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/CritiquePosted"
+           },
+           "ModelUsage": {
+            "$defs": {
+             "ModelUsage": {
+              "properties": {
+               "completion_tokens": {
+                "type": "integer"
+               },
+               "estimated": {
+                "default": false,
+                "type": "boolean"
+               },
+               "model": {
+                "type": "string"
+               },
+               "prompt_tokens": {
+                "type": "integer"
+               },
+               "wall_ms": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "model",
+               "prompt_tokens",
+               "completion_tokens",
+               "wall_ms"
+              ],
+              "title": "ModelUsage",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/ModelUsage"
+           }
+          }
+         },
+         {
+          "deterministic": true,
+          "fingerprint": {
+           "author_version": null,
+           "qualname": "_reviewer_factory.<locals>.reviewer"
+          },
+          "kind": "reviewer-style",
+          "schema_version": 1,
+          "schemas": {
+           "CritiquePosted": {
+            "$defs": {
+             "CritiquePosted": {
+              "properties": {
+               "line_refs": {
+                "default": [],
+                "items": {
+                 "type": "integer"
+                },
+                "type": "array"
+               },
+               "role": {
+                "type": "string"
+               },
+               "severity": {
+                "type": "integer"
+               },
+               "summary": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "role",
+               "severity",
+               "summary"
+              ],
+              "title": "CritiquePosted",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/CritiquePosted"
+           },
+           "ModelUsage": {
+            "$defs": {
+             "ModelUsage": {
+              "properties": {
+               "completion_tokens": {
+                "type": "integer"
+               },
+               "estimated": {
+                "default": false,
+                "type": "boolean"
+               },
+               "model": {
+                "type": "string"
+               },
+               "prompt_tokens": {
+                "type": "integer"
+               },
+               "wall_ms": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "model",
+               "prompt_tokens",
+               "completion_tokens",
+               "wall_ms"
+              ],
+              "title": "ModelUsage",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/ModelUsage"
+           }
+          }
+         },
+         {
+          "deterministic": true,
+          "fingerprint": {
+           "author_version": null,
+           "qualname": "_reviewer_factory.<locals>.reviewer"
+          },
+          "kind": "reviewer-correctness",
+          "schema_version": 1,
+          "schemas": {
+           "CritiquePosted": {
+            "$defs": {
+             "CritiquePosted": {
+              "properties": {
+               "line_refs": {
+                "default": [],
+                "items": {
+                 "type": "integer"
+                },
+                "type": "array"
+               },
+               "role": {
+                "type": "string"
+               },
+               "severity": {
+                "type": "integer"
+               },
+               "summary": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "role",
+               "severity",
+               "summary"
+              ],
+              "title": "CritiquePosted",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/CritiquePosted"
+           },
+           "ModelUsage": {
+            "$defs": {
+             "ModelUsage": {
+              "properties": {
+               "completion_tokens": {
+                "type": "integer"
+               },
+               "estimated": {
+                "default": false,
+                "type": "boolean"
+               },
+               "model": {
+                "type": "string"
+               },
+               "prompt_tokens": {
+                "type": "integer"
+               },
+               "wall_ms": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "model",
+               "prompt_tokens",
+               "completion_tokens",
+               "wall_ms"
+              ],
+              "title": "ModelUsage",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/ModelUsage"
+           }
+          }
+         },
+         {
+          "deterministic": true,
+          "fingerprint": {
+           "author_version": null,
+           "qualname": "_reviewer_factory.<locals>.reviewer"
+          },
+          "kind": "reviewer-clarity",
+          "schema_version": 1,
+          "schemas": {
+           "CritiquePosted": {
+            "$defs": {
+             "CritiquePosted": {
+              "properties": {
+               "line_refs": {
+                "default": [],
+                "items": {
+                 "type": "integer"
+                },
+                "type": "array"
+               },
+               "role": {
+                "type": "string"
+               },
+               "severity": {
+                "type": "integer"
+               },
+               "summary": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "role",
+               "severity",
+               "summary"
+              ],
+              "title": "CritiquePosted",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/CritiquePosted"
+           },
+           "ModelUsage": {
+            "$defs": {
+             "ModelUsage": {
+              "properties": {
+               "completion_tokens": {
+                "type": "integer"
+               },
+               "estimated": {
+                "default": false,
+                "type": "boolean"
+               },
+               "model": {
+                "type": "string"
+               },
+               "prompt_tokens": {
+                "type": "integer"
+               },
+               "wall_ms": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "model",
+               "prompt_tokens",
+               "completion_tokens",
+               "wall_ms"
+              ],
+              "title": "ModelUsage",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/ModelUsage"
+           }
+          }
+         },
+         {
+          "deterministic": true,
+          "fingerprint": {
+           "author_version": null,
+           "qualname": "_judge_factory.<locals>.judge"
+          },
+          "kind": "judge",
+          "schema_version": 1,
+          "schemas": {
+           "ModelUsage": {
+            "$defs": {
+             "ModelUsage": {
+              "properties": {
+               "completion_tokens": {
+                "type": "integer"
+               },
+               "estimated": {
+                "default": false,
+                "type": "boolean"
+               },
+               "model": {
+                "type": "string"
+               },
+               "prompt_tokens": {
+                "type": "integer"
+               },
+               "wall_ms": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "model",
+               "prompt_tokens",
+               "completion_tokens",
+               "wall_ms"
+              ],
+              "title": "ModelUsage",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/ModelUsage"
+           },
+           "VerdictRendered": {
+            "$defs": {
+             "VerdictRendered": {
+              "properties": {
+               "cited_roles": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "decision": {
+                "type": "string"
+               },
+               "n_critiques": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "decision",
+               "cited_roles",
+               "n_critiques"
+              ],
+              "title": "VerdictRendered",
+              "type": "object"
+             }
+            },
+            "$ref": "#/$defs/VerdictRendered"
+           }
+          }
+         }
+        ],
+        "routes": [],
+        "triggers": [
+         {
+          "firing_policy": "Once",
+          "id": "adjudicate",
+          "starts": "judge",
+          "subscription": [
+           "CritiquePosted"
+          ]
+         }
+        ],
+        "views": [
+         "critiques"
+        ]
+       }
+      },
+      "producer": null,
+      "schema": "substrate.RunStarted@1",
+      "seq": 0,
+      "t": 1796318443.750647
+     }
+    ],
+    "has_more": true
+   }
+  ]
+ },
+ "inspect_cases": [
+  {
+   "label": "summary default",
+   "named": {
+    "record": "<root>"
+   },
+   "result": "summary"
+  },
+  {
+   "label": "summary",
+   "named": {
+    "record": "<root>",
+    "format": "summary"
+   },
+   "result": "summary"
+  },
+  {
+   "label": "run_graph",
+   "named": {
+    "record": "<root>",
+    "format": "run_graph"
+   },
+   "result": "run_graph"
+  },
+  {
+   "label": "narrate",
+   "named": {
+    "record": "<root>",
+    "format": "narrate"
+   },
+   "result": "narrate"
+  },
+  {
+   "label": "events",
+   "named": {
+    "record": "<root>",
+    "format": "events"
+   },
+   "result": "events"
+  },
+  {
+   "label": "events kinds",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "filter": {
+     "kinds": [
+      "Verdict"
+     ]
+    }
+   },
+   "result": [
+    "ok",
+    {
+     "format": "events",
+     "events": [],
+     "has_more": false
+    }
+   ]
+  },
+  {
+   "label": "events seq_range",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "filter": {
+     "seq_range": [
+      0,
+      3
+     ]
+    }
+   },
+   "result": "events"
+  },
+  {
+   "label": "events producer",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "filter": {
+     "producer": "x"
+    }
+   },
+   "result": [
+    "ok",
+    {
+     "format": "events",
+     "events": [],
+     "has_more": false
+    }
+   ]
+  },
+  {
+   "label": "events application",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "filter": {
+     "application": "zz"
+    }
+   },
+   "result": [
+    "ok",
+    {
+     "format": "events",
+     "events": [],
+     "has_more": false
+    }
+   ]
+  },
+  {
+   "label": "events time_range",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "filter": {
+     "time_range": [
+      0,
+      1000000000000.0
+     ]
+    }
+   },
+   "result": "events"
+  },
+  {
+   "label": "events limit",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "limit": 2
+   },
+   "result": "events"
+  },
+  {
+   "label": "limit stringified",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "limit": "2"
+   },
+   "result": "events"
+  },
+  {
+   "label": "limit zero",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "limit": 0
+   },
+   "result": [
+    "ValueError",
+    "limit must be >= 1 (got 0); omit it for 1000000000"
+   ]
+  },
+  {
+   "label": "limit text",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "limit": "many"
+   },
+   "result": [
+    "ValueError",
+    "limit must be a whole number >= 1 (got 'many'); omit it for 1000000000"
+   ]
+  },
+  {
+   "label": "limit null",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "limit": null
+   },
+   "result": "events"
+  },
+  {
+   "label": "limit bool",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "limit": true
+   },
+   "result": "events"
+  },
+  {
+   "label": "limit negative",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "limit": -3
+   },
+   "result": [
+    "ValueError",
+    "limit must be >= 1 (got -3); omit it for 1000000000"
+   ]
+  },
+  {
+   "label": "first_divergence no compare",
+   "named": {
+    "record": "<root>",
+    "format": "first_divergence"
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: format='first_divergence' requires `compare_record`"
+   ]
+  },
+  {
+   "label": "first_divergence same",
+   "named": {
+    "record": "<root>",
+    "format": "first_divergence",
+    "compare_record": "<root>"
+   },
+   "result": [
+    "ok",
+    {
+     "format": "first_divergence",
+     "diverged": false
+    }
+   ]
+  },
+  {
+   "label": "first_divergence null compare",
+   "named": {
+    "record": "<root>",
+    "format": "first_divergence",
+    "compare_record": null
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: format='first_divergence' requires `compare_record`"
+   ]
+  },
+  {
+   "label": "first_divergence empty compare",
+   "named": {
+    "record": "<root>",
+    "format": "first_divergence",
+    "compare_record": ""
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: format='first_divergence' requires `compare_record`"
+   ]
+  },
+  {
+   "label": "first_divergence int compare",
+   "named": {
+    "record": "<root>",
+    "format": "first_divergence",
+    "compare_record": 5
+   },
+   "result": [
+    "ok",
+    {
+     "format": "first_divergence",
+     "diverged": true,
+     "seq": 0,
+     "index": 0,
+     "kind_a": "substrate.RunStarted",
+     "kind_b": null
+    }
+   ]
+  },
+  {
+   "label": "format bogus",
+   "named": {
+    "record": "<root>",
+    "format": "bogus"
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: unknown format 'bogus'"
+   ]
+  },
+  {
+   "label": "format null",
+   "named": {
+    "record": "<root>",
+    "format": null
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: unknown format 'None'"
+   ]
+  },
+  {
+   "label": "format int",
+   "named": {
+    "record": "<root>",
+    "format": 3
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: unknown format '3'"
+   ]
+  },
+  {
+   "label": "filter string",
+   "named": {
+    "record": "<root>",
+    "filter": "kinds"
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: `filter` must be an object"
+   ]
+  },
+  {
+   "label": "filter list",
+   "named": {
+    "record": "<root>",
+    "filter": [
+     1
+    ]
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: `filter` must be an object"
+   ]
+  },
+  {
+   "label": "filter empty list",
+   "named": {
+    "record": "<root>",
+    "filter": []
+   },
+   "result": "summary"
+  },
+  {
+   "label": "filter null",
+   "named": {
+    "record": "<root>",
+    "format": "events",
+    "filter": null
+   },
+   "result": "events"
+  },
+  {
+   "label": "filter number",
+   "named": {
+    "record": "<root>",
+    "filter": 5
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: `filter` must be an object"
+   ]
+  },
+  {
+   "label": "empty dict",
+   "named": {},
+   "result": [
+    "ValueError",
+    "inspect_record: missing required argument 'record'"
+   ]
+  },
+  {
+   "label": "missing record, format given",
+   "named": {
+    "format": "events"
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: missing required argument 'record'"
+   ]
+  },
+  {
+   "label": "record null",
+   "named": {
+    "record": null
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: no record at None"
+   ]
+  },
+  {
+   "label": "record int",
+   "named": {
+    "record": 5
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: no record at 5"
+   ]
+  },
+  {
+   "label": "record list",
+   "named": {
+    "record": [
+     "a"
+    ]
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: no record at ['a']"
+   ]
+  },
+  {
+   "label": "record absent path",
+   "named": {
+    "record": "/nonexistent-436/nothing"
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: no record at /nonexistent-436/nothing"
+   ]
+  },
+  {
+   "label": "record is a file",
+   "named": {
+    "record": "<this file>"
+   },
+   "result": [
+    "ValueError",
+    "inspect_record: no record at <this file>"
+   ]
+  },
+  {
+   "label": "continue_from tampered",
+   "named": {
+    "record": "<root>",
+    "continue_from": "not-a-cursor"
+   },
+   "result": [
+    "ok",
+    {
+     "ok": false,
+     "error": "inspect_record: invalid cursor"
+    }
+   ]
+  },
+  {
+   "label": "continue_from tampered, no record",
+   "named": {
+    "continue_from": "AAAA"
+   },
+   "result": [
+    "ok",
+    {
+     "ok": false,
+     "error": "inspect_record: invalid cursor"
+    }
+   ]
+  },
+  {
+   "label": "continue_from int",
+   "named": {
+    "record": "<root>",
+    "continue_from": 5
+   },
+   "result": [
+    "ok",
+    {
+     "ok": false,
+     "error": "inspect_record: invalid cursor"
+    }
+   ]
+  },
+  {
+   "label": "continue_from null",
+   "named": {
+    "record": "<root>",
+    "continue_from": null
+   },
+   "result": "summary"
+  },
+  {
+   "label": "continue_from empty",
+   "named": {
+    "record": "<root>",
+    "continue_from": ""
+   },
+   "result": [
+    "ok",
+    {
+     "ok": false,
+     "error": "inspect_record: invalid cursor"
+    }
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "record": "<root>",
+    "surprise": 1
+   },
+   "result": "summary"
+  }
+ ],
+ "list_records_cases": [
+  {
+   "label": "empty dict",
+   "named": {},
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_1",
+       "record_root": "<root>/s_1",
+       "created_at": 1010.0,
+       "status": "ended",
+       "name": "beta",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 4,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "status",
+   "named": {
+    "status": "parked"
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 2,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "status int",
+   "named": {
+    "status": 5
+   },
+   "result": [
+    "ok",
+    {
+     "records": [],
+     "count": 0,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "status null",
+   "named": {
+    "status": null
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_1",
+       "record_root": "<root>/s_1",
+       "created_at": 1010.0,
+       "status": "ended",
+       "name": "beta",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 4,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "status list",
+   "named": {
+    "status": [
+     "parked"
+    ]
+   },
+   "result": [
+    "ok",
+    {
+     "records": [],
+     "count": 0,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "since_ts",
+   "named": {
+    "since_ts": 1015
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      }
+     ],
+     "count": 2,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "since_ts stringified",
+   "named": {
+    "since_ts": "1015"
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      }
+     ],
+     "count": 2,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "since_ts text",
+   "named": {
+    "since_ts": "later"
+   },
+   "result": [
+    "ValueError",
+    "could not convert string to float: 'later'"
+   ]
+  },
+  {
+   "label": "since_ts null",
+   "named": {
+    "since_ts": null
+   },
+   "result": [
+    "TypeError",
+    "float() argument must be a string or a real number, not 'NoneType'"
+   ]
+  },
+  {
+   "label": "since_ts list",
+   "named": {
+    "since_ts": [
+     1
+    ]
+   },
+   "result": [
+    "TypeError",
+    "float() argument must be a string or a real number, not 'list'"
+   ]
+  },
+  {
+   "label": "since_ts bool",
+   "named": {
+    "since_ts": true
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_1",
+       "record_root": "<root>/s_1",
+       "created_at": 1010.0,
+       "status": "ended",
+       "name": "beta",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 4,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "topology",
+   "named": {
+    "topology": "code_review"
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_1",
+       "record_root": "<root>/s_1",
+       "created_at": 1010.0,
+       "status": "ended",
+       "name": "beta",
+       "topology": "code_review"
+      }
+     ],
+     "count": 2,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "topology null",
+   "named": {
+    "topology": null
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_1",
+       "record_root": "<root>/s_1",
+       "created_at": 1010.0,
+       "status": "ended",
+       "name": "beta",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 4,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "topology int",
+   "named": {
+    "topology": 3
+   },
+   "result": [
+    "ok",
+    {
+     "records": [],
+     "count": 0,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "session_name",
+   "named": {
+    "session_name": "alpha"
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 1,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "session_name null",
+   "named": {
+    "session_name": null
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_1",
+       "record_root": "<root>/s_1",
+       "created_at": 1010.0,
+       "status": "ended",
+       "name": "beta",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 4,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "limit",
+   "named": {
+    "limit": 2
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      }
+     ],
+     "count": 2,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "limit stringified",
+   "named": {
+    "limit": "2"
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      }
+     ],
+     "count": 2,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "limit zero",
+   "named": {
+    "limit": 0
+   },
+   "result": [
+    "ValueError",
+    "limit must be >= 1 (got 0); omit it for 20"
+   ]
+  },
+  {
+   "label": "limit negative",
+   "named": {
+    "limit": -1
+   },
+   "result": [
+    "ValueError",
+    "limit must be >= 1 (got -1); omit it for 20"
+   ]
+  },
+  {
+   "label": "limit text",
+   "named": {
+    "limit": "lots"
+   },
+   "result": [
+    "ValueError",
+    "limit must be a whole number >= 1 (got 'lots'); omit it for 20"
+   ]
+  },
+  {
+   "label": "limit null",
+   "named": {
+    "limit": null
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_1",
+       "record_root": "<root>/s_1",
+       "created_at": 1010.0,
+       "status": "ended",
+       "name": "beta",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 4,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "limit bool",
+   "named": {
+    "limit": true
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      }
+     ],
+     "count": 1,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "limit float",
+   "named": {
+    "limit": 2.5
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      }
+     ],
+     "count": 2,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "all filters",
+   "named": {
+    "status": "parked",
+    "since_ts": 0,
+    "topology": "code_review",
+    "limit": 5
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      }
+     ],
+     "count": 1,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "status": "parked",
+    "surprise": 1
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 2,
+     "generated_at": 1700000000.0
+    }
+   ]
+  },
+  {
+   "label": "unknown key only",
+   "named": {
+    "surprise": 1
+   },
+   "result": [
+    "ok",
+    {
+     "records": [
+      {
+       "session_id": "s_3",
+       "record_root": "<root>/s_3",
+       "created_at": 1030.0,
+       "status": "running",
+       "name": "delta",
+       "topology": null
+      },
+      {
+       "session_id": "s_2",
+       "record_root": "<root>/s_2",
+       "created_at": 1020.0,
+       "status": "parked",
+       "name": "gamma",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_1",
+       "record_root": "<root>/s_1",
+       "created_at": 1010.0,
+       "status": "ended",
+       "name": "beta",
+       "topology": "code_review"
+      },
+      {
+       "session_id": "s_0",
+       "record_root": "<root>/s_0",
+       "created_at": 1000.0,
+       "status": "parked",
+       "name": "alpha",
+       "topology": "game_of_life"
+      }
+     ],
+     "count": 4,
+     "generated_at": 1700000000.0
+    }
+   ]
+  }
+ ],
+ "no_argument_named": [
+  {
+   "label": "no arguments",
+   "named": {}
+  },
+  {
+   "label": "a stray argument",
+   "named": {
+    "surprise": 1
+   }
+  },
+  {
+   "label": "several stray arguments",
+   "named": {
+    "a": 1,
+    "b": [
+     2
+    ],
+    "c": null
+   }
+  }
+ ],
+ "no_argument_results": {
+  "list_applications": [
+   "ok",
+   {
+    "applications": [
+     {
+      "name": "a",
+      "description": "first",
+      "runs": "r1",
+      "output_kind": "Verdict"
+     },
+     {
+      "name": "b",
+      "description": "second",
+      "runs": "r2",
+      "output_kind": "Solved"
+     }
+    ],
+    "count": 2
+   }
+  ],
+  "list_sessions": [
+   "ok",
+   {
+    "live": [
+     {
+      "session_id": "s1",
+      "name": "n_s1",
+      "driver": "ollama",
+      "workspace": "/w/s1"
+     }
+    ],
+    "parked": [
+     {
+      "session_id": "s2",
+      "name": "n_s2",
+      "driver": "ollama",
+      "workspace": "/w/s2"
+     }
+    ]
+   }
+  ]
+ }
+}

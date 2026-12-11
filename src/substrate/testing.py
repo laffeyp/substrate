@@ -24,13 +24,13 @@ from .kernel.log.record import load_envelopes
 from .record import all_divergences
 from .record import frame_sort_key
 
-_REGENERATE_ENV = "SUBSTRATE_REGENERATE_FIXTURES"
+_REGENERATE_ENVIRONMENT = "SUBSTRATE_REGENERATE_FIXTURES"
 
 
-def _matches(env: dict[str, Any], kind: str, partial: dict[str, Any]) -> bool:
-    if env.get("kind") != kind:
+def _matches(envelope: dict[str, Any], kind: str, partial: dict[str, Any]) -> bool:
+    if envelope.get("kind") != kind:
         return False
-    payload = env.get("payload") or {}
+    payload = envelope.get("payload") or {}
     return all(isinstance(payload, dict) and payload.get(k) == v for k, v in partial.items())
 
 
@@ -60,21 +60,21 @@ def assert_sequence(rec: Any, kinds: Sequence[str]) -> list[dict[str, Any]]:
     return envs
 
 
-def _scrub(obj: Any, workspace_paths: tuple[str, ...], drop_fields: tuple[str, ...]) -> Any:
-    if isinstance(obj, dict):
+def _scrub(value: Any, workspace_paths: tuple[str, ...], drop_fields: tuple[str, ...]) -> Any:
+    if isinstance(value, dict):
         return {
             k: _scrub(v, workspace_paths, drop_fields)
-            for k, v in obj.items()
+            for k, v in value.items()
             if k not in drop_fields
         }
-    if isinstance(obj, list):
-        return [_scrub(v, workspace_paths, drop_fields) for v in obj]
-    if isinstance(obj, str):
+    if isinstance(value, list):
+        return [_scrub(v, workspace_paths, drop_fields) for v in value]
+    if isinstance(value, str):
         for path in workspace_paths:
             if path:
-                obj = obj.replace(path, "<WS>")
-        return obj
-    return obj
+                value = value.replace(path, "<WS>")
+        return value
+    return value
 
 
 def normalize(
@@ -112,14 +112,14 @@ def pin_frames(
     the pin still catches any added, dropped or payload-changed frame.
     """
     envs = sorted(fresh, key=frame_sort_key) if order_invariant else fresh
-    if os.environ.get(_REGENERATE_ENV) == "1":
+    if os.environ.get(_REGENERATE_ENVIRONMENT) == "1":
         fixture.parent.mkdir(parents=True, exist_ok=True)
         fixture.write_text(json.dumps(envs, indent=1, sort_keys=True), encoding="utf-8")
         return []
     if not fixture.exists():
         raise AssertionError(
             f"committed fixture missing at {fixture}; regenerate with "
-            f"{_REGENERATE_ENV}=1 uv run python -m pytest <the pinning test>"
+            f"{_REGENERATE_ENVIRONMENT}=1 uv run python -m pytest <the pinning test>"
         )
     committed = json.loads(fixture.read_text(encoding="utf-8"))
     if order_invariant:

@@ -7,9 +7,11 @@ args_schema(Struct) equals the tool's pre-437 schema literal entry."""
 
 from __future__ import annotations
 
+import json
 import struct
 import subprocess
 import zlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -100,57 +102,25 @@ def _read_image_workspace(root: Path) -> Path:
     return blobs
 
 
-_READ_IMAGE_CASES = [
-    (
-        "png",
-        {"path": "small.png"},
-        ["small.png"],
-        ("RuntimeError", "read_image: no active run record (the tool runs outside a run)"),
-        ("ok", {"width": 8, "height": 6}),
-    ),
-    (
-        "downscaled png",
-        {"path": "big.png"},
-        ["big.png"],
-        ("RuntimeError", "read_image: no active run record (the tool runs outside a run)"),
-        ("ok", {"width": 1568, "height": 37}),
-    ),
-    (
-        "absolute",
-        {"path": "<root>/small.png"},
-        ["<root>/small.png"],
-        ("RuntimeError", "read_image: no active run record (the tool runs outside a run)"),
-        ("ok", {"width": 8, "height": 6}),
-    ),
-    (
-        "not an image",
-        {"path": "not_image.txt"},
-        ["not_image.txt"],
-        ("ValueError", "invalid literal for int() with base 10: '<nil>'"),
-        ("ValueError", "invalid literal for int() with base 10: '<nil>'"),
-    ),
-    (
-        "missing file",
-        {"path": "nope.png"},
-        ["nope.png"],
-        ("ValueError", "read_image: <root>/nope.png is not an image (sips could not read it)"),
-        ("ValueError", "read_image: <root>/nope.png is not an image (sips could not read it)"),
-    ),
-    (
-        "path null",
-        {"path": None},
-        [None],
-        ("ValueError", "read_image: <root>/None is not an image (sips could not read it)"),
-        ("ValueError", "read_image: <root>/None is not an image (sips could not read it)"),
-    ),
-    (
-        "unknown key",
-        {"path": "small.png", "bogus": 1},
-        [{"__arg_error__": "read_image: unknown argument(s) ['bogus']; it takes path"}],
-        None,
-        None,
-    ),
-]
+_TABLES = json.loads(
+    (Path(__file__).resolve().parents[2] / "fixtures" / "tool_args" / "read_family.json").read_text(
+        encoding="utf-8"
+    )
+)
+
+
+def _pair(value: Any) -> tuple[Any, ...] | None:
+    return None if value is None else tuple(value)
+
+
+def _rows(key: str, **convert: Callable[[Any], Any]) -> list[tuple[Any, ...]]:
+    return [
+        tuple(convert[field](value) if field in convert else value for field, value in case.items())
+        for case in _TABLES[key]
+    ]
+
+
+_READ_IMAGE_CASES = _rows("read_image_cases", outside_run=_pair, in_run=_pair)
 
 
 @pytest.mark.parametrize(
@@ -195,56 +165,7 @@ def test_read_image_in_a_run(
     assert mask_root((recorded, result), tmp_path) == (args, in_run)
 
 
-_FETCH_URL_IMAGE_CASES = [
-    (
-        "file scheme",
-        {"url": "file:///etc/passwd"},
-        ["file:///etc/passwd"],
-        ("ValueError", "fetch_url_image takes an http(s) URL, not 'file:///etc/passwd'"),
-    ),
-    (
-        "ftp scheme",
-        {"url": "ftp://x/y"},
-        ["ftp://x/y"],
-        ("ValueError", "fetch_url_image takes an http(s) URL, not 'ftp://x/y'"),
-    ),
-    (
-        "bare word",
-        {"url": "example"},
-        ["example"],
-        ("ValueError", "fetch_url_image takes an http(s) URL, not 'example'"),
-    ),
-    (
-        "url not str",
-        {"url": 5},
-        [5],
-        ("ValueError", "fetch_url_image takes an http(s) URL, not '5'"),
-    ),
-    (
-        "url null",
-        {"url": None},
-        [None],
-        ("ValueError", "fetch_url_image takes an http(s) URL, not 'None'"),
-    ),
-    (
-        "http",
-        {"url": "http://example.invalid/"},
-        ["http://example.invalid/"],
-        ("OSError", "stubbed: no browser launched"),
-    ),
-    (
-        "https",
-        {"url": "https://example.invalid/"},
-        ["https://example.invalid/"],
-        ("OSError", "stubbed: no browser launched"),
-    ),
-    (
-        "unknown key",
-        {"url": "http://x", "bogus": 1},
-        [{"__arg_error__": "fetch_url_image: unknown argument(s) ['bogus']; it takes url"}],
-        None,
-    ),
-]
+_FETCH_URL_IMAGE_CASES = _rows("fetch_url_image_cases", result=_pair)
 
 
 @pytest.mark.parametrize(
@@ -272,35 +193,7 @@ def test_fetch_url_image_pinned(
     assert mask_root(observed, tmp_path) == (args, result)
 
 
-_LIST_DIR_CASES = [
-    ("relative dir", {"path": "src"}, ["src"], ("ok", ["a.py", "pkg/"])),
-    ("dot", {"path": "."}, ["."], ("ok", [".hidden", "bin.dat", "notes.txt", "src/"])),
-    ("absolute", {"path": "<root>/src/pkg"}, ["<root>/src/pkg"], ("ok", ["b.py"])),
-    (
-        "file not dir",
-        {"path": "notes.txt"},
-        ["notes.txt"],
-        ("NotADirectoryError", "[Errno 20] Not a directory: '<root>/notes.txt'"),
-    ),
-    (
-        "missing",
-        {"path": "nope"},
-        ["nope"],
-        ("FileNotFoundError", "[Errno 2] No such file or directory: '<root>/nope'"),
-    ),
-    (
-        "path null",
-        {"path": None},
-        [None],
-        ("FileNotFoundError", "[Errno 2] No such file or directory: '<root>/None'"),
-    ),
-    (
-        "unknown key",
-        {"path": "src", "bogus": 1},
-        [{"__arg_error__": "list_dir: unknown argument(s) ['bogus']; it takes path"}],
-        None,
-    ),
-]
+_LIST_DIR_CASES = _rows("list_dir_cases", result=_pair)
 
 
 @pytest.mark.parametrize(
@@ -314,56 +207,7 @@ def test_list_dir_pinned(
     assert mask_root(observed, tmp_path) == (args, result)
 
 
-_GLOB_CASES = [
-    (
-        "pattern only",
-        {"pattern": "**/*.py"},
-        ["**/*.py"],
-        ("ok", ["<root>/src/a.py", "<root>/src/pkg/b.py"]),
-    ),
-    (
-        "pattern + root",
-        {"pattern": "*.py", "root": "src"},
-        ["*.py", "src"],
-        ("ok", ["<root>/src/a.py"]),
-    ),
-    ("root dot", {"pattern": "*.txt", "root": "."}, ["*.txt", "."], ("ok", ["<root>/notes.txt"])),
-    (
-        "root null via gap",
-        {"pattern": "*.txt", "root": None},
-        ["*.txt", None],
-        ("ok", ["<root>/notes.txt"]),
-    ),
-    (
-        "absolute root",
-        {"pattern": "*.py", "root": "<root>/src"},
-        ["*.py", "<root>/src"],
-        ("ok", ["<root>/src/a.py"]),
-    ),
-    ("root is a file", {"pattern": "*", "root": "notes.txt"}, ["*", "notes.txt"], ("ok", [])),
-    ("dotfile", {"pattern": ".*"}, [".*"], ("ok", ["<root>/.hidden"])),
-    ("no match", {"pattern": "**/*.zzz"}, ["**/*.zzz"], ("ok", [])),
-    (
-        "capped",
-        {"pattern": "many/*.m"},
-        ["many/*.m"],
-        (
-            "ok",
-            [
-                *(f"<root>/many/f{i:04d}.m" for i in range(200)),
-                "… (more than 200 files; narrow the pattern or root)",
-            ],
-        ),
-    ),
-    ("pattern not str", {"pattern": 7}, [7], ("ok", [])),
-    ("pattern null", {"pattern": None}, [None], ("ok", [])),
-    (
-        "unknown key",
-        {"pattern": "*", "path": "."},
-        [{"__arg_error__": "glob: unknown argument(s) ['path']; it takes pattern, root"}],
-        None,
-    ),
-]
+_GLOB_CASES = _rows("glob_cases", result=_pair)
 
 
 @pytest.mark.parametrize(
@@ -380,93 +224,7 @@ def test_glob_pinned(
     assert mask_root(observed, tmp_path) == (args, result)
 
 
-_GREP_CASES = [
-    (
-        "regex only",
-        {"regex": "beta"},
-        ["beta"],
-        (
-            "ok",
-            [
-                "<root>/.hidden:1: beta hidden",
-                "<root>/notes.txt:1: beta line",
-                "<root>/src/a.py:2: beta = 2",
-                "<root>/src/pkg/b.py:1: beta = 3",
-            ],
-        ),
-    ),
-    (
-        "regex + path",
-        {"regex": "beta", "path": "src"},
-        ["beta", "src"],
-        ("ok", ["<root>/src/a.py:2: beta = 2", "<root>/src/pkg/b.py:1: beta = 3"]),
-    ),
-    (
-        "path dot",
-        {"regex": "gamma", "path": "."},
-        ["gamma", "."],
-        ("ok", ["<root>/src/pkg/b.py:2: gamma = 4"]),
-    ),
-    (
-        "path null via gap",
-        {"regex": "beta", "path": None},
-        ["beta", None],
-        (
-            "ok",
-            [
-                "<root>/.hidden:1: beta hidden",
-                "<root>/notes.txt:1: beta line",
-                "<root>/src/a.py:2: beta = 2",
-                "<root>/src/pkg/b.py:1: beta = 3",
-            ],
-        ),
-    ),
-    (
-        "path is a file",
-        {"regex": "beta", "path": "notes.txt"},
-        ["beta", "notes.txt"],
-        ("ok", ["<root>/notes.txt:1: beta line"]),
-    ),
-    (
-        "absolute path",
-        {"regex": "alpha", "path": "<root>/src"},
-        ["alpha", "<root>/src"],
-        ("ok", ["<root>/src/a.py:1: alpha = 1"]),
-    ),
-    (
-        "real regex",
-        {"regex": "^\\s+gamma\\s*="},
-        ["^\\s+gamma\\s*="],
-        ("ok", ["<root>/src/pkg/b.py:2: gamma = 4"]),
-    ),
-    (
-        "invalid regex",
-        {"regex": "("},
-        ["("],
-        ("ValueError", "grep: invalid regex '(': missing ), unterminated subpattern at position 0"),
-    ),
-    ("no match", {"regex": "zzzz"}, ["zzzz"], ("ok", [])),
-    (
-        "capped",
-        {"regex": "hit"},
-        ["hit"],
-        (
-            "ok",
-            [
-                *(f"<root>/big.txt:{n}: hit" for n in range(1, 101)),
-                "… (capped at 100 matches; narrow the pattern or path)",
-            ],
-        ),
-    ),
-    ("regex not str", {"regex": 7}, [7], ("ok", [])),
-    ("regex null", {"regex": None}, [None], ("ok", [])),
-    (
-        "unknown key",
-        {"regex": "beta", "pattern": "x"},
-        [{"__arg_error__": "grep: unknown argument(s) ['pattern']; it takes regex, path"}],
-        None,
-    ),
-]
+_GREP_CASES = _rows("grep_cases", result=_pair)
 
 
 @pytest.mark.parametrize(

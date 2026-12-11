@@ -289,7 +289,7 @@ class _RaisingPolicy(TerminationPolicy):
     def __init__(self):
         super().__init__("raising", lambda c: Decision.CONTINUE)
 
-    def decide(self, ctx):
+    def decide(self, context):
         raise RuntimeError("policy exploded")
 
 
