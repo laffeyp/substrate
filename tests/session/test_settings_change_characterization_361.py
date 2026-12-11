@@ -26,9 +26,11 @@ from substrate.kernel.runtime import Runtime
 from substrate.record import all_divergences
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
-from tests._characterization_361 import FIXTURE_DIR, normalize, pin_or_regen
+from substrate.testing import normalize
+from substrate.testing import pin_frames
 from tests.support.session_build import session_config
 
+_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 _FIXTURE = "settings_change.frames.json"
 
 
@@ -76,8 +78,8 @@ def test_settings_change_frame_stream_is_pinned(tmp_path: Path) -> None:
     """The pin: the whole two-turn frame stream matches the committed fixture via 359's
     comparator. A refactor that changes the frames a settings change writes fails here."""
     root, ws = _run_settings_change(tmp_path)
-    fresh = normalize(list(read_record(root)), (ws,))
-    diffs = pin_or_regen(fresh, _FIXTURE)
+    fresh = normalize(list(read_record(root)), workspace_paths=(ws,))
+    diffs = pin_frames(fresh, _FIXTURE_DIR / _FIXTURE)
     assert diffs == [], f"settings-change frame stream diverged from the fixture: {diffs[:5]}"
 
 
@@ -85,7 +87,7 @@ def test_planted_frame_change_is_caught() -> None:
     """Observation contract (card 361): alter one frame the pin covers and the comparator
     reports it, naming the frame seq and the field. The committed fixture is read-only; the
     mutation is on an in-memory deep copy."""
-    fixture = FIXTURE_DIR / _FIXTURE
+    fixture = _FIXTURE_DIR / _FIXTURE
     assert fixture.exists(), f"settings-change fixture missing at {fixture}"
     committed: list[dict[str, Any]] = json.loads(fixture.read_text(encoding="utf-8"))
 

@@ -12,6 +12,7 @@ a paused run survives on a named persistent root, resumable by a process that di
 it)."""
 
 from enum import StrEnum
+from pathlib import Path
 
 import pytest
 from msgspec import Struct
@@ -30,7 +31,10 @@ from substrate.termination import (
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
-from tests._characterization_361 import normalize, pin_or_regen
+from substrate.testing import normalize
+from substrate.testing import pin_frames
+
+_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
 
 # ── the topology: stage1 runs, the run PAUSES awaiting input, an external ApprovalGranted
@@ -171,7 +175,7 @@ async def test_resume_frame_stream_is_pinned(tmp_path):
     is deterministic and records no absolute paths, so no normalization is needed."""
     root = tmp_path / "run"
     await _run_pause_resume(root)
-    diffs = pin_or_regen(normalize(list(read_record(root))), "resume.frames.json")
+    diffs = pin_frames(normalize(list(read_record(root))), _FIXTURE_DIR / "resume.frames.json")
     assert diffs == [], f"resume frame stream diverged from the committed fixture: {diffs[:5]}"
 
 

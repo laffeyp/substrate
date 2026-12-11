@@ -7,12 +7,17 @@ A run that finalises while Producers/inputs/predicates failed must LOOK broken t
 error, not a raw traceback.
 """
 
+from pathlib import Path
+
 from click.testing import CliRunner
 
 from substrate.kernel.log.record import read_record
 from substrate.cli import main
 from substrate.cli._common import EXIT_FAILED, EXIT_OK
-from tests._characterization_361 import normalize, pin_or_regen
+from substrate.testing import normalize
+from substrate.testing import pin_frames
+
+_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
 _BROKEN = """
 from substrate.termination import quiescence
@@ -112,7 +117,7 @@ def test_cli_failure_frame_stream_is_pinned(tmp_path):
     mod.write_text(_BROKEN)
     root = tmp_path / "r_pin"
     CliRunner().invoke(main, ["run", "--topology-module", f"{mod}:build", "--root", str(root)])
-    diffs = pin_or_regen(normalize(list(read_record(root))), "cli_failure.frames.json")
+    diffs = pin_frames(normalize(list(read_record(root))), _FIXTURE_DIR / "cli_failure.frames.json")
     assert diffs == [], f"CLI-failure frame stream diverged from the committed fixture: {diffs[:5]}"
 
 

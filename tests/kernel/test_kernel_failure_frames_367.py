@@ -35,7 +35,10 @@ from substrate.kernel.producer import Producer
 from substrate.kernel.view import View
 from substrate.kernel.constants import ViewName
 from substrate.kernel.termination import Decision, TerminationPolicy
-from tests._characterization_361 import FIXTURE_DIR, normalize, pin_or_regen
+from substrate.testing import normalize
+from substrate.testing import pin_frames
+
+_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
 
 class Ok(Struct, frozen=True):
@@ -119,7 +122,9 @@ async def test_view_failure_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "view_failure"
     result = await Runtime(root).run(_view_failure_topo())
     assert result.status == "failed"
-    diffs = pin_or_regen(normalize(list(read_record(root))), "view_failure.frames.json")
+    diffs = pin_frames(
+        normalize(list(read_record(root))), _FIXTURE_DIR / "view_failure.frames.json"
+    )
     assert diffs == [], (
         f"view_failure frame stream diverged from the committed fixture: {diffs[:5]}"
     )
@@ -129,7 +134,9 @@ async def test_kernel_error_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "kernel_error"
     result = await Runtime(root).run(_kernel_error_topo())
     assert result.status == "failed"
-    diffs = pin_or_regen(normalize(list(read_record(root))), "kernel_error.frames.json")
+    diffs = pin_frames(
+        normalize(list(read_record(root))), _FIXTURE_DIR / "kernel_error.frames.json"
+    )
     assert diffs == [], (
         f"kernel_error frame stream diverged from the committed fixture: {diffs[:5]}"
     )
@@ -139,7 +146,9 @@ async def test_stuck_quiescent_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "stuck_quiescent"
     result = await Runtime(root).run(_never_finalises_topo())
     assert result.status == "failed"
-    diffs = pin_or_regen(normalize(list(read_record(root))), "stuck_quiescent.frames.json")
+    diffs = pin_frames(
+        normalize(list(read_record(root))), _FIXTURE_DIR / "stuck_quiescent.frames.json"
+    )
     assert diffs == [], (
         f"stuck_quiescent frame stream diverged from the committed fixture: {diffs[:5]}"
     )
@@ -151,8 +160,8 @@ async def test_planted_change_to_a_failure_frame_is_caught(tmp_path: Path) -> No
     frame. This is the proof that routing the failure terminals through the one append path cannot
     silently alter a recorded frame without a pin turning red.
 
-    Compares the tampered run against the committed fixture directly (not through `pin_or_regen`),
-    so this assertion never writes the fixture — even under `SUBSTRATE_REGEN_CHARACTERIZATION_361`."""
+    Compares the tampered run against the committed fixture directly (not through `pin_frames`),
+    so this assertion never writes the fixture — even under `SUBSTRATE_REGENERATE_FIXTURES`."""
     import json
 
     root = tmp_path / "planted"
@@ -161,7 +170,7 @@ async def test_planted_change_to_a_failure_frame_is_caught(tmp_path: Path) -> No
     for env in envs:
         if env["kind"] == "substrate.RunFinalised":
             env["payload"]["view"] = "tampered"  # a planted change the committed fixture lacks
-    committed = json.loads((FIXTURE_DIR / "view_failure.frames.json").read_text(encoding="utf-8"))
+    committed = json.loads((_FIXTURE_DIR / "view_failure.frames.json").read_text(encoding="utf-8"))
     diffs = all_divergences(envs, committed, {})
     assert [(d.seq, d.field) for d in diffs] == [(4, "view")], (
         f"the pin failed to catch the planted `view` change; divergences={[(d.seq, d.field) for d in diffs]}"
