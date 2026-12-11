@@ -27,7 +27,7 @@ from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
-_PACKAGE = Path(__file__).resolve().parent.parent.parent / "src/substrate/topologies/session"
+_PACKAGE = Path(__file__).resolve().parent.parent.parent / "src/substrate/session"
 
 
 def _trigger_ids(topo: Topology) -> list[str]:
@@ -81,6 +81,11 @@ def test_the_turn_cap_reason_names_turns_and_old_records_still_read() -> None:
     assert SessionEndReason.TURN_CAP == "turn_cap"
     assert LEGACY_SESSION_END_REASONS == {"timeout": "turn_cap"}
     assert "timeout" not in {r.value for r in SessionEndReason}
+
+
+def test_the_scanned_session_package_exists_and_has_files() -> None:
+    assert _PACKAGE.is_dir(), _PACKAGE
+    assert len(list(_PACKAGE.glob("*.py"))) > 20
 
 
 def test_no_raw_kind_literal_in_the_session_package() -> None:
