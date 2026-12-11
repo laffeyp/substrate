@@ -21,33 +21,13 @@ from substrate.assay.oracle import EXTERNAL_GRADER, Result, Verdict
 from substrate.assay.report import _repro_aggregate, build_report, exact_mcnemar_p
 from substrate.assay.run import CaseResult, UsageTotals
 from substrate.assay.suite import FULL, Arm, Case, Suite
-
-
-def _cr(passed: bool, repro: str, arm: str = "solver", case_id: str = "c0") -> CaseResult:
-    """A minimal CaseResult for the aggregation tests — usage/timing zeroed, oracle stubbed."""
-    return CaseResult(
-        arm=arm,
-        role=FULL,
-        case_id=case_id,
-        trial=0,
-        result=Result(
-            verdict=Verdict.PASS if passed else Verdict.FAIL,
-            score=1.0 if passed else 0.0,
-            metric="resolved",
-            oracle_class=EXTERNAL_GRADER,
-            replayable=False,
-        ),
-        usage=UsageTotals(0, 0, 0, 0, False),
-        elapsed_ms=0,
-        root="",
-        reproduction=repro,
-    )
+from tests.assay.case_results import cr, cr_verdict, floor_suite
 
 
 def test_repro_aggregate_perfect_agreement_yields_kappa_one():
     # Every RESOLVED matches a pass and every REPRODUCED matches a fail — the trusted-repro case.
     # a=3 (resolved+passed), b=0, c=0, d=2 (reproduced+failed) -> agreement = 1.0, kappa = 1.0.
-    rows = [_cr(True, "resolved") for _ in range(3)] + [_cr(False, "reproduced") for _ in range(2)]
+    rows = [cr(True, "resolved") for _ in range(3)] + [cr(False, "reproduced") for _ in range(2)]
     twox2, kappa, agree = _repro_aggregate(rows)
     assert twox2 == {
         "resolved_and_passed": 3,
@@ -67,7 +47,7 @@ def test_repro_aggregate_trivially_passing_repro_raw_agreement_collapses_to_orac
     # (repro) is degenerate at "always RESOLVED", so p_e = p_o = 0.8 and κ = 0. This is
     # precisely why raw agreement is NOT the number and κ is: a trivially-passing repro trips a
     # loud tell (κ ≈ 0) that raw agreement (0.8) HIDES.
-    rows = [_cr(True, "resolved") for _ in range(8)] + [_cr(False, "resolved") for _ in range(2)]
+    rows = [cr(True, "resolved") for _ in range(8)] + [cr(False, "resolved") for _ in range(2)]
     twox2, kappa, agree = _repro_aggregate(rows)
     assert twox2 == {
         "resolved_and_passed": 8,
@@ -86,7 +66,7 @@ def test_repro_aggregate_undefined_kappa_on_both_marginals_collapsed():
     # BOTH marginals degenerate (every row is resolved+passed) -> p_o = 1.0, p_e = 1.0,
     # (1 - p_e) = 0 -> kappa is genuinely undefined (Cohen 1960 degenerate case). Returns None.
     # The 2x2 and raw agreement are still reported (agreement = 1.0) because those are defined.
-    rows = [_cr(True, "resolved") for _ in range(5)]
+    rows = [cr(True, "resolved") for _ in range(5)]
     twox2, kappa, agree = _repro_aggregate(rows)
     assert twox2 == {
         "resolved_and_passed": 5,
@@ -101,7 +81,7 @@ def test_repro_aggregate_undefined_kappa_on_both_marginals_collapsed():
 def test_repro_aggregate_all_disagreement_yields_negative_kappa():
     # Every RESOLVED aligns with a FAIL and every REPRODUCED aligns with a PASS — perfect
     # ANTI-agreement. n=4, a=0, b=2, c=2, d=0. p_o = 0. p_e = (2*2 + 2*2)/16 = 0.5. kappa = -1.
-    rows = [_cr(False, "resolved") for _ in range(2)] + [_cr(True, "reproduced") for _ in range(2)]
+    rows = [cr(False, "resolved") for _ in range(2)] + [cr(True, "reproduced") for _ in range(2)]
     twox2, kappa, agree = _repro_aggregate(rows)
     assert twox2["resolved_and_failed"] == 2
     assert twox2["reproduced_and_passed"] == 2
@@ -113,7 +93,7 @@ def test_repro_aggregate_other_verdicts_excluded_from_twox2():
     # `other` (or empty, or an unrecognised string) is legitimately no-signal — excluded from
     # both the 2x2 counts and the marginals. Two REPRODUCED-FAIL + one OTHER row -> n=2 in the
     # 2x2, not 3.
-    rows = [_cr(False, "reproduced"), _cr(False, "reproduced"), _cr(True, "other")]
+    rows = [cr(False, "reproduced"), cr(False, "reproduced"), cr(True, "other")]
     twox2, _kappa, _agree = _repro_aggregate(rows)
     assert twox2 is not None
     assert sum(twox2.values()) == 2
@@ -122,7 +102,7 @@ def test_repro_aggregate_other_verdicts_excluded_from_twox2():
 def test_repro_aggregate_returns_none_on_all_other_or_empty():
     # No signal at all -> all three returns are None. The ArmReport fields then stay None so a
     # downstream reader can distinguish "no repro data" from "signal was zero".
-    rows = [_cr(True, "other"), _cr(False, ""), _cr(True, "")]
+    rows = [cr(True, "other"), cr(False, ""), cr(True, "")]
     twox2, kappa, agree = _repro_aggregate(rows)
     assert twox2 is None and kappa is None and agree is None
 
@@ -138,10 +118,10 @@ def test_repro_aggregate_moderate_agreement_gives_moderate_kappa():
     # n=10, agreement = 8/10 = 0.8. Marginals split 5/5 and 5/5. Cross-check by hand:
     # p_e = (5*5 + 5*5) / 100 = 0.5. kappa = (0.8 - 0.5) / (1 - 0.5) = 0.6.
     rows = (
-        [_cr(True, "resolved") for _ in range(4)]
-        + [_cr(False, "resolved")]
-        + [_cr(True, "reproduced")]
-        + [_cr(False, "reproduced") for _ in range(4)]
+        [cr(True, "resolved") for _ in range(4)]
+        + [cr(False, "resolved")]
+        + [cr(True, "reproduced")]
+        + [cr(False, "reproduced") for _ in range(4)]
     )
     _twox2, kappa, agree = _repro_aggregate(rows)
     assert agree == pytest.approx(0.8)
@@ -155,7 +135,7 @@ def test_repro_aggregate_excludes_non_canonical_case_as_drift():
     # `.lower()`-normalised these and silently included them, hiding a real signal (a wrong
     # writer emitting mis-cased enum values). This test pins the correct posture: exclude and
     # keep the 2x2 empty so an in-loop reader can notice the drift by seeing zero repro cells.
-    rows = [_cr(True, "RESOLVED"), _cr(False, "Reproduced")]
+    rows = [cr(True, "RESOLVED"), cr(False, "Reproduced")]
     twox2, kappa, agree = _repro_aggregate(rows)
     assert twox2 is None
     assert kappa is None
@@ -258,8 +238,8 @@ def test_build_report_carries_repro_fields_when_data_present():
         null_rule="",
     )
     results = [
-        _cr(True, "resolved", case_id="c0"),
-        _cr(False, "reproduced", case_id="c0"),
+        cr(True, "resolved", case_id="c0"),
+        cr(False, "reproduced", case_id="c0"),
     ]
     report = build_report(suite, results)
     (line,) = report.arms
@@ -287,7 +267,7 @@ def test_build_report_repro_fields_stay_none_on_coding_style_data():
         primary_metric="resolved",
         null_rule="",
     )
-    results = [_cr(True, ""), _cr(False, "")]  # no repro column
+    results = [cr(True, ""), cr(False, "")]  # no repro column
     report = build_report(suite, results)
     (line,) = report.arms
     assert line.repro_2x2 is None
@@ -325,8 +305,8 @@ def test_build_report_repro_fields_survive_the_paired_comparison_branch():
         # Candidate: 4/4 pass with RESOLVED (agree_pos — resolved_and_passed).
         results = []
         for i in range(4):
-            results.append(_cr(passed=(i < 2), repro="reproduced", arm="control", case_id=f"c{i}"))
-            results.append(_cr(passed=True, repro="resolved", arm="candidate", case_id=f"c{i}"))
+            results.append(cr(passed=(i < 2), repro="reproduced", arm="control", case_id=f"c{i}"))
+            results.append(cr(passed=True, repro="resolved", arm="candidate", case_id=f"c{i}"))
         report = build_report(suite, results)
         by_name = {a.arm: a for a in report.arms}
 
@@ -435,7 +415,7 @@ def test_arm_report_resolve_per_call_efficiency_field():
 
     # Zero-call arm (a salvage-only run producing no metered calls) -> resolve_per_call is None,
     # not a ZeroDivisionError.
-    zero = _cr(True, "")  # UsageTotals(0,0,0,0,False) via _cr's stub
+    zero = cr(True, "")  # UsageTotals(0,0,0,0,False) via cr's stub
     report_zero = build_report(suite, [zero])
     (line_zero,) = report_zero.arms
     assert line_zero.model_calls == 0
@@ -516,7 +496,7 @@ def test_arm_report_recall_fields_none_when_no_cells_carry_recall():
         primary_metric="resolved",
         null_rule="",
     )
-    report = build_report(suite, [_cr(True, "")])  # coding-style: no recall on the Result
+    report = build_report(suite, [cr(True, "")])  # coding-style: no recall on the Result
     (line,) = report.arms
     assert line.mean_recall_at_k is None
     assert line.full_recall_at_k_rate is None
@@ -525,62 +505,15 @@ def test_arm_report_recall_fields_none_when_no_cells_carry_recall():
 # ── Sprint 170 (F3 fold): RUN_UNPUBLISHABLE publish-refusal branch ───────────────────────────
 
 
-def _cr_verdict(
-    verdict: Verdict, arm: str = "solver", case_id: str = "c0", trial: int = 0
-) -> CaseResult:
-    """A CaseResult with an explicit Verdict — covers PASS / FAIL / NO_VERDICT for the
-    graded-rate-floor tests. Usage/timing zeroed, reproduction empty."""
-    return CaseResult(
-        arm=arm,
-        role=FULL,
-        case_id=case_id,
-        trial=trial,
-        result=Result(
-            verdict=verdict,
-            score=1.0 if verdict is Verdict.PASS else 0.0,
-            metric="resolved",
-            oracle_class=EXTERNAL_GRADER,
-            replayable=False,
-        ),
-        usage=UsageTotals(0, 0, 0, 0, False),
-        elapsed_ms=0,
-        root="",
-        reproduction="",
-    )
-
-
-def _floor_suite(*arm_names: str, control: str = "control", n_cases: int = 10) -> Suite:
-    """A Suite with `n_cases` cases and the given arms. Every arm uses the same throwaway
-    build (unused by build_report). `control` is the control arm; each arm here becomes an
-    Arm(role=FULL). Roles do not matter for the floor tests."""
-    arms = tuple(
-        Arm(name=name, role=FULL, build=lambda _c: None)  # type: ignore[arg-type,return-value]
-        for name in (control, *arm_names)
-    )
-    cases = tuple(Case(case_id=f"c{i}", payload={}, ground_truth=None) for i in range(n_cases))
-    return Suite(
-        name="s",
-        version="0.1",
-        cases=cases,
-        arms=arms,
-        oracle=type("O", (), {"grade": lambda self, _r, _g: None})(),
-        control_arm=control,
-        primary_metric="resolved",
-        null_rule="",
-    )
-
-
 def test_report_unpublishable_empty_by_default_no_floor_passed():
     """Backward compat: `build_report` without `graded_rate_floor` produces an empty
     `unpublishable` tuple even when the run has NO_VERDICT cells. The old arm-completeness
     gate still fires (deltas collapse to None), but no RunUnpublishable entries surface."""
-    suite = _floor_suite("solver", n_cases=10)
+    suite = floor_suite("solver", n_cases=10)
     # solver graded 7 of 10 (3 NO_VERDICT); control graded all 10.
-    results = [_cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(10)]
-    results += [_cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(7)]
-    results += [
-        _cr_verdict(Verdict.NO_VERDICT, arm="solver", case_id=f"c{i}") for i in range(7, 10)
-    ]
+    results = [cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(10)]
+    results += [cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(7)]
+    results += [cr_verdict(Verdict.NO_VERDICT, arm="solver", case_id=f"c{i}") for i in range(7, 10)]
 
     report = build_report(suite, results)
     assert report.unpublishable == ()  # no floor passed, no entries
@@ -593,12 +526,10 @@ def test_report_unpublishable_empty_by_default_no_floor_passed():
 def test_report_unpublishable_names_below_floor_arm():
     """With `graded_rate_floor=0.8`, a solver with 7/10 graded (0.7) trips the branch: one
     RunUnpublishable entry names the arm; delta stays None."""
-    suite = _floor_suite("solver", n_cases=10)
-    results = [_cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(10)]
-    results += [_cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(7)]
-    results += [
-        _cr_verdict(Verdict.NO_VERDICT, arm="solver", case_id=f"c{i}") for i in range(7, 10)
-    ]
+    suite = floor_suite("solver", n_cases=10)
+    results = [cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(10)]
+    results += [cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(7)]
+    results += [cr_verdict(Verdict.NO_VERDICT, arm="solver", case_id=f"c{i}") for i in range(7, 10)]
 
     report = build_report(suite, results, graded_rate_floor=0.8)
     assert len(report.unpublishable) == 1
@@ -619,16 +550,14 @@ def test_report_unpublishable_empty_when_all_arms_meet_floor():
     """Same 7/10 graded solver against a loose floor of 0.5 — solver meets it, no
     RunUnpublishable entry surfaces, and the delta gate opens (deltas compute or return
     None from the bootstrap's own inconclusive path, but not from the floor gate)."""
-    suite = _floor_suite("solver", n_cases=10)
+    suite = floor_suite("solver", n_cases=10)
     # Mix of PASS + FAIL on both arms so the bootstrap has variance and produces a delta
     # rather than collapsing on all-pass degeneracy. Solver graded 7 of 10, floor=0.5 → meets.
-    results = [_cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(6)]
-    results += [_cr_verdict(Verdict.FAIL, arm="control", case_id=f"c{i}") for i in range(6, 10)]
-    results += [_cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(4)]
-    results += [_cr_verdict(Verdict.FAIL, arm="solver", case_id=f"c{i}") for i in range(4, 7)]
-    results += [
-        _cr_verdict(Verdict.NO_VERDICT, arm="solver", case_id=f"c{i}") for i in range(7, 10)
-    ]
+    results = [cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(6)]
+    results += [cr_verdict(Verdict.FAIL, arm="control", case_id=f"c{i}") for i in range(6, 10)]
+    results += [cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(4)]
+    results += [cr_verdict(Verdict.FAIL, arm="solver", case_id=f"c{i}") for i in range(4, 7)]
+    results += [cr_verdict(Verdict.NO_VERDICT, arm="solver", case_id=f"c{i}") for i in range(7, 10)]
 
     report = build_report(suite, results, graded_rate_floor=0.5)
     # Primary pin: floor met on every arm → no RunUnpublishable entries. Whether the delta
@@ -642,16 +571,16 @@ def test_report_unpublishable_empty_when_all_arms_meet_floor():
 
 def test_report_unpublishable_lists_every_below_floor_arm():
     """Multiple arms below the floor produce multiple RunUnpublishable entries."""
-    suite = _floor_suite("solver_a", "solver_b", n_cases=10)
-    results = [_cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(10)]
+    suite = floor_suite("solver_a", "solver_b", n_cases=10)
+    results = [cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(10)]
     # solver_a graded 5 of 10; solver_b graded 6 of 10; both below 0.8.
-    results += [_cr_verdict(Verdict.PASS, arm="solver_a", case_id=f"c{i}") for i in range(5)]
+    results += [cr_verdict(Verdict.PASS, arm="solver_a", case_id=f"c{i}") for i in range(5)]
     results += [
-        _cr_verdict(Verdict.NO_VERDICT, arm="solver_a", case_id=f"c{i}") for i in range(5, 10)
+        cr_verdict(Verdict.NO_VERDICT, arm="solver_a", case_id=f"c{i}") for i in range(5, 10)
     ]
-    results += [_cr_verdict(Verdict.PASS, arm="solver_b", case_id=f"c{i}") for i in range(6)]
+    results += [cr_verdict(Verdict.PASS, arm="solver_b", case_id=f"c{i}") for i in range(6)]
     results += [
-        _cr_verdict(Verdict.NO_VERDICT, arm="solver_b", case_id=f"c{i}") for i in range(6, 10)
+        cr_verdict(Verdict.NO_VERDICT, arm="solver_b", case_id=f"c{i}") for i in range(6, 10)
     ]
 
     report = build_report(suite, results, graded_rate_floor=0.8)
@@ -665,13 +594,13 @@ def test_report_unpublishable_lists_every_below_floor_arm():
 def test_report_unpublishable_covers_control_arm_when_control_falls_short():
     """A control arm below the floor lands in `unpublishable` too — the report does not
     silently exempt the control from the discipline it applies to every other arm."""
-    suite = _floor_suite("solver", n_cases=10)
+    suite = floor_suite("solver", n_cases=10)
     # control graded only 6 of 10; solver graded all 10.
-    results = [_cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(6)]
+    results = [cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(6)]
     results += [
-        _cr_verdict(Verdict.NO_VERDICT, arm="control", case_id=f"c{i}") for i in range(6, 10)
+        cr_verdict(Verdict.NO_VERDICT, arm="control", case_id=f"c{i}") for i in range(6, 10)
     ]
-    results += [_cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(10)]
+    results += [cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(10)]
 
     report = build_report(suite, results, graded_rate_floor=0.8)
     unpub_arms = sorted(e.arm for e in report.unpublishable)
@@ -685,12 +614,10 @@ def test_report_unpublishable_covers_control_arm_when_control_falls_short():
 def test_report_unpublishable_reason_string_contains_the_arithmetic():
     """The reason string carries the fraction, the threshold, and the NO_VERDICT count so a
     reader without the ArmReport in front of them still sees the arithmetic."""
-    suite = _floor_suite("solver", n_cases=10)
-    results = [_cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(10)]
-    results += [_cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(6)]
-    results += [
-        _cr_verdict(Verdict.NO_VERDICT, arm="solver", case_id=f"c{i}") for i in range(6, 10)
-    ]
+    suite = floor_suite("solver", n_cases=10)
+    results = [cr_verdict(Verdict.PASS, arm="control", case_id=f"c{i}") for i in range(10)]
+    results += [cr_verdict(Verdict.PASS, arm="solver", case_id=f"c{i}") for i in range(6)]
+    results += [cr_verdict(Verdict.NO_VERDICT, arm="solver", case_id=f"c{i}") for i in range(6, 10)]
 
     report = build_report(suite, results, graded_rate_floor=0.8)
     entry = report.unpublishable[0]

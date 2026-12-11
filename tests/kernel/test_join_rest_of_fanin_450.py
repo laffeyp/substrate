@@ -21,7 +21,7 @@ from substrate.joins import Join
 from substrate.topologies import _code_review, _research_sweep_ci
 from substrate.topologies.code_evolution import ci_responders, code_evolution_topology
 from substrate.topologies.code_review import CRITIQUES
-from tests.topologies.test_code_evolution_declared_383 import _GENOME, _TASK
+from tests.support.code_evolution_task import GENOME, TASK
 
 
 def _fired(events: list[dict[str, Any]], trigger_id: str) -> list[dict[str, Any]]:
@@ -72,8 +72,8 @@ async def test_code_evolution_breeder_fires_once_per_generation_at_its_nth_fitne
 ) -> None:
     n = 2
     topo = code_evolution_topology(
-        _TASK,
-        responders=ci_responders(_GENOME, n),
+        TASK,
+        responders=ci_responders(GENOME, n),
         n=n,
         max_gens=3,
         patience=5,

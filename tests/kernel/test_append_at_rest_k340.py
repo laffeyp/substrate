@@ -36,7 +36,7 @@ from substrate.session.registry import (
     SessionStatus,
     _scan_record_status,
 )
-from tests.kernel.test_resume import ApprovalGranted, pause_resume_topology
+from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 from tests.support.session_build import session_config
 
 
@@ -132,13 +132,13 @@ async def test_refusals_leave_the_record_unchanged(tmp_path: Path) -> None:
 
 
 def api_stage1_done() -> type:
-    from tests.kernel.test_resume import Stage1Done
+    from tests.support.pause_resume import Stage1Done
 
     return Stage1Done
 
 
 async def _stage1(_input: Any) -> Any:
-    from tests.kernel.test_resume import Stage1Done
+    from tests.support.pause_resume import Stage1Done
 
     yield Stage1Done(value=1)
 
@@ -150,13 +150,13 @@ async def test_a_live_run_holds_the_lock(tmp_path: Path) -> None:
     release = asyncio.Event()
 
     async def _waits(_input: Any) -> Any:
-        from tests.kernel.test_resume import Stage1Done
+        from tests.support.pause_resume import Stage1Done
 
         entered.set()
         await release.wait()
         yield Stage1Done(value=1)
 
-    from tests.kernel.test_resume import Stage1Done
+    from tests.support.pause_resume import Stage1Done
 
     waits = Producer(_waits, (Stage1Done,))
     topology = Topology(producers=(waits,), initial=(Initial(waits, input=None),))
