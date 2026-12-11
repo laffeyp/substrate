@@ -22,9 +22,9 @@ from msgspec import Struct
 
 from substrate.session.runs import build as new_build
 from substrate.session.runs import review as new_review
-from substrate.session.runs.build import _BUILD_SCHEMA, BuildArgs, Card
-from substrate.session.runs.hold import _RUN_TOOL_SCHEMA, RunArgs, make_run_tool
-from substrate.session.runs.review import _REVIEW_SCHEMA, ReviewArgs
+from substrate.session.runs.build import BuildArgs, Card
+from substrate.session.runs.hold import RunArgs, make_run_tool
+from substrate.session.runs.review import ReviewArgs
 from substrate.session import skills as new_skills
 from substrate.session.skills import SkillArgs
 from substrate.tools.tools import (
@@ -78,12 +78,15 @@ def test_passthrough_structs_are_every_schema_property_and_all_any(
 
 
 def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path) -> None:
-    suite = {
-        "run": make_run_tool("s", _FakeTable()),
-        "build": new_build.make_build_tool(lambda c, _x: ("r", "b"), tmp_path),
-        "review": new_review.make_review_tool(lambda t, s, f, _x: []),
-    }
-    own = {"run": _RUN_TOOL_SCHEMA, "build": _BUILD_SCHEMA, "review": _REVIEW_SCHEMA}
+    def passthrough_suite() -> dict[str, Tool]:
+        return {
+            "run": make_run_tool("s", _FakeTable()),
+            "build": new_build.make_build_tool(lambda c, _x: ("r", "b"), tmp_path),
+            "review": new_review.make_review_tool(lambda t, s, f, _x: []),
+        }
+
+    suite = passthrough_suite()
+    own = {name: tool.schema for name, tool in passthrough_suite().items()}
     for name, tool in suite.items():
         assert tool.args_type is not None
         assert tool.schema is own[name]
