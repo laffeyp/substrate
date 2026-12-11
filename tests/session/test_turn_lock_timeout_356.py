@@ -12,34 +12,18 @@ from __future__ import annotations
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from substrate.models import DeterministicResponder
-from substrate.session import UserMessage, session_topology
-from substrate.session.registry import SessionBusy, SessionManifest, SessionRegistry
-from tests.support.session_build import session_config
+from substrate.session.registry import SessionBusy, SessionRegistry
+from tests.support.registry_build import build_registry, run_turn
 
 SID = "s_00000000000000e3"
 
 
 def _registry(tmp_path: Path) -> SessionRegistry:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
-            config=session_config(
-                driver=DeterministicResponder(seed=0),
-                driver_context_tokens=100_000,
-                seed="SEED",
-                tools={},
-                turn_max_steps=4,
-                session_id=manifest.session_id,
-                workspace_path=manifest.workspace,
-                first_turn_user_message=first_turn_user_message,
-            )
-        )
-
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    reg = build_registry(tmp_path, DeterministicResponder(seed=0), driver_context_tokens=100_000)
     reg.create(
         session_id=SID,
         name=None,
@@ -53,18 +37,6 @@ def _registry(tmp_path: Path) -> SessionRegistry:
     return reg
 
 
-def _build(reg: SessionRegistry) -> Any:
-    def build(_m: SessionManifest, _root: Path) -> UserMessage:
-        return UserMessage(
-            text="hello",
-            turn_index=reg.next_turn_index(SID),
-            assembled_prompt="hello",
-            slash_source="user",
-        )
-
-    return build
-
-
 @pytest.mark.timeout(10)
 def test_a_held_lock_ends_the_wait_with_session_busy(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
@@ -73,7 +45,7 @@ def test_a_held_lock_ends_the_wait_with_session_busy(tmp_path: Path) -> None:
     try:
         t0 = time.monotonic()
         with pytest.raises(SessionBusy):
-            reg.turn_sync(SID, resume_event_builder=_build(reg), lock_timeout_seconds=0.5)
+            run_turn(reg, SID, "hello", lock_timeout_seconds=0.5)
         assert 0.4 <= time.monotonic() - t0 < 3.0
     finally:
         lock.release()
@@ -81,7 +53,7 @@ def test_a_held_lock_ends_the_wait_with_session_busy(tmp_path: Path) -> None:
 
 def test_a_free_lock_runs_the_turn_and_is_released(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
-    reg.turn_sync(SID, resume_event_builder=_build(reg), lock_timeout_seconds=0.5)
-    reg.turn_sync(SID, resume_event_builder=_build(reg), lock_timeout_seconds=0.5)
+    run_turn(reg, SID, "hello", lock_timeout_seconds=0.5)
+    run_turn(reg, SID, "hello", lock_timeout_seconds=0.5)
     assert reg.next_turn_index(SID) == 2
     assert not reg._turn_threading_locks[SID].locked()

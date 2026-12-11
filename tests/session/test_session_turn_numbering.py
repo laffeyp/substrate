@@ -16,10 +16,11 @@ from pathlib import Path
 
 from substrate.kernel.log import framing
 from substrate.kernel.log.record import read_record
+from substrate.models import DeterministicResponder
 from substrate.session import SessionEndRequested, UserMessage
 from substrate.session import registry as sr
 from substrate.session.vocabulary import CONTINUED_SLASH_SOURCE
-from tests.session.test_turn_failure_state_101 import _registry, _turn
+from tests.support.registry_build import build_registry, run_turn
 
 
 def _pairs(root: Path) -> list[tuple[int, int]]:
@@ -35,7 +36,7 @@ def _pairs(root: Path) -> list[tuple[int, int]]:
 
 
 def test_a_turn_after_the_session_ended_keeps_the_topologys_number(tmp_path: Path) -> None:
-    reg = _registry(tmp_path)
+    reg = build_registry(tmp_path, DeterministicResponder(seed=0))
     sid = reg.create(
         session_id="s_0123456789abcdef",
         name=None,
@@ -45,9 +46,9 @@ def test_a_turn_after_the_session_ended_keeps_the_topologys_number(tmp_path: Pat
         bundle=None,
         seed="",
     ).session_id
-    _turn(reg, sid, "first")
+    run_turn(reg, sid, "first")
     reg.turn_sync(sid, resume_event=SessionEndRequested(session_id=sid, source="test"))
-    _, root = _turn(reg, sid, "after the end")
+    _, root = run_turn(reg, sid, "after the end")
 
     indexes = [e["payload"]["turn_index"] for e in read_record(root) if e["kind"] == "UserMessage"]
     assert indexes == [0, 1], f"turn indexes on the record: {indexes}"
