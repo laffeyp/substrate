@@ -64,11 +64,10 @@ async def test_bundled_session_matches_committed_record(tmp_path: Path) -> None:
     is byte-identical (on the seq / kind / payload dimensions replay checks;
     envelope `t` is excluded per §12 replay semantics).
     """
-    if not _COMMITTED_RECORD.exists():
-        pytest.skip(
-            f"committed CI record not present at {_COMMITTED_RECORD} — regenerate with "
-            "`uv run python scripts/gen_topology_records.py`"
-        )
+    assert _COMMITTED_RECORD.exists(), (
+        f"committed CI record not present at {_COMMITTED_RECORD} — regenerate with "
+        "`uv run python scripts/gen_topology_records.py`"
+    )
     root = tmp_path / "sess-bundled"
     await Runtime(root).run(bundled.BUNDLED["session"]())
     divergence = first_divergence(root, _COMMITTED_RECORD)
@@ -86,11 +85,10 @@ async def test_bundled_session_matches_committed_record(tmp_path: Path) -> None:
 def test_committed_record_carries_the_expected_sequence() -> None:
     """The committed record is a static asset — validate it once, independent of
     a fresh run, so a corrupted record surfaces even if the runtime regresses."""
-    if not _COMMITTED_RECORD.exists():
-        pytest.skip(
-            f"committed CI record not present at {_COMMITTED_RECORD} — regenerate with "
-            "`uv run python scripts/gen_topology_records.py`"
-        )
+    assert _COMMITTED_RECORD.exists(), (
+        f"committed CI record not present at {_COMMITTED_RECORD} — regenerate with "
+        "`uv run python scripts/gen_topology_records.py`"
+    )
     envs = list(read_record(_COMMITTED_RECORD))
     payload_kinds = [e["kind"] for e in envs if not e["kind"].startswith("substrate.")]
     # Three turns × (UserMessage → ModelReply → Returned) minus the last
@@ -108,6 +106,22 @@ def test_committed_record_carries_the_expected_sequence() -> None:
     # depending on the append cycle. Both shapes are legitimate; the assertion is
     # bounded.
     assert 2 <= payload_kinds.count("Returned") <= 3
-    assert_sequence
+    assert_sequence(
+        envs[:12],
+        [
+            "substrate.RunStarted",
+            "substrate.TriggerFired",
+            "substrate.TriggerFired",
+            "substrate.TriggerFired",
+            "substrate.ProducerStarted",
+            "SessionStarted",
+            "substrate.ProducerCompleted",
+            "substrate.ProducerStarted",
+            "PromptFragment",
+            "substrate.ProducerCompleted",
+            "substrate.ProducerStarted",
+            "UserMessage",
+        ],
+    )
     # Envelope seq 0 is substrate.RunStarted; the very first event kind must be that.
     assert envs[0]["kind"] == "substrate.RunStarted"
