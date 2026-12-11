@@ -1,0 +1,890 @@
+rle = '''
+# path: rle.py
+```python
+def run_length_encode(s: str) -> list[tuple[str, int]]:
+    out: list[tuple[str, int]] = []
+    for ch in s:
+        if out and out[-1][0] == ch:
+            out[-1] = (ch, out[-1][1] + 1)
+        else:
+            out.append((ch, 1))
+    return out
+```
+'''
+
+duration = '''
+# path: duration.py
+```python
+import re
+
+
+def parse_duration(s: str) -> int:
+    total = 0
+    for value, unit in re.findall(r"(\d+)([hms])", s):
+        total += int(value) * {"h": 3600, "m": 60, "s": 1}[unit]
+    return total
+```
+'''
+
+reverse_words = '''
+# path: rw.py
+```python
+def reverse_words(s: str) -> str:
+    return " ".join(reversed(s.split()))
+```
+'''
+
+balanced = '''
+# path: bal.py
+```python
+def is_balanced(s: str) -> bool:
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack: list[str] = []
+    for ch in s:
+        if ch in "([{":
+            stack.append(ch)
+        elif ch in pairs:
+            if not stack or stack.pop() != pairs[ch]:
+                return False
+    return not stack
+```
+'''
+
+two_sum = '''
+# path: ts.py
+```python
+def two_sum(nums: list[int], target: int) -> tuple[int, int]:
+    seen: dict[int, int] = {}
+    for i, n in enumerate(nums):
+        if target - n in seen:
+            return (seen[target - n], i)
+        seen[n] = i
+    return (-1, -1)
+```
+'''
+
+roman = '''
+# path: rom.py
+```python
+def roman_to_int(s: str) -> int:
+    vals = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+    total = 0
+    for i, ch in enumerate(s):
+        if i + 1 < len(s) and vals[ch] < vals[s[i + 1]]:
+            total -= vals[ch]
+        else:
+            total += vals[ch]
+    return total
+```
+'''
+
+fizzbuzz = '''
+# path: fb.py
+```python
+def fizzbuzz(n: int) -> list[str]:
+    out: list[str] = []
+    for i in range(1, n + 1):
+        if i % 15 == 0:
+            out.append("FizzBuzz")
+        elif i % 3 == 0:
+            out.append("Fizz")
+        elif i % 5 == 0:
+            out.append("Buzz")
+        else:
+            out.append(str(i))
+    return out
+```
+'''
+
+caesar = '''
+# path: caes.py
+```python
+def caesar(s: str, shift: int) -> str:
+    out: list[str] = []
+    for ch in s:
+        if "a" <= ch <= "z":
+            out.append(chr((ord(ch) - ord("a") + shift) % 26 + ord("a")))
+        else:
+            out.append(ch)
+    return "".join(out)
+```
+'''
+
+bsearch = '''
+# path: bs.py
+```python
+def binary_search(xs: list[int], target: int) -> int:
+    lo, hi = 0, len(xs) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if xs[mid] == target:
+            return mid
+        if xs[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+```
+'''
+
+word_count = '''
+# path: wc.py
+```python
+def word_count(s: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for w in s.split():
+        counts[w] = counts.get(w, 0) + 1
+    return counts
+```
+'''
+
+gcd = '''
+# path: gd.py
+```python
+def gcd(a: int, b: int) -> int:
+    while b:
+        a, b = b, a % b
+    return a
+```
+'''
+
+lcm = '''
+# path: lc.py
+```python
+def lcm(a: int, b: int) -> int:
+    x, y = a, b
+    while y:
+        x, y = y, x % y
+    return a // x * b
+```
+'''
+
+is_prime = '''
+# path: pr.py
+```python
+def is_prime(n: int) -> bool:
+    if n < 2:
+        return False
+    i = 2
+    while i * i <= n:
+        if n % i == 0:
+            return False
+        i += 1
+    return True
+```
+'''
+
+factorial = '''
+# path: fac.py
+```python
+def factorial(n: int) -> int:
+    result = 1
+    for i in range(2, n + 1):
+        result *= i
+    return result
+```
+'''
+
+digit_sum = '''
+# path: ds.py
+```python
+def digit_sum(n: int) -> int:
+    total = 0
+    while n > 0:
+        total += n % 10
+        n //= 10
+    return total
+```
+'''
+
+sum_of_divisors = '''
+# path: sd.py
+```python
+def sum_of_divisors(n: int) -> int:
+    total = 0
+    for i in range(1, n + 1):
+        if n % i == 0:
+            total += i
+    return total
+```
+'''
+
+is_perfect = '''
+# path: pf.py
+```python
+def is_perfect(n: int) -> bool:
+    if n < 2:
+        return False
+    total = 1
+    i = 2
+    while i * i <= n:
+        if n % i == 0:
+            total += i
+            other = n // i
+            if other != i:
+                total += other
+        i += 1
+    return total == n
+```
+'''
+
+collatz_steps = '''
+# path: col.py
+```python
+def collatz_steps(n: int) -> int:
+    steps = 0
+    while n != 1:
+        n = n // 2 if n % 2 == 0 else 3 * n + 1
+        steps += 1
+    return steps
+```
+'''
+
+nth_fibonacci = '''
+# path: fib.py
+```python
+def nth_fibonacci(n: int) -> int:
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+```
+'''
+
+count_set_bits = '''
+# path: csb.py
+```python
+def count_set_bits(n: int) -> int:
+    count = 0
+    while n > 0:
+        count += n & 1
+        n >>= 1
+    return count
+```
+'''
+
+reverse_integer = '''
+# path: ri.py
+```python
+def reverse_integer(n: int) -> int:
+    sign = -1 if n < 0 else 1
+    return sign * int(str(abs(n))[::-1])
+```
+'''
+
+is_armstrong = '''
+# path: arm.py
+```python
+def is_armstrong(n: int) -> bool:
+    digits = str(n)
+    power = len(digits)
+    total = 0
+    for d in digits:
+        total += int(d) ** power
+    return total == n
+```
+'''
+
+sum_even = '''
+# path: se.py
+```python
+def sum_even(n: int) -> int:
+    return sum(i for i in range(2, n + 1, 2))
+```
+'''
+
+pal = '''
+# path: pal.py
+```python
+def is_palindrome(s: str) -> bool:
+    cleaned = [c.lower() for c in s if c.isalnum()]
+    return cleaned == cleaned[::-1]
+```
+'''
+
+anagram = '''
+# path: anagram.py
+```python
+def are_anagrams(a: str, b: str) -> bool:
+    def norm(x: str) -> list[str]:
+        return sorted(c.lower() for c in x if not c.isspace())
+    return norm(a) == norm(b)
+```
+'''
+
+vowels = '''
+# path: vowels.py
+```python
+def count_vowels(s: str) -> int:
+    return sum(1 for c in s if c.lower() in 'aeiou')
+```
+'''
+
+lcp = '''
+# path: lcp.py
+```python
+def longest_common_prefix(strs: list[str]) -> str:
+    if not strs:
+        return ''
+    prefix = strs[0]
+    for s in strs[1:]:
+        while not s.startswith(prefix):
+            prefix = prefix[:-1]
+            if not prefix:
+                return ''
+    return prefix
+```
+'''
+
+occur = '''
+# path: occur.py
+```python
+def count_occurrences(s: str, sub: str) -> int:
+    return s.count(sub)
+```
+'''
+
+dedup = '''
+# path: dedup.py
+```python
+def remove_duplicate_chars(s: str) -> str:
+    seen: set[str] = set()
+    out: list[str] = []
+    for c in s:
+        if c not in seen:
+            seen.add(c)
+            out.append(c)
+    return ''.join(out)
+```
+'''
+
+snake = '''
+# path: snake.py
+```python
+def to_snake_case(s: str) -> str:
+    out: list[str] = []
+    for i, c in enumerate(s):
+        if c.isupper():
+            if i > 0:
+                out.append('_')
+            out.append(c.lower())
+        else:
+            out.append(c)
+    return ''.join(out)
+```
+'''
+
+capwords = '''
+# path: capwords.py
+```python
+def capitalize_words(s: str) -> str:
+    return ' '.join(w[:1].upper() + w[1:].lower() for w in s.split())
+```
+'''
+
+freq = '''
+# path: freq.py
+```python
+def char_frequency_sorted(s: str) -> list[tuple[str, int]]:
+    counts: dict[str, int] = {}
+    for c in s:
+        counts[c] = counts.get(c, 0) + 1
+    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+```
+'''
+
+firstuniq = '''
+# path: firstuniq.py
+```python
+def first_unique_char(s: str) -> int:
+    counts: dict[str, int] = {}
+    for c in s:
+        counts[c] = counts.get(c, 0) + 1
+    for i, c in enumerate(s):
+        if counts[c] == 1:
+            return i
+    return -1
+```
+'''
+
+strippunc = '''
+# path: strippunc.py
+```python
+import string
+
+
+def strip_punctuation(s: str) -> str:
+    return ''.join(c for c in s if c not in string.punctuation)
+```
+'''
+
+mostchar = '''
+# path: mostchar.py
+```python
+def most_common_char(s: str) -> str:
+    counts: dict[str, int] = {}
+    for c in s:
+        counts[c] = counts.get(c, 0) + 1
+    best = ''
+    best_count = 0
+    for c in s:
+        if counts[c] > best_count:
+            best = c
+            best_count = counts[c]
+    return best
+```
+'''
+
+flatten_one_level = '''
+# path: fl.py
+```python
+def flatten_one_level(xss: list[list[int]]) -> list[int]:
+    out: list[int] = []
+    for xs in xss:
+        out.extend(xs)
+    return out
+```
+'''
+
+dedup_preserve_order = '''
+# path: dpo.py
+```python
+def dedup_preserve_order(xs: list[int]) -> list[int]:
+    seen: set[int] = set()
+    out: list[int] = []
+    for x in xs:
+        if x not in seen:
+            seen.add(x)
+            out.append(x)
+    return out
+```
+'''
+
+rotate_left = '''
+# path: rl.py
+```python
+def rotate_left(xs: list[int], k: int) -> list[int]:
+    if not xs:
+        return []
+    k %= len(xs)
+    return xs[k:] + xs[:k]
+```
+'''
+
+running_max = '''
+# path: rmax.py
+```python
+def running_max(xs: list[int]) -> list[int]:
+    out: list[int] = []
+    cur = 0
+    for i, x in enumerate(xs):
+        cur = x if i == 0 else max(cur, x)
+        out.append(cur)
+    return out
+```
+'''
+
+most_common_element = '''
+# path: mce.py
+```python
+def most_common_element(xs: list[int]) -> int:
+    counts: dict[int, int] = {}
+    for x in xs:
+        counts[x] = counts.get(x, 0) + 1
+    best = xs[0]
+    for x in xs:
+        if counts[x] > counts[best]:
+            best = x
+    return best
+```
+'''
+
+transpose = '''
+# path: tr.py
+```python
+def transpose(matrix: list[list[int]]) -> list[list[int]]:
+    if not matrix:
+        return []
+    return [[row[i] for row in matrix] for i in range(len(matrix[0]))]
+```
+'''
+
+merge_dicts_summing_values = '''
+# path: mds.py
+```python
+def merge_dicts_summing_values(a: dict[str, int], b: dict[str, int]) -> dict[str, int]:
+    out: dict[str, int] = dict(a)
+    for k, v in b.items():
+        out[k] = out.get(k, 0) + v
+    return out
+```
+'''
+
+invert_dict = '''
+# path: inv.py
+```python
+def invert_dict(d: dict[str, int]) -> dict[int, str]:
+    return {v: k for k, v in d.items()}
+```
+'''
+
+group_by_parity = '''
+# path: gbp.py
+```python
+def group_by_parity(xs: list[int]) -> dict[str, list[int]]:
+    out: dict[str, list[int]] = {"even": [], "odd": []}
+    for x in xs:
+        out["even" if x % 2 == 0 else "odd"].append(x)
+    return out
+```
+'''
+
+intersection_preserve_order = '''
+# path: ipo.py
+```python
+def intersection_preserve_order(xs: list[int], ys: list[int]) -> list[int]:
+    yset = set(ys)
+    seen: set[int] = set()
+    out: list[int] = []
+    for x in xs:
+        if x in yset and x not in seen:
+            seen.add(x)
+            out.append(x)
+    return out
+```
+'''
+
+pairwise_sums = '''
+# path: pws.py
+```python
+def pairwise_sums(xs: list[int]) -> list[int]:
+    return [xs[i] + xs[i + 1] for i in range(len(xs) - 1)]
+```
+'''
+
+cumulative_sum = '''
+# path: cs.py
+```python
+def cumulative_sum(xs: list[int]) -> list[int]:
+    out: list[int] = []
+    total = 0
+    for x in xs:
+        total += x
+        out.append(total)
+    return out
+```
+'''
+
+second_largest = '''
+# path: sl.py
+```python
+def second_largest(xs: list[int]) -> int:
+    uniq = sorted(set(xs), reverse=True)
+    return uniq[1]
+```
+'''
+
+binary_to_int = '''
+# path: b2i.py
+```python
+def binary_to_int(s: str) -> int:
+    return int(s, 2)
+```
+'''
+
+int_to_hex = '''
+# path: i2h.py
+```python
+def int_to_hex(n: int) -> str:
+    return format(n, 'x')
+```
+'''
+
+parse_key_values = '''
+# path: pkv.py
+```python
+def parse_key_values(s: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if not s:
+        return out
+    for pair in s.split(';'):
+        key, _, value = pair.partition('=')
+        out[key] = value
+    return out
+```
+'''
+
+is_valid_ipv4 = '''
+# path: ipv4.py
+```python
+def is_valid_ipv4(s: str) -> bool:
+    parts = s.split('.')
+    if len(parts) != 4:
+        return False
+    for part in parts:
+        if not part.isdigit():
+            return False
+        if len(part) > 1 and part[0] == '0':
+            return False
+        if int(part) > 255:
+            return False
+    return True
+```
+'''
+
+parse_csv_line = '''
+# path: csvln.py
+```python
+def parse_csv_line(line: str) -> list[str]:
+    fields: list[str] = []
+    field: list[str] = []
+    i = 0
+    n = len(line)
+    in_quotes = False
+    while i < n:
+        ch = line[i]
+        if in_quotes:
+            if ch == '"':
+                if i + 1 < n and line[i + 1] == '"':
+                    field.append('"')
+                    i += 2
+                    continue
+                in_quotes = False
+                i += 1
+                continue
+            field.append(ch)
+            i += 1
+            continue
+        if ch == '"':
+            in_quotes = True
+            i += 1
+            continue
+        if ch == ',':
+            fields.append(''.join(field))
+            field = []
+            i += 1
+            continue
+        field.append(ch)
+        i += 1
+    fields.append(''.join(field))
+    return fields
+```
+'''
+
+to_pig_latin = '''
+# path: pig.py
+```python
+def to_pig_latin(word: str) -> str:
+    vowels = 'aeiou'
+    if word and word[0] in vowels:
+        return word + 'way'
+    i = 0
+    while i < len(word) and word[i] not in vowels:
+        i += 1
+    return word[i:] + word[:i] + 'ay'
+```
+'''
+
+count_words_per_line = '''
+# path: cwpl.py
+```python
+def count_words_per_line(s: str) -> list[int]:
+    return [len(line.split()) for line in s.split('\n')]
+```
+'''
+
+parse_range = '''
+# path: prange.py
+```python
+def parse_range(s: str) -> list[int]:
+    out: list[int] = []
+    for token in s.split(','):
+        if '-' in token:
+            lo_s, _, hi_s = token.partition('-')
+            out.extend(range(int(lo_s), int(hi_s) + 1))
+        else:
+            out.append(int(token))
+    return out
+```
+'''
+
+rot13 = '''
+# path: rot13.py
+```python
+_TABLE = str.maketrans(
+    'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    'nopqrstuvwxyzabcdefghijklmNOPQRSTUVWXYZABCDEFGHIJKLM',
+)
+
+
+def rot13(s: str) -> str:
+    return s.translate(_TABLE)
+```
+'''
+
+normalize_whitespace = '''
+# path: nws.py
+```python
+def normalize_whitespace(s: str) -> str:
+    return ' '.join(s.split())
+```
+'''
+
+extract_numbers = '''
+# path: extnum.py
+```python
+import re
+
+
+def extract_numbers(s: str) -> list[int]:
+    return [int(m) for m in re.findall(r'\d+', s)]
+```
+'''
+
+snake_to_camel = '''
+# path: s2c.py
+```python
+def snake_to_camel(s: str) -> str:
+    parts = s.split('_')
+    return parts[0] + ''.join(p.capitalize() for p in parts[1:])
+```
+'''
+
+bubble_sort = '''
+# path: bsort.py
+```python
+def bubble_sort(xs: list[int]) -> list[int]:
+    ys = list(xs)
+    n = len(ys)
+    for i in range(n):
+        for j in range(n - 1 - i):
+            if ys[j] > ys[j + 1]:
+                ys[j], ys[j + 1] = ys[j + 1], ys[j]
+    return ys
+```
+'''
+
+merge_two_sorted = '''
+# path: mts.py
+```python
+def merge_two_sorted(a: list[int], b: list[int]) -> list[int]:
+    out: list[int] = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    out.extend(a[i:])
+    out.extend(b[j:])
+    return out
+```
+'''
+
+max_subarray = '''
+# path: ms.py
+```python
+def max_subarray_sum(xs: list[int]) -> int:
+    best = cur = xs[0]
+    for x in xs[1:]:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+```
+'''
+
+longest_increasing_run = '''
+# path: lir.py
+```python
+def longest_increasing_run(xs: list[int]) -> int:
+    if not xs:
+        return 0
+    best = cur = 1
+    for i in range(1, len(xs)):
+        if xs[i] > xs[i - 1]:
+            cur += 1
+        else:
+            cur = 1
+        best = max(best, cur)
+    return best
+```
+'''
+
+is_sorted = '''
+# path: iss.py
+```python
+def is_sorted(xs: list[int]) -> bool:
+    return all(xs[i] <= xs[i + 1] for i in range(len(xs) - 1))
+```
+'''
+
+find_missing_number = '''
+# path: fmn.py
+```python
+def find_missing_number(xs: list[int]) -> int:
+    n = len(xs)
+    return n * (n + 1) // 2 - sum(xs)
+```
+'''
+
+move_zeroes_to_end = '''
+# path: mze.py
+```python
+def move_zeroes_to_end(xs: list[int]) -> list[int]:
+    nonzero = [x for x in xs if x != 0]
+    zeros = [0] * (len(xs) - len(nonzero))
+    return nonzero + zeros
+```
+'''
+
+count_inversions = '''
+# path: ci.py
+```python
+def count_inversions(xs: list[int]) -> int:
+    count = 0
+    n = len(xs)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if xs[i] > xs[j]:
+                count += 1
+    return count
+```
+'''
+
+kth_largest = '''
+# path: kl.py
+```python
+def kth_largest(xs: list[int], k: int) -> int:
+    return sorted(xs, reverse=True)[k - 1]
+```
+'''
+
+dedup_sorted = '''
+# path: dsorted.py
+```python
+def dedup_sorted(xs: list[int]) -> list[int]:
+    out: list[int] = []
+    for x in xs:
+        if not out or out[-1] != x:
+            out.append(x)
+    return out
+```
+'''
+
+lcs_length = '''
+# path: lcs.py
+```python
+def longest_common_subsequence_length(a: str, b: str) -> int:
+    m, n = len(a), len(b)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[m][n]
+```
+'''
