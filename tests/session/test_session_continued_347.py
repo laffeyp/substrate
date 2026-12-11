@@ -15,9 +15,8 @@ from typing import Any
 
 from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
-from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
-from tests.support.session_build import session_config
+from tests.support.registry_build import build_registry, run_turn
 
 TURNS: list[dict[str, Any]] = [
     {"kind": "UserMessage", "payload": {"text": "Remember the word: heron.", "turn_index": 0}},
@@ -25,35 +24,10 @@ TURNS: list[dict[str, Any]] = [
 ]
 
 
-def _registry(tmp_path: Path) -> SessionRegistry:
-    responder = DeterministicResponder(seed=0)
-
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        continued = (
-            json.loads(Path(manifest.continued_session).read_text(encoding="utf-8"))
-            if manifest.continued_session
-            else None
-        )
-        return session_topology(
-            config=session_config(
-                driver=responder,
-                seed=manifest.seed,
-                tools={},
-                turn_max_steps=4,
-                session_id=manifest.session_id,
-                workspace_path=manifest.workspace,
-                first_turn_user_message=first_turn_user_message,
-                continued_session=continued,
-            )
-        )
-
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
-
-
 def _run(
     tmp_path: Path, sid: str, continued: str | None
 ) -> tuple[SessionRegistry, SessionManifest]:
-    reg = _registry(tmp_path)
+    reg = build_registry(tmp_path, DeterministicResponder(seed=0))
     manifest = reg.create(
         session_id=sid,
         name=None,
@@ -64,16 +38,7 @@ def _run(
         seed="SEED",
         continued_session=continued,
     )
-
-    def build(_m: SessionManifest, _root: Path) -> UserMessage:
-        return UserMessage(
-            text="What word?",
-            turn_index=reg.next_turn_index(sid),
-            assembled_prompt="What word?",
-            slash_source="user",
-        )
-
-    reg.turn_sync(sid, resume_event_builder=build)
+    run_turn(reg, sid, "What word?")
     return reg, manifest
 
 

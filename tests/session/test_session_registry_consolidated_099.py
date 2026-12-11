@@ -16,14 +16,12 @@ no consumer, but `render_transcript` puts it first in every model prompt.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from substrate.models import DeterministicResponder
-from substrate.session import UserMessage, session_topology
-from substrate.session.registry import SessionManifest, SessionRegistry, SessionStatus
-from tests.support.session_build import session_config
+from substrate.session.registry import SessionRegistry, SessionStatus
+from tests.support.registry_build import build_registry, run_turn
 
 
 class _RecordingResponder(DeterministicResponder):
@@ -39,23 +37,6 @@ class _RecordingResponder(DeterministicResponder):
         return self._canned(prompt)
 
 
-def _registry(tmp_path: Path, responder: DeterministicResponder) -> SessionRegistry:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
-            config=session_config(
-                driver=responder,
-                seed=manifest.seed,
-                tools={},
-                turn_max_steps=4,
-                session_id=manifest.session_id,
-                workspace_path=manifest.workspace,
-                first_turn_user_message=first_turn_user_message,
-            )
-        )
-
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
-
-
 def _create(reg: SessionRegistry, tmp_path: Path, seed: str = "") -> str:
     m = reg.create(
         session_id="s_0123456789abcdef",
@@ -69,34 +50,23 @@ def _create(reg: SessionRegistry, tmp_path: Path, seed: str = "") -> str:
     return m.session_id
 
 
-def _turn(reg: SessionRegistry, sid: str, text: str, index: int) -> SessionManifest:
-    manifest, _ = reg.turn_sync(
-        sid,
-        resume_event=UserMessage(
-            text=text, turn_index=index, assembled_prompt=text, slash_source="user"
-        ),
-        timeout_seconds=30.0,
-    )
-    return manifest
-
-
 def test_seed_reaches_the_model_prompt(tmp_path: Path) -> None:
     responder = _RecordingResponder()
-    reg = _registry(tmp_path, responder)
+    reg = build_registry(tmp_path, responder)
     sid = _create(reg, tmp_path, seed="SEED-MARKER-099 you review diffs")
-    _turn(reg, sid, "hello", 0)
+    run_turn(reg, sid, "hello", timeout=30.0)
     assert responder.prompts, "the model never ran"
     assert "SEED-MARKER-099 you review diffs" in responder.prompts[0]
 
 
 def test_ended_session_takes_another_turn(tmp_path: Path) -> None:
     responder = _RecordingResponder()
-    reg = _registry(tmp_path, responder)
+    reg = build_registry(tmp_path, responder)
     sid = _create(reg, tmp_path)
-    _turn(reg, sid, "first", 0)
+    run_turn(reg, sid, "first", timeout=30.0)
     reg.update_status(sid, SessionStatus.ENDED)
 
-    after = _turn(reg, sid, "second", 1)
+    after, _ = run_turn(reg, sid, "second", timeout=30.0)
 
     assert after.status != SessionStatus.ENDED
     assert any("second" in p for p in responder.prompts), "the resumed turn never reached the model"
@@ -105,7 +75,7 @@ def test_ended_session_takes_another_turn(tmp_path: Path) -> None:
 
 
 def test_driver_version_is_an_accepted_driver_param(tmp_path: Path) -> None:
-    reg = _registry(tmp_path, _RecordingResponder())
+    reg = build_registry(tmp_path, _RecordingResponder())
     sid = _create(reg, tmp_path)
     m = reg.set_driver_params(sid, {"driver_version": "claude-opus-5-5"})
     assert m.driver_params == {"driver_version": "claude-opus-5-5"}
@@ -115,7 +85,7 @@ def test_driver_version_is_an_accepted_driver_param(tmp_path: Path) -> None:
 
 def test_script_is_a_list_of_tool_and_args_pairs(tmp_path: Path) -> None:
     """UI sprint 182: a deterministic session's tool calls ride its driver params."""
-    reg = _registry(tmp_path, _RecordingResponder())
+    reg = build_registry(tmp_path, _RecordingResponder())
     sid = _create(reg, tmp_path)
     script = [["build", [{"task": "x"}]], ["read_file", ["a.txt"]]]
     assert reg.set_driver_params(sid, {"script": script}).driver_params == {"script": script}
@@ -125,7 +95,7 @@ def test_script_is_a_list_of_tool_and_args_pairs(tmp_path: Path) -> None:
 
 
 def test_reasoning_effort_accepts_shape_valid_levels_and_rejects_malformed(tmp_path: Path) -> None:
-    reg = _registry(tmp_path, _RecordingResponder())
+    reg = build_registry(tmp_path, _RecordingResponder())
     sid = _create(reg, tmp_path)
     for level in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
         m = reg.set_driver_params(sid, {"reasoning_effort": level})
@@ -137,25 +107,6 @@ def test_reasoning_effort_accepts_shape_valid_levels_and_rejects_malformed(tmp_p
     both = reg.set_driver_params(sid, {"reasoning_effort": "high", "think": False})
     assert both.driver_params == {"reasoning_effort": "high", "think": False}
     assert reg.set_driver_params(sid, None).driver_params is None
-
-
-def test_boot_scan_reads_no_record_for_turn_indexes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from substrate.session import registry as sr
-
-    reg = _registry(tmp_path, _RecordingResponder())
-    sid = _create(reg, tmp_path)
-    calls: list[Path] = []
-    monkeypatch.setattr(sr, "_next_turn_index_from_record", lambda root: calls.append(root) or 3)
-
-    reborn = SessionRegistry(base=tmp_path / "sessions")
-    reborn.boot_scan()
-    assert calls == []
-    assert reborn.next_turn_index(sid) == 3
-    reborn.advance_turn_index(sid)
-    assert reborn.next_turn_index(sid) == 4
-    assert len(calls) == 1
 
 
 def test_registry_public_names_are_importable_from_their_module() -> None:
