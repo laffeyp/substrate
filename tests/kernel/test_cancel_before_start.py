@@ -14,10 +14,12 @@ run creates the task, before the task runs.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
+
+from tests.support import runtime_faults
 from msgspec import Struct
 
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
@@ -45,21 +47,8 @@ _tick_topo = Topology(
 
 
 @pytest.fixture
-def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> Iterator[set[str]]:
-    """Cancel every new task of the kinds put in the returned set the moment the run creates it,
-    as a cancel queued during a bootstrap does."""
-    kinds: set[str] = set()
-    flush = Runtime._flush_scheduled
-
-    def flush_then_cancel(self: Runtime) -> None:
-        before = set(self.live_instances())
-        flush(self)
-        for inst in set(self.live_instances()) - before:
-            if self.live_instances().get(inst) in kinds:
-                self.cancel_producer(inst, cause="external", caller="test:bootstrap-esc")
-
-    monkeypatch.setattr(Runtime, "_flush_scheduled", flush_then_cancel)
-    yield kinds
+def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
+    return runtime_faults.cancel_on_creation(monkeypatch)
 
 
 def test_a_run_whose_producer_is_cancelled_before_it_starts_ends(

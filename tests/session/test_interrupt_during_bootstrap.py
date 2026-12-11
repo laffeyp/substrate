@@ -3,15 +3,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tests.support import runtime_faults
+
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED
 from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
@@ -19,19 +19,8 @@ from tests.support.session_build import session_config
 
 
 @pytest.fixture
-def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> Iterator[set[str]]:
-    kinds: set[str] = set()
-    flush = Runtime._flush_scheduled
-
-    def flush_then_cancel(self: Runtime) -> None:
-        before = set(self.live_instances())
-        flush(self)
-        for inst in set(self.live_instances()) - before:
-            if self.live_instances().get(inst) in kinds:
-                self.cancel_producer(inst, cause="external", caller="test:bootstrap-esc")
-
-    monkeypatch.setattr(Runtime, "_flush_scheduled", flush_then_cancel)
-    yield kinds
+def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
+    return runtime_faults.cancel_on_creation(monkeypatch)
 
 
 def _registry(tmp_path: Path) -> SessionRegistry:
