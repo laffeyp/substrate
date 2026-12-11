@@ -21,8 +21,10 @@ def test_run_bundled_topology_via_cli(tmp_path, name):
     assert (tmp_path / name).exists()
 
 
-def test_unknown_topology_still_errors_cleanly():
-    res = CliRunner().invoke(main, ["run", "--topology", "nonesuch", "--root", "/tmp/x_nonesuch"])
+def test_unknown_topology_still_errors_cleanly(tmp_path):
+    res = CliRunner().invoke(
+        main, ["run", "--topology", "nonesuch", "--root", str(tmp_path / "x_nonesuch")]
+    )
     assert res.exit_code != EXIT_OK
     assert "unknown topology" in res.output and "nonesuch" in res.output
 
