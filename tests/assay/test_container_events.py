@@ -13,9 +13,9 @@ future edit.
 
 from __future__ import annotations
 
+import importlib
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 
@@ -116,7 +116,7 @@ def test_select_docker_source_contains_three_event_kinds():
     site under subprocess.run's blocking shape. A refactor to an async spawn+wait would gain
     Started; the pin catches any drop of the three currently emitted."""
     src = Path(
-        sys.modules["substrate.topologies.swebench_solver.select_docker"].__file__ or ""
+        importlib.import_module("substrate.topologies.swebench_solver.select_docker").__file__ or ""
     ).read_text()
     for kind in ("ContainerRequested", "ContainerExited", "ContainerKilled"):
         assert kind in src, f"expected {kind!r} event kind at the container boundary"
