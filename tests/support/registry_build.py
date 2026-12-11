@@ -37,14 +37,20 @@ def build_registry(tmp_path: Path, responder: Any, **config_overrides: Any) -> S
 
 
 def run_turn(
-    reg: SessionRegistry, sid: str, text: str, timeout: float | None = None, **turn_kwargs: Any
+    registry: SessionRegistry,
+    session_id: str,
+    text: str,
+    timeout: float | None = None,
+    **turn_kwargs: Any,
 ) -> Any:
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text=text,
-            turn_index=reg.next_turn_index(sid),
+            turn_index=registry.next_turn_index(session_id),
             assembled_prompt=text,
             slash_source="user",
         )
 
-    return reg.turn_sync(sid, resume_event_builder=build, timeout_seconds=timeout, **turn_kwargs)
+    return registry.turn_sync(
+        session_id, resume_event_builder=build, timeout_seconds=timeout, **turn_kwargs
+    )
