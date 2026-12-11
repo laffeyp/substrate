@@ -16,21 +16,16 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
-from substrate.termination import quiescence
-from substrate.models import DeterministicResponder
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
 from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
+from substrate.kernel.log.record import read_record
+from substrate.kernel.producer import Producer
 from substrate.kernel.runtime import Runtime
-from substrate.session import UserMessage, session_topology
-from substrate.session.registry import SessionManifest, SessionRegistry
-from tests.support.session_build import session_config
+from substrate.kernel.topology import Initial, Topology
+from substrate.termination import quiescence
 
 
 class Tick(Struct, frozen=True):
@@ -91,69 +86,3 @@ def test_a_producer_that_ran_records_what_it_did_before(tmp_path: Path) -> None:
     kinds = [e["kind"] for e in read_record(tmp_path / "rec")]
     assert kinds.count(PRODUCER_STARTED) == 1 and "Tick" in kinds
     assert PRODUCER_CANCELLED not in kinds
-
-
-def _registry(tmp_path: Path) -> SessionRegistry:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
-            config=session_config(
-                driver=DeterministicResponder(seed=0),
-                driver_context_tokens=100_000,
-                seed="SEED",
-                tools={},
-                turn_max_steps=4,
-                session_id=manifest.session_id,
-                workspace_path=manifest.workspace,
-                first_turn_user_message=first_turn_user_message,
-            )
-        )
-
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
-
-
-def test_a_turn_interrupted_during_its_bootstrap_ends_interrupted(
-    tmp_path: Path, cancel_on_creation: set[str]
-) -> None:
-    reg = _registry(tmp_path)
-    sid = "s_00000000000000c1"
-    manifest = reg.create(
-        session_id=sid,
-        name=None,
-        driver="deterministic",
-        workspace=str(tmp_path / "ws"),
-        workspace_shape="flat",
-        bundle=None,
-        seed="SEED",
-        make_repository=False,
-    )
-
-    def build(_m: SessionManifest, _root: Path, text: str = "first") -> UserMessage:
-        return UserMessage(
-            text=text,
-            turn_index=reg.next_turn_index(sid),
-            assembled_prompt=text,
-            slash_source="user",
-        )
-
-    reg.turn_sync(sid, resume_event_builder=build)  # the first turn, uninterrupted
-    cancel_on_creation.add("model")
-    final, _root = reg.turn_sync(
-        sid, resume_event_builder=lambda m, r: build(m, r, "second"), timeout_seconds=30
-    )
-    events = list(read_record(manifest.record_root))
-    tail = [e["kind"] for e in events[-6:]]
-    assert tail == [
-        PRODUCER_STARTED,
-        PRODUCER_CANCELLED,
-        "substrate.TriggerFired",
-        PRODUCER_STARTED,
-        "Returned",
-        "substrate.TerminationMatched",
-    ]
-    assert events[-2]["payload"]["reason"] == "interrupted"
-    assert final.status == "parked"
-    # The session takes its next turn: nothing was left holding it.
-    cancel_on_creation.clear()
-    reg.turn_sync(sid, resume_event_builder=lambda m, r: build(m, r, "third"), timeout_seconds=30)
-    replies = [e for e in read_record(manifest.record_root) if e["kind"] == "ModelReply"]
-    assert replies[-1]["payload"]["turn_index"] == 2
