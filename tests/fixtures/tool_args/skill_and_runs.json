@@ -1,0 +1,1805 @@
+{
+ "skill_cases": [
+  {
+   "named": {
+    "name": "polish"
+   },
+   "args": [
+    "polish"
+   ],
+   "result": [
+    "ok",
+    "---\nname: polish\ndescription: tidy prose\n---\nbody\n"
+   ]
+  },
+  {
+   "named": {
+    "name": "nope"
+   },
+   "args": [
+    "nope"
+   ],
+   "result": [
+    "ValueError",
+    "no skill named 'nope'; available: polish: tidy prose"
+   ]
+  },
+  {
+   "named": {
+    "name": "../escape"
+   },
+   "args": [
+    "../escape"
+   ],
+   "result": [
+    "ValueError",
+    "skill name '../escape' is not a plain name (letters, digits, . _ -)"
+   ]
+  },
+  {
+   "named": {
+    "name": ""
+   },
+   "args": [
+    ""
+   ],
+   "result": [
+    "ValueError",
+    "skill name '' is not a plain name (letters, digits, . _ -)"
+   ]
+  },
+  {
+   "named": {
+    "name": 5
+   },
+   "args": [
+    5
+   ],
+   "result": [
+    "ValueError",
+    "no skill named 5; available: polish: tidy prose"
+   ]
+  },
+  {
+   "named": {
+    "name": null
+   },
+   "args": [
+    null
+   ],
+   "result": [
+    "ValueError",
+    "no skill named None; available: polish: tidy prose"
+   ]
+  },
+  {
+   "named": {
+    "name": [
+     "polish"
+    ]
+   },
+   "args": [
+    [
+     "polish"
+    ]
+   ],
+   "result": [
+    "ValueError",
+    "skill name \"['polish']\" is not a plain name (letters, digits, . _ -)"
+   ]
+  }
+ ],
+ "run_cases": [
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "stop"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r1",
+     "action": "stop",
+     "ok": true
+    }
+   ],
+   "calls": [
+    [
+     "stop",
+     "s_owner",
+     "r1"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "replay"
+   },
+   "result": [
+    "ok",
+    {
+     "frame_count": 3,
+     "complete": true,
+     "decisions_verified": 1,
+     "mismatches": []
+    }
+   ],
+   "calls": [
+    [
+     "replay",
+     "s_owner",
+     "r1"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events"
+   },
+   "result": [
+    "ok",
+    {
+     "events": [
+      {
+       "seq": 0,
+       "kind": "k",
+       "payload": null
+      },
+      {
+       "seq": 1,
+       "kind": "k",
+       "payload": null
+      }
+     ]
+    }
+   ],
+   "calls": [
+    [
+     "events",
+     "s_owner",
+     "r1",
+     0,
+     50
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events",
+    "from_seq": 3,
+    "limit": 2
+   },
+   "result": [
+    "ok",
+    {
+     "events": [
+      {
+       "seq": 3,
+       "kind": "k",
+       "payload": null
+      },
+      {
+       "seq": 4,
+       "kind": "k",
+       "payload": null
+      }
+     ],
+     "next": "more follow: run(run_id='r1', action='events', from_seq=5)"
+    }
+   ],
+   "calls": [
+    [
+     "events",
+     "s_owner",
+     "r1",
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events",
+    "from_seq": "3",
+    "limit": "5"
+   },
+   "result": [
+    "ok",
+    {
+     "events": [
+      {
+       "seq": 3,
+       "kind": "k",
+       "payload": null
+      },
+      {
+       "seq": 4,
+       "kind": "k",
+       "payload": null
+      }
+     ]
+    }
+   ],
+   "calls": [
+    [
+     "events",
+     "s_owner",
+     "r1",
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events",
+    "limit": "many"
+   },
+   "result": [
+    "ValueError",
+    "invalid literal for int() with base 10: 'many'"
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events",
+    "from_seq": [
+     1
+    ]
+   },
+   "result": [
+    "TypeError",
+    "int() argument must be a string, a bytes-like object or a real number, not 'list'"
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events",
+    "from_seq": null
+   },
+   "result": [
+    "TypeError",
+    "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'"
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events",
+    "limit": null
+   },
+   "result": [
+    "TypeError",
+    "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'"
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events",
+    "limit": 2.9
+   },
+   "result": [
+    "ok",
+    {
+     "events": [
+      {
+       "seq": 0,
+       "kind": "k",
+       "payload": null
+      },
+      {
+       "seq": 1,
+       "kind": "k",
+       "payload": null
+      }
+     ],
+     "next": "more follow: run(run_id='r1', action='events', from_seq=2)"
+    }
+   ],
+   "calls": [
+    [
+     "events",
+     "s_owner",
+     "r1",
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "events",
+    "limit": true
+   },
+   "result": [
+    "ok",
+    {
+     "events": [
+      {
+       "seq": 0,
+       "kind": "k",
+       "payload": null
+      },
+      {
+       "seq": 1,
+       "kind": "k",
+       "payload": null
+      }
+     ]
+    }
+   ],
+   "calls": [
+    [
+     "events",
+     "s_owner",
+     "r1",
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "pause"
+   },
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got 'pause'"
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": 5
+   },
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got '5'"
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": null
+   },
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got 'None'"
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": [
+     "stop"
+    ]
+   },
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got \"['stop']\""
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "run_id": "r1"
+   },
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got ''"
+   ],
+   "calls": []
+  },
+  {
+   "named": {
+    "action": "stop"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "",
+     "action": "stop",
+     "ok": true
+    }
+   ],
+   "calls": [
+    [
+     "stop",
+     "s_owner",
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": null,
+    "action": "stop"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "None",
+     "action": "stop",
+     "ok": true
+    }
+   ],
+   "calls": [
+    [
+     "stop",
+     "s_owner",
+     "None"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": 7,
+    "action": "stop"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "7",
+     "action": "stop",
+     "ok": true
+    }
+   ],
+   "calls": [
+    [
+     "stop",
+     "s_owner",
+     "7"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "missing",
+    "action": "stop"
+   },
+   "result": [
+    "ValueError",
+    "run: no run 'missing'; this session's runs: r_a, r_b"
+   ],
+   "calls": [
+    [
+     "stop",
+     "s_owner",
+     "missing"
+    ],
+    [
+     "listing",
+     "s_owner"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "missing",
+    "action": "events"
+   },
+   "result": [
+    "ValueError",
+    "run: no run 'missing'; this session's runs: r_a, r_b"
+   ],
+   "calls": [
+    [
+     "events",
+     "s_owner",
+     "missing",
+     0,
+     50
+    ],
+    [
+     "listing",
+     "s_owner"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "missing",
+    "action": "replay"
+   },
+   "result": [
+    "ValueError",
+    "run: no run 'missing'; this session's runs: r_a, r_b"
+   ],
+   "calls": [
+    [
+     "replay",
+     "s_owner",
+     "missing"
+    ],
+    [
+     "listing",
+     "s_owner"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "run_id": "r1",
+    "action": "stop",
+    "unknown": 1
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r1",
+     "action": "stop",
+     "ok": true
+    }
+   ],
+   "calls": [
+    [
+     "stop",
+     "s_owner",
+     "r1"
+    ]
+   ]
+  },
+  {
+   "named": {},
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got ''"
+   ],
+   "calls": []
+  }
+ ],
+ "run_raw_cases": [
+  {
+   "raw": [
+    "stop"
+   ],
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got ''"
+   ],
+   "calls": []
+  },
+  {
+   "raw": [],
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got ''"
+   ],
+   "calls": []
+  },
+  {
+   "raw": [
+    5
+   ],
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got ''"
+   ],
+   "calls": []
+  },
+  {
+   "raw": [
+    [
+     "x"
+    ]
+   ],
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got ''"
+   ],
+   "calls": []
+  },
+  {
+   "raw": [
+    null
+   ],
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got ''"
+   ],
+   "calls": []
+  },
+  {
+   "raw": [
+    {}
+   ],
+   "result": [
+    "ValueError",
+    "run: action must be one of ['stop', 'events', 'replay']; got ''"
+   ],
+   "calls": []
+  }
+ ],
+ "build_cases": [
+  {
+   "named": {
+    "task": "add b.txt"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "add b.txt",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "  padded  "
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "padded",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "files": [
+     "a.py",
+     "b.py"
+    ],
+    "read_first": [
+     "c.py"
+    ],
+    "notes": " n "
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [
+      "a.py",
+      "b.py"
+     ],
+     "read_first": [
+      "c.py"
+     ],
+     "notes": " n ",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "files": "a.py"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [
+      "a",
+      ".",
+      "p",
+      "y"
+     ],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "files": 5
+   },
+   "result": [
+    "TypeError",
+    "'int' object is not iterable"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "task": "t",
+    "files": [
+     1,
+     null
+    ]
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [
+      "1",
+      "None"
+     ],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "read_first": {
+     "k": 1
+    }
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [
+      "k"
+     ],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "files": null,
+    "read_first": null
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "notes": 7
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "7",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "notes": null
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "card": "## scope\ncard text"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": "## scope\ncard text"
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "card": 12
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": "12"
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "card_file": "card.md"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": "## scope\nadd d.txt\n"
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "card_file": "../outside.md"
+   },
+   "result": [
+    "ValueError",
+    "build: the card file '../outside.md' is outside the workspace"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "task": "t",
+    "card_file": "absent.md"
+   },
+   "result": [
+    "FileNotFoundError",
+    "[Errno 2] No such file or directory: '<root>/absent.md'"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "task": "t",
+    "card_file": "  card.md  "
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": "## scope\nadd d.txt\n"
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "t",
+    "card_file": 5
+   },
+   "result": [
+    "FileNotFoundError",
+    "[Errno 2] No such file or directory: '<root>/5'"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "task": "t",
+    "card": "kept?",
+    "card_file": "card.md"
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": "## scope\nadd d.txt\n"
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": 5
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "5",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": 0
+   },
+   "result": [
+    "ValueError",
+    "build: say what to build (task)"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "task": ""
+   },
+   "result": [
+    "ValueError",
+    "build: say what to build (task)"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "task": null
+   },
+   "result": [
+    "ValueError",
+    "build: say what to build (task)"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "task": [
+     "a",
+     "b"
+    ]
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "['a', 'b']",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {
+    "task": "   "
+   },
+   "result": [
+    "ValueError",
+    "build: say what to build (task)"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "files": [
+     "x"
+    ]
+   },
+   "result": [
+    "ValueError",
+    "build: say what to build (task)"
+   ],
+   "cards": []
+  },
+  {
+   "named": {
+    "task": "t",
+    "unknown": 1
+   },
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "t",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "named": {},
+   "result": [
+    "ValueError",
+    "build: say what to build (task)"
+   ],
+   "cards": []
+  }
+ ],
+ "build_raw_cases": [
+  {
+   "raw": [
+    "add c.txt"
+   ],
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "add c.txt",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "raw": [],
+   "result": [
+    "ValueError",
+    "build: say what to build (task)"
+   ],
+   "cards": []
+  },
+  {
+   "raw": [
+    "  "
+   ],
+   "result": [
+    "ValueError",
+    "build: say what to build (task)"
+   ],
+   "cards": []
+  },
+  {
+   "raw": [
+    [
+     1
+    ]
+   ],
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "[1]",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "raw": [
+    "0"
+   ],
+   "result": [
+    "ok",
+    {
+     "run_id": "r",
+     "branch": "build/r",
+     "next": "the builder's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r', action='events') shows its progress; run(run_id='r', action='stop') stops it."
+    }
+   ],
+   "cards": [
+    {
+     "task": "0",
+     "files": [],
+     "read_first": [],
+     "notes": "",
+     "text": ""
+    }
+   ]
+  }
+ ],
+ "review_cases": [
+  {
+   "named": {
+    "target": "feature"
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "feature",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "main..x",
+    "styles": [
+     "design"
+    ],
+    "focus": "names"
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-design"
+     ],
+     "styles": [
+      "design"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-design', action='events') shows its progress; run(run_id='r-design', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "main..x",
+     [
+      "design"
+     ],
+     "names"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "t",
+    "styles": [
+     "defects",
+     "security"
+    ]
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects",
+      "r-security"
+     ],
+     "styles": [
+      "defects",
+      "security"
+     ],
+     "next": "each reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id=<one of r-defects, r-security>, action='events') shows its progress; action='stop' stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "defects",
+      "security"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "t",
+    "styles": "design"
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-d",
+      "r-e",
+      "r-s",
+      "r-i",
+      "r-g",
+      "r-n"
+     ],
+     "styles": [
+      "d",
+      "e",
+      "s",
+      "i",
+      "g",
+      "n"
+     ],
+     "next": "each reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id=<one of r-d, r-e, r-s, r-i, r-g, r-n>, action='events') shows its progress; action='stop' stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "d",
+      "e",
+      "s",
+      "i",
+      "g",
+      "n"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "t",
+    "styles": [
+     1,
+     2
+    ]
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-1",
+      "r-2"
+     ],
+     "styles": [
+      "1",
+      "2"
+     ],
+     "next": "each reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id=<one of r-1, r-2>, action='events') shows its progress; action='stop' stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "1",
+      "2"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "t",
+    "styles": []
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "t",
+    "styles": null
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "t",
+    "styles": 5
+   },
+   "result": [
+    "TypeError",
+    "'int' object is not iterable"
+   ],
+   "seen": []
+  },
+  {
+   "named": {
+    "target": "t",
+    "styles": {
+     "a": 1
+    }
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-a"
+     ],
+     "styles": [
+      "a"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-a', action='events') shows its progress; run(run_id='r-a', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "a"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "t",
+    "focus": 7
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "defects"
+     ],
+     "7"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "t",
+    "focus": null
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "defects"
+     ],
+     "None"
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": 5
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "5",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": null
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "None",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": [
+     "a.py",
+     "b.py"
+    ]
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "['a.py', 'b.py']",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {
+    "target": "   "
+   },
+   "result": [
+    "ValueError",
+    "review: say what to review (target): a branch, a range or files"
+   ],
+   "seen": []
+  },
+  {
+   "named": {
+    "target": ""
+   },
+   "result": [
+    "ValueError",
+    "review: say what to review (target): a branch, a range or files"
+   ],
+   "seen": []
+  },
+  {
+   "named": {
+    "styles": [
+     "design"
+    ]
+   },
+   "result": [
+    "ValueError",
+    "review: say what to review (target): a branch, a range or files"
+   ],
+   "seen": []
+  },
+  {
+   "named": {
+    "target": "t",
+    "unknown": 1
+   },
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "t",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "named": {},
+   "result": [
+    "ValueError",
+    "review: say what to review (target): a branch, a range or files"
+   ],
+   "seen": []
+  }
+ ],
+ "review_raw_cases": [
+  {
+   "raw": [
+    "feature"
+   ],
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "feature",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "raw": [],
+   "result": [
+    "ValueError",
+    "review: say what to review (target): a branch, a range or files"
+   ],
+   "seen": []
+  },
+  {
+   "raw": [
+    "  "
+   ],
+   "result": [
+    "ValueError",
+    "review: say what to review (target): a branch, a range or files"
+   ],
+   "seen": []
+  },
+  {
+   "raw": [
+    5
+   ],
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "5",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "raw": [
+    [
+     "a"
+    ]
+   ],
+   "result": [
+    "ok",
+    {
+     "runs": [
+      "r-defects"
+     ],
+     "styles": [
+      "defects"
+     ],
+     "next": "the reviewer's report comes to you once, when it finishes; carry on meanwhile. run(run_id='r-defects', action='events') shows its progress; run(run_id='r-defects', action='stop') stops it."
+    }
+   ],
+   "seen": [
+    [
+     "['a']",
+     [
+      "defects"
+     ],
+     ""
+    ]
+   ]
+  }
+ ]
+}

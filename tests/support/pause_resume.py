@@ -30,8 +30,8 @@ async def stage2(inp):
     yield Stage2Done(value=inp["value"] + 1)
 
 
-def paused_when(ctx):
-    return ctx.counts("Stage1Done") >= 1 and ctx.counts("ApprovalGranted") == 0
+def paused_when(context):
+    return context.counts("Stage1Done") >= 1 and context.counts("ApprovalGranted") == 0
 
 
 class _TriggerId(StrEnum):
@@ -48,9 +48,9 @@ stage2_producer = Producer(stage2, (Stage2Done,))
 def on_approval_trigger() -> Trigger:
     return Trigger(
         on=ApprovalGranted,
-        when=lambda ctx: bool(ctx.event.approved),
+        when=lambda context: bool(context.event.approved),
         start=stage2_producer,
-        input=lambda ctx: {"value": 1},
+        input=lambda context: {"value": 1},
         policy=PerEvent(),
         name=_TriggerId.ON_APPROVAL,
     )
