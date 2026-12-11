@@ -18,7 +18,6 @@ test time; bundled-registration (Sprint 188 follow-on) covers them at demo time.
 from __future__ import annotations
 
 import subprocess
-import tempfile
 from pathlib import Path
 
 from substrate.kernel.log.record import read_record
@@ -28,10 +27,11 @@ from substrate.topologies.swebench_solver.assemble import swebench_repair_topolo
 _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
 
 
-def _fixture_repo() -> str:
+def _fixture_repo(tmp_path: Path) -> str:
     """A tiny git repo with one file the topology can localize + patch against.
     Same shape as `tests/test_swebench_solver.py::_fixture_repo`."""
-    d = tempfile.mkdtemp()
+    d = str(tmp_path / "repo")
+    Path(d).mkdir()
     (Path(d) / "m.py").write_text("def f(x):\n    return x\n")
     subprocess.run(["git", "init", "-q"], cwd=d, check=True)
     subprocess.run(["git", "add", "."], cwd=d, check=True)
@@ -52,7 +52,7 @@ def test_responders_none_defaults_to_deterministic(tmp_path):
     Topology builds, runs, and produces a `RepairSummary` terminal."""
     import asyncio
 
-    repo = _fixture_repo()
+    repo = _fixture_repo(tmp_path)
     files = ["m.py"]
     topo = swebench_repair_topology(
         base_checkout=repo,
@@ -82,7 +82,7 @@ def test_responders_explicit_list_still_works(tmp_path):
 
     from substrate.models import DeterministicResponder
 
-    repo = _fixture_repo()
+    repo = _fixture_repo(tmp_path)
     files = ["m.py"]
     responders = [DeterministicResponder(seed=i) for i in range(2)]
     topo = swebench_repair_topology(
