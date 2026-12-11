@@ -13,8 +13,10 @@ import msgspec
 import pytest
 from tests.support.tool_bytes import (
     assert_schema_matches_literal,
-    assert_tool_bytes_identical,
+    at_root,
     golden_tool_schema,
+    mask_root,
+    observe,
     outcome,
 )
 
@@ -23,58 +25,89 @@ from substrate.tools.tools import (
     ARG_ERROR_KEY,
     ReadFile,
     Tool,
-    _resolve,
     args_schema,
     decode_args,
     full_suite,
     parse_tool_call,
-    positive_int,
 )
 
 
-def _old_read_file(root: Path, a: list[Any]) -> str:
-    """The pre-seam list-taking body, verbatim, as the byte reference."""
-    path = _resolve(root, a[0])
-    offset = positive_int(a[1] if len(a) > 1 else None, "offset", 1)
-    limit = positive_int(a[2] if len(a) > 2 else None, "limit", _MAX_READ_LINES)
-    lines = path.read_text(encoding="utf-8").splitlines()
-    if not lines:
-        return "(file is empty)"
-    start = max(offset, 1)
-    window = lines[start - 1 : start - 1 + max(limit, 0)]
-    if not window:
-        return f"(no lines at offset {start}; the file has {len(lines)} line(s))"
-    out = [f"{start + i}\t{line}" for i, line in enumerate(window)]
-    shown_end = start - 1 + len(window)
-    if shown_end < len(lines):
-        out.append(
-            f"… {len(lines) - shown_end} more line(s); read_file(path, {shown_end + 1}) for the rest"
-        )
-    return "\n".join(out)
+_READ_FILE_CASES = [
+    (
+        "path",
+        {"path": "<root>/f.txt"},
+        ["<root>/f.txt"],
+        ("ok", "1\tline1\n2\tline2\n3\tline3\n4\tline4\n5\tline5\n6\tline6\n7\tline7"),
+    ),
+    (
+        "path+offset",
+        {"path": "<root>/f.txt", "offset": 3},
+        ["<root>/f.txt", 3],
+        ("ok", "3\tline3\n4\tline4\n5\tline5\n6\tline6\n7\tline7"),
+    ),
+    (
+        "path+offset+limit",
+        {"path": "<root>/f.txt", "offset": 2, "limit": 3},
+        ["<root>/f.txt", 2, 3],
+        ("ok", "2\tline2\n3\tline3\n4\tline4\n… 3 more line(s); read_file(path, 5) for the rest"),
+    ),
+    (
+        "offset absent",
+        {"path": "<root>/f.txt", "limit": 2},
+        ["<root>/f.txt", None, 2],
+        ("ok", "1\tline1\n2\tline2\n… 5 more line(s); read_file(path, 3) for the rest"),
+    ),
+    (
+        "offset zero",
+        {"path": "<root>/f.txt", "offset": 0},
+        ["<root>/f.txt", 0],
+        ("ValueError", "offset must be >= 1 (got 0); omit it for 1"),
+    ),
+    (
+        "limit zero",
+        {"path": "<root>/f.txt", "limit": 0},
+        ["<root>/f.txt", None, 0],
+        ("ValueError", "limit must be >= 1 (got 0); omit it for 2000"),
+    ),
+    (
+        "offset stringified",
+        {"path": "<root>/f.txt", "offset": "2"},
+        ["<root>/f.txt", "2"],
+        ("ok", "2\tline2\n3\tline3\n4\tline4\n5\tline5\n6\tline6\n7\tline7"),
+    ),
+    (
+        "offset junk",
+        {"path": "<root>/f.txt", "offset": "abc"},
+        ["<root>/f.txt", "abc"],
+        ("ValueError", "offset must be a whole number >= 1 (got 'abc'); omit it for 1"),
+    ),
+    (
+        "path null",
+        {"path": None},
+        [None],
+        ("FileNotFoundError", "[Errno 2] No such file or directory: '<root>/None'"),
+    ),
+    (
+        "past eof",
+        {"path": "<root>/f.txt", "offset": 99},
+        ["<root>/f.txt", 99],
+        ("ok", "(no lines at offset 99; the file has 7 line(s))"),
+    ),
+]
 
 
-def _cases(p: str) -> list[tuple[str, dict[str, Any], list[Any]]]:
-    return [
-        ("path", {"path": p}, [p]),
-        ("path+offset", {"path": p, "offset": 3}, [p, 3]),
-        ("path+offset+limit", {"path": p, "offset": 2, "limit": 3}, [p, 2, 3]),
-        ("offset absent", {"path": p, "limit": 2}, [p, None, 2]),
-        ("offset zero", {"path": p, "offset": 0}, [p, 0]),
-        ("limit zero", {"path": p, "limit": 0}, [p, None, 0]),
-        ("offset stringified", {"path": p, "offset": "2"}, [p, "2"]),
-        ("offset junk", {"path": p, "offset": "abc"}, [p, "abc"]),
-        ("path null", {"path": None}, [None]),
-        ("past eof", {"path": p, "offset": 99}, [p, 99]),
-    ]
-
-
-def test_recorded_args_and_result_bytes_identical_to_the_list_body(tmp_path: Path) -> None:
-    f = tmp_path / "f.txt"
-    f.write_text("".join(f"line{i}\n" for i in range(1, 8)), encoding="utf-8")
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"), _READ_FILE_CASES, ids=[c[0] for c in _READ_FILE_CASES]
+)
+def test_recorded_args_and_pinned_result(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+) -> None:
+    (tmp_path / "f.txt").write_text("".join(f"line{i}\n" for i in range(1, 8)), encoding="utf-8")
     suite = full_suite(tmp_path)
     assert suite["read_file"].args_type is ReadFile
-    assert_tool_bytes_identical(
-        suite, "read_file", lambda a: _old_read_file(tmp_path, a), _cases(str(f))
+    assert mask_root(observe(suite, "read_file", at_root(named, tmp_path)), tmp_path) == (
+        args,
+        result,
     )
 
 
@@ -136,6 +169,6 @@ def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
 
 
 @pytest.mark.parametrize("default", [1])
-def test_defaults_match_the_pre_seam_defaults(default: int) -> None:
+def test_read_file_defaults_are_offset_one_and_the_read_cap(default: int) -> None:
     assert ReadFile("p").offset == default
     assert ReadFile("p").limit == _MAX_READ_LINES

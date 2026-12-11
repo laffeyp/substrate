@@ -1,18 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Sprint 433: edit_file, write_file, bash, bash_output, bash_stop, bash_tasks, web_fetch, add and mul
-read typed args Structs decoded from the UNCHANGED recorded positional list. For each, a verbatim copy of
-the pre-seam list body (from HEAD before this sprint) is the byte reference: the recorded ToolCall.args,
-the ToolResult payload bytes, the error type and text are identical, and args_schema(Struct) equals the
-tool's pre-437 schema literal entry (tests/fixtures/tool_schemas_437.json). Bodies that write or start tasks run against a fresh fixture per call and
-compare the resulting file tree as well as the return value."""
+read typed args Structs decoded from the UNCHANGED recorded positional list. For each, the tables pin what
+the pre-seam list body produced: the recorded ToolCall.args, the ToolResult payload, the error type and
+text; and args_schema(Struct) equals the tool's pre-437 schema literal entry
+(tests/fixtures/tool_schemas_437.json). Bodies that write or start tasks run against a fresh fixture per
+call and pin the resulting file tree as well as the return value."""
 
 from __future__ import annotations
 
-import os
 import re
 import shutil
-import subprocess
 import time
 import urllib.parse
 import urllib.request
@@ -23,317 +21,26 @@ from typing import Any, Final
 import msgspec
 import pytest
 from tests.support.tool_bytes import (
-    Case,
     assert_schema_matches_literal,
-    assert_tool_bytes_identical,
+    at_root,
+    mask_root,
+    observe,
     positional,
 )
 
 from substrate.tools import tools as T
-from substrate.tools.background import Task, TaskStatus, TaskTable, read_since
+from substrate.tools.background import TaskTable
 from substrate.tools.tools import (
-    _BASH_STDERR_CHARS,
-    _BASH_STDOUT_BYTES,
-    _SUBSTRATE_LAUNCH_VARS,
     _WEB_FETCH_MAX_BYTES,
-    BASH_DEFAULT_TIMEOUT_S,
-    BASH_MAX_TIMEOUT_S,
     Tool,
     _as_bool,
     _resolve,
     full_suite,
-    kill_process_group,
 )
-
-# The pre-seam `_old_bash` below called three ambient helpers that sprint 442 removed from
-# `tools.py`. They steer cancellation and progress only (side effects that write none of the
-# compared recorded bytes), so the oracle keeps local stand-ins: no progress context (`get()` is
-# None, so `_pump` returns before emitting) and a no-op cancel registration.
-
-
-class _NoProgressCtx:
-    @staticmethod
-    def get() -> None:
-        return None
-
-
-_BASH_PROGRESS_CTX = _NoProgressCtx()
-
-
-def _emit_bash_progress(ctx: Any, *, chunk: str, offset: int, eof: bool) -> None:
-    return None
-
-
-def on_tool_cancel(hook: Any) -> None:
-    return None
-
-
-# ── verbatim copies of the pre-seam list bodies (the byte reference) ──────────────────────────────
-
-
-def _old_add(a: list[Any]) -> int:
-    return int(a[0]) + int(a[1])
-
-
-def _old_mul(a: list[Any]) -> int:
-    return int(a[0]) * int(a[1])
-
-
-def _old_web_fetch(a: list[Any]) -> str:  # no path arg — the workspace root doesn't apply
-    url = str(a[0])
-    if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
-        raise ValueError(f"web_fetch takes an http(s) URL, not {url!r}")  # no file:, ftp:, data:
-    req = urllib.request.Request(url, headers={"User-Agent": "substrate-tool-loop"})  # noqa: S310 — scheme checked above
-    with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 — scheme checked above
-        body: str = r.read(_WEB_FETCH_MAX_BYTES).decode("utf-8", "replace")
-        length = getattr(r, "headers", {}).get("Content-Length") if hasattr(r, "headers") else None
-        if length is not None:
-            try:
-                total = int(length)
-            except (TypeError, ValueError):
-                total = 0
-            if total > _WEB_FETCH_MAX_BYTES:
-                body += (
-                    f"\n… [page is {total} bytes; web_fetch returns the first "
-                    f"{_WEB_FETCH_MAX_BYTES}]"
-                )
-        return body
-
-
-def _old_edit_file(root: Path, a: list[Any]) -> str:
-    # the primary code tool across all three agents: a surgical search/replace, not a full rewrite
-    # (aider EditBlock / Cline edit_file). Canonical `str_replace` semantics: replace EXACTLY ONE
-    # occurrence — error on 0 OR >1. A first-occurrence replace silently edits the WRONG region when
-    # `search` is not unique (the `y = 1` corrupting `y = 1234` class); rejecting is the fix the
-    # swebench applier already made (KIT_DIARY #15). A missing/ambiguous search is a typed failure,
-    # not a crash and not a silent mis-splice.
-    path, search, replace = _resolve(root, a[0]), str(a[1]), str(a[2])
-    replace_all = _as_bool(a[3]) if len(a) > 3 and a[3] is not None else False
-    text = path.read_text(encoding="utf-8")
-    n = text.count(search)
-    if n == 0:
-        raise ValueError(f"edit_file: search text not found in {path}")
-    if n > 1 and not replace_all:
-        # default stays UNIQUE-or-error (guards the `y = 1` corrupting `y = 1234` mis-splice class);
-        # replace_all is the explicit opt-out for a deliberate rename-everywhere (Claude Code parity).
-        raise ValueError(
-            f"edit_file: search text is not unique in {path} ({n} occurrences) — add surrounding "
-            "context to match one place, or pass replace_all=true to change every occurrence"
-        )
-    path.write_text(text.replace(search, replace), encoding="utf-8")
-    return f"edited {path} ({n} replacement{'s' if n != 1 else ''})"
-
-
-def _old_write_file(root: Path, a: list[Any]) -> str:
-    path = _resolve(root, a[0])
-    path.parent.mkdir(parents=True, exist_ok=True)  # a nested path in a fresh workspace just works
-    path.write_text(str(a[1]), encoding="utf-8")
-    return f"wrote {len(str(a[1]))} bytes to {path}"
-
-
-def _old_bash(root: Path, owner: str, a: list[Any]) -> dict[str, Any]:
-    """Bash tool: `bash(cmd, timeout_s?, run_in_background?)` (UI sprints 101, 103).
-
-    The command runs in its own process group with stdout and stderr written to files (never
-    pipes, which a backgrounded child can hold open). The behaviour follows Claude Code's Bash
-    tool (code.claude.com/docs/en/tools-reference, "Background commands"):
-
-    - `run_in_background=true`: returns `{task_id, status, stdout_file, stderr_file, pid}` at
-      once; read it with `bash_output`, stop it with `bash_stop`.
-    - foreground: returns `{exit, stdout, stderr}` when the shell exits, posting each stdout line as
-      ToolProgress while it runs. `timeout_s` (default 120, max 600) bounds the wait. At the
-      deadline a command moves to the background (`moved_to_background: true` and a `task_id`),
-      unless it starts with `sleep`, which is killed (`timed_out: true`).
-    - a shell that exits while processes it started are still alive (`server &`): those processes
-      become a background task named in `background_task_id`, so they can be read, stopped, and are
-      stopped with the session.
-    """
-    import time
-
-    command = str(a[0])
-    timeout_s = BASH_DEFAULT_TIMEOUT_S
-    if len(a) > 1 and a[1] is not None:
-        timeout_s = float(a[1])
-        if not 0 < timeout_s <= BASH_MAX_TIMEOUT_S:
-            raise ValueError(
-                f"bash: timeout_s must be in (0, {BASH_MAX_TIMEOUT_S:g}], got {a[1]!r}"
-            )
-    background = len(a) > 2 and a[2] is not None and _as_bool(a[2])
-    task_id, out_path, err_path = TASKS.new_files(owner)
-    # Sprint 513: a session's shell must not inherit the server's launch variables.
-    # `SUBSTRATE_PYTHONHOME` in particular leaks to `uv run python` as `PYTHONHOME`
-    # and makes it import the encodings module from the wrong home.
-    env = {k: v for k, v in os.environ.items() if k not in _SUBSTRATE_LAUNCH_VARS}
-    with out_path.open("wb") as out_f, err_path.open("wb") as err_f:
-        proc = subprocess.Popen(  # noqa: S602 — explicit agent shell tool (opt-in, not CI)
-            command,
-            shell=True,
-            stdin=subprocess.DEVNULL,
-            stdout=out_f,
-            stderr=err_f,
-            cwd=str(root),
-            start_new_session=True,  # own process group: a kill reaches backgrounded children
-            env=env,
-        )
-    task = Task(
-        task_id=task_id,
-        owner=owner,
-        command=command,
-        pid=proc.pid,
-        pgid=proc.pid,
-        stdout_file=out_path,
-        stderr_file=err_path,
-        started_at=time.time(),
-        proc=proc,
-    )
-    if background:
-        TASKS.add(task)
-        return {
-            "task_id": task_id,
-            "status": TaskStatus.RUNNING,
-            "pid": proc.pid,
-            "stdout_file": str(out_path),
-            "stderr_file": str(err_path),
-        }
-
-    in_foreground = {"yes": True}
-
-    def _cancel() -> None:  # the user's interrupt: stop a command still in the foreground
-        if in_foreground["yes"]:
-            kill_process_group(proc)
-
-    on_tool_cancel(_cancel)
-    ctx = _BASH_PROGRESS_CTX.get()
-    offset = 0  # bytes read from the stdout file so far
-    emitted = 0  # characters already posted as ToolProgress: the next chunk's offset
-    pending = ""
-    deadline = time.monotonic() + timeout_s
-
-    def _pump() -> None:
-        nonlocal offset, emitted, pending, ctx
-        chunk, offset = read_since(out_path, offset, 1 << 20)
-        if not chunk or ctx is None:
-            return
-        pending += chunk
-        *lines, pending = pending.split("\n")
-        for line in lines:
-            try:
-                _emit_bash_progress(ctx, chunk=line + "\n", offset=emitted, eof=False)
-            except Exception:  # noqa: BLE001 — progress is advisory; a broken emitter must NOT sink the tool
-                ctx = None
-                return
-            emitted += len(line) + 1
-
-    while proc.poll() is None and time.monotonic() < deadline:
-        _pump()
-        time.sleep(0.05)
-    _pump()
-    shell_done = proc.poll() is not None
-    if not shell_done and command.lstrip().startswith("sleep"):
-        # Claude Code's exception: a timed-out `sleep` is stopped, not backgrounded.
-        kill_process_group(proc)
-        proc.wait(timeout=5)
-        shell_done = True
-        timed_out = True
-    else:
-        timed_out = False
-    in_foreground["yes"] = False
-    if ctx is not None and (shell_done or timed_out):
-        try:
-            _emit_bash_progress(ctx, chunk=pending, offset=emitted, eof=True)
-        except Exception:  # noqa: BLE001, S110 — see above
-            pass
-    stdout_text, _ = read_since(out_path, 0, _BASH_STDOUT_BYTES)
-    stdout_size = out_path.stat().st_size if out_path.exists() else 0
-    if stdout_size > _BASH_STDOUT_BYTES:
-        # K295: the model must know it saw part of the output (it once read 222 lines of 4,000 and
-        # answered 222).
-        stdout_text += (
-            f"\n[bash: stdout cut to its first {_BASH_STDOUT_BYTES:,} of {stdout_size:,} bytes; "
-            f"the whole output is in {out_path}. Read it with read_file, or narrow the command "
-            "with head, tail or grep]"
-        )
-    stderr_full = err_path.read_text(encoding="utf-8", errors="replace")
-    result: dict[str, Any] = {"exit": proc.returncode, "stdout": stdout_text}
-    if timed_out:
-        result["timed_out"] = True
-        stderr_full += (
-            f"\n[bash: killed after {timeout_s:g} s, with every process it started; pass a larger "
-            f"timeout_s (max {BASH_MAX_TIMEOUT_S:g}) or run_in_background=true]"
-        )
-    elif not shell_done:
-        TASKS.add(task)
-        result.update({"exit": None, "moved_to_background": True, "task_id": task_id})
-        stderr_full += (
-            f"\n[bash: still running after {timeout_s:g} s; moved to the background as {task_id}. "
-            "Read it with bash_output, stop it with bash_stop]"
-        )
-    elif task.poll() == TaskStatus.RUNNING:
-        TASKS.add(task)
-        result["background_task_id"] = task_id
-        stderr_full += (
-            f"\n[bash: the shell exited but processes it started are still running, now background "
-            f"task {task_id}. Read them with bash_output, stop them with bash_stop]"
-        )
-    if len(stderr_full) > _BASH_STDERR_CHARS:
-        stderr_full = (
-            f"[bash: stderr cut to its last {_BASH_STDERR_CHARS:,} of {len(stderr_full):,} "
-            f"characters; the whole of it is in {err_path}]\n" + stderr_full[-_BASH_STDERR_CHARS:]
-        )
-    result["stderr"] = stderr_full
-    return result
-
-
-def _old_offset_arg(a: list[Any], i: int, name: str) -> int:
-    if len(a) <= i or a[i] is None:
-        return 0
-    value = int(a[i])
-    if value < 0:
-        raise ValueError(f"bash_output: {name} must be >= 0, got {a[i]!r}")
-    return value
-
-
-def _old_bash_output(owner: str, a: list[Any]) -> dict[str, Any]:
-    """`bash_output(task_id, offset=0, err_offset=0)`: a background task's status and its output
-    after the given byte offsets (8 KB each at most); pass back `next_offset` to read on."""
-
-    task = TASKS.get(owner, str(a[0]))
-    offset = _old_offset_arg(a, 1, "offset")
-    err_offset = _old_offset_arg(a, 2, "err_offset")
-    out, next_offset = read_since(task.stdout_file, offset, 8000)
-    err, next_err = read_since(task.stderr_file, err_offset, 8000)
-    info = task.describe()
-    return {
-        "task_id": task.task_id,
-        "status": info["status"],
-        "exit": info["exit"],
-        "stopped_because": info["stopped_because"],
-        "runtime_s": info["runtime_s"],
-        "stdout": out,
-        "stderr": err,
-        "next_offset": next_offset,
-        "next_err_offset": next_err,
-    }
-
-
-def _old_bash_stop(owner: str, a: list[Any]) -> dict[str, Any]:
-    """`bash_stop(task_id)`: kill the task's process group and everything it started."""
-
-    task = TASKS.get(owner, str(a[0]))
-    TASKS.stop(task, "stopped with bash_stop", by_model=True)
-    return task.describe()
-
-
-def _old_bash_tasks(owner: str, a: list[Any]) -> list[dict[str, Any]]:
-    """`bash_tasks()`: this session's background tasks, running and ended."""
-
-    del a
-    return [t.describe() for t in TASKS.tasks_of(owner)]
-
 
 # ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
 
-# The table the oracle bodies and the suites under test share (card 446: the suite takes its table).
+# The table the suites under test share (card 446: the suite takes its table).
 TASKS: Final[TaskTable] = TaskTable()
 OWNER: Final[str] = "test:tool_args_433"
 TASKS_OWNER: Final[str] = "test:tool_args_433:tasks"  # bash_tasks lists a whole owner
@@ -432,142 +139,430 @@ def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
     assert T.CALCULATOR["add"].args_type is T.Add and T.CALCULATOR["mul"].args_type is T.Mul
 
 
-def test_edit_file_bytes_identical(tmp_path: Path) -> None:
-    ws = tmp_path / "ws"
-    old = _stateful(ws, lambda a: _old_edit_file(ws, a))
-    ws_new = tmp_path / "ws"
-    suite = _suite(ws, wrap={})
-    new_tool = suite["edit_file"]
-    suite["edit_file"] = new_tool._replace(run=_stateful(ws_new, new_tool.run))
-    cases: list[Case] = [
+_EDIT_FILE_CASES = [
+    (
+        "unique",
+        {"path": "uniq.py", "search": "beta", "replace": "BETA"},
+        ["uniq.py", "beta", "BETA"],
         (
-            "unique",
-            {"path": "uniq.py", "search": "beta", "replace": "BETA"},
-            ["uniq.py", "beta", "BETA"],
+            "ok",
+            [
+                "edited <root>/uniq.py (1 replacement)",
+                {"code.py": "old = 1\nold = old + old\n", "uniq.py": "alpha\nBETA\n"},
+            ],
         ),
-        ("absolute path", {"path": str(ws / "uniq.py"), "search": "alpha", "replace": "A"}, None),
+    ),
+    (
+        "absolute path",
+        {"path": "<root>/uniq.py", "search": "alpha", "replace": "A"},
+        ["<root>/uniq.py", "alpha", "A"],
         (
-            "not found",
-            {"path": "uniq.py", "search": "zzz", "replace": "q"},
-            ["uniq.py", "zzz", "q"],
+            "ok",
+            [
+                "edited <root>/uniq.py (1 replacement)",
+                {"code.py": "old = 1\nold = old + old\n", "uniq.py": "A\nbeta\n"},
+            ],
         ),
+    ),
+    (
+        "not found",
+        {"path": "uniq.py", "search": "zzz", "replace": "q"},
+        ["uniq.py", "zzz", "q"],
+        ("ValueError", "edit_file: search text not found in <root>/uniq.py"),
+    ),
+    (
+        "non-unique default",
+        {"path": "code.py", "search": "old", "replace": "new"},
+        ["code.py", "old", "new"],
         (
-            "non-unique default",
-            {"path": "code.py", "search": "old", "replace": "new"},
-            ["code.py", "old", "new"],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all true",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": True},
+        ["code.py", "old", "new", True],
         (
-            "replace_all true",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": True},
-            ["code.py", "old", "new", True],
+            "ok",
+            [
+                "edited <root>/code.py (4 replacements)",
+                {"code.py": "new = 1\nnew = new + new\n", "uniq.py": "alpha\nbeta\n"},
+            ],
         ),
+    ),
+    (
+        "replace_all 'true'",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": "true"},
+        ["code.py", "old", "new", "true"],
         (
-            "replace_all 'true'",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": "true"},
-            ["code.py", "old", "new", "true"],
+            "ok",
+            [
+                "edited <root>/code.py (4 replacements)",
+                {"code.py": "new = 1\nnew = new + new\n", "uniq.py": "alpha\nbeta\n"},
+            ],
         ),
+    ),
+    (
+        "replace_all 'false'",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": "false"},
+        ["code.py", "old", "new", "false"],
         (
-            "replace_all 'false'",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": "false"},
-            ["code.py", "old", "new", "false"],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all 'False'",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": "False"},
+        ["code.py", "old", "new", "False"],
         (
-            "replace_all 'False'",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": "False"},
-            ["code.py", "old", "new", "False"],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all '0'",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": "0"},
+        ["code.py", "old", "new", "0"],
         (
-            "replace_all '0'",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": "0"},
-            ["code.py", "old", "new", "0"],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all 'no'",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": "no"},
+        ["code.py", "old", "new", "no"],
         (
-            "replace_all 'no'",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": "no"},
-            ["code.py", "old", "new", "no"],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all ''",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": ""},
+        ["code.py", "old", "new", ""],
         (
-            "replace_all ''",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": ""},
-            ["code.py", "old", "new", ""],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all 'off'",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": "off"},
+        ["code.py", "old", "new", "off"],
         (
-            "replace_all 'off'",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": "off"},
-            ["code.py", "old", "new", "off"],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all ' NO '",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": " NO "},
+        ["code.py", "old", "new", " NO "],
         (
-            "replace_all ' NO '",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": " NO "},
-            None,
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all false",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": False},
+        ["code.py", "old", "new", False],
         (
-            "replace_all false",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": False},
-            ["code.py", "old", "new", False],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all 0",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": 0},
+        ["code.py", "old", "new", 0],
         (
-            "replace_all 0",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": 0},
-            ["code.py", "old", "new", 0],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all 1",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": 1},
+        ["code.py", "old", "new", 1],
         (
-            "replace_all 1",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": 1},
-            ["code.py", "old", "new", 1],
+            "ok",
+            [
+                "edited <root>/code.py (4 replacements)",
+                {"code.py": "new = 1\nnew = new + new\n", "uniq.py": "alpha\nbeta\n"},
+            ],
         ),
+    ),
+    (
+        "replace_all null",
+        {"path": "code.py", "search": "old", "replace": "new", "replace_all": None},
+        ["code.py", "old", "new", None],
         (
-            "replace_all null",
-            {"path": "code.py", "search": "old", "replace": "new", "replace_all": None},
-            None,
+            "ValueError",
+            "edit_file: search text is not unique in <root>/code.py (4 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
+    ),
+    (
+        "replace_all on a unique match",
+        {"path": "uniq.py", "search": "alpha", "replace": "z", "replace_all": "true"},
+        ["uniq.py", "alpha", "z", "true"],
         (
-            "replace_all on a unique match",
-            {"path": "uniq.py", "search": "alpha", "replace": "z", "replace_all": "true"},
-            None,
+            "ok",
+            [
+                "edited <root>/uniq.py (1 replacement)",
+                {"code.py": "old = 1\nold = old + old\n", "uniq.py": "z\nbeta\n"},
+            ],
         ),
-        ("missing file", {"path": "nope.py", "search": "a", "replace": "b"}, ["nope.py", "a", "b"]),
-        ("path is a dir", {"path": "dir", "search": "a", "replace": "b"}, ["dir", "a", "b"]),
-        ("empty search", {"path": "uniq.py", "search": "", "replace": "b"}, ["uniq.py", "", "b"]),
+    ),
+    (
+        "missing file",
+        {"path": "nope.py", "search": "a", "replace": "b"},
+        ["nope.py", "a", "b"],
+        ("FileNotFoundError", "[Errno 2] No such file or directory: '<root>/nope.py'"),
+    ),
+    (
+        "path is a dir",
+        {"path": "dir", "search": "a", "replace": "b"},
+        ["dir", "a", "b"],
+        ("IsADirectoryError", "[Errno 21] Is a directory: '<root>/dir'"),
+    ),
+    (
+        "empty search",
+        {"path": "uniq.py", "search": "", "replace": "b"},
+        ["uniq.py", "", "b"],
         (
-            "empty replace",
-            {"path": "uniq.py", "search": "beta", "replace": ""},
-            ["uniq.py", "beta", ""],
+            "ValueError",
+            "edit_file: search text is not unique in <root>/uniq.py (12 occurrences) — add surrounding context to match one place, or pass replace_all=true to change every occurrence",
         ),
-        ("search not str", {"path": "code.py", "search": 1, "replace": "z"}, ["code.py", 1, "z"]),
+    ),
+    (
+        "empty replace",
+        {"path": "uniq.py", "search": "beta", "replace": ""},
+        ["uniq.py", "beta", ""],
         (
-            "replace not str",
-            {"path": "uniq.py", "search": "beta", "replace": 5},
-            ["uniq.py", "beta", 5],
+            "ok",
+            [
+                "edited <root>/uniq.py (1 replacement)",
+                {"code.py": "old = 1\nold = old + old\n", "uniq.py": "alpha\n\n"},
+            ],
         ),
-        ("path null", {"path": None, "search": "a", "replace": "b"}, [None, "a", "b"]),
-        ("unknown key", {"path": "uniq.py", "search": "beta", "replace": "x", "bogus": 1}, None),
-    ]
-    assert_tool_bytes_identical(suite, "edit_file", old, cases)
-    assert_schema_matches_literal(suite, "edit_file")
+    ),
+    (
+        "search not str",
+        {"path": "code.py", "search": 1, "replace": "z"},
+        ["code.py", 1, "z"],
+        (
+            "ok",
+            [
+                "edited <root>/code.py (1 replacement)",
+                {"code.py": "old = z\nold = old + old\n", "uniq.py": "alpha\nbeta\n"},
+            ],
+        ),
+    ),
+    (
+        "replace not str",
+        {"path": "uniq.py", "search": "beta", "replace": 5},
+        ["uniq.py", "beta", 5],
+        (
+            "ok",
+            [
+                "edited <root>/uniq.py (1 replacement)",
+                {"code.py": "old = 1\nold = old + old\n", "uniq.py": "alpha\n5\n"},
+            ],
+        ),
+    ),
+    (
+        "path null",
+        {"path": None, "search": "a", "replace": "b"},
+        [None, "a", "b"],
+        ("FileNotFoundError", "[Errno 2] No such file or directory: '<root>/None'"),
+    ),
+    (
+        "unknown key",
+        {"path": "uniq.py", "search": "beta", "replace": "x", "bogus": 1},
+        [
+            {
+                "__arg_error__": "edit_file: unknown argument(s) ['bogus']; it takes path, search, replace, replace_all"
+            }
+        ],
+        None,
+    ),
+]
 
 
-def test_write_file_bytes_identical(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"), _EDIT_FILE_CASES, ids=[c[0] for c in _EDIT_FILE_CASES]
+)
+def test_edit_file_pinned(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+) -> None:
     ws = tmp_path / "ws"
-    old = _stateful(ws, lambda a: _old_write_file(ws, a))
     suite = _suite(ws)
-    new_tool = suite["write_file"]
-    suite["write_file"] = new_tool._replace(run=_stateful(ws, new_tool.run))
-    cases: list[Case] = [
-        ("new file", {"path": "n.txt", "text": "hello"}, ["n.txt", "hello"]),
-        ("nested path", {"path": "a/b/c.txt", "text": "x"}, ["a/b/c.txt", "x"]),
-        ("overwrite", {"path": "uniq.py", "text": "replaced"}, ["uniq.py", "replaced"]),
-        ("absolute", {"path": str(ws / "abs.txt"), "text": "abs"}, None),
-        ("empty text", {"path": "e.txt", "text": ""}, ["e.txt", ""]),
-        ("multibyte text", {"path": "u.txt", "text": "café ☃"}, ["u.txt", "café ☃"]),
-        ("text not str", {"path": "i.txt", "text": 12345}, ["i.txt", 12345]),
-        ("text null", {"path": "z.txt", "text": None}, ["z.txt", None]),
-        ("path is a dir", {"path": "dir", "text": "x"}, ["dir", "x"]),
-        ("path null", {"path": None, "text": "x"}, [None, "x"]),
-        ("unknown key", {"path": "k.txt", "text": "x", "bogus": 1}, None),
-    ]
-    assert_tool_bytes_identical(suite, "write_file", old, cases)
-    assert_schema_matches_literal(suite, "write_file")
+    suite["edit_file"] = suite["edit_file"]._replace(run=_stateful(ws, suite["edit_file"].run))
+    assert mask_root(observe(suite, "edit_file", at_root(named, ws)), ws) == (args, result)
+
+
+_WRITE_FILE_CASES = [
+    (
+        "new file",
+        {"path": "n.txt", "text": "hello"},
+        ["n.txt", "hello"],
+        (
+            "ok",
+            [
+                "wrote 5 bytes to <root>/n.txt",
+                {
+                    "code.py": "old = 1\nold = old + old\n",
+                    "n.txt": "hello",
+                    "uniq.py": "alpha\nbeta\n",
+                },
+            ],
+        ),
+    ),
+    (
+        "nested path",
+        {"path": "a/b/c.txt", "text": "x"},
+        ["a/b/c.txt", "x"],
+        (
+            "ok",
+            [
+                "wrote 1 bytes to <root>/a/b/c.txt",
+                {
+                    "a/b/c.txt": "x",
+                    "code.py": "old = 1\nold = old + old\n",
+                    "uniq.py": "alpha\nbeta\n",
+                },
+            ],
+        ),
+    ),
+    (
+        "overwrite",
+        {"path": "uniq.py", "text": "replaced"},
+        ["uniq.py", "replaced"],
+        (
+            "ok",
+            [
+                "wrote 8 bytes to <root>/uniq.py",
+                {"code.py": "old = 1\nold = old + old\n", "uniq.py": "replaced"},
+            ],
+        ),
+    ),
+    (
+        "absolute",
+        {"path": "<root>/abs.txt", "text": "abs"},
+        ["<root>/abs.txt", "abs"],
+        (
+            "ok",
+            [
+                "wrote 3 bytes to <root>/abs.txt",
+                {
+                    "abs.txt": "abs",
+                    "code.py": "old = 1\nold = old + old\n",
+                    "uniq.py": "alpha\nbeta\n",
+                },
+            ],
+        ),
+    ),
+    (
+        "empty text",
+        {"path": "e.txt", "text": ""},
+        ["e.txt", ""],
+        (
+            "ok",
+            [
+                "wrote 0 bytes to <root>/e.txt",
+                {"code.py": "old = 1\nold = old + old\n", "e.txt": "", "uniq.py": "alpha\nbeta\n"},
+            ],
+        ),
+    ),
+    (
+        "multibyte text",
+        {"path": "u.txt", "text": "café ☃"},
+        ["u.txt", "café ☃"],
+        (
+            "ok",
+            [
+                "wrote 6 bytes to <root>/u.txt",
+                {
+                    "code.py": "old = 1\nold = old + old\n",
+                    "u.txt": "café ☃",
+                    "uniq.py": "alpha\nbeta\n",
+                },
+            ],
+        ),
+    ),
+    (
+        "text not str",
+        {"path": "i.txt", "text": 12345},
+        ["i.txt", 12345],
+        (
+            "ok",
+            [
+                "wrote 5 bytes to <root>/i.txt",
+                {
+                    "code.py": "old = 1\nold = old + old\n",
+                    "i.txt": "12345",
+                    "uniq.py": "alpha\nbeta\n",
+                },
+            ],
+        ),
+    ),
+    (
+        "text null",
+        {"path": "z.txt", "text": None},
+        ["z.txt", None],
+        (
+            "ok",
+            [
+                "wrote 4 bytes to <root>/z.txt",
+                {
+                    "code.py": "old = 1\nold = old + old\n",
+                    "uniq.py": "alpha\nbeta\n",
+                    "z.txt": "None",
+                },
+            ],
+        ),
+    ),
+    (
+        "path is a dir",
+        {"path": "dir", "text": "x"},
+        ["dir", "x"],
+        ("IsADirectoryError", "[Errno 21] Is a directory: '<root>/dir'"),
+    ),
+    (
+        "path null",
+        {"path": None, "text": "x"},
+        [None, "x"],
+        (
+            "ok",
+            [
+                "wrote 1 bytes to <root>/None",
+                {"None": "x", "code.py": "old = 1\nold = old + old\n", "uniq.py": "alpha\nbeta\n"},
+            ],
+        ),
+    ),
+    (
+        "unknown key",
+        {"path": "k.txt", "text": "x", "bogus": 1},
+        [{"__arg_error__": "write_file: unknown argument(s) ['bogus']; it takes path, text"}],
+        None,
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"), _WRITE_FILE_CASES, ids=[c[0] for c in _WRITE_FILE_CASES]
+)
+def test_write_file_pinned(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+) -> None:
+    ws = tmp_path / "ws"
+    suite = _suite(ws)
+    suite["write_file"] = suite["write_file"]._replace(run=_stateful(ws, suite["write_file"].run))
+    assert mask_root(observe(suite, "write_file", at_root(named, ws)), ws) == (args, result)
 
 
 class _Page:
@@ -585,127 +580,446 @@ class _Page:
         return None
 
 
-def test_web_fetch_bytes_identical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    big = b"x" * (_WEB_FETCH_MAX_BYTES + 100)
+_BIG_PAGE = b"x" * (_WEB_FETCH_MAX_BYTES + 100)
 
-    def urlopen(req: Any, timeout: Any = None) -> _Page:
-        url = req.full_url
-        if "boom" in url:
-            raise OSError("stubbed: connection refused")
-        if "big" in url:
-            return _Page(big, str(len(big)))
-        if "badlen" in url:
-            return _Page(b"body", "not-a-number")
-        if "nolen" in url:
-            return _Page(b"\xff\xfeno length", None)
-        return _Page(b"hello " + url.encode(), str(6 + len(url)))
 
-    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
-    cases: list[Case] = [
-        ("http", {"url": "http://example.invalid/a"}, ["http://example.invalid/a"]),
-        ("https", {"url": "https://example.invalid/a?q=1"}, ["https://example.invalid/a?q=1"]),
-        ("over the cap", {"url": "http://example.invalid/big"}, ["http://example.invalid/big"]),
+def _urlopen(req: Any, timeout: Any = None) -> _Page:
+    url = req.full_url
+    if "boom" in url:
+        raise OSError("stubbed: connection refused")
+    if "big" in url:
+        return _Page(_BIG_PAGE, str(len(_BIG_PAGE)))
+    if "badlen" in url:
+        return _Page(b"body", "not-a-number")
+    if "nolen" in url:
+        return _Page(b"\xff\xfeno length", None)
+    return _Page(b"hello " + url.encode(), str(6 + len(url)))
+
+
+_WEB_FETCH_CASES = [
+    (
+        "http",
+        {"url": "http://example.invalid/a"},
+        ["http://example.invalid/a"],
+        ("ok", "hello http://example.invalid/a"),
+    ),
+    (
+        "https",
+        {"url": "https://example.invalid/a?q=1"},
+        ["https://example.invalid/a?q=1"],
+        ("ok", "hello https://example.invalid/a?q=1"),
+    ),
+    (
+        "over the cap",
+        {"url": "http://example.invalid/big"},
+        ["http://example.invalid/big"],
+        ("ok", "x" * 48000 + "\n… [page is 48100 bytes; web_fetch returns the first 48000]"),
+    ),
+    (
+        "bad content-length",
+        {"url": "http://example.invalid/badlen"},
+        ["http://example.invalid/badlen"],
+        ("ok", "body"),
+    ),
+    (
+        "no content-length, bad utf-8",
+        {"url": "http://example.invalid/nolen"},
+        ["http://example.invalid/nolen"],
+        ("ok", "��no length"),
+    ),
+    (
+        "connection error",
+        {"url": "http://example.invalid/boom"},
+        ["http://example.invalid/boom"],
+        ("OSError", "stubbed: connection refused"),
+    ),
+    (
+        "file scheme",
+        {"url": "file:///etc/passwd"},
+        ["file:///etc/passwd"],
+        ("ValueError", "web_fetch takes an http(s) URL, not 'file:///etc/passwd'"),
+    ),
+    (
+        "ftp scheme",
+        {"url": "ftp://x/y"},
+        ["ftp://x/y"],
+        ("ValueError", "web_fetch takes an http(s) URL, not 'ftp://x/y'"),
+    ),
+    (
+        "bare word",
+        {"url": "example"},
+        ["example"],
+        ("ValueError", "web_fetch takes an http(s) URL, not 'example'"),
+    ),
+    ("url not str", {"url": 5}, [5], ("ValueError", "web_fetch takes an http(s) URL, not '5'")),
+    (
+        "url null",
+        {"url": None},
+        [None],
+        ("ValueError", "web_fetch takes an http(s) URL, not 'None'"),
+    ),
+    (
+        "unknown key",
+        {"url": "http://example.invalid/a", "bogus": 1},
+        [{"__arg_error__": "web_fetch: unknown argument(s) ['bogus']; it takes url"}],
+        None,
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"), _WEB_FETCH_CASES, ids=[c[0] for c in _WEB_FETCH_CASES]
+)
+def test_web_fetch_pinned(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    label: str,
+    named: dict[str, Any],
+    args: list[Any],
+    result: Any,
+) -> None:
+    monkeypatch.setattr(urllib.request, "urlopen", _urlopen)
+    assert observe(_suite(tmp_path), "web_fetch", named) == (args, result)
+
+
+_ADD_CASES = [
+    ("ints", {"a": 2, "b": 3}, [2, 3], ("ok", 5)),
+    ("negative", {"a": -4, "b": 9}, [-4, 9], ("ok", 5)),
+    (
+        "big",
+        {"a": 100000000000000000000, "b": 100000000000000000000},
+        [100000000000000000000, 100000000000000000000],
+        ("ok", 200000000000000000000),
+    ),
+    ("numeric strings", {"a": "7", "b": "6"}, ["7", "6"], ("ok", 13)),
+    ("floats truncate", {"a": 2.9, "b": 3.9}, [2.9, 3.9], ("ok", 5)),
+    ("bool", {"a": True, "b": 2}, [True, 2], ("ok", 3)),
+    (
+        "not numeric",
+        {"a": "x", "b": 1},
+        ["x", 1],
+        ("ValueError", "invalid literal for int() with base 10: 'x'"),
+    ),
+    (
+        "float string",
+        {"a": "2.5", "b": 1},
+        ["2.5", 1],
+        ("ValueError", "invalid literal for int() with base 10: '2.5'"),
+    ),
+    (
+        "null a",
+        {"a": None, "b": 1},
+        [None, 1],
         (
-            "bad content-length",
-            {"url": "http://example.invalid/badlen"},
-            ["http://example.invalid/badlen"],
+            "TypeError",
+            "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
         ),
+    ),
+    (
+        "null b",
+        {"a": 1, "b": None},
+        [1, None],
         (
-            "no content-length, bad utf-8",
-            {"url": "http://example.invalid/nolen"},
-            ["http://example.invalid/nolen"],
+            "TypeError",
+            "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
         ),
+    ),
+    (
+        "unknown key",
+        {"a": 1, "b": 2, "c": 3},
+        [{"__arg_error__": "add: unknown argument(s) ['c']; it takes a, b"}],
+        None,
+    ),
+]
+
+_MUL_CASES = [
+    ("ints", {"a": 2, "b": 3}, [2, 3], ("ok", 6)),
+    ("negative", {"a": -4, "b": 9}, [-4, 9], ("ok", -36)),
+    (
+        "big",
+        {"a": 100000000000000000000, "b": 100000000000000000000},
+        [100000000000000000000, 100000000000000000000],
+        ("ok", 10000000000000000000000000000000000000000),
+    ),
+    ("numeric strings", {"a": "7", "b": "6"}, ["7", "6"], ("ok", 42)),
+    ("floats truncate", {"a": 2.9, "b": 3.9}, [2.9, 3.9], ("ok", 6)),
+    ("bool", {"a": True, "b": 2}, [True, 2], ("ok", 2)),
+    (
+        "not numeric",
+        {"a": "x", "b": 1},
+        ["x", 1],
+        ("ValueError", "invalid literal for int() with base 10: 'x'"),
+    ),
+    (
+        "float string",
+        {"a": "2.5", "b": 1},
+        ["2.5", 1],
+        ("ValueError", "invalid literal for int() with base 10: '2.5'"),
+    ),
+    (
+        "null a",
+        {"a": None, "b": 1},
+        [None, 1],
         (
-            "connection error",
-            {"url": "http://example.invalid/boom"},
-            ["http://example.invalid/boom"],
+            "TypeError",
+            "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
         ),
-        ("file scheme", {"url": "file:///etc/passwd"}, ["file:///etc/passwd"]),
-        ("ftp scheme", {"url": "ftp://x/y"}, ["ftp://x/y"]),
-        ("bare word", {"url": "example"}, ["example"]),
-        ("url not str", {"url": 5}, [5]),
-        ("url null", {"url": None}, [None]),
-        ("unknown key", {"url": "http://example.invalid/a", "bogus": 1}, None),
-    ]
-    suite = _suite(tmp_path)
-    assert_tool_bytes_identical(suite, "web_fetch", _old_web_fetch, cases)
-    assert_schema_matches_literal(suite, "web_fetch")
-    assert urllib.parse.urlsplit("http://x").scheme == "http"
+    ),
+    (
+        "null b",
+        {"a": 1, "b": None},
+        [1, None],
+        (
+            "TypeError",
+            "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
+        ),
+    ),
+    (
+        "unknown key",
+        {"a": 1, "b": 2, "c": 3},
+        [{"__arg_error__": "mul: unknown argument(s) ['c']; it takes a, b"}],
+        None,
+    ),
+]
 
 
-def test_add_and_mul_bytes_identical() -> None:
-    suite = dict(T.CALCULATOR)
-    cases: list[Case] = [
-        ("ints", {"a": 2, "b": 3}, [2, 3]),
-        ("negative", {"a": -4, "b": 9}, [-4, 9]),
-        ("big", {"a": 10**20, "b": 10**20}, [10**20, 10**20]),
-        ("numeric strings", {"a": "7", "b": "6"}, ["7", "6"]),
-        ("floats truncate", {"a": 2.9, "b": 3.9}, [2.9, 3.9]),
-        ("bool", {"a": True, "b": 2}, [True, 2]),
-        ("not numeric", {"a": "x", "b": 1}, ["x", 1]),
-        ("float string", {"a": "2.5", "b": 1}, ["2.5", 1]),
-        ("null a", {"a": None, "b": 1}, [None, 1]),
-        ("null b", {"a": 1, "b": None}, [1, None]),
-        ("unknown key", {"a": 1, "b": 2, "c": 3}, None),
-    ]
-    assert_tool_bytes_identical(suite, "add", _old_add, cases)
-    assert_tool_bytes_identical(suite, "mul", _old_mul, cases)
-    assert_schema_matches_literal(suite, "add")
-    assert_schema_matches_literal(suite, "mul")
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"), _ADD_CASES, ids=[c[0] for c in _ADD_CASES]
+)
+def test_add_pinned(label: str, named: dict[str, Any], args: list[Any], result: Any) -> None:
+    assert observe(dict(T.CALCULATOR), "add", named) == (args, result)
 
 
-def test_bash_bytes_identical(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"), _MUL_CASES, ids=[c[0] for c in _MUL_CASES]
+)
+def test_mul_pinned(label: str, named: dict[str, Any], args: list[Any], result: Any) -> None:
+    assert observe(dict(T.CALCULATOR), "mul", named) == (args, result)
+
+
+_BASH_CASES = [
+    ("echo", {"cmd": "echo hi"}, ["echo hi"], ("ok", {"exit": 0, "stdout": "hi\n", "stderr": ""})),
+    (
+        "exit code",
+        {"cmd": "echo out; echo err 1>&2; exit 3"},
+        ["echo out; echo err 1>&2; exit 3"],
+        ("ok", {"exit": 3, "stdout": "out\n", "stderr": "err\n"}),
+    ),
+    (
+        "runs in the workspace",
+        {"cmd": "pwd; touch flag"},
+        ["pwd; touch flag"],
+        ("ok", {"exit": 0, "stdout": "<root>\n", "stderr": ""}),
+    ),
+    (
+        "cmd not str",
+        {"cmd": 5},
+        [5],
+        ("ok", {"exit": 127, "stdout": "", "stderr": "/bin/sh: 5: command not found\n"}),
+    ),
+    (
+        "cmd missing, gap-filled",
+        {"timeout_s": 5},
+        [None, 5],
+        ("ok", {"exit": 127, "stdout": "", "stderr": "/bin/sh: None: command not found\n"}),
+    ),
+    (
+        "timeout number",
+        {"cmd": "echo t", "timeout_s": 5},
+        ["echo t", 5],
+        ("ok", {"exit": 0, "stdout": "t\n", "stderr": ""}),
+    ),
+    (
+        "timeout string",
+        {"cmd": "echo t", "timeout_s": "5"},
+        ["echo t", "5"],
+        ("ok", {"exit": 0, "stdout": "t\n", "stderr": ""}),
+    ),
+    (
+        "timeout float",
+        {"cmd": "echo t", "timeout_s": 2.5},
+        ["echo t", 2.5],
+        ("ok", {"exit": 0, "stdout": "t\n", "stderr": ""}),
+    ),
+    (
+        "timeout null",
+        {"cmd": "echo t", "timeout_s": None},
+        ["echo t", None],
+        ("ok", {"exit": 0, "stdout": "t\n", "stderr": ""}),
+    ),
+    (
+        "timeout zero",
+        {"cmd": "echo t", "timeout_s": 0},
+        ["echo t", 0],
+        ("ValueError", "bash: timeout_s must be in (0, 600], got 0"),
+    ),
+    (
+        "timeout negative",
+        {"cmd": "echo t", "timeout_s": -1},
+        ["echo t", -1],
+        ("ValueError", "bash: timeout_s must be in (0, 600], got -1"),
+    ),
+    (
+        "timeout over max",
+        {"cmd": "echo t", "timeout_s": 601.0},
+        ["echo t", 601.0],
+        ("ValueError", "bash: timeout_s must be in (0, 600], got 601.0"),
+    ),
+    (
+        "timeout at max",
+        {"cmd": "echo t", "timeout_s": 600.0},
+        ["echo t", 600.0],
+        ("ok", {"exit": 0, "stdout": "t\n", "stderr": ""}),
+    ),
+    (
+        "timeout not a number",
+        {"cmd": "echo t", "timeout_s": "soon"},
+        ["echo t", "soon"],
+        ("ValueError", "could not convert string to float: 'soon'"),
+    ),
+    (
+        "timed out sleep",
+        {"cmd": "sleep 30", "timeout_s": 0.3},
+        ["sleep 30", 0.3],
+        (
+            "ok",
+            {
+                "exit": -9,
+                "stdout": "",
+                "timed_out": True,
+                "stderr": "\n[bash: killed after 0.3 s, with every process it started; pass a larger timeout_s (max 600) or run_in_background=true]",
+            },
+        ),
+    ),
+    (
+        "moved to background",
+        {"cmd": "echo started; python3 -c 'import time; time.sleep(30)'", "timeout_s": 0.4},
+        ["echo started; python3 -c 'import time; time.sleep(30)'", 0.4],
+        (
+            "ok",
+            {
+                "exit": None,
+                "stdout": "started\n",
+                "moved_to_background": True,
+                "task_id": "<n>",
+                "stderr": "\n[bash: still running after 0.4 s; moved to the background as bg_<n>. Read it with bash_output, stop it with bash_stop]",
+            },
+        ),
+    ),
+    (
+        "shell exits, child lives",
+        {"cmd": "sleep 30 & echo up"},
+        ["sleep 30 & echo up"],
+        (
+            "ok",
+            {
+                "exit": 0,
+                "stdout": "up\n",
+                "background_task_id": "<n>",
+                "stderr": "\n[bash: the shell exited but processes it started are still running, now background task bg_<n>. Read them with bash_output, stop them with bash_stop]",
+            },
+        ),
+    ),
+    (
+        "background true",
+        {"cmd": "sleep 30", "run_in_background": True},
+        ["sleep 30", None, True],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "pid": "<n>",
+                "stdout_file": "<n>",
+                "stderr_file": "<n>",
+            },
+        ),
+    ),
+    (
+        "background 'true'",
+        {"cmd": "sleep 30", "run_in_background": "true"},
+        ["sleep 30", None, "true"],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "pid": "<n>",
+                "stdout_file": "<n>",
+                "stderr_file": "<n>",
+            },
+        ),
+    ),
+    (
+        "background 'false'",
+        {"cmd": "echo fg", "run_in_background": "false"},
+        ["echo fg", None, "false"],
+        ("ok", {"exit": 0, "stdout": "fg\n", "stderr": ""}),
+    ),
+    (
+        "background 'no'",
+        {"cmd": "echo fg", "run_in_background": "no"},
+        ["echo fg", None, "no"],
+        ("ok", {"exit": 0, "stdout": "fg\n", "stderr": ""}),
+    ),
+    (
+        "background false",
+        {"cmd": "echo fg", "run_in_background": False},
+        ["echo fg", None, False],
+        ("ok", {"exit": 0, "stdout": "fg\n", "stderr": ""}),
+    ),
+    (
+        "background null",
+        {"cmd": "echo fg", "run_in_background": None},
+        ["echo fg", None, None],
+        ("ok", {"exit": 0, "stdout": "fg\n", "stderr": ""}),
+    ),
+    (
+        "timeout + background",
+        {"cmd": "sleep 30", "timeout_s": 5, "run_in_background": True},
+        ["sleep 30", 5, True],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "pid": "<n>",
+                "stdout_file": "<n>",
+                "stderr_file": "<n>",
+            },
+        ),
+    ),
+    (
+        "unknown key",
+        {"cmd": "echo hi", "bogus": 1},
+        [
+            {
+                "__arg_error__": "bash: unknown argument(s) ['bogus']; it takes cmd, timeout_s, run_in_background"
+            }
+        ],
+        None,
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"), _BASH_CASES, ids=[c[0] for c in _BASH_CASES]
+)
+def test_bash_pinned(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
-    flag = ws / "flag"
     base = full_suite(ws, owner=OWNER, tasks=TASKS)["bash"]
     suite = _suite(ws, wrap={"bash": lambda s: _norm(base.run(s))})
-    cases: list[Case] = [
-        ("echo", {"cmd": "echo hi"}, ["echo hi"]),
-        (
-            "exit code",
-            {"cmd": "echo out; echo err 1>&2; exit 3"},
-            ["echo out; echo err 1>&2; exit 3"],
-        ),
-        ("runs in the workspace", {"cmd": "pwd; touch flag"}, None),
-        ("cmd not str", {"cmd": 5}, [5]),
-        ("cmd missing, gap-filled", {"timeout_s": 5}, [None, 5]),
-        ("timeout number", {"cmd": "echo t", "timeout_s": 5}, ["echo t", 5]),
-        ("timeout string", {"cmd": "echo t", "timeout_s": "5"}, ["echo t", "5"]),
-        ("timeout float", {"cmd": "echo t", "timeout_s": 2.5}, ["echo t", 2.5]),
-        ("timeout null", {"cmd": "echo t", "timeout_s": None}, None),
-        ("timeout zero", {"cmd": "echo t", "timeout_s": 0}, ["echo t", 0]),
-        ("timeout negative", {"cmd": "echo t", "timeout_s": -1}, ["echo t", -1]),
-        ("timeout over max", {"cmd": "echo t", "timeout_s": BASH_MAX_TIMEOUT_S + 1}, None),
-        ("timeout at max", {"cmd": "echo t", "timeout_s": BASH_MAX_TIMEOUT_S}, None),
-        ("timeout not a number", {"cmd": "echo t", "timeout_s": "soon"}, ["echo t", "soon"]),
-        ("timed out sleep", {"cmd": "sleep 30", "timeout_s": 0.3}, ["sleep 30", 0.3]),
-        (
-            "moved to background",
-            {"cmd": "echo started; python3 -c 'import time; time.sleep(30)'", "timeout_s": 0.4},
-            None,
-        ),
-        ("shell exits, child lives", {"cmd": "sleep 30 & echo up"}, ["sleep 30 & echo up"]),
-        (
-            "background true",
-            {"cmd": "sleep 30", "run_in_background": True},
-            ["sleep 30", None, True],
-        ),
-        ("background 'true'", {"cmd": "sleep 30", "run_in_background": "true"}, None),
-        ("background 'false'", {"cmd": "echo fg", "run_in_background": "false"}, None),
-        ("background 'no'", {"cmd": "echo fg", "run_in_background": "no"}, None),
-        ("background false", {"cmd": "echo fg", "run_in_background": False}, None),
-        ("background null", {"cmd": "echo fg", "run_in_background": None}, None),
-        (
-            "timeout + background",
-            {"cmd": "sleep 30", "timeout_s": 5, "run_in_background": True},
-            ["sleep 30", 5, True],
-        ),
-        ("unknown key", {"cmd": "echo hi", "bogus": 1}, None),
-    ]
-    assert_tool_bytes_identical(suite, "bash", lambda a: _norm(_old_bash(ws, OWNER, a)), cases)
-    assert_schema_matches_literal(suite, "bash")
-    assert flag.exists()
+    assert mask_root(observe(suite, "bash", at_root(named, ws)), ws) == (args, result)
+
+
+def test_bash_runs_in_the_workspace(tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    observe(_suite(ws), "bash", {"cmd": "touch flag"})
+    assert (ws / "flag").exists()
 
 
 def _with_task(
@@ -723,83 +1037,316 @@ def _with_task(
     return run
 
 
-def _put_list(a: list[Any], tid: str) -> list[Any]:
-    return [tid if v == "TID" else v for v in a]
-
-
 def _put_struct(a: Any, tid: str) -> Any:
     return msgspec.structs.replace(a, task_id=tid) if a.task_id == "TID" else a
 
 
-def test_bash_output_bytes_identical(tmp_path: Path) -> None:
+_BASH_OUTPUT_CASES = [
+    (
+        "task only",
+        {"task_id": "TID"},
+        ["TID"],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "exit": None,
+                "stopped_because": None,
+                "runtime_s": "<n>",
+                "stdout": "hello\n",
+                "stderr": "",
+                "next_offset": 6,
+                "next_err_offset": 0,
+            },
+        ),
+    ),
+    (
+        "offset",
+        {"task_id": "TID", "offset": 3},
+        ["TID", 3],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "exit": None,
+                "stopped_because": None,
+                "runtime_s": "<n>",
+                "stdout": "lo\n",
+                "stderr": "",
+                "next_offset": 6,
+                "next_err_offset": 0,
+            },
+        ),
+    ),
+    (
+        "both offsets",
+        {"task_id": "TID", "offset": 2, "err_offset": 1},
+        ["TID", 2, 1],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "exit": None,
+                "stopped_because": None,
+                "runtime_s": "<n>",
+                "stdout": "llo\n",
+                "stderr": "",
+                "next_offset": 6,
+                "next_err_offset": 1,
+            },
+        ),
+    ),
+    (
+        "offset null via gap",
+        {"task_id": "TID", "offset": None, "err_offset": 0},
+        ["TID", None, 0],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "exit": None,
+                "stopped_because": None,
+                "runtime_s": "<n>",
+                "stdout": "hello\n",
+                "stderr": "",
+                "next_offset": 6,
+                "next_err_offset": 0,
+            },
+        ),
+    ),
+    (
+        "offset string",
+        {"task_id": "TID", "offset": "4"},
+        ["TID", "4"],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "exit": None,
+                "stopped_because": None,
+                "runtime_s": "<n>",
+                "stdout": "o\n",
+                "stderr": "",
+                "next_offset": 6,
+                "next_err_offset": 0,
+            },
+        ),
+    ),
+    (
+        "offset past the end",
+        {"task_id": "TID", "offset": 9999},
+        ["TID", 9999],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "status": "running",
+                "exit": None,
+                "stopped_because": None,
+                "runtime_s": "<n>",
+                "stdout": "",
+                "stderr": "",
+                "next_offset": 9999,
+                "next_err_offset": 0,
+            },
+        ),
+    ),
+    (
+        "offset negative",
+        {"task_id": "TID", "offset": -1},
+        ["TID", -1],
+        ("ValueError", "bash_output: offset must be >= 0, got -1"),
+    ),
+    (
+        "err_offset negative",
+        {"task_id": "TID", "offset": 0, "err_offset": -2},
+        ["TID", 0, -2],
+        ("ValueError", "bash_output: err_offset must be >= 0, got -2"),
+    ),
+    (
+        "offset not a number",
+        {"task_id": "TID", "offset": "x"},
+        ["TID", "x"],
+        ("ValueError", "invalid literal for int() with base 10: 'x'"),
+    ),
+    (
+        "task_id gap-filled",
+        {"offset": 1},
+        [None, 1],
+        ("KeyError", "\"no background task 'None' in this session\""),
+    ),
+    (
+        "unknown task",
+        {"task_id": "bg_nope"},
+        ["bg_nope"],
+        ("KeyError", "\"no background task 'bg_nope' in this session\""),
+    ),
+    (
+        "task_id not str",
+        {"task_id": 5},
+        [5],
+        ("KeyError", "\"no background task '5' in this session\""),
+    ),
+    (
+        "unknown key",
+        {"task_id": "TID", "bogus": 1},
+        [
+            {
+                "__arg_error__": "bash_output: unknown argument(s) ['bogus']; it takes task_id, offset, err_offset"
+            }
+        ],
+        None,
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"),
+    _BASH_OUTPUT_CASES,
+    ids=[c[0] for c in _BASH_OUTPUT_CASES],
+)
+def test_bash_output_pinned(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
     new_tool = full_suite(ws, owner=OWNER, tasks=TASKS)["bash_output"]
     suite = _suite(ws, wrap={"bash_output": _with_task(ws, new_tool.run, _put_struct)})
-    cases: list[Case] = [
-        ("task only", {"task_id": "TID"}, ["TID"]),
-        ("offset", {"task_id": "TID", "offset": 3}, ["TID", 3]),
-        ("both offsets", {"task_id": "TID", "offset": 2, "err_offset": 1}, ["TID", 2, 1]),
-        ("offset null via gap", {"task_id": "TID", "offset": None, "err_offset": 0}, None),
-        ("offset string", {"task_id": "TID", "offset": "4"}, ["TID", "4"]),
-        ("offset past the end", {"task_id": "TID", "offset": 9999}, ["TID", 9999]),
-        ("offset negative", {"task_id": "TID", "offset": -1}, ["TID", -1]),
-        ("err_offset negative", {"task_id": "TID", "offset": 0, "err_offset": -2}, ["TID", 0, -2]),
-        ("offset not a number", {"task_id": "TID", "offset": "x"}, ["TID", "x"]),
-        ("task_id gap-filled", {"offset": 1}, [None, 1]),
-        ("unknown task", {"task_id": "bg_nope"}, ["bg_nope"]),
-        ("task_id not str", {"task_id": 5}, [5]),
-        ("unknown key", {"task_id": "TID", "bogus": 1}, None),
-    ]
-    assert_tool_bytes_identical(
-        suite,
-        "bash_output",
-        _with_task(ws, lambda a: _old_bash_output(OWNER, a), _put_list),
-        cases,
-    )
-    assert_schema_matches_literal(suite, "bash_output")
+    assert mask_root(observe(suite, "bash_output", at_root(named, ws)), ws) == (args, result)
 
 
-def test_bash_stop_bytes_identical(tmp_path: Path) -> None:
+_BASH_STOP_CASES = [
+    (
+        "running task",
+        {"task_id": "TID"},
+        ["TID"],
+        (
+            "ok",
+            {
+                "task_id": "<n>",
+                "command": "echo hello; sleep 30",
+                "status": "stopped",
+                "exit": None,
+                "stopped_because": "stopped with bash_stop",
+                "pid": "<n>",
+                "runtime_s": "<n>",
+                "stdout_file": "<n>",
+                "stderr_file": "<n>",
+            },
+        ),
+    ),
+    (
+        "unknown task",
+        {"task_id": "bg_nope"},
+        ["bg_nope"],
+        ("KeyError", "\"no background task 'bg_nope' in this session\""),
+    ),
+    (
+        "task_id not str",
+        {"task_id": 5},
+        [5],
+        ("KeyError", "\"no background task '5' in this session\""),
+    ),
+    (
+        "task_id null",
+        {"task_id": None},
+        [None],
+        ("KeyError", "\"no background task 'None' in this session\""),
+    ),
+    (
+        "unknown key",
+        {"task_id": "TID", "bogus": 1},
+        [{"__arg_error__": "bash_stop: unknown argument(s) ['bogus']; it takes task_id"}],
+        None,
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "named", "args", "result"), _BASH_STOP_CASES, ids=[c[0] for c in _BASH_STOP_CASES]
+)
+def test_bash_stop_pinned(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
     new_tool = full_suite(ws, owner=OWNER, tasks=TASKS)["bash_stop"]
     suite = _suite(ws, wrap={"bash_stop": _with_task(ws, new_tool.run, _put_struct)})
-    cases: list[Case] = [
-        ("running task", {"task_id": "TID"}, ["TID"]),
-        ("unknown task", {"task_id": "bg_nope"}, ["bg_nope"]),
-        ("task_id not str", {"task_id": 5}, [5]),
-        ("task_id null", {"task_id": None}, [None]),
-        ("unknown key", {"task_id": "TID", "bogus": 1}, None),
-    ]
-    assert_tool_bytes_identical(
-        suite,
-        "bash_stop",
-        _with_task(ws, lambda a: _old_bash_stop(OWNER, a), _put_list),
-        cases,
-    )
-    assert_schema_matches_literal(suite, "bash_stop")
+    assert mask_root(observe(suite, "bash_stop", at_root(named, ws)), ws) == (args, result)
 
 
-def test_bash_tasks_bytes_identical(tmp_path: Path) -> None:
+_RUNNING_TASK = {
+    "task_id": "<n>",
+    "command": "echo hello; sleep 30",
+    "status": "running",
+    "exit": None,
+    "stopped_because": None,
+    "pid": "<n>",
+    "runtime_s": "<n>",
+    "stdout_file": "<n>",
+    "stderr_file": "<n>",
+}
+
+_BASH_TASKS_CASES = [
+    ("no tasks", {}, [], 0, ("ok", [])),
+    ("no tasks ignores an unknown key", {"bogus": 1}, [], 0, ("ok", [])),
+    ("two tasks", {}, [], 2, ("ok", [_RUNNING_TASK, _RUNNING_TASK])),
+    (
+        "two tasks ignores an unknown key",
+        {"bogus": 1},
+        [],
+        2,
+        ("ok", [_RUNNING_TASK, _RUNNING_TASK]),
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "named", "args", "started", "result"),
+    _BASH_TASKS_CASES,
+    ids=[c[0] for c in _BASH_TASKS_CASES],
+)
+def test_bash_tasks_pinned(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], started: int, result: Any
+) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
-    base = full_suite(ws, owner=TASKS_OWNER, tasks=TASKS)["bash_tasks"]
+    owner = f"{TASKS_OWNER}:{tmp_path.name}"
+    base = full_suite(ws, owner=owner, tasks=TASKS)["bash_tasks"]
     suite = _suite(ws, wrap={"bash_tasks": lambda s: _norm(base.run(s))})
-    cases: list[Case] = [
-        ("no tasks", {}, []),
-        ("unknown key", {"bogus": 1}, None),
-    ]
-    assert_tool_bytes_identical(
-        suite, "bash_tasks", lambda a: _norm(_old_bash_tasks(TASKS_OWNER, a)), cases
-    )
-    _fresh_task(ws, TASKS_OWNER)
-    _fresh_task(ws, TASKS_OWNER)
-    assert_tool_bytes_identical(
-        suite, "bash_tasks", lambda a: _norm(_old_bash_tasks(TASKS_OWNER, a)), cases
-    )
-    assert len(TASKS.tasks_of(TASKS_OWNER)) == 2
-    assert_schema_matches_literal(suite, "bash_tasks")
+    try:
+        for _ in range(started):
+            _fresh_task(ws, owner)
+        assert observe(suite, "bash_tasks", named) == (args, result)
+        assert len(TASKS.tasks_of(owner)) == started
+    finally:
+        TASKS.stop_owner(owner, "case over")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "edit_file",
+        "write_file",
+        "web_fetch",
+        "bash",
+        "bash_output",
+        "bash_stop",
+        "bash_tasks",
+    ],
+)
+def test_schema_matches_the_literal(tmp_path: Path, name: str) -> None:
+    assert_schema_matches_literal(_suite(tmp_path), name)
+
+
+@pytest.mark.parametrize("name", ["add", "mul"])
+def test_calculator_schema_matches_the_literal(name: str) -> None:
+    assert_schema_matches_literal(dict(T.CALCULATOR), name)
 
 
 # ── the Structs themselves ────────────────────────────────────────────────────────────────────────

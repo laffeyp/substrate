@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Byte-comparison proof for a tool migrated to a typed args Struct (sprints 431, 432).
+"""Doubles for a tool migrated to a typed args Struct (sprints 431-437).
 
-A migrated tool's recorded `ToolCall.args` stays the positional list and its `ToolResult` payload
-stays the same bytes. `assert_tool_bytes_identical` runs each model named-dict input through
-`parse_tool_call`, then compares, between a verbatim copy of the pre-seam list body and
-`tool.run(decode_args(tool, args))`, the encoded result or the exception type and text.
+A migrated tool's recorded `ToolCall.args` stays the positional list. `observe` runs a model named-dict
+input through `parse_tool_call` and `tool.run(decode_args(tool, args))` and returns the recorded list and
+the result or the exception type and text, for a test to compare with a pinned literal.
 `assert_schema_matches_literal` pins `args_schema(tool.args_type)` to the tool's entry in
 `tests/fixtures/tool_schemas_437.json`, the schema literal as it stood before sprint 437 removed it.
 """
@@ -37,10 +36,6 @@ def golden_tool_schema(name: str) -> dict[str, Any]:
     """The model-facing schema of a built-in tool as the module-level schema literal held it at sprint 436."""
     schemas: dict[str, dict[str, Any]] = json.loads(_GOLDEN_SCHEMAS.read_text())
     return schemas[name]
-
-
-# one input: (label, the model's named arguments, the recorded positional list or None to skip that check)
-Case = tuple[str, dict[str, Any], list[Any] | None]
 
 
 def positional(args_type: type[Struct], args: Sequence[Any]) -> Any:
@@ -81,43 +76,59 @@ def outcome(fn: Callable[[Any], Any], args: Any) -> tuple[str, str]:
         return type(e).__name__, str(e)
 
 
-def assert_tool_bytes_identical(
-    suite: dict[str, Tool],
-    name: str,
-    old_body: Callable[[list[Any]], Any],
-    cases: Sequence[Case],
-    ctx: ToolContext | None = None,
-) -> None:
-    """For each case: the recorded args list (and, when given, its expected value) and the body
-    outcome of `old_body(list)` equal `tool.run(decode_args(tool, list))`. A `[{ARG_ERROR_KEY}]`
-    sentinel never reaches a body, so it is checked as the loop sees it: left a list by the decode.
-    `ctx` is the context the body is passed (None: outside a call)."""
+def at_root(value: Any, root: Path) -> Any:
+    """`value` with every `<root>` in a string replaced by `root`, through lists, tuples and dicts."""
+    if isinstance(value, str):
+        return value.replace("<root>", str(root))
+    if isinstance(value, list):
+        return [at_root(v, root) for v in value]
+    if isinstance(value, tuple):
+        return tuple(at_root(v, root) for v in value)
+    if isinstance(value, dict):
+        return {at_root(k, root): at_root(v, root) for k, v in value.items()}
+    return value
+
+
+def mask_root(value: Any, root: Path) -> Any:
+    """`value` with `root` (and its resolved form) in a string replaced by `<root>`, through lists,
+    tuples and dicts."""
+    if isinstance(value, str):
+        return value.replace(str(root.resolve()), "<root>").replace(str(root), "<root>")
+    if isinstance(value, list):
+        return [mask_root(v, root) for v in value]
+    if isinstance(value, tuple):
+        return tuple(mask_root(v, root) for v in value)
+    if isinstance(value, dict):
+        return {mask_root(k, root): mask_root(v, root) for k, v in value.items()}
+    return value
+
+
+def observe(
+    suite: dict[str, Tool], name: str, named: dict[str, Any], ctx: ToolContext | None = None
+) -> tuple[list[Any], tuple[str, Any] | None]:
+    """What the loop does for one model call: `parse_tool_call` records the positional list, then
+    `tool.run(decode_args(tool, args), ctx)` gives the result. Returns the recorded list and either
+    `("ok", the result as the ToolResult payload decodes)` or `(exception type name, str(exception))`.
+    A `[{ARG_ERROR_KEY}]` sentinel never reaches a body: it is checked as left a list by the decode
+    and returns `None` for the result."""
     tool = suite[name]
     assert tool.args_type is not None, f"{name} is not migrated"
-    for label, named, expected_args in cases:
-        kind, (called, args) = parse_tool_call(
-            {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
-        )
-        assert kind == "tool" and called == name, label
-        if expected_args is not None:
-            assert args == expected_args, (
-                label
-            )  # the recorded list is the positional list, unchanged
-        recorded = msgspec.json.encode(args)
-        if len(args) == 1 and isinstance(args[0], dict) and ARG_ERROR_KEY in args[0]:
-            assert decode_args(tool, list(args)) == args, label
-            continue
-        old = outcome(old_body, list(args))
-        new = outcome(
-            lambda a: (
-                tool.run(decode_args(tool, a))
-                if ctx is None
-                else tool.run(decode_args(tool, a), ctx)
-            ),
-            list(args),
-        )
-        assert new == old, (label, old, new)
-        assert msgspec.json.encode(args) == recorded, label  # decode did not mutate the record
+    kind, (called, args) = parse_tool_call(
+        {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
+    )
+    assert kind == "tool" and called == name, name
+    recorded = msgspec.json.encode(args)
+    if len(args) == 1 and isinstance(args[0], dict) and ARG_ERROR_KEY in args[0]:
+        assert decode_args(tool, list(args)) == args, name
+        return list(args), None
+    kind_, text = outcome(
+        lambda a: (
+            tool.run(decode_args(tool, a)) if ctx is None else tool.run(decode_args(tool, a), ctx)
+        ),
+        list(args),
+    )
+    assert msgspec.json.encode(args) == recorded, name
+    return list(args), ((kind_, json.loads(text)) if kind_ == "ok" else (kind_, text))
 
 
 def assert_schema_matches_literal(suite: dict[str, Tool], name: str) -> None:

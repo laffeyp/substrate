@@ -25,8 +25,7 @@ from substrate.tools import (
     ollama_tools,
     parse_tool_call,
 )
-from tests.support import delegate_pre_seam_434 as old_mod
-from tests.support.tool_bytes import outcome
+from tests.support.tool_bytes import mask_root, observe
 
 _FIELDS = ("task", "model", "child_session_name", "context", "timeout_seconds", "children")
 
@@ -139,45 +138,157 @@ def test_the_tool_carries_its_args_type_and_its_own_passthrough_schema(tmp_path:
     assert shown["x-args-passthrough"] is True
 
 
-# ── wrong-shape inputs: the recorded args and the outcome are byte-identical, old body vs new ──
+_CHILD_CALL = {
+    "task": "x",
+    "driver": "parent-model",
+    "workspace": "<root>",
+    "workspace_shape": "flat",
+    "bundle": "standard",
+    "tools": None,
+    "name": None,
+    "timeout_seconds": None,
+    "registers_cancel": False,
+}
 
-_WRONG_SHAPE: list[tuple[str, dict[str, Any]]] = [
-    ("timeout numeric string", {"task": "x", "timeout_seconds": "5"}),
-    ("timeout non-numeric", {"task": "x", "timeout_seconds": "soon"}),
-    ("timeout list", {"task": "x", "timeout_seconds": [1]}),
-    ("children not a list", {"task": "x", "children": "c0"}),
-    ("children empty", {"task": "x", "children": []}),
-    ("children with a non-dict", {"task": "x", "children": [{"task": "a"}, "b"]}),
-    ("children duplicate names", {"task": "x", "children": [{"name": "a"}, {"name": "a"}]}),
-    ("children ok", {"task": "", "children": [{"task": "one"}, {"task": "two"}]}),
-    ("context not a dict", {"task": "x", "context": "all of it"}),
-    ("context list", {"task": "x", "context": [1, 2]}),
-    ("task int", {"task": 5}),
-    ("task null", {"task": None}),
-    ("model int", {"task": "x", "model": 7}),
-    ("model null", {"task": "x", "model": None}),
-    ("standing name int", {"task": "x", "child_session_name": 3}),
-    ("baseline present", {"task": "hi", "baseline": {"foo": "bar"}}),
-    ("baseline null", {"task": "hi", "baseline": None}),
-    ("unknown key ignored", {"task": "x", "colour": "red"}),
+_WRONG_SHAPE: list[tuple[str, dict[str, Any], tuple[str, Any], list[dict[str, Any]]]] = [
+    (
+        "timeout numeric string",
+        {"task": "x", "timeout_seconds": "5"},
+        ("ok", {"answer": "A", "session_id": "s_x", "child_root": "r"}),
+        [{**_CHILD_CALL, "timeout_seconds": 5.0}],
+    ),
+    (
+        "timeout non-numeric",
+        {"task": "x", "timeout_seconds": "soon"},
+        ("ValueError", "could not convert string to float: 'soon'"),
+        [],
+    ),
+    (
+        "timeout list",
+        {"task": "x", "timeout_seconds": [1]},
+        ("TypeError", "float() argument must be a string or a real number, not 'list'"),
+        [],
+    ),
+    (
+        "children not a list",
+        {"task": "x", "children": "c0"},
+        ("ValueError", "delegate: children must be a non-empty list of session specs"),
+        [],
+    ),
+    (
+        "children empty",
+        {"task": "x", "children": []},
+        ("ValueError", "delegate: children must be a non-empty list of session specs"),
+        [],
+    ),
+    (
+        "children with a non-dict",
+        {"task": "x", "children": [{"task": "a"}, "b"]},
+        ("ValueError", "delegate: children[1] must be a dict of session spec fields"),
+        [],
+    ),
+    (
+        "children duplicate names",
+        {"task": "x", "children": [{"name": "a"}, {"name": "a"}]},
+        ("ValueError", "delegate: children carry duplicate name 'a'; names must be unique"),
+        [],
+    ),
+    (
+        "children ok",
+        {"task": "", "children": [{"task": "one"}, {"task": "two"}]},
+        (
+            "ok",
+            {
+                "ok": True,
+                "answers": {"c0": "A", "c1": "A"},
+                "session_ids": {"c0": "s_x", "c1": "s_x"},
+                "child_roots": {"c0": "r", "c1": "r"},
+                "via": "fanout:2",
+            },
+        ),
+        [{**_CHILD_CALL, "task": "one"}, {**_CHILD_CALL, "task": "two"}],
+    ),
+    (
+        "context not a dict",
+        {"task": "x", "context": "all of it"},
+        ("ok", {"answer": "A", "session_id": "s_x", "child_root": "r", "via": "context_slice"}),
+        [_CHILD_CALL],
+    ),
+    (
+        "context list",
+        {"task": "x", "context": [1, 2]},
+        ("ok", {"answer": "A", "session_id": "s_x", "child_root": "r", "via": "context_slice"}),
+        [_CHILD_CALL],
+    ),
+    (
+        "task int",
+        {"task": 5},
+        ("ok", {"answer": "A", "session_id": "s_x", "child_root": "r"}),
+        [{**_CHILD_CALL, "task": "5"}],
+    ),
+    (
+        "task null",
+        {"task": None},
+        ("ok", {"answer": "A", "session_id": "s_x", "child_root": "r"}),
+        [{**_CHILD_CALL, "task": "None"}],
+    ),
+    (
+        "model int",
+        {"task": "x", "model": 7},
+        (
+            "ok",
+            {"answer": "A", "session_id": "s_x", "child_root": "r", "via": "different_driver:7"},
+        ),
+        [{**_CHILD_CALL, "driver": "7"}],
+    ),
+    (
+        "model null",
+        {"task": "x", "model": None},
+        ("ok", {"answer": "A", "session_id": "s_x", "child_root": "r"}),
+        [_CHILD_CALL],
+    ),
+    (
+        "standing name int",
+        {"task": "x", "child_session_name": 3},
+        ("ValueError", "delegate: unknown session name: '3'"),
+        [],
+    ),
+    (
+        "baseline present",
+        {"task": "hi", "baseline": {"foo": "bar"}},
+        (
+            "ValueError",
+            "delegate: `baseline` is not taken; a child session records its own environment",
+        ),
+        [],
+    ),
+    (
+        "baseline null",
+        {"task": "hi", "baseline": None},
+        (
+            "ValueError",
+            "delegate: `baseline` is not taken; a child session records its own environment",
+        ),
+        [],
+    ),
+    (
+        "unknown key ignored",
+        {"task": "x", "colour": "red"},
+        ("ok", {"answer": "A", "session_id": "s_x", "child_root": "r"}),
+        [_CHILD_CALL],
+    ),
 ]
 
 
-def _recording(mod: Any, monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]]) -> None:
+def _recording(monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]]) -> None:
     def fake_child(registry: Any, parent: Any, **kw: Any) -> dict[str, Any]:
-        # sprint 440: the pre-seam body passes `cancel_hooks` (a list or None), the body now passes a
-        # `register_cancel` registrar; with no call context both register nothing, so both record
-        # the same `registers_cancel=False` and every other kwarg compares as before.
         kw = dict(kw)
-        no_hooks = kw.pop("cancel_hooks", None) is None
-        no_registrar = kw.pop("register_cancel", None) in (
-            None,
-            getattr(mod, "_register_nothing", None),
-        )
-        calls.append({**kw, "registers_cancel": not (no_hooks and no_registrar)})
+        registrar = kw.pop("register_cancel", None)
+        registers = registrar not in (None, getattr(new_mod, "_register_nothing", None))
+        calls.append({**kw, "registers_cancel": registers})
         return {"ok": True, "answer": "A", "session_id": "s_x", "child_root": "r"}
 
-    monkeypatch.setattr(mod, "_session_child", fake_child)
+    monkeypatch.setattr(new_mod, "_session_child", fake_child)
 
 
 def _registry(base: Path, ws: Path) -> SessionRegistry:
@@ -194,31 +305,21 @@ def _registry(base: Path, ws: Path) -> SessionRegistry:
     return reg
 
 
-@pytest.mark.parametrize(("label", "named"), _WRONG_SHAPE, ids=[t[0] for t in _WRONG_SHAPE])
-def test_wrong_shape_inputs_are_byte_identical_to_the_pre_seam_body(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, label: str, named: dict[str, Any]
+@pytest.mark.parametrize(
+    ("label", "named", "result", "calls"), _WRONG_SHAPE, ids=[t[0] for t in _WRONG_SHAPE]
+)
+def test_wrong_shape_inputs_pinned(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    label: str,
+    named: dict[str, Any],
+    result: tuple[str, Any],
+    calls: list[dict[str, Any]],
 ) -> None:
-    old_calls: list[dict[str, Any]] = []
-    new_calls: list[dict[str, Any]] = []
-    _recording(old_mod, monkeypatch, old_calls)
-    _recording(new_mod, monkeypatch, new_calls)
-    ws = tmp_path / "ws"  # one workspace for both, so the child kwargs compare equal
+    seen: list[dict[str, Any]] = []
+    _recording(monkeypatch, seen)
+    ws = tmp_path / "ws"
     ws.mkdir()
-    old_tool = old_mod.make_delegate(
-        session_registry=_registry(tmp_path / "o", ws), parent_session_id="s_parent"
-    )
-    new_tool = make_delegate(
-        session_registry=_registry(tmp_path / "n", ws), parent_session_id="s_parent"
-    )
-    kind, (called, args) = parse_tool_call(
-        {"tool_calls": [{"function": {"name": "delegate", "arguments": named}}]},
-        {"delegate": new_tool},
-    )
-    assert kind == "tool" and called == "delegate", label
-    assert args == [named], label
-    recorded = msgspec.json.encode(args)
-    old = outcome(old_tool.run, list(args))
-    new = outcome(lambda a: new_tool.run(decode_args(new_tool, a)), list(args))
-    assert new == old, (label, old, new)
-    assert msgspec.json.encode(args) == recorded, label
-    assert new_calls == old_calls, label  # what reached the child: task, driver, timeout, hooks
+    tool = make_delegate(session_registry=_registry(tmp_path, ws), parent_session_id="s_parent")
+    assert observe({"delegate": tool}, "delegate", named) == ([named], result)
+    assert mask_root(seen, ws) == calls
