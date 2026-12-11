@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """A Producer whose own code raises TimeoutError fails like any other Producer.
 
 asyncio.TimeoutError IS the builtin TimeoutError on 3.11+. The runtime caught it for the wall
