@@ -18,8 +18,10 @@ from pathlib import Path
 import pytest
 
 from substrate.models import DeterministicResponder
+from substrate.kernel.constants import RUN_FINALISED, RUN_STARTED
+from substrate.kernel.log.record import read_record
 from substrate.kernel.topology import Topology
-from substrate.session import session_topology
+from substrate.session import SessionEndRequested, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate
 from tests.support.session_build import session_config
@@ -94,6 +96,50 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
         SessionUserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="test"),
     )
     assert registry.get("s_dead2").status != "ended"
+
+
+@pytest.mark.xfail(strict=True, reason="ruling 6; fixed by O-18")
+def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_record(
+    tmp_path: Path,
+) -> None:
+    from substrate.session import UserMessage as SessionUserMessage
+
+    base = tmp_path / "sessions"
+    base.mkdir()
+    registry = SessionRegistry(base=base, session_topology_factory=_factory)
+    registry.create(
+        session_id="s_dead3",
+        name=None,
+        driver="deterministic",
+        workspace=scratch_ws("x"),
+        workspace_shape="flat",
+        bundle=None,
+        seed="x",
+    )
+    registry.turn_sync(
+        "s_dead3",
+        SessionUserMessage(
+            text="first", turn_index=0, assembled_prompt="first", slash_source="test"
+        ),
+    )
+    ended, root = registry.turn_sync(
+        "s_dead3", resume_event=SessionEndRequested(session_id="s_dead3", source="test")
+    )
+    assert ended.status == "ended"
+    kinds_at_the_end = [e["kind"] for e in read_record(root)]
+    assert kinds_at_the_end[-1] == RUN_FINALISED
+
+    _, same_root = registry.turn_sync(
+        "s_dead3",
+        SessionUserMessage(
+            text="again", turn_index=1, assembled_prompt="again", slash_source="test"
+        ),
+    )
+
+    assert same_root == root
+    kinds = [e["kind"] for e in read_record(root)]
+    assert kinds[: len(kinds_at_the_end)] == kinds_at_the_end
+    assert RUN_STARTED in kinds[len(kinds_at_the_end) :]
 
 
 def test_unknown_session_name_raises_typed_failure(tmp_path: Path) -> None:
