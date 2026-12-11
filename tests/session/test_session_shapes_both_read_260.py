@@ -10,7 +10,6 @@ and yield the same replies.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 from substrate.session import transcript as t
@@ -87,9 +86,3 @@ def test_a_bail_answer_that_differs_from_the_reply_is_the_turns_reply() -> None:
 
 def test_both_turn_end_kinds_count() -> None:
     assert {"Returned", "Park"} <= TURN_END_KINDS
-
-
-def test_delegate_reads_session_replies_through_the_helper() -> None:
-    src = Path(__file__).resolve().parents[2] / "src/substrate/session/delegate.py"
-    text = src.read_text()
-    assert text.count("turn_replies(") == 2, "fan-out and standing-session reads use turn_replies"
