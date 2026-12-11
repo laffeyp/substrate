@@ -8,7 +8,6 @@ candidate's SEARCH/REPLACE edit is applied to a pristine clone and an AppliedPat
 """
 
 import subprocess
-import tempfile
 from pathlib import Path
 
 from substrate.models import ModelRequest, ModelResponse, ModelUsage
@@ -29,8 +28,9 @@ _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>
 _BAD = "# path: m.py\n<<<<<<< SEARCH\n    return NOPE\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
 
 
-def _fixture_repo() -> str:
-    d = tempfile.mkdtemp()
+def _fixture_repo(tmp_path: Path) -> str:
+    d = str(tmp_path / "repo")
+    Path(d).mkdir()
     (Path(d) / "m.py").write_text("def f(x):\n    return x\n")
     for args in (
         ["git", "-C", d, "init", "-q"],
@@ -77,7 +77,7 @@ def _outcome(events: list[dict]) -> dict | None:
 
 
 async def test_repair_applies_and_emits_applied_patch(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    base = _fixture_repo()
+    base = _fixture_repo(tmp_path)
     responders = [DeterministicResponder(seed=0, menu=[_FIX])]
     topo = _topology(responders, max_rounds=1, base=base)
     await Runtime(tmp_path / "run").run(topo)
@@ -110,7 +110,7 @@ class _CorrectingResponder:
 
 
 async def test_repair_correction_loop_fixes_a_non_applying_edit(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    base = _fixture_repo()
+    base = _fixture_repo(tmp_path)
     responders = [_CorrectingResponder()]
     topo = _topology(responders, max_rounds=2, base=base)
     await Runtime(tmp_path / "run").run(topo)

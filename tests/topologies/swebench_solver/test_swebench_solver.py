@@ -7,7 +7,6 @@ model-calling phase records ProducerFailed with no SelectedPatch (the 2026-08-09
 Sprint 451 removed the retired test-selection topology and the tests that drove only it."""
 
 import subprocess
-import tempfile
 from pathlib import Path
 
 from substrate.models import ModelRequest, ModelResponse, ModelUsage
@@ -18,8 +17,9 @@ from substrate.topologies.swebench_solver.assemble import swebench_repair_topolo
 _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
 
 
-def _fixture_repo() -> str:
-    d = tempfile.mkdtemp()
+def _fixture_repo(tmp_path: Path) -> str:
+    d = str(tmp_path / "repo")
+    Path(d).mkdir()
     (Path(d) / "m.py").write_text("def f(x):\n    return x\n")
     (Path(d) / "README.md").write_text("a fixture\n")
     for args in (
@@ -72,7 +72,7 @@ def _summary(events):
 async def test_repair_topology_emits_selected_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
     # the always-emit RepairSummary (#51): a clean fix -> SELECTED, with a SelectedPatch + the counts.
     await Runtime(tmp_path / "run").run(
-        _repair([_SolverResponder() for _ in range(2)], _fixture_repo())
+        _repair([_SolverResponder() for _ in range(2)], _fixture_repo(tmp_path))
     )
     events = list(read_record(tmp_path / "run"))
     selected = [e["payload"] for e in events if e["kind"] == "SelectedPatch"]
@@ -105,7 +105,7 @@ class _BadEditResponder:
 async def test_repair_topology_no_applicable_edit_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
     # localization happened but the model's edits didn't match -> NO_APPLICABLE_EDIT (enumerated, not implicit).
     await Runtime(tmp_path / "run").run(
-        _repair([_BadEditResponder() for _ in range(2)], _fixture_repo())
+        _repair([_BadEditResponder() for _ in range(2)], _fixture_repo(tmp_path))
     )
     events = list(read_record(tmp_path / "run"))
     summary = _summary(events)
@@ -137,7 +137,7 @@ class _NoLocResponder:
 
 async def test_repair_topology_no_localization_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
     await Runtime(tmp_path / "run").run(
-        _repair([_NoLocResponder() for _ in range(2)], _fixture_repo())
+        _repair([_NoLocResponder() for _ in range(2)], _fixture_repo(tmp_path))
     )
     summary = _summary(list(read_record(tmp_path / "run")))
     assert (
@@ -164,7 +164,7 @@ async def test_drafter_model_error_records_producer_failed(tmp_path) -> None:  #
     """2026-08-09 halt-on-error contract: a drafter model failure propagates as ProducerFailed
     on the record. The topology finalizes without a SelectedPatch. The runner (upstream of
     this test) then sees an incomplete cell and halts the sweep."""
-    base = _fixture_repo()
+    base = _fixture_repo(tmp_path)
     topo = _repair([_DyingDrafter() for _ in range(2)], base)
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
@@ -190,7 +190,7 @@ async def test_localizer_model_error_records_producer_failed(tmp_path) -> None: 
     The topology finalizes without EditLocations, so nothing seeds the loop. No SelectedPatch.
     Distinguishes 'localizer honestly found nothing' from 'localizer crashed' — the former
     would emit SuspectFiles(files=()), the latter emits ProducerFailed."""
-    base = _fixture_repo()
+    base = _fixture_repo(tmp_path)
     topo = _repair([_DyingLocalizer() for _ in range(2)], base)
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))

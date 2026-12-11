@@ -9,7 +9,6 @@ real claim (does evolution lower cost vs best-of-N) needs real models and the as
 """
 
 import asyncio
-import tempfile
 
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
@@ -109,13 +108,12 @@ _TASK = CodingTask(
 )
 
 
-def test_topology_runs_generations_and_reaches_evolved():
+def test_topology_runs_generations_and_reaches_evolved(tmp_path):
     topo = code_evolution_topology(
         _TASK, responders=ci_responders(_GENOME, 2), n=2, max_gens=2, patience=5, deterministic=True
     )
-    d = tempfile.mkdtemp()
-    asyncio.run(Runtime(d).run(topo))
-    rec = list(read_record(d))
+    asyncio.run(Runtime(tmp_path).run(topo))
+    rec = list(read_record(tmp_path))
     evolved = [e for e in rec if e["kind"] == "Evolved"]
     assert len(evolved) == 1  # reached the success terminal
     expected = _ast_cost(sanitize_candidate_artifacts(parse_artifacts(_GENOME)))
