@@ -17,8 +17,8 @@ Source-scan pins verify the emit call sites survive future edits.
 
 from __future__ import annotations
 
+import importlib
 import json
-import sys
 from pathlib import Path
 
 
@@ -71,7 +71,7 @@ def test_harness_source_contains_five_event_kinds() -> None:
     (Timeout / two flavors of HarnessError / HarnessReportRead / HarnessCompleted via
     read_resolved) are hard to reach without live Docker; the pin catches the emit sites
     surviving a rewrite."""
-    src = Path(sys.modules["substrate.assay.swebench"].__file__ or "").read_text()
+    src = Path(importlib.import_module("substrate.assay.swebench").__file__ or "").read_text()
     for kind in (
         "HarnessCallFired",
         "HarnessReportRead",
