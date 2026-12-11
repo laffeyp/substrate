@@ -12,6 +12,29 @@ from __future__ import annotations
 import msgspec
 
 from substrate.session import PromptComposed, PromptFragment
+from substrate.session.structs import (
+    BackgroundTaskEnded,
+    FileWritten,
+    HarnessToolCall,
+    HarnessToolResult,
+    InterruptRequested,
+    LanguageDrift,
+    LanguageProfile,
+    ModelReply,
+    ModelThinking,
+    Park,
+    ReportWritten,
+    Returned,
+    SessionChanged,
+    SessionEnded,
+    SessionEndRequested,
+    SessionStarted,
+    SessionWarning,
+    TopologyRunEnded,
+    TopologyRunStarted,
+    TranscriptCompacted,
+    UserMessage,
+)
 from substrate.session.vocabulary import (
     PROMPT_SOURCES,
     SESSION_KINDS,
@@ -83,13 +106,40 @@ def test_prompt_composed_empty_cohort_shape() -> None:
 
 
 def test_kind_name_constants_match_struct_qualnames() -> None:
-    """PROMPT_FRAGMENT and PromptComposed.__name__ constants match the msgspec
-    Struct class names. A drift here would let the topology declare a
+    """Each kind name in SESSION_KINDS, written here as a literal, equals its msgspec
+    Struct's class name, and the literals are exactly SESSION_KINDS. A drift here would let the topology declare a
     subscription filter on one string and the Struct emit under a different
     name — the exact silent-typo class this constants module exists to
     catch (see the vocabulary.py module docstring)."""
-    assert PromptFragment.__name__ == PromptFragment.__name__
-    assert PromptComposed.__name__ == PromptComposed.__name__
+    expected = {
+        "SessionStarted": SessionStarted,
+        "UserMessage": UserMessage,
+        "ModelReply": ModelReply,
+        "Park": Park,
+        "Returned": Returned,
+        "SessionEnded": SessionEnded,
+        "SessionEndRequested": SessionEndRequested,
+        "TranscriptCompacted": TranscriptCompacted,
+        "SessionWarning": SessionWarning,
+        "PromptFragment": PromptFragment,
+        "PromptComposed": PromptComposed,
+        "BackgroundTaskEnded": BackgroundTaskEnded,
+        "InterruptRequested": InterruptRequested,
+        "SessionChanged": SessionChanged,
+        "HarnessToolCall": HarnessToolCall,
+        "HarnessToolResult": HarnessToolResult,
+        "FileWritten": FileWritten,
+        "ModelThinking": ModelThinking,
+        "LanguageProfile": LanguageProfile,
+        "LanguageDrift": LanguageDrift,
+        "TopologyRunStarted": TopologyRunStarted,
+        "TopologyRunEnded": TopologyRunEnded,
+        "ReportWritten": ReportWritten,
+    }
+    for kind, struct in expected.items():
+        assert kind == struct.__name__
+        assert kind in SESSION_KINDS
+    assert set(expected) == SESSION_KINDS
 
 
 def test_session_kinds_frozenset_includes_the_two_v02_names() -> None:
