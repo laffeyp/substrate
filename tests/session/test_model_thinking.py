@@ -58,14 +58,14 @@ class _ThinkingResponder:
         return ModelResponse(text="ok", usage=usage, thinking=self._thinking)
 
 
-def _topology(session_id: str) -> object:
+def _topology(session_id: str, workspace: Path) -> object:
     return session_topology(
         config=session_config(
             driver=_ThinkingResponder(THINKING),
             driver_name="fake",
             tools={},
             session_id=session_id,
-            workspace_path="/tmp/session-test",
+            workspace_path=str(workspace),
         )
     )
 
@@ -91,7 +91,7 @@ def test_thinking_frames_split_at_the_blob_threshold() -> None:
 
 @pytest.mark.asyncio
 async def test_thinking_is_recorded_as_frames_before_the_reply(tmp_path: Path) -> None:
-    topo = _topology("s_think_554")
+    topo = _topology("s_think_554", tmp_path / "ws")
     root = tmp_path / "record"
     result = await Runtime(root, persistent=True).resume(
         topo,
@@ -122,14 +122,14 @@ async def test_thinking_never_enters_any_prompt(tmp_path: Path) -> None:
     """Turn 0 produces thinking; turn 1's prompt reads the record's history and must not carry it."""
     root = tmp_path / "record"
     r0 = await Runtime(root, persistent=True).resume(
-        _topology("s_think_554"),
+        _topology("s_think_554", tmp_path / "ws"),
         resume_event=UserMessage(
             text="think", turn_index=0, assembled_prompt="think", slash_source="chat"
         ),
     )
     assert r0.status == "paused"
     r1 = await Runtime(root, persistent=True).resume(
-        _topology("s_think_554"),
+        _topology("s_think_554", tmp_path / "ws"),
         resume_event=UserMessage(
             text="again", turn_index=1, assembled_prompt="again", slash_source="chat"
         ),
