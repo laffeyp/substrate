@@ -27,7 +27,7 @@ from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
-_PACKAGE = Path(__file__).resolve().parent.parent.parent / "src/substrate/topologies/session"
+_PACKAGE = Path(__file__).resolve().parent.parent.parent / "src/substrate/session"
 
 
 def _trigger_ids(topo: Topology) -> list[str]:
