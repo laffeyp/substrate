@@ -145,15 +145,18 @@ async def test_bash_cannot_write_outside_sandbox(tmp_path: Path) -> None:
         r for r in tr if r["payload"].get("output") and isinstance(r["payload"]["output"], dict)
     ]
     assert bash_results, f"no bash tool result: {[r['payload'] for r in tr]}"
-    # No result may indicate a WRITE succeeded (exit=0 stderr='').
-    for r in bash_results:
-        out = r["payload"]["output"]
+    calls = {c["payload"].get("call_id"): c["payload"] for c in _by_kind(envs, "ToolCall")}
+    for r in tr:
+        out = r["payload"].get("output")
+        call = calls.get(r["payload"].get("call_id"))
+        if not isinstance(out, dict) or call is None:
+            continue
+        if str(escape_target) not in str(call.get("args")):
+            continue
         stderr = str(out.get("stderr", ""))
-        if out.get("exit") == 0 and not stderr:
-            # If exit=0 came back for the write attempt, the sandbox
-            # failed — assert the file exists only if it does; here
-            # we EXPECT it to not.
-            pass
+        assert not (out.get("exit") == 0 and not stderr), (
+            f"the escape command returned exit=0 with empty stderr: {out!r}"
+        )
     assert not escape_target.exists(), (
         f"escape target {escape_target} was created — sandbox-exec did not block the write"
     )
