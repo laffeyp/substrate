@@ -5,22 +5,47 @@ install's script folder is not on PATH."""
 
 from __future__ import annotations
 
+import asyncio
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from msgspec import Struct
+
+from substrate.kernel.producer import Producer
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Initial, Topology
+from substrate.termination import quiescence
 
 
-def test_python_m_substrate_runs_the_cli() -> None:
+class _Tick(Struct, frozen=True):
+    n: int
+
+
+async def _ticker(inp):
+    yield _Tick(n=1)
+
+
+_ticker_producer = Producer(_ticker, (_Tick,))
+_TOPOLOGY = Topology(
+    producers=(_ticker_producer,),
+    initial=(Initial(_ticker_producer, input=None),),
+    termination=quiescence(),
+)
+
+
+def test_python_m_substrate_runs_the_cli(tmp_path: Path) -> None:
+    root = tmp_path / "record"
+    asyncio.run(Runtime(root).run(_TOPOLOGY))
     out = subprocess.run(
-        [sys.executable, "-m", "substrate", "demo", "replay", "code_review"],
+        [sys.executable, "-m", "substrate", "replay", str(root)],
         capture_output=True,
         text=True,
         timeout=120,
     )
     assert out.returncode == 0, out.stderr[-2000:]
-    assert out.stdout.rstrip().splitlines()[-1].split()[1] == "substrate.RunFinalised"
+    assert "replay successful" in out.stdout
 
 
 def test_substrate_install_links_the_command_and_adds_it_to_path_once(
