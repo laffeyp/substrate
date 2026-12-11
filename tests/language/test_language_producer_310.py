@@ -25,9 +25,12 @@ from substrate.session import (
     session_topology,
 )
 from substrate.session import vocabulary as v
-from tests._characterization_361 import normalize, pin_or_regen
+from substrate.testing import normalize
+from substrate.testing import pin_frames
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
+
+_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
 
 class Scripted:
@@ -185,8 +188,8 @@ def test_language_frame_stream_is_pinned(tmp_path: Path) -> None:
     driver = Scripted(lambda n: REPLIES[n])
     _turn(root, driver, "What port does it use?", 0)
     _turn(root, driver, "And the host?", 1)
-    fresh = normalize(_events(root), (str(tmp_path),))
-    diffs = pin_or_regen(fresh, "language_producer.frames.json")
+    fresh = normalize(_events(root), workspace_paths=(str(tmp_path),))
+    diffs = pin_frames(fresh, _FIXTURE_DIR / "language_producer.frames.json")
     assert diffs == [], f"language frame stream diverged from the committed fixture: {diffs[:5]}"
 
 

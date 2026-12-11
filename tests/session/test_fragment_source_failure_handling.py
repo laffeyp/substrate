@@ -22,7 +22,10 @@ from substrate.kernel.runtime import Runtime
 from substrate.session import SessionWarning
 from substrate.session import session_prompt_producer as sp
 from substrate.session.ci import ci_session_topology
-from tests._characterization_361 import normalize, pin_or_regen
+from substrate.testing import normalize
+from substrate.testing import pin_frames
+
+_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
 
 def _read_kinds(record_root: Path) -> dict[str, list[dict[str, Any]]]:
@@ -116,8 +119,8 @@ def test_fragment_failure_frame_stream_is_pinned(tmp_path: Path, monkeypatch: An
         await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
-    fresh = normalize(list(read_record(tmp_path / "ci")), (str(tmp_path),))
-    diffs = pin_or_regen(fresh, "fragment_source_failure.frames.json")
+    fresh = normalize(list(read_record(tmp_path / "ci")), workspace_paths=(str(tmp_path),))
+    diffs = pin_frames(fresh, _FIXTURE_DIR / "fragment_source_failure.frames.json")
     assert diffs == [], f"fragment-failure frame stream diverged from the fixture: {diffs[:5]}"
 
 

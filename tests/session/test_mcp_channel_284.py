@@ -27,8 +27,11 @@ from substrate.models.harness_streams import (
 from substrate.session import UserMessage, session_topology
 from substrate.session.mcp_channel import McpChannels
 from substrate.tools import full_suite
-from tests._characterization_361 import normalize, pin_or_regen
+from substrate.testing import normalize
+from substrate.testing import pin_frames
 from tests.support.session_build import session_config
+
+_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
 SID = "s_284"
 
@@ -210,8 +213,8 @@ def test_mcp_frame_stream_is_pinned(tmp_path: Path) -> None:
     per-run noise normalized away is the absolute workspace path (in `workspace_path` and in the
     `ToolResult.output` text) and `usage.wall_ms` (a wall-clock measurement)."""
     driver = FakeHarness([_call("write_file", {"path": "a.txt", "text": "ok"})])
-    fresh = normalize(_turn(tmp_path, driver), (str(tmp_path / "ws"),))
-    diffs = pin_or_regen(fresh, "mcp_write_file.frames.json")
+    fresh = normalize(_turn(tmp_path, driver), workspace_paths=(str(tmp_path / "ws"),))
+    diffs = pin_frames(fresh, _FIXTURE_DIR / "mcp_write_file.frames.json")
     assert diffs == [], f"MCP frame stream diverged from the committed fixture: {diffs[:5]}"
 
 
