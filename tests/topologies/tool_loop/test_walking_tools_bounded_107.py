@@ -9,7 +9,6 @@ a worker thread that the interrupt could not reach, so the turn ran past the flo
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import pytest
@@ -19,11 +18,15 @@ from substrate.tools.tools import ToolCancelled, _glob, _grep
 from tests.support.tool_bytes import cancel_ctx
 
 
-def test_glob_from_the_filesystem_root_stops_at_the_cap() -> None:
-    t0 = time.monotonic()
-    hits = _glob(Path("/"), tools.Glob("**/*", "/"))
-    assert time.monotonic() - t0 < 10
+def test_glob_over_a_tree_larger_than_the_cap_stops_at_the_cap(tmp_path: Path) -> None:
+    for d in range(10):
+        (tmp_path / f"d{d:02}").mkdir()
+        for i in range(tools._MAX_GLOB_HITS // 5):
+            (tmp_path / f"d{d:02}" / f"f{i:02}.txt").write_text("x")
+    assert sum(1 for f in tmp_path.rglob("*") if f.is_file()) > tools._MAX_GLOB_HITS
+    hits = _glob(tmp_path, tools.Glob("**/*", str(tmp_path)))
     assert len(hits) == tools._MAX_GLOB_HITS + 1
+    assert all(h.startswith(str(tmp_path)) for h in hits[:-1])
     assert hits[-1].startswith("… (more than")
 
 
