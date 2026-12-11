@@ -16,7 +16,7 @@ from substrate.kernel.trigger import Ctx
 from substrate.joins import Join
 from substrate.topologies.best_of_n import VERDICTS
 from substrate.topologies.coding_flow import Verdict
-from tests.topologies.best_of_n.test_best_of_n import _draft_factory, _topology, _validate_factory
+from tests.support.best_of_n_parts import draft_factory, topology, validate_factory
 
 
 def _verdict(rnd: int, slot: int) -> dict[str, Any]:
@@ -78,11 +78,11 @@ def test_groups_by_key_and_keeps_view_order() -> None:
 async def test_judge_fires_once_per_round_at_the_nth_verdict(tmp_path) -> None:  # type: ignore[no-untyped-def]
     n = 3
     await Runtime(tmp_path / "run").run(
-        _topology(
+        topology(
             n=n,
             max_rounds=2,
-            draft_factory=_draft_factory(2),
-            validate_factory=_validate_factory({1}),
+            draft_factory=draft_factory(2),
+            validate_factory=validate_factory({1}),
         )
     )
     events = list(read_record(tmp_path / "run"))

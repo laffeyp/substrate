@@ -19,7 +19,7 @@ from substrate.session.session_prompt_producer import control_fragments
 from substrate.session.vocabulary import HANDOFF_TEXTS, HandoffPosition
 from substrate.session.registry import SessionRegistry
 
-from test_changes_reach_next_prompt_300 import Capture, _events, _turn, _whole
+from tests.support.session_turns import Capture, record_events, run_turn, whole_prompt
 
 RARE = HANDOFF_TEXTS[HandoffPosition.RARE]
 EAGER = HANDOFF_TEXTS[HandoffPosition.EAGER]
@@ -55,13 +55,13 @@ def test_the_registry_keeps_and_refuses_positions(tmp_path: Path) -> None:
 
 def test_the_session_opens_with_it_and_a_change_reaches_the_next_message(tmp_path: Path) -> None:
     root, driver = tmp_path / "record", Capture()
-    _turn(root, driver, "FIRST", 0, length="normal", tone="neutral", handoff="rare")
-    assert RARE in _whole(driver.calls[-1])
-    _turn(root, driver, "SECOND", 1, length="normal", tone="neutral", handoff="eager")
-    second = _whole(driver.calls[-1])
+    run_turn(root, driver, "FIRST", 0, length="normal", tone="neutral", handoff="rare")
+    assert RARE in whole_prompt(driver.calls[-1])
+    run_turn(root, driver, "SECOND", 1, length="normal", tone="neutral", handoff="eager")
+    second = whole_prompt(driver.calls[-1])
     assert EAGER in second and RARE not in second
     assert "Environment update: handoff changed from rare to eager." in second
-    events = _events(root)
+    events = record_events(root)
     started = next(e["payload"] for e in events if e["kind"] == "SessionStarted")
     assert started["handoff"] == "rare"
     changed = [e["payload"] for e in events if e["kind"] == "SessionChanged"]
@@ -97,7 +97,7 @@ def test_topology_calls_are_counted_per_turn_with_the_position() -> None:
 
 def test_the_command_prints_a_line_per_turn(tmp_path: Path) -> None:
     root, driver = tmp_path / "record", Capture()
-    _turn(root, driver, "FIRST", 0, length="normal", tone="neutral", handoff="eager")
+    run_turn(root, driver, "FIRST", 0, length="normal", tone="neutral", handoff="eager")
     result = CliRunner().invoke(main, ["handoff", str(root)])
     assert result.exit_code == 0, result.output
     (line,) = [json.loads(x) for x in result.stdout.splitlines() if x.startswith("{")]

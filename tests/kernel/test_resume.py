@@ -11,7 +11,6 @@ object that knows nothing of the paused run except its on-disk record (the F-PER
 a paused run survives on a named persistent root, resumable by a process that did not start
 it)."""
 
-from enum import StrEnum
 from pathlib import Path
 
 import pytest
@@ -20,90 +19,26 @@ from msgspec import Struct
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import RegistrationError
-from substrate.kernel.trigger import PerEvent
 from substrate.termination import (
     all_completed,
     any_of,
     pause_await_input,
-    quiescence,
     threshold_count,
 )
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
 from substrate.testing import normalize
 from substrate.testing import pin_frames
+from tests.support.pause_resume import (
+    ApprovalGranted,
+    on_approval_trigger,
+    pause_resume_topology,
+    paused_when,
+    stage1_producer,
+    stage2_producer,
+)
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
-
-
-# ── the topology: stage1 runs, the run PAUSES awaiting input, an external ApprovalGranted
-#    event resumes it, firing stage2 (the continuation) to a quiescence terminal. ──────────
-class Stage1Done(Struct, frozen=True):
-    value: int
-
-
-class Stage2Done(Struct, frozen=True):
-    value: int
-
-
-class ApprovalGranted(Struct, frozen=True):
-    """The external resume event — what a resume Trigger subscribes to (producer=null on the
-    bus; it is externally supplied, not Producer-emitted)."""
-
-    approved: bool
-
-
-async def stage1(_input):
-    yield Stage1Done(value=1)
-
-
-async def stage2(inp):
-    yield Stage2Done(value=inp["value"] + 1)
-
-
-def _paused_when(ctx):
-    # Pause once stage1 has completed AND no resume event has yet arrived. After the resume
-    # event is on the log, this is False, so the continuation runs to quiescence instead of
-    # re-pausing. (counts() reads the run's per-kind event counts.)
-    return ctx.counts("Stage1Done") >= 1 and ctx.counts("ApprovalGranted") == 0
-
-
-class _TriggerId(StrEnum):
-    ON_APPROVAL = "on-approval"
-
-
-# The pin reproduces the old `factory=lambda:` qualname the committed resume.frames.json records,
-# keeping that fixture byte-identical; an honest rename needs a deliberate fixture regeneration.
-stage1.__qualname__ = "pause_resume_topology.<locals>.<lambda>"
-stage2.__qualname__ = "pause_resume_topology.<locals>.<lambda>"
-
-_stage1 = Producer(stage1, (Stage1Done,))
-_stage2 = Producer(stage2, (Stage2Done,))
-
-
-def _on_approval_trigger() -> Trigger:
-    # the resume Trigger: subscribed to the external ApprovalGranted, fires the continuation.
-    return Trigger(
-        on=ApprovalGranted,
-        when=lambda ctx: bool(ctx.event.approved),
-        start=_stage2,
-        input=lambda ctx: {"value": 1},
-        policy=PerEvent(),
-        name=_TriggerId.ON_APPROVAL,
-    )
-
-
-pause_resume_topology = Topology(
-    producers=(_stage1, _stage2),
-    initial=(Initial(_stage1, input=None),),
-    triggers=(_on_approval_trigger(),),
-    termination=any_of(
-        pause_await_input(_paused_when, resume_condition="ApprovalGranted"),
-        quiescence(),
-    ),
-    external=(ApprovalGranted,),
-)
 
 
 def make_approval():
@@ -259,12 +194,12 @@ async def test_resume_rejects_reserved_kind_event(tmp_path):
 #    and completed>=started is unmeetable. The guard turns that silent hang into a loud,
 #    recorded failure rather than spinning forever. ─────────────────────────────────────────
 _all_completed_pause_topology = Topology(
-    producers=(_stage1, _stage2),
-    initial=(Initial(_stage1, input=None),),
-    triggers=(_on_approval_trigger(),),
+    producers=(stage1_producer, stage2_producer),
+    initial=(Initial(stage1_producer, input=None),),
+    triggers=(on_approval_trigger(),),
     # WRONG terminal for a resumable run: all_completed compares restored started/ended counts.
     termination=any_of(
-        pause_await_input(_paused_when, resume_condition="ApprovalGranted"),
+        pause_await_input(paused_when, resume_condition="ApprovalGranted"),
         all_completed(),
     ),
     external=(ApprovalGranted,),
