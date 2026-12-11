@@ -25,7 +25,7 @@ from ..kernel.topology import RegistrationError
 from .naming import check_path_component
 
 
-def _shipped_prompts_dir() -> Path:
+def shipped_prompts_dir() -> Path:
     return Path(__file__).parent / "prompts"
 
 
@@ -82,13 +82,13 @@ def resolve_role_prompt_with_source(
     layer2 = _resolve_at_layer(_user_prompts_dir(), role)
     if layer2 is not None:
         return layer2
-    layer3 = _resolve_at_layer(_shipped_prompts_dir(), role)
+    layer3 = _resolve_at_layer(shipped_prompts_dir(), role)
     if layer3 is not None:
         return layer3
     raise RegistrationError(
         f"no role prompt found for --role {role!r}. Looked in: "
         f"<repo>/.substrate/prompts/, ~/.substrate/prompts/, "
-        f"{_shipped_prompts_dir()}/. Ship a {role}.md at one of these layers."
+        f"{shipped_prompts_dir()}/. Ship a {role}.md at one of these layers."
     )
 
 
@@ -105,6 +105,6 @@ def resolve_role_prompt(role: str, *, repo_root: Path | None = None) -> str:
     return text
 
 
-__all__ = ["resolve_role_prompt", "resolve_role_prompt_with_source"]
+__all__ = ["resolve_role_prompt", "resolve_role_prompt_with_source", "shipped_prompts_dir"]
 
 # spec-audit: 2026-09-01
