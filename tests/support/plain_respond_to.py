@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """respond_to for the PLAIN session-topology test doubles — those the frozen model-call seam served
 through its `to_thread(self.respond, joined_prompt(system, prompt))` fallback with a word-count
 `ModelUsage` (no `arespond`, no `system_channel`, not a `DeterministicResponder`). This is a

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """The kernel CLI tests that drive substrate-ui's daemon in-process (UI sprint 106).
 
 Those tests import `server.py` from the substrate-ui checkout beside this repo. Kernel CI checks

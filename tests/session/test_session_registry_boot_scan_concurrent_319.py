@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """The daemon's boot scan runs beside live requests (lens audit F319).
 
 The scan read each manifest from disk and assigned it into the registry, so a rename, PATCH or turn

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """respond_to for session-topology test doubles that implement only the pre-stage-6 respond/
 arespond seam. Stage 6 moved the session to driver.respond(ModelRequest(...)); these inline
 doubles never grew the method. Delegating to the frozen call_responder_metered makes the

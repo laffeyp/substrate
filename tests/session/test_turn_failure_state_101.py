@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """UI sprint 101: what a failed turn leaves behind.
 
 A turn that raised (here: a timeout the caller chose) left the manifest at the previous turn's

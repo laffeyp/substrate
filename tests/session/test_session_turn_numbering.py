@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """A UserMessage's turn_index is the session topology's own turn number.
 
 The topology numbers a turn by the count of live UserMessages before it (`LiveUserTurns`); every

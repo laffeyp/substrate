@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """UI sprint 103: supervised background commands for the bash tool.
 
 One test per invariant on process/sprints/sprint-103-supervised-background-commands.md. Reference

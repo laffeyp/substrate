@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """UI sprint 107: glob and grep stop at their caps and at the user's interrupt.
 
 A model in the Axis B shakeout called `glob("**/*", "/")`. The tool sorted every match on the
