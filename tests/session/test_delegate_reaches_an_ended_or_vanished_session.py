@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """Sprint 213b, revised by the Architect's ruling of 2026-09-25 — what a standing session does
 when a delegate reaches it after it ended or vanished.
 

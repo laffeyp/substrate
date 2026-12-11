@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """respond_to for the ASYNC session-topology test doubles — those the frozen model-call seam served
 through its `await arespond(...)` branches with a word-count `ModelUsage`. Two self-contained copies
 of those two branches, so the fold's `respond_to`→`respond` rename has no frozen-oracle coupling left

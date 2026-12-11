@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """Sprint 094: boot_scan reads no record to derive turn indexes.
 
 Regression for the 2026-10-01 measurement: the eager per-session record scan

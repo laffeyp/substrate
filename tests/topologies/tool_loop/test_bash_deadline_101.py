@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """UI sprint 101: the bash tool's deadline covers the whole command.
 
 2026-10-02, session s_74df6e70…, turn 28: the model ran `node server.js & … kill %1`. In a

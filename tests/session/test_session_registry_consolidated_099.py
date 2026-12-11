@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """UI sprint 099: one session registry, in the kernel.
 
 substrate-ui carried its own copy of session_registry.py, and the two drifted:

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """UI sprint 102: cancelling a CLI-driven model call stops the CLI and everything it started.
 
 Interrupting a turn cancels the model producer's task. CliResponder.arespond killed its

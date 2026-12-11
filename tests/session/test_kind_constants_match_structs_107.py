@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """UI sprint 107, repurposed in sprint 513: a kind is its event struct's class name.
 
 The per-kind string constants are gone; consumers compare `Struct.__name__`. What stays pinned here

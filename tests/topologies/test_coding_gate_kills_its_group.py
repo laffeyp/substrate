@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """A coding gate that times out leaves no process behind.
 
 `subprocess.run(shell=True, timeout=…)` killed only the shell; the candidate's grandchildren kept

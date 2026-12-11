@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """Sprint 250: record integrity and the Claim Check (lens audit F009–F040, K250).
 
 Each test is one audit finding, shown red against the old code before the fix:

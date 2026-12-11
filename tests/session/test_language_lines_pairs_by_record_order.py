@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """The language view pairs a reply with the latest UserMessage before it, as the `language` producer
 does. Records written before the registry counted live messages carry a message whose turn_index is
 one ahead of its replies; pairing by turn_index measured each reply against the next turn's message.
