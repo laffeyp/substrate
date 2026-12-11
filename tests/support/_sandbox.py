@@ -32,10 +32,6 @@ Three helpers:
    caller-supplied handler. `web_fetch` under this stub can only
    reach whatever the handler decides; the real network is unreachable.
 
-Plus a monkeypatch helper for `_SESSIONS_BASE` — delegate / run_topology
-child sessions land under `tmp_path/sessions` instead of `~/.substrate/
-sessions/`.
-
 The Layer 3 post-test invariant lives in `tests/conftest.py` — a
 fixture that snapshots host-side paths before the test and fails if
 anything outside the test's `tmp_path` changed."""
@@ -79,7 +75,6 @@ __all__ = [
     "sandbox_exec_bash",
     "sandbox_exec_available",
     "stub_urlopen",
-    "monkeypatch_sessions_base",
 ]
 
 
@@ -292,29 +287,4 @@ def stub_urlopen(handler: Callable[[str], bytes]) -> Iterator[None]:
         return _Response(handler(url))
 
     with patch("urllib.request.urlopen", _stub):
-        yield
-
-
-@contextmanager
-def monkeypatch_sessions_base(new_base: Path) -> Iterator[None]:
-    """Redirect `_SESSIONS_BASE` in `substrate-ui/server.py` (and
-    anywhere else it lives) to `new_base` for the duration of a test.
-
-    Delegate / run_topology child sessions land under this new base,
-    keeping every artefact inside `tmp_path`."""
-    new_base.mkdir(parents=True, exist_ok=True)
-    # server.py is the canonical home; only patch what we can import.
-    # If the substrate-ui module is not importable in the test's
-    # environment, we quietly no-op and rely on Layer 3 to catch any
-    # escape (the child sessions will still land under ~/.substrate,
-    # and the post-test guard will fail loud).
-    try:
-        import importlib
-
-        mod = importlib.import_module("substrate_ui.server")  # noqa: F401
-        with patch.object(mod, "_SESSIONS_BASE", new_base):
-            yield
-    except ModuleNotFoundError:
-        # Fine — the substrate repo alone doesn't expose it; delegate
-        # tests can still run and Layer 3 catches any escape.
         yield
