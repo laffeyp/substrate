@@ -10,14 +10,38 @@ error, not a raw traceback.
 from pathlib import Path
 
 from click.testing import CliRunner
+from msgspec import Struct
 
 from substrate.kernel.log.record import read_record
+from substrate.kernel.producer import Producer
+from substrate.kernel.topology import Initial, Topology, register_topology
+from substrate.termination import quiescence
 from substrate.cli import main
 from substrate.cli._common import EXIT_FAILED, EXIT_OK
 from substrate.testing import normalize
 from substrate.testing import pin_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
+
+
+class _Done(Struct, frozen=True):
+    n: int
+
+
+async def _finisher(inp):
+    yield _Done(n=1)
+
+
+_finisher_producer = Producer(_finisher, (_Done,))
+register_topology(
+    "cli_failure_surfacing_good",
+    Topology(
+        producers=(_finisher_producer,),
+        initial=(Initial(_finisher_producer, input=None),),
+        termination=quiescence(),
+    ),
+)
+_GOOD = "cli_failure_surfacing_good"
 
 _BROKEN = """
 from substrate.termination import quiescence
@@ -68,9 +92,7 @@ def test_run_strict_exits_nonzero_on_failure(tmp_path):
 
 
 def test_good_run_has_no_warning(tmp_path):
-    res = CliRunner().invoke(
-        main, ["run", "--topology", "code_review", "--root", str(tmp_path / "cr")]
-    )
+    res = CliRunner().invoke(main, ["run", "--topology", _GOOD, "--root", str(tmp_path / "cr")])
     assert res.exit_code == EXIT_OK
     assert "WARNING" not in res.output
 
@@ -100,7 +122,7 @@ def test_narrate_default_mode_footers_failures(tmp_path):
 
 def test_narrate_summary_clean_run_does_not_cry_wolf(tmp_path):
     root = tmp_path / "cr"
-    CliRunner().invoke(main, ["run", "--topology", "code_review", "--root", str(root)])
+    CliRunner().invoke(main, ["run", "--topology", _GOOD, "--root", str(root)])
     res = CliRunner().invoke(main, ["narrate", str(root), "--summary"])
     first = res.output.strip().splitlines()[0]
     assert "FAILURE" not in first and first.startswith("Run finalised")
@@ -122,7 +144,7 @@ def test_cli_failure_frame_stream_is_pinned(tmp_path):
 
 
 def test_inspect_bad_producer_ref_is_clean_error(tmp_path):
-    CliRunner().invoke(main, ["run", "--topology", "code_review", "--root", str(tmp_path / "cr")])
+    CliRunner().invoke(main, ["run", "--topology", _GOOD, "--root", str(tmp_path / "cr")])
     res = CliRunner().invoke(
         main, ["inspect", str(tmp_path / "cr"), "--producer", "judge", "--why"]
     )
