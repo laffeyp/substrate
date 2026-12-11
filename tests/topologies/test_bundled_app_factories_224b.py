@@ -51,9 +51,9 @@ def test_fanout_review_ci_emits_review_subject_and_verdict(tmp_path: Path) -> No
     assert "VerdictRendered" in kinds
 
 
-def test_best_of_n_verified_ci_emits_solved_or_max_rounds(tmp_path: Path) -> None:
+def test_best_of_n_verified_ci_emits_solved_or_exhausted(tmp_path: Path) -> None:
     factory = bundled.BUNDLED["best_of_n_verified"]
     record_root = tmp_path / "bon"
     asyncio.run(Runtime(record_root).run(factory()))
     kinds = {env["kind"] for env in read_record(record_root)}
-    assert "Solved" in kinds or "MaxRoundsExhausted" in kinds
+    assert "Solved" in kinds or "Exhausted" in kinds
