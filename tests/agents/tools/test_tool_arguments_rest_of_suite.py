@@ -21,13 +21,8 @@ from typing import Any, Final
 
 import msgspec
 import pytest
-from tests.support.tool_bytes import (
-    assert_schema_matches_literal,
-    at_root,
-    mask_root,
-    observe,
-    positional,
-)
+from substrate.agents.testing.tool_arguments import assert_schema_matches_literal, positional
+from tests.support.tool_bytes import GOLDEN_SCHEMAS, at_root, mask_root, observe
 
 from examples.tool_loop.calculator import CALCULATOR, Add, Mul
 from substrate.agents.tools.file_tools import EditFile, Glob, Grep, ListDir, ReadFile, WriteFile
@@ -389,12 +384,12 @@ def test_bash_tasks_pinned(
     ],
 )
 def test_schema_matches_the_literal(tmp_path: Path, name: str) -> None:
-    assert_schema_matches_literal(_suite(tmp_path), name)
+    assert_schema_matches_literal(GOLDEN_SCHEMAS, _suite(tmp_path), name)
 
 
 @pytest.mark.parametrize("name", ["add", "mul"])
 def test_calculator_schema_matches_the_literal(name: str) -> None:
-    assert_schema_matches_literal(dict(CALCULATOR), name)
+    assert_schema_matches_literal(GOLDEN_SCHEMAS, dict(CALCULATOR), name)
 
 
 # ── the Structs themselves ────────────────────────────────────────────────────────────────────────

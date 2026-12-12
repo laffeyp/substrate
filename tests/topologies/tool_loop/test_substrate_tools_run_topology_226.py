@@ -24,7 +24,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_run_topology,
     make_run_topology_poll,
 )
-from tests.support.tool_bytes import run_decoded
+from substrate.agents.testing.tool_arguments import run_decoded
 
 
 class _StubClient:

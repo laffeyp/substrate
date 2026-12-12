@@ -12,7 +12,8 @@ import json
 from pathlib import Path
 
 import msgspec
-from tests.support.tool_bytes import golden_tool_schema
+from substrate.agents.testing.tool_arguments import golden_tool_schema
+from tests.support.tool_bytes import GOLDEN_SCHEMAS
 
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools import tool_arguments as T
@@ -30,9 +31,7 @@ from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
-_GOLDEN = json.loads(
-    (Path(__file__).parent.parent.parent / "fixtures" / "tool_schemas_437.json").read_text()
-)
+_GOLDEN = json.loads(GOLDEN_SCHEMAS.read_text())
 
 
 def _builtin_suite() -> dict[str, Tool]:
@@ -60,10 +59,10 @@ def test_schema_for_and_ollama_tools_are_byte_identical_to_the_pre_437_literal()
     for name, tool in suite.items():
         assert tool.args_type is not None, name
         assert msgspec.json.encode(schema_for(name, suite)) == msgspec.json.encode(
-            golden_tool_schema(name)
+            golden_tool_schema(GOLDEN_SCHEMAS, name)
         ), name
         assert msgspec.json.encode(args_schema(tool.args_type)) == msgspec.json.encode(
-            golden_tool_schema(name)
+            golden_tool_schema(GOLDEN_SCHEMAS, name)
         ), name
     shown = ollama_tools(suite)
     assert [t["function"]["name"] for t in shown] == list(_GOLDEN)

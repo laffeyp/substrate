@@ -17,14 +17,12 @@ from typing import Any
 
 import msgspec
 import pytest
-from tests.support.tool_bytes import (
+from substrate.agents.testing.tool_arguments import (
     assert_schema_matches_literal,
-    at_root,
     cancel_ctx,
     golden_tool_schema,
-    mask_root,
-    observe,
 )
+from tests.support.tool_bytes import GOLDEN_SCHEMAS, at_root, mask_root, observe
 
 from substrate.agents.tools.file_tools import (
     MAX_GLOB_HITS,
@@ -286,7 +284,7 @@ def test_grep_pinned(
 
 @pytest.mark.parametrize("name", ["read_image", "fetch_url_image", "list_dir", "glob", "grep"])
 def test_schema_matches_the_literal(tmp_path: Path, name: str) -> None:
-    assert_schema_matches_literal(_suite(tmp_path), name)
+    assert_schema_matches_literal(GOLDEN_SCHEMAS, _suite(tmp_path), name)
 
 
 # ── the Structs themselves ────────────────────────────────────────────────────────────────────────
@@ -319,7 +317,7 @@ def test_schemas_are_the_literals_and_no_minimum_is_invented() -> None:
         ("glob", Glob),
         ("grep", Grep),
     ):
-        assert args_schema(args_cls) == golden_tool_schema(name), name
+        assert args_schema(args_cls) == golden_tool_schema(GOLDEN_SCHEMAS, name), name
         assert "minimum" not in str(args_schema(args_cls))  # no Meta(ge=) on these Structs
 
 

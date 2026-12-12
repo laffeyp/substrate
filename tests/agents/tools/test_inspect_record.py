@@ -22,7 +22,7 @@ from substrate.agents.tools.record_tools import (
     sign_cursor,
     verify_cursor,
 )
-from tests.support.tool_bytes import run_decoded
+from substrate.agents.testing.tool_arguments import run_decoded
 
 
 @pytest.fixture(scope="module")

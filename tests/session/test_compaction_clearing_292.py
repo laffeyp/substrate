@@ -24,7 +24,7 @@ from substrate.session.transcript import (
 from substrate.agents.tools.tool import Tool, ToolContext
 
 from tests.support._text import varied_text
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 
 # ── the plan ─────────────────────────────────────────────────────────────────

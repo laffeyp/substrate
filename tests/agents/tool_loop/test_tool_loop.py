@@ -288,7 +288,7 @@ def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
     # opt-out for a deliberate rename-everywhere (Claude Code parity). The uniqueness safety is only
     # waived when the caller asks for it, and the count is reported honestly.
     from substrate.agents.tools.file_tools import EditFile
-    from tests.support.tool_bytes import positional
+    from substrate.agents.testing.tool_arguments import positional
 
     def edit(a):
         return SUITE["edit_file"].run(positional(EditFile, a))
@@ -313,7 +313,7 @@ def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
     import pytest as _pytest
 
     from substrate.agents.tools.file_tools import EditFile
-    from tests.support.tool_bytes import positional
+    from substrate.agents.testing.tool_arguments import positional
 
     def edit(a):
         return SUITE["edit_file"].run(positional(EditFile, a))

@@ -148,6 +148,7 @@ ignore = ["S603", "S607"]
 [tool.ruff.lint.per-file-ignores]
 # Tests assert, write scratch paths, exec fixtures and open local URLs by design.
 "tests/**" = ["S101", "S102", "S108", "S310", "S110", "BLE001"]
+"src/substrate/agents/testing/**" = ["S101"]
 "scripts/**" = ["S101", "S108", "S310", "S311"]
 "research/**" = ["S101"]
 "research/tests/**" = ["S108"]
@@ -373,7 +374,6 @@ ignore = ["S603", "S607"]
 "tests/session/test_session_topology_failure_modes.py" = ["E501"]
 "tests/session/test_termination_set_once_453.py" = ["E501"]
 "tests/session/test_turn_state_advance.py" = ["E501"]
-"tests/support/async_respond_to.py" = ["E501"]
 "tests/support/frozen_model_calls.py" = ["E501"]
 "tests/support/tool_bytes.py" = ["E501"]
 "tests/topologies/best_of_n/test_best_of_n_verified_declared_380.py" = ["E501"]
@@ -463,6 +463,22 @@ forbidden_modules = ["substrate.composition", "substrate.views", "substrate.term
   "substrate.failure", "substrate.home", "substrate.assay_format", "substrate.cli",
   "substrate.conformance", "substrate.language", "substrate.agents"]
 allow_indirect_imports = false
+
+[[tool.importlinter.contracts]]
+name = "no product module imports the agent library's test doubles"
+type = "forbidden"
+source_modules = [
+  "substrate.agents.command_line", "substrate.agents.deterministic_responder",
+  "substrate.agents.ensemble_responder", "substrate.agents.model_call",
+  "substrate.agents.model_capabilities", "substrate.agents.ollama", "substrate.agents.patterns",
+  "substrate.agents.rate_limit", "substrate.agents.token_count", "substrate.agents.tool_loop",
+  "substrate.agents.tools", "substrate.assay_format", "substrate.cli", "substrate.composition",
+  "substrate.conformance", "substrate.failure", "substrate.home", "substrate.joins",
+  "substrate.kernel", "substrate.language", "substrate.models", "substrate.predicates",
+  "substrate.record_views", "substrate.replay", "substrate.session", "substrate.termination",
+  "substrate.testing", "substrate.tools", "substrate.topologies", "substrate.views",
+]
+forbidden_modules = ["substrate.agents.testing"]
 
 [[tool.importlinter.contracts]]
 name = "topologies: applications > tool_loop"

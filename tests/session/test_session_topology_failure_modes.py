@@ -35,7 +35,7 @@ from substrate.session import (
 )
 from substrate.agents.tools.tool import Tool, ToolContext
 from examples.tool_loop.calculator import CALCULATOR
-from tests.support.async_respond_to import arespond_respond_to
+from substrate.agents.testing.responders import arespond_respond_to
 from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's

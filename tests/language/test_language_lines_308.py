@@ -24,7 +24,7 @@ from substrate.language import profile
 from substrate.language.profile import LIBRARY_VERSION
 from substrate.session import UserMessage, session_topology
 from substrate.session.language_lines import Pairing, Stream
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 
 ROOT = Path(__file__).resolve().parents[2]

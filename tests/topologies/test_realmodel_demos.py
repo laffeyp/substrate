@@ -31,7 +31,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.agents.model_call import ModelRequest
 from substrate.agents.ollama.responder import OllamaResponder
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from substrate.topologies.r1_ensemble import ensemble_topology
 from substrate.topologies.r2_pipeline import operator_override, pipeline_topology
 from substrate.topologies.r3_codesynth import codesynth_composed_topology

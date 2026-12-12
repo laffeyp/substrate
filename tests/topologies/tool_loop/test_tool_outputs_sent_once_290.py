@@ -18,7 +18,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.agents.tools.tool import Tool, ToolContext
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 
 _MARKS = ("MARK-ALPHA-7f3c", "MARK-BRAVO-91d2")

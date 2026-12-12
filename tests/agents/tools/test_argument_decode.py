@@ -11,14 +11,12 @@ from typing import Any
 
 import msgspec
 import pytest
-from tests.support.tool_bytes import (
+from substrate.agents.testing.tool_arguments import (
     assert_schema_matches_literal,
-    at_root,
     golden_tool_schema,
-    mask_root,
-    observe,
     outcome,
 )
+from tests.support.tool_bytes import GOLDEN_SCHEMAS, at_root, mask_root, observe
 
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.file_tools import MAX_READ_LINES, ReadFile
@@ -185,9 +183,10 @@ def test_passthrough_dict_goes_to_msgspec_convert() -> None:
 
 def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
     derived = args_schema(ReadFile)
-    assert derived == golden_tool_schema("read_file")
+    assert derived == golden_tool_schema(GOLDEN_SCHEMAS, "read_file")
     assert list(derived["properties"]) == ["path", "offset", "limit"]
     assert_schema_matches_literal(
+        GOLDEN_SCHEMAS,
         file_and_shell_suite(
             Path("."),
             owner="test",
