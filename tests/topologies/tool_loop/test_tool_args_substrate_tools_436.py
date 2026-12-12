@@ -47,7 +47,8 @@ from substrate.agents.tools.tool_arguments import (
     required_params,
     schema_for,
 )
-from tests.support.tool_bytes import at_root, mask_root, outcome, run_decoded
+from substrate.agents.testing.tool_arguments import outcome, run_decoded
+from tests.support.tool_bytes import at_root, mask_root
 
 _KEY = b"k" * 32
 

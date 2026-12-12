@@ -20,7 +20,7 @@ from substrate.session import UserMessage, session_topology
 from substrate.session import transcript
 from substrate.agents.token_count import count_tokens
 from substrate.session.transcript import compose_model_prompt
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 
 

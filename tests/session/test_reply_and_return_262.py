@@ -33,7 +33,7 @@ from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 
 _FRAMING = ("substrate.", "PromptFragment", "SessionStarted", "SessionWarning")

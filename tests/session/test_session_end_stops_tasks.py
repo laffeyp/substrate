@@ -9,7 +9,7 @@ from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.shell_tool import Bash, bash
 from substrate.home import substrate_home
 from tests.support.session_build import session_config
-from tests.support.tool_bytes import positional
+from substrate.agents.testing.tool_arguments import positional
 
 
 def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> None:

@@ -30,7 +30,7 @@ import pytest
 from substrate.session.registry import SessionRegistry
 from substrate.session.delegate import make_delegate
 from substrate.agents.tools.tool_arguments import named_to_positional, ollama_tools
-from tests.support.tool_bytes import run_decoded
+from substrate.agents.testing.tool_arguments import run_decoded
 
 
 def _suite(root: Path) -> dict:

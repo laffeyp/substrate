@@ -36,7 +36,8 @@ from substrate.agents.tools.tool_arguments import (
     required_params,
     schema_for,
 )
-from tests.support.tool_bytes import mask_root, outcome, run_decoded
+from substrate.agents.testing.tool_arguments import outcome, run_decoded
+from tests.support.tool_bytes import mask_root
 
 
 def _calls(name: str, named: dict[str, Any], suite: dict[str, Tool]) -> list[Any]:

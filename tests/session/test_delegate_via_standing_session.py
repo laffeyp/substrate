@@ -42,7 +42,7 @@ from substrate.session.vocabulary import turn_replies
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate
 from tests.support.session_build import session_config
-from tests.support.tool_bytes import run_decoded
+from substrate.agents.testing.tool_arguments import run_decoded
 
 
 def scratch_ws(name: str) -> str:

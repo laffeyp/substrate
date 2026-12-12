@@ -18,7 +18,7 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.agents.tools.record_tools import INSPECT_RECORD_SCHEMA, make_inspect_record
 from substrate.topologies.tool_loop.substrate_tools import _LIST_RECORDS_SCHEMA, make_list_records
-from tests.support.tool_bytes import run_decoded
+from substrate.agents.testing.tool_arguments import run_decoded
 from substrate.agents.tools.tool import positive_int
 
 

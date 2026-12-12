@@ -20,8 +20,8 @@ from substrate.kernel.runtime import Runtime
 from substrate.agents.command_line.responder import CliResponder
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.model_call import ModelRequest
-from tests.support.async_respond_to import channel_respond_to
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import channel_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from substrate.session import UserMessage, session_topology
 from substrate.session.transcript import head_block
 from tests.support.session_build import session_config

@@ -19,7 +19,7 @@ from substrate.topologies.tool_loop.substrate_tools import (
     make_list_sessions,
     make_list_topologies,
 )
-from tests.support.tool_bytes import run_decoded
+from substrate.agents.testing.tool_arguments import run_decoded
 
 
 class _StubManifest:

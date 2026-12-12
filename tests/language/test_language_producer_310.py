@@ -27,7 +27,7 @@ from substrate.session import (
 from substrate.session import vocabulary as v
 from substrate.testing import normalize
 from substrate.testing import pin_frames
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

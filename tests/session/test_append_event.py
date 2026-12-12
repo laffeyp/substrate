@@ -20,7 +20,7 @@ from substrate.session.registry import (
     SessionStatus,
     scan_record_status,
 )
-from tests.support.async_respond_to import arespond_respond_to
+from substrate.agents.testing.responders import arespond_respond_to
 from tests.support.session_build import session_config
 
 

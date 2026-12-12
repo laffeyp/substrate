@@ -7,18 +7,12 @@ live code; it is the 'before.' Mirrors the pre*.py snapshot convention."""
 import asyncio
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelUsage, Responder
+from substrate.agents.model_call import ModelUsage, Responder, joined_prompt
 
 
 def _has_system_channel(responder: object) -> bool:
     """Session vocabulary v0.4 (§ P.3): whether a responder takes system text as `system=`."""
     return bool(getattr(responder, "system_channel", False))
-
-
-def joined_prompt(system: str, prompt: str) -> str:
-    """The one string a responder with no system channel receives: the system text, a blank line,
-    then the prompt (§ P.3). No system text leaves the prompt unchanged."""
-    return f"{system}\n\n{prompt}" if system else prompt
 
 
 async def call_responder(responder: Responder, prompt: str, *, system: str = "") -> str:

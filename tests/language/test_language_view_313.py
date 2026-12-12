@@ -15,7 +15,7 @@ from substrate.session.language_view import language_view
 from substrate.language.drift import DEFAULT_DRIFT
 from substrate.session import LanguageDrift, UserMessage, session_topology
 from substrate.session import vocabulary as v
-from tests.support.plain_respond_to import plain_respond_to
+from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]

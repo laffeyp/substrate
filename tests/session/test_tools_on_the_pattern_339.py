@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support.tool_bytes import run_decoded
+from substrate.agents.testing.tool_arguments import run_decoded
 from substrate.session.runs.build import make_build_tool
 from substrate.session.runs.hold import RunTable, make_run_tool
 from substrate.session.runs.review import make_review_tool

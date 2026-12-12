@@ -27,7 +27,7 @@ from substrate.agents.tools.shell_tool import (
 )
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
-from tests.support.tool_bytes import positional
+from substrate.agents.testing.tool_arguments import positional
 
 
 def _alive(pid: int) -> bool:

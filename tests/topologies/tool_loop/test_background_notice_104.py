@@ -22,9 +22,9 @@ from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.tools.shell_tool import Bash, BashStop, bash, bash_stop
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
-from tests.support.async_respond_to import arespond_respond_to
+from substrate.agents.testing.responders import arespond_respond_to
 from tests.support.session_build import session_config
-from tests.support.tool_bytes import positional
+from substrate.agents.testing.tool_arguments import positional
 
 
 class _Recording(DeterministicResponder):
