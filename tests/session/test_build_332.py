@@ -42,6 +42,8 @@ def _repo(tmp_path: Path) -> Path:
     repo.mkdir()
     (repo / "a.txt").write_text("a\n")
     ensure_repository(repo)
+    _git(repo, "config", "user.name", "tester")
+    _git(repo, "config", "user.email", "tester@localhost.invalid")
     return repo
 
 

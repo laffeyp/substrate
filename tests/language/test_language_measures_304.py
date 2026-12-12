@@ -21,6 +21,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from lexicalrichness import LexicalRichness
 
 from substrate.language import measures as m
 from substrate.language import TokenKind, parse, profile, words
@@ -167,8 +168,6 @@ def test_padding_is_counted_where_it_sits() -> None:
 
 
 def test_diversity_agrees_with_lexicalrichness() -> None:
-    from lexicalrichness import LexicalRichness
-
     for text in REPLIES:
         ws = words(parse(text))
         ref = LexicalRichness(ws, preprocessor=None, tokenizer=None)

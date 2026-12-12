@@ -18,10 +18,16 @@ the tool-comprehension suite opts in explicitly."""
 
 from __future__ import annotations
 
+import os
+import tempfile
 from pathlib import Path
 from typing import Iterator
 
 import pytest
+
+os.environ.setdefault(
+    "MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "substrate-tests-matplotlib")
+)
 
 
 def _snapshot(paths: list[Path]) -> dict[str, float]:

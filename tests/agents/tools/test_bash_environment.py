@@ -30,8 +30,6 @@ LAUNCH_VARS = (
     "SUBSTRATE_PARENT_PID",
 )
 
-SHOW = 'printf "%s" "${%s-unset}"'
-
 
 @pytest.fixture
 def launch_vars_set(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

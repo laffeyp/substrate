@@ -5,6 +5,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
+from tests.support.host_tools import requires_sips
 from tests.support.tool_loop import SUITE, scripted_loop
 
 
@@ -86,6 +87,7 @@ async def test_a_huge_tool_output_cannot_wedge_the_loop(tmp_path):
     )  # inline (capped), step on the frame
 
 
+@requires_sips
 @pytest.mark.timeout(20)
 async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
     # vision-tools V4: image bytes go to the blob store; the record's ToolResult
