@@ -9,6 +9,7 @@ from typing import Any
 
 import click
 
+from substrate.kernel.constants import RUN_FINALISED
 from substrate.kernel.log.live import attach
 from substrate.kernel.log.record import read_record
 
@@ -27,6 +28,13 @@ from ._common import (
 @click.option("--since", "since", type=int, default=None, help="only seq >= this")
 @click.option("--format", "fmt", type=click.Choice(["aligned", "jsonl"]), default="aligned")
 @click.option("--follow/--no-follow", default=False, help="stay attached past current end")
+@click.option(
+    "--until-finalised",
+    "until_finalised",
+    is_flag=True,
+    default=False,
+    help="with --follow, stop after the next RunFinalised",
+)
 def tail(
     root: str,
     kinds: str | None,
@@ -34,6 +42,7 @@ def tail(
     since: int | None,
     fmt: str,
     follow: bool,
+    until_finalised: bool,
 ) -> None:
     """Stream events from a live or closed record (F-CLI-5). Filters compose with AND."""
     import json as _json
@@ -69,7 +78,9 @@ def tail(
     if follow:
         live = attach(root)
         try:
-            for env in live.follow(until_finalised=True):
+            for env in live.follow(
+                until=(lambda env: env.get("kind") == RUN_FINALISED) if until_finalised else None
+            ):
                 _emit(env)
         except KeyboardInterrupt:
             sys.exit(EXIT_SIGINT)
