@@ -101,10 +101,10 @@ def _short(value: Any, *, limit: int = 50) -> str:
     return text if len(text) <= limit else text[: limit - 3] + "..."
 
 
-def _producer_kind(ref: ProducerRef | None) -> str:
+def _producer_kind(reference: ProducerRef | None) -> str:
     """The legible producer identity for narration — the kind (the role), not the instance id
     (instance ids are ULIDs; the seq citation already disambiguates two beats of one kind)."""
-    return "?" if ref is None else ref.kind
+    return "?" if reference is None else reference.kind
 
 
 def _fields(payload: Any, *, drop: frozenset[str] = frozenset()) -> str:

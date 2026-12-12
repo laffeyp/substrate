@@ -187,7 +187,7 @@ def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGrap
     (by started_seq). Reads the typed events of a `Record` (a path, an opened `Record`, or an
     envelope iterable all work); a lifecycle frame missing a required field raises."""
     fired: dict[str, tuple[TriggerFired, int]] = {}  # instance -> (its TriggerFired, seq)
-    started: dict[str, tuple[ProducerRef, int]] = {}  # instance -> (its ref, seq)
+    started: dict[str, tuple[ProducerRef, int]] = {}  # instance -> (its reference, seq)
     ended: dict[str, tuple[ProducerStatus, int]] = {}  # instance -> (status, end seq)
     emitted: dict[str, list[str]] = {}  # instance -> app event kinds, seq order
     finalised = False
@@ -227,7 +227,7 @@ def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGrap
         f = fired.get(inst)
         fire, fired_seq = f if f else (None, None)
         s = started.get(inst)
-        ref, start_seq = s if s else (None, None)
+        reference, start_seq = s if s else (None, None)
         end = ended.get(inst)
         if end is not None:
             status, end_seq = end
@@ -242,10 +242,12 @@ def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGrap
         instances.append(
             ProducerInstance(
                 kind=str(
-                    (fire.factory if fire else None) or (ref.kind if ref else None) or "<unknown>"
+                    (fire.factory if fire else None)
+                    or (reference.kind if reference else None)
+                    or "<unknown>"
                 ),
                 instance=inst,
-                parent=ref.parent if ref else None,
+                parent=reference.parent if reference else None,
                 trigger_id=fire.trigger_id if fire else None,
                 firing_key=fire.firing_key if fire else None,
                 input_sha256=fire.input_sha256 if fire else None,
