@@ -11,12 +11,8 @@ gone; the migration removed the last live callers of the deprecated heavy topolo
 
 from substrate.kernel.topology import Topology
 from research.assay.suite import BASELINE, FULL, Case
-from research.swebench.suite import (
-    safe_case_id,
-    solver_topology_from_payload,
-    swebench_solver_arm,
-    swebench_suite,
-)
+from research.swebench.arms import solver_topology_from_payload, swebench_solver_arm
+from research.swebench.suite import safe_case_id, swebench_suite
 
 
 def test_safe_case_id_strips_the_double_underscore():

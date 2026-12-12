@@ -56,7 +56,7 @@ def _fixture_case():
 def test_solve_and_grade_arm_build_returns_a_topology(tmp_path):
     """The arm's `build(case)` returns a callable topology function."""
     from research.assay.suite import FULL
-    from research.swebench.suite import swebench_solve_and_grade_arm
+    from research.swebench.arms import swebench_solve_and_grade_arm
 
     arm = swebench_solve_and_grade_arm(
         name="solve_grade_test",
@@ -77,7 +77,7 @@ def test_solve_and_grade_arm_registers_grader_producer(tmp_path):
     """Lowering the arm's `Topology` declaration to its registration yields the grader
     producer kind — the piece Sprint 195 landed that emits `GradeResult`."""
     from research.assay.suite import FULL
-    from research.swebench.suite import swebench_solve_and_grade_arm
+    from research.swebench.arms import swebench_solve_and_grade_arm
 
     arm = swebench_solve_and_grade_arm(
         name="solve_grade_test",
@@ -100,11 +100,9 @@ def test_solve_and_grade_suite_uses_log_projection_oracle(tmp_path):
     """The suite's oracle is `SwebenchLogProjectionOracle` — reads GradeResult off the
     record instead of running the harness externally."""
     from research.assay.suite import FULL
-    from research.swebench.harness import SwebenchLogProjectionOracle
-    from research.swebench.suite import (
-        swebench_solve_and_grade_arm,
-        swebench_solve_and_grade_suite,
-    )
+    from research.swebench.oracles import SwebenchLogProjectionOracle
+    from research.swebench.arms import swebench_solve_and_grade_arm
+    from research.swebench.suite import swebench_solve_and_grade_suite
 
     arm = swebench_solve_and_grade_arm(
         name="solve_grade_test",
@@ -124,8 +122,8 @@ def test_solve_and_grade_suite_uses_log_projection_oracle(tmp_path):
 
 
 def test_solve_and_grade_arm_and_suite_exported():
-    """Both new symbols land in `swebench_suite.__all__` per hard rule F-API discipline."""
-    from research.swebench import suite as swebench_suite
+    """The arm lands in `arms.__all__`, the suite in `suite.__all__` (F-API discipline)."""
+    from research.swebench import arms, suite as swebench_suite
 
-    assert "swebench_solve_and_grade_arm" in swebench_suite.__all__
+    assert "swebench_solve_and_grade_arm" in arms.__all__
     assert "swebench_solve_and_grade_suite" in swebench_suite.__all__

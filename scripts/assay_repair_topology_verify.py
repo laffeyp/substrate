@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from research.assay.run import run_arm_on_case  # noqa: E402
 from research.assay.suite import FULL, Case  # noqa: E402
-from research.swebench.harness import swebench_record_oracle  # noqa: E402
+from research.swebench.oracles import swebench_record_oracle  # noqa: E402
 from research.swebench.matrix import swebench_repair_arm  # noqa: E402
 from research.swebench.suite import safe_case_id  # noqa: E402
 

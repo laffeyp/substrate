@@ -27,19 +27,23 @@ from substrate.assay_format import (
 )
 from research.swebench.harness import (
     _HARNESS_REASONS,
+    HarnessOutcome,
+    read_swebench_timeouts,
+    run_swebench_one,
+    timeout_for_instance,
+)
+from research.swebench.oracles import (
+    model_patch_from_record,
+    swebench_oracle,
+    swebench_record_oracle,
+)
+from research.swebench.predictions import (
     KEY_INSTANCE_ID,
     KEY_MODEL,
     KEY_PREDICTION,
-    HarnessOutcome,
     make_prediction,
-    model_patch_from_record,
     read_resolved,
     read_run_report,
-    read_swebench_timeouts,
-    run_swebench_one,
-    swebench_oracle,
-    swebench_record_oracle,
-    timeout_for_instance,
     verify_constants,
     write_predictions,
 )
@@ -228,7 +232,7 @@ def test_firewall_check_both_test_id_formats() -> None:
 
 # F2 fix (review 2026-08-08): recall@k banking per instance at grade time.
 def test_suspect_files_from_record_reads_last_suspects():
-    from research.swebench.harness import suspect_files_from_record
+    from research.swebench.oracles import suspect_files_from_record
 
     rec = _record(
         ("SuspectFiles", {"files": ["a.py", "b.py"]}),
@@ -241,7 +245,7 @@ def test_suspect_files_from_record_reads_last_suspects():
 
 
 def test_recall_metrics_computed():
-    from research.swebench.harness import _recall_metrics
+    from research.swebench.oracles import _recall_metrics
 
     gold_patch = "+++ b/src/a.py\n+++ b/src/b.py\n+++ b/src/c.py\n"
     # 2 of 3 gold files hit -> fractional 0.667, full recall False.

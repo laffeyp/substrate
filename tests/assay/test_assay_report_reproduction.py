@@ -17,7 +17,8 @@ from __future__ import annotations
 
 import pytest
 
-from research.assay.report import _repro_aggregate, exact_mcnemar_p
+from research.assay.arm_measures import repro_aggregate
+from research.assay.report import exact_mcnemar_p
 from tests.assay.case_results import cr
 
 
@@ -25,7 +26,7 @@ def test_repro_aggregate_perfect_agreement_yields_kappa_one():
     # Every RESOLVED matches a pass and every REPRODUCED matches a fail — the trusted-repro case.
     # a=3 (resolved+passed), b=0, c=0, d=2 (reproduced+failed) -> agreement = 1.0, kappa = 1.0.
     rows = [cr(True, "resolved") for _ in range(3)] + [cr(False, "reproduced") for _ in range(2)]
-    twox2, kappa, agree = _repro_aggregate(rows)
+    twox2, kappa, agree = repro_aggregate(rows)
     assert twox2 == {
         "resolved_and_passed": 3,
         "resolved_and_failed": 0,
@@ -45,7 +46,7 @@ def test_repro_aggregate_trivially_passing_repro_raw_agreement_collapses_to_orac
     # precisely why raw agreement is NOT the number and κ is: a trivially-passing repro trips a
     # loud tell (κ ≈ 0) that raw agreement (0.8) HIDES.
     rows = [cr(True, "resolved") for _ in range(8)] + [cr(False, "resolved") for _ in range(2)]
-    twox2, kappa, agree = _repro_aggregate(rows)
+    twox2, kappa, agree = repro_aggregate(rows)
     assert twox2 == {
         "resolved_and_passed": 8,
         "resolved_and_failed": 2,
@@ -64,7 +65,7 @@ def test_repro_aggregate_undefined_kappa_on_both_marginals_collapsed():
     # (1 - p_e) = 0 -> kappa is genuinely undefined (Cohen 1960 degenerate case). Returns None.
     # The 2x2 and raw agreement are still reported (agreement = 1.0) because those are defined.
     rows = [cr(True, "resolved") for _ in range(5)]
-    twox2, kappa, agree = _repro_aggregate(rows)
+    twox2, kappa, agree = repro_aggregate(rows)
     assert twox2 == {
         "resolved_and_passed": 5,
         "resolved_and_failed": 0,
@@ -79,7 +80,7 @@ def test_repro_aggregate_all_disagreement_yields_negative_kappa():
     # Every RESOLVED aligns with a FAIL and every REPRODUCED aligns with a PASS — perfect
     # ANTI-agreement. n=4, a=0, b=2, c=2, d=0. p_o = 0. p_e = (2*2 + 2*2)/16 = 0.5. kappa = -1.
     rows = [cr(False, "resolved") for _ in range(2)] + [cr(True, "reproduced") for _ in range(2)]
-    twox2, kappa, agree = _repro_aggregate(rows)
+    twox2, kappa, agree = repro_aggregate(rows)
     assert twox2["resolved_and_failed"] == 2
     assert twox2["reproduced_and_passed"] == 2
     assert agree == pytest.approx(0.0)
@@ -91,7 +92,7 @@ def test_repro_aggregate_other_verdicts_excluded_from_twox2():
     # both the 2x2 counts and the marginals. Two REPRODUCED-FAIL + one OTHER row -> n=2 in the
     # 2x2, not 3.
     rows = [cr(False, "reproduced"), cr(False, "reproduced"), cr(True, "other")]
-    twox2, _kappa, _agree = _repro_aggregate(rows)
+    twox2, _kappa, _agree = repro_aggregate(rows)
     assert twox2 is not None
     assert sum(twox2.values()) == 2
 
@@ -100,13 +101,13 @@ def test_repro_aggregate_returns_none_on_all_other_or_empty():
     # No signal at all -> all three returns are None. The ArmReport fields then stay None so a
     # downstream reader can distinguish "no repro data" from "signal was zero".
     rows = [cr(True, "other"), cr(False, ""), cr(True, "")]
-    twox2, kappa, agree = _repro_aggregate(rows)
+    twox2, kappa, agree = repro_aggregate(rows)
     assert twox2 is None and kappa is None and agree is None
 
 
 def test_repro_aggregate_returns_none_on_empty_input():
     # Zero cases in the arm -> None across the board. build_report never crashes on an empty arm.
-    twox2, kappa, agree = _repro_aggregate([])
+    twox2, kappa, agree = repro_aggregate([])
     assert twox2 is None and kappa is None and agree is None
 
 
@@ -120,7 +121,7 @@ def test_repro_aggregate_moderate_agreement_gives_moderate_kappa():
         + [cr(True, "reproduced")]
         + [cr(False, "reproduced") for _ in range(4)]
     )
-    _twox2, kappa, agree = _repro_aggregate(rows)
+    _twox2, kappa, agree = repro_aggregate(rows)
     assert agree == pytest.approx(0.8)
     assert kappa == pytest.approx(0.6)
 
@@ -133,7 +134,7 @@ def test_repro_aggregate_excludes_non_canonical_case_as_drift():
     # writer emitting mis-cased enum values). This test pins the correct posture: exclude and
     # keep the 2x2 empty so an in-loop reader can notice the drift by seeing zero repro cells.
     rows = [cr(True, "RESOLVED"), cr(False, "Reproduced")]
-    twox2, kappa, agree = _repro_aggregate(rows)
+    twox2, kappa, agree = repro_aggregate(rows)
     assert twox2 is None
     assert kappa is None
     assert agree is None

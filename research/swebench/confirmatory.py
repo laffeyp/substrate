@@ -27,10 +27,7 @@ from research.swebench.matrix import (
     container_solve_and_grade_arm,
     swebench_repair_arm,
 )
-from research.swebench.suite import (
-    swebench_solve_and_grade_arm,
-    swebench_solver_arm,
-)
+from research.swebench.arms import swebench_solve_and_grade_arm, swebench_solver_arm
 from substrate.agents.rate_limit import ProviderRateLimited, SemaphorePool
 from research.swebench.solver.firewall import FirewallViolation
 
