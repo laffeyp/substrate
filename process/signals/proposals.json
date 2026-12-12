@@ -397,6 +397,17 @@
       "disposition": "RATIFIED v0.7, agent-resolved 2026-12-03, sprint 461. Grounds: project (design r4:837 and the stage-10 done-when); SDD (hard rule 2, the PAYLOAD_FIELD_PROPOSED kind in grammar/PRINCIPLES.md); practice (a self-describing manifest; removing an inference the writer can state). The emitted stamp constants.VOCAB_VERSION stays 0.4: the field is derived and additive, so every record differs only by it.",
       "ratified": true,
       "ratified_into": "0.7"
+    },
+    {
+      "id": "P-RUNSTARTED-PREVIOUS-RUN-ID",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "element": "A `previous_run_id` field on the substrate.RunStarted payload: type `str | null`, optional, the `run_id` of the Run that precedes this one on the same record. Absent on a record's first run. Present on each RunStarted a Runtime appends to a record whose last frame is `RunFinalised`, which names the run before.",
+      "rationale": "A record is a sequence of runs (master ruling 6): a RunRecord whose last run is finalised and which receives an ExternalEvent starts a new run on the same record, with a new `run_id`. Without a field that names the run before, the run chain on a record is recoverable only by walking frames and pairing each RunFinalised with the next RunStarted; the field states the link where the writer already knows it.",
+      "source": "process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor.md section 6, ruling 6 ('RunStarted gains previous_run_id (a vocabulary bump, scheduled in stage 3 with B9)'); process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-building-blocks.md rows V1 and B9",
+      "layer": "2 (payload) / 3 (session: the Run stratum's open tag)",
+      "disposition": "RATIFIED v0.8, agent-resolved 2026-12-11, building blocks card V1 (sprint 97). Grounds: project (master ruling 6 and the building-blocks V1 row); SDD (hard rule 2 and PRINCIPLES.md commitment 3: the field is proposed, ratified and versioned before any code writes it; kind PAYLOAD_FIELD_PROPOSED); practice (an explicit predecessor link on an append-only sequence, absent on the first element, in place of a reader reconstructing the chain by pairing frames). The emitted stamp constants.VOCAB_VERSION moves to 0.8 in B9, the card that writes the field and regenerates the committed records; this card changes no code.",
+      "ratified": true,
+      "ratified_into": "0.8"
     }
   ]
 }
