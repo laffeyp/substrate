@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """The one `respond(request)` seam on the wrappers and CommandLineResponder,
-each byte-identical to the frozen metered path (stage 6, the fold — formerly the card-396 `respond_to` oracle). The guards:
+each byte-identical to the frozen metered path (stage 6, the fold — formerly the card-396
+`respond_to` oracle). The guards:
 
   - `EnsembleResponder.respond` cycles the backends round-robin — one wrapped call per invocation —
     and forwards the chosen backend's `respond` result unchanged.
