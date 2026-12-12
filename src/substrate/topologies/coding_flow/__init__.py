@@ -32,7 +32,7 @@ a RUN-and-observe demo, not a committed-record replay demo — `deterministic=Fa
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from typing import Any
 
 from substrate.termination import any_of, threshold_count
@@ -102,7 +102,9 @@ def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
     return on_failure(draft, emit=draft_failed)
 
 
-def _validator_body(task: CodingTask, timeout: float) -> _Body:
+def _validator_body(
+    task: CodingTask, timeout: float, environment: Mapping[str, str] | None
+) -> _Body:
     """A Candidate -> a Verdict, by running the real GATE (deterministic code, no model). The
     declaration body for `validator`."""
 
@@ -116,7 +118,9 @@ def _validator_body(task: CodingTask, timeout: float) -> _Body:
         artifacts = {**sanitize_candidate_artifacts(parse_artifacts(response)), **task.fixtures}
         # the gate is a blocking subprocess; offload it so N candidates validate CONCURRENTLY (the
         # build-validation parallelism the sequential precursor couldn't do).
-        result = await asyncio.to_thread(run_gate, artifacts, task.gate, timeout=timeout)
+        result = await asyncio.to_thread(
+            run_gate, artifacts, task.gate, timeout=timeout, environment=environment
+        )
         yield Verdict(
             round=rnd,
             slot=slot,
@@ -165,6 +169,7 @@ def coding_flow_topology(
     n: int = 3,
     max_rounds: int = 2,
     timeout: float = 60.0,
+    environment: Mapping[str, str] | None = None,
     deterministic: bool = False,
 ) -> Topology:
     """The coding-flow topology as a frozen `Topology` declaration (stage 5): a seeder fans
@@ -184,7 +189,7 @@ def coding_flow_topology(
         n=n,
         max_rounds=max_rounds,
         draft_body=_drafter_body(job, responders),
-        validate_body=_validator_body(job, timeout),
+        validate_body=_validator_body(job, timeout, environment),
         judge_body=_judge_body(n, max_rounds),
         deterministic=deterministic,
     )

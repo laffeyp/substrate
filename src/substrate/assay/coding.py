@@ -32,6 +32,7 @@ from typing import Any
 
 from msgspec import Struct
 
+from ..cli.interpreter import own_interpreter_env
 from ..topologies.coding_flow import coding_flow_topology, walkthrough_responders
 from ..topologies.coding_flow.gate import (
     parse_artifacts,
@@ -95,7 +96,9 @@ def coding_oracle(*, timeout: float = 120.0) -> ExternalGraderOracle:
             **sanitize_candidate_artifacts(parse_artifacts(response)),
             **problem.grading_tests,
         }
-        result = run_gate(artifacts, problem.grading_command, timeout=timeout)
+        result = run_gate(
+            artifacts, problem.grading_command, timeout=timeout, environment=own_interpreter_env()
+        )
         # exit code 0 ALONE is forgeable: a candidate can `os._exit(0)` (or sys.exit(0)) at import to make
         # the gate process exit clean WITHOUT the held-out tests ever running. Require POSITIVE evidence —
         # pytest reported the expected number of held-out tests passed (a gamed exit prints no summary).
@@ -163,6 +166,7 @@ def coding_suite(
                 responders=walkthrough_responders(models),
                 n=k,
                 max_rounds=rounds,
+                environment=own_interpreter_env(),
             )
 
         return b
