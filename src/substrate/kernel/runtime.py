@@ -45,7 +45,8 @@ from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..kernel.envelope import Event
 from .termination import Decision, TermContext
 from .kinds import RunPhase
-from .bus import Bus, _Lifecycle
+from .bus import Bus
+from .payload_resolution import Lifecycle, offload_payload
 from .run_finalisation import (
     finalisation_payloads,
     kernel_error_terminal,
@@ -382,7 +383,7 @@ class Runtime:
             replay_ceiling=self._replay_ceiling,
         )
         for frame in opening_frames(self._record, manifest, reg.initials):
-            self._bus.cycle(_Lifecycle(frame.kind, frame.payload))
+            self._bus.cycle(Lifecycle(frame.kind, frame.payload))
             if frame.scheduled is not None:
                 self._bus.scheduled.append(frame.scheduled)
 
@@ -405,7 +406,7 @@ class Runtime:
         external = ExternalEvent(resume_event, "resume")  # reserved kind refused in resume()
         kind = external.kind
         payload = external.canonicalise().builtins
-        self._bus.cycle(_Lifecycle(kind, payload))  # appends with producer=null; fires triggers
+        self._bus.cycle(Lifecycle(kind, payload))  # appends with producer=null; fires triggers
 
     # ── producer tasks & the writer loop ─────────────────────────────────────--
     def _flush_scheduled(self) -> None:
@@ -429,17 +430,19 @@ class Runtime:
         decision = self._termination.decide(ctx)
         if decision is Decision.FINALISE_RUN:
             self._bus.cycle(
-                _Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
+                Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
             )
-            finalisation = finalisation_payloads(self._termination, ctx, self._bus._maybe_offload)
+            finalisation = finalisation_payloads(
+                self._termination, ctx, lambda sc: offload_payload(self._record, sc)
+            )
             self._final_payload = finalisation.result_payload
-            self._bus.cycle(_Lifecycle(RUN_FINALISED, finalisation.frame_payload))
+            self._bus.cycle(Lifecycle(RUN_FINALISED, finalisation.frame_payload))
             # A view-failure mid-cascade may already have set FAILED; do not override it.
             if self._phase is RunPhase.RUNNING:
                 self._phase = RunPhase.FINALISED
         elif decision is Decision.PAUSE_AWAIT_INPUT:
             self._bus.cycle(
-                _Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
+                Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
             )
             self._phase = RunPhase.PAUSED
         elif decision is Decision.CANCEL_OTHERS:
@@ -535,4 +538,4 @@ class Runtime:
         bus = getattr(self, "_bus", None)
         if bus is None:
             raise RuntimeError("inject_event called before Runtime.run/.resume; no live state")
-        bus.inbox.put_nowait(_Lifecycle(kind, payload))
+        bus.inbox.put_nowait(Lifecycle(kind, payload))
