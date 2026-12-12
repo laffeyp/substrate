@@ -427,6 +427,7 @@ ignore_missing_imports = true
 # package must be importable; the editable install (`uv pip install -e`) provides that.
 [tool.importlinter]
 root_package = "substrate"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "layers: each unit imports only units below it"
@@ -479,6 +480,12 @@ source_modules = [
   "substrate.testing", "substrate.tools", "substrate.topologies", "substrate.views",
 ]
 forbidden_modules = ["substrate.agents.testing"]
+
+[[tool.importlinter.contracts]]
+name = "nothing in the package imports examples or research"
+type = "forbidden"
+source_modules = ["substrate"]
+forbidden_modules = ["examples", "research"]
 
 [[tool.importlinter.contracts]]
 name = "topologies: applications > tool_loop"

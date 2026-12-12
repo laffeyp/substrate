@@ -59,6 +59,12 @@ jobs:
       - name: Import contract (F-API-6)
         run: uv run lint-imports
 
+      - name: Package names (plan section 7)
+        run: uv run python scripts/check_package_names.py
+
+      - name: String loads (plan section 7)
+        run: bash scripts/check_string_loads.sh
+
       # The throughput floor (conformance check 15 / N-PERF-1) is hardware-sensitive, so it is
       # deliberately OFF the CI matrix: --no-perf makes check 15 an honest SKIP. The floor is
       # verified separately on controlled hardware (SUBSTRATE_PERF_GATE=1; see CONTRIBUTING.md).

@@ -47,6 +47,12 @@ fi
 echo "pre-commit: lint-imports"
 "$UV" run lint-imports > "$MYPY_LOG" 2>&1 || { tail -20 "$MYPY_LOG"; fail=1; }
 
+echo "pre-commit: package names gate"
+"$UV" run python scripts/check_package_names.py || fail=1
+
+echo "pre-commit: string-load gate"
+bash scripts/check_string_loads.sh || fail=1
+
 # Status-literal gate (Sprint 224h; UI sprint 107; lens audit F292): one script, both repos.
 echo "pre-commit: status-literal-comparison gate"
 UI_SRC=""
