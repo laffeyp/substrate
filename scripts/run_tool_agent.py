@@ -30,11 +30,9 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
-from substrate.session.delegate import make_delegate
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 
 def _workspace_suite(root: Path) -> dict[str, Tool]:
@@ -42,7 +40,7 @@ def _workspace_suite(root: Path) -> dict[str, Tool]:
         root,
         owner=str(root.resolve()),
         tasks=TaskTable(),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=frozenset(),
     )
 
 
@@ -58,25 +56,7 @@ async def _run(args: argparse.Namespace) -> int:
     task = args.task.replace("{workdir}", str(workdir))
     # the suite is ROOTED at the workspace: relative paths and bash resolve inside workdir (the way
     # Claude Code operates in a repo), so the task can say "out.txt", not just an absolute path.
-    child_suite_factory = _read_only_suite if args.read_only else _workspace_suite
-    suite = child_suite_factory(workdir)
-    if args.delegate:
-        # a real sub-agent seam: the model hands a subtask to a child agent that runs the REAL model on
-        # the REAL task as its own record and folds the answer back. The child inherits THIS run's suite
-        # factory, so --read-only survives into the child (F-5). Depth/fan-out capped; the timeout is a
-        # safety net above the child's own bound (child_max_steps × the model call timeout).
-        suite = {
-            **suite,
-            "delegate": make_delegate(
-                responder=OllamaResponder(
-                    args.model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
-                ),
-                root=workdir,
-                child_suite_factory=child_suite_factory,
-                child_max_steps=args.max_steps,
-                timeout_seconds=args.timeout * (args.max_steps + 1),
-            ),
-        }
+    suite = (_read_only_suite if args.read_only else _workspace_suite)(workdir)
 
     print(
         f"model={args.model}  workdir={workdir}  tools={'read-only' if args.read_only else 'file-and-shell'}"
@@ -130,11 +110,6 @@ def main() -> int:
     )
     ap.add_argument(
         "--read-only", action="store_true", help="inspect-only suite (no edit/write/bash)"
-    )
-    ap.add_argument(
-        "--delegate",
-        action="store_true",
-        help="add the delegate tool: the agent can hand a subtask to a child agent (own record, folds back)",
     )
     ap.add_argument(
         "--think",
