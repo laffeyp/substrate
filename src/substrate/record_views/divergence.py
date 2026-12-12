@@ -237,19 +237,19 @@ def _d8_normalize_lifecycle(payload: Any) -> Any:
     return out
 
 
-def _normalized_payload(env: dict[str, Any]) -> Any:
+def _normalized_payload(envelope: dict[str, Any]) -> Any:
     """The D-8 comparison payload for a frame: a substrate.* lifecycle payload with the run-varying
     identity normalized away (`_d8_normalize_lifecycle`), an application payload verbatim (its
     content IS the decision being compared). The exclusion set is exactly first_divergence's —
     run_id/instance/measured_us dropped, producer reduced to {kind}, error reprs sentinelled — so a
     field-level comparison built on this excludes what first_divergence excludes."""
-    payload = env.get("payload")
-    if str(env.get("kind", "")).startswith("substrate."):
+    payload = envelope.get("payload")
+    if str(envelope.get("kind", "")).startswith("substrate."):
         return _d8_normalize_lifecycle(payload)
     return payload
 
 
-def frame_sort_key(env: dict[str, Any]) -> str:
+def frame_sort_key(envelope: dict[str, Any]) -> str:
     """A per-frame sort key stable across runs: the frame kind plus its D-8-normalized payload.
     An order-invariant characterization pin sorts a legitimately-reordered frame multiset by this
     key, so the same multiset sorts into the same order every run. Sorting on the raw payload is
@@ -259,18 +259,18 @@ def frame_sort_key(env: dict[str, Any]) -> str:
     reducing a producer ref to its kind) keys the sort on decision identity, the basis the
     comparison itself uses."""
     return json.dumps(
-        [env.get("kind"), _normalized_payload(env)],
+        [envelope.get("kind"), _normalized_payload(envelope)],
         sort_keys=True,
         ensure_ascii=False,
         default=str,
     )
 
 
-def _payload_hash(env: dict[str, Any]) -> str:
+def _payload_hash(envelope: dict[str, Any]) -> str:
     """The canonical decision-identity hash for D-8 comparison. For a substrate.* frame the
     kernel-minted run identity is normalized away; an APPLICATION frame's payload is hashed
     verbatim (its content IS the decision being compared)."""
-    return content_hash(_normalized_payload(env))
+    return content_hash(_normalized_payload(envelope))
 
 
 _MISSING = object()  # distinguishes a key absent on one side from a key present with value None

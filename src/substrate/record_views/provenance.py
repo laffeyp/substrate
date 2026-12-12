@@ -83,8 +83,10 @@ def decisions_between(
     if a > b:
         raise SequenceOutOfRange(f"decisions_between: a={a} > b={b}")
     out: list[Any] = []
-    for env in Record.of(record).events_raw():  # as written: a decision's payload stays its dict
-        s = int(env.get("seq", -1))
-        if a <= s <= b and str(env.get("kind", "")).startswith("substrate."):
-            out.append(Event.from_envelope(env))
+    for envelope in Record.of(
+        record
+    ).events_raw():  # as written: a decision's payload stays its dict
+        s = int(envelope.get("seq", -1))
+        if a <= s <= b and str(envelope.get("kind", "")).startswith("substrate."):
+            out.append(Event.from_envelope(envelope))
     return tuple(out)
