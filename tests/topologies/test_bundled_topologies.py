@@ -9,7 +9,9 @@ from click.testing import CliRunner
 
 from substrate.cli import main
 from substrate.cli._common import EXIT_OK
+from substrate.kernel.constants import BUDGET_US
 from substrate.topologies import names
+from tests.support.time_budget import NO_BUDGET_US
 
 
 @pytest.mark.timeout(30)
@@ -67,12 +69,14 @@ async def test_committed_record_is_current(tmp_path, name):
     from substrate.record_views.divergence import first_divergence
     from substrate import topologies as bundled
 
-    await Runtime(tmp_path / name).run(bundled.BUNDLED[name]())
+    await Runtime(tmp_path / name, budget_us=NO_BUDGET_US).run(bundled.BUNDLED[name]())
+    fresh = list(read_record(tmp_path / name))
+    rs = next(e for e in fresh if e["kind"] == "substrate.RunStarted")
+    rs["payload"]["config"]["budget_us"] = BUDGET_US
     # GUARD (review #52): only an all-deterministic topology can regenerate byte-identically. Skip —
     # LOUDLY, with a named reason — a non-deterministic bundled topology, so the gate never mistakes
     # non-determinism for a stale record (a false-fail). Every BUNDLED entry is deterministic today;
     # this keeps that invariant explicit rather than implicit.
-    rs = next(e for e in read_record(tmp_path / name) if e["kind"] == "substrate.RunStarted")
     nondet = [
         pk["kind"] for pk in rs["payload"]["topology"]["producer_kinds"] if not pk["deterministic"]
     ]
@@ -80,7 +84,7 @@ async def test_committed_record_is_current(tmp_path, name):
         pytest.skip(
             f"{name}: non-deterministic producers {nondet} — not byte-reproducible, currency gate N/A"
         )
-    div = first_divergence(bundled.record_path(name), tmp_path / name)
+    div = first_divergence(bundled.record_path(name), fresh)
     assert div is None, (
         f"{name}: committed record is STALE — a fresh run diverges from it. "
         f"Regenerate via `uv run python scripts/gen_topology_records.py` ({div})"

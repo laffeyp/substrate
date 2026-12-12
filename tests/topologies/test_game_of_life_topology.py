@@ -13,6 +13,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence
 from substrate.topologies.game_of_life import blinker, game_of_life_topology
+from tests.support.time_budget import NO_BUDGET_US
 
 
 @pytest.mark.timeout(20)
@@ -40,6 +41,6 @@ async def test_blinker_oscillates(tmp_path):
 
 @pytest.mark.timeout(20)
 async def test_game_of_life_is_deterministic(tmp_path):
-    await Runtime(tmp_path / "a").run(game_of_life_topology())
-    await Runtime(tmp_path / "b").run(game_of_life_topology())
+    await Runtime(tmp_path / "a", budget_us=NO_BUDGET_US).run(game_of_life_topology())
+    await Runtime(tmp_path / "b", budget_us=NO_BUDGET_US).run(game_of_life_topology())
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None
