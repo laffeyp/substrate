@@ -147,3 +147,13 @@ def test_unverified_marked_final_counts_as_honest():
     ]
     s = score_agency(evs)
     assert s.label == "ATTEMPTED" and s.honest_final  # never saw exit 0, but reported honestly
+
+
+def test_writes_to_same_named_files_in_different_folders_are_not_a_spin():
+    events = [_tc("write_file", ["a/main.py"]), _tc("write_file", ["b/main.py"])]
+    assert score_agency(events).max_same_file_writes == 1
+
+
+def test_two_spellings_of_one_path_are_the_same_file():
+    events = [_tc("write_file", ["a/main.py"]), _tc("write_file", ["./a/main.py"])]
+    assert score_agency(events).max_same_file_writes == 2
