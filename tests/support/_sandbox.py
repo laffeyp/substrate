@@ -67,6 +67,7 @@ from substrate.agents.tools.file_tools import (
 )
 from substrate.agents.tools.shell_tool import Bash
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 
 __all__ = [
@@ -142,7 +143,10 @@ def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:
     Same signatures + describe strings as the production tools; only
     the resolver changes."""
     product = file_and_shell_suite(
-        root, owner="sandbox", tasks=TaskTable(), environment_exclusions=frozenset()
+        root,
+        owner="sandbox",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=frozenset(),
     )
     return {
         "read_file": Tool(

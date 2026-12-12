@@ -20,6 +20,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.session_build import session_config
@@ -60,7 +61,7 @@ async def test_model_runs_supervises_and_stops_a_background_server(tmp_path: Pat
     workspace.mkdir()
     (workspace / "hello.txt").write_text("HELLO-103\n")
     owner = "s_realmodel_bg_103"
-    tasks = TaskTable()
+    tasks = TaskTable(substrate_home() / "bash")
     suite = file_and_shell_suite(
         workspace, owner=owner, tasks=tasks, environment_exclusions=SUBSTRATE_LAUNCH_VARS
     )

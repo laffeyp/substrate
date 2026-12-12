@@ -90,7 +90,7 @@ def bash(
       unless it starts with `sleep`, which is killed (`timed_out: true`).
     - a shell that exits while processes it started are still alive (`server &`): those processes
       become a background task named in `background_task_id`, so they can be read, stopped, and are
-      stopped with the session.
+      stopped with their owner.
     """
     import time
 
@@ -185,7 +185,9 @@ def bash(
             pass
     stdout_text, _ = read_since(out_path, 0, _BASH_STDOUT_BYTES)
     stdout_size = out_path.stat().st_size if out_path.exists() else 0
+    kept: set[Path] = set()
     if stdout_size > _BASH_STDOUT_BYTES:
+        kept.add(out_path)
         # the model must know it saw part of the output (it once read 222 lines of 4,000 and
         # answered 222).
         stdout_text += (
@@ -216,11 +218,14 @@ def bash(
             f"task {task_id}. Read them with bash_output, stop them with bash_stop]"
         )
     if len(stderr_full) > _BASH_STDERR_CHARS:
+        kept.add(err_path)
         stderr_full = (
             f"[bash: stderr cut to its last {_BASH_STDERR_CHARS:,} of {len(stderr_full):,} "
             f"characters; the whole of it is in {err_path}]\n" + stderr_full[-_BASH_STDERR_CHARS:]
         )
     result["stderr"] = stderr_full
+    if "task_id" not in result and "background_task_id" not in result:
+        tasks.discard_files(task, keep=frozenset(kept))
     return result
 
 
@@ -267,6 +272,6 @@ def bash_stop(
 def bash_tasks(
     owner: str, tasks: TaskTable, args: BashTasks, ctx: ToolContext | None = None
 ) -> list[dict[str, Any]]:
-    """`bash_tasks()`: this session's background tasks, running and ended."""
+    """`bash_tasks()`: this owner's background tasks, running and ended."""
     del args
     return [t.describe() for t in tasks.tasks_of(owner)]

@@ -33,6 +33,7 @@ from substrate.agents.command_line.stream_parsers import (
 )
 from substrate.session import UserMessage, session_topology
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.session_build import session_config
@@ -93,7 +94,10 @@ def _driver(name: str, work: Path) -> tuple[Any, dict[str, Any], int, str]:
     return (
         OllamaResponder(_OLLAMA, num_ctx=65_536),
         file_and_shell_suite(
-            work, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+            work,
+            owner="test",
+            tasks=TaskTable(substrate_home() / "bash"),
+            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
         ),
         12_000,  # one read fits; two do not (Ollama also counts the tool schemas: scale ~1.7-2.6)
         "Use the bash tool to run `head -n 300 big.txt`, then use it again to run"

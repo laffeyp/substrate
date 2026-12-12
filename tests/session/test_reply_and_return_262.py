@@ -30,6 +30,7 @@ from substrate.session import (
 from substrate.session.topology import _refuse_all_completed
 from examples.tool_loop.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.plain_respond_to import plain_respond_to
@@ -172,7 +173,7 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
             tools=file_and_shell_suite(
                 tmp_path,
                 owner="test",
-                tasks=TaskTable(),
+                tasks=TaskTable(substrate_home() / "bash"),
                 environment_exclusions=SUBSTRATE_LAUNCH_VARS,
             ),
             session_id="s262i",

@@ -29,12 +29,16 @@ from substrate.kernel.runtime import Runtime
 from tests.support.tool_loop import scripted_loop
 from substrate.agents.tool_loop.events import ToolProgress
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 
 SUITE = file_and_shell_suite(
-    Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    Path("."),
+    owner="test",
+    tasks=TaskTable(substrate_home() / "bash"),
+    environment_exclusions=SUBSTRATE_LAUNCH_VARS,
 )
 
 
@@ -110,7 +114,7 @@ def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_resul
     from substrate.agents.tools.tool import ToolContext
     from substrate.agents.tools.shell_tool import Bash, bash
 
-    tasks = TaskTable()
+    tasks = TaskTable(substrate_home() / "bash")
 
     calls: list[tuple[str, int, bool]] = []
 

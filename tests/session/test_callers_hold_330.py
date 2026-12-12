@@ -25,6 +25,7 @@ from substrate.session import UserMessage, run_notice, session_topology
 from substrate.session.vocabulary import RunOutcome, RunRole, RunSession
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.session.workspace import ensure_repository
@@ -48,7 +49,10 @@ def _factory(tmp_path: Path, script: list[tuple[str, list[Any]]], sid: str = "s_
         config=session_config(
             driver=DeterministicResponder(seed=0),
             tools=file_and_shell_suite(
-                repo, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+                repo,
+                owner="test",
+                tasks=TaskTable(substrate_home() / "bash"),
+                environment_exclusions=SUBSTRATE_LAUNCH_VARS,
             ),
             session_id=sid,
             workspace_path=str(repo),

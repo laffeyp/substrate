@@ -42,6 +42,7 @@ from substrate.agents.tools.shell_tool import (
 )
 from substrate.agents.tools.tool_arguments import ARG_ERROR_KEY, parse_tool_call, required_params
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.tool import Tool, as_boolean, positive_int, resolve_path
 from substrate.agents.tools.web_tools import WEB_FETCH_MAX_BYTES, WebFetch
 from substrate.agents.tools.suite import file_and_shell_suite
@@ -50,7 +51,7 @@ from substrate.tools import SUBSTRATE_LAUNCH_VARS
 # ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
 
 # The table the suites under test share (card 446: the suite takes its table).
-TASKS: Final[TaskTable] = TaskTable()
+TASKS: Final[TaskTable] = TaskTable(substrate_home() / "bash")
 OWNER: Final[str] = "test:tool_args_433"
 TASKS_OWNER: Final[str] = "test:tool_args_433:tasks"  # bash_tasks lists a whole owner
 _VOLATILE: Final[frozenset[str]] = frozenset(

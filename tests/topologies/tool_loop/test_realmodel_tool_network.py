@@ -22,6 +22,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support._sandbox import stub_urlopen
@@ -96,7 +97,7 @@ async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> Non
         "web_fetch": file_and_shell_suite(
             tmp_path / "workspace",
             owner="test",
-            tasks=TaskTable(),
+            tasks=TaskTable(substrate_home() / "bash"),
             environment_exclusions=SUBSTRATE_LAUNCH_VARS,
         )["web_fetch"]
     }

@@ -29,6 +29,7 @@ from substrate.agents.tools.tool_arguments import (
     parse_tool_call,
 )
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
@@ -105,7 +106,10 @@ def test_recorded_args_and_pinned_result(
 ) -> None:
     (tmp_path / "f.txt").write_text("".join(f"line{i}\n" for i in range(1, 8)), encoding="utf-8")
     suite = file_and_shell_suite(
-        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        tmp_path,
+        owner="test",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )
     assert suite["read_file"].args_type is ReadFile
     assert mask_root(observe(suite, "read_file", at_root(named, tmp_path)), tmp_path) == (
@@ -118,7 +122,10 @@ def test_offset_zero_error_text_is_positive_ints(tmp_path: Path) -> None:
     f = tmp_path / "f.txt"
     f.write_text("a\nb\n", encoding="utf-8")
     tool = file_and_shell_suite(
-        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        tmp_path,
+        owner="test",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )["read_file"]
     kind, text = outcome(lambda a: tool.run(decode_args(tool, a)), [str(f), 0])
     assert (kind, text) == ("ValueError", "offset must be >= 1 (got 0); omit it for 1")
@@ -126,7 +133,10 @@ def test_offset_zero_error_text_is_positive_ints(tmp_path: Path) -> None:
 
 def test_unknown_key_stays_the_recorded_arg_error(tmp_path: Path) -> None:
     suite = file_and_shell_suite(
-        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        tmp_path,
+        owner="test",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )
     kind, (name, args) = parse_tool_call(
         {
@@ -143,7 +153,10 @@ def test_unknown_key_stays_the_recorded_arg_error(tmp_path: Path) -> None:
 
 def test_none_skips_only_optional_fields() -> None:
     tool = file_and_shell_suite(
-        Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        Path("."),
+        owner="test",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )["read_file"]
     assert decode_args(tool, ["p", None, None]) == ReadFile("p")
     assert decode_args(tool, [None]) == ReadFile(None)  # type: ignore[arg-type]
@@ -176,7 +189,10 @@ def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
     assert list(derived["properties"]) == ["path", "offset", "limit"]
     assert_schema_matches_literal(
         file_and_shell_suite(
-            Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+            Path("."),
+            owner="test",
+            tasks=TaskTable(substrate_home() / "bash"),
+            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
         ),
         "read_file",
     )
