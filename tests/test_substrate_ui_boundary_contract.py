@@ -43,7 +43,7 @@ def _resolves(path: str, name: str) -> bool:
 
 
 def test_boundary_list_is_the_expected_shape() -> None:
-    """The committed contract is 117 distinct names across 45 substrate paths."""
+    """The committed contract's size is pinned, so a dropped or added name is a deliberate edit."""
     assert len(BOUNDARY_NAMES) == 117
     assert len(set(BOUNDARY_NAMES)) == 117
     assert len({path for path, _ in BOUNDARY_NAMES}) == 45

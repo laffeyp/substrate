@@ -10,7 +10,6 @@ this at substrate's top level; every topology that uses tools imports from here.
 
 from __future__ import annotations
 
-from substrate.agents.tools.tool import positive_int
 
 from .tools import (
     CALCULATOR,
@@ -93,7 +92,6 @@ __all__ = [
     "required_params",
     "CALCULATOR",
     # shared helpers
-    "positive_int",
     "kill_process_group",
     # tool-name constants (closed set; TOOL_NAMES frozenset carries the enum)
     "TOOL_NAMES",
