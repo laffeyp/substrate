@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Composition — a substrate as a Producer (technical §20; kernel "composes with itself";
-F-COMP-1..3; conformance check 7).
+"""Composition — an inner run inside a Producer, as against a sibling record linked by a
+parent pointer (technical §20; kernel "composes with itself"; F-COMP-1..3; conformance check 7).
 
 An embedded substrate is a Producer whose factory constructs an INNER `Runtime` at its own
 record root and emits the inner run's events back onto the OUTER bus — but only the kinds

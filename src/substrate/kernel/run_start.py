@@ -24,7 +24,7 @@ from .kinds import (
     TRIGGER_FIRED,
 )
 from .producer_input import producer_input
-from .protocols import View
+from .protocols import ViewShape
 from .registration import InitialReg
 
 if TYPE_CHECKING:
@@ -124,7 +124,7 @@ def restore_run(envelopes: list[dict[str, Any]]) -> RestoredRun:
     )
 
 
-def fold_views(envelopes: list[dict[str, Any]], views: dict[str, View]) -> None:
+def fold_views(envelopes: list[dict[str, Any]], views: dict[str, ViewShape]) -> None:
     # Views fold the payload, not its Claim Check (resolved by recover_and_read).
     for env in envelopes:
         for view in views.values():
