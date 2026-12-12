@@ -99,12 +99,20 @@ def stopped_answer(results: list[dict[str, Any]], step: int) -> FinalAnswer:
 
 def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> ModelStep:
     """The body of the loop's `model` Producer. A native tool-calling responder is handed the tool
-    schemas; any other responder is handed a description of the tools and asked for a JSON call."""
+    schemas; any other responder is handed a description of the tools and asked for a JSON
+    call. At the budget (`final`) the responder is asked once more with no tools, and its reply is
+    the answer."""
 
     async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
         step, results, final = step_input(inp)
         if final:
-            yield FinalAnswer(text=answer_text(results), steps=step)
+            wrap_up = (
+                f"{task}\n\nTool results so far, in order: {_progress(results)}\n"
+                "The step budget is spent and no tool can be called. Answer in plain text from "
+                "the results above, and say what is unfinished."
+            )
+            wrapped = await responder.respond(ModelRequest(prompt=wrap_up))
+            yield FinalAnswer(text=wrapped.text, steps=step)
             return
         # A failed tool is an observation the model can act on, not a wall. A run of consecutive
         # failures means it is stuck (qwen3-coder:480b kept re-issuing a refused write on the
