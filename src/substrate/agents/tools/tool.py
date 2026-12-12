@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, NamedTuple, Protocol
 
-from msgspec import Struct
+from msgspec import UNSET, Struct
 
 
 class _ProgressReporter(Protocol):
@@ -50,3 +50,31 @@ class Tool(NamedTuple):
 
 class ToolCancelled(Exception):
     """The user's interrupt reached a walking tool (glob, grep) between two directories."""
+
+
+def positive_int(value: Any, name: str, default: int) -> int:
+    """A count argument a model supplied (`limit`, `offset`): absent means `default`; anything
+    below 1 is an error the model can read and correct (errors-as-observations). Silently
+    honoring `limit: 0` returned an empty result as a success; a real model sent exactly
+    that to list_records on 2026-10-01 (real-model tier)."""
+    if value is None:
+        return default
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"{name} must be a whole number >= 1 (got {value!r}); omit it for {default}"
+        ) from None
+    if n < 1:
+        raise ValueError(f"{name} must be >= 1 (got {n}); omit it for {default}")
+    return n
+
+
+def require_argument(value: Any, key: str, tool_name: str) -> Any:
+    """Return `value` or raise ValueError naming the tool + the missing key (`value` is `UNSET` when
+    the model sent no such key). The tool_loop layer catches ValueError and wraps it as
+    `ToolResult(ok=False, error=<msg>)`; a typed message is what the model reads on the wire. A bare
+    KeyError would surface as `error="'k'"` — cryptic, no tool context."""
+    if value is UNSET:
+        raise ValueError(f"{tool_name}: missing required argument {key!r}")
+    return value

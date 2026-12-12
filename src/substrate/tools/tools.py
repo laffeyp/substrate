@@ -50,7 +50,7 @@ from typing import Annotated, Any, Final
 import msgspec
 from msgspec import Meta, Struct
 
-from substrate.agents.tools.tool import Tool, ToolCancelled, ToolContext
+from substrate.agents.tools.tool import Tool, ToolCancelled, ToolContext, positive_int
 
 from .background import TaskTable
 
@@ -435,24 +435,6 @@ def _fetch_url_image(
 # A tool-call argument list whose only element is {ARG_ERROR_KEY: message} means the model's
 # named arguments could not be mapped; the tool runner reports the message as ok=False.
 ARG_ERROR_KEY: Final[str] = "__arg_error__"
-
-
-def positive_int(value: Any, name: str, default: int) -> int:
-    """A count argument a model supplied (`limit`, `offset`): absent means `default`; anything
-    below 1 is an error the model can read and correct (errors-as-observations). Silently
-    honoring `limit: 0` returned an empty result as a success; a real model sent exactly
-    that to list_records on 2026-10-01 (real-model tier)."""
-    if value is None:
-        return default
-    try:
-        n = int(value)
-    except (TypeError, ValueError):
-        raise ValueError(
-            f"{name} must be a whole number >= 1 (got {value!r}); omit it for {default}"
-        ) from None
-    if n < 1:
-        raise ValueError(f"{name} must be >= 1 (got {n}); omit it for {default}")
-    return n
 
 
 def _list_dir(root: Path, args: ListDir, ctx: ToolContext | None = None) -> list[str]:

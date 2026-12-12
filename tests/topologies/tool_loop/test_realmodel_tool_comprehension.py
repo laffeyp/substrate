@@ -353,7 +353,7 @@ async def test_inspect_record_summary_read_back_by_model(
     record's finalised state."""
     _require_model()
     from substrate.session.ci import ci_session_topology
-    from substrate.topologies.tool_loop.substrate_tools import make_inspect_record
+    from substrate.agents.tools.record_tools import make_inspect_record
 
     # Seed record: two scripted turns + /exit, one clean SessionEnded.
     seeded_root = tmp_path / "seeded"
