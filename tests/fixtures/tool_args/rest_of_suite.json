@@ -1914,7 +1914,7 @@
    ],
    "result": [
     "KeyError",
-    "\"no background task 'None' in this session\""
+    "\"no background task 'None' for this owner\""
    ]
   },
   {
@@ -1927,7 +1927,7 @@
    ],
    "result": [
     "KeyError",
-    "\"no background task 'bg_nope' in this session\""
+    "\"no background task 'bg_nope' for this owner\""
    ]
   },
   {
@@ -1940,7 +1940,7 @@
    ],
    "result": [
     "KeyError",
-    "\"no background task '5' in this session\""
+    "\"no background task '5' for this owner\""
    ]
   },
   {
@@ -1991,7 +1991,7 @@
    ],
    "result": [
     "KeyError",
-    "\"no background task 'bg_nope' in this session\""
+    "\"no background task 'bg_nope' for this owner\""
    ]
   },
   {
@@ -2004,7 +2004,7 @@
    ],
    "result": [
     "KeyError",
-    "\"no background task '5' in this session\""
+    "\"no background task '5' for this owner\""
    ]
   },
   {
@@ -2017,7 +2017,7 @@
    ],
    "result": [
     "KeyError",
-    "\"no background task 'None' in this session\""
+    "\"no background task 'None' for this owner\""
    ]
   },
   {

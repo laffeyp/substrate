@@ -20,6 +20,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.session_build import session_config
@@ -44,7 +45,7 @@ async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     sid = "s_realmodel_notice_104"
-    tasks = TaskTable()
+    tasks = TaskTable(substrate_home() / "bash")
     suite = file_and_shell_suite(
         workspace, owner=sid, tasks=tasks, environment_exclusions=SUBSTRATE_LAUNCH_VARS
     )

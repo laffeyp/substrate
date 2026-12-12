@@ -21,6 +21,7 @@ from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.tools.shell_tool import Bash, BashStop, bash, bash_stop
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from tests.support.async_respond_to import arespond_respond_to
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import positional
@@ -41,7 +42,7 @@ class _Recording(DeterministicResponder):
 def _registry(
     tmp_path: Path, responder: Any, script: Any = None
 ) -> tuple[SessionRegistry, TaskTable]:
-    tasks = TaskTable()
+    tasks = TaskTable(substrate_home() / "bash")
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         suite = file_and_shell_suite(

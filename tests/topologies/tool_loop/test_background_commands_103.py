@@ -26,6 +26,7 @@ from substrate.agents.tools.shell_tool import (
     bash_tasks,
 )
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import positional
 
@@ -48,7 +49,7 @@ def _wait(pred: Any, seconds: float = 10.0) -> bool:
 
 
 # The table the directly-called tool bodies share; the test_6 session builds with its registry's.
-TASKS = TaskTable()
+TASKS = TaskTable(substrate_home() / "bash")
 
 
 @pytest.fixture
@@ -140,7 +141,9 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
         )
 
     reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
-    tasks = TaskTable()  # the owner's table; its callback is what stops a session's tasks
+    tasks = TaskTable(
+        substrate_home() / "bash"
+    )  # the owner's table; its callback is what stops a session's tasks
     reg.register_on_session_end(lambda sid, because: tasks.stop_owner(sid, because))
     for sid, how in (("s_00000000000000e1", "end"), ("s_00000000000000d1", "delete")):
         reg.create(

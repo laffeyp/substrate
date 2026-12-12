@@ -28,6 +28,7 @@ from msgspec import Struct
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
+from substrate.home import substrate_home
 from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_BUILD
 from .. import session_topology
 from ..config import SessionConfig
@@ -98,7 +99,7 @@ def start_build(
     `tasks` is the bash-task table of the session service that runs the build: the
     worker's bash tools and its model step share it, and the service stops what is left in it when
     it quits. A build run on its own gets a fresh table."""
-    tasks = tasks if tasks is not None else TaskTable()
+    tasks = tasks if tasks is not None else TaskTable(substrate_home() / "bash")
     branch = build_branch(run_id)
     wt = make_worktree(Path(repo), branch, worktrees / run_id)
     base = subprocess.run(

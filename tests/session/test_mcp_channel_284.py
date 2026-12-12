@@ -28,6 +28,7 @@ from substrate.session import UserMessage, session_topology
 from substrate.session.mcp_channel import McpChannels
 from examples.tool_loop.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.testing import normalize
@@ -97,7 +98,7 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
                 **file_and_shell_suite(
                     tmp_path / "ws",
                     owner=SID,
-                    tasks=TaskTable(),
+                    tasks=TaskTable(substrate_home() / "bash"),
                     environment_exclusions=SUBSTRATE_LAUNCH_VARS,
                 ),
             },
@@ -134,7 +135,10 @@ def test_a_call_with_no_running_step_is_an_error() -> None:
 
 def test_tools_list_names_every_tool_with_its_schema(tmp_path: Path) -> None:
     tools = file_and_shell_suite(
-        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        tmp_path,
+        owner="test",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )
     channels = McpChannels()
     listed = {t["name"]: t for t in channels.tool_list(tools)}
@@ -246,7 +250,10 @@ def test_a_call_routes_by_session_id_to_the_channel_the_session_opened() -> None
     it off the channel, and `deliver` returns the result to the request that is waiting."""
     channels = McpChannels()
     tools = file_and_shell_suite(
-        Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        Path("."),
+        owner="test",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )
 
     async def during_a_step() -> tuple[dict[str, Any] | None, Any]:
@@ -274,7 +281,10 @@ def test_a_call_routes_by_session_id_to_the_channel_the_session_opened() -> None
 def test_two_registries_channels_are_independent() -> None:
     one, two = McpChannels(), McpChannels()
     tools = file_and_shell_suite(
-        Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        Path("."),
+        owner="test",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )
 
     async def during_a_step() -> tuple[Any, Any]:

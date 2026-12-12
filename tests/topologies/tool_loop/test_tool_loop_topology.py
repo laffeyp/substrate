@@ -13,6 +13,7 @@ import pytest
 
 from substrate.agents.model_call import ModelUsage
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.kernel.log.record_reader import read_record
@@ -23,7 +24,10 @@ from substrate.agents.tool_loop.topology import tool_loop_topology
 from tests.support.tool_loop import scripted_loop
 
 SUITE = file_and_shell_suite(
-    Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    Path("."),
+    owner="test",
+    tasks=TaskTable(substrate_home() / "bash"),
+    environment_exclusions=SUBSTRATE_LAUNCH_VARS,
 )
 
 

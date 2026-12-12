@@ -7,10 +7,10 @@ commands"): `run_in_background` returns a task id at once; output streams to a f
 and stopped by id; a foreground command that reaches its timeout moves to the background instead of
 dying, unless it starts with `sleep`; a subagent's tasks end with the subagent; everything is cleaned
 up at exit, including processes that left the task's process group. Research and decisions:
-substrate-ui/process/planning/RESEARCH-2026-10-02-background-commands.md.
+RESEARCH-2026-10-02-background-commands.md.
 
-A task belongs to an *owner*: a session id, or a delegated child's workspace. Only the owner's tools
-see it, and `stop_owner` ends all of them. A task's status is read from the process when asked,
+A task belongs to an *owner*, a string its caller chooses. Only the owner's tools see it, and
+`stop_owner` ends all of them. A task's status is read from the process when asked,
 never stored at start: Claude Code's own reports #12302, #13091 and #14049 are tasks that kept saying
 "running" after they had ended.
 """
@@ -144,7 +144,7 @@ class Task:
 class TaskTable:
     """Every background task this process supervises, by owner."""
 
-    def __init__(self, base: Path | None = None, output_cap_bytes: int = OUTPUT_CAP_BYTES) -> None:
+    def __init__(self, base: Path, output_cap_bytes: int = OUTPUT_CAP_BYTES) -> None:
         self._base = base
         self._cap = output_cap_bytes
         self._tasks: dict[str, Task] = {}
@@ -154,10 +154,6 @@ class TaskTable:
     # ── files ───────────────────────────────────────────────────────────────
 
     def _dir_for(self, owner: str) -> Path:
-        if self._base is None:
-            from substrate.home import substrate_home
-
-            self._base = substrate_home() / "bash"
         d = self._base / hashlib.sha1(owner.encode(), usedforsecurity=False).hexdigest()[:16]
         d.mkdir(parents=True, exist_ok=True)
         return d
@@ -171,6 +167,13 @@ class TaskTable:
         err.touch()
         return task_id, out, err
 
+    def discard_files(self, task: Task, *, keep: frozenset[Path] = frozenset()) -> None:
+        """Remove the output files of a foreground call that never became a task, except those in
+        `keep`: a result that points the model at a file has to leave it there."""
+        for f in (task.stdout_file, task.stderr_file):
+            if f not in keep:
+                f.unlink(missing_ok=True)
+
     # ── registration ────────────────────────────────────────────────────────
 
     def add(self, task: Task) -> Task:
@@ -183,7 +186,7 @@ class TaskTable:
         with self._lock:
             task = self._tasks.get(task_id)
         if task is None or task.owner != owner:
-            raise KeyError(f"no background task {task_id!r} in this session")
+            raise KeyError(f"no background task {task_id!r} for this owner")
         return task
 
     def tasks_of(self, owner: str) -> list[Task]:
@@ -192,7 +195,7 @@ class TaskTable:
 
     # ── stopping ────────────────────────────────────────────────────────────
 
-    def stop(self, task: Task, because: str = "stopped", *, by_model: bool = False) -> None:
+    def stop(self, task: Task, because: str, *, by_model: bool = False) -> None:
         if task.poll() != TaskStatus.RUNNING:
             return
         if by_model:
@@ -215,13 +218,13 @@ class TaskTable:
         task.stopped_because = because
         task.ended_at = time.time()
 
-    def stop_owner(self, owner: str, because: str = "its owner ended") -> int:
+    def stop_owner(self, owner: str, because: str) -> int:
         tasks = [t for t in self.tasks_of(owner) if t.poll() == TaskStatus.RUNNING]
         for t in tasks:
             self.stop(t, because)
         return len(tasks)
 
-    def stop_all(self, because: str = "the daemon shut down") -> int:
+    def stop_all(self, because: str) -> int:
         with self._lock:
             tasks = list(self._tasks.values())
         running = [t for t in tasks if t.poll() == TaskStatus.RUNNING]

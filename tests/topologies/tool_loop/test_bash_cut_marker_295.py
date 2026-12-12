@@ -14,13 +14,17 @@ from pathlib import Path
 
 from substrate.agents.tools.shell_tool import Bash
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 
 def _bash(root: Path, command: str) -> dict[str, object]:
     out = file_and_shell_suite(
-        root, owner="t295", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        root,
+        owner="t295",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )["bash"].run(Bash(command))
     assert isinstance(out, dict)
     return out
