@@ -131,7 +131,7 @@ def fetch_url_image(
                 url,
             ]
             subprocess.run(cmd2, check=True, capture_output=True, timeout=60)
-        return read_image(root, ReadImage(tmp))
+        return read_image(root, ReadImage(tmp), ctx)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)

@@ -196,6 +196,41 @@ def test_fetch_url_image_pinned(
     assert mask_root(observed, tmp_path) == (args, result)
 
 
+def test_fetch_url_image_in_a_run_stores_the_capture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_run = subprocess.run
+    launched: list[list[str]] = []
+
+    def chrome_writes_a_png(command: list[str], *a: Any, **k: Any) -> Any:
+        if command[0] != _CHROME:
+            return real_run(command, *a, **k)
+        launched.append(command)
+        target = next(c for c in command if c.startswith("--screenshot="))
+        _png(Path(target.removeprefix("--screenshot=")), 8, 6)
+        return subprocess.CompletedProcess(command, 0, b"", b"")
+
+    real_exists = Path.exists
+    monkeypatch.setattr(subprocess, "run", chrome_writes_a_png)
+    monkeypatch.setattr(
+        Path, "exists", lambda self, **kw: str(self) == _CHROME or real_exists(self, **kw)
+    )
+    blobs = tmp_path / "rec"
+    blobs.mkdir()
+    ctx = msgspec.structs.replace(cancel_ctx([]), record_root=str(blobs))
+    recorded, result = observe(
+        _suite(tmp_path), "fetch_url_image", {"url": "https://example.test/"}, ctx
+    )
+    assert recorded == ["https://example.test/"]
+    assert result is not None
+    assert result[0] == "ok"
+    stored = dict(result[1])
+    assert stored.pop("$blob").startswith("sha256:")
+    assert stored.pop("bytes") > 0
+    assert stored == {"width": 8, "height": 6}
+    assert len(launched) == 1
+
+
 _LIST_DIR_CASES = _rows("list_dir_cases", result=_pair)
 
 
