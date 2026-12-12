@@ -79,9 +79,9 @@ from .views import (
     kind_buffer,
 )
 
-# Derived from the installed distribution's metadata (the dist is `substrate-kernel`; the import name
-# stayed `substrate` at the 2026-07-24 rename). A hardcoded "0.0.0" reported the wrong version on a
-# project whose thesis is that a run must be attributable. Falls back to "0.0.0" only for a
+# Derived from the installed distribution's metadata (the dist is `substrate-kernel`; the import
+# name stayed `substrate` at the 2026-07-24 rename). A hardcoded "0.0.0" reported the wrong version
+# on a project whose thesis is that a run must be attributable. Falls back to "0.0.0" only for a
 # source tree with no installed metadata at all.
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _dist_version

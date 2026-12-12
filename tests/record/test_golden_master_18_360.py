@@ -30,9 +30,10 @@ from substrate import topologies as bundled
 from tests.support.ci_session import calculator_ci_session
 from tests.support.time_budget import run_as_recorded
 
-# The sixteen topologies named in the card (swebench_repair is research and left the registry). Used only as a fixed cross-check against what is
-# discovered on disk and registered in BUNDLED; the parametrization itself runs off the discovered
-# directories, so this list never silently drops or adds a topology without a test failure.
+# The sixteen topologies named in the card (swebench_repair is research and left the registry). Used
+# only as a fixed cross-check against what is discovered on disk and registered in BUNDLED; the
+# parametrization itself runs off the discovered directories, so this list never silently drops or
+# adds a topology without a test failure.
 _EXPECTED_16 = frozenset(
     {
         "adversarial_pair",
@@ -61,7 +62,8 @@ _SESSION_ROOT = _SUBSTRATE_ROOT / "session"
 
 
 def _record_directories() -> list[str]:
-    """The topology directory names that ship a committed `records/ci_mode.record/`, read off disk."""
+    """The topology directory names that ship a committed `records/ci_mode.record/`, read off
+    disk."""
     dirs = [
         p.parent.parent.name
         for root in (_TOPOLOGIES_ROOT, _PATTERNS_ROOT)
@@ -111,7 +113,8 @@ def test_exactly_eighteen_topologies_with_committed_records() -> None:
 async def test_fresh_ci_run_matches_committed_record(topology: str, tmp_path: Path) -> None:
     """For each of the 16 topologies: a fresh `ci_mode` run is `first_divergence`-equivalent to
     its committed `records/ci_mode.record/`. The comparator (empty map) must agree with
-    `first_divergence`, and when it does not match it names the topology and every diverging frame."""
+    `first_divergence`, and when it does not match it names the topology and every diverging
+    frame."""
     key = _DIR_TO_KEY.get(topology, topology)
     committed = bundled.record_path(key)
     assert committed.exists(), f"{topology}: committed record missing at {committed}"

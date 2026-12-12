@@ -148,15 +148,15 @@ class RateLimitedResponder:
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
         """The one model-call seam (stage 6, the merge): the SAME per-(provider, model) semaphore
-        caps concurrent in-flight calls and the SAME Retry-After / backoff loop honours 429/503, with
-        the in-flight call the inner responder's `respond`. `self._inner` is typed `Responder`, so the
-        forward resolves statically — no `getattr` probe, no `cast`. The slot is held ONLY around each
-        in-flight call and released during the retry sleep (F1: before, a 429 sleep pinned
-        the slot while nothing was in flight, and the 2026-08-10 N=300 Pro run collapsed to 82%
-        throttled because three workers sleeping on 429 pinned all three Pro-tier slots), so a
+        caps concurrent in-flight calls and the SAME Retry-After / backoff loop honours 429/503,
+        with the in-flight call the inner responder's `respond`. `self._inner` is typed `Responder`,
+        so the forward resolves statically — no `getattr` probe, no `cast`. The slot is held ONLY
+        around each in-flight call and released during the retry sleep (F1: before, a 429 sleep
+        pinned the slot while nothing was in flight, and the 2026-08-10 N=300 Pro run collapsed to
+        82% throttled because three workers sleeping on 429 pinned all three Pro-tier slots), so a
         sleeping worker never pins a tier slot. Returns the inner responder's `ModelResponse`
-        unchanged — the wrapper caps concurrency, it does not transform the answer or its usage. Raises
-        `ProviderRateLimited` if `max_retries` attempts all rate-limit."""
+        unchanged — the wrapper caps concurrency, it does not transform the answer or its usage.
+        Raises `ProviderRateLimited` if `max_retries` attempts all rate-limit."""
         sem = self._gates.semaphore_for(self._key, self._quota.max_concurrent_per_model)
         last_detail = ""
         for attempt in range(self._quota.max_retries):

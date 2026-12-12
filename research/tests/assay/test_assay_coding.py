@@ -3,9 +3,9 @@
 """The firewalled coding benchmark — Sprint (review cracks 1, 2, 6). Deterministic: no models.
 
 The oracle is tested directly against a constructed record. The firewall's whole point is that a
-candidate which passes the DEV tests it iterated on can still FAIL the held-out tests it is graded on —
-so an overfit / leaked "win" is caught. The grading subprocess (ruff/pytest) runs for real; no model
-does.
+candidate which passes the DEV tests it iterated on can still FAIL the held-out tests it is graded
+on — so an overfit / leaked "win" is caught. The grading subprocess (ruff/pytest) runs for real; no
+model does.
 """
 
 from research.assay.coding import CodingProblem, coding_oracle, coding_suite
@@ -44,8 +44,9 @@ def _file(body: str) -> str:
 
 
 def test_firewall_catches_an_overfit_candidate():
-    # an overfit candidate: f returns the constant 2 — it PASSES the dev test (f(1)==2) but FAILS the
-    # held-out test (f(2)==3). The firewall (grade on held-out) catches what teaching-to-the-test hides.
+    # an overfit candidate: f returns the constant 2 — it PASSES the dev test (f(1)==2) but FAILS
+    # the held-out test (f(2)==3). The firewall (grade on held-out) catches what
+    # teaching-to-the-test hides.
     oracle = coding_oracle()
     overfit = oracle.grade(_record(_file("def f(x: int) -> int:\n    return 2")), _PROBLEM)
     assert overfit.passed is False  # passed dev, FAILED held-out -> not resolved
@@ -57,9 +58,9 @@ def test_firewall_catches_an_overfit_candidate():
 
 
 def test_provenance_detects_a_tampered_margin():
-    # the cargo-cult-via-sidecar attack: edit the recorded margin to a flattering value to manufacture a
-    # verdict. The per-cell fingerprint (stamped at run time, in the append-only cell log) is the anchor;
-    # editing the meta's margin without re-fingerprinting is DETECTED.
+    # the cargo-cult-via-sidecar attack: edit the recorded margin to a flattering value to
+    # manufacture a verdict. The per-cell fingerprint (stamped at run time, in the append-only cell
+    # log) is the anchor; editing the meta's margin without re-fingerprinting is DETECTED.
     import hashlib
     import json as _json
 
@@ -77,16 +78,16 @@ def test_provenance_detects_a_tampered_margin():
 
 def test_firewall_catches_exit_code_gaming():
     # an adversarial candidate defines f (wrong) then calls os._exit(0) at import — so when pytest
-    # imports the module to run the held-out test, the process exits CLEAN (rc 0) before any test runs.
-    # Exit-code 0 alone would read 'resolved'; the positive-evidence check (the held-out tests must
-    # actually report passed) catches it.
+    # imports the module to run the held-out test, the process exits CLEAN (rc 0) before any test
+    # runs. Exit-code 0 alone would read 'resolved'; the positive-evidence check (the held-out tests
+    # must actually report passed) catches it.
     gamer = "# path: m.py\n```python\nimport os\n\n\ndef f(x: int) -> int:\n    return 2\n\n\nos._exit(0)\n```\n"
     assert coding_oracle().grade(_record(gamer), _PROBLEM).passed is False
 
 
 def test_candidate_cannot_overwrite_the_held_out_tests():
-    # the candidate emits m.py (overfit) AND tries to overwrite the grading test with a vacuous pass.
-    # held-out tests WIN on collision, so the real test_grade.py runs and the overfit fails.
+    # the candidate emits m.py (overfit) AND tries to overwrite the grading test with a vacuous
+    # pass. held-out tests WIN on collision, so the real test_grade.py runs and the overfit fails.
     sneaky = (
         "# path: m.py\n```python\ndef f(x: int) -> int:\n    return 2\n```\n"
         "# path: test_grade.py\n```python\ndef test_grade() -> None:\n    assert True\n```\n"
@@ -96,7 +97,8 @@ def test_candidate_cannot_overwrite_the_held_out_tests():
 
 
 def test_exhausted_run_grades_not_resolved():
-    # no Solved on the record (the agent never passed even its own dev gate) -> no solution to grade.
+    # no Solved on the record (the agent never passed even its own dev gate) -> no solution to
+    # grade.
     res = coding_oracle().grade([{"kind": "Exhausted", "payload": {"rounds": 2}}], _PROBLEM)
     assert res.passed is False and "Exhausted" in res.detail
 
@@ -115,8 +117,8 @@ def test_coding_suite_control_is_the_strong_model_and_arms_ablate():
         "full",
     }
     assert suite.equivalence_margin == 0.15
-    # the held-out tests ride on the Case ground_truth (the firewall: the task the agent gets carries
-    # only the dev fixtures).
+    # the held-out tests ride on the Case ground_truth (the firewall: the task the agent gets
+    # carries only the dev fixtures).
     assert suite.cases[0].ground_truth.problem_id == "increment"
     assert "test_grade.py" in suite.cases[0].ground_truth.grading_tests
 
@@ -171,8 +173,8 @@ def test_firewall_isolation_blocks_config_injection():
 
 
 def test_rotate_left_held_out_has_teeth():
-    # the held-out used to be all identity rotations (k=0, k=len, empty), so `return xs` passed. With a
-    # non-identity case added, the overfit now fails the held-out grade.
+    # the held-out used to be all identity rotations (k=0, k=len, empty), so `return xs` passed.
+    # With a non-identity case added, the overfit now fails the held-out grade.
     p = next(x for x in coding_problem_bank() if x.problem_id == "rotate_left")
     overfit = "# path: rl.py\n```python\ndef rotate_left(xs: list[int], k: int) -> list[int]:\n    return xs\n```\n"
     arts = {**parse_artifacts(overfit), **p.grading_tests}

@@ -98,9 +98,9 @@ def speakers(
     systems: list[str], *, walkthrough: bool, model: str, ci_menu: list[str] | None = None
 ) -> list[Responder]:
     """Build the conversation's speaker Responders from their system prompts — the one helper every
-    conversation demo (debate / PD / intel / natural) shares. Walkthrough: a real OllamaResponder per
-    speaker carrying its system prompt. CI: a seeded DeterministicResponder per speaker; for a game
-    with a typed outcome, `ci_menu` makes the stub emit a real decision-bearing phrase so the
+    conversation demo (debate / PD / intel / natural) shares. Walkthrough: a real OllamaResponder
+    per speaker carrying its system prompt. CI: a seeded DeterministicResponder per speaker; for a
+    game with a typed outcome, `ci_menu` makes the stub emit a real decision-bearing phrase so the
     speaker's outcome function parses a genuine (deterministic) choice — no stand-in fabrication."""
     if walkthrough:
         # One speaker reply is one conversational turn: 1024 tokens (~750 words) is far above any
@@ -123,7 +123,8 @@ class Converged(Struct, frozen=True):
 # A per-game OUTCOME extractor: (text, speaker_id, round) -> a typed outcome event the DECIDING
 # speaker emits at its OWN mouth (PD's Decision, intel's JointCall), or None. NOT a downstream
 # detector parsing another Producer's prose — the player structures its own output into a typed
-# event before the bus validates it (F-OBS-2: the decision is attributed to the player, not a parser).
+# event before the bus validates it (F-OBS-2: the decision is attributed to the player, not a
+# parser).
 _OutcomeFn = Callable[[str, int, int], Any]
 
 
@@ -200,9 +201,10 @@ def _speaker_factory(
         if rep and rep.get("status") != REPAIR_OK:
             extra += f"\nREQUIRES REPAIR: {rep.get('note', '')}"
         # The user message must INSTRUCT the turn, not just dump the transcript: a real model handed
-        # a bare transcript "completes" it by echoing the last line (the round-2 echo bug). In CI the
-        # deterministic stub hashes the whole prompt, so any wording yields a unique stub — the bug is
-        # invisible there and only a real model exposes it. Frame the speaker's task explicitly.
+        # a bare transcript "completes" it by echoing the last line (the round-2 echo bug). In CI
+        # the deterministic stub hashes the whole prompt, so any wording yields a unique stub — the
+        # bug is invisible there and only a real model exposes it. Frame the speaker's task
+        # explicitly.
         if prior:
             user_msg = (
                 f"You are speaker {speaker_id}. The conversation so far:\n\n{transcript}\n\n"
@@ -212,8 +214,8 @@ def _speaker_factory(
         else:
             user_msg = f"You are speaker {speaker_id}. Open the conversation.{extra}"
         text = (await responder.respond(ModelRequest(prompt=user_msg))).text
-        # strip any leaked transcript label ("S2:", even doubled "S2: S2:") the model copied from the
-        # transcript format into its own output — cosmetic, keeps the recorded turn clean.
+        # strip any leaked transcript label ("S2:", even doubled "S2: S2:") the model copied from
+        # the transcript format into its own output — cosmetic, keeps the recorded turn clean.
         text = re.sub(r"^\s*(S\d+:\s*)+", "", text)
         # converge_at is a deterministic CI test hook for the early-stop (Converged) termination
         # path: it names the (speaker, round) that declares convergence. Real-model convergence is
@@ -249,10 +251,10 @@ def conversation_topology(
     outcome: tuple[type[Struct], _OutcomeFn] | None = None,
 ) -> Topology:
     """Build an N-speaker turn-based conversation as a frozen `Topology`. `responders` is one
-    Responder per speaker (N = len). Speaker 1 opens; a round-robin Trigger fires the next speaker on
-    each Turn until `max_rounds` rounds complete; any speaker emitting Converged ends the run early.
-    `converge_at` (speaker, round) makes that speaker declare convergence (deterministic early-stop
-    for CI).
+    Responder per speaker (N = len). Speaker 1 opens; a round-robin Trigger fires the next speaker
+    on each Turn until `max_rounds` rounds complete; any speaker emitting Converged ends the run
+    early. `converge_at` (speaker, round) makes that speaker declare convergence (deterministic
+    early-stop for CI).
 
     `outcome=(Kind, fn)` lets the deciding speaker emit a typed outcome at its own mouth (PD's
     Decision, intel's JointCall). `instruments` are caller-composed `Fragment`s (built with
@@ -281,8 +283,9 @@ def conversation_topology(
     ]
 
     # one round-robin Trigger per speaker: after speaker k's Turn, fire speaker k+1 (wrapping N->1),
-    # carrying the next round and the transcript-so-far, while within the round budget. The id derives
-    # as `<next-speaker>-on-turn`; the cyclic k->next map is a bijection, so the N ids are distinct.
+    # carrying the next round and the transcript-so-far, while within the round budget. The id
+    # derives as `<next-speaker>-on-turn`; the cyclic k->next map is a bijection, so the N ids are
+    # distinct.
     round_robin: list[Trigger[Turn, Any]] = []
     for k in range(1, n + 1):
         nxt = k + 1 if k < n else 1
@@ -303,8 +306,8 @@ def conversation_topology(
         triggers=(*(t for f in inst for t in f.triggers), *round_robin),
         routes=tuple(r for f in inst for r in f.routes),
         initial=(Initial(speaker_producers[0], {"round": 1, "prior_turns": []}),),
-        # end on the first Converged (early-stop), else on quiescence once the round budget stops the
-        # cascade (the watchdog also backstops a wedged speaker — see code_review for the honest
+        # end on the first Converged (early-stop), else on quiescence once the round budget stops
+        # the cascade (the watchdog also backstops a wedged speaker — see code_review for the honest
         # bound: quiescence, not a hard deadline).
         termination=any_of(
             threshold_count("Converged", 1),

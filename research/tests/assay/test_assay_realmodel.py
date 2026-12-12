@@ -3,13 +3,13 @@
 """Real-model coverage for the assay layer's model-bearing path (Ollama present).
 
 The rest of the assay suite is deterministic CI (a stand-in responder), which proves the WIRING. The
-one thing a stand-in cannot show is whether the metered seam captures a REAL provider's token/latency
-accounting and lands it on the record as provider-truth (estimated=False) — the Sprint-1 review flagged
-exactly this as "the metered glue CI can't see". These run the live local model and assert it from the
-record, never from the model's words.
+one thing a stand-in cannot show is whether the metered seam captures a REAL provider's
+token/latency accounting and lands it on the record as provider-truth (estimated=False) — the
+Sprint-1 review flagged exactly this as "the metered glue CI can't see". These run the live local
+model and assert it from the record, never from the model's words.
 
-GATING (the repo convention): a required model ABSENT -> SKIP (names the model); model PRESENT but the
-claim FAILS -> HARD FAIL (the seam did not work). Run as part of `uv run pytest`; deselect with
+GATING (the repo convention): a required model ABSENT -> SKIP (names the model); model PRESENT but
+the claim FAILS -> HARD FAIL (the seam did not work). Run as part of `uv run pytest`; deselect with
 `pytest -m "not realmodel"`.
 """
 
@@ -58,7 +58,8 @@ def _require(*models: str) -> None:
 @pytest.mark.timeout(120)
 async def test_metered_seam_captures_real_provider_accounting():
     # the metered seam against a LIVE model: the usage must be provider-truth (estimated=False) with
-    # real, non-zero token counts and inference latency — the thing the deterministic stand-in fakes.
+    # real, non-zero token counts and inference latency — the thing the deterministic stand-in
+    # fakes.
     _require(_MODEL)
     r = OllamaResponder(_MODEL, max_tokens=64)
     _resp = await r.respond(
@@ -80,8 +81,9 @@ class _Answer(Struct, frozen=True):
 
 
 def _real_metered_topology(model_name: str):  # noqa: ANN201
-    """A one-Producer topology that calls the metered seam against a REAL model and emits its usage +
-    answer onto the record — the shape an assay arm uses to land real provider accounting on its run."""
+    """A one-Producer topology that calls the metered seam against a REAL model and emits its
+    usage + answer onto the record — the shape an assay arm uses to land real provider accounting on
+    its run."""
 
     async def answerer(_inp):  # noqa: ANN001, ANN202
         r = OllamaResponder(model_name, max_tokens=32)
@@ -101,9 +103,9 @@ def _real_metered_topology(model_name: str):  # noqa: ANN201
 
 @pytest.mark.timeout(180)
 async def test_assay_aggregates_real_usage_end_to_end(tmp_path):
-    # a REAL model driven through the WHOLE assay layer (run_suite -> grade -> build_report), asserting
-    # its provider usage (estimated=False) was aggregated into the Report — the metered seam -> record
-    # -> report path on a live model, which no deterministic test can demonstrate.
+    # a REAL model driven through the WHOLE assay layer (run_suite -> grade -> build_report),
+    # asserting its provider usage (estimated=False) was aggregated into the Report — the metered
+    # seam -> record -> report path on a live model, which no deterministic test can demonstrate.
     _require(_MODEL)
 
     def _produced_answer(envelopes):  # noqa: ANN001, ANN202

@@ -27,8 +27,8 @@ pre-conversion builder's under the Golden Master comparator with a derived-name 
 names and ``fingerprint.qualname`` differ). No part is named by an author string: the Producers
 derive their kinds from their bodies (``parse``, ``transform``, ``escalate``, ``recover``), the View
 from its type (``invalid-by-row``), the Slot from its type (``failure-reason``), and the Triggers
-and the Route as ``<what-it-starts-or-stages>-on-<event>``. The retry and escalate Triggers subscribe
-to the reserved lifecycle kind ``substrate.ProducerEmittedInvalidEvent`` by naming its
+and the Route as ``<what-it-starts-or-stages>-on-<event>``. The retry and escalate Triggers
+subscribe to the reserved lifecycle kind ``substrate.ProducerEmittedInvalidEvent`` by naming its
 ``lifecycle.ProducerEmittedInvalidEvent`` Struct (declared ``external``), which the declaration
 layer resolves through the Struct's ``wire_kind``.
 
@@ -102,7 +102,8 @@ class BadEmission(Struct, frozen=True):
 
 class FailureReason(Struct, frozen=True):
     """The staged failure a Route carries forward (mechanism 2). The Slot derives its name
-    ``failure-reason`` from this type; the retry and escalate input mappings read it from the slot."""
+    ``failure-reason`` from this type; the retry and escalate input mappings read it from the
+    slot."""
 
     reason: str
     raw: str
@@ -214,12 +215,12 @@ def pipeline_topology(
     """Build the R-2 pipeline as a frozen declaration. ``rows`` are the input rows;
     ``transform_model`` is the Responder for the transform stage.
 
-    ``fault_row`` (default 1) is a RECOVERABLE fault: its first transform attempt emits an undeclared
-    kind (-> ProducerEmittedInvalidEvent), and the retry-with-enrichment re-fire succeeds
-    (mechanisms 1, 2). ``hard_fault_row``, if set, is an UNRECOVERABLE fault: every attempt emits the
-    undeclared kind, exhausting the retry budget -> RetryExhausted -> pause_await_input (mechanisms
-    3, 5). ``malformed_row``, if set, is a row whose to-transform input mapping raises (->
-    InputBuildFailed, mechanism 4). ``deterministic`` flags kinds for Level-3(a) replay (True in
+    ``fault_row`` (default 1) is a RECOVERABLE fault: its first transform attempt emits an
+    undeclared kind (-> ProducerEmittedInvalidEvent), and the retry-with-enrichment re-fire succeeds
+    (mechanisms 1, 2). ``hard_fault_row``, if set, is an UNRECOVERABLE fault: every attempt emits
+    the undeclared kind, exhausting the retry budget -> RetryExhausted -> pause_await_input
+    (mechanisms 3, 5). ``malformed_row``, if set, is a row whose to-transform input mapping raises
+    (-> InputBuildFailed, mechanism 4). ``deterministic`` flags kinds for Level-3(a) replay (True in
     CI)."""
     parser = _parser(rows, deterministic)
     transform = _transformer(transform_model, fault_row, hard_fault_row, deterministic)
@@ -293,8 +294,8 @@ def pipeline_topology(
                 input=_retry_input,
                 policy=PerEvent(),
             ),
-            # escalate past budget (mechanism 3): once the cap is exceeded, fire the escalator, which
-            # emits RetryExhausted.
+            # escalate past budget (mechanism 3): once the cap is exceeded, fire the escalator,
+            # which emits RetryExhausted.
             Trigger(
                 on=ProducerEmittedInvalidEvent,
                 start=escalator,
@@ -316,9 +317,9 @@ def pipeline_topology(
         # PAUSE on RetryExhausted (mechanism 5), UNLESS the operator has already overridden it (so
         # the resumed run drives to a terminal instead of re-pausing). Else, finalise on QUIESCENCE
         # (no work in flight). Quiescence — not all_completed — is the right terminal here because a
-        # resume runs in a fresh process: the started/ended COUNTS carry the whole prior record, so a
-        # completed>=started terminal could never be met across the pause boundary. ``running == 0``
-        # is process-local and correct for both the initial pause and the resumed finalise.
+        # resume runs in a fresh process: the started/ended COUNTS carry the whole prior record, so
+        # a completed>=started terminal could never be met across the pause boundary. ``running ==
+        # 0`` is process-local and correct for both the initial pause and the resumed finalise.
         termination=any_of(
             pause_await_input(
                 lambda c: c.counts("RetryExhausted") >= 1 and c.counts("OperatorOverride") == 0,

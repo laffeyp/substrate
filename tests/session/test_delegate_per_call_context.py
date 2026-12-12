@@ -4,10 +4,10 @@
 of the parent's record to the child's task.
 
 TECH-SPEC-2026-08-25-round6 §5 path 3 + §1.6.5 8 KiB cap. The extractor at
-`session/context_slice.py::extract_context_slice` (K263; delegate passes its 8 KiB cap) reads `parent_record_root` via `api.read_record`,
-filters events by `context["parent_seq_range"]` and `context["kinds"]`, caps the
-serialized slice at 8 KiB with event-boundary drops (post-review 2026-08-25 rule):
-an event's payload survives whole or is elided whole, and a single event larger
+`session/context_slice.py::extract_context_slice` (K263; delegate passes its 8 KiB cap) reads
+`parent_record_root` via `api.read_record`, filters events by `context["parent_seq_range"]` and
+`context["kinds"]`, caps the serialized slice at 8 KiB with event-boundary drops (post-review
+2026-08-25 rule): an event's payload survives whole or is elided whole, and a single event larger
 than the cap by itself is included alone with a trailing note.
 """
 

@@ -33,8 +33,8 @@ def test_topology_graph_nodes_and_roots() -> None:
     # the five reviewers are the entry points (initial); the judge is spawned by adjudicate.
     assert by_kind["reviewer-security"].is_initial is True
     assert by_kind["judge"].is_initial is False
-    # C-7: reviewers + judge now also meter their model call, so ModelUsage is a declared emit (emits is
-    # the declared schema set, sorted).
+    # C-7: reviewers + judge now also meter their model call, so ModelUsage is a declared emit
+    # (emits is the declared schema set, sorted).
     assert by_kind["reviewer-security"].emits == ("CritiquePosted", "ModelUsage")
     assert by_kind["judge"].emits == ("ModelUsage", "VerdictRendered")
 

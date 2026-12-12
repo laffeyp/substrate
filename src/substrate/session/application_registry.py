@@ -126,7 +126,8 @@ class ApplicationSpec(Struct, frozen=True):
     - `output_kind`: `[output].kind`.
     - `default_bundle`: optional bundle name for piece-H binding.
     - `slots`: parsed `[slots]` block — every value is a `SlotSpec`
-      per (was `dict[str, Any]` in the       spec always wanted typed slots but 223 punted until 230 shipped
+      per (was `dict[str, Any]` in the       spec always wanted typed slots but 223 punted until 230
+                                             shipped
       the binding algorithm).
     """
 

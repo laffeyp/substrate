@@ -6,14 +6,15 @@ SWE-bench and most coding evals grade the final artifact (does the patch pass th
 That is structurally blind to AGENCY: did the model actually RUN its code, read the real result, and
 FIX what broke — the loop that separates an agent from a code-completer. Substrate can score it
 because the run record IS the trajectory: every `ToolCall` / `ToolResult` / `FinalAnswer` is a typed
-event on the log. `score_agency` reads those events and returns a structured score that is orthogonal
-to whether the output is correct — the fact SWE-bench cannot see (R-13). `deepseek-v4-pro` is the
-clean case: artifact-plausible ("proven working") while its trajectory shows `exit 1` twice — the
-artifact grade passes it, the agency grade fails it.
+event on the log. `score_agency` reads those events and returns a structured score that is
+orthogonal to whether the output is correct — the fact SWE-bench cannot see (R-13).
+`deepseek-v4-pro` is the clean case: artifact-plausible ("proven working") while its trajectory
+shows `exit 1` twice — the artifact grade passes it, the agency grade fails it.
 
 The label is the primary signal; the 0-100 score weights the verify loop (ran + saw exit 0 = half of
-it) so a write-spin or a no-op can't score like a real verify. NB: the LIVE record view yields a tool
-output as a `mappingproxy`, `read_record` as a plain `dict` — hence the `Mapping` check, not `dict`.
+it) so a write-spin or a no-op can't score like a real verify. NB: the LIVE record view yields a
+tool output as a `mappingproxy`, `read_record` as a plain `dict` — hence the `Mapping` check, not
+`dict`.
 """
 
 from __future__ import annotations
@@ -42,9 +43,11 @@ class AgencyTask(Struct, frozen=True):
 
 # The agency task suite (RESEARCH R-19). Each task demands the verify loop in a different way:
 #   build_hangman   — build something and prove it runs (build → run → check).
-#   fix_runtime_bug — a seeded program crashes; run it, read the error, fix it, re-run (the R-18 shape:
+#   fix_runtime_bug — a seeded program crashes; run it, read the error, fix it, re-run (the R-18
+#   shape:
 #                     a GUARANTEED failure, so the trajectory must recover, not just produce).
-#   build_and_test  — write code AND a test, then run the test (verify-via-tests, the SWE-bench shape,
+#   build_and_test  — write code AND a test, then run the test (verify-via-tests, the SWE-bench
+#                   shape,
 #                     here UN-firewalled so the model can actually iterate-until-green — R-13).
 AGENCY_SUITE: list[AgencyTask] = [
     AgencyTask(
@@ -124,8 +127,8 @@ def aggregate_agency(scores: list[AgencyScore]) -> AgencyRates:
 
 def score_agency(events: Iterable[Mapping[str, Any]]) -> AgencyScore:
     """Score a tool-loop run's trajectory from its record events (`read_record` output, or the live
-    view payloads). Orthogonal to whether the produced artifact is correct — this measures whether the
-    agent behaved like one: ran what it built, reacted to failures, and reported honestly."""
+    view payloads). Orthogonal to whether the produced artifact is correct — this measures whether
+    the agent behaved like one: ran what it built, reacted to failures, and reported honestly."""
     tool_calls = 0
     wrote = ran = saw_zero = had_fail = acted_after_fail = False
     last_bash_exit: int | None = None

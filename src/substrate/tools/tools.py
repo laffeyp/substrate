@@ -5,10 +5,10 @@
 Designed by reading the SOURCE of three reference agents (not blog summaries) — opencode's
 `packages/core/src/tool/`, Cline's `sdk/packages/core/src/extensions/tools/definitions.ts` +
 `apps/cli/src/runtime/tool-policies.ts`, and aider's `coders/editblock_coder.py` (findings in
-docs/tool-loop/tool-loop-tool-suite.md). The tool SHAPE is adopted from all three: a tool is a typed `name` +
-schema + an `execute` that returns a STRUCTURED result OR a typed failure the model reads (errors
-are observations, never a crash — the loop catches a tool exception OR a non-encodable return
-alike); output is CAPPED to protect the context; surgical `edit_file` (search/replace) is the
+docs/tool-loop/tool-loop-tool-suite.md). The tool SHAPE is adopted from all three: a tool is a typed
+`name` + schema + an `execute` that returns a STRUCTURED result OR a typed failure the model reads
+(errors are observations, never a crash — the loop catches a tool exception OR a non-encodable
+return alike); output is CAPPED to protect the context; surgical `edit_file` (search/replace) is the
 primary code tool, `write_file` for new files.
 
 WHERE WE DIVERGE — PERMISSIONS. The three references gate mutation behind human approval by default
@@ -17,17 +17,18 @@ check; aider suggests shell for the human to run). THIS SUITE DOES NOT. By defau
 permission gate — full autonomy, equivalent to a coding agent in auto-accept mode, or more
 permissive. That is deliberate: the substrate's end state is the LLM running these topologies ITSELF
 (the self-reflecting / self-running direction in the backlog), so the default is autonomy, not a
-human in the loop. Approval-gating is an OPT-IN capability — gate any tool behind `pause_await_input`
-(R-2) when an operator wants one — never the default.
+human in the loop. Approval-gating is an OPT-IN capability — gate any tool behind
+`pause_await_input` (R-2) when an operator wants one — never the default.
 
-The one partition that IS load-bearing is DETERMINISM, not approval: pure tools keep the committed CI
-record byte-reproducible; real-I/O tools are `deterministic=False`.
+The one partition that IS load-bearing is DETERMINISM, not approval: pure tools keep the committed
+CI record byte-reproducible; real-I/O tools are `deterministic=False`.
 
   - READ-ONLY  : read_file, list_dir, grep, web_fetch      (deterministic=False — real I/O)
-  - WRITE/EXEC : edit_file, write_file, bash               (deterministic=False — mutates the host, ungated)
+  - WRITE/EXEC : edit_file, write_file, bash               (deterministic=False — mutates the host,
+    ungated)
 
-A real agent topology passes `file_and_shell_suite`. NEXT (docs/tool-loop/tool-loop-tool-suite.md): per-tool
-msgspec input schemas; an OPT-IN `pause_await_input` gate for operators who want one; a
+A real agent topology passes `file_and_shell_suite`. NEXT (docs/tool-loop/tool-loop-tool-suite.md):
+per-tool msgspec input schemas; an OPT-IN `pause_await_input` gate for operators who want one; a
 substrate-native `delegate` tool.
 
 SAFETY: `edit_file`/`write_file`/`bash` mutate the host — by design, ungated by default. An operator

@@ -25,10 +25,10 @@ def swebench_oracle(
 ) -> ExternalGraderOracle:
     """An external-grader Oracle grading a coding run against SWE-bench: it reads the per-instance
     `resolved` from the harness report. The harness grades a BATCH (run_swebench over all instances)
-    BEFORE this Oracle reads one instance's verdict — so a SWE-bench assay runs the batch harness, then
-    the control plane reads each Case's verdict through this Oracle. `ground_truth` is the instance_id.
-    A missing report (the harness produced none for that instance) grades as not-resolved with a note,
-    never a crash. The grade is run-and-observe (replayable=False)."""
+    BEFORE this Oracle reads one instance's verdict — so a SWE-bench assay runs the batch harness,
+    then the control plane reads each Case's verdict through this Oracle. `ground_truth` is the
+    instance_id. A missing report (the harness produced none for that instance) grades as
+    not-resolved with a note, never a crash. The grade is run-and-observe (replayable=False)."""
 
     def grader(_record: list[Mapping[str, Any]], ground_truth: Any) -> tuple[bool, str]:
         instance_id = str(ground_truth)

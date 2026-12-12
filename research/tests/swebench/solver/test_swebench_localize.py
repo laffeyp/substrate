@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Observation contract for LOCALIZE (sprint 138). The parser + recall@k are pure units; the producer is
-run in a minimal topology and the SuspectFiles / EditLocations records are the observable (#24)."""
+"""Observation contract for LOCALIZE (sprint 138). The parser + recall@k are pure units; the
+producer is run in a minimal topology and the SuspectFiles / EditLocations records are the
+observable (#24)."""
 
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence

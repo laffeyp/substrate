@@ -5,9 +5,9 @@ seam, so the CLI (`research/scripts/bench_coding.py report`) and the substrate-u
 implementation and the arm matrix can't drift between them.
 
 Reconstructs CaseResults from the incrementally-written rows (null compute -> 0; a salvage/fail cell
-legitimately made no calls) and the Suite from the meta sidecar + the pre-registered coding bank, then
-runs the same `build_report`. Coding-assay-specific for now (it knows the coding bank); other assay
-types reconstruct their own suite when they exist."""
+legitimately made no calls) and the Suite from the meta sidecar + the pre-registered coding bank,
+then runs the same `build_report`. Coding-assay-specific for now (it knows the coding bank); other
+assay types reconstruct their own suite when they exist."""
 
 from __future__ import annotations
 
@@ -94,8 +94,9 @@ def _stub_arm_build(_case: Case) -> Topology:
 
 def _stub_oracle() -> LogProjectionOracle:
     """Report-only oracle placeholder — `build_report` reads the recorded `CaseResult` grades, not
-    the Suite's oracle. Constructing a real ExternalGraderOracle here would require a live report_dir
-    and a dataset_name pointing at the harness, which the report path has no business needing."""
+    the Suite's oracle. Constructing a real ExternalGraderOracle here would require a live
+    report_dir and a dataset_name pointing at the harness, which the report path has no business
+    needing."""
     return LogProjectionOracle(extract=lambda _record: None)
 
 
@@ -127,8 +128,8 @@ def _suite_from_meta_swebench(
     reconstruction without re-cloning). This branch reads the last two — the arm structure comes
     from the observed cell rows (so a mid-flight resume grades whatever actually ran, not what
     meta was configured to run), and the case set comes from the sidecar; a missing sidecar falls
-    back to the case_ids observed in the rows, which is sufficient for the paired McNemar / bootstrap
-    but drops the instance-level metadata a substrate-ui pane would render.
+    back to the case_ids observed in the rows, which is sufficient for the paired McNemar /
+    bootstrap but drops the instance-level metadata a substrate-ui pane would render.
 
     The oracle is a stub. `build_report` (assay/report.py:152-297) never calls `oracle.grade` — it
     walks the `CaseResult` list which already carries the recorded grade. Constructing a real
@@ -215,10 +216,11 @@ def suite_from_meta(
 
 
 def report_from_cells(cells_path: Path) -> tuple[Report, dict[str, Any]]:
-    """The whole read: rows + meta -> (Report, meta). The Report carries both currencies, the harsher
-    delta_vs_control + McNemar, the pass@1 bootstrap + margin-verdict + FDR. `meta['_provenance']`
-    flags whether the recorded config (the margin the verdict binds to) is verified / tampered /
-    unverified — so a post-hoc-edited margin cannot silently drive a confirmatory verdict.
+    """The whole read: rows + meta -> (Report, meta). The Report carries both currencies, the
+    harsher delta_vs_control + McNemar, the pass@1 bootstrap + margin-verdict + FDR.
+    `meta['_provenance']` flags whether the recorded config (the margin the verdict binds to) is
+    verified / tampered / unverified — so a post-hoc-edited margin cannot silently drive a
+    confirmatory verdict.
 
     Threads `meta.get("graded_rate_floor")` (stored by the confirmatory runner when a
     pre-registration is present) into `build_report` so the `RunUnpublishable` branch fires

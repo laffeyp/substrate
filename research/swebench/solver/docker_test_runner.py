@@ -3,15 +3,15 @@
 """DockerTestRunner — run an instance's tests in its container with a candidate patch applied.
 
 Env-gated (needs Docker + the per-instance swebench eval image). On
-arm64 it runs under emulation (`--platform linux/amd64`) — the path the gold smoke proved works. The repo
-lives at /testbed in the image (checked out at base_commit), so a model_patch (a git diff from base_commit)
-applies cleanly.
+arm64 it runs under emulation (`--platform linux/amd64`) — the path the gold smoke proved works. The
+repo lives at /testbed in the image (checked out at base_commit), so a model_patch (a git diff from
+base_commit) applies cleanly.
 
-`build_regression_command` keeps the firewall: it reuses ONLY the repo's env-setup (`pip install -e .`) and
-test-runner invocation (e.g. `pytest -rA`) from swebench's per-repo spec — NEVER the eval_script's test
-selection (which applies `test_patch` and names the held-out FAIL_TO_PASS/PASS_TO_PASS tests — that script
-IS the grade, review #67). The test FILES come from the checkout via the proximity picker, never the
-PASS_TO_PASS field.
+`build_regression_command` keeps the firewall: it reuses ONLY the repo's env-setup (`pip install -e
+.`) and test-runner invocation (e.g. `pytest -rA`) from swebench's per-repo spec — NEVER the
+eval_script's test selection (which applies `test_patch` and names the held-out
+FAIL_TO_PASS/PASS_TO_PASS tests — that script IS the grade, review #67). The test FILES come from
+the checkout via the proximity picker, never the PASS_TO_PASS field.
 """
 
 from __future__ import annotations
@@ -23,22 +23,25 @@ from collections.abc import Mapping
 from typing import Any
 
 # The swebench eval images activate a conda env named `testbed` holding the installed repo (seen in
-# make_test_spec(inst).eval_script). Reusing the activation + install is env-setup, NOT test selection.
+# make_test_spec(inst).eval_script). Reusing the activation + install is env-setup, NOT test
+# selection.
 TESTBED_ACTIVATE = "source /opt/miniconda3/bin/activate && conda activate testbed"
 
 
 def instance_image(instance_id: str, *, namespace: str = "swebench", arch: str = "x86_64") -> str:
     """The swebench eval image for an instance, e.g. pallets__flask-4045 ->
-    swebench/sweb.eval.x86_64.pallets_1776_flask-4045:latest (the `__`->`_1776_` rule from TestSpec)."""
+    swebench/sweb.eval.x86_64.pallets_1776_flask-4045:latest (the `__`->`_1776_` rule from
+    TestSpec)."""
     key = instance_id.replace("__", "_1776_")
     return f"{namespace}/sweb.eval.{arch}.{key}:latest"
 
 
 def repo_test_spec(repo: str, version: str) -> Mapping[str, Any]:
     """swebench's per-repo eval spec (`install`, `test_cmd`, ...) for a repo+version, read from
-    MAP_REPO_VERSION_TO_SPECS — the SAME source make_test_spec uses for env setup + the test runner, with
-    NONE of the eval_script's test selection / test_patch application (firewall). Lazy-imports swebench
-    (env-gated); raises KeyError if the repo/version is unknown so a missing spec fails loudly."""
+    MAP_REPO_VERSION_TO_SPECS — the SAME source make_test_spec uses for env setup + the test runner,
+    with NONE of the eval_script's test selection / test_patch application (firewall). Lazy-imports
+    swebench (env-gated); raises KeyError if the repo/version is unknown so a missing spec fails
+    loudly."""
     from swebench.harness.constants import MAP_REPO_VERSION_TO_SPECS  # lazy, env-gated
 
     return MAP_REPO_VERSION_TO_SPECS[repo][version]  # type: ignore[no-any-return]
@@ -71,7 +74,8 @@ def runner_flavor(test_cmd: str) -> str:
 
 
 def cmd_takes_paths(test_cmd: str) -> bool:
-    """Legacy alias — kept for the one caller that still checks the boolean.  Prefer `runner_flavor`."""
+    """Legacy alias — kept for the one caller that still checks the boolean.  Prefer
+    `runner_flavor`."""
     return runner_flavor(test_cmd) == PATH_RUNNER
 
 
@@ -94,11 +98,12 @@ def path_to_module_label(path: str) -> str:
 def build_regression_command(
     spec: Mapping[str, Any], regression_files: list[str], *, activate: str = TESTBED_ACTIVATE
 ) -> str:
-    """The firewall-clean in-container regression command: activate the testbed env, run the repo's OWN
-    install (`spec['install']`, e.g. `python -m pip install -e .` so the candidate's source change takes
-    effect) then the repo's OWN test runner (`spec['test_cmd']`, e.g. `pytest -rA`) over the chosen
-    `regression_files`. `regression_files` come from the proximity picker over the checkout — NEVER the
-    eval_script's selection / PASS_TO_PASS. Empty if there's nothing to run (no vacuous all-pass).
+    """The firewall-clean in-container regression command: activate the testbed env, run the repo's
+    OWN install (`spec['install']`, e.g. `python -m pip install -e .` so the candidate's source
+    change takes effect) then the repo's OWN test runner (`spec['test_cmd']`, e.g. `pytest -rA`)
+    over the chosen `regression_files`. `regression_files` come from the proximity picker over the
+    checkout — NEVER the eval_script's selection / PASS_TO_PASS. Empty if there's nothing to run (no
+    vacuous all-pass).
 
     F5 fix (review 2026-08-08): dispatches on the runner flavor. Path-taking runners (pytest) get
     file paths + `--continue-on-collection-errors`. Module-label runners (django's runtests.py,
@@ -153,8 +158,9 @@ def _emit_container_event(kind: str, payload: dict[str, object]) -> None:
 
 
 class DockerTestRunner:
-    """Run `test_command` in the instance container after applying `model_patch` to /testbed. Returns
-    (returncode, combined-output). A patch that fails to apply -> non-zero (an honest not-passed).
+    """Run `test_command` in the instance container after applying `model_patch` to /testbed.
+    Returns (returncode, combined-output). A patch that fails to apply -> non-zero (an honest
+    not-passed).
 
     Sprint 194 (roadmap v2 S5.3): emits typed `ContainerRequested` on entry then one of
     `ContainerExited` (normal termination — carries `exit_code`) or `ContainerKilled`
@@ -191,14 +197,15 @@ class DockerTestRunner:
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "patch.diff"), "w") as fh:
                 fh.write(model_patch)
-            # extra files (e.g. the generated reproduction test) land in /sol alongside the patch, so the
-            # test_command can reference them (`python /sol/repro.py`).
+            # extra files (e.g. the generated reproduction test) land in /sol alongside the patch,
+            # so the test_command can reference them (`python /sol/repro.py`).
             for rel, content in (extra_files or {}).items():
                 with open(os.path.join(d, rel), "w") as fh:
                     fh.write(content)
-            # apply the patch, then run the tests; `&&` so a failed apply short-circuits to non-zero. An
-            # EMPTY patch means "run on base_commit" (the passed-at-base run) — skip git apply, which errors
-            # on an empty file ("No valid patches in input", rc 128) and would short-circuit the test run.
+            # apply the patch, then run the tests; `&&` so a failed apply short-circuits to
+            # non-zero. An EMPTY patch means "run on base_commit" (the passed-at-base run) — skip
+            # git apply, which errors on an empty file ("No valid patches in input", rc 128) and
+            # would short-circuit the test run.
             apply = "" if not model_patch.strip() else "git apply -v /sol/patch.diff && "
             script = f"cd {self.testbed} && {apply}{test_command}"
             try:

@@ -163,8 +163,8 @@ def test_none_skips_only_optional_fields() -> None:
 
 
 def test_unmigrated_tool_gets_the_list_unchanged() -> None:
-    # every built-in tool is migrated by sprint 433; a tool built without `args_type` (a caller-composed
-    # tool) still gets the recorded list as given
+    # every built-in tool is migrated by sprint 433; a tool built without `args_type` (a
+    # caller-composed tool) still gets the recorded list as given
     args = [1, 2]
     t = Tool("x", "x", True, lambda a, ctx=None: a)
     assert t.args_type is None

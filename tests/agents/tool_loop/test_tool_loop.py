@@ -85,9 +85,10 @@ async def test_tool_loop_is_deterministic(tmp_path):
 @pytest.mark.timeout(20)
 async def test_real_tools_run_and_errors_stay_observations(tmp_path):
     # the real tool suite (write / read / surgical edit_file) runs through the SAME loop. The
-    # edit_file actually mutates the file — the line-numbered read-back proves it (line 2 beta -> BETA)
-    # — and a bad edit comes back as a typed ToolResult(ok=False), never a crash. The suite has
-    # side-effecting tools, so the run is deterministic=False (still a real, inspectable record).
+    # edit_file actually mutates the file — the line-numbered read-back proves it (line 2 beta ->
+    # BETA) — and a bad edit comes back as a typed ToolResult(ok=False), never a crash. The suite
+    # has side-effecting tools, so the run is deterministic=False (still a real, inspectable
+    # record).
     f = tmp_path / "work.txt"
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
@@ -149,9 +150,10 @@ async def test_edit_file_rejects_ambiguous_match_instead_of_mis_splicing(tmp_pat
 
 
 async def test_consecutive_rewrite_of_the_same_file_is_a_typed_observation_not_a_spin(tmp_path):
-    # reproduce-then-kill (arena, 2026-07-02): a strong model, told in-prompt not to, re-wrote the SAME
-    # file 16x without ever running it. A prompt is a request; the loop ENFORCES — a second consecutive
-    # write to the same file with no run/read between comes back ok=False, redirecting to verification.
+    # reproduce-then-kill (arena, 2026-07-02): a strong model, told in-prompt not to, re-wrote the
+    # SAME file 16x without ever running it. A prompt is a request; the loop ENFORCES — a second
+    # consecutive write to the same file with no run/read between comes back ok=False, redirecting
+    # to verification.
     f = tmp_path / "app.py"
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
@@ -170,10 +172,11 @@ async def test_consecutive_rewrite_of_the_same_file_is_a_typed_observation_not_a
 
 
 async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
-    # R-11a: externalize the verify policy the model may not hold. A model that RAN a failing command
-    # and then tries to declare success must not have "done" laundered — the loop re-prompts once, and
-    # if it STILL insists the FinalAnswer is marked [unverified] so the record can't claim success over
-    # a real exit != 0. Deterministic: a stub achat_tools responder (no live model, no luck).
+    # R-11a: externalize the verify policy the model may not hold. A model that RAN a failing
+    # command and then tries to declare success must not have "done" laundered — the loop re-prompts
+    # once, and if it STILL insists the FinalAnswer is marked [unverified] so the record can't claim
+    # success over a real exit != 0. Deterministic: a stub achat_tools responder (no live model, no
+    # luck).
     class _Stub:
         def __init__(self) -> None:
             self.n = 0
@@ -192,8 +195,8 @@ async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
         ) -> tuple[dict, ModelUsage]:  # noqa: ANN001, ARG002
             # OllamaResponder (the only real native-tool driver) carries BOTH achat_tools and its
             # metered sibling, so this faithful double does too — ToolCallingResponder names both.
-            # tool_loop's native branch calls only achat_tools; the metered method exists for Protocol
-            # faithfulness, with the word-count usage stand-in call_responder_metered uses.
+            # tool_loop's native branch calls only achat_tools; the metered method exists for
+            # Protocol faithfulness, with the word-count usage stand-in call_responder_metered uses.
             message = await self.achat_tools(prompt, tools)
             return message, ModelUsage(
                 model="stub",
@@ -221,10 +224,11 @@ async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
 
 
 async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
-    # R-11a conversion path (the branch the test above does NOT cover): a model runs a FAILING command,
-    # tries to declare done, gets re-prompted — and this time RESPONDS with a tool call that fixes it.
-    # The loop must CONTINUE (not halt), the fix must run clean, and the final answer must be clean (no
-    # [unverified]). Deterministic: a stub that fails, answers, then on the re-prompt runs a passing cmd.
+    # R-11a conversion path (the branch the test above does NOT cover): a model runs a FAILING
+    # command, tries to declare done, gets re-prompted — and this time RESPONDS with a tool call
+    # that fixes it. The loop must CONTINUE (not halt), the fix must run clean, and the final answer
+    # must be clean (no [unverified]). Deterministic: a stub that fails, answers, then on the
+    # re-prompt runs a passing cmd.
     from research.assay.agency import score_agency
 
     class _Stub:
@@ -250,8 +254,8 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
         ) -> tuple[dict, ModelUsage]:  # noqa: ANN001, ARG002
             # OllamaResponder (the only real native-tool driver) carries BOTH achat_tools and its
             # metered sibling, so this faithful double does too — ToolCallingResponder names both.
-            # tool_loop's native branch calls only achat_tools; the metered method exists for Protocol
-            # faithfulness, with the word-count usage stand-in call_responder_metered uses.
+            # tool_loop's native branch calls only achat_tools; the metered method exists for
+            # Protocol faithfulness, with the word-count usage stand-in call_responder_metered uses.
             message = await self.achat_tools(prompt, tools)
             return message, ModelUsage(
                 model="stub",
@@ -284,9 +288,9 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
 
 
 def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
-    # unique-or-error stays the DEFAULT (the mis-splice guard above); replace_all=true is the explicit
-    # opt-out for a deliberate rename-everywhere (Claude Code parity). The uniqueness safety is only
-    # waived when the caller asks for it, and the count is reported honestly.
+    # unique-or-error stays the DEFAULT (the mis-splice guard above); replace_all=true is the
+    # explicit opt-out for a deliberate rename-everywhere (Claude Code parity). The uniqueness
+    # safety is only waived when the caller asks for it, and the count is reported honestly.
     from substrate.agents.tools.file_tools import EditFile
     from substrate.agents.testing.tool_arguments import positional
 
@@ -308,8 +312,9 @@ def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
 
 def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
     # reproduce-then-kill (adversarial review, 2026-07-01): small models stringify scalars, and
-    # bool("false") is True — a naive bool(arg) would read replace_all="false" as True and DISABLE the
-    # unique-or-error guard (the destructive mis-splice class). The falsey spellings must stay False.
+    # bool("false") is True — a naive bool(arg) would read replace_all="false" as True and DISABLE
+    # the unique-or-error guard (the destructive mis-splice class). The falsey spellings must stay
+    # False.
     import pytest as _pytest
 
     from substrate.agents.tools.file_tools import EditFile
@@ -354,9 +359,9 @@ async def test_under_specified_tool_call_is_a_clear_typed_error(tmp_path):
 
 @pytest.mark.timeout(15)
 async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp_path):
-    # review #51 finding 2: a tool returning a non-RFC-8785-encodable value (a set) must come back as
-    # ToolResult(ok=False), NOT crash the Producer at emit. The loop pre-validates the output inside
-    # the try (canonical_bytes), so output-encodability is covered, not just tool exceptions.
+    # review #51 finding 2: a tool returning a non-RFC-8785-encodable value (a set) must come back
+    # as ToolResult(ok=False), NOT crash the Producer at emit. The loop pre-validates the output
+    # inside the try (canonical_bytes), so output-encodability is covered, not just tool exceptions.
     from substrate.agents.tools.tool import Tool
     from examples.tool_loop.calculator import CALCULATOR
 

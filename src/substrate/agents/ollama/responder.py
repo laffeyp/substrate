@@ -69,8 +69,8 @@ class OllamaResponder:
         self._model = model
         self._api_key = api_key
         self._temperature = temperature
-        # Ollama samples on a random seed unless one is given, so an unseeded call at temperature > 0
-        # is not reproducible run to run. A fixed `seed` makes the reply deterministic for a given
+        # Ollama samples on a random seed unless one is given, so an unseeded call at temperature >
+        # 0 is not reproducible run to run. A fixed `seed` makes the reply deterministic for a given
         # (model, prompt, options); distinct seeds give distinct-but-reproducible replies — which is
         # how a realmodel test shows independent members disagreeing without riding an RNG.
         self._seed = seed
@@ -103,8 +103,8 @@ class OllamaResponder:
     def model(self) -> str:
         """The model id this responder drives: the public read of the private `_model`
         the turn record tags. Declared on `ModelIntrospection` so the metadata probes reach it by
-        `isinstance` narrowing rather than a `getattr(responder, "_model", ...)` reach into a private
-        member. Read-only; `__init__` is the single writer of `_model`."""
+        `isinstance` narrowing rather than a `getattr(responder, "_model", ...)` reach into a
+        private member. Read-only; `__init__` is the single writer of `_model`."""
         return self._model
 
     @property
@@ -176,10 +176,10 @@ class OllamaResponder:
 
     @staticmethod
     def _usage(data: dict[str, object], model: str) -> ModelUsage:
-        """Read Ollama's native /api/chat accounting off the response — the fields `_content` used to
-        discard. prompt_eval_count = prompt tokens, eval_count = generated tokens. wall_ms is the
-        INFERENCE latency (prompt_eval_duration + eval_duration, ns -> ms) — NOT total_duration, which
-        folds in load_duration (seconds of VRAM load on a cold call) and would confound a
+        """Read Ollama's native /api/chat accounting off the response — the fields `_content` used
+        to discard. prompt_eval_count = prompt tokens, eval_count = generated tokens. wall_ms is the
+        INFERENCE latency (prompt_eval_duration + eval_duration, ns -> ms) — NOT total_duration,
+        which folds in load_duration (seconds of VRAM load on a cold call) and would confound a
         latency comparison by cache state. Falls back to total_duration only if the
         eval phases are absent. Missing or odd-typed fields degrade to 0, never raise."""
 

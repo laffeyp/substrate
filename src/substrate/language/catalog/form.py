@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The measures of one text's size, diversity, frequency, information, repetition, format and readability."""
+"""The measures of one text's size, diversity, frequency, information, repetition, format and
+readability."""
 
 from __future__ import annotations
 

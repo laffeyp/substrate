@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""SWE-bench external-grader Adapter — Sprint 5. Pure binding only: no Docker, no swebench installed.
+"""SWE-bench external-grader Adapter — Sprint 5. Pure binding only: no Docker, no swebench
+installed.
 
 Covers what the Adapter does WITHOUT the harness: forming the three-field prediction (no invented
 fields), writing predictions JSONL, reading `resolved` off a per-instance report.json (including the
 model-name '/'->'__' rewrite the harness uses), asserting the run-report schema_version, the
-constants-verify no-op when swebench is absent, and the Oracle reading a verdict from a pre-run report
-(stamped run-and-observe). The actual harness invocation (`run_swebench`) is env-gated and never called
-here — it needs Docker + swebench + image pulls on the Architect's box.
+constants-verify no-op when swebench is absent, and the Oracle reading a verdict from a pre-run
+report (stamped run-and-observe). The actual harness invocation (`run_swebench`) is env-gated and
+never called here — it needs Docker + swebench + image pulls on the Architect's box.
 """
 
 import json
@@ -79,8 +80,9 @@ def test_record_oracle_grades_the_extracted_patch_via_the_injected_grader():
 
 
 def test_record_oracle_drops_graded_test_edits_before_grading():
-    # #72 NET 1: the grade boundary filters the SelectedPatch against the instance's test_patch files, so a
-    # topology that emits a raw diff (no internal drop) can't weaken a graded test or collide with test_patch.
+    # #72 NET 1: the grade boundary filters the SelectedPatch against the instance's test_patch
+    # files, so a topology that emits a raw diff (no internal drop) can't weaken a graded test or
+    # collide with test_patch.
     captured = []
     oracle = swebench_record_oracle(
         report_root="/unused",

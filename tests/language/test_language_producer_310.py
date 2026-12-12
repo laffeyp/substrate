@@ -118,8 +118,8 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
             ("relation", "turn"),
         ]
         assert all(p["turn_index"] == turn for p in profiles)
-    # The turn is returned by return-on-language alone: a return-on-reply firing beside it would race
-    # the measurement, and the pause on Returned would cancel whatever was left of it.
+    # The turn is returned by return-on-language alone: a return-on-reply firing beside it would
+    # race the measurement, and the pause on Returned would cancel whatever was left of it.
     fired = [e["payload"]["trigger_id"] for e in events if e["kind"] == TRIGGER_FIRED]
     assert v.SessionTriggerId.RETURN_ON_REPLY not in fired
     assert fired.count(v.SessionTriggerId.RETURN_ON_LANGUAGE) == 2

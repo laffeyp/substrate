@@ -16,9 +16,9 @@ class ModelUsage(Struct, frozen=True):
     DeterministicResponder reports wall_ms=0 and word-count token estimates so a CI record stays
     byte-stable; a real OllamaResponder reports Ollama's own prompt_eval_count / eval_count and an
     inference-only wall time. `estimated` is True when the counts are a word-count stand-in rather
-    than provider truth, so a reader tells them apart from the DATA, not by parsing the model string.
-    All fields RFC-8785-encodable, so the event rides the bus like any other application kind
-    (Producer-declared, not a reserved substrate.* kind — the ToolCall precedent)."""
+    than provider truth, so a reader tells them apart from the DATA, not by parsing the model
+    string. All fields RFC-8785-encodable, so the event rides the bus like any other application
+    kind (Producer-declared, not a reserved substrate.* kind — the ToolCall precedent)."""
 
     model: str
     prompt_tokens: int
@@ -60,16 +60,16 @@ class Responder(Protocol):
     """The application-layer model seam: turn a `ModelRequest` into a `ModelResponse` (the answer
     text plus its `ModelUsage`). A Producer depends on this, not on a concrete model — CI hands it a
     deterministic stand-in, the walkthrough a real local LLM. One always-metered async method: the
-    sync and metered duplicates folded into it (stage 6, the `Responder` interface), so a caller never
-    branches between a metered and an unmetered path and a blocking implementation is wrapped once at
-    the edge. NOT a kernel primitive (the runtime never sees it); it lives among the structural
-    protocols because, like Producer and View, the user implements it by shape. `runtime_checkable`
-    tests only the presence of `respond` (signatures are ignored), which is why the narrow capability
-    Protocols in `substrate.agents.model_capabilities` — `ToolCallingResponder`, `StreamingResponder` — state the
-    extra capabilities and an adapter declares which it holds. The records (`ModelRequest`,
-    `ModelResponse`) live in `substrate.types`, below this module, so naming them here needs no upward
-    import; the reference adapters (DeterministicResponder, OllamaResponder) live in
-    `substrate.reference`."""
+    sync and metered duplicates folded into it (stage 6, the `Responder` interface), so a caller
+    never branches between a metered and an unmetered path and a blocking implementation is wrapped
+    once at the edge. NOT a kernel primitive (the runtime never sees it); it lives among the
+    structural protocols because, like Producer and View, the user implements it by shape.
+    `runtime_checkable` tests only the presence of `respond` (signatures are ignored), which is why
+    the narrow capability Protocols in `substrate.agents.model_capabilities` —
+    `ToolCallingResponder`, `StreamingResponder` — state the extra capabilities and an adapter
+    declares which it holds. The records (`ModelRequest`, `ModelResponse`) live in
+    `substrate.types`, below this module, so naming them here needs no upward import; the reference
+    adapters (DeterministicResponder, OllamaResponder) live in `substrate.reference`."""
 
     async def respond(self, request: ModelRequest) -> ModelResponse: ...
 

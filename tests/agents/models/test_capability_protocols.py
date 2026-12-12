@@ -44,7 +44,8 @@ def test_protocols_are_runtime_checkable() -> None:
 
 
 def test_tool_calling_responder_capability() -> None:
-    # OllamaResponder declares achat_tools + achat_tools_metered; the deterministic stand-in does not.
+    # OllamaResponder declares achat_tools + achat_tools_metered; the deterministic stand-in does
+    # not.
     assert isinstance(_ollama(), ToolCallingResponder) is True
     assert isinstance(DeterministicResponder(), ToolCallingResponder) is False
     # CommandLineResponder drives tools through the text convention, not native achat_tools.
@@ -76,8 +77,8 @@ def test_command_metadata_reads_match_the_probes() -> None:
 
 def test_command_metadata_surface_is_name_and_command() -> None:
     # Faithfulness guard: CommandMetadata names exactly name + command (the surface any one concrete
-    # driver actually carries). context_tokens / _model live on a different driver and are a separate
-    # probe; bundling them here would leave CommandMetadata satisfied by no driver.
+    # driver actually carries). context_tokens / _model live on a different driver and are a
+    # separate probe; bundling them here would leave CommandMetadata satisfied by no driver.
     hints = get_type_hints(CommandMetadata)
     assert set(hints) == {"name"}  # command is a property, not an annotated data member
     assert hints["name"] is str

@@ -77,10 +77,10 @@ def has_torn_tail(root: Path | str) -> bool:
 
 
 def read_first_envelope(root: Path | str) -> dict[str, Any] | None:
-    """The record's first envelope (seq 0, normally `substrate.RunStarted`), reading and CRC-checking
-    only its first line. None when the record has no complete first frame. For catalog-style
-    readers that need one fact per record across thousands of records; `read_record` loads and
-    verifies whole segments (list_records took 7.8 s over 4,394 sessions)."""
+    """The record's first envelope (seq 0, normally `substrate.RunStarted`), reading and
+    CRC-checking only its first line. None when the record has no complete first frame. For
+    catalog-style readers that need one fact per record across thousands of records; `read_record`
+    loads and verifies whole segments (list_records took 7.8 s over 4,394 sessions)."""
     root = Path(root)
     segs = sealed_segments(root)
     first = segs[0] if segs else hot_segment(root)
@@ -241,8 +241,9 @@ def _read_record_raw(
                 try:
                     envelope = framing.verify_line(line[:-1])
                 except (CRCMismatchError, TornFrameError) as exc:
-                    # a corrupt frame in a SEALED segment is data loss (the segment is supposed to be
-                    # immutable + complete). Fatal, like a seq gap — but say WHERE (segment + line).
+                    # a corrupt frame in a SEALED segment is data loss (the segment is supposed to
+                    # be immutable + complete). Fatal, like a seq gap — but say WHERE (segment +
+                    # line).
                     raise CRCMismatchError(
                         f"corruption in sealed segment {seg.name} at line {offset}: {exc}"
                     ) from exc

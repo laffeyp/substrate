@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 433: edit_file, write_file, bash, bash_output, bash_stop, bash_tasks, web_fetch, add and mul
-read typed args Structs decoded from the UNCHANGED recorded positional list. For each, the tables pin what
-the pre-seam list body produced: the recorded ToolCall.args, the ToolResult payload, the error type and
-text; and arguments_schema(Struct) equals the tool's pre-437 schema literal entry
-(tests/fixtures/tool_schemas_437.json). Bodies that write or start tasks run against a fresh fixture per
-call and pin the resulting file tree as well as the return value."""
+"""Sprint 433: edit_file, write_file, bash, bash_output, bash_stop, bash_tasks, web_fetch, add and
+mul read typed args Structs decoded from the UNCHANGED recorded positional list. For each, the
+tables pin what the pre-seam list body produced: the recorded ToolCall.args, the ToolResult payload,
+the error type and text; and arguments_schema(Struct) equals the tool's pre-437 schema literal entry
+(tests/fixtures/tool_schemas_437.json). Bodies that write or start tasks run against a fresh fixture
+per call and pin the resulting file tree as well as the return value."""
 
 from __future__ import annotations
 
@@ -66,7 +66,8 @@ def _stop_tasks() -> Any:
 
 
 def _norm(value: Any) -> Any:
-    """A task's id, pid, files and runtime differ between any two runs; every other key is compared."""
+    """A task's id, pid, files and runtime differ between any two runs; every other key is
+    compared."""
     if isinstance(value, str):
         return re.sub(r"bg_[0-9a-f]{8}", "bg_<n>", value)  # the id also appears in the stderr notes
     if isinstance(value, dict):
@@ -103,7 +104,8 @@ def _fixture_ws(ws: Path) -> None:
 
 
 def _stateful(ws: Path, call: Callable[[Any], Any]) -> Callable[[Any], Any]:
-    """Each call starts from the same file tree and reports the tree it left, with the return value."""
+    """Each call starts from the same file tree and reports the tree it left, with the return
+    value."""
 
     def run(a: Any) -> Any:
         _fixture_ws(ws)

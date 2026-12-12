@@ -141,8 +141,8 @@ class RunTopologyPollArgs(Struct, frozen=True):
 
 
 class ListRecordsArgs(Struct, frozen=True):
-    """list_records' arguments, loose like `RunTopologyArgs`. `since_ts` defaults to `UNSET`: the body
-    converts it with `float()` whenever the key is present, so a present null still raises."""
+    """list_records' arguments, loose like `RunTopologyArgs`. `since_ts` defaults to `UNSET`: the
+    body converts it with `float()` whenever the key is present, so a present null still raises."""
 
     status: Any = None
     since_ts: Any = UNSET

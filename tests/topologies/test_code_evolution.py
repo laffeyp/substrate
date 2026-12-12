@@ -3,9 +3,10 @@
 """code_evolution — the evolutionary loop's decisions (pure) + the topology wiring (integration).
 
 The EA decisions (selection, terminate-at-budget, exhaust, stagnation) are a PURE function, tested
-directly and exhaustively. The topology run is an outcome-deterministic smoke test (CI responders draft
-a fixed correct genome; the loop must run its generations, select on cost, and reach a terminal) — the
-real claim (does evolution lower cost vs best-of-N) needs real models and the assay, not this.
+directly and exhaustively. The topology run is an outcome-deterministic smoke test (CI responders
+draft a fixed correct genome; the loop must run its generations, select on cost, and reach a
+terminal) — the real claim (does evolution lower cost vs best-of-N) needs real models and the assay,
+not this.
 """
 
 import asyncio

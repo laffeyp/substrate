@@ -13,8 +13,8 @@ from enum import StrEnum
 
 
 class DriverFamily(StrEnum):
-    """The two driver families the daemon dispatches on. raw `"deterministic"` / `"ollama"` string comparisons across the
-    daemon become typed enum members. Specific model tags (e.g.
+    """The two driver families the daemon dispatches on. raw `"deterministic"` / `"ollama"` string
+    comparisons across the daemon become typed enum members. Specific model tags (e.g.
     `"kimi-k2.6:cloud"`) stay as free-form strings — those are external
     configuration values, not internal enum-shaped identifiers.
     Boundary handlers validate via `DriverFamily(raw_value)`."""

@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Peter Laffey
 """The caller's hold on its runs (session vocabulary § Z.1, research r9 § 4).
 
-A run started by a session belongs to that session. `RunTable.start` runs it on its own event loop in
-a worker thread and returns at once. When the run is started from inside the caller's tool, its
+A run started by a session belongs to that session. `RunTable.start` runs it on its own event loop
+in a worker thread and returns at once. When the run is started from inside the caller's tool, its
 `TopologyRunStarted` is posted into the caller's record then, with the seq of the `ToolCall` that
 started it. When the run ends, the caller's next model step writes `TopologyRunEnded` and tells the
 model once, as it does for a background command (`BackgroundTaskEnded`). The caller can stop a run:
@@ -99,8 +99,9 @@ class RunTable:
         record_root: Path,
         ctx: ToolContext | None = None,
     ) -> HeldRun:
-        """Start the run and return at once. Posts `TopologyRunStarted` into the caller's record when
-        called from inside the caller's tool (`ctx` is that tool's context; None outside one)."""
+        """Start the run and return at once. Posts `TopologyRunStarted` into the caller's record
+        when called from inside the caller's tool (`ctx` is that tool's context; None outside
+        one)."""
         held = HeldRun(
             owner=owner,
             run_id=run_id,
@@ -187,7 +188,8 @@ class RunTable:
         return out
 
     def replay(self, owner: str, run_id: str) -> dict[str, Any]:
-        """The kernel's level-2 replay of the run's record: every recorded decision checked by hash."""
+        """The kernel's level-2 replay of the run's record: every recorded decision checked by
+        hash."""
         held = self._get(owner, run_id)
         result = replay(held.record_root, "2")
         return {

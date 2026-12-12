@@ -2,8 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """The solve-and-grade topology: the swebench solver plus a grade producer on its SelectedPatch.
 
-An evaluation composition, so it lives in assay with the grade producer it adds (it sat in `topologies/swebench_solver`, which then imported assay while assay imported the solver,
-a package cycle).
+An evaluation composition, so it lives in assay with the grade producer it adds (it sat in
+`topologies/swebench_solver`, which then imported assay while assay imported the solver, a package
+cycle).
 """
 
 from __future__ import annotations
@@ -54,13 +55,13 @@ def swebench_solve_and_grade_topology(
 
     Stage 5 (group 6): composed as a frozen `Topology`. The repair `Topology` is taken as a
     `Fragment` (its producers/views/triggers, minus its own initial + `RepairSummary` termination),
-    the shared `grade_piece` adds the `grader` Producer + `grade` Trigger, and the composing Topology
-    keeps the repair run-start Initial and sets the `GradeResult | quiescence` termination. The
-    overriding termination that the builder set after `build_repair(b)` is now just this one
+    the shared `grade_piece` adds the `grader` Producer + `grade` Trigger, and the composing
+    Topology keeps the repair run-start Initial and sets the `GradeResult | quiescence` termination.
+    The overriding termination that the builder set after `build_repair(b)` is now just this one
     terminal — `as_fragment()` drops the repair topology's `RepairSummary` terminal. The same
-    reasoning holds: `RepairSummary` lands on the same `SelectedPatch` that triggers the grader, so a
-    `RepairSummary` terminal would race-cancel the grade; `GradeResult` is the post-solve terminal and
-    `quiescence` catches the Exhausted path where no `SelectedPatch` was ever emitted."""
+    reasoning holds: `RepairSummary` lands on the same `SelectedPatch` that triggers the grader, so
+    a `RepairSummary` terminal would race-cancel the grade; `GradeResult` is the post-solve terminal
+    and `quiescence` catches the Exhausted path where no `SelectedPatch` was ever emitted."""
     from research.swebench.grade_producer import grade_piece
 
     repair = swebench_repair_topology(

@@ -6,17 +6,17 @@ parity W2.1, research r8 § 4.6).
 Every child is a session in the registry: it has a record, a pane a person can write to, and its
 caller as its parent (`composite_of`), so ending or deleting the caller ends or deletes it. A child
 runs on the model the call names, else on the caller's; in the caller's workspace; with the caller's
-guidance bundle, length, tone, handoff and tool allow-list (a read-only caller makes a read-only child). Its
-turn runs to the session's own step limit, and its answer is the tool's result. A call can instead
-route the task to a standing session by name, or fan out to several children at once.
+guidance bundle, length, tone, handoff and tool allow-list (a read-only caller makes a read-only
+child). Its turn runs to the session's own step limit, and its answer is the tool's result. A call
+can instead route the task to a standing session by name, or fan out to several children at once.
 
 Before K323 the default child was a bare `tool_loop` agent capped at six steps, with no pane, and a
 fan-out child with no driver ran on the deterministic stand-in.
 
 CAPS. Depth counts the caller's ancestors in the registry (a child that delegates is one deeper);
 `max_children` bounds how many children one tool instance starts; `max_total_children` bounds the
-whole tree under the topmost ancestor. At any cap the call raises, which the loop records as a failed
-`ToolResult` the model reads. Interrupting the caller's turn interrupts its children's turns.
+whole tree under the topmost ancestor. At any cap the call raises, which the loop records as a
+failed `ToolResult` the model reads. Interrupting the caller's turn interrupts its children's turns.
 """
 
 from __future__ import annotations
@@ -54,12 +54,12 @@ _CONTEXT_SLICE_CAP_BYTES = 8192  # the tech spec explicit cap
 
 
 class DelegateArgs(Struct, frozen=True):
-    """delegate's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
-    carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips a bare
-    `[task]`. Every field is `Any`: the body owns the coercion and the error text the model reads;
-    the Struct is only the named decode target. `baseline` is no schema property; it is kept so a
-    call carrying it is still refused by the body (an unknown key would otherwise be dropped by the
-    decode)."""
+    """delegate's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the
+    schema carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips
+    a bare `[task]`. Every field is `Any`: the body owns the coercion and the error text the model
+    reads; the Struct is only the named decode target. `baseline` is no schema property; it is kept
+    so a call carrying it is still refused by the body (an unknown key would otherwise be dropped by
+    the decode)."""
 
     task: Any = ""
     model: Any = ""

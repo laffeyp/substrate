@@ -31,17 +31,18 @@ class FirewallViolation(ValueError):
 
 
 def firewall_check(instance: Mapping[str, Any]) -> tuple[bool, str]:
-    """Per-instance firewall assertion (reviews #53 / #58 / #64) — the solver may NEVER see the held-out
-    tests. Two conditions, both data-level over the instance:
+    """Per-instance firewall assertion (reviews #53 / #58 / #64) — the solver may NEVER see the
+    held-out tests. Two conditions, both data-level over the instance:
 
-      - files(patch) ∩ files(test_patch) == ∅: the gold SOURCE fix does not touch the graded test files.
-        A shared file means a held-out (FAIL_TO_PASS) test could be a PRE-EXISTING test the gold patch
-        flips fail->pass — present at base_commit, visible to the solver. That instance leaks the grade.
-      - every FAIL_TO_PASS test file ∈ files(test_patch): the graded tests are ADDED by test_patch, so they
-        are ABSENT from the base repo the solver works on (the structural firewall).
+      - files(patch) ∩ files(test_patch) == ∅: the gold SOURCE fix does not touch the graded test
+        files. A shared file means a held-out (FAIL_TO_PASS) test could be a PRE-EXISTING test the
+        gold patch flips fail->pass — present at base_commit, visible to the solver. That instance
+        leaks the grade.
+      - every FAIL_TO_PASS test file ∈ files(test_patch): the graded tests are ADDED by test_patch,
+        so they are ABSENT from the base repo the solver works on (the structural firewall).
 
-    Returns (ok, reason). Exclude or flag any instance that fails when assembling a firewall-clean set;
-    prefer SWE-bench_Verified (human-curated) as the base."""
+    Returns (ok, reason). Exclude or flag any instance that fails when assembling a firewall-clean
+    set; prefer SWE-bench_Verified (human-curated) as the base."""
     import ast
     import re
 

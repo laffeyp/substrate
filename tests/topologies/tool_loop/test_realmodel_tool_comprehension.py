@@ -370,9 +370,9 @@ async def test_inspect_record_summary_read_back_by_model(
     # (`pytest-NNNN`) changed the prompt, and with it the reply, on every run.
     monkeypatch.chdir(tmp_path)
     # The session's own record goes in its own folder, not beside the seeded one: a mistyped path
-    # (the model drops `/seeded` from pytest's long tmp path, K340-Q-1) then gets an error naming one
-    # record, the seeded one (K341), where beside it the error named the session's own live record too
-    # and the model read that one.
+    # (the model drops `/seeded` from pytest's long tmp path, K340-Q-1) then gets an error naming
+    # one record, the seeded one (K341), where beside it the error named the session's own live
+    # record too and the model read that one.
     record_root, _ws, factory = _open_session(
         tmp_path=tmp_path / "session",
         tools=tools,

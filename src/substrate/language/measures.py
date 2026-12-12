@@ -200,7 +200,8 @@ def compression_ratio(text: str, level: int = ZLIB_LEVEL) -> float | None:
     return len(zlib.compress(raw, level)) / len(raw) if raw else None
 
 
-# ---- repetition and burstiness --------------------------------------------------------------------
+# ---- repetition and burstiness
+# --------------------------------------------------------------------
 
 
 def ngrams(runs: Sequence[Sequence[str]], n: int) -> list[tuple[str, ...]]:
@@ -309,7 +310,8 @@ def format_rates(counts: FormatCounts, word_count: int) -> dict[str, float | Non
     return {f: 1000 * getattr(counts, f) / word_count for f in fields}
 
 
-# ---- readability ----------------------------------------------------------------------------------
+# ---- readability
+# ----------------------------------------------------------------------------------
 
 
 @cache

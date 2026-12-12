@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""EXPLORATORY real-MODEL solve of ONE SWE-bench instance through `swebench_repair_topology` (review #69
-NET: keep the first real-model solve EXPLORATORY — a single instance, NOT a reported resolve-rate; the
-power gates + the exclude-disclosure gate the RATE, not this).
+"""EXPLORATORY real-MODEL solve of ONE SWE-bench instance through `swebench_repair_topology` (review
+#69 NET: keep the first real-model solve EXPLORATORY — a single instance, NOT a reported
+resolve-rate; the power gates + the exclude-disclosure gate the RATE, not this).
 
-A real Ollama coder model localizes + drafts SEARCH/REPLACE edits; the topology emits the first patch that
-applied; the swebench Docker oracle grades it. There is no in-topology test selection (retired, sprint 451;
-the harness grades). Banks recall@k (did localization even contain the gold files — a localization miss is
-attributable, #61). Real, slow, env-gated (Docker + the cached image + a live Ollama). Run on the
-Architect's box, never CI.
+A real Ollama coder model localizes + drafts SEARCH/REPLACE edits; the topology emits the first
+patch that applied; the swebench Docker oracle grades it. There is no in-topology test selection
+(retired, sprint 451; the harness grades). Banks recall@k (did localization even contain the gold
+files — a localization miss is attributable, #61). Real, slow, env-gated (Docker + the cached
+image + a live Ollama). Run on the Architect's box, never CI.
 
 Usage: uv run python research/scripts/solve_instance.py [instance_id] [model]
        (defaults: pallets__flask-4045, qwen2.5-coder:7b)
@@ -121,10 +121,11 @@ def main() -> None:
 
     print("\ngrading the chosen patch with the swebench oracle (Docker)...", flush=True)
     pred = make_prediction(IID, selected[0]["model_patch"], model_name="substrate-solver")
-    # run_id MUST be unique per (model, patch): the swebench harness caches by run_id+model+instance and
-    # SKIPS re-evaluation if that dir exists ("1 instances already run, skipping") -> a constant run_id makes
-    # a second run silently REUSE the first run's verdict (caught reading the harness log #154). Hash the
-    # patch so distinct patches grade fresh and an identical re-run still caches correctly.
+    # run_id MUST be unique per (model, patch): the swebench harness caches by run_id+model+instance
+    # and SKIPS re-evaluation if that dir exists ("1 instances already run, skipping") -> a constant
+    # run_id makes a second run silently REUSE the first run's verdict (caught reading the harness
+    # log #154). Hash the patch so distinct patches grade fresh and an identical re-run still caches
+    # correctly.
     patch_hash = hashlib.sha1(
         selected[0]["model_patch"].encode(), usedforsecurity=False
     ).hexdigest()[:8]

@@ -103,7 +103,8 @@ def classify_reason_string(message: str) -> str:
 
 def read_meta(cells_path: Path) -> dict[str, Any]:
     """The provenance sidecar (config fingerprint, models, margin, pass_k, trials) — `{}` for a
-    pre-provenance run; the report still reconstructs from defaults (arm structure is in the rows)."""
+    pre-provenance run; the report still reconstructs from defaults (arm structure is in the
+    rows)."""
     meta = cells_path.with_suffix(".meta.json")
     return json.loads(meta.read_text()) if meta.exists() else {}
 
@@ -154,10 +155,10 @@ def read_report(cells_path: Path) -> ReportFile | None:
 def read_cases_sidecar(cells_path: Path) -> list[dict[str, Any]]:
     """The `.cases.json` sidecar the SWE-bench confirmatory runner writes alongside the JSONL
     (gap #7 at research/scripts/assay_swebench_confirmatory.py:177). One entry per prepared Case,
-    carrying `case_id`, `instance_id`, `repo`, `base_commit`, `image`, `regression_files`, `exclude`,
-    `passed_at_base`. Missing sidecar returns `[]` — `suite_from_meta` then reconstructs the case
-    set from the observed cell rows, which is enough for the paired-comparison report even without
-    the runner primitives (those are needed only for a re-run, not for scoring)."""
+    carrying `case_id`, `instance_id`, `repo`, `base_commit`, `image`, `regression_files`,
+    `exclude`, `passed_at_base`. Missing sidecar returns `[]` — `suite_from_meta` then reconstructs
+    the case set from the observed cell rows, which is enough for the paired-comparison report even
+    without the runner primitives (those are needed only for a re-run, not for scoring)."""
     sidecar = cells_path.with_suffix(".cases.json")
     if not sidecar.exists():
         return []
@@ -173,12 +174,13 @@ def provenance_status(meta: dict[str, Any], rows: list[dict[str, Any]]) -> str:
     """Is the recorded config trustworthy — or was the (editable) meta sidecar tampered post-hoc to
     manufacture a verdict (the cargo-cult via a loosened margin)?
 
-      - verified: the meta's config_fp matches BOTH a recompute of its own config fields (so the margin/
-        models were not edited) AND the fingerprint stamped on the cells at run time (the tamper-evident
-        anchor in the append-only cell log).
-      - tampered: a config_fp is present but does NOT match the recompute or the cells — the sidecar was
-        changed after the run.
-      - unverified: no fingerprint to check (a pre-provenance run); the verdict stands but is unanchored."""
+      - verified: the meta's config_fp matches BOTH a recompute of its own config fields (so the
+        margin/ models were not edited) AND the fingerprint stamped on the cells at run time (the
+        tamper-evident anchor in the append-only cell log).
+      - tampered: a config_fp is present but does NOT match the recompute or the cells — the sidecar
+        was changed after the run.
+      - unverified: no fingerprint to check (a pre-provenance run); the verdict stands but is
+        unanchored."""
     stored = meta.get("config_fp")
     cell_fps = {str(r.get("config_fp")) for r in rows if r.get("config_fp")}
     if not stored and not cell_fps:

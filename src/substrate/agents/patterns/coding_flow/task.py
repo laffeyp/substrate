@@ -122,8 +122,9 @@ def handle(store: Store, command: str) -> str:
 """
 
 # A buggy candidate: an unknown command falls through to "OK" instead of "ERR" (fails
-# test_unknown_command) and GET of a missing key returns "" instead of "NIL" (fails test_get_missing).
-# ruff/mypy-clean but behaviourally wrong — exactly the case build-validation must catch.
+# test_unknown_command) and GET of a missing key returns "" instead of "NIL" (fails
+# test_get_missing). ruff/mypy-clean but behaviourally wrong — exactly the case build-validation
+# must catch.
 _BAD = """\
 # path: store.py
 ```python
@@ -164,7 +165,8 @@ def handle(store: Store, command: str) -> str:
 
 
 def kvstore_task() -> CodingTask:
-    """The demo task: a two-file in-memory key-value store + router, gated by ruff + mypy + pytest."""
+    """The demo task: a two-file in-memory key-value store + router, gated by ruff + mypy +
+    pytest."""
     return CodingTask(
         name="kvstore",
         spec=_SPEC,

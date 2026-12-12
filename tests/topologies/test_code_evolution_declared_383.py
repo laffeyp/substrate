@@ -21,8 +21,8 @@ from tests.support.code_evolution_task import GENOME, TASK
 
 def _cfg() -> dict[str, object]:
     # n=1: one slot per generation, so the evaluator subprocess gates never race — the Fitness
-    # emission order is fully determined. The loop still runs mutate -> evaluate -> breed -> spawn ->
-    # evaluate -> breed -> evolve across two generations, exercising all four Producers.
+    # emission order is fully determined. The loop still runs mutate -> evaluate -> breed -> spawn
+    # -> evaluate -> breed -> evolve across two generations, exercising all four Producers.
     return dict(n=1, max_gens=2, patience=5, deterministic=True)
 
 

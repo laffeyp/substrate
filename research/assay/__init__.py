@@ -5,8 +5,9 @@ benchmark, distinct from the runtime's intrinsic validation (conformance / repla
 which prove the wiring runs, not that a topology beats a baseline).
 
 Working name "assay" (a test of worth); the package name is provisional pending the vocabulary
-session (docs/benchmarking/benchmarking-design-round1.md §8.4). Sprint 2 ships the Oracle taxonomy; later sprints
-add the control-ran conformance check and the control plane (Suite / Arm / Trial / Report).
+session (docs/benchmarking/benchmarking-design-round1.md §8.4). Sprint 2 ships the Oracle taxonomy;
+later sprints add the control-ran conformance check and the control plane (Suite / Arm / Trial /
+Report).
 
 Layering: research imports `substrate` and `substrate.agents` by public name and the `research`
 modules beside it; nothing in the `substrate` package imports research.

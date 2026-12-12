@@ -36,7 +36,8 @@ _TO_SEQ = "to_seq"
 
 
 def language_input(turn_index: int, from_seq: int, to_seq: int) -> dict[str, int]:
-    """The `language-on-reply` trigger's input: the turn, from its UserMessage to its final reply."""
+    """The `language-on-reply` trigger's input: the turn, from its UserMessage to its final
+    reply."""
     return {_TURN_INDEX: turn_index, _FROM_SEQ: from_seq, _TO_SEQ: to_seq}
 
 

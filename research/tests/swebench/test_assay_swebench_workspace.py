@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The SWE-bench workspace diff seam: turn a changed checkout into a model_patch, dropping test-file edits
-(which collide with the held-out test_patch and cause false not-resolves). git is real; no Docker."""
+"""The SWE-bench workspace diff seam: turn a changed checkout into a model_patch, dropping test-file
+edits (which collide with the held-out test_patch and cause false not-resolves). git is real; no
+Docker."""
 
 import subprocess
 from pathlib import Path
@@ -37,7 +38,8 @@ def test_graded_test_files_parses_the_graded_test_set():
 
 
 def test_filter_diff_drops_drop_files_even_when_not_test_named():
-    # a file the held-out test_patch touches but that ISN'T test-named must still be dropped (collision).
+    # a file the held-out test_patch touches but that ISN'T test-named must still be dropped
+    # (collision).
     diff = (
         "diff --git a/app/weird_grader.py b/app/weird_grader.py\n@@ -1 +1 @@\n-a\n+b\n"
         "diff --git a/src/app.py b/src/app.py\n@@ -1 +1 @@\n-x\n+y\n"
@@ -70,8 +72,8 @@ def test_filter_diff_drops_test_sections_keeps_source():
 
 
 def test_filter_diff_handles_quoted_test_path():
-    # git quotes paths with spaces; a quoted TEST path (test_*.py with a space) must still be dropped,
-    # not inherit the previous section's keep-state (review #71 NET 1).
+    # git quotes paths with spaces; a quoted TEST path (test_*.py with a space) must still be
+    # dropped, not inherit the previous section's keep-state (review #71 NET 1).
     diff = (
         'diff --git "a/tests/test_weird thing.py" "b/tests/test_weird thing.py"\n@@ -1 +1 @@\n-a\n+b\n'
         "diff --git a/src/app.py b/src/app.py\n@@ -1 +1 @@\n-x\n+y\n"

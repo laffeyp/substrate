@@ -17,7 +17,8 @@ class EnsembleResponder:
     """A Responder that cycles through a list of backend Responders on each successive call.
     Each `respond(request)` invocation routes to the next backend in round-robin order
     (index 0, 1, ..., N-1, 0, 1, ...) and forwards that backend's `ModelResponse` unchanged — an
-    ensemble adds routing, not accounting. Sprint 157b; folded onto the one model-call seam (stage 6).
+    ensemble adds routing, not accounting. Sprint 157b; folded onto the one model-call seam (stage
+    6).
     """
 
     def __init__(self, responders: Sequence[Responder]) -> None:
@@ -36,10 +37,10 @@ class EnsembleResponder:
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
         """The one model-call seam (stage 6, the merge). Advances the round-robin counter — exactly
-        one wrapped call per invocation — and forwards DIRECTLY to the chosen backend's `respond`. The
-        backend is typed `Responder`, so the call resolves statically through the type, not a runtime
-        capability probe or a cast scaffold. The result is the backend's own `ModelResponse`,
-        unchanged."""
+        one wrapped call per invocation — and forwards DIRECTLY to the chosen backend's `respond`.
+        The backend is typed `Responder`, so the call resolves statically through the type, not a
+        runtime capability probe or a cast scaffold. The result is the backend's own
+        `ModelResponse`, unchanged."""
         return await self._next().respond(request)
 
 

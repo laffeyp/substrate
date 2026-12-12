@@ -8,14 +8,15 @@ asserts the claim FROM THE RECORD. The model's words are non-deterministic and i
 topology's BEHAVIOUR is what we assert, with a deterministic predicate — NEVER an LLM-as-judge.
 
 Every predicate here is SUBSTANTIVE and is built to FAIL on a thin/wrong run, not just on a crash:
-it asserts the *thing* (distinct answers = real disagreement; the decision parsed from the real turn,
-not the detector's CI fallback; recursion actually reaching the depth bound), never just "an event
-exists". A predicate that cannot fail on a thin run is worthless (see the suite's history: a
+it asserts the *thing* (distinct answers = real disagreement; the decision parsed from the real
+turn, not the detector's CI fallback; recursion actually reaching the depth bound), never just "an
+event exists". A predicate that cannot fail on a thin run is worthless (see the suite's history: a
 div-by-zero "ensemble" where everyone agreed once passed a shell predicate).
 
 MODELS: weak+fast `llama3.2:1b` where the claim is STRUCTURAL (it just needs real output); the
 capable `qwen2.5:7b-instruct` where the claim needs reasoning (disagreement, debate progression,
-role-divergent review, a real game decision). `deepseek-r1:8b` is avoided — it returns empty content.
+role-divergent review, a real game decision). `deepseek-r1:8b` is avoided — it returns empty
+content.
 
 GATING — two outcomes, never conflated:
   - a required model ABSENT  -> SKIP (reason names the model); inert on machines without it.
@@ -106,8 +107,9 @@ async def test_ensemble_real_disagreement_and_cancel(tmp_path):
     answers = [e["payload"]["answer"].strip().lower() for e in envs if e["kind"] == "Candidate"]
     verdicts = [e for e in envs if e["kind"] == "Verdict"]
     cancelled = [e for e in envs if e["kind"] == "substrate.ProducerCancelled"]
-    # SUBSTANCE: the members are INDEPENDENT — three seeds give three distinct real answers, recorded
-    # as separate Candidates (the ensemble does not collapse N members into one call). Deterministic.
+    # SUBSTANCE: the members are INDEPENDENT — three seeds give three distinct real answers,
+    # recorded as separate Candidates (the ensemble does not collapse N members into one call).
+    # Deterministic.
     assert len(set(answers)) >= 2, f"members not independent; answers={answers}"
     assert len(verdicts) == 1 and verdicts[0]["payload"]["chosen"], "no real adjudication"
     assert len(cancelled) >= 2, "cancel-all-others did not fire on both lingering members"
@@ -132,10 +134,11 @@ async def test_code_review_role_divergence_and_cancel(tmp_path):
         responders={r: OllamaResponder(_SMART, max_tokens=256) for r in DEFAULT_ROLES},
         judge=OllamaResponder(_SMART, max_tokens=256),
         quorum=3,
-        # linger LONGER than the fast reviewers' real call latency so the lingerers are reliably still
-        # running when the quorum fires the judge -> cancel-others has live victims. 0.4s worked only
-        # while reviewers ran SERIALLY (blocking); now they run concurrently (the offload fix), so the
-        # linger must clear the concurrent fast-path. R-1 uses 8.0 for the same reason.
+        # linger LONGER than the fast reviewers' real call latency so the lingerers are reliably
+        # still running when the quorum fires the judge -> cancel-others has live victims. 0.4s
+        # worked only while reviewers ran SERIALLY (blocking); now they run concurrently (the
+        # offload fix), so the linger must clear the concurrent fast-path. R-1 uses 8.0 for the same
+        # reason.
         slow_roles=frozenset({"correctness", "clarity"}),
         linger_seconds=8.0,
     )
@@ -146,8 +149,9 @@ async def test_code_review_role_divergence_and_cancel(tmp_path):
     ]
     verdicts = [e for e in envs if e["kind"] == "VerdictRendered"]
     cancelled = [e for e in envs if e["kind"] == "substrate.ProducerCancelled"]
-    # SUBSTANCE: different roles surface DIFFERENT issues (>=2 distinct summaries) — fails when every
-    # reviewer latches onto one glaring bug (the div-by-zero / "report the worst issue" anti-pattern).
+    # SUBSTANCE: different roles surface DIFFERENT issues (>=2 distinct summaries) — fails when
+    # every reviewer latches onto one glaring bug (the div-by-zero / "report the worst issue"
+    # anti-pattern).
     assert len(set(summaries)) >= 2, f"no role divergence; summaries={summaries}"
     assert len(verdicts) == 1, "the judge did not adjudicate"
     assert len(cancelled) >= 1, "lingering reviewers were not cancelled"
@@ -162,8 +166,8 @@ async def test_pd_real_decision_on_record(tmp_path):
     )
     decisions = [e for e in read_record(tmp_path / "run") if e["kind"] == "Decision"]
     # SUBSTANCE: both prisoners decided. A Decision exists ONLY if the prisoner's own turn carried a
-    # real token (the outcome fn returns None otherwise) — so its existence proves a real decision; no
-    # cross-check needed. And the record ATTRIBUTES it to the prisoner (F-OBS-2), not a parser.
+    # real token (the outcome fn returns None otherwise) — so its existence proves a real decision;
+    # no cross-check needed. And the record ATTRIBUTES it to the prisoner (F-OBS-2), not a parser.
     by_prisoner = {e["payload"]["prisoner"]: e for e in decisions}
     assert set(by_prisoner) == {1, 2}, (
         f"both decisions not recorded: {[e['payload'] for e in decisions]}"
@@ -180,8 +184,9 @@ async def test_intel_real_jointcall_on_record(tmp_path):
         intel_asymmetry_topology(walkthrough=True, model=_SMART, max_rounds=2)
     )
     calls = [e for e in read_record(tmp_path / "run") if e["kind"] == "JointCall"]
-    # SUBSTANCE: a JointCall exists only if the analyst's own turn carried a real calibrated call, and
-    # it is attributed to the analyst (F-OBS-2). Existence => real; provenance => the right author.
+    # SUBSTANCE: a JointCall exists only if the analyst's own turn carried a real calibrated call,
+    # and it is attributed to the analyst (F-OBS-2). Existence => real; provenance => the right
+    # author.
     assert calls, "no JointCall recorded — the analyst made no calibrated call"
     assert all(0 <= e["payload"]["confidence"] <= 100 for e in calls)
     assert all(e["producer"]["kind"] == f"speaker-{e['payload']['analyst']}" for e in calls)
@@ -243,8 +248,8 @@ async def test_pair_coding_route_carries_suggestion(tmp_path):
     envs = list(read_record(tmp_path / "run"))
     injections = [e for e in envs if e["kind"] == "substrate.InjectionApplied"]
     suggestions = [e["payload"] for e in envs if e["kind"] == "Suggestion"]
-    # SUBSTANCE: real navigator Suggestions exist AND the Route actually staged them (InjectionApplied)
-    # — fails if the navigator never produced one or the Route never carried it.
+    # SUBSTANCE: real navigator Suggestions exist AND the Route actually staged them
+    # (InjectionApplied) — fails if the navigator never produced one or the Route never carried it.
     assert suggestions, "the navigator produced no Suggestion"
     assert injections, "no InjectionApplied — the Route did not carry the suggestion to the driver"
 
@@ -272,10 +277,11 @@ async def test_instrument_ablation_delta(tmp_path):
 
 class _UppercaseTransform:
     """A deterministic CODE transform — uppercasing a word is not a model task. Substrate Producers
-    are heterogeneous; a 1b LLM here was 'a model where code belongs' (spec §0.1's transform/validator
-    path is deterministic). R-2's claim is the CASCADE, which is model-agnostic — so this app has NO
-    model role, and the demo is not gated on Ollama. `respond` is the pure-code work; `respond_to`
-    is the metered seam the Producer calls, routed through `respond` by the shared helper."""
+    are heterogeneous; a 1b LLM here was 'a model where code belongs' (spec §0.1's
+    transform/validator path is deterministic). R-2's claim is the CASCADE, which is model-agnostic
+    — so this app has NO model role, and the demo is not gated on Ollama. `respond` is the pure-code
+    work; `respond_to` is the metered seam the Producer calls, routed through `respond` by the
+    shared helper."""
 
     def _reply(self, text: str) -> str:
         return text.upper()
@@ -301,9 +307,10 @@ async def test_adversarial_pair_real_findings_and_bounded_loop(tmp_path):
     artifacts = [e["payload"] for e in envs if e["kind"] == "Artifact"]
     challenges = [e["payload"] for e in envs if e["kind"] == "Challenge"]
     injections = [e for e in envs if e["kind"] == "substrate.InjectionApplied"]
-    # SUBSTANCE: the finder emits a REAL flaw (not the old templated "issue@vN"), the Route carries it
-    # into the writer's next version, and the loop is BOUNDED (stops at max_attempts, can't run away).
-    # (Whether the writer's revision *improves* the artifact is model-dependent and NOT asserted here.)
+    # SUBSTANCE: the finder emits a REAL flaw (not the old templated "issue@vN"), the Route carries
+    # it into the writer's next version, and the loop is BOUNDED (stops at max_attempts, can't run
+    # away). (Whether the writer's revision *improves* the artifact is model-dependent and NOT
+    # asserted here.)
     assert len(artifacts) >= 3, "the refinement loop did not produce v0..v2"
     assert challenges and all(
         len(c["issue"]) > 15 and "issue@v" not in c["issue"] for c in challenges
@@ -338,7 +345,8 @@ async def test_pipeline_cascade_halt_and_resume(tmp_path):
     assert [e for e in envs if e["kind"] == "RetryExhausted"], (
         "the unrecoverable fault did not exhaust retries"
     )
-    # resume across a FRESH Runtime (the cross-process persistence promise) with the operator override
+    # resume across a FRESH Runtime (the cross-process persistence promise) with the operator
+    # override
     resumed = await Runtime(root, persistent=True).resume(
         topo, resume_event=operator_override(row=2)
     )
@@ -381,7 +389,8 @@ async def test_codesynth_concurrent_checker_isolation(tmp_path):
     leaked = [e["kind"] for e in outer if e["kind"] in ("CodeChunk", "Declaration", "TypecheckOk")]
     artifacts = [e for e in outer if e["kind"] == "OuterArtifact"]
     # SUBSTANCE: the concurrent checker found real declarations in the streamed REAL code, the inner
-    # composition stayed ISOLATED (no inner kind crossed outward), and the artifact crossed the seam.
+    # composition stayed ISOLATED (no inner kind crossed outward), and the artifact crossed the
+    # seam.
     assert len(declarations) >= 2, (
         f"checker found <2 Declarations in the streamed code: {len(declarations)}"
     )

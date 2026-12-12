@@ -64,8 +64,8 @@ def _instance() -> dict:
 def test_constants_verify_against_installed_swebench() -> None:
     """The fastest binding check — no Docker, no network, no opt-in gate (review nit 146a-1). If
     `swebench` renamed KEY_INSTANCE_ID or KEY_PREDICTION between our pinned mapping
-    (docs/swebench/swebench-bridge-mapping.md, verified against 4.1.0) and the version installed here,
-    this raises AssertionError with the drift enumerated — catching a version-bump silently
+    (docs/swebench/swebench-bridge-mapping.md, verified against 4.1.0) and the version installed
+    here, this raises AssertionError with the drift enumerated — catching a version-bump silently
     breaking `make_prediction` before any Docker time. Skips only when swebench itself isn't
     importable (uninstalled — a legitimate CI state), NOT behind the Docker/opt-in gate: gating
     a package-rename check behind an env var + Docker means the rename lives silently in every

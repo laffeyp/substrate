@@ -15,7 +15,8 @@ test over every value from the first, so one setting means the same for sentence
 hedge rate. No test is made before `warmup` values, and the warm-up goes on until its values
 vary: a constant warm-up has no spread to measure a change in, and a rate that stayed 0 for twenty
 replies would otherwise turn its first non-zero value into a test value of 10^13. After an alarm
-the detector starts again, warm-up included. There is no forgetting factor (river's `alpha`); Hinkley's test has none.
+the detector starts again, warm-up included. There is no forgetting factor (river's `alpha`);
+Hinkley's test has none.
 """
 
 from __future__ import annotations

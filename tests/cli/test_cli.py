@@ -234,9 +234,10 @@ def test_run_topology_module_import_failure_is_clean_config_error(tmp_path):
 
 
 def test_run_topology_module_with_future_annotations_and_dataclass(tmp_path):
-    # C-16: a user module combining `from __future__ import annotations` with a @dataclass used to die
-    # on import — dataclass reads the module's globals via sys.modules[cls.__module__], which was None
-    # because the file-loaded module was never registered. The loader now registers it before exec.
+    # C-16: a user module combining `from __future__ import annotations` with a @dataclass used to
+    # die on import — dataclass reads the module's globals via sys.modules[cls.__module__], which
+    # was None because the file-loaded module was never registered. The loader now registers it
+    # before exec.
     mod = tmp_path / "user_topo.py"
     mod.write_text(
         "from __future__ import annotations\n"

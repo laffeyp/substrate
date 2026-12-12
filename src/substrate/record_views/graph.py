@@ -249,8 +249,9 @@ def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGrap
             status, end_seq = end
         else:
             # no end-record: "running" only while the run is still INCOMPLETE (genuinely un-ended);
-            # in a terminal/paused run it will NEVER end -> "interrupted" (e.g. a Producer cut off by
-            # a pause: started, never completed, run over). A finished run must not show live work. #38
+            # in a terminal/paused run it will NEVER end -> "interrupted" (e.g. a Producer cut off
+            # by a pause: started, never completed, run over). A finished run must not show live
+            # work. #38
             over = run_of[inst] < run_number or finalised or paused
             status, end_seq = (
                 (ProducerStatus.INTERRUPTED if over else ProducerStatus.RUNNING),

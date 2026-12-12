@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Run a REAL model over a SET of SWE-bench instances spanning multiple repos — the actual benchmark,
-no answers handed over. Reports, honestly: which instances could even be ATTEMPTED (the per-repo setup
-must succeed — non-pytest repos like django RAISE today), which RESOLVED, and what broke. This is the
-start of running the full SWE-bench, not a cherry-picked smoke; expect breakage on non-flask repos.
+"""Run a REAL model over a SET of SWE-bench instances spanning multiple repos — the actual
+benchmark, no answers handed over. Reports, honestly: which instances could even be ATTEMPTED (the
+per-repo setup must succeed — non-pytest repos like django RAISE today), which RESOLVED, and what
+broke. This is the start of running the full SWE-bench, not a cherry-picked smoke; expect breakage
+on non-flask repos.
 
 Usage: uv run python research/scripts/assay_swebench_run.py [n_instances] [model]
 Env-gated (git + Docker + image pulls + a live model). Slow.
@@ -33,8 +34,8 @@ N_DRAFTS = 2
 
 
 def _pick_spanning_repos(dataset, n):
-    """Pick ~n instances spanning DIFFERENT repos (so the run genuinely hits multiple test setups, not
-    one repo's). Firewall-clean only. Round-robin across repos."""
+    """Pick ~n instances spanning DIFFERENT repos (so the run genuinely hits multiple test setups,
+    not one repo's). Firewall-clean only. Round-robin across repos."""
     by_repo = defaultdict(list)
     for inst in dataset:
         ok, _ = firewall_check(inst)

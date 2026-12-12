@@ -55,7 +55,8 @@ class ExternalEvent:
         return type(self.event).__name__
 
     def refuse_reserved(self) -> None:
-        """Raise `RegistrationError` if the event's kind is in the reserved `substrate.` namespace."""
+        """Raise `RegistrationError` if the event's kind is in the reserved `substrate.`
+        namespace."""
         if is_reserved(self.kind):
             raise RegistrationError(
                 f"{_ENTRY_LABEL[self.entry]} kind {self.kind!r} uses the reserved 'substrate.' "
@@ -64,7 +65,8 @@ class ExternalEvent:
             )
 
     def canonicalise(self) -> SafeCanonical:
-        """The event's canonical form (builtins, bytes, size); `RegistrationError` if it has none."""
+        """The event's canonical form (builtins, bytes, size); `RegistrationError` if it has
+        none."""
         canonical = try_canonical(self.event)
         if not canonical.ok:
             where = f" at {canonical.at_path}" if canonical.at_path else ""

@@ -6,8 +6,8 @@ Card 395 adds `ModelRequest`, `ModelResponse` and `respond` BESIDE the old model
 removes no branch and no call site. The hard behavior guard is byte-identity: a
 `DeterministicResponder.respond(ModelRequest(prompt, system))` must return a `ModelResponse` whose
 `text` and `usage` are byte-identical to `call_responder_metered(responder, prompt, system=system)`
-for the SAME seeded responder, so the abstraction can later replace the old path without changing one
-byte of a CI record. The two cases that matter are empty `system` (folds to the bare prompt) and
+for the SAME seeded responder, so the abstraction can later replace the old path without changing
+one byte of a CI record. The two cases that matter are empty `system` (folds to the bare prompt) and
 non-empty `system` (DeterministicResponder has no system channel, so `joined_prompt` prefixes it).
 
 `ModelUsage` is a frozen msgspec Struct, so `==` IS field-wise byte equality (model, prompt_tokens,
@@ -54,8 +54,8 @@ async def test_respond_is_byte_identical_to_call_responder_metered(system: str) 
 @pytest.mark.asyncio
 async def test_respond_system_changes_the_prompt() -> None:
     """A non-empty system is not inert: it folds into the deterministic prompt (joined_prompt), so a
-    system-bearing request yields different text and a larger prompt-token count than a bare one. This
-    guards against a respond that silently drops request.system."""
+    system-bearing request yields different text and a larger prompt-token count than a bare one.
+    This guards against a respond that silently drops request.system."""
     responder = DeterministicResponder(seed=395)
 
     bare = await responder.respond(ModelRequest(prompt=_PROMPT))

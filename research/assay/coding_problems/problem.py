@@ -5,7 +5,8 @@
 from research.assay.coding import CodingProblem
 
 # `-c /dev/null` makes pytest ignore any config FILE in the sandbox (belt-and-suspenders with the
-# gate's sanitize_candidate_artifacts): a candidate cannot slip an `addopts = "--co"` past the grade.
+# gate's sanitize_candidate_artifacts): a candidate cannot slip an `addopts = "--co"` past the
+# grade.
 _GATE = "ruff check . && mypy --strict . && python -m pytest -c /dev/null -q"
 
 

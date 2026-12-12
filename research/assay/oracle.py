@@ -3,8 +3,8 @@
 """The Oracle taxonomy — Sprint 2 of the objective-validation ("assay") layer.
 
 An Oracle grades ONE inner run (an Arm's run on a Case) against that Case's ground truth and returns
-a typed Result. The round-1 design (docs/benchmarking/benchmarking-design-round1.md §3) splits Oracles into two
-classes, and the split is load-bearing for honesty:
+a typed Result. The round-1 design (docs/benchmarking/benchmarking-design-round1.md §3) splits
+Oracles into two classes, and the split is load-bearing for honesty:
 
   - LogProjectionOracle — grades by reading a typed terminal-state value off the inner RECORD and
     comparing it to ground truth. No external system runs; the record IS the evidence, so the grade
@@ -12,10 +12,11 @@ classes, and the split is load-bearing for honesty:
   - ExternalGraderOracle — grades by running an EXTERNAL system (a test harness, a Docker image, a
     benchmark DB) against the run's output, then recording its verdict. The truth source is an
     external, non-deterministic process (exactly coding_flow's gate), so the grade is a real
-    measurement captured ONCE: replay reproduces the orchestration, not this verdict. replayable=False.
+    measurement captured ONCE: replay reproduces the orchestration, not this verdict.
+    replayable=False.
 
-The `replayable` flag rides on every Result so a reader can never mistake a run-and-observe grade for
-a reproducible one — the honesty the design demands, enforced in the data rather than a comment.
+The `replayable` flag rides on every Result so a reader can never mistake a run-and-observe grade
+for a reproducible one — the honesty the design demands, enforced in the data rather than a comment.
 """
 
 from __future__ import annotations
@@ -28,7 +29,8 @@ from msgspec import Struct
 from substrate.assay_format import Verdict
 
 # A record is what `substrate.read_record` yields: an ordered sequence of envelope dicts, each
-# with at least "kind" and "payload". The Oracle reads it; it does not depend on how it was produced.
+# with at least "kind" and "payload". The Oracle reads it; it does not depend on how it was
+# produced.
 Envelope = Mapping[str, Any]
 Record = Iterable[Envelope]
 
@@ -77,10 +79,10 @@ class Result(Struct, frozen=True):
     reason: str = ""
     grader_error_band: float | None = None
     # per-instance localization recall for SWE-bench arms.
-    # `recall_at_k` = |gold_files ∩ suspect_files| / |gold_files| ∈ [0, 1] — the fractional consensus
-    # IR/localization metric. `full_recall_at_k` = gold_files ⊆ suspect_files — the boolean
-    # "did the suspect set contain EVERY gold file" that names the localization ceiling on the
-    # whole pipeline (you cannot repair a file you never localized, design §5). Computed at
+    # `recall_at_k` = |gold_files ∩ suspect_files| / |gold_files| ∈ [0, 1] — the fractional
+    # consensus IR/localization metric. `full_recall_at_k` = gold_files ⊆ suspect_files — the
+    # boolean "did the suspect set contain EVERY gold file" that names the localization ceiling on
+    # the whole pipeline (you cannot repair a file you never localized, design §5). Computed at
     # grade time by the SWE-bench oracle from the SuspectFiles event on the record + the gold
     # patch's touched files in the harness metadata (neither entered the solver's context).
     # `None` for oracles that don't emit a localization signal (coding assay, log-projection).
@@ -108,9 +110,10 @@ class LogProjectionOracle:
     """Deterministic, replayable (design §3, log-projection class).
 
     Grade by projecting a value off the inner record — a typed terminal-state event the topology put
-    on the log — and comparing it to ground truth. `extract` pulls the observed value from the record
-    (e.g. the FinalAnswer text, a final-state event); `compare` decides pass (default: equality). No
-    external system, so the grade is a pure function of the record and re-derives on replay."""
+    on the log — and comparing it to ground truth. `extract` pulls the observed value from the
+    record (e.g. the FinalAnswer text, a final-state event); `compare` decides pass (default:
+    equality). No external system, so the grade is a pure function of the record and re-derives on
+    replay."""
 
     def __init__(
         self,
@@ -143,10 +146,10 @@ class ExternalGraderOracle:
     """Run-and-observe, NOT replayable (design §3, external-grader class).
 
     Grade by running an EXTERNAL system against the run's output and reading its verdict. `grader`
-    receives the inner record and the Case ground truth, runs the external process (a test harness, a
-    Docker image, a benchmark DB), and returns (passed, detail). The truth source is external and
-    non-deterministic, so the grade is captured once; the Result is stamped replayable=False so it is
-    never mistaken for a reproducible log-projection grade."""
+    receives the inner record and the Case ground truth, runs the external process (a test harness,
+    a Docker image, a benchmark DB), and returns (passed, detail). The truth source is external and
+    non-deterministic, so the grade is captured once; the Result is stamped replayable=False so it
+    is never mistaken for a reproducible log-projection grade."""
 
     def __init__(
         self,

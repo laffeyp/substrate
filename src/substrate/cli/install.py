@@ -14,8 +14,9 @@ from . import main
 
 # `substrate install` (K343): puts the `substrate` command on PATH. `pip3 install substrate-kernel`
 # writes the command into its Python's scripts folder, which a new terminal's PATH often lacks
-# (2026-11-08: `zsh: command not found: substrate`). Run as `python3 -m substrate install`, this links
-# that script into ~/.local/bin and, when ~/.local/bin is not on PATH, adds it to the shell profile.
+# (2026-11-08: `zsh: command not found: substrate`). Run as `python3 -m substrate install`, this
+# links that script into ~/.local/bin and, when ~/.local/bin is not on PATH, adds it to the shell
+# profile.
 _INSTALL_MARK = "# added by `substrate install`"
 
 

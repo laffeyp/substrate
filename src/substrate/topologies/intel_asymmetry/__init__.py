@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""intel_asymmetry — INFORMATION asymmetry: each analyst holds private intel, must reach a joint call.
+"""intel_asymmetry — INFORMATION asymmetry: each analyst holds private intel, must reach a joint
+call.
 
 A thin config over the conversation engine (`../conversation.py`). The deciding analyst structures
 ITS OWN turn into a typed `JointCall` (its current calibrated assessment) and emits it at its own
@@ -22,7 +23,8 @@ from .._shared.conversation import conversation_topology, speakers
 
 class JointCall(Struct, frozen=True):
     """An analyst's calibrated assessment — intel_asymmetry's claim ('they reached a calibrated
-    joint call') made record-assertable. assessment ∈ {offensive, routine, uncertain}; confidence 0..100."""
+    joint call') made record-assertable. assessment ∈ {offensive, routine, uncertain}; confidence
+    0..100."""
 
     analyst: int
     assessment: str
@@ -39,8 +41,9 @@ _ROUTINE = re.compile(r"routine|logistic|exercise|readiness|benign", re.IGNORECA
 
 
 def _intel_outcome(text: str, speaker: int, _round: int) -> JointCall | None:
-    """The analyst structures its own turn into a typed JointCall (its current calibrated assessment).
-    Prefers the prompt-mandated 'ASSESSMENT: x CONFIDENCE: n%' line; None if it made no call."""
+    """The analyst structures its own turn into a typed JointCall (its current calibrated
+    assessment). Prefers the prompt-mandated 'ASSESSMENT: x CONFIDENCE: n%' line; None if it made no
+    call."""
     cm = _CONF_LINE.findall(text) or _CONF.findall(text)
     am = _ASSESS_LINE.search(text)
     if not cm and not am:

@@ -79,8 +79,8 @@ def _sealed(tmp_path):
 
 
 def test_truncated_sealed_segment_is_detected(tmp_path, monkeypatch):
-    # §3.5/§3.6: a SEALED segment must be complete. If it loses its tail (corruption, a partial copy),
-    # that is data loss — the read path reports it, it does NOT silently drop the tail line.
+    # §3.5/§3.6: a SEALED segment must be complete. If it loses its tail (corruption, a partial
+    # copy), that is data loss — the read path reports it, it does NOT silently drop the tail line.
     monkeypatch.setattr(record, "SEGMENT_MAX_BYTES", 150)  # force seals
     w = RecordWriter(tmp_path, fsync=Always())
     for i in range(6):

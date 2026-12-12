@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""First HONEST score: run the host-backend coding step over a SET of real SWE-bench instances spanning
-repos, with a real model, no answers handed over, and grade each with the official harness. Reports the
-real resolved count (expected low). Env-gated (git + Docker + image pulls + a live model). Slow.
+"""First HONEST score: run the host-backend coding step over a SET of real SWE-bench instances
+spanning repos, with a real model, no answers handed over, and grade each with the official harness.
+Reports the real resolved count (expected low). Env-gated (git + Docker + image pulls + a live
+model). Slow.
 
 Usage: uv run python research/scripts/assay_host_run.py [n_instances] [model]
 """

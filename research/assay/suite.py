@@ -3,10 +3,10 @@
 """Suite / Case / Arm — what an assay run executes (Sprint 4 inputs).
 
 A Suite is the PRE-REGISTERED benchmark: a frozen Case set, the Arm matrix (the control comparison),
-the Oracle that grades every Case, the control Arm the paired comparison is measured against, and the
-single pre-registered primary endpoint + the published null-acceptance rule. Pre-registration is the
-anti-cherry-pick discipline (design §4.2/4.3): the Cases and the headline are fixed before any run, so
-neither the task set nor the metric can be chosen after seeing results.
+the Oracle that grades every Case, the control Arm the paired comparison is measured against, and
+the single pre-registered primary endpoint + the published null-acceptance rule. Pre-registration is
+the anti-cherry-pick discipline (design §4.2/4.3): the Cases and the headline are fixed before any
+run, so neither the task set nor the metric can be chosen after seeing results.
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ def _check_token(value: str, what: str) -> None:
 # An Arm builds one `Topology` per Case. `Topology` is the frozen typed declaration
 # (`declaration.Topology`, re-exported above), whose `__call__(self, builder)` the runtime invokes
 # once at run start — so an Arm's built value is the real declaration a run accepts directly, not a
-# bare builder function (refactor stage 5, group 6). Every assay module names an Arm's product through
-# `assay.suite.Topology`, so the name stays here as the one import site.
+# bare builder function (refactor stage 5, group 6). Every assay module names an Arm's product
+# through `assay.suite.Topology`, so the name stays here as the one import site.
 
 # Arm roles — the control matrix (design §2): the full topology, an ablation rung, the single-model
 # baseline (exactly one Arm is the control), and a placebo (a no-op variant that should NOT move the

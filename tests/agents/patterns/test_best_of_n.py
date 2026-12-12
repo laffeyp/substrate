@@ -3,9 +3,10 @@
 """Observation contract for the extracted best-of-N + correction loop (sprint 136, Wave-0).
 
 Proves the SHARED builder works standalone with deterministic stand-in factories — select-passing,
-correction-then-pass, exhausted — and the validator-extra-schema path (swebench's AppliedPatch is emitted
-by the validator alongside the Verdict; this proves an extra validator schema reaches the record).
-Mirrors coding_flow's CI-outcome tests on the extracted module; the record is the observable (#24/#38).
+correction-then-pass, exhausted — and the validator-extra-schema path (swebench's AppliedPatch is
+emitted by the validator alongside the Verdict; this proves an extra validator schema reaches the
+record). Mirrors coding_flow's CI-outcome tests on the extracted module; the record is the
+observable (#24/#38).
 """
 
 from collections.abc import AsyncIterator
@@ -90,7 +91,8 @@ def _validate_with_extra():  # type: ignore[no-untyped-def]
 
 
 async def test_validator_extra_schema_reaches_the_record(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # swebench's validator emits Verdict AND AppliedPatch; prove an extra validator schema lands on the log.
+    # swebench's validator emits Verdict AND AppliedPatch; prove an extra validator schema lands on
+    # the log.
     events = await _run(
         tmp_path,
         n=1,

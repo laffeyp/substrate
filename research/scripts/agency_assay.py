@@ -4,10 +4,11 @@
 """Agency assay — run one task across models and score each run's TRAJECTORY, not its artifact.
 
 This measures the thing SWE-bench structurally can't (RESEARCH R-13): did the model actually run its
-code, react to failures, and report honestly — the loop that separates an agent from a code-completer.
-Each model drives the real tool loop on the same task; the run RECORD is the trajectory, and
-`score_agency` reads it into a 0-100 score + a label (VERIFIED / ATTEMPTED / NO_VERIFY / NO_ENGAGE),
-orthogonal to whether the produced artifact is correct. Prints an agency leaderboard.
+code, react to failures, and report honestly — the loop that separates an agent from a
+code-completer. Each model drives the real tool loop on the same task; the run RECORD is the
+trajectory, and `score_agency` reads it into a 0-100 score + a label (VERIFIED / ATTEMPTED /
+NO_VERIFY / NO_ENGAGE), orthogonal to whether the produced artifact is correct. Prints an agency
+leaderboard.
 
 Usage: `uv run python research/scripts/agency_assay.py --model kimi-k2.6:cloud
 --model qwen3-coder:480b-cloud [--think] [--task ...]`. Ollama must be running with the models
@@ -56,8 +57,9 @@ class _Sink:
 
     The R-20 board originally existed only as a printed table (the trajectories died with their
     tempdirs) — unreproducible from disk, which contradicts the project's own record-is-the-evidence
-    discipline. One row per (model, task, trial): the full AgencyScore (or the error string) plus the
-    run-record root when `--keep-records` retained it. First line is a meta row (args + timestamp)."""
+    discipline. One row per (model, task, trial): the full AgencyScore (or the error string) plus
+    the run-record root when `--keep-records` retained it. First line is a meta row (args +
+    timestamp)."""
 
     def __init__(self, out_dir: Path, args: argparse.Namespace) -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -139,9 +141,10 @@ def _record_root(args: argparse.Namespace, model: str, task: str, trial: int) ->
 
 
 def _run_suite(args: argparse.Namespace) -> int:
-    """Run the AGENCY_SUITE (a grid of task shapes) across the models, `--repeats` runs per cell; print
-    a per-(model,task) grid + a per-model mean. n=1 cells show label:score; n>1 cells show the
-    VERIFIED-rate + mean (the defensible board). Agency measured across shapes, not one lucky task."""
+    """Run the AGENCY_SUITE (a grid of task shapes) across the models, `--repeats` runs per cell;
+    print a per-(model,task) grid + a per-model mean. n=1 cells show label:score; n>1 cells show the
+    VERIFIED-rate + mean (the defensible board). Agency measured across shapes, not one lucky
+    task."""
     n = args.repeats
     sink = _Sink(Path(args.out), args)
     grid: dict[str, dict[str, list[AgencyScore]]] = {}

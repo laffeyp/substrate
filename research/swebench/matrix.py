@@ -1,17 +1,18 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The SWE-bench matrix — run the backends as Arms over a frozen set and compare them with the real stats.
+"""The SWE-bench matrix — run the backends as Arms over a frozen set and compare them with the real
+stats.
 
-Each backend (host / container) becomes a one-producer substrate topology: a producer runs the backend's
-solve and emits its patch as a `SelectedPatch`. That makes them genuine Arms, so the existing assay control
-plane drives everything unchanged — `run_suite` runs each (Arm × Case × Trial), `swebench_record_oracle`
-grades the SelectedPatch via the official harness, and `build_report` gives the paired McNemar / two-level
-bootstrap + the equivalence power floor (n<~90 can't claim equivalence). The first DEFENSIBLE comparison,
-not n=5 anecdotes.
+Each backend (host / container) becomes a one-producer substrate topology: a producer runs the
+backend's solve and emits its patch as a `SelectedPatch`. That makes them genuine Arms, so the
+existing assay control plane drives everything unchanged — `run_suite` runs each (Arm × Case ×
+Trial), `swebench_record_oracle` grades the SelectedPatch via the official harness, and
+`build_report` gives the paired McNemar / two-level bootstrap + the equivalence power floor (n<~90
+can't claim equivalence). The first DEFENSIBLE comparison, not n=5 anecdotes.
 
-Token/time note: these arms call the model directly (not the metered Responder path), so no `ModelUsage`
-lands on the record yet — the report's token totals are 0 for them; the real wall-clock (`elapsed_ms`) IS
-measured (it times the whole solve). Wiring metered calls is a later refinement.
+Token/time note: these arms call the model directly (not the metered Responder path), so no
+`ModelUsage` lands on the record yet — the report's token totals are 0 for them; the real wall-clock
+(`elapsed_ms`) IS measured (it times the whole solve). Wiring metered calls is a later refinement.
 """
 
 from __future__ import annotations
@@ -82,8 +83,8 @@ def wrap_ollama(
 
 
 def _solve_producer(solve: Callable[[], str]) -> Producer[Any, Any]:
-    """The backend solve Producer: runs `solve()` (a blocking backend call, off-thread) and emits its
-    patch as a `SelectedPatch`. Kind pinned to `solve` (`_BackendKind.SOLVE`)."""
+    """The backend solve Producer: runs `solve()` (a blocking backend call, off-thread) and emits
+    its patch as a `SelectedPatch`. Kind pinned to `solve` (`_BackendKind.SOLVE`)."""
 
     async def solve_body(_inp: Any) -> AsyncIterator[SelectedPatch]:
         patch = await asyncio.to_thread(solve)
@@ -93,8 +94,9 @@ def _solve_producer(solve: Callable[[], str]) -> Producer[Any, Any]:
 
 
 def _backend_topology(solve: Callable[[], str]) -> Topology:
-    """A trivial one-producer `Topology` declaration that emits the backend's patch as a SelectedPatch.
-    Terminates the instant the patch lands, or on quiescence if the producer ends without one."""
+    """A trivial one-producer `Topology` declaration that emits the backend's patch as a
+    SelectedPatch. Terminates the instant the patch lands, or on quiescence if the producer ends
+    without one."""
     solver = _solve_producer(solve)
     return Topology(
         producers=(solver,),
@@ -324,8 +326,8 @@ def swebench_matrix_suite(
     equivalence_margin: float = 0.2,
     pass_k: int = 1,
 ) -> Suite:
-    """A frozen SWE-bench Suite over the backend Arms, graded by the record oracle. Cases carry the instance
-    as ground_truth; the case_id is the path-safe label."""
+    """A frozen SWE-bench Suite over the backend Arms, graded by the record oracle. Cases carry the
+    instance as ground_truth; the case_id is the path-safe label."""
     cases = tuple(
         Case(case_id=safe_case_id(inst["instance_id"]), payload={}, ground_truth=inst)
         for inst in instances

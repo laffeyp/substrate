@@ -62,8 +62,9 @@ _Body = Callable[[Any], AsyncIterator[Any]]
 
 
 def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
-    """The only model work: a Draft -> a Candidate (plus a ModelUsage on a real call). The declaration
-    body the Fragment composes; its name derives `drafter`'s `fingerprint.qualname` on the record."""
+    """The only model work: a Draft -> a Candidate (plus a ModelUsage on a real call). The
+    declaration body the Fragment composes; its name derives `drafter`'s `fingerprint.qualname` on
+    the record."""
 
     async def draft(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
@@ -75,9 +76,9 @@ def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
                 "\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
                 f"The gate output was:\n{context}"
             )
-        # drafting is the ONLY model work — meter it: emit the provider's token/latency accounting as
-        # a ModelUsage on the record (inert — no Trigger subscribes to it), so the harness can sum
-        # per-run tokens/inference instead of reading zeros.
+        # drafting is the ONLY model work — meter it: emit the provider's token/latency accounting
+        # as a ModelUsage on the record (inert — no Trigger subscribes to it), so the harness can
+        # sum per-run tokens/inference instead of reading zeros.
         reply = await responders[slot % len(responders)].respond(ModelRequest(prompt=prompt))
         yield reply.usage
         yield Candidate(round=rnd, slot=slot, response=reply.text)
@@ -89,9 +90,9 @@ def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
             round=rnd, slot=slot, response=f"[model call failed: {describe_error(exc)}]"
         )
 
-    # A failed model call is a failed CANDIDATE. A drafter that raised left its slot without a Verdict;
-    # the round never reached n verdicts and the run ended on the watchdog with no Solved/Exhausted
-    # (deepseek-r1 hit its token cap). The same rule run_gate follows — a crashing
+    # A failed model call is a failed CANDIDATE. A drafter that raised left its slot without a
+    # Verdict; the round never reached n verdicts and the run ended on the watchdog with no
+    # Solved/Exhausted (deepseek-r1 hit its token cap). The same rule run_gate follows — a crashing
     # candidate must not take the run down — applies to drafting: the slot gets a Candidate with no
     # files, the gate grades it "no artifacts", and the round completes.
     # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
@@ -108,9 +109,9 @@ def _validator_body(
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
         slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
         response = str(inp.get("response", "")) if hasattr(inp, "get") else ""
-        # sanitize the candidate (drop injected config/test files) THEN let the trusted fixtures win on
-        # collision: a candidate can neither overwrite a test nor inject a conftest/pyproject that
-        # neuters the gate (grade-time isolation, review fold).
+        # sanitize the candidate (drop injected config/test files) THEN let the trusted fixtures win
+        # on collision: a candidate can neither overwrite a test nor inject a conftest/pyproject
+        # that neuters the gate (grade-time isolation, review fold).
         artifacts = {**sanitize_candidate_artifacts(parse_artifacts(response)), **task.fixtures}
         # the gate is a blocking subprocess; offload it so N candidates validate CONCURRENTLY (the
         # build-validation parallelism the sequential precursor couldn't do).
@@ -169,17 +170,17 @@ def coding_flow_topology(
     deterministic: bool = False,
 ) -> Topology:
     """The coding-flow topology as a frozen `Topology` declaration (stage 5): a seeder fans
-    out N drafters; each Candidate is gate-validated by a validator; when a round's N verdicts are all
-    in, the judge selects the passing candidate (-> Solved), or — if none passed — re-drafts N
-    candidates with every failure fed back (round+1), or, out of rounds, emits Exhausted. Terminates on
-    Solved or Exhausted. `responders` (one per slot) is the model seam — DeterministicResponder
+    out N drafters; each Candidate is gate-validated by a validator; when a round's N verdicts are
+    all in, the judge selects the passing candidate (-> Solved), or — if none passed — re-drafts N
+    candidates with every failure fed back (round+1), or, out of rounds, emits Exhausted. Terminates
+    on Solved or Exhausted. `responders` (one per slot) is the model seam — DeterministicResponder
     stand-ins in CI, OllamaResponder in walkthrough.
 
-    Composes `best_of_n_fragment` — the shared loop (seeder / drafter / validator / judge Producers, the
-    `verdicts` View, the three Triggers) — supplying coding_flow's own drafter + validator + judge
-    BODIES (the work), and adding only the run-start Initial on the seeder and the loop's termination,
-    which a Fragment carries neither of. The seeder is best_of_n's own body; coding_flow pins its own
-    judge body so the gate-exit correction feedback is unchanged."""
+    Composes `best_of_n_fragment` — the shared loop (seeder / drafter / validator / judge Producers,
+    the `verdicts` View, the three Triggers) — supplying coding_flow's own drafter + validator +
+    judge BODIES (the work), and adding only the run-start Initial on the seeder and the loop's
+    termination, which a Fragment carries neither of. The seeder is best_of_n's own body;
+    coding_flow pins its own judge body so the gate-exit correction feedback is unchanged."""
     job = task or kvstore_task()
     frag = best_of_n_fragment(
         n=n,
@@ -190,8 +191,9 @@ def coding_flow_topology(
         deterministic=deterministic,
     )
     # the seeder (Producer kind `seeder`, built first by the Fragment) is the run-start Initial; the
-    # Fragment carries no initial or termination, so the composing Topology sets both. Solved / Exhausted
-    # are the clean terminals; quiescence is the SAFETY net for a run that goes idle anyway.
+    # Fragment carries no initial or termination, so the composing Topology sets both. Solved /
+    # Exhausted are the clean terminals; quiescence is the SAFETY net for a run that goes idle
+    # anyway.
     seeder = frag.producers[0]
     return Topology(
         producers=frag.producers,
@@ -219,11 +221,12 @@ def ci_responders(task: CodingTask, n: int = 3) -> list[Responder]:
 def walkthrough_responders(
     models: list[str] | str, *, temperature: float = 0.6, max_tokens: int = 4096
 ) -> list[Responder]:
-    """Best-of-N over an ENSEMBLE — one drafter per model. The real diversity in best-of-N comes from
-    N DIFFERENT models (each family has its own strengths + failure modes), not just N samples of one;
-    so pass several distinct model names — e.g. ["qwen2.5-coder:7b", "deepseek-r1:8b", "llama3:8b"].
-    The topology hands slot i to `models[i]`. A single name (or a name repeated) still works — that is
-    degenerate best-of-N, sampling-temperature diversity only — but the point is heterogeneity."""
+    """Best-of-N over an ENSEMBLE — one drafter per model. The real diversity in best-of-N comes
+    from N DIFFERENT models (each family has its own strengths + failure modes), not just N samples
+    of one; so pass several distinct model names — e.g. ["qwen2.5-coder:7b", "deepseek-r1:8b",
+    "llama3:8b"]. The topology hands slot i to `models[i]`. A single name (or a name repeated) still
+    works — that is degenerate best-of-N, sampling-temperature diversity only — but the point is
+    heterogeneity."""
     names = [models] if isinstance(models, str) else list(models)
     # 4096: three small files plus a reasoning model's preamble. 900 truncated deepseek-r1 routinely
     # (); a truncated reply now fails loud and becomes a failed candidate.

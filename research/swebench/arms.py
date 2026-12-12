@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Peter Laffey
 """SWE-bench Arms over a prepared Case payload.
 
-THE ARM CONTRACT: a topology is a valid SWE-bench Arm iff `build(case)` returns a topology that emits a
-`SelectedPatch` carrying its model_patch (what `model_patch_from_record` reads). The pipeline arm built
-here (`swebench_solver_arm`) does; other topologies (a tool agent, an ensemble) provide their own arm
-builder over the same payload.
+THE ARM CONTRACT: a topology is a valid SWE-bench Arm iff `build(case)` returns a topology that
+emits a `SelectedPatch` carrying its model_patch (what `model_patch_from_record` reads). The
+pipeline arm built here (`swebench_solver_arm`) does; other topologies (a tool agent, an ensemble)
+provide their own arm builder over the same payload.
 """
 
 from collections.abc import Mapping, Sequence
@@ -33,11 +33,11 @@ def solver_topology_from_payload(
     `select_exec` + reproduction planner), since removed. That path duplicated
     the grader's work in-topology, doubled per-cell Docker minutes, and produced the 517-silent-
     fails shape the 2026-08-10 postmortem records. Sprint 199b retired the matrix-arm opt-in
-    (`include_test_selection=True`); Sprint 199c migrates the last live callers (`swebench_solver_arm`
-    and `research/scripts/assay_swebench_run.py`) to the light topology. `repro_k` is preserved
-    in the signature for source-compat with pre-migration callers but is ignored — the light
-    topology does not run reproductions in-topology; the harness re-runs FAIL_TO_PASS +
-    PASS_TO_PASS.
+    (`include_test_selection=True`); Sprint 199c migrates the last live callers
+    (`swebench_solver_arm` and `research/scripts/assay_swebench_run.py`) to the light topology.
+    `repro_k` is preserved in the signature for source-compat with pre-migration callers but is
+    ignored — the light topology does not run reproductions in-topology; the harness re-runs
+    FAIL_TO_PASS + PASS_TO_PASS.
     """
     from research.swebench.solver.assemble import swebench_repair_topology
 

@@ -70,7 +70,8 @@ def _run(topo, tmp_path):
 
 def test_the_task_reaches_the_drafter_and_the_candidate_reaches_the_judge(tmp_path) -> None:
     # F-11: no test proved the task text reaches the drafter or the candidate reaches the verifier —
-    # blanking either (best_of_n_verified.py:37/60) left the suite green. Spies on both seams prove it.
+    # blanking either (best_of_n_verified.py:37/60) left the suite green. Spies on both seams prove
+    # it.
     drafter = _SpyResponder(reply="the mitochondria is the powerhouse of the cell")
     judge = _SpyResponder(reply="PASS: correct")
     topo = best_of_n_verified_topology(
@@ -82,13 +83,15 @@ def test_the_task_reaches_the_drafter_and_the_candidate_reaches_the_judge(tmp_pa
     )
     _run(topo, tmp_path)
     assert any("cell biology" in p for p in drafter.prompts)  # the TASK reached the drafter
-    # the judge prompt carries BOTH the task and the drafter's candidate answer (what it must verify)
+    # the judge prompt carries BOTH the task and the drafter's candidate answer (what it must
+    # verify)
     assert any("cell biology" in p and "powerhouse" in p for p in judge.prompts)
 
 
 def test_n_below_one_raises_not_silent_no_answer() -> None:
-    # C-8: the empty-input guard is a CLASS (KIT_DIARY #16). research_sweep got its empty-corpus guard;
-    # its sibling best_of_n_verified must refuse n<1 too, rather than finalise with nothing drafted.
+    # C-8: the empty-input guard is a CLASS (KIT_DIARY #16). research_sweep got its empty-corpus
+    # guard; its sibling best_of_n_verified must refuse n<1 too, rather than finalise with nothing
+    # drafted.
     import pytest
 
     with pytest.raises(ValueError, match="n must be >= 1"):
@@ -98,8 +101,9 @@ def test_n_below_one_raises_not_silent_no_answer() -> None:
 
 
 def test_verdict_parse_is_robust_to_preamble_and_fails_closed() -> None:
-    # F-9: startswith("PASS") failed a correct candidate whenever the judge preambled. Take the FIRST
-    # PASS/FAIL token; fail closed when neither is present (a verifier must not pass what it can't confirm).
+    # F-9: startswith("PASS") failed a correct candidate whenever the judge preambled. Take the
+    # FIRST PASS/FAIL token; fail closed when neither is present (a verifier must not pass what it
+    # can't confirm).
     assert (
         _verdict_passed("Sure, my verdict: PASS. It is correct.")[0] is True
     )  # preamble before PASS
@@ -113,8 +117,9 @@ def test_verdict_parse_is_robust_to_preamble_and_fails_closed() -> None:
 
 
 def test_a_failed_drafter_still_finalises_not_a_stall(tmp_path) -> None:
-    # F-4: a drafter call that raises must still emit a Candidate, or the slot produces no Verdict, the
-    # judge never sees n verdicts, and the round stalls to a silent no-answer. Prove it reaches a terminal.
+    # F-4: a drafter call that raises must still emit a Candidate, or the slot produces no Verdict,
+    # the judge never sees n verdicts, and the round stalls to a silent no-answer. Prove it reaches
+    # a terminal.
     topo = best_of_n_verified_topology(
         "any task",
         drafter=_RaisingResponder(),  # every draft fails
@@ -132,7 +137,8 @@ def test_a_failed_drafter_still_finalises_not_a_stall(tmp_path) -> None:
 
 
 def test_a_failed_judge_model_still_produces_a_verdict(tmp_path) -> None:
-    # F-4 (verify seam): a judge Responder that raises must still emit a Verdict (failed), not stall.
+    # F-4 (verify seam): a judge Responder that raises must still emit a Verdict (failed), not
+    # stall.
     topo = best_of_n_verified_topology(
         "explain something",
         drafter=DeterministicResponder(seed=1),

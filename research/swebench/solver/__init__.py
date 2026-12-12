@@ -8,8 +8,8 @@ git diff -> candidate patch, with the best-of-N and correction loop of `agents/p
 the oracle in `research/swebench/oracles.py`.
 
 Built sprint-by-sprint under SDD (process/sprints/+). The record vocabulary is locked in
-`process/signals/swebench-solver-vocabulary.md`; the SEARCH/REPLACE applier (the measurement-critical
-component) is `applier.py`.
+`process/signals/swebench-solver-vocabulary.md`; the SEARCH/REPLACE applier (the
+measurement-critical component) is `applier.py`.
 """
 
 from __future__ import annotations

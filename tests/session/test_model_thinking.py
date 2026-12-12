@@ -119,7 +119,8 @@ async def test_thinking_is_recorded_as_frames_before_the_reply(tmp_path: Path) -
 
 @pytest.mark.asyncio
 async def test_thinking_never_enters_any_prompt(tmp_path: Path) -> None:
-    """Turn 0 produces thinking; turn 1's prompt reads the record's history and must not carry it."""
+    """Turn 0 produces thinking; turn 1's prompt reads the record's history and must not carry
+    it."""
     root = tmp_path / "record"
     r0 = await Runtime(root, persistent=True).resume(
         _topology("s_think_554", tmp_path / "ws"),

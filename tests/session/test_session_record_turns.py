@@ -12,9 +12,9 @@ equivalence that lets them derive instead:
    fold grouped a reply into the wrong turn or dropped one, this fails naming the divergence.
 
 2. **`Turn` carries the turn's `ModelThinking` frames and all its replies.** No committed record
-   writes a `ModelThinking` event (its only appearance is the schema `$defs` a `RunStarted` carries),
-   so the thinking fold and the multi-step `replies` list are driven over hand-built events of the
-   documented shapes (session vocabulary § AI, § K.1).
+   writes a `ModelThinking` event (its only appearance is the schema `$defs` a `RunStarted`
+   carries), so the thinking fold and the multi-step `replies` list are driven over hand-built
+   events of the documented shapes (session vocabulary § AI, § K.1).
 
 3. **`Turn` is build-time only.** It names nothing on the wire, so it stays out of `SESSION_KINDS`
    (K266).

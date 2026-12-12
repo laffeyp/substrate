@@ -20,8 +20,9 @@ class _InstName(StrEnum):
 
 
 def _grader_instrument() -> Fragment:
-    # the grader composed as an instrument Fragment (the caller-side composition the engine expects):
-    # one Producer + a PerEvent Trigger pinned to the Producer's kind + no Route (observation-only).
+    # the grader composed as an instrument Fragment (the caller-side composition the engine
+    # expects): one Producer + a PerEvent Trigger pinned to the Producer's kind + no Route
+    # (observation-only).
     return instrument(
         _InstName.GRADER,
         emits=(Grade,),

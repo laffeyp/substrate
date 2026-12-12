@@ -963,7 +963,8 @@ class _SessionManifestStore:
         Returns `{"written": "at_rest", "seq": <int>}` or `{"written": "live", "seq": None}` (an
         injected event's seq is assigned by the run's writer, after this returns). Raises
         `KeyError` for an unknown session, `RecordNotAtRestError` for a session with no
-        record yet, a record left mid-turn, or an ended session (an edit does not start a new run), `TimeoutError` when neither path opened in time.
+        record yet, a record left mid-turn, or an ended session (an edit does not start a new run),
+        `TimeoutError` when neither path opened in time.
         """
         import concurrent.futures
 
@@ -1667,7 +1668,8 @@ class SessionRegistry:
     def register_on_session_end(self, callback: Callable[[str, str], None]) -> None:
         """Run `callback(session_id, because)` when a session ends or is deleted. `because` is the
         reason text (`"its session ended"`, `"its session was deleted"`). Callbacks run in
-        registration order; a callback stops operational work (threads, runs) and writes no record."""
+        registration order; a callback stops operational work (threads, runs) and writes no
+        record."""
         self._on_session_end.append(callback)
 
 
@@ -1809,8 +1811,8 @@ def _stop_timed_out_turn(handle: TurnHandle | None, done: threading.Event) -> No
 
     First the way the user's interrupt does it: cancel every live producer through
     `Runtime.cancel_producer(cause="timeout")`. The session topology's return-on-interrupt trigger
-    then ends the turn, so the record ends with ProducerCancelled + Returned and says who stopped it.
-    Cancelling the whole run task instead stops the run without recording why: the record ends
+    then ends the turn, so the record ends with ProducerCancelled + Returned and says who stopped
+    it. Cancelling the whole run task instead stops the run without recording why: the record ends
     mid-turn and every reader (boot scan, activity strip) sees a turn that never ended. That stays
     only as the fallback when the run has not parked within the grace period.
     """
@@ -1912,8 +1914,8 @@ def _run_resume_sync(
 
     Returns the `RunResult` (has `.status` in `{"paused", "finalised", "failed"}`).
     Raises `TimeoutError` on wall-clock overrun when `timeout_seconds` is set (None, the
-    turn_sync default, waits for the turn however long the model works); re-raises the child's exception
-    on kernel failure.
+    turn_sync default, waits for the turn however long the model works); re-raises the child's
+    exception on kernel failure.
 
     `handle_out`, when provided, is populated with loop/task/runtime once the
     worker's event loop is live — the caller can reach `runtime.cancel_producers`

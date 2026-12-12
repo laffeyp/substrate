@@ -154,8 +154,8 @@ class InterruptRequested(Struct, frozen=True):
     source: str  # "daemon:interrupt-soft" or a delegate's caller
 
 
-# Session vocabulary § AB (v0.17, editor shared item 0(d)): a file a view wrote. The daemon writes it
-# through SessionRegistry.append_event, during a turn (Runtime.inject_event) or between turns
+# Session vocabulary § AB (v0.17, editor shared item 0(d)): a file a view wrote. The daemon writes
+# it through SessionRegistry.append_event, during a turn (Runtime.inject_event) or between turns
 # (api.append_at_rest). Recorded only: no trigger subscribes, so the model's turn does not change.
 class FileWritten(Struct, frozen=True):
     path: str  # workspace-relative, as the workspace file API names it
@@ -230,8 +230,8 @@ class PromptComposed(Struct, frozen=True):
     system: str = ""
 
 
-# Session vocabulary v0.11 (§ W.2, K309): one text's measures, or one turn's relation, recorded by the
-# `language` producer between a turn's final reply and Returned.
+# Session vocabulary v0.11 (§ W.2, K309): one text's measures, or one turn's relation, recorded by
+# the `language` producer between a turn's final reply and Returned.
 class LanguageProfile(Struct, frozen=True):
     stream: LanguageStream
     turn_index: int

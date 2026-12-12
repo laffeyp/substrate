@@ -21,7 +21,8 @@ Env (all optional; defaults are a smoke slice — the real confirmatory run sets
     SWEBENCH_CONCURRENCY  concurrent cells (default: 8)
     SWEBENCH_ROLE         arm role: baseline | ablation | full (default: "full")
     SWEBENCH_ARM_NAME     arm name written to cells (default: "swebench_solver")
-    SWEBENCH_CELLS        cells JSONL path (default: "process/runs/assays/smoke/swebench_cells.jsonl")
+    SWEBENCH_CELLS        cells JSONL path (default:
+                          "process/runs/assays/smoke/swebench_cells.jsonl")
     SWEBENCH_SCRATCH      per-cell record roots (default: "process/assay_smoke/records/")
     SWEBENCH_DATASET      HuggingFace dataset (default: "princeton-nlp/SWE-bench_Verified")
     SWEBENCH_SPLIT        dataset split (default: "test")

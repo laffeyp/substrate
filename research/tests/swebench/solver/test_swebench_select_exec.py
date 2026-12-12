@@ -32,8 +32,8 @@ def test_parse_test_outcomes_and_passed() -> None:
 
 def test_regression_held_charges_only_new_failures() -> None:
     base = passed_tests(_RA_OUTPUT)  # the two test_json tests
-    # patched run: a base-passing test still passes, and a test that FAILED at base still fails (env noise) ->
-    # held (the pre-existing failure is not charged to the candidate).
+    # patched run: a base-passing test still passes, and a test that FAILED at base still fails (env
+    # noise) -> held (the pre-existing failure is not charged to the candidate).
     patched_ok = (
         "PASSED tests/test_json.py::test_dump\nFAILED tests/test_views.py::test_deprecated - x\n"
     )
@@ -46,16 +46,19 @@ def test_regression_held_charges_only_new_failures() -> None:
 
 
 def test_regression_held_scope_aware_vanished_test_is_charged() -> None:
-    # the hole review #70 found+reproduced: a base-passing test VANISHES (patch broke its module collection)
-    # while others still pass. Unscoped, the old check missed it; scope-aware, it's charged.
+    # the hole review #70 found+reproduced: a base-passing test VANISHES (patch broke its module
+    # collection) while others still pass. Unscoped, the old check missed it; scope-aware, it's
+    # charged.
     base = {"tests/test_json.py::test_a", "tests/test_views.py::test_b"}
-    # patched: test_json reappears+passes, test_views VANISHED (its file was in scope but no line emitted).
+    # patched: test_json reappears+passes, test_views VANISHED (its file was in scope but no line
+    # emitted).
     patched = "PASSED tests/test_json.py::test_a\n1 passed\n"
     in_scope = frozenset({"tests/test_json.py", "tests/test_views.py"})
     assert (
         regression_held(base, patched, in_scope) is False
     )  # the vanished in-scope base-pass is charged
-    # but a base-passing test in a file the candidate did NOT run is legitimately absent, not charged.
+    # but a base-passing test in a file the candidate did NOT run is legitimately absent, not
+    # charged.
     assert regression_held(base, patched, frozenset({"tests/test_json.py"})) is True
 
 

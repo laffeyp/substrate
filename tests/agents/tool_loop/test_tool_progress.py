@@ -109,7 +109,8 @@ def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_resul
     tmp_path: Path,
 ) -> None:
     """One raise in `report_progress` ends progress for that run (no further call, not even the
-    eof), and the tool still returns its full result. No ctx at all (a direct call) emits nothing."""
+    eof), and the tool still returns its full result. No ctx at all (a direct call) emits
+    nothing."""
     from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import ToolContext
     from substrate.agents.tools.shell_tool import Bash, bash

@@ -3,25 +3,28 @@
 """The firewalled coding A/B — concurrent, RESUMABLE, trial-powered. The legible run, made robust.
 
 CONTROL = a strong single model (the bar to erode; defaults to the 480B cloud coder). Arms ablate
-orchestration over weaker/free LOCAL models: single weak / weak ensemble no-correction / full ensemble +
-correction. The agent iterates on the DEV tests; the oracle grades on disjoint HELD-OUT tests (the
-firewall). Headline = the TOST equivalence verdict on `full` vs the strong control at a MEANINGFUL
-margin (±0.10). Output quality only; tokens/time are measurements, never money.
+orchestration over weaker/free LOCAL models: single weak / weak ensemble no-correction / full
+ensemble + correction. The agent iterates on the DEV tests; the oracle grades on disjoint HELD-OUT
+tests (the firewall). Headline = the TOST equivalence verdict on `full` vs the strong control at a
+MEANINGFUL margin (±0.10). Output quality only; tokens/time are measurements, never money.
 
 Robustness (the lesson from the all-or-nothing first run):
-  - INCREMENTAL: every cell's outcome is appended to BENCH_CELLS (a JSONL) the moment it finishes, so a
-    kill/crash/interrupt never loses completed work.
-  - RESUMABLE: on start, cells already in the JSONL are skipped — re-running continues, never restarts.
-  - SALVAGE: BENCH_SALVAGE=<old scratch dir> re-grades finished records from disk (NO model calls — just
-    the held-out gate), so a re-run only spends models on cells never reached.
+  - INCREMENTAL: every cell's outcome is appended to BENCH_CELLS (a JSONL) the moment it finishes,
+    so a kill/crash/interrupt never loses completed work.
+  - RESUMABLE: on start, cells already in the JSONL are skipped — re-running continues, never
+    restarts.
+  - SALVAGE: BENCH_SALVAGE=<old scratch dir> re-grades finished records from disk (NO model calls —
+    just the held-out gate), so a re-run only spends models on cells never reached.
   - TIMEOUT: each cell is bounded by BENCH_RUN_TIMEOUT (a hung model/gate can't stall the sweep).
-  - The report is built from the JSONL, so `… report` rebuilds it from whatever has completed, anytime.
+  - The report is built from the JSONL, so `… report` rebuilds it from whatever has completed,
+    anytime.
 
     BENCH_TRIALS=10 uv run python research/scripts/bench_coding.py   # run/continue the sweep
-    uv run python research/scripts/bench_coding.py report            # rebuild the report from the JSONL
+    uv run python research/scripts/bench_coding.py report            # rebuild the report from the
+                                                                     JSONL
 
-Env: BENCH_STRONG, BENCH_WEAK (comma-sep), BENCH_TRIALS, BENCH_CONCURRENCY, BENCH_MARGIN, BENCH_LIMIT,
-BENCH_CELLS, BENCH_SALVAGE, BENCH_SCRATCH, BENCH_RUN_TIMEOUT.
+Env: BENCH_STRONG, BENCH_WEAK (comma-sep), BENCH_TRIALS, BENCH_CONCURRENCY, BENCH_MARGIN,
+BENCH_LIMIT, BENCH_CELLS, BENCH_SALVAGE, BENCH_SCRATCH, BENCH_RUN_TIMEOUT.
 """
 
 from __future__ import annotations
@@ -71,9 +74,9 @@ def _suite() -> Suite:
 
 
 def _config() -> dict[str, object]:
-    """The full parameterization behind a run — so the JSONL is self-describing, not dependent on the
-    env that happened to be set. The bank is fingerprinted by its sorted problem ids (a changed bank is
-    a different experiment)."""
+    """The full parameterization behind a run — so the JSONL is self-describing, not dependent on
+    the env that happened to be set. The bank is fingerprinted by its sorted problem ids (a changed
+    bank is a different experiment)."""
     bank = coding_problem_bank()
     limit = os.environ.get("BENCH_LIMIT")
     if limit:

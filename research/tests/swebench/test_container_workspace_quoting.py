@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`ContainerWorkspace.read_file` / `write_file` quote the model-chosen path before it reaches a shell.
+"""`ContainerWorkspace.read_file` / `write_file` quote the model-chosen path before it reaches a
+shell.
 
-No Docker: `subprocess.run` is replaced so `docker exec <cid> bash -lc <script>` runs the script under a
-real local `bash -c`, and `docker cp <src> <cid>:<dst>` copies on the host. The testbed is a temp directory,
-so a path that escapes quoting would run as shell and leave a file behind.
+No Docker: `subprocess.run` is replaced so `docker exec <cid> bash -lc <script>` runs the script
+under a real local `bash -c`, and `docker cp <src> <cid>:<dst>` copies on the host. The testbed is a
+temp directory, so a path that escapes quoting would run as shell and leave a file behind.
 """
 
 from __future__ import annotations

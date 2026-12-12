@@ -190,8 +190,9 @@ class ReviewArgs(Struct, frozen=True):
 def make_review_tool(
     start: Callable[[str, list[str], str, ToolContext | None], list[str]],
 ) -> Tool:
-    """The `review` tool. `start(target, styles, focus, ctx)` starts the runs for the calling session
-    (the daemon binds the session, its model and its repository) and returns their run ids."""
+    """The `review` tool. `start(target, styles, focus, ctx)` starts the runs for the calling
+    session (the daemon binds the session, its model and its repository) and returns their run
+    ids."""
 
     def _run(args: ReviewArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         target = str(args.target).strip()

@@ -35,8 +35,8 @@ _ECHO_CMD = ["python3", "-c", "import sys; print('cli:' + sys.stdin.read().strip
 
 class _Backend:
     """A backend responder with the one `respond(request)` seam, so an EnsembleResponder /
-    RateLimitedResponder can wrap it. Records every call and tags each result with its own marker, so
-    a caller can tell which backend served which call."""
+    RateLimitedResponder can wrap it. Records every call and tags each result with its own marker,
+    so a caller can tell which backend served which call."""
 
     def __init__(self, marker: str) -> None:
         self.marker = marker

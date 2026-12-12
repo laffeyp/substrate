@@ -152,6 +152,7 @@ def ci_session_topology(
         initial=base.initial + (Initial(driver_stepper, {"turn_index": 0}),),
         termination=base.termination,
         baseline=base.baseline,
-        # `Park` is read from a pre-v0.3 record only; no Producer emits it, so it is declared external.
+        # `Park` is read from a pre-v0.3 record only; no Producer emits it, so it is declared
+        # external.
         external=base.external + (Park,),
     )

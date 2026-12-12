@@ -87,7 +87,8 @@ def test_timeout_emits_requested_and_killed(monkeypatch, capsys):
 
 
 def test_start_failure_emits_requested_and_killed_docker_error(monkeypatch, capsys):
-    """Docker daemon down / OSError: `ContainerRequested` then `ContainerKilled(reason=docker_error)`."""
+    """Docker daemon down / OSError: `ContainerRequested` then
+    `ContainerKilled(reason=docker_error)`."""
     from research.swebench.solver import docker_test_runner as select_docker
 
     def _fake_run(*args, **kwargs):

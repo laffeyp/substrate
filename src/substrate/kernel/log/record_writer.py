@@ -192,9 +192,10 @@ class RecordWriter:
         """Seal the hot segment (durable + rename + dir fsync) and open the next one
         (technical §3.2)."""
         # route the seal flush through _do_fsync so it honors the durable/F_FULLFSYNC policy AND the
-        # fsyncgate (§5.2): on a seal-time medium failure it closes the fd and raises FsyncError (which
-        # the runtime catches), instead of a bare os.fsync that leaves the fd open and gets retried at
-        # close() — the "do not retry fsync after failure" invariant the rest of the writer honors.
+        # fsyncgate (§5.2): on a seal-time medium failure it closes the fd and raises FsyncError
+        # (which the runtime catches), instead of a bare os.fsync that leaves the fd open and gets
+        # retried at close() — the "do not retry fsync after failure" invariant the rest of the
+        # writer honors.
         self._do_fsync()
         os.close(self._fd)
         sealed_path = self._segment_path(self._seg_index, hot=False)

@@ -22,14 +22,14 @@ def describe_suite(suite: dict[str, Tool]) -> str:
 
 
 # ── native tool-calling: per-tool JSON schemas + a robust dual-path parser ────────────────────────
-# Per-tool input schemas (canonical function-tool `parameters`), derived from each tool's `args_type`
-# by `arguments_schema`. PROPERTY ORDER IS THE ARG ORDER: a model tool-call arrives as a NAMED dict,
-# and `named_to_positional` maps it back to the positional `run(args)` list in this order. Required
-# params are always the leading, contiguous ones. A tool authored outside the library's tools
-# (delegate, the substrate tools) carries its schema on the Tool itself.
+# Per-tool input schemas (canonical function-tool `parameters`), derived from each tool's
+# `args_type` by `arguments_schema`. PROPERTY ORDER IS THE ARG ORDER: a model tool-call arrives as a
+# NAMED dict, and `named_to_positional` maps it back to the positional `run(args)` list in this
+# order. Required params are always the leading, contiguous ones. A tool authored outside the
+# library's tools (delegate, the substrate tools) carries its schema on the Tool itself.
 def arguments_schema(args_type: type[Struct]) -> dict[str, Any]:
-    """The model-facing parameter schema of an args Struct: `msgspec.json.schema` dereferenced to the
-    one object schema, with the `title`, class-docstring `description`, an empty `required` and
+    """The model-facing parameter schema of an args Struct: `msgspec.json.schema` dereferenced to
+    the one object schema, with the `title`, class-docstring `description`, an empty `required` and
     per-property `default` keys dropped (the model is shown `{type, properties, required}`, the
     shape the schema literal carried before the args Structs replaced it)."""
     root = msgspec.json.schema(args_type)
@@ -47,8 +47,8 @@ def arguments_schema(args_type: type[Struct]) -> dict[str, Any]:
 
 def decode_arguments(tool: Tool, args: list[Any]) -> Any:
     """The decode seam: the recorded positional args list -> the body's input. An unmigrated tool
-    (`args_type` None) gets the list unchanged. A migrated tool gets its Struct, built by field order;
-    a `None` element of an optional field is skipped so the field default applies (the
+    (`args_type` None) gets the list unchanged. A migrated tool gets its Struct, built by field
+    order; a `None` element of an optional field is skipped so the field default applies (the
     `named_to_positional` gap-fill). The Struct is built WITHOUT validation: the body keeps the
     coercion helpers (`positive_integer`) that own the error text the model reads. A
     `x-args-passthrough` tool's single `[dict]` goes to `msgspec.convert`; the
@@ -91,9 +91,9 @@ def schema_for(name: str, suite: dict[str, Tool] | None = None) -> dict[str, Any
 
 
 def ollama_tools(suite: dict[str, Tool]) -> list[dict[str, Any]]:
-    """The suite as Ollama `/api/chat` function tools — name + one-line description + JSON schema. A tool
-    with no schema (no `args_type` and no `schema` on the Tool) is skipped — it cannot be presented for
-    native tool-calling — rather than silently dropped with no trace."""
+    """The suite as Ollama `/api/chat` function tools — name + one-line description + JSON schema. A
+    tool with no schema (no `args_type` and no `schema` on the Tool) is skipped — it cannot be
+    presented for native tool-calling — rather than silently dropped with no trace."""
     out: list[dict[str, Any]] = []
     for t in suite.values():
         params = schema_for(t.name, suite)
@@ -112,10 +112,11 @@ def _loads_obj(s: Any) -> Any:
     """Parse the FIRST balanced JSON object out of a string; None if there isn't one. Scans from the
     first `{` to its matching `}` (brace depth, respecting string literals + escapes) rather than
     grabbing first-`{`-to-last-`}`. That old greedy span broke on a real qwen behavior the arena
-    surfaced: a model that BATCHES several tool calls into one message emits `{..}\\n{..}\\n{..}`, whose
-    outer span is invalid JSON -> the call degraded to a no-op FinalAnswer and zero tools ran. Taking
-    the first balanced object turns that into the first tool call; the loop runs it and the model
-    continues sequentially (KIT_DIARY #28 — parse REAL model output, not the canned single-object shape)."""
+    surfaced: a model that BATCHES several tool calls into one message emits `{..}\\n{..}\\n{..}`,
+    whose outer span is invalid JSON -> the call degraded to a no-op FinalAnswer and zero tools ran.
+    Taking the first balanced object turns that into the first tool call; the loop runs it and the
+    model continues sequentially (KIT_DIARY #28 — parse REAL model output, not the canned
+    single-object shape)."""
     if not isinstance(s, str):
         return None
     start = s.find("{")
@@ -169,10 +170,11 @@ def required_parameters(name: str, suite: dict[str, Tool] | None = None) -> list
 def named_to_positional(
     name: str, args: dict[str, Any], suite: dict[str, Tool] | None = None
 ) -> list[Any]:
-    """Map a model's NAMED tool args back to the positional list `Tool.run` expects, in schema order.
-     Stops at the first missing param so a later arg can never mis-align onto an earlier slot (required
-     params are contiguous leading ones, so a trailing optional the model omitted just isn't passed).
-     Falls back to a caller-composed tool's own schema.
+    """Map a model's NAMED tool args back to the positional list `Tool.run` expects, in schema
+    order.
+     Stops at the first missing param so a later arg can never mis-align onto an earlier slot
+     (required params are contiguous leading ones, so a trailing optional the model omitted just
+     isn't passed). Falls back to a caller-composed tool's own schema.
 
      A tool whose schema carries `"x-args-passthrough": true` bypasses the iteration and receives
      the full named-args dict as a single positional element: `[args]`. This is the delegate seam

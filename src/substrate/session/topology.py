@@ -745,8 +745,9 @@ async def _harness_stream(
     each of the driver's own tool calls and results, read from its stream, as `HarnessToolCall` /
     `HarnessToolResult` (K283); and, with `mcp_tools`, each call it makes to the session's tools
     over MCP as Substrate's own `ToolCall(origin=mcp)`, which the tool producer runs (K286). Both
-    arrive on one queue. Leaves the reply text and the call's usage in `out`. Token counts come from the stream (`estimated=False`); with none
-    reported, the counts are the word-count stand-in `respond` uses."""
+    arrive on one queue. Leaves the reply text and the call's usage in `out`. Token counts come from
+    the stream (`estimated=False`); with none reported, the counts are the word-count stand-in
+    `respond` uses."""
     import asyncio
     import contextlib
     import time

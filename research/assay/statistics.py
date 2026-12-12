@@ -3,14 +3,14 @@
 """Corrected statistics for the assay Report (external-review folds).
 
 Replaces "collapse k trials to a boolean, feed McNemar, accept the null on non-significance" — which
-under-propagates trial variance (crack 4) and treats non-significance as equivalence (crack 3) — with
-the textbook instruments, applied to agent orchestration:
+under-propagates trial variance (crack 4) and treats non-significance as equivalence (crack 3) —
+with the textbook instruments, applied to agent orchestration:
 
   - **pass^k** as the reliability estimand (tau-bench 2024): the probability that ALL k independent
     attempts pass, estimated from n trials as the unbiased subset ratio C(passes, k) / C(n, k). This
     is distinct from pass@k (which caps an oracle selector); pass^k measures consistency.
-  - a PAIRED two-level bootstrap on the per-Case Δ-pass^k (resample Cases, then resample trials within
-    each Case) — carrying the trial-level uncertainty the boolean collapse discarded.
+  - a PAIRED two-level bootstrap on the per-Case Δ-pass^k (resample Cases, then resample trials
+    within each Case) — carrying the trial-level uncertainty the boolean collapse discarded.
   - an EQUIVALENCE verdict against a PRE-SPECIFIED margin by CI-inclusion (the percentile-bootstrap
     analogue of TOST, Lakens 2017 — NOT the Tango/Nam score-TOST the power analysis prefers; that
     score test is the upgrade owed before any equivalence claim actually runs). The CI is the
@@ -34,8 +34,9 @@ from dataclasses import dataclass
 
 def pass_hat_k(passes: int, trials: int, k: int) -> float:
     """pass^k reliability estimate: P(all k of k independent attempts pass), from `passes`/`trials`
-    observed. The unbiased subset ratio C(passes, k) / C(trials, k) (math.comb is 0 when passes < k, so
-    a cell that never reached k passes scores 0). Requires 1 <= k <= trials and 0 <= passes <= trials."""
+    observed. The unbiased subset ratio C(passes, k) / C(trials, k) (math.comb is 0 when passes < k,
+    so a cell that never reached k passes scores 0). Requires 1 <= k <= trials and 0 <= passes <=
+    trials."""
     if not (1 <= k <= trials) or not (0 <= passes <= trials):
         raise ValueError(
             f"need 1<=k<=trials and 0<=passes<=trials; got passes={passes} k={k} trials={trials}"
@@ -53,15 +54,15 @@ UNDERPOWERED = (
 
 
 def equivalence_power_floor(margin: float) -> int:
-    """Minimum paired cases to be ALLOWED to claim equivalence within ±margin. Equivalence sample size
-    scales ~1/δ²; this yields ~90 / 160 / 360 at margin 0.20 / 0.15 / 0.10 (the figures the power
-    analysis fixed). The 3.6 constant is a HEURISTIC, not a σ-derived quantity: it approximates ~80%
-    TOST power at α=.05 under the worst-case Bernoulli variance (σ²=0.5, independent arms); pairing
-    reduces variance, so the floor is conservative-leaning, but it is a round pre-registered figure,
-    not a tight derivation. A looser margin needs fewer cases — which is exactly WHY the margin must be
-    pre-registered, not chosen after seeing the data (the report binds it to the run's recorded config).
-    The floor only stops an underpowered run from PRINTING equivalence; it never blocks a real
-    difference (superior/inferior fire regardless of n)."""
+    """Minimum paired cases to be ALLOWED to claim equivalence within ±margin. Equivalence sample
+    size scales ~1/δ²; this yields ~90 / 160 / 360 at margin 0.20 / 0.15 / 0.10 (the figures the
+    power analysis fixed). The 3.6 constant is a HEURISTIC, not a σ-derived quantity: it
+    approximates ~80% TOST power at α=.05 under the worst-case Bernoulli variance (σ²=0.5,
+    independent arms); pairing reduces variance, so the floor is conservative-leaning, but it is a
+    round pre-registered figure, not a tight derivation. A looser margin needs fewer cases — which
+    is exactly WHY the margin must be pre-registered, not chosen after seeing the data (the report
+    binds it to the run's recorded config). The floor only stops an underpowered run from PRINTING
+    equivalence; it never blocks a real difference (superior/inferior fire regardless of n)."""
     if margin <= 0:
         return 10**9
     return math.ceil(3.6 / (margin * margin))
@@ -71,8 +72,8 @@ def equivalence_power_floor(margin: float) -> int:
 class DeltaCI:
     """A paired Δ-pass^k estimate with a bootstrap CI and a TOST equivalence verdict. `delta` is the
     arm's pass^k minus the control's, averaged over paired Cases. `verdict` is one of superior /
-    equivalent / inferior / inconclusive against `margin`. `p_two_sided` is the bootstrap two-sided p
-    for delta != 0 (RAW — apply FDR across arms separately)."""
+    equivalent / inferior / inconclusive against `margin`. `p_two_sided` is the bootstrap two-sided
+    p for delta != 0 (RAW — apply FDR across arms separately)."""
 
     delta: float
     ci_low: float
@@ -108,7 +109,8 @@ def bootstrap_delta_pass_k(
     per-trial pass booleans for that (arm, case). Cases in BOTH arms are paired; each replicate
     resamples Cases with replacement (outer) and, within each, resamples trials with replacement
     (inner), recomputing pass^k per arm and averaging the per-Case delta. Percentile CI at 1-alpha.
-    Deterministic given `seed` (so the Report is repeatable — the same results reproduce the same CI)."""
+    Deterministic given `seed` (so the Report is repeatable — the same results reproduce the same
+    CI)."""
     cases = sorted(set(arm_by_case) & set(control_by_case))
     if not cases:
         return DeltaCI(0.0, 0.0, 0.0, 1.0, INCONCLUSIVE, 0, k, n_boot, margin)
@@ -136,9 +138,9 @@ def bootstrap_delta_pass_k(
         ]
 
     lo, hi = _pct(alpha)  # the 1-alpha (95%) CI — reported for display + the difference (!=0) test
-    # the verdict uses the 90% CI: a 5% TOST is two one-sided 5% tests, whose dual is the 90% interval,
-    # NOT the 95%. Feeding the 95% CI (as before) is conservative — harder to call equivalent, the safe
-    # direction — but mis-specified; this corrects the duality (review fold).
+    # the verdict uses the 90% CI: a 5% TOST is two one-sided 5% tests, whose dual is the 90%
+    # interval, NOT the 95%. Feeding the 95% CI (as before) is conservative — harder to call
+    # equivalent, the safe direction — but mis-specified; this corrects the duality (review fold).
     tost_lo, tost_hi = _pct(2 * alpha)
     le = sum(1 for d in deltas if d <= 0) / n_boot
     ge = sum(1 for d in deltas if d >= 0) / n_boot
@@ -148,33 +150,35 @@ def bootstrap_delta_pass_k(
 
 
 def equivalence_verdict(ci_low: float, ci_high: float, *, margin: float, n_pairs: int) -> str:
-    """Margin-proper verdict from a CI on Δ against a pre-specified equivalence margin, GATED on power.
-    The CI passed here should be the EQUIVALENCE interval (the 90% CI for a 5% TOST — two one-sided
-    tests — NOT the 95% difference CI; see `bootstrap_delta_pass_k`).
+    """Margin-proper verdict from a CI on Δ against a pre-specified equivalence margin, GATED on
+    power. The CI passed here should be the EQUIVALENCE interval (the 90% CI for a 5% TOST — two
+    one-sided tests — NOT the 95% difference CI; see `bootstrap_delta_pass_k`).
 
-      - equivalent: whole CI inside (-margin, margin) AND `n_pairs` >= the margin's power floor — a REAL
-        'no meaningful difference', with enough cases to mean it.
+      - equivalent: whole CI inside (-margin, margin) AND `n_pairs` >= the margin's power floor — a
+        REAL 'no meaningful difference', with enough cases to mean it.
       - underpowered: the CI sits inside ±margin but there are TOO FEW cases for this margin — the
-        cargo-cult trap (a tight-looking CI, or a margin loose enough to swallow a wide CI, on a thin
-        run); must NOT read as a real tie.
+        cargo-cult trap (a tight-looking CI, or a margin loose enough to swallow a wide CI, on a
+        thin run); must NOT read as a real tie.
       - superior / inferior: whole CI clears +margin / -margin — a difference EXCEEDING the margin.
         Fires regardless of n (detecting a real difference needs less power than proving a tie).
       - inconclusive: the CI straddles a margin boundary (underpowered for either claim), OR is
         degenerate (zero width — an all-identical bootstrap cannot support an equivalence claim; the
         false-EQUIVALENT-at-[0,0] trap the power analysis warned about).
 
-    The distinction the HEADLINE must respect: 'significantly worse than control' (the CI excludes 0)
-    is NOT the same claim as 'inferior' here (worse by MORE than the margin). A CI of [-0.18, -0.06]
-    at margin 0.10 excludes 0 (significantly worse) yet straddles -0.10 — so it is inconclusive FOR
-    THE MARGIN: significantly worse, but not shown worse-by-the-margin. Report the two separately."""
+    The distinction the HEADLINE must respect: 'significantly worse than control' (the CI
+    excludes 0) is NOT the same claim as 'inferior' here (worse by MORE than the margin). A CI of
+    [-0.18, -0.06] at margin 0.10 excludes 0 (significantly worse) yet straddles -0.10 — so it is
+    inconclusive FOR THE MARGIN: significantly worse, but not shown worse-by-the-margin. Report the
+    two separately."""
     if ci_low >= margin:
         return SUPERIOR
     if ci_high <= -margin:
         return INFERIOR
-    # EQUIVALENT needs the whole CI inside ±margin AND a NON-degenerate interval. A zero-width CI within
-    # the margin is the false-equivalence trap: an all-identical bootstrap whose tightness is an
-    # artifact of few/identical cases, not power — it falls through to INCONCLUSIVE. (A zero-width CI
-    # that CLEARS a margin, e.g. [1,1] or [-1,-1], is a genuine maximal difference and is caught above.)
+    # EQUIVALENT needs the whole CI inside ±margin AND a NON-degenerate interval. A zero-width CI
+    # within the margin is the false-equivalence trap: an all-identical bootstrap whose tightness is
+    # an artifact of few/identical cases, not power — it falls through to INCONCLUSIVE. (A
+    # zero-width CI that CLEARS a margin, e.g. [1,1] or [-1,-1], is a genuine maximal difference and
+    # is caught above.)
     if -margin <= ci_low and ci_high <= margin and ci_low != ci_high:
         return EQUIVALENT if n_pairs >= equivalence_power_floor(margin) else UNDERPOWERED
     return INCONCLUSIVE
@@ -184,8 +188,8 @@ def _restricted_mle_phi(b: int, c: int, n: int, delta: float) -> float:
     """Restricted MLE of the discordant-pair nuisance parameter phi := P(arm=0, control=1) under
     H0: pi_10 - pi_01 = delta, where pi_10 = P(arm=1, control=0) and pi_01 = P(arm=0, control=1).
     The parameterisation matches Tango 1998 §2: let a = concordant-both-pass count, d = concordant-
-    both-fail count, b = discordant control-only ('01'), c = discordant arm-only ('10'), n = a+b+c+d.
-    Under the constraint pi_10 = phi + delta, the constrained log-likelihood is
+    both-fail count, b = discordant control-only ('01'), c = discordant arm-only ('10'), n =
+    a+b+c+d. Under the constraint pi_10 = phi + delta, the constrained log-likelihood is
 
         L(phi) = b log(phi) + c log(phi + delta) + (a + d) log(1 - 2 phi - delta)
 
@@ -270,11 +274,12 @@ def equivalence_verdict_score_tost(
 
     TOST procedure at nominal level alpha: reject H0_L: Delta <= -margin at z(-margin) > z_{1-alpha}
     AND reject H0_U: Delta >= +margin at z(+margin) < -z_{1-alpha}. Both rejected -> EQUIVALENT.
-    A one-sided rejection outside the margin fires SUPERIOR or INFERIOR (a difference test needs less
-    power than proving a tie; no power gate). Otherwise INCONCLUSIVE.
+    A one-sided rejection outside the margin fires SUPERIOR or INFERIOR (a difference test needs
+    less power than proving a tie; no power gate). Otherwise INCONCLUSIVE.
 
-    Power gate on EQUIVALENT: mirrors the bootstrap's `equivalence_power_floor` — n below the margin's
-    floor downgrades to UNDERPOWERED, not equivalent, so a thin run cannot manufacture the claim.
+    Power gate on EQUIVALENT: mirrors the bootstrap's `equivalence_power_floor` — n below the
+    margin's floor downgrades to UNDERPOWERED, not equivalent, so a thin run cannot manufacture the
+    claim.
 
     Zero-discordant fallback: b == c == 0 (every case had identical outcomes across arms) hits the
     boundary of the restricted MLE and (per roadmap round-3) returns INCONCLUSIVE with
@@ -314,8 +319,8 @@ def equivalence_verdict_score_tost(
     # direction — SUPERIOR (Delta > +margin) or INFERIOR (Delta < -margin). No power gate; a
     # difference test needs less power than a tie.
     if not reject_upper_H0 and z_upper_side > zc:
-        # z(margin) large POSITIVE means Delta_hat sits well ABOVE +margin -> reject H0: Delta = margin
-        # in favour of Delta > margin. Superior.
+        # z(margin) large POSITIVE means Delta_hat sits well ABOVE +margin -> reject H0: Delta =
+        # margin in favour of Delta > margin. Superior.
         return (SUPERIOR, "score-tost")
     if not reject_lower_H0 and z_lower_side < -zc:
         return (INFERIOR, "score-tost")
@@ -323,9 +328,9 @@ def equivalence_verdict_score_tost(
 
 
 def benjamini_hochberg(pvalues: Sequence[float], *, alpha: float = 0.05) -> list[bool]:
-    """Benjamini-Hochberg FDR control at `alpha` across a family (the arm matrix): return a reject flag
-    per p-value. Less conservative than Holm for many comparisons; the right multiplicity control when
-    several arms are each compared to one control."""
+    """Benjamini-Hochberg FDR control at `alpha` across a family (the arm matrix): return a reject
+    flag per p-value. Less conservative than Holm for many comparisons; the right multiplicity
+    control when several arms are each compared to one control."""
     m = len(pvalues)
     if m == 0:
         return []

@@ -3,20 +3,24 @@
 """The SEARCH/REPLACE applier — REPAIR's deterministic core (design §4b, KIT_DIARY finding 11).
 
 The one component where a v1 shortcut poisons the MEASUREMENT, not just lowers it: a candidate that
-fails to apply for MECHANICAL reasons (ambiguous match, whitespace drift, overlap) confounds "the model
-wrote a bad fix" with "the applier dropped a good one". So the contract is pinned and deterministic:
+fails to apply for MECHANICAL reasons (ambiguous match, whitespace drift, overlap) confounds "the
+model wrote a bad fix" with "the applier dropped a good one". So the contract is pinned and
+deterministic:
 
   - SEARCH/REPLACE blocks (Aider/Agentless format), NOT unified diffs (LLMs miscount `@@` lines).
-  - Unique-match-or-reject via a TIERED match: (1) exact-byte; (2) if zero, a leading-whitespace-flexible
-    line match, accepted ONLY if still UNIQUE; NEVER fuzzy/similarity. Zero/multi at every tier -> reject.
+  - Unique-match-or-reject via a TIERED match: (1) exact-byte; (2) if zero, a
+    leading-whitespace-flexible line match, accepted ONLY if still UNIQUE; NEVER fuzzy/similarity.
+    Zero/multi at every tier -> reject.
   - File creation: an empty SEARCH block writes a whole new file (path must not already exist).
-  - Overlap: all blocks resolve against the ORIGINAL file, spliced in one pass; overlapping spans -> reject.
+  - Overlap: all blocks resolve against the ORIGINAL file, spliced in one pass; overlapping spans ->
+    reject.
   - CRLF: the file's real line endings are detected and restored on write.
-  - Atomic, all-or-nothing across the whole candidate: every file's every block resolves, or nothing is
-    written.
+  - Atomic, all-or-nothing across the whole candidate: every file's every block resolves, or nothing
+    is written.
   - Output is `git diff` on the clone, NEVER hand-built hunks -> the `model_patch`.
 
-Deterministic given (candidate text, repo state): its observation contract (#24) is an ordinary unit test.
+Deterministic given (candidate text, repo state): its observation contract (#24) is an ordinary unit
+test.
 
 Block format (markers each on their own line):
 
@@ -112,11 +116,12 @@ def _leading_ws(s: str) -> str:
 
 
 def _locate(original: str, search: str) -> tuple[int, int, bool] | str:
-    """Return `(start, end, reindent)` of the UNIQUE LINE-ANCHORED occurrence of `search` in `original`,
-    or a reason ('not_found' / 'ambiguous'). Every match is WHOLE-LINE (SEARCH/REPLACE blocks are
-    whole-line by format) — a mid-line substring is NEVER a match (matching a prefix of a longer line
-    silently corrupts its tail: `y = 1` must not match `y = 1234`). Tier 1: exact lines (`reindent=False`).
-    Tier 2: leading-whitespace-flexible lines, still-unique (`reindent=True`). Never fuzzy/similarity."""
+    """Return `(start, end, reindent)` of the UNIQUE LINE-ANCHORED occurrence of `search` in
+    `original`, or a reason ('not_found' / 'ambiguous'). Every match is WHOLE-LINE (SEARCH/REPLACE
+    blocks are whole-line by format) — a mid-line substring is NEVER a match (matching a prefix of a
+    longer line silently corrupts its tail: `y = 1` must not match `y = 1234`). Tier 1: exact lines
+    (`reindent=False`). Tier 2: leading-whitespace-flexible lines, still-unique (`reindent=True`).
+    Never fuzzy/similarity."""
     o_lines = original.split("\n")
     s_lines = search.split("\n")
     window = len(s_lines)
@@ -151,8 +156,9 @@ def _locate(original: str, search: str) -> tuple[int, int, bool] | str:
 
 
 def _reindent(replace: str, search: str, original_region: str) -> str:
-    """Re-indent the REPLACE to the file's real indentation (tier-2 restore): shift every replace line by
-    the leading-whitespace delta between the matched region's first line and the SEARCH's first line."""
+    """Re-indent the REPLACE to the file's real indentation (tier-2 restore): shift every replace
+    line by the leading-whitespace delta between the matched region's first line and the SEARCH's
+    first line."""
     s_first = next((ln for ln in search.split("\n") if ln.strip()), "")
     o_first = next((ln for ln in original_region.split("\n") if ln.strip()), "")
     s_ind, o_ind = _leading_ws(s_first), _leading_ws(o_first)
@@ -177,7 +183,8 @@ def _resolve_file(
     original: str | None, blocks: list[_Block], relpath: str
 ) -> tuple[str, bool] | str:
     """Resolve all of one file's blocks. Returns (new_content_lf, creates_file) or a string error.
-    `original` is None for a not-yet-existing file. Resolves against the ORIGINAL and splices once."""
+    `original` is None for a not-yet-existing file. Resolves against the ORIGINAL and splices
+    once."""
     # File creation: empty-SEARCH writes a whole new file.
     if original is None:
         if len(blocks) == 1 and blocks[0].search == "":
@@ -217,14 +224,15 @@ def _resolve_file(
 
 
 def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> ApplyResult:
-    """Apply a candidate's SEARCH/REPLACE blocks to the git working tree at `repo_dir` (a clone at the
-    instance's base_commit), atomically, and return the `git diff` as `model_patch`. All-or-nothing:
-    on any block failure, nothing is written and `error` carries the structured reason.
+    """Apply a candidate's SEARCH/REPLACE blocks to the git working tree at `repo_dir` (a clone at
+    the instance's base_commit), atomically, and return the `git diff` as `model_patch`.
+    All-or-nothing: on any block failure, nothing is written and `error` carries the structured
+    reason.
 
     PRECONDITION (the topology's contract): `repo_dir` is a PRISTINE clone at the instance's
     base_commit and `base_ref` names that commit (the `HEAD` default assumes HEAD==base_commit). A
-    correction loop reusing one clone across rounds MUST `git reset --hard base_ref` between candidates,
-    else the diff accumulates the prior rounds' edits."""
+    correction loop reusing one clone across rounds MUST `git reset --hard base_ref` between
+    candidates, else the diff accumulates the prior rounds' edits."""
     import os
 
     try:
@@ -234,8 +242,9 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
     if not files:
         return ApplyResult(applied=False, error="no SEARCH/REPLACE blocks found")
 
-    # Containment: reject any path that escapes the clone (absolute, or via `..`). A model can emit an
-    # escaping relative path even non-adversarially; an adversarial one would write outside the tree.
+    # Containment: reject any path that escapes the clone (absolute, or via `..`). A model can emit
+    # an escaping relative path even non-adversarially; an adversarial one would write outside the
+    # tree.
     repo_real = os.path.realpath(repo_dir)
     for relpath in files:
         target = os.path.realpath(os.path.join(repo_dir, relpath))
@@ -281,7 +290,8 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
             fh.write(data)
         creates_any = creates_any or creates
 
-    # model_patch = git diff on the clone (NEVER hand-built). Stage so new files show, diff staged vs base.
+    # model_patch = git diff on the clone (NEVER hand-built). Stage so new files show, diff staged
+    # vs base.
     subprocess.run(["git", "-C", repo_dir, "add", "-A"], capture_output=True, check=False)
     diff = subprocess.run(
         ["git", "-C", repo_dir, "diff", "--cached", base_ref],
@@ -289,8 +299,9 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
         text=True,
         check=False,
     )
-    # Verdict.passed = applied cleanly AND git-diffs NON-EMPTY (locked vocab). A no-op candidate (or an
-    # edit that nets to nothing) would otherwise be submitted as an EMPTY patch = a silent not-resolve.
+    # Verdict.passed = applied cleanly AND git-diffs NON-EMPTY (locked vocab). A no-op candidate (or
+    # an edit that nets to nothing) would otherwise be submitted as an EMPTY patch = a silent
+    # not-resolve.
     if diff.stdout.strip() == "":
         return ApplyResult(applied=False, error="no-op: candidate produced an empty diff")
     return ApplyResult(applied=True, model_patch=diff.stdout, creates_file=creates_any)

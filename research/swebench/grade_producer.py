@@ -33,16 +33,18 @@ _Factory = Callable[[], Any]
 
 
 class _GradeKind(StrEnum):
-    """The grade producer's kind, pinned to the builder's name so a converted topology emits the same
-    `producer.kind` on the record (a body named `grade` would derive `grade`, not the `grader` the
-    `_backend_topology_with_grade` and `swebench_solve_and_grade_topology` builders registered)."""
+    """The grade producer's kind, pinned to the builder's name so a converted topology emits the
+    same `producer.kind` on the record (a body named `grade` would derive `grade`, not the `grader`
+    the `_backend_topology_with_grade` and `swebench_solve_and_grade_topology` builders
+    registered)."""
 
     GRADER = "grader"
 
 
 class _GradeTrig(StrEnum):
     """The grade trigger's id, pinned to the builder's `grade`. The derived form would be
-    `grader-on-selected-patch`; the two solve-and-grade topologies named the trigger `grade`, so pin it."""
+    `grader-on-selected-patch`; the two solve-and-grade topologies named the trigger `grade`, so pin
+    it."""
 
     GRADE = "grade"
 
@@ -125,15 +127,16 @@ def grade_piece(
     split: str = "test",
     namespace: str = "swebench",
 ) -> tuple[Producer[Any, Any], Trigger[SelectedPatch, Any]]:
-    """The grade phase as typed declaration pieces (refactor stage 5, group 6): the `grader` Producer
-    (kind pinned to `grader`, emits `GradeResult`) and the `grade` Trigger that fires it `Once` on a
-    `SelectedPatch`. Returned together so the Trigger's `start` is the exact Producer instance the caller
-    puts in its Topology. Both `_backend_topology_with_grade` (matrix) and
+    """The grade phase as typed declaration pieces (refactor stage 5, group 6): the `grader`
+    Producer (kind pinned to `grader`, emits `GradeResult`) and the `grade` Trigger that fires it
+    `Once` on a `SelectedPatch`. Returned together so the Trigger's `start` is the exact Producer
+    instance the caller puts in its Topology. Both `_backend_topology_with_grade` (matrix) and
     `swebench_solve_and_grade_topology` compose this, so the grade phase is declared once.
 
     The input dict `{"model_patch": ...}` is byte-identical to the builder's — the hash on
     `substrate.TriggerFired.input_sha256` is unchanged. `Ctx.event` decodes the raw payload to a
-    `SelectedPatch`, so the value comes off `event.model_patch` rather than `event.payload["model_patch"]`."""
+    `SelectedPatch`, so the value comes off `event.model_patch` rather than
+    `event.payload["model_patch"]`."""
     grader: Producer[Any, Any] = Producer(
         grade_producer_factory(
             instance_id=instance_id,

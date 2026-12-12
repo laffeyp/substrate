@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Peter Laffey
 """Oracle taxonomy — Sprint 2 of the objective-validation layer.
 
-Two Oracle classes, the split the round-1 design (docs/benchmarking/benchmarking-design-round1.md §3) makes for
-honesty: a log-projection Oracle grades by reading a typed terminal value off the inner RECORD
-(deterministic, replayable); an external-grader Oracle grades by running an EXTERNAL system
-(run-and-observe, NOT replayable). Both tested here without a network or a container — the
+Two Oracle classes, the split the round-1 design (docs/benchmarking/benchmarking-design-round1.md
+§3) makes for honesty: a log-projection Oracle grades by reading a typed terminal value off the
+inner RECORD (deterministic, replayable); an external-grader Oracle grades by running an EXTERNAL
+system (run-and-observe, NOT replayable). Both tested here without a network or a container — the
 log-projection path against a real deterministic topology record, the external path against a stub
 grader standing in for the Docker/test-harness run.
 """
@@ -30,7 +30,8 @@ def _final_answer_text(envelopes):
 
 
 async def test_log_projection_oracle_grades_off_the_record(tmp_path):
-    # the tool_loop calculator deterministically answers "20"; grade that record against ground truth.
+    # the tool_loop calculator deterministically answers "20"; grade that record against ground
+    # truth.
     await Runtime(tmp_path / "run").run(scripted_loop())
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text, metric="exact_match")
@@ -74,7 +75,8 @@ def test_external_grader_oracle_is_labeled_run_and_observe():
 
 
 def test_log_projection_oracle_supports_a_custom_compare():
-    # ground truth need not be exact equality — e.g. substring / tolerance. The compare hook decides.
+    # ground truth need not be exact equality — e.g. substring / tolerance. The compare hook
+    # decides.
     oracle = LogProjectionOracle(
         extract=lambda envs: "the answer is 20",
         metric="contains",

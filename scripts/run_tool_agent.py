@@ -2,14 +2,15 @@
 # Copyright (C) 2026 Peter Laffey
 """Run the tool-loop agent: a real local Ollama model driving substrate's tool loop.
 
-The runnable entrypoint for `docs/tool-loop/tool-loop-agent.md`. Give it a task and a model; it runs the
-`tool_loop` topology in walkthrough mode with the real tool suite, then prints what the model did
-(the ToolCalls / ToolResults / FinalAnswer) and where the full replayable record landed.
+The runnable entrypoint for `docs/tool-loop/tool-loop-agent.md`. Give it a task and a model; it runs
+the `tool_loop` topology in walkthrough mode with the real tool suite, then prints what the model
+did (the ToolCalls / ToolResults / FinalAnswer) and where the full replayable record landed.
 
 Examples:
     cd substrate
     uv run python scripts/run_tool_agent.py \
-        --task "Create a file at {workdir}/out.txt containing exactly: substrate works. Then answer."
+        --task "Create a file at {workdir}/out.txt containing exactly: substrate works. Then
+        answer."
     uv run python scripts/run_tool_agent.py --model llama3.2:1b --read-only \
         --task "List the .py files under {workdir} and tell me how many there are."
 

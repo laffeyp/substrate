@@ -83,7 +83,8 @@ class McpChannels:
 
     @contextmanager
     def open(self, session_id: str, tools: dict[str, Tool]) -> Iterator[McpChannel]:
-        """Open the session's channel for the length of one harness step. Called on the step's loop."""
+        """Open the session's channel for the length of one harness step. Called on the step's
+        loop."""
         channel = McpChannel(
             tools=dict(tools), loop=asyncio.get_running_loop(), calls=asyncio.Queue()
         )

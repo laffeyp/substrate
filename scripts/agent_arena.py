@@ -53,11 +53,12 @@ WILD_TASKS: dict[str, str] = {
 }
 
 CRASH_MARKERS = ("PredicateQuarantined", "ProducerFailed", "Traceback (most recent call last)")
-# a SOFT failure: the run finalised cleanly but the model emitted a raw TOOL CALL as its final answer
-# — a {"name": ..., "arguments": ...} object — so it did NO work, yet OK/CRASH would score it OK. The
-# arena surfaced this on qwen (batched multi-tool-calls); flag it so the class can't hide as green.
-# Require BOTH keys: a first cut that matched any leading ``` fence FALSE-flagged legit "show me the
-# file" answers (a ```python file dump is an answer, not a no-op) — the tool-call shape is the signal.
+# a SOFT failure: the run finalised cleanly but the model emitted a raw TOOL CALL as its final
+# answer — a {"name": ..., "arguments": ...} object — so it did NO work, yet OK/CRASH would score it
+# OK. The arena surfaced this on qwen (batched multi-tool-calls); flag it so the class can't hide as
+# green. Require BOTH keys: a first cut that matched any leading ``` fence FALSE-flagged legit "show
+# me the file" answers (a ```python file dump is an answer, not a no-op) — the tool-call shape is
+# the signal.
 _SOFTFAIL_ANSWER = re.compile(r'FinalAnswer:.*"name"\s*:.*"arguments"\s*:', re.DOTALL)
 
 

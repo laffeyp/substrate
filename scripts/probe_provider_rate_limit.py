@@ -143,7 +143,8 @@ async def _worker(
     rows: list[dict[str, object]],
     concurrency_n: int,
 ) -> None:
-    """One worker fires calls back-to-back for `duration_s` seconds; each call's row lands in `rows`."""
+    """One worker fires calls back-to-back for `duration_s` seconds; each call's row lands in
+    `rows`."""
     attempt = 0
     while (time.monotonic() - started_at) < duration_s:
         attempt += 1
@@ -153,7 +154,8 @@ async def _worker(
 
 
 async def _run_at_concurrency(n: int, duration_s: float) -> list[dict[str, object]]:
-    """Fire `n` concurrent workers against the endpoint for `duration_s` seconds; return all rows."""
+    """Fire `n` concurrent workers against the endpoint for `duration_s` seconds; return all
+    rows."""
     print(
         f"  concurrency={n:>2d} for {duration_s}s ...",
         end=" ",

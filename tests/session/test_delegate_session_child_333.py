@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 333 (first built as 323): every delegate child is a session in the registry (research r8 § 4.6). It
-runs on the caller's model unless the call names another, in the caller's workspace, with the
-caller's bundle, length, tone and tools, and the caller as its parent; its turn runs to the
-session's own step limit; its answer folds back as the tool's result."""
+"""Kernel sprint 333 (first built as 323): every delegate child is a session in the registry
+(research r8 § 4.6). It runs on the caller's model unless the call names another, in the caller's
+workspace, with the caller's bundle, length, tone and tools, and the caller as its parent; its turn
+runs to the session's own step limit; its answer folds back as the tool's result."""
 
 from __future__ import annotations
 

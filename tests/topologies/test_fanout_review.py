@@ -52,10 +52,10 @@ def test_changed_files_gathers_the_diff_readonly(tmp_path: Path) -> None:
 
 
 def test_changed_files_includes_new_untracked_files(tmp_path: Path) -> None:
-    # F-6: `git diff <ref>` lists tracked changes only, so a NEW file — the most review-worthy change —
-    # was silently dropped from the panel input. A fixture with an untracked file carrying the bug is the
-    # shape sensitive to this failure (Addendum A3); the earlier test's modified-tracked-file could not
-    # show it.
+    # F-6: `git diff <ref>` lists tracked changes only, so a NEW file — the most review-worthy
+    # change — was silently dropped from the panel input. A fixture with an untracked file carrying
+    # the bug is the shape sensitive to this failure (Addendum A3); the earlier test's
+    # modified-tracked-file could not show it.
     repo = _repo_with_change(tmp_path)  # has a modified tracked file
     (repo / "new_module.py").write_text(
         "def leak(password):\n    print(password)  # new file bug\n"
@@ -97,14 +97,16 @@ def test_fanout_review_reviews_the_diff_and_finalises(tmp_path: Path) -> None:
     assert verdict["payload"]["n_critiques"] >= 3  # the quorum was met
     # the application's own record reaches a terminal — it is replayable evidence
     assert kinds[-1] == "substrate.RunFinalised"
-    # C-7: every model call is metered — the 5 reviewers each emit ModelUsage, and the judge does when it
-    # fires, so an assay of a fanout_review run sees the model work, not model_calls=0.
+    # C-7: every model call is metered — the 5 reviewers each emit ModelUsage, and the judge does
+    # when it fires, so an assay of a fanout_review run sees the model work, not model_calls=0.
     assert kinds.count("ModelUsage") >= len(DEFAULT_ROLES)
-    # C-2: the reviewed diff is on the record as a ReviewSubject — a replay carries the SUBJECT, not just
-    # the verdict. Before this a fanout_review record held opinions about material that was nowhere on it.
+    # C-2: the reviewed diff is on the record as a ReviewSubject — a replay carries the SUBJECT, not
+    # just the verdict. Before this a fanout_review record held opinions about material that was
+    # nowhere on it.
     subjects = [e for e in events if e["kind"] == "ReviewSubject"]
     assert len(subjects) == 1 and "no zero guard" in subjects[0]["payload"]["content"]
-    # code_review's kinds + the shared ModelUsage + fanout's own ReviewSubject (locked in the vocab doc)
+    # code_review's kinds + the shared ModelUsage + fanout's own ReviewSubject (locked in the vocab
+    # doc)
     assert not any(
         k not in {"CritiquePosted", "VerdictRendered", "ModelUsage", "ReviewSubject"}
         and not k.startswith("substrate.")
@@ -113,9 +115,9 @@ def test_fanout_review_reviews_the_diff_and_finalises(tmp_path: Path) -> None:
 
 
 def test_a_narrow_panel_still_adjudicates(tmp_path: Path) -> None:
-    # F-7: quorum defaults to 3, but `roles` is caller-set. A 2-role panel with the default quorum posts
-    # 2 critiques, never reaches 3, and would finalise with NO VerdictRendered. The topology clamps the
-    # quorum to the panel size so a narrow panel still adjudicates.
+    # F-7: quorum defaults to 3, but `roles` is caller-set. A 2-role panel with the default quorum
+    # posts 2 critiques, never reaches 3, and would finalise with NO VerdictRendered. The topology
+    # clamps the quorum to the panel size so a narrow panel still adjudicates.
     import asyncio
 
     repo = _repo_with_change(tmp_path)
@@ -138,7 +140,8 @@ def test_a_narrow_panel_still_adjudicates(tmp_path: Path) -> None:
 
 
 class _SpyResponder:
-    """Records prompts, returns a fixed reply — asserts what the reviewer model actually SAW (F-11)."""
+    """Records prompts, returns a fixed reply — asserts what the reviewer model actually SAW
+    (F-11)."""
 
     def __init__(self, reply: str = "looks fine") -> None:
         self.prompts: list[str] = []
@@ -166,10 +169,10 @@ class _SpyResponder:
 
 
 def test_the_gathered_diff_reaches_the_reviewers(tmp_path: Path) -> None:
-    # F-11: sprint 137's contract DECLARED "critiques with the gathered diff reflected in the reviewer
-    # input" but no test ran that leg — changed_files was tested in isolation, and throwing the diff away
-    # (fanout_review.py:62, code="") left the suite green. A spy reviewer proves the real diff reaches the
-    # panel: blanking the gathered code now turns this red.
+    # F-11: sprint 137's contract DECLARED "critiques with the gathered diff reflected in the
+    # reviewer input" but no test ran that leg — changed_files was tested in isolation, and throwing
+    # the diff away (fanout_review.py:62, code="") left the suite green. A spy reviewer proves the
+    # real diff reaches the panel: blanking the gathered code now turns this red.
     import asyncio
 
     repo = _repo_with_change(tmp_path)
@@ -190,8 +193,9 @@ def test_the_gathered_diff_reaches_the_reviewers(tmp_path: Path) -> None:
 
 
 def test_changed_files_truncates_a_huge_diff_with_a_marker(tmp_path: Path) -> None:
-    # F-14: the _MAX_DIFF_CHARS truncation path was never exercised. A diff over the cap must be cut with
-    # a visible marker, never a silent drop that hands the panel a partial diff it thinks is whole.
+    # F-14: the _MAX_DIFF_CHARS truncation path was never exercised. A diff over the cap must be cut
+    # with a visible marker, never a silent drop that hands the panel a partial diff it thinks is
+    # whole.
     repo = _repo_with_change(tmp_path)
     (repo / "big.py").write_text("# " + "y" * 30_000 + "\n")
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)

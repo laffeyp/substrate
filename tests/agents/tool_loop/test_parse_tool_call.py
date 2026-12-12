@@ -7,9 +7,9 @@ from tests.support.tool_loop import SUITE
 
 # ── native tool-calling parser: grounded in REAL local-model output shapes ────────────────────────
 # The two shapes below were captured live (2026-07-01) from Ollama: llama3.2:1b returns a native
-# `tool_calls` array; qwen2.5-coder:7b emits the SAME call as a bare JSON object in `content` with no
-# `tool_calls`. The parser must handle BOTH or it silently fails on one model (finding-28). Testing
-# against the recorded real shapes, not an invented one, is the point.
+# `tool_calls` array; qwen2.5-coder:7b emits the SAME call as a bare JSON object in `content` with
+# no `tool_calls`. The parser must handle BOTH or it silently fails on one model (finding-28).
+# Testing against the recorded real shapes, not an invented one, is the point.
 
 
 def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():

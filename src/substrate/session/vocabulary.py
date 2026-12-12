@@ -174,8 +174,9 @@ def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:
 
     Each turn's reply is `SessionRecord.turns()`'s `(final_reply_seq, final_reply_text)` — the one
     definition. A turn with no final reply contributes nothing. The reply rule (a `ModelReply` whose
-    `stop_reason` is not `tool_use`, or an old-record `FinalAnswer`) lives in `record.is_final_reply`,
-    which `.turns()` folds with; see its docstring for the two record shapes.
+    `stop_reason` is not `tool_use`, or an old-record `FinalAnswer`) lives in
+    `record.is_final_reply`, which `.turns()` folds with; see its docstring for the two record
+    shapes.
     """
     from .record import SessionRecord
 
@@ -501,7 +502,8 @@ class SessionTriggerId(StrEnum):
     RETURN_ON_REPLY = "return-on-reply"
     RETURN_ON_MODEL_ERROR = "return-on-model-error"
     RETURN_ON_INTERRUPT = "return-on-interrupt"
-    # v0.11 (§ W.4): with `language` on, the final reply starts the measurement and its end starts return.
+    # v0.11 (§ W.4): with `language` on, the final reply starts the measurement and its end starts
+    # return.
     LANGUAGE_ON_REPLY = "language-on-reply"
     RETURN_ON_LANGUAGE = "return-on-language"
     # v0.14 (§ Z.2): a run session's turn end starts its report; only a run session registers it.
@@ -512,15 +514,16 @@ class SessionTriggerId(StrEnum):
     INTERRUPT_FRAGMENT_ON_INTERRUPT_REQUEST = "interrupt-fragment-on-interrupt-request"
     DRIVER_STEPPER_ON_RETURNED = "driver-stepper-on-returned"
     # a UserMessage starts the model, which builds and records its own prompt. Replaces the
-    # per-turn chain (emit-per-turn-fragment, emit-user-message-fragment, compose-on-cohort-complete,
-    # resume-on-composed) and compose-on-interrupt-tool-result.
+    # per-turn chain (emit-per-turn-fragment, emit-user-message-fragment,
+    # compose-on-cohort-complete, resume-on-composed) and compose-on-interrupt-tool-result.
     MODEL_ON_USER_MESSAGE = "model-on-user-message"
     # starts first_message once session_prompt has ended (K263: one producer to wait for).
     FIRST_MESSAGE_ON_SESSION_PROMPT = "first-message-on-session-prompt"
-    # K299 (§ V): a UserMessage arriving while a setting differs from the record starts session_prompt,
-    # which records the change and writes the text it changes; the model (or, for a `/dellm` message,
-    # skill_fragment) starts when that run ends, so the message's prompt reads the new text. Replaces
-    # K274's session-prompt-on-session-changed, which wrote the text after the prompt was built.
+    # K299 (§ V): a UserMessage arriving while a setting differs from the record starts
+    # session_prompt, which records the change and writes the text it changes; the model (or, for a
+    # `/dellm` message, skill_fragment) starts when that run ends, so the message's prompt reads the
+    # new text. Replaces K274's session-prompt-on-session-changed, which wrote the text after the
+    # prompt was built.
     SESSION_PROMPT_ON_USER_MESSAGE_CHANGE = "session-prompt-on-user-message-change"
     MODEL_ON_SESSION_PROMPT_CHANGE = "model-on-session-prompt-change"
     SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE = "skill-fragment-on-session-prompt-change"

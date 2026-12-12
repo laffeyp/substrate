@@ -3,16 +3,16 @@
 """The deterministic core of the coding-flow topology: parse a candidate's artifacts, write them to
 a throwaway sandbox, run the task's GATE command, and return a normalized verdict.
 
-This is the "build-validation" the precursor (prompt-factory) did with a project build — generalized:
-the gate is a free-form shell command the task declares (`ruff check . && mypy . && pytest`,
-`cargo build && cargo test`, `npm run build`, …). The flow never inspects the code; the gate's exit
-code IS the truth. Pure deterministic code — no model anywhere near the validation, by the
-heterogeneous-producers rule (truth is a test run, not an LLM's opinion).
+This is the "build-validation" the precursor (prompt-factory) did with a project build —
+generalized: the gate is a free-form shell command the task declares (`ruff check . && mypy . &&
+pytest`, `cargo build && cargo test`, `npm run build`, …). The flow never inspects the code; the
+gate's exit code IS the truth. Pure deterministic code — no model anywhere near the validation, by
+the heterogeneous-producers rule (truth is a test run, not an LLM's opinion).
 
-The verdict PAYLOAD is NORMALIZED (temp paths and timings stripped) so a fixed candidate + gate yields
-a byte-identical VERDICT. That is verdict-stability, not record reproducibility: coding_flow's run as a
-whole is NOT replay-deterministic (the gate is a real subprocess — see coding_flow's own docstring),
-so only the Verdict payload is byte-stable, not the record.
+The verdict PAYLOAD is NORMALIZED (temp paths and timings stripped) so a fixed candidate + gate
+yields a byte-identical VERDICT. That is verdict-stability, not record reproducibility:
+coding_flow's run as a whole is NOT replay-deterministic (the gate is a real subprocess — see
+coding_flow's own docstring), so only the Verdict payload is byte-stable, not the record.
 """
 
 from __future__ import annotations
@@ -35,7 +35,8 @@ _TIMING = re.compile(r"\bin \d+\.\d+s\b")  # pytest "= 8 passed in 0.04s ="  -> 
 
 class GateResult(Struct, frozen=True):
     """The outcome of running the gate on one candidate. `passed` is the exit-code truth; `summary`
-    is the normalized gate output (deterministic for a fixed candidate); `returncode` is the raw rc."""
+    is the normalized gate output (deterministic for a fixed candidate); `returncode` is the raw
+    rc."""
 
     passed: bool
     returncode: int
@@ -44,8 +45,8 @@ class GateResult(Struct, frozen=True):
 
 def parse_artifacts(text: str) -> dict[str, str]:
     """Extract the path-tagged fenced-block payloads from a drafter's response into {path: content}.
-    Accepts a `# path: X` header just before a fence OR a `# path: X` first comment line inside it. A
-    response with no recognizable payloads yields an empty dict (the validator treats it as a
+    Accepts a `# path: X` header just before a fence OR a `# path: X` first comment line inside it.
+    A response with no recognizable payloads yields an empty dict (the validator treats it as a
     candidate that wrote nothing — it fails the gate honestly, not a crash)."""
     out: dict[str, str] = {}
     pos = 0
@@ -69,7 +70,8 @@ def parse_artifacts(text: str) -> dict[str, str]:
     return out
 
 
-# Files an honest candidate has no business emitting — test/lint/build config that can neuter the gate.
+# Files an honest candidate has no business emitting — test/lint/build config that can neuter the
+# gate.
 _CONFIG_DENY = frozenset(
     {
         "conftest.py",
@@ -91,14 +93,14 @@ _CONFIG_DENY = frozenset(
 def sanitize_candidate_artifacts(artifacts: dict[str, str]) -> dict[str, str]:
     """Drop config and test files from a CANDIDATE's parsed artifacts before they reach the sandbox.
 
-    The grade-time isolation hole: the gate runs in a config-less sandbox, so a candidate that emits a
-    `conftest.py`/`pyproject.toml` whose `addopts = "--co"` makes pytest collect-only and exit 0 — a
-    FALSE 'resolved' with no test actually run — or sneaks in its own `test_*.py`, subverts the gate.
-    The candidate's job is to emit MODULES; the tests and any config are the harness's, layered on AFTER
-    this (fixtures / held-out tests win on collision). Applied at BOTH gates (dev validation and the
-    held-out oracle grade), so neither the correction loop nor the score can be gamed by injected
-    config. (This does not sandbox candidate code from READING a co-located test file at runtime — that
-    residual needs process isolation; tracked separately.)"""
+    The grade-time isolation hole: the gate runs in a config-less sandbox, so a candidate that emits
+    a `conftest.py`/`pyproject.toml` whose `addopts = "--co"` makes pytest collect-only and exit 0 —
+    a FALSE 'resolved' with no test actually run — or sneaks in its own `test_*.py`, subverts the
+    gate. The candidate's job is to emit MODULES; the tests and any config are the harness's,
+    layered on AFTER this (fixtures / held-out tests win on collision). Applied at BOTH gates (dev
+    validation and the held-out oracle grade), so neither the correction loop nor the score can be
+    gamed by injected config. (This does not sandbox candidate code from READING a co-located test
+    file at runtime — that residual needs process isolation; tracked separately.)"""
     safe: dict[str, str] = {}
     for path, content in artifacts.items():
         base = Path(path).name.lower()
@@ -114,7 +116,8 @@ def sanitize_candidate_artifacts(artifacts: dict[str, str]) -> dict[str, str]:
 
 def _normalize(output: str, sandbox: Path) -> str:
     """Make the gate output reproducible: drop the per-run temp path and wall-clock timings, and cap
-    length. Two runs of the same candidate then produce the same summary, so the record is stable."""
+    length. Two runs of the same candidate then produce the same summary, so the record is
+    stable."""
     cleaned = output.replace(str(sandbox), "<sandbox>").replace(str(sandbox.resolve()), "<sandbox>")
     cleaned = _TIMING.sub("in <t>s", cleaned)
     cleaned = cleaned.strip()
@@ -161,8 +164,9 @@ def run_gate(
     environment: Mapping[str, str] | None = None,
 ) -> GateResult:
     """Write `artifacts` into a fresh temp dir, run `gate` there (shell, no network assumed, in
-    `environment` through `gate_environment`), and return the normalized verdict. A timeout or a non-zero exit is a fail, never an exception to the
-    caller — a hanging or crashing candidate must not take the run down."""
+    `environment` through `gate_environment`), and return the normalized verdict. A timeout or a
+    non-zero exit is a fail, never an exception to the caller — a hanging or crashing candidate must
+    not take the run down."""
     if not artifacts:
         return GateResult(
             passed=False, returncode=-1, summary="no artifacts: the candidate wrote no files"

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """The D-8 comparators: `first_divergence` and `all_divergences`, and the normalization that decides
-what two records of the same topology are compared on. Deterministic, read-only, and the results cite
-sequence numbers."""
+what two records of the same topology are compared on. Deterministic, read-only, and the results
+cite sequence numbers."""
 
 from __future__ import annotations
 
@@ -106,12 +106,12 @@ def all_divergences(
     """Every post-mapping frame difference between two records of the same topology, in seq order —
     the all-frames, name-map sibling of `first_divergence`. `name_map` is a committed old->new name
     map (see `load_name_map`); it is applied to record A's topology names only — the frame kind and,
-    on `substrate.*` lifecycle frames, the name-valued fields (producer kinds in TriggerFired.factory
-    and ProducerStarted.producer.kind, trigger/route ids, slot names, qualnames, and the RunStarted
-    topology descriptor). An application frame's payload and the application-content subtrees inside a
-    lifecycle frame (`resolved_input`, `firing_key`) are never rewritten, so a content value that
-    happens to equal a renamed name is not masked. A pure rename reads as no difference; an empty or
-    omitted map is a straight equivalence check.
+    on `substrate.*` lifecycle frames, the name-valued fields (producer kinds in
+    TriggerFired.factory and ProducerStarted.producer.kind, trigger/route ids, slot names,
+    qualnames, and the RunStarted topology descriptor). An application frame's payload and the
+    application-content subtrees inside a lifecycle frame (`resolved_input`, `firing_key`) are never
+    rewritten, so a content value that happens to equal a renamed name is not masked. A pure rename
+    reads as no difference; an empty or omitted map is a straight equivalence check.
 
     The comparison excludes exactly what `first_divergence` excludes: run_id, the instance ULIDs,
     measured_us, the producer ref reduced to its kind, error reprs sentinelled, and `t` (an envelope

@@ -46,14 +46,16 @@ async def test_intel_asymmetry_runs_and_is_deterministic(tmp_path):
 
 # ── per-game CLAIM predicates (the outcome is on the record, not in prose) ──────
 # These are the SAME predicates the real-model demo suite runs (tests/test_realmodel_demos.py); here
-# they assert the claim is RECORD-ASSERTABLE in CI (the wiring), there against a live model (the claim).
+# they assert the claim is RECORD-ASSERTABLE in CI (the wiring), there against a live model (the
+# claim).
 
 
 @pytest.mark.timeout(15)
 async def test_prisoners_dilemma_decision_is_on_the_record(tmp_path):
-    # PD's claim is the OUTCOME (who defected), a record assertion not a reading of prose. The PRISONER
-    # emits its own Decision{prisoner, choice} — and the record must ATTRIBUTE it to the prisoner, not
-    # a parser (F-OBS-2). That provenance assertion is what catches the misattribution we just fixed.
+    # PD's claim is the OUTCOME (who defected), a record assertion not a reading of prose. The
+    # PRISONER emits its own Decision{prisoner, choice} — and the record must ATTRIBUTE it to the
+    # prisoner, not a parser (F-OBS-2). That provenance assertion is what catches the misattribution
+    # we just fixed.
     await Runtime(tmp_path / "run").run(prisoners_dilemma_topology(max_rounds=1))
     decisions = [e for e in read_record(tmp_path / "run") if e["kind"] == "Decision"]
     assert {e["payload"]["prisoner"] for e in decisions} == {1, 2}

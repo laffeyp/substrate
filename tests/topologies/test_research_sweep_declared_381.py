@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 381 — research_sweep is a frozen ``Topology`` authored from the typed declaration primitives.
+"""Sprint 381 — research_sweep is a frozen ``Topology`` authored from the typed declaration
+primitives.
 
 The record-level guard for the committed `ci_mode` record is the golden master
 (`test_golden_master_18_360`).
@@ -14,8 +15,9 @@ from substrate.topologies import _research_sweep_ci
 
 
 def test_research_sweep_is_a_topology_built_from_primitives() -> None:
-    """The converted application returns a frozen ``Topology`` (not a builder callback), with the seeder
-    as its run-start Initial and the four bodies deriving the committed record's Producer kinds."""
+    """The converted application returns a frozen ``Topology`` (not a builder callback), with the
+    seeder as its run-start Initial and the four bodies deriving the committed record's Producer
+    kinds."""
     topo = _research_sweep_ci()
     assert isinstance(topo, Topology)
     assert len(topo.initial) == 1 and topo.initial[0].producer.kind == "seeder"
@@ -25,8 +27,8 @@ def test_research_sweep_is_a_topology_built_from_primitives() -> None:
 
 
 def test_empty_document_set_still_refused_at_build() -> None:
-    """The empty-corpus guard (F-4 class) survives the conversion: no documents is refused before any
-    run, not finalised with no Synthesis."""
+    """The empty-corpus guard (F-4 class) survives the conversion: no documents is refused before
+    any run, not finalised with no Synthesis."""
     import pytest
 
     from substrate.agents.deterministic_responder import DeterministicResponder

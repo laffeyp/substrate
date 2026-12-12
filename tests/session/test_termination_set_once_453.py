@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 453 — a termination is set once, never overwritten.
 
-The CI session topology records `threshold_count(SessionEnded.__name__, 1)` through the session build
-(one set); a daemon-shaped session records `pause_await_input` inside its `any_of`.
+The CI session topology records `threshold_count(SessionEnded.__name__, 1)` through the session
+build (one set); a daemon-shaped session records `pause_await_input` inside its `any_of`.
 """
 
 from __future__ import annotations

@@ -11,8 +11,9 @@ validation and error text, and the schema dict is unchanged. `list_topologies`,
 For each tool the tables pin what the pre-seam body produced: the recorded `ToolCall.args` from
 `parse_tool_call`, the body outcome (the decoded result, or the exception type and text), and every
 call the body made to the stubbed `DaemonClient`. The passthrough tools run wrong-shape inputs (a
-missing required key, a wrong-typed `inputs`, stringified numbers, nulls, unknown keys) so a strictly
-typed field, the class sprint 434's first pass broke, shows as a difference from the pinned outcome.
+missing required key, a wrong-typed `inputs`, stringified numbers, nulls, unknown keys) so a
+strictly typed field, the class sprint 434's first pass broke, shows as a difference from the pinned
+outcome.
 """
 
 from __future__ import annotations

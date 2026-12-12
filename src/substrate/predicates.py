@@ -2,9 +2,10 @@
 # Copyright (C) 2026 Peter Laffey
 """Predicate combinators (r4:923) — the common forms a Trigger's `when` reads over `Ctx[E]`.
 
-`Predicate[E]` itself (the type alias) lives in `substrate.kernel.trigger` beside `Trigger`. This module holds the host-language callables an author
-composes them from. `completed(p)` is the one landed combinator; `count_at_least` and
-the other named forms r4 anticipates land as their callers need them.
+`Predicate[E]` itself (the type alias) lives in `substrate.kernel.trigger` beside `Trigger`. This
+module holds the host-language callables an author composes them from. `completed(p)` is the one
+landed combinator; `count_at_least` and the other named forms r4 anticipates land as their callers
+need them.
 """
 
 from __future__ import annotations

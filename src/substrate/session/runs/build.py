@@ -221,8 +221,8 @@ class BuildArgs(Struct, frozen=True):
 def make_build_tool(
     start: Callable[[Card, ToolContext | None], tuple[str, str]], root: Path
 ) -> Tool:
-    """The `build` tool. `start(card, ctx)` starts the build for the calling session (the daemon binds
-    the session, its model and its repository) and returns its run id and branch."""
+    """The `build` tool. `start(card, ctx)` starts the build for the calling session (the daemon
+    binds the session, its model and its repository) and returns its run id and branch."""
 
     def _run(args: BuildArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         form = {

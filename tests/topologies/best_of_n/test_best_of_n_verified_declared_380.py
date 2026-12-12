@@ -8,10 +8,10 @@ Stage 5, group 5 of the substrate refactor. ``best_of_n`` grows a declaration ``
 best_of_n_verified has a committed ``ci_mode`` record, so the equivalence compares a fresh CI run of
 the converted declaration against the OLD committed record under a committed old->new name map
 (card 359's ``all_divergences``). The conversion moves only ``fingerprint.qualname`` — each producer
-factory ``<lambda>`` becomes the body function the Fragment composes from — so the map carries exactly
-those four qualname renames. The four Producer kinds (``seeder`` / ``drafter`` / ``validator`` /
-``judge``), the three Trigger ids (``draft`` / ``validate`` / ``judge``) and the ``verdicts`` View are
-pinned to the committed record's names, so nothing else moves.
+factory ``<lambda>`` becomes the body function the Fragment composes from — so the map carries
+exactly those four qualname renames. The four Producer kinds (``seeder`` / ``drafter`` /
+``validator`` / ``judge``), the three Trigger ids (``draft`` / ``validate`` / ``judge``) and the
+``verdicts`` View are pinned to the committed record's names, so nothing else moves.
 
 The map is committed under ``tests/golden/name_map_best_of_n_verified_380.json``.
 """
@@ -45,7 +45,8 @@ def test_best_of_n_verified_is_a_topology_composing_the_fragment() -> None:
 
 async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
     """A fresh CI run of the converted ``best_of_n_verified`` declaration equals the committed
-    ci_mode record under the name map — zero divergences; the four loop kinds still name the record."""
+    ci_mode record under the name map — zero divergences; the four loop kinds still name the
+    record."""
     committed = bundled.record_path("best_of_n_verified")
     new_root = tmp_path / "best_of_n_verified"
     await Runtime(new_root).run(_best_of_n_verified_ci())

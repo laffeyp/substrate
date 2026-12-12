@@ -9,14 +9,15 @@ old-record `FinalAnswer`". This module gives that rule one home — `is_final_re
 turn one type — `Turn` — reconstructed from a record's events by `SessionRecord.turns()`.
 
 `turn_replies` derives each turn's `(final_reply_seq, final_reply_text)` from `.turns()`;
-`slice_kind_matches` reads `is_final_reply`; `turn_pairings` reads a `Turn`'s replies. The reply rule
-appears once, here.
+`slice_kind_matches` reads `is_final_reply`; `turn_pairings` reads a `Turn`'s replies. The reply
+rule appears once, here.
 
 Build-time types, not record vocabulary (K266): `Turn` names nothing on the wire — no Producer emits
-it and no record carries it — so it stays out of `SESSION_KINDS` and out of the `session/__init__.py`
-namespace the vocabulary test enumerates, the same treatment `turn.py`'s `Phase` / `TurnState` take.
-`SessionRecord` is the kernel `Record` with `.turns()`: it shares the record's cached frames and
-blob resolver, and is built from a `Record`, a path or envelope dicts by `SessionRecord.of`.
+it and no record carries it — so it stays out of `SESSION_KINDS` and out of the
+`session/__init__.py` namespace the vocabulary test enumerates, the same treatment `turn.py`'s
+`Phase` / `TurnState` take. `SessionRecord` is the kernel `Record` with `.turns()`: it shares the
+record's cached frames and blob resolver, and is built from a `Record`, a path or envelope dicts by
+`SessionRecord.of`.
 """
 
 from __future__ import annotations
@@ -41,9 +42,9 @@ def is_final_reply(kind: str | None, payload: Mapping[str, Any]) -> bool:
     """The turn-reply rule, in one place (session vocabulary § K.1, § K.3).
 
     A turn's reply is a `ModelReply` whose `stop_reason` is not `tool_use` — a reply that ends the
-    turn, not one that calls a tool — or, on a record written before vocabulary v0.3, a `FinalAnswer`
-    (its `ModelReply` carried no `stop_reason` and so is not counted, so a reply is never counted
-    twice). `payload` is the envelope's payload; the caller passes a `Mapping`.
+    turn, not one that calls a tool — or, on a record written before vocabulary v0.3, a
+    `FinalAnswer` (its `ModelReply` carried no `stop_reason` and so is not counted, so a reply is
+    never counted twice). `payload` is the envelope's payload; the caller passes a `Mapping`.
     """
     return kind == FinalAnswer.__name__ or (
         kind == ModelReply.__name__
@@ -56,13 +57,13 @@ class Turn(Struct, frozen=True):
     """One turn of a session, reconstructed from its events (build-time only — never emitted).
 
     `index` is the turn's `turn_index`; `user_text` is the text of the `UserMessage` that opened it;
-    `replies` is the turn's `ModelReply` events in record order as `(seq, text, stop_reason)` — every
-    model step's reply, the tool-calling ones included; `thinking` is the `ModelThinking` chunks the
-    turn's model steps wrote, in record order (§ AI — a thinking kind rides a turn and
-    starts no producer, so it folds into the `Turn` and no reply reader depends on it). `final_reply_seq`
-    / `final_reply_text` name the reply `is_final_reply` matched — the turn's answer — or `None` / ""
-    when the turn produced none. Not a record vocabulary Struct: never emitted or serialized, so it
-    declares no kind name and joins no `SESSION_KINDS` list (K266).
+    `replies` is the turn's `ModelReply` events in record order as `(seq, text, stop_reason)` —
+    every model step's reply, the tool-calling ones included; `thinking` is the `ModelThinking`
+    chunks the turn's model steps wrote, in record order (§ AI — a thinking kind rides a turn and
+    starts no producer, so it folds into the `Turn` and no reply reader depends on it).
+    `final_reply_seq` / `final_reply_text` name the reply `is_final_reply` matched — the turn's
+    answer — or `None` / "" when the turn produced none. Not a record vocabulary Struct: never
+    emitted or serialized, so it declares no kind name and joins no `SESSION_KINDS` list (K266).
     """
 
     index: int
@@ -135,8 +136,8 @@ class SessionRecord(Record):
         A `UserMessage` opens a turn; each `ModelReply` joins the open turn's `replies` and, when
         `is_final_reply` matches it, becomes the turn's final reply; a `FinalAnswer` (old records)
         becomes the final reply; a `ModelThinking` chunk folds into the open turn's `thinking`. A
-        reply or thinking that arrives before any `UserMessage` opens an implicit turn, so a reply is
-        never dropped (`turn_replies` counts every matching envelope, turn-boundary or not).
+        reply or thinking that arrives before any `UserMessage` opens an implicit turn, so a reply
+        is never dropped (`turn_replies` counts every matching envelope, turn-boundary or not).
         """
         builders: list[_TurnBuilder] = []
         cur: _TurnBuilder | None = None

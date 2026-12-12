@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Container-backend coding AGENT — a read/edit/bash loop that solves inside the live instance container.
+"""Container-backend coding AGENT — a read/edit/bash loop that solves inside the live instance
+container.
 
-The executing arm: unlike the host backend's single blind file pick, the agent can read several files, edit,
-and run tests/bash to check its work, iterating up to a step budget — all inside the locked-down container
-(`ContainerWorkspace`). The patch is `git diff` in-container at the end. Any model drops in via `Responder`.
+The executing arm: unlike the host backend's single blind file pick, the agent can read several
+files, edit, and run tests/bash to check its work, iterating up to a step budget — all inside the
+locked-down container (`ContainerWorkspace`). The patch is `git diff` in-container at the end. Any
+model drops in via `Responder`.
 
 Action protocol (one action per step, parsed from the model's reply):
     ACTION: read_file   PATH: <path>
@@ -45,11 +47,12 @@ def _prompt(
     *,
     force_edit: bool = False,
 ) -> str:
-    """The agent prompt: the issue, the file list, the FULL content of the file currently being viewed
-    (so the model can write an exact SEARCH), and a short action log. The current view is shown in full
-    rather than buried/truncated in the log — the bug that made the agent re-read forever (#12 debug).
-    `force_edit` (set after repeated reads) demands an edit_file action — open-ended one-action loops let a
-    model dither (read, read, read) instead of committing; the host backend works because it's forced."""
+    """The agent prompt: the issue, the file list, the FULL content of the file currently being
+    viewed (so the model can write an exact SEARCH), and a short action log. The current view is
+    shown in full rather than buried/truncated in the log — the bug that made the agent re-read
+    forever (#12 debug). `force_edit` (set after repeated reads) demands an edit_file action —
+    open-ended one-action loops let a model dither (read, read, read) instead of committing; the
+    host backend works because it's forced."""
     if view is None:
         viewing = "(no file open yet — read_file one first)"
     else:
@@ -74,7 +77,8 @@ def _prompt(
 
 
 def _apply_edit(ws: ContainerWorkspace, path: str, search: str, replace: str) -> str:
-    """Apply a SEARCH/REPLACE to a file in the container (exact first-occurrence). Returns a status note."""
+    """Apply a SEARCH/REPLACE to a file in the container (exact first-occurrence). Returns a status
+    note."""
     content = ws.read_file(path)
     if not content:
         return f"edit_file {path}: file not found or empty"
@@ -87,8 +91,9 @@ def _apply_edit(ws: ContainerWorkspace, path: str, search: str, replace: str) ->
 def solve_in_container(
     instance: dict[str, Any], responder: _Responder, *, max_steps: int = 8, verbose: bool = False
 ) -> str:
-    """Run the agent loop in the instance container and return the model_patch (`git diff` in-container,
-    graded-test edits dropped). "" if nothing applied. Env-gated (Docker + the eval image + a live model)."""
+    """Run the agent loop in the instance container and return the model_patch (`git diff`
+    in-container, graded-test edits dropped). "" if nothing applied. Env-gated (Docker + the eval
+    image + a live model)."""
     ok, reason = firewall_check(instance)  # precondition: firewall-screened (#71 NET 3)
     if not ok:
         raise ValueError(

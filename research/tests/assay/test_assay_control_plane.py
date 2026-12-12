@@ -3,10 +3,11 @@
 """The assay control plane + control-ran guard + paired Report — Sprints 3 & 4.
 
 End-to-end and deterministic, no network: two Arms (a baseline that always answers "20" and a full
-Arm that answers each Case's ground truth) run over two Cases through `run_suite`, and `build_report`
-produces the paired comparison. The arms emit a ModelUsage (via the metered seam, with a deterministic
-stand-in) so the per-dimension usage aggregation is exercised too. The conformance guard's three states
-and the delta-gating (no control -> no delta number) are tested directly.
+Arm that answers each Case's ground truth) run over two Cases through `run_suite`, and
+`build_report` produces the paired comparison. The arms emit a ModelUsage (via the metered seam,
+with a deterministic stand-in) so the per-dimension usage aggregation is exercised too. The
+conformance guard's three states and the delta-gating (no control -> no delta number) are tested
+directly.
 """
 
 import pytest
@@ -41,7 +42,8 @@ class _Final(Struct, frozen=True):
 
 def _answer_topology(answer: str):
     """A one-Producer topology that emits a ModelUsage (a metered stand-in call, for the usage
-    aggregation) and then a _Final carrying a CONTROLLED answer string (so pass/fail is deterministic)."""
+    aggregation) and then a _Final carrying a CONTROLLED answer string (so pass/fail is
+    deterministic)."""
     responder = DeterministicResponder(seed=0)
 
     async def answerer(_inp):
@@ -159,8 +161,8 @@ def test_suite_validation():
     # bad arm role
     with pytest.raises(ValueError):
         Arm(name="x", role="not-a-role", build=lambda c: _answer_topology("x"))
-    # collision/path guards: '__' is the run-root separator, '/' would traverse — both rejected so two
-    # (arm, case) pairs can never share a root.
+    # collision/path guards: '__' is the run-root separator, '/' would traverse — both rejected so
+    # two (arm, case) pairs can never share a root.
     with pytest.raises(ValueError):
         Arm(name="a__b", role=BASELINE, build=lambda c: _answer_topology("x"))
     with pytest.raises(ValueError):

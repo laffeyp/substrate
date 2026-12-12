@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Step-1 anti-fake gate: the GOLD patch, round-tripped through the NEW workspace seam, must grade resolved.
+"""Step-1 anti-fake gate: the GOLD patch, round-tripped through the NEW workspace seam, must grade
+resolved.
 
-Clone flask-4045 at base_commit (host_clone) -> git apply the gold source fix -> workspace_diff (the seam
-both backends use) -> grade with the official harness. Confirms the general seam produces a gradeable patch
-(gold -> resolved). The empty -> not-resolved half is structural (grade_patch returns False on an empty
-patch without invoking Docker). Env-gated (git + Docker), slow.
+Clone flask-4045 at base_commit (host_clone) -> git apply the gold source fix -> workspace_diff (the
+seam both backends use) -> grade with the official harness. Confirms the general seam produces a
+gradeable patch (gold -> resolved). The empty -> not-resolved half is structural (grade_patch
+returns False on an empty patch without invoking Docker). Env-gated (git + Docker), slow.
 """
 
 import subprocess
@@ -31,7 +32,8 @@ def main() -> None:
     print("cloning at base_commit (host_clone)...", flush=True)
     clone = host_clone(f"https://github.com/{inst['repo']}", inst["base_commit"])
 
-    # apply the GOLD source fix into the checkout (stands in for what a topology would do: change the repo).
+    # apply the GOLD source fix into the checkout (stands in for what a topology would do: change
+    # the repo).
     p = subprocess.run(
         ["git", "-C", clone, "apply"], input=inst["patch"], text=True, capture_output=True
     )

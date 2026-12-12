@@ -3,7 +3,8 @@
 """Observation contract for the SEARCH/REPLACE applier (sprint 135, gate #2).
 
 The applier is DETERMINISTic given (candidate text, repo state), so its observation contract is an
-ordinary unit test (design §4b / KIT_DIARY 11). Real git repos in tmp; asserts on the structured result
+ordinary unit test (design §4b / KIT_DIARY 11). Real git repos in tmp; asserts on the structured
+result
 + the produced model_patch + the on-disk bytes. Every tier and every reject path is exercised.
 """
 
@@ -46,9 +47,10 @@ def test_exact_match_applies_and_diffs(tmp_path):
 
 
 def test_whitespace_flexible_match_tier2(tmp_path):
-    # a genuine tier-2 case: the model emits the 2-line block at ITS OWN indentation (0 + 4 spaces), which
-    # is NOT an exact substring of the file (4 + 8 spaces). Tier 1 (exact) misses; tier 2 (leading-ws
-    # flexible, line-based) matches uniquely and RE-INDENTS the replacement to the file's real indentation.
+    # a genuine tier-2 case: the model emits the 2-line block at ITS OWN indentation (0 + 4 spaces),
+    # which is NOT an exact substring of the file (4 + 8 spaces). Tier 1 (exact) misses; tier 2
+    # (leading-ws flexible, line-based) matches uniquely and RE-INDENTS the replacement to the
+    # file's real indentation.
     d = _repo(tmp_path, {"m.py": b"class C:\n    def f(self):\n        return 1\n"})
     search = "def f(self):\n    return 1"  # model's indentation, not the file's
     replace = "def f(self):\n    return 2"
@@ -85,8 +87,9 @@ def test_overlapping_blocks_reject(tmp_path):
 
 
 def test_within_line_match_rejects(tmp_path):
-    # HIGH-1 (review #59): "y = 1" must NOT match a PREFIX of "y = 1234" — a mid-line splice corrupts the
-    # tail and produces a plausible-but-wrong patch (the hollow number). Line-anchoring rejects it.
+    # HIGH-1 (review #59): "y = 1" must NOT match a PREFIX of "y = 1234" — a mid-line splice
+    # corrupts the tail and produces a plausible-but-wrong patch (the hollow number). Line-anchoring
+    # rejects it.
     d = _repo(tmp_path, {"m.py": b"y = 1234\n"})
     r = apply_candidate(_block("m.py", "y = 1", "y = 5"), d)
     assert not r.applied and r.error is not None and "not found" in r.error
@@ -94,7 +97,8 @@ def test_within_line_match_rejects(tmp_path):
 
 
 def test_path_traversal_rejects(tmp_path):
-    # HIGH-2 (review #59): a path escaping the clone is rejected; nothing is written outside the tree.
+    # HIGH-2 (review #59): a path escaping the clone is rejected; nothing is written outside the
+    # tree.
     d = _repo(tmp_path, {"m.py": b"x = 1\n"})
     r = apply_candidate(_block("../escaped.py", "", "PWNED = 1\n"), d)
     assert not r.applied and r.error is not None and "escapes" in r.error
@@ -116,7 +120,8 @@ def test_noop_empty_diff_rejects(tmp_path):
 
 
 def test_eof_no_trailing_newline(tmp_path):
-    # the last line of a file with no trailing newline edits correctly (the span +1 is absorbed by the slice).
+    # the last line of a file with no trailing newline edits correctly (the span +1 is absorbed by
+    # the slice).
     d = _repo(tmp_path, {"m.py": b"a = 1\nb = 2"})  # no trailing newline
     r = apply_candidate(_block("m.py", "b = 2", "b = 3"), d)
     assert r.applied, r.error
@@ -125,9 +130,10 @@ def test_eof_no_trailing_newline(tmp_path):
 
 def test_tab_space_tier2_limitation_documented(tmp_path):
     # KNOWN v1 LIMITATION (review #59): tier-2 matches via strip(), so a tab-indented file matches a
-    # space-indented SEARCH, but _reindent can't bridge tab<->space — it applies SPACE indentation into a
-    # TAB file. This LOWERS success on tab repos (downstream validation catches the inconsistency); it does
-    # NOT poison the measurement. Documented as a deliberate, measured cut — not a silent gap.
+    # space-indented SEARCH, but _reindent can't bridge tab<->space — it applies SPACE indentation
+    # into a TAB file. This LOWERS success on tab repos (downstream validation catches the
+    # inconsistency); it does NOT poison the measurement. Documented as a deliberate, measured cut —
+    # not a silent gap.
     d = _repo(tmp_path, {"m.py": b"def f():\n\treturn 1\n"})  # tab-indented body
     r = apply_candidate(_block("m.py", "def f():\n    return 1", "def f():\n    return 2"), d)
     assert r.applied  # it applies (tier-2 strip match) ...

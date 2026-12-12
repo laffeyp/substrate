@@ -3,24 +3,26 @@
 """SWE-bench external-grader Adapter — Sprint 5.
 
 Binds the assay layer's external-grader Oracle to the OFFICIAL swebench evaluation harness, per
-docs/swebench/swebench-bridge-mapping.md (reverse-engineered from the real princeton-nlp/SWE-bench source, pin
-4.1.0). The harness grades by running each instance in Docker and writing a per-instance report.json
-with a `resolved` bool — an EXTERNAL, non-deterministic system, so this is an external-grader Oracle
-(run-and-observe, NOT replayable), exactly the class the design reserves for it (design §3).
+docs/swebench/swebench-bridge-mapping.md (reverse-engineered from the real princeton-nlp/SWE-bench
+source, pin 4.1.0). The harness grades by running each instance in Docker and writing a per-instance
+report.json with a `resolved` bool — an EXTERNAL, non-deterministic system, so this is an
+external-grader Oracle (run-and-observe, NOT replayable), exactly the class the design reserves for
+it (design §3).
 
 ENV-GATED (Docker + swebench + image pulls, on the Architect's box, never in this session / CI):
-actually invoking the harness — `run_swebench` lazy-imports swebench and is the run-and-observe truth
-source whose verdict is captured once. The Adapter never constructs Docker image names by hand (the
-`__`->`_1776_` / arch / namespace rules live in swebench's TestSpec); it drives the harness and reads
-its reports.
+actually invoking the harness — `run_swebench` lazy-imports swebench and is the run-and-observe
+truth source whose verdict is captured once. The Adapter never constructs Docker image names by hand
+(the `__`->`_1776_` / arch / namespace rules live in swebench's TestSpec); it drives the harness and
+reads its reports.
 
-VALIDATION PATH (Architect's box): the harness accepts the literal predictions_path `"gold"` to run the
-reference patches — so the binding can be differential-tested (gold must resolve; an empty patch must
-not) WITHOUT any topology, isolating Adapter correctness from topology quality. Do that first.
+VALIDATION PATH (Architect's box): the harness accepts the literal predictions_path `"gold"` to run
+the reference patches — so the binding can be differential-tested (gold must resolve; an empty patch
+must not) WITHOUT any topology, isolating Adapter correctness from topology quality. Do that first.
 
-Note: SWE-bench-Live (the contamination-dated split the design wants as PRIMARY) ships its OWN harness
-and image set keyed by an `image_key` column — a DISTINCT backend, not wired here; this module targets
-the stock swebench harness. SWE-bench-Live is a follow-up backend (bridge mapping §5.2 / §6).
+Note: SWE-bench-Live (the contamination-dated split the design wants as PRIMARY) ships its OWN
+harness and image set keyed by an `image_key` column — a DISTINCT backend, not wired here; this
+module targets the stock swebench harness. SWE-bench-Live is a follow-up backend (bridge mapping
+§5.2 / §6).
 """
 
 from __future__ import annotations
@@ -127,10 +129,11 @@ def run_swebench(
     timeout: int = 1800,
     namespace: str = "swebench",
 ) -> dict[str, Any]:
-    """ENV-GATED (Docker + swebench + image pulls — runs on the Architect's box, NEVER in this session
-    or CI). Write the predictions, invoke the official harness over the named dataset/instances, and
-    return the parsed run report. Lazy-imports swebench so this module imports without it. This is the
-    run-and-observe truth source; its verdict is captured once and is not reproducible by replay."""
+    """ENV-GATED (Docker + swebench + image pulls — runs on the Architect's box, NEVER in this
+    session or CI). Write the predictions, invoke the official harness over the named
+    dataset/instances, and return the parsed run report. Lazy-imports swebench so this module
+    imports without it. This is the run-and-observe truth source; its verdict is captured once and
+    is not reproducible by replay."""
     import contextlib
 
     from swebench.harness import run_evaluation  # lazy, env-gated (mypy: see [tool.mypy.overrides])
@@ -411,9 +414,9 @@ def grade_patch(
 ) -> bool:
     """ENV-GATED (Docker). Grade ONE model_patch for ONE instance via the official harness; return
     resolved. The run_id is HASHED from (model_name, patch) so distinct patches grade fresh and the
-    swebench harness never reuses a prior run's verdict for this instance (the run_id cache-collision
-    lesson — a constant run_id makes the harness skip re-evaluation and report a stale grade). An empty
-    patch is not-resolved without invoking Docker."""
+    swebench harness never reuses a prior run's verdict for this instance (the run_id
+    cache-collision lesson — a constant run_id makes the harness skip re-evaluation and report a
+    stale grade). An empty patch is not-resolved without invoking Docker."""
     if not model_patch.strip():
         return False
     h = hashlib.sha1(f"{model_name}:{model_patch}".encode(), usedforsecurity=False).hexdigest()[:10]

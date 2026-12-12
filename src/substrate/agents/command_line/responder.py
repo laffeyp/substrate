@@ -101,7 +101,8 @@ class CommandLineResponder:
         import errno
         import shutil
 
-        # The three-argument form keeps errno and `filename`; str() reads "[Errno 2] <text>: '<path>'".
+        # The three-argument form keeps errno and `filename`; str() reads "[Errno 2] <text>:
+        # '<path>'".
         if self._cwd is not None and not Path(self._cwd).is_dir():
             raise FileNotFoundError(
                 errno.ENOENT,
@@ -306,10 +307,11 @@ class CommandLineResponder:
         inlines the cancellable CLI call and derives a word-count `ModelUsage` with model =
         `type(self).__name__`.
         The text routes through `arespond`: with a system channel the system text rides its own flag
-        (`arespond(prompt, system=system)`), without one it folds into the prompt via `joined_prompt`.
-        The stand-in usage counts the same strings regardless of which branch served the text —
-        prompt_tokens = `len(joined_prompt(request.system, request.prompt).split())`,
-        completion_tokens = `len(text.split())`, `wall_ms=0`, `estimated=True`."""
+        (`arespond(prompt, system=system)`), without one it folds into the prompt via
+        `joined_prompt`. The stand-in usage counts the same strings regardless of which branch
+        served the text — prompt_tokens = `len(joined_prompt(request.system,
+        request.prompt).split())`, completion_tokens = `len(text.split())`, `wall_ms=0`,
+        `estimated=True`."""
         if request.system and self.system_channel:
             text = await self.arespond(request.prompt, system=request.system)
         else:

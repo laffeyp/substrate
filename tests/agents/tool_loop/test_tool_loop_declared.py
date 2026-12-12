@@ -6,8 +6,9 @@ Stage 5, group 7. ``tool_loop_topology`` was a ``topo(b)`` builder with author-t
 (``model`` / ``tool`` Producer kinds, ``run-tool`` / ``continue`` / ``wrap-up`` Trigger ids, the
 ``results`` View). It is now a frozen ``Topology`` built from typed parts: the ``model`` Producer
 kind derives from its body; the ``tool`` Producer uses the declaration's ``state=`` form (card 388)
-so its ``prev_write`` anti-spin guard persists across the run's firings; the ``tool`` kind, the three
-Trigger ids and the ``results`` View are pinned to the committed record's names via ``_Vocab``.
+so its ``prev_write`` anti-spin guard persists across the run's firings; the ``tool`` kind, the
+three Trigger ids and the ``results`` View are pinned to the committed record's names via
+``_Vocab``.
 
 The conversion moves only each Producer's ``fingerprint.qualname`` — every factory ``<lambda>``
 becomes the body function the declaration composes from (``model`` and ``run_tool``) — so the

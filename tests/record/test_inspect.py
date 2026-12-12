@@ -43,7 +43,8 @@ async def doubler(inp):
 
 
 class _Name(StrEnum):
-    """Names a test asserts on the record, or that two Producers over one body need to tell apart."""
+    """Names a test asserts on the record, or that two Producers over one body need to tell
+    apart."""
 
     COUNTER = "counter"
     NOOP = "noop"

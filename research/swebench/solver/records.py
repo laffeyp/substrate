@@ -4,11 +4,12 @@
 
 Vocabulary doc: `process/signals/swebench-solver-vocabulary.md`. Registered in WORKING_AGREEMENT.
 
-The shared best-of-N + correction records (`Draft`, `Candidate`, `Verdict`, `Solved`, `Exhausted`) are
-REUSED from coding_flow as the canonical 3-consumer contract (review #57 / #58 — verified byte-for-byte;
-NOT re-rolled). This module re-exports them and adds the swebench-specific LOCALIZE / REPAIR-bridge /
-SELECT records that wrap the shared loop. Collections are `tuple[...]` (a frozen record's fields are
-immutable — the locked vocab's `list[str]` is realized as `tuple[str, ...]` for hash/encode stability).
+The shared best-of-N + correction records (`Draft`, `Candidate`, `Verdict`, `Solved`, `Exhausted`)
+are REUSED from coding_flow as the canonical 3-consumer contract (review #57 / #58 — verified
+byte-for-byte; NOT re-rolled). This module re-exports them and adds the swebench-specific LOCALIZE /
+REPAIR-bridge / SELECT records that wrap the shared loop. Collections are `tuple[...]` (a frozen
+record's fields are immutable — the locked vocab's `list[str]` is realized as `tuple[str, ...]` for
+hash/encode stability).
 """
 
 from __future__ import annotations
@@ -17,8 +18,9 @@ import enum
 
 from msgspec import Struct
 
-# The shared 3-consumer best-of-N + correction contract, from its CANONICAL home (best_of_n.contracts;
-# review #61). Re-exported here so the swebench topology reads them from its own namespace.
+# The shared 3-consumer best-of-N + correction contract, from its CANONICAL home
+# (best_of_n.contracts; review #61). Re-exported here so the swebench topology reads them from its
+# own namespace.
 from substrate.agents.patterns.best_of_n.contracts import (
     Candidate,
     Draft,
@@ -65,8 +67,8 @@ class SuspectElements(Struct, frozen=True):
 
 
 class EditLocations(Struct, frozen=True):
-    """Fine-grained edit targets (`file::element` or `file:line-range`) — the REPAIR loop's input. The
-    Repairer's input_builder composes these into the shared `Draft.context`."""
+    """Fine-grained edit targets (`file::element` or `file:line-range`) — the REPAIR loop's input.
+    The Repairer's input_builder composes these into the shared `Draft.context`."""
 
     targets: tuple[str, ...]
 
@@ -75,9 +77,9 @@ class EditLocations(Struct, frozen=True):
 
 
 class AppliedPatch(Struct, frozen=True):
-    """A candidate that applied cleanly, carrying its `git diff` (`model_patch`) and whether it created a
-    new file (the empty-SEARCH path, design §4b). `round`+`slot` complete the lineage. The REPAIR->SELECT
-    bridge: SELECT reranks over the AppliedPatches."""
+    """A candidate that applied cleanly, carrying its `git diff` (`model_patch`) and whether it
+    created a new file (the empty-SEARCH path, design §4b). `round`+`slot` complete the lineage. The
+    REPAIR->SELECT bridge: SELECT reranks over the AppliedPatches."""
 
     round: int
     slot: int
@@ -89,16 +91,17 @@ class AppliedPatch(Struct, frozen=True):
 
 
 class ReproductionTest(Struct, frozen=True):
-    """The solver's OWN generated test that reproduces the issue (NOT the held-out FAIL_TO_PASS — firewall).
-    Generated once per instance from the issue; SELECT runs it against each candidate patch. `code` is the
-    test script; "" means generation failed (SELECT falls back to regression-only)."""
+    """The solver's OWN generated test that reproduces the issue (NOT the held-out FAIL_TO_PASS —
+    firewall). Generated once per instance from the issue; SELECT runs it against each candidate
+    patch. `code` is the test script; "" means generation failed (SELECT falls back to
+    regression-only)."""
 
     code: str
 
 
 class Reproduction(enum.StrEnum):
-    """The reproduction test's three-state outcome — enforced at the speaker's mouth (#2), not by string
-    convention."""
+    """The reproduction test's three-state outcome — enforced at the speaker's mouth (#2), not by
+    string convention."""
 
     REPRODUCED = "reproduced"
     RESOLVED = "resolved"
@@ -117,8 +120,8 @@ class TestResults(Struct, frozen=True):
 
 
 class SelectedPatch(Struct, frozen=True):
-    """The final submitted patch + why it won (majority vote / regression / reproduction). Deterministic
-    GIVEN the recorded TestResults. The topology's output to the swebench oracle."""
+    """The final submitted patch + why it won (majority vote / regression / reproduction).
+    Deterministic GIVEN the recorded TestResults. The topology's output to the swebench oracle."""
 
     slot: int
     model_patch: str
@@ -129,10 +132,10 @@ class SelectedPatch(Struct, frozen=True):
 
 
 class RepairOutcome(enum.StrEnum):
-    """Why a repair run terminated — the ENUMERATED terminal states (technique #53), so the record SAYS why
-    a run produced no patch instead of leaving it implicit in the absence of other events. The judge only
-    declares success when a candidate APPLIES, so the no-patch case splits by whether localization
-    happened. Enforced at the speaker's mouth (#2), not a string convention."""
+    """Why a repair run terminated — the ENUMERATED terminal states (technique #53), so the record
+    SAYS why a run produced no patch instead of leaving it implicit in the absence of other events.
+    The judge only declares success when a candidate APPLIES, so the no-patch case splits by whether
+    localization happened. Enforced at the speaker's mouth (#2), not a string convention."""
 
     SELECTED = "selected"  # a candidate applied cleanly and was selected (the success path)
     NO_LOCALIZATION = (
@@ -145,14 +148,15 @@ class RepairOutcome(enum.StrEnum):
 
 
 class RepairSummary(Struct, frozen=True):
-    """The terminal summary of a repair run (technique #51): the enumerated `outcome` plus the per-stage
-    counts, so a reader (or the assay runner) learns WHAT HAPPENED from ONE typed event rather than
-    reconstructing it from the presence/absence of others. Emitted exactly ONCE on every Solved/Exhausted
-    terminal (the topology terminates on it). The WATCHDOG terminal (a true wedge — neither Solved nor
-    Exhausted reached) emits NONE: a producer can only speak when triggered, and synthesizing a summary
-    there would assert a classification the topology never computed; that ABSENCE is the runner's
-    `timed_out` signal (so `timed_out`/`error` are the RUNNER-level complement to `RepairOutcome` — the
-    terminal taxonomy is complete across the two levels). `selected_slot` = the chosen slot, or -1."""
+    """The terminal summary of a repair run (technique #51): the enumerated `outcome` plus the
+    per-stage counts, so a reader (or the assay runner) learns WHAT HAPPENED from ONE typed event
+    rather than reconstructing it from the presence/absence of others. Emitted exactly ONCE on every
+    Solved/Exhausted terminal (the topology terminates on it). The WATCHDOG terminal (a true wedge —
+    neither Solved nor Exhausted reached) emits NONE: a producer can only speak when triggered, and
+    synthesizing a summary there would assert a classification the topology never computed; that
+    ABSENCE is the runner's `timed_out` signal (so `timed_out`/`error` are the RUNNER-level
+    complement to `RepairOutcome` — the terminal taxonomy is complete across the two levels).
+    `selected_slot` = the chosen slot, or -1."""
 
     outcome: RepairOutcome
     localized: int  # number of edit targets localization produced

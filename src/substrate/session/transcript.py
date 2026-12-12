@@ -132,7 +132,7 @@ def resolve_driver_context(
     |--------------------------------------|-------------------------------------------------------|
     | Adapter with `context_tokens()`      | live call, cached 60 s per (class, tag): `probed`     |
     | `DeterministicResponder`             | 4096 constant: `fixed`                                |
-    | Any CLI-shaped adapter               | `context_windows.resolve_cli_context`: the CLI's own   |
+    | Any CLI-shaped adapter               | `context_windows.resolve_cli_context`: the CLI's own  |
     |                                      | settings, the documented window, the config, 100,000  |
 
     A CLI's live window, reported on a call, overrides this from the next step (`TurnHistory`).
@@ -312,7 +312,8 @@ def _render_turns(
 
 class TurnRender:
     """What a rendering carries from event to event (K357): each harness call's tool, for its
-    result's placeholder, and the turn's last reply, which a FinalAnswer of the same text repeats."""
+    result's placeholder, and the turn's last reply, which a FinalAnswer of the same text
+    repeats."""
 
     __slots__ = ("harness_tools", "last_reply")
 
@@ -457,8 +458,8 @@ def plan_history(
     """§ S.1, S.2: clear old tool outputs first, then drop whole turns.
 
     `turns` is each turn's `(from_seq, cost, savings)`, `savings` the `(seq, tokens)` that clearing
-    each tool result saves. The current turn's newest `keep_whole` results clear last, and its latest
-    result never does. The boundary starts at
+    each tool result saves. The current turn's newest `keep_whole` results clear last, and its
+    latest result never does. The boundary starts at
     `prev_cleared` (the record's last cut) and moves forward only while the history passes the
     budget, until it fits within half the budget, so the prompt's start holds still between passes.
     Whole turns drop, oldest first, only once every clearable result is cleared. Pure: every input

@@ -133,7 +133,8 @@ def dfa_white_noise() -> tuple[str, int | None]:
 
 
 def burstiness_occurrences() -> tuple[str, int | None]:
-    """B of one word whose occurrences follow a Bernoulli process (p = 0.02), by occurrence count."""
+    """B of one word whose occurrences follow a Bernoulli process (p = 0.02), by occurrence
+    count."""
     rng = random.Random(3060)
     p = 0.02
     mu = 1 / p

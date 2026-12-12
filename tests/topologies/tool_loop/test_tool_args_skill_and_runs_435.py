@@ -5,8 +5,9 @@
 
 For each tool the tables pin what the pre-seam list body produced: the recorded `ToolCall.args` from
 `parse_tool_call`, and the body outcome (the decoded `ToolResult` payload, or the exception type and
-text) plus every call the body made to what it fronts. The passthrough tools run wrong-shape inputs (a stringified number
-where the body coerces, a bare string, a malformed field), the class sprint 434's strict typing broke.
+text) plus every call the body made to what it fronts. The passthrough tools run wrong-shape inputs
+(a stringified number where the body coerces, a bare string, a malformed field), the class sprint
+434's strict typing broke.
 """
 
 from __future__ import annotations
@@ -204,8 +205,9 @@ class _FakeTable:
         return [{"run_id": "r_a"}, {"run_id": "r_b"}]
 
 
-# The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict first item.
-# The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict first item.
+# The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict first
+# item. The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict
+# first item.
 _RUN_CASES = _rows("run_cases", result=_pair, calls=_tuples)
 
 _RUN_RAW_CASES = _rows("run_raw_cases", result=_pair, calls=_tuples)
@@ -248,9 +250,10 @@ def _prep_build_root(tmp_path: Path) -> Path:
     return root
 
 
-# A bare string is the task. (A bare falsy NON-string first item, `[0]` or `[[]]`, is the one raw-list
-# input that differs: `card_from_form` reads `form.get("task") or ""`, and the Struct cannot tell a
-# bare `0` from `{"task": 0}`. The loop never produces it: a passthrough call is always `[dict]`.)
+# A bare string is the task. (A bare falsy NON-string first item, `[0]` or `[[]]`, is the one
+# raw-list input that differs: `card_from_form` reads `form.get("task") or ""`, and the Struct
+# cannot tell a bare `0` from `{"task": 0}`. The loop never produces it: a passthrough call is
+# always `[dict]`.)
 _BUILD_CASES = _rows("build_cases", result=_pair)
 
 _BUILD_RAW_CASES = _rows("build_raw_cases", result=_pair)

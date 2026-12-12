@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""best_of_n_verified — generate N candidates, verify each, select the survivor (application-parity W1.2).
+"""best_of_n_verified — generate N candidates, verify each, select the survivor (application-parity
+W1.2).
 
 The agent-CLI "best of N with verification" pattern, as a general application on real input. It
 COMPOSES the existing `best_of_n_correction` loop: a drafter model fans out N candidates, each is
@@ -10,9 +11,10 @@ records are best_of_n's.
 
 Verification is CALLER-SUPPLIED, exactly as best_of_n intends: pass a deterministic `check(response)
 -> (passed, reason)` (substrate's preferred, when the answer is mechanically checkable), or an
-INDEPENDENT judge Responder (a different model family than the drafter, per finding #42 — LLM-as-judge
-with the judge disjoint from the generator, not a model grading its own work) for prose/design/
-negotiation where no mechanical check exists. Either way the loop and the record are identical.
+INDEPENDENT judge Responder (a different model family than the drafter, per finding #42 —
+LLM-as-judge with the judge disjoint from the generator, not a model grading its own work) for
+prose/design/ negotiation where no mechanical check exists. Either way the loop and the record are
+identical.
 """
 
 from __future__ import annotations
@@ -38,10 +40,11 @@ _FAIL_RE = re.compile(r"\bFAIL\b", re.IGNORECASE)
 
 
 def _verdict_passed(text: str) -> tuple[bool, str]:
-    """Read PASS/FAIL from a judge reply ROBUSTLY (F-9). `startswith("PASS")` failed a correct candidate
-    whenever the model preambled ("Sure! PASS — …"), which kimi and glm both do (KIT_DIARY #32: prefer
-    enforcement over a prompt rule). Take whichever token appears FIRST; on neither token, FAIL CLOSED —
-    a verifier must not pass what it cannot confirm — carrying the raw reply so the record stays legible."""
+    """Read PASS/FAIL from a judge reply ROBUSTLY (F-9). `startswith("PASS")` failed a correct
+    candidate whenever the model preambled ("Sure! PASS — …"), which kimi and glm both do (KIT_DIARY
+    #32: prefer enforcement over a prompt rule). Take whichever token appears FIRST; on neither
+    token, FAIL CLOSED — a verifier must not pass what it cannot confirm — carrying the raw reply so
+    the record stays legible."""
     p, f = _PASS_RE.search(text), _FAIL_RE.search(text)
     reason = text.strip()
     if p and (f is None or p.start() < f.start()):
@@ -148,15 +151,15 @@ def best_of_n_verified_topology(
     max_rounds: int = 2,
     deterministic: bool = False,
 ) -> Topology:
-    """Best-of-N with verification over `task`, as a frozen `Topology` declaration (stage 5). `drafter`
-    generates candidates; `verify` is either a deterministic `check(response) -> (passed, reason)` or an
-    independent judge Responder. Composes `best_of_n_fragment` — the shared loop — adding only the
-    run-start Initial on the seeder and the loop's termination; this supplies the drafter + verifier
-    BODIES (the work), and the loop, correction, and record stay best_of_n's.
+    """Best-of-N with verification over `task`, as a frozen `Topology` declaration (stage 5).
+    `drafter` generates candidates; `verify` is either a deterministic `check(response) -> (passed,
+    reason)` or an independent judge Responder. Composes `best_of_n_fragment` — the shared loop —
+    adding only the run-start Initial on the seeder and the loop's termination; this supplies the
+    drafter + verifier BODIES (the work), and the loop, correction, and record stay best_of_n's.
 
     Raises ValueError on `n < 1`: with no candidates the seeder emits nothing, nothing is drafted or
-    verified, and the run finalises via `all_completed` with NO terminal application event — the same
-    silent-no-answer class as research_sweep's empty-corpus hole (the empty-input guard is a
+    verified, and the run finalises via `all_completed` with NO terminal application event — the
+    same silent-no-answer class as research_sweep's empty-corpus hole (the empty-input guard is a
     CLASS, applied to every application, not just the one the first fix touched — KIT_DIARY #16)."""
     if n < 1:
         raise ValueError(f"best_of_n_verified_topology: n must be >= 1, got {n}")

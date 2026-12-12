@@ -107,8 +107,8 @@ def test_prompt_composed_empty_cohort_shape() -> None:
 
 def test_kind_name_constants_match_struct_qualnames() -> None:
     """Each kind name in SESSION_KINDS, written here as a literal, equals its msgspec
-    Struct's class name, and the literals are exactly SESSION_KINDS. A drift here would let the topology declare a
-    subscription filter on one string and the Struct emit under a different
+    Struct's class name, and the literals are exactly SESSION_KINDS. A drift here would let the
+    topology declare a subscription filter on one string and the Struct emit under a different
     name — the exact silent-typo class this constants module exists to
     catch (see the vocabulary.py module docstring)."""
     expected = {

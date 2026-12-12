@@ -72,7 +72,8 @@ def changed_files(repo: str | Path, ref: str = "HEAD~1") -> str:
     ).stdout.split()
     new_blocks = []
     for f in others:
-        # diff against /dev/null -> a "new file" addition diff; exit 1 means "differs" (normal), not error.
+        # diff against /dev/null -> a "new file" addition diff; exit 1 means "differs" (normal), not
+        # error.
         block = subprocess.run(
             ["git", "-C", str(repo), "diff", "--no-index", "--", "/dev/null", f],
             capture_output=True,
@@ -115,9 +116,9 @@ def fanout_review_topology(
     """
     code = changed_files(repo, ref)
     # F-7: clamp the quorum to the panel size. `quorum` defaults to 3, but `roles` is caller-set; a
-    # 2-role panel with the default quorum would post 2 critiques, never reach 3, and finalise with NO
-    # VerdictRendered — the same silent-no-answer class. A quorum can never exceed the number of reviewers
-    # that will ever post, so clamp it here rather than leaving the guard to the caller.
+    # 2-role panel with the default quorum would post 2 critiques, never reach 3, and finalise with
+    # NO VerdictRendered — the same silent-no-answer class. A quorum can never exceed the number of
+    # reviewers that will ever post, so clamp it here rather than leaving the guard to the caller.
     effective_quorum = min(quorum, len(roles)) if roles else quorum
     inner = code_review_topology(
         code,

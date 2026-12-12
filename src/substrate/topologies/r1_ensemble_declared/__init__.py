@@ -44,7 +44,8 @@ class Verdict(Struct, frozen=True):
 
 class Adjudicate(Struct, frozen=True):
     """The adjudicator's typed input: the candidates gathered so far. The input mapping builds
-    it from the Bus-view, and the body reads a typed tuple — no ``inp.get(...) if hasattr`` dance."""
+    it from the Bus-view, and the body reads a typed tuple — no ``inp.get(...) if hasattr``
+    dance."""
 
     candidates: tuple[Candidate, ...]
 

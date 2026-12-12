@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""First real solve, gold-fed (controlled): take flask-4045's known fix, reshape it into the find/replace
-edits the solver speaks, apply it through our applier on a real flask checkout, and confirm it round-trips.
+"""First real solve, gold-fed (controlled): take flask-4045's known fix, reshape it into the
+find/replace edits the solver speaks, apply it through our applier on a real flask checkout, and
+confirm it round-trips.
 
-Stage 1 (this file, run directly): the diff->SEARCH/REPLACE conversion + a real flask checkout + apply,
-proving the known fix survives the trip through our applier. Stage 2 (the full pipeline + oracle grade)
-builds on a verified stage 1.
+Stage 1 (this file, run directly): the diff->SEARCH/REPLACE conversion + a real flask checkout +
+apply, proving the known fix survives the trip through our applier. Stage 2 (the full pipeline +
+oracle grade) builds on a verified stage 1.
 """
 
 import subprocess
@@ -24,8 +25,9 @@ REPO_URL = "https://github.com/pallets/flask"
 
 
 def diff_to_search_replace(diff: str) -> str:
-    """Convert a unified git diff into the solver's SEARCH/REPLACE block format — one block per hunk.
-    SEARCH = the hunk's context + removed lines (the original); REPLACE = context + added lines (the new)."""
+    """Convert a unified git diff into the solver's SEARCH/REPLACE block format — one block per
+    hunk. SEARCH = the hunk's context + removed lines (the original); REPLACE = context + added
+    lines (the new)."""
     lines = diff.splitlines()
     out: list[str] = []
     path: str | None = None
@@ -92,10 +94,10 @@ def main() -> None:
         sys.exit(2)
     gold_files = {ln[6:] for ln in inst["patch"].splitlines() if ln.startswith("+++ b/")}
 
-    # normalized-CONTENT equivalence (review #64): file-set match is too weak — it would pass a patch that
-    # touches the right file with WRONG/partial content. Compare the actual +/- change bodies (as a set, so
-    # git's hunk regrouping doesn't matter) and HALT loudly on any converter mangle BEFORE grading, so a
-    # gold-fed run is self-verifying across instances.
+    # normalized-CONTENT equivalence (review #64): file-set match is too weak — it would pass a
+    # patch that touches the right file with WRONG/partial content. Compare the actual +/- change
+    # bodies (as a set, so git's hunk regrouping doesn't matter) and HALT loudly on any converter
+    # mangle BEFORE grading, so a gold-fed run is self-verifying across instances.
     def _changes(d: str) -> list[str]:
         return sorted(
             ln.rstrip()

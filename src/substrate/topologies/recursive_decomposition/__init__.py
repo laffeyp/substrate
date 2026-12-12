@@ -185,8 +185,9 @@ def recursive_decomposition_topology(
                 name=_Vocab.SPAWN_SOLVER,
             ),
             # the depth-budget boundary: a subtask proposed beyond max_depth fires the guard (which
-            # emits DepthBudgetExceeded) instead of spawning a solver. Same SubtaskProposed kind, the
-            # complementary predicate — the recursion is bounded ON THE LOG, not silently dropped.
+            # emits DepthBudgetExceeded) instead of spawning a solver. Same SubtaskProposed kind,
+            # the complementary predicate — the recursion is bounded ON THE LOG, not silently
+            # dropped.
             Trigger(
                 on=SubtaskProposed,
                 start=budget_guard,

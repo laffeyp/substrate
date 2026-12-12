@@ -66,7 +66,8 @@ def test_small_seed_still_arms_the_initial() -> None:
 
 
 def test_seed_exceeding_headroom_arms_the_initial() -> None:
-    # driver_context_tokens=4096 → headroom 2457 tokens; a 20,000-character seed counts 5,269 tokens.
+    # driver_context_tokens=4096 → headroom 2457 tokens; a 20,000-character seed counts 5,269
+    # tokens.
     reg = _open(seed=varied_text(20000), driver_context_tokens=4096)
     kinds = {i.kind for i in reg.initials}
     assert SessionProducerKind.SESSION_PROMPT in kinds

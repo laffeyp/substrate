@@ -131,7 +131,8 @@ def resolve_cli_context(
     config_path: Path,
     codex_home: Path | None = None,
 ) -> tuple[int, str]:
-    """Steps 2 to 5 of the module docstring for one CLI driver: the window and where it came from."""
+    """Steps 2 to 5 of the module docstring for one CLI driver: the window and where it came
+    from."""
     model = model_from_command(command)
     if driver_name == "codex":
         settings = _codex_settings(codex_home)

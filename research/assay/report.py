@@ -11,13 +11,13 @@ that overcounts under concurrency, never read as latency). Never fused; none is 
 delta-vs-control is GATED by the control-ran conformance check (Sprint 3): no control on the log, no
 delta — the value stays None and the check state says why.
 
-The PRIMARY significance surface is a PAIRED two-level bootstrap on Δ-pass^k (`stats`): resample Cases,
-then trials within each Case, so trial-level uncertainty is CARRIED, not collapsed. A TOST equivalence
-verdict against the Suite's PRE-REGISTERED margin distinguishes superior / equivalent (CI inside
-±margin — a REAL null) / inferior / inconclusive — non-significance is never silently read as "no
-effect" (the crack the external review caught). Multiplicity across the arm matrix is controlled by
-Benjamini-Hochberg FDR. The exact McNemar p-value is kept as a SECONDARY binary cross-check. The
-bootstrap is seeded, so the Report is REPEATABLE (same results -> same CI).
+The PRIMARY significance surface is a PAIRED two-level bootstrap on Δ-pass^k (`stats`): resample
+Cases, then trials within each Case, so trial-level uncertainty is CARRIED, not collapsed. A TOST
+equivalence verdict against the Suite's PRE-REGISTERED margin distinguishes superior / equivalent
+(CI inside ±margin — a REAL null) / inferior / inconclusive — non-significance is never silently
+read as "no effect" (the crack the external review caught). Multiplicity across the arm matrix is
+controlled by Benjamini-Hochberg FDR. The exact McNemar p-value is kept as a SECONDARY binary
+cross-check. The bootstrap is seeded, so the Report is REPEATABLE (same results -> same CI).
 """
 
 import math
@@ -41,7 +41,8 @@ from substrate.assay_format import REASON_HARNESS_ERROR
 
 def exact_mcnemar_p(b: int, c: int) -> float:
     """Two-sided exact McNemar p-value over discordant pairs (binomial on min(b, c), p=0.5). b =
-    control passed & arm failed; c = control failed & arm passed. n = b + c = 0 -> 1.0 (no evidence)."""
+    control passed & arm failed; c = control failed & arm passed. n = b + c = 0 -> 1.0 (no
+    evidence)."""
     n = b + c
     if n == 0:
         return 1.0
@@ -52,17 +53,19 @@ def exact_mcnemar_p(b: int, c: int) -> float:
 
 @dataclass(frozen=True)
 class ArmReport:
-    """One Arm's line in the Report. `delta_vs_control` / `discordant_*` / `p_value` are None for the
-    control Arm itself AND whenever the control did not run (gated by the conformance check). `p_value`
-    is RAW (uncorrected — see module docstring). `elapsed_ms` is the real wall-clock (latency, where
-    concurrency shows up); `inference_ms` is summed per-call latency (work, overcounts under
-    concurrency). Token/time totals are separate fields; `estimated_usage` flags them as estimates.
+    """One Arm's line in the Report. `delta_vs_control` / `discordant_*` / `p_value` are None for
+    the control Arm itself AND whenever the control did not run (gated by the conformance check).
+    `p_value` is RAW (uncorrected — see module docstring). `elapsed_ms` is the real wall-clock
+    (latency, where concurrency shows up); `inference_ms` is summed per-call latency (work,
+    overcounts under concurrency). Token/time totals are separate fields; `estimated_usage` flags
+    them as estimates.
 
     `model_ensemble_id` + `split_id` (ratified 2026-08-08) qualify the delta so a reader
     knows which (models, dataset split) the number belongs to — a delta is a property of
-    (topology, model, split), not the topology alone (Tran & Kiela; docs/benchmarking/benchmarking-design-round2.md).
-    Stable strings the run entrypoint reads from the pre-registration file; default empty strings so
-    existing callers are unchanged and coding reports without an ensemble/split still print.
+    (topology, model, split), not the topology alone (Tran & Kiela;
+    docs/benchmarking/benchmarking-design-round2.md). Stable strings the run entrypoint reads from
+    the pre-registration file; default empty strings so existing callers are unchanged and coding
+    reports without an ensemble/split still print.
 
     `repro_2x2` + `repro_kappa` + `repro_agreement_rate` aggregate the SWE-bench
     solver's reproduction verdict for the winning slot vs. the oracle's held-out grade — the number
@@ -272,10 +275,10 @@ def build_report(
         c_val: int | None = None
         p_val: float | None = None
         dci: DeltaCI | None = None
-        # GATE: a delta/verdict exists only if the control ran on every Case (check PASS), this is not
-        # the control, AND both this arm and the control meet the pre-registered graded-rate floor
-        # (default 1.0 = every Case graded, matching the pre-Sprint-170 completeness gate). Any arm
-        # below the floor lands in Report.unpublishable and its delta stays None.
+        # GATE: a delta/verdict exists only if the control ran on every Case (check PASS), this is
+        # not the control, AND both this arm and the control meet the pre-registered graded-rate
+        # floor (default 1.0 = every Case graded, matching the pre-Sprint-170 completeness gate).
+        # Any arm below the floor lands in Report.unpublishable and its delta stays None.
         if (
             _has_control
             and arm.name != suite.control_arm
@@ -299,7 +302,8 @@ def build_report(
             if paired:
                 delta_vs_control = (arm_passes - control_passes) / paired
                 b_val, c_val, p_val = b, c, exact_mcnemar_p(b, c)
-            # PRIMARY: paired two-level bootstrap on Δ-pass^k + TOST verdict (carries trial variance).
+            # PRIMARY: paired two-level bootstrap on Δ-pass^k + TOST verdict (carries trial
+            # variance).
             dci = bootstrap_delta_pass_k(
                 arm_trial_bools(results, arm.name, case_ids),
                 control_bools,

@@ -4,7 +4,8 @@
 
 `session/turn.py` names the state machine the design paper (§ "Session state machine") describes as
 spread across the 20 Trigger predicates of `session/__init__.py`. This test proves `advance` folds a
-real session's event stream into the same phase those predicates gate on, and tables each transition.
+real session's event stream into the same phase those predicates gate on, and tables each
+transition.
 
 Two checks:
 
@@ -306,8 +307,8 @@ def test_advance_transition_table() -> None:
         ),
         (model, _lifecycle(PRODUCER_FAILED, SessionProducerKind.MODEL), Phase.MODEL_STEP),
         # the tool is the exception: it runs inside the model step, so its completion or failure
-        # resumes the step (MODEL_STEP). A cancellation is a hard interrupt that returns the turn, so
-        # it leaves the phase at TOOL for return-on-interrupt to read the cancelled subject.
+        # resumes the step (MODEL_STEP). A cancellation is a hard interrupt that returns the turn,
+        # so it leaves the phase at TOOL for return-on-interrupt to read the cancelled subject.
         (tool, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
         (tool, _lifecycle(PRODUCER_FAILED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
         (tool, _lifecycle(PRODUCER_CANCELLED, SessionProducerKind.TOOL), Phase.TOOL),
@@ -326,9 +327,10 @@ def test_advance_folds_the_harness_mcp_turn_to_model_step() -> None:
     # The path no committed record exercises and the one that card 428's B4 tripped on: the harness
     # runs the model as one long step that calls an MCP tool and continues to its reply with no new
     # model ProducerStarted (K286, test_harness_tool_calls_282). Fold advance over that turn's
-    # lifecycle and assert the phase at the final ModelReply is MODEL_STEP — the phase return-on-reply
-    # and return-on-model-error gate on (`_EXPECTED_PHASE`). Before the tool-completion→MODEL_STEP
-    # transition, advance left the phase at TOOL here, disagreeing with the predicate map.
+    # lifecycle and assert the phase at the final ModelReply is MODEL_STEP — the phase
+    # return-on-reply and return-on-model-error gate on (`_EXPECTED_PHASE`). Before the
+    # tool-completion→MODEL_STEP transition, advance left the phase at TOOL here, disagreeing with
+    # the predicate map.
     state = TurnState(Phase.TURN_OPEN, turn_index=0, step=0)
 
     state = advance(state, _started(SessionProducerKind.MODEL))

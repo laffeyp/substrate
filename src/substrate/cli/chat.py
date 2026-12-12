@@ -31,8 +31,8 @@ from .daemon import _ensure_daemon_running
 
 
 class ListTarget(StrEnum):
-    """CLI `/list <target>` — the four valid target values. argv validates via `ListTarget(raw)` at the top of the /list handler
-    and dispatches on enum members downstream. `ListTarget(bad)` raises
+    """CLI `/list <target>` — the four valid target values. argv validates via `ListTarget(raw)` at
+    the top of the /list handler and dispatches on enum members downstream. `ListTarget(bad)` raises
     `ValueError` naming the offending string; the /list handler catches
     and prints the CLI-facing error."""
 

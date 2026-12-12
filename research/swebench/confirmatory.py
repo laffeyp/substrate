@@ -67,8 +67,9 @@ def classify_cell_error(exc: BaseException) -> tuple[str, bool]:
     # `classify_reason_string` returns a `_HARNESS_REASONS` value for docker/git/rate-limit
     # substrings; anything else falls through to REASON_HARNESS_ERROR at the string level.
     # Runner-side we UPGRADE the harness_error fallback to unclassified_error (halt) so an
-    # unexpected exception class doesn't get silently absorbed as a flake. subprocess.CalledProcessError
-    # (git subprocess errors) always routes as git_error even if its repr doesn't say "git".
+    # unexpected exception class doesn't get silently absorbed as a flake.
+    # subprocess.CalledProcessError (git subprocess errors) always routes as git_error even if its
+    # repr doesn't say "git".
     message = repr(exc).lower()
     if isinstance(exc, subprocess.CalledProcessError):
         # subprocess errors always classify (docker/git present in argv), don't halt.
@@ -427,11 +428,11 @@ def interleave_by_repo(ds: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for inst in ds:
         by_repo[str(inst["repo"])].append(inst)
     interleaved: list[dict[str, Any]] = []
-    idx = {r: 0 for r in by_repo}
-    while any(idx[r] < len(v) for r, v in by_repo.items()):
+    position = {r: 0 for r in by_repo}
+    while any(position[r] < len(v) for r, v in by_repo.items()):
         for repo in sorted(by_repo):
-            i = idx[repo]
+            i = position[repo]
             if i < len(by_repo[repo]):
                 interleaved.append(by_repo[repo][i])
-                idx[repo] = i + 1
+                position[repo] = i + 1
     return interleaved

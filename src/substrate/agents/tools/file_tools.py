@@ -78,8 +78,8 @@ class WriteFile(Struct, frozen=True):
 def read_file(root: Path, args: ReadFile, ctx: ToolContext | None = None) -> str:
     # canonical `read`: line-numbered ("<n>\t<line>") so the model can cite and edit precise lines,
     # with an optional 1-based `offset` line and a `limit` count. No silent byte truncation — when
-    # the window doesn't reach EOF, a trailing marker says how to page the rest (old code cut at 8000
-    # chars mid-content and said nothing).
+    # the window doesn't reach EOF, a trailing marker says how to page the rest (old code cut at
+    # 8000 chars mid-content and said nothing).
     path = resolve_path(root, args.path)
     offset = positive_integer(args.offset, "offset", 1)
     limit = positive_integer(args.limit, "limit", MAX_READ_LINES)
@@ -121,8 +121,8 @@ def walk_files(where: Path, ctx: ToolContext | None = None) -> Any:
     cancelled. glob sorted the whole match set and grep sorted `rglob("*")` before
     capping, so a model's `glob("**/*", "/")` walked the entire disk; and the walk ran in a worker
     thread the interrupt could not reach. This walks one directory at a time and checks the
-    cancel event `run_tool` sets on interrupt (registered through `ctx.on_cancel`). Symlinked dirs are not
-    followed (no cycles); unreadable dirs are skipped."""
+    cancel event `run_tool` sets on interrupt (registered through `ctx.on_cancel`). Symlinked dirs
+    are not followed (no cycles); unreadable dirs are skipped."""
     import os
     import threading
 
@@ -157,9 +157,9 @@ def _glob_parts_match(pat: list[str], parts: tuple[str, ...]) -> bool:
 
 
 def glob(root: Path, args: Glob, ctx: ToolContext | None = None) -> list[str]:
-    # canonical `glob`: fast pattern file-find (e.g. "**/*.py"), CAPPED. Uncapped, a match over a big
-    # tree ("**/*.py" in a repo) returns 100s of KB, which the model then reads as context and the
-    # record stores whole. Cap + report instead; the walk stops at the cap (), so the
+    # canonical `glob`: fast pattern file-find (e.g. "**/*.py"), CAPPED. Uncapped, a match over a
+    # big tree ("**/*.py" in a repo) returns 100s of KB, which the model then reads as context and
+    # the record stores whole. Cap + report instead; the walk stops at the cap (), so the
     # cost is bounded by the hits, not the tree.
     pattern, where = str(args.pattern), resolve_path(root, args.root)
     pat = [seg for seg in pattern.split("/") if seg not in ("", ".")]
@@ -173,8 +173,9 @@ def glob(root: Path, args: Glob, ctx: ToolContext | None = None) -> list[str]:
 
 
 def grep(root: Path, args: Grep, ctx: ToolContext | None = None) -> list[str]:
-    # canonical `grep`: a real REGEX, not a substring test. An invalid pattern is a typed failure the
-    # model reads, not a crash. Files walked in sorted order so the hit list is stable across runs.
+    # canonical `grep`: a real REGEX, not a substring test. An invalid pattern is a typed failure
+    # the model reads, not a crash. Files walked in sorted order so the hit list is stable across
+    # runs.
     pat_s, where = str(args.regex), resolve_path(root, args.path)
     try:
         pat = re.compile(pat_s)
@@ -211,7 +212,8 @@ def edit_file(root: Path, args: EditFile, ctx: ToolContext | None = None) -> str
         raise ValueError(f"edit_file: search text not found in {path}")
     if n > 1 and not replace_all:
         # default stays UNIQUE-or-error (guards the `y = 1` corrupting `y = 1234` mis-splice class);
-        # replace_all is the explicit opt-out for a deliberate rename-everywhere (Claude Code parity).
+        # replace_all is the explicit opt-out for a deliberate rename-everywhere (Claude Code
+        # parity).
         raise ValueError(
             f"edit_file: search text is not unique in {path} ({n} occurrences) — add surrounding "
             "context to match one place, or pass replace_all=true to change every occurrence"

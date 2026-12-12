@@ -51,15 +51,16 @@ async def call_responder(responder: Responder, prompt: str, *, system: str = "")
 async def call_responder_metered(
     responder: Responder, prompt: str, *, system: str = ""
 ) -> tuple[str, ModelUsage]:
-    """Like `call_responder`, but also returns a `ModelUsage` for the call — emit it from the Producer
-    so the inner record carries per-call token/latency accounting.
+    """Like `call_responder`, but also returns a `ModelUsage` for the call — emit it from the
+    Producer so the inner record carries per-call token/latency accounting.
 
-    A responder exposing `arespond_metered` (OllamaResponder) returns the provider's REAL counts. Any
-    other responder (the DeterministicResponder stand-in, a custom seam) has no native accounting, so
-    usage is DERIVED deterministically — word-count token estimates and wall_ms=0: stable enough to
-    keep a CI record byte-identical, and honest that it is an estimate, not provider truth (the model
-    field carries the responder's identity so a reader can tell the two apart). The text is obtained
-    through the same `call_responder` path, preserving its concurrency/cancellation discipline."""
+    A responder exposing `arespond_metered` (OllamaResponder) returns the provider's REAL counts.
+    Any other responder (the DeterministicResponder stand-in, a custom seam) has no native
+    accounting, so usage is DERIVED deterministically — word-count token estimates and wall_ms=0:
+    stable enough to keep a CI record byte-identical, and honest that it is an estimate, not
+    provider truth (the model field carries the responder's identity so a reader can tell the two
+    apart). The text is obtained through the same `call_responder` path, preserving its
+    concurrency/cancellation discipline."""
     ametered = getattr(responder, "arespond_metered", None)
     if callable(ametered):
         if system and _has_system_channel(responder):

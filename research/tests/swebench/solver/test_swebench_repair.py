@@ -2,9 +2,12 @@
 # Copyright (C) 2026 Peter Laffey
 """Observation contract for the REPAIR phase (sprint 137).
 
-Runs the shared best-of-N + correction loop with the swebench drafter (deterministic stand-in responders)
-+ the applier-as-validator (real git clones of a fixture repo). The record is the observable (#24): a
-candidate's SEARCH/REPLACE edit is applied to a pristine clone and an AppliedPatch with the git-diff lands.
+Runs the shared best-of-N + correction loop with the swebench drafter (deterministic stand-in
+responders)
++ the applier-as-validator (real git clones of a fixture repo). The record is the observable (#24):
+  a
+candidate's SEARCH/REPLACE edit is applied to a pristine clone and an AppliedPatch with the git-diff
+lands.
 """
 
 import subprocess
@@ -91,8 +94,8 @@ async def test_repair_applies_and_emits_applied_patch(tmp_path) -> None:  # type
 
 
 class _CorrectingResponder:
-    """Emits a non-applying edit on the seed round; the correct one once it sees the apply failure fed
-    back — drives the correction loop through REPAIR."""
+    """Emits a non-applying edit on the seed round; the correct one once it sees the apply failure
+    fed back — drives the correction loop through REPAIR."""
 
     def _reply(self, prompt: str) -> str:
         return _FIX if "PRIOR attempt failed" in prompt else _BAD

@@ -26,7 +26,8 @@ def cell_passed(results: Sequence[CaseResult]) -> bool | None:
 
 @dataclass(frozen=True)
 class Mid:
-    """Per-Arm intermediate, computed before BH-FDR (which needs every non-control arm's p at once)."""
+    """Per-Arm intermediate, computed before BH-FDR (which needs every non-control arm's p at
+    once)."""
 
     arm: str
     role: str
@@ -134,8 +135,8 @@ def repro_aggregate(
 def arm_trial_bools(
     results: Sequence[CaseResult], arm_name: str, case_ids: Sequence[str]
 ) -> dict[str, list[bool]]:
-    """case_id -> per-trial pass booleans for (arm, case), trial-ordered. Cases the Arm never ran are
-    omitted, so the bootstrap pairs only Cases both arms graded."""
+    """case_id -> per-trial pass booleans for (arm, case), trial-ordered. Cases the Arm never ran
+    are omitted, so the bootstrap pairs only Cases both arms graded."""
     out: dict[str, list[bool]] = {}
     for cid in case_ids:
         cell = sorted(

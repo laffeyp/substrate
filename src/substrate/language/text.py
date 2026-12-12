@@ -275,7 +275,8 @@ def parse(text: str) -> Parsed:
             sentences.append(tuple(toks))
 
     def flush_prose(lines: list[str]) -> None:
-        # B8: soft breaks join with a space; a hard break (two spaces, or a backslash) ends a segment.
+        # B8: soft breaks join with a space; a hard break (two spaces, or a backslash) ends a
+        # segment.
         segment: list[str] = []
         for line in lines:
             hard = line.endswith("  ") or line.endswith("\\")

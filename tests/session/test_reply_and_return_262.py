@@ -206,7 +206,8 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
 
 
 def test_the_guard_reads_structure_not_names() -> None:
-    """A threshold on a kind whose name contains `all_completed` is allowed; the regex refused it."""
+    """A threshold on a kind whose name contains `all_completed` is allowed; the regex refused
+    it."""
     _refuse_all_completed(any_of(threshold_count("all_completed_marker", 1)))
     with pytest.raises(RegistrationError):
         _refuse_all_completed(all_of(any_of(quiescence(), all_completed()), quiescence()))

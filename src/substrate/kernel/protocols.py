@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Structural protocols the user implements: the shapes of the two kernel primitives (ProducerShape, ViewShape).
+"""Structural protocols the user implements: the shapes of the two kernel primitives (ProducerShape,
+ViewShape).
 
 These are typing.Protocol so user code satisfies them by shape, not inheritance
 (design spec §9.6: factory returns a callable; no class hierarchy required). Signatures
@@ -22,10 +23,10 @@ class ProducerShape(Protocol):
     """A callable `(input) -> AsyncIterable[Event]` (kernel §1; design §4.2/§9.6).
 
     The factory returns this callable per instantiation; the runtime calls it with the
-    resolved input (its own copy, decoded from the recorded bytes) and consumes the event stream until the Producer completes,
-    fails, or is cancelled — emitting the corresponding lifecycle event. A Producer has
-    no runtime-level identity, planning, or goal state (kernel non-goals); state lives
-    on the log.
+    resolved input (its own copy, decoded from the recorded bytes) and consumes the event stream
+    until the Producer completes, fails, or is cancelled — emitting the corresponding lifecycle
+    event. A Producer has no runtime-level identity, planning, or goal state (kernel non-goals);
+    state lives on the log.
 
     NOTE (flow-back): technical §16 shows the object-with-`.start()` form; design §9.6
     chooses the callable form deliberately (simpler, asyncio-native, no class

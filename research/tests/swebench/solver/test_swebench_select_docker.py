@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Unit tests for the non-Docker parts of select_docker (the image name + the firewall-keeping regression
-command). The real DockerTestRunner.run is verified by scripts/docker_runner_smoke.py against a live image."""
+"""Unit tests for the non-Docker parts of select_docker (the image name + the firewall-keeping
+regression command). The real DockerTestRunner.run is verified by scripts/docker_runner_smoke.py
+against a live image."""
 
 from research.swebench.solver.docker_test_runner import (
     MODULE_LABEL_RUNNER,
@@ -13,7 +14,8 @@ from research.swebench.solver.docker_test_runner import (
     runner_flavor,
 )
 
-# a stand-in for swebench's per-repo spec (the real one comes from MAP_REPO_VERSION_TO_SPECS, env-gated).
+# a stand-in for swebench's per-repo spec (the real one comes from MAP_REPO_VERSION_TO_SPECS,
+# env-gated).
 _FLASK_SPEC = {"install": "python -m pip install -e .", "test_cmd": "pytest -rA"}
 
 
@@ -26,11 +28,12 @@ def test_instance_image_name() -> None:
 
 def test_build_regression_command_reuses_repo_install_and_runner() -> None:
     cmd = build_regression_command(_FLASK_SPEC, ["tests/test_json.py"])
-    # reuses the repo's OWN install + test runner (not a hand-rolled pytest), activates the testbed env,
-    # and runs only the chosen file — never test_patch / PASS_TO_PASS.
+    # reuses the repo's OWN install + test runner (not a hand-rolled pytest), activates the testbed
+    # env, and runs only the chosen file — never test_patch / PASS_TO_PASS.
     assert "conda activate testbed" in cmd
     assert "python -m pip install -e ." in cmd
-    # --continue-on-collection-errors so one stray uncollectable file can't abort the whole run (#152)
+    # --continue-on-collection-errors so one stray uncollectable file can't abort the whole run
+    # (#152)
     assert "--continue-on-collection-errors" in cmd
     assert cmd.endswith("pytest -rA --continue-on-collection-errors tests/test_json.py")
 
@@ -64,7 +67,8 @@ def test_path_to_module_label_conversions():
     assert path_to_module_label("tests/regressiontests/test_x.py") == "tests.regressiontests.test_x"
     # __init__.py collapses to the package label (not a spurious .__init__ suffix).
     assert path_to_module_label("myapp/tests/__init__.py") == "myapp.tests"
-    # Non-Python paths pass through unchanged — the caller filters them out for module-label runners.
+    # Non-Python paths pass through unchanged — the caller filters them out for module-label
+    # runners.
     assert path_to_module_label("setup.cfg") == "setup.cfg"
 
 

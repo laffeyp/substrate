@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """SWE-bench Adapter/Suite wiring — the non-Docker parts. `prepare_swebench_case` (git + Docker) is
-env-gated and exercised live; here we prove an Arm builds a topology from a prepared payload and the Suite
-assembles + validates, with no I/O.
+env-gated and exercised live; here we prove an Arm builds a topology from a prepared payload and the
+Suite assembles + validates, with no I/O.
 
 Sprint 199c (roadmap v2 S7b close): `solver_topology_from_payload` and `swebench_solver_arm`
 migrated off the heavy `swebench_solver_topology_with_test_selection` — both now build the
@@ -35,7 +35,8 @@ _PAYLOAD = {
 
 
 def _case():
-    # case_id is the path-safe label (no '__'); the REAL instance_id rides in ground_truth for grading.
+    # case_id is the path-safe label (no '__'); the REAL instance_id rides in ground_truth for
+    # grading.
     return Case(
         case_id="pallets_1776_flask-4045",
         payload=dict(_PAYLOAD),

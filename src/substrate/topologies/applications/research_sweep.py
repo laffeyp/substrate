@@ -1,23 +1,24 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""research_sweep — fan out readers over a document set, critique gaps, synthesize (application-parity W1.3).
+"""research_sweep — fan out readers over a document set, critique gaps, synthesize
+(application-parity W1.3).
 
-The map-reduce of the application library: where fanout_review and best_of_n_verified fan out over ONE
-input and select/judge, research_sweep fans out over DIFFERENT inputs (a document set) and SYNTHESIZES.
-A seeder emits one ReadRequest per document; a reader extracts findings from each for the research
-question; a completeness critic names what is still missing across all findings; a synthesizer writes
-the answer grounded in findings + gaps.
+The map-reduce of the application library: where fanout_review and best_of_n_verified fan out over
+ONE input and select/judge, research_sweep fans out over DIFFERENT inputs (a document set) and
+SYNTHESIZES. A seeder emits one ReadRequest per document; a reader extracts findings from each for
+the research question; a completeness critic names what is still missing across all findings; a
+synthesizer writes the answer grounded in findings + gaps.
 
-No existing whole topology composes cleanly for map-reduce (code_review's reviewers share one `code`;
-best_of_n's slots all attempt one task), so this is authored from the typed declaration primitives — the
-same way code_review is (stage 5) — rather than by composing another topology's fragment. The four
-Structs below are topology-local application event kinds (like code_review's CritiquePosted), not the
-locked lifecycle vocabulary.
+No existing whole topology composes cleanly for map-reduce (code_review's reviewers share one
+`code`; best_of_n's slots all attempt one task), so this is authored from the typed declaration
+primitives — the same way code_review is (stage 5) — rather than by composing another topology's
+fragment. The four Structs below are topology-local application event kinds (like code_review's
+CritiquePosted), not the locked lifecycle vocabulary.
 
 Names derive from the code: each Producer kind is its body function's name (`seeder` / `reader` /
 `critic` / `synthesizer`). The three Trigger ids and the findings View name are a contract on the
-committed record (the golden master asserts them), so they pin to the closed `_Vocab` enum rather than
-derive — no author-typed string names a part.
+committed record (the golden master asserts them), so they pin to the closed `_Vocab` enum rather
+than derive — no author-typed string names a part.
 """
 
 from __future__ import annotations
@@ -42,20 +43,22 @@ from ...kernel.names import ViewName
 from ...failure import on_failure
 from ...joins import Join
 
-# A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol is
-# positional-only, so a body whose single parameter is named `_inp` / `inp` still matches; the kind
-# derives from the body's own name.
+# A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol
+# is positional-only, so a body whose single parameter is named `_inp` / `inp` still matches; the
+# kind derives from the body's own name.
 _Body = Callable[[Any], AsyncIterator[Any]]
 
-# Bound each document so a large corpus cannot blow the reader prompt (the tool-result byte-cap lesson).
+# Bound each document so a large corpus cannot blow the reader prompt (the tool-result byte-cap
+# lesson).
 _MAX_DOC_CHARS = 8_000
 
 
 class _Vocab(StrEnum):
-    """The names this topology pins to a closed enum because they are a contract on the record, not a
-    derived name: the three Trigger ids (`read` / `critique` / `synthesize`) and the Bus-view every
-    Finding lands in (`findings`, read by the critique and synthesize Triggers). The four Producer
-    kinds (`seeder` / `reader` / `critic` / `synthesizer`) derive from the bodies, so they are not here."""
+    """The names this topology pins to a closed enum because they are a contract on the record, not
+    a derived name: the three Trigger ids (`read` / `critique` / `synthesize`) and the Bus-view
+    every Finding lands in (`findings`, read by the critique and synthesize Triggers). The four
+    Producer kinds (`seeder` / `reader` / `critic` / `synthesizer`) derive from the bodies, so they
+    are not here."""
 
     FINDINGS = "findings"
     READ = "read"
@@ -64,7 +67,8 @@ class _Vocab(StrEnum):
 
 
 class ReadRequest(Struct, frozen=True):
-    """A document handed to one reader: its index in the sweep, a source label, its (bounded) content."""
+    """A document handed to one reader: its index in the sweep, a source label, its (bounded)
+    content."""
 
     index: int
     source: str
@@ -92,8 +96,8 @@ class Synthesis(Struct, frozen=True):
 
 
 # A Bus-view over every Finding, decoded as the raw payload tuple (identity) so the critic's and
-# synthesizer's input carry the same `[{index, source, note}, ...]` dicts the builder form handed them —
-# the bodies index them as dicts. The name pins to `findings` (enum, not an author literal).
+# synthesizer's input carry the same `[{index, source, note}, ...]` dicts the builder form handed
+# them — the bodies index them as dicts. The name pins to `findings` (enum, not an author literal).
 FINDINGS: View[tuple[dict[str, Any], ...]] = View(
     ViewName(_Vocab.FINDINGS.value),
     lambda: KindBuffer(Finding.__name__),
@@ -102,8 +106,9 @@ FINDINGS: View[tuple[dict[str, Any], ...]] = View(
 
 
 def gather(paths: list[str | Path]) -> list[tuple[str, str]]:
-    """Read each path read-only into (source, bounded-content). A missing path raises FileNotFoundError
-    (surfaced, not swallowed). Content over the cap is truncated with a visible marker."""
+    """Read each path read-only into (source, bounded-content). A missing path raises
+    FileNotFoundError (surfaced, not swallowed). Content over the cap is truncated with a visible
+    marker."""
     out: list[tuple[str, str]] = []
     for p in paths:
         path = Path(p).expanduser()
@@ -147,7 +152,8 @@ def _reader_factory(question: str, responder: Responder) -> _Body:
 
     # Exactly one Finding per ReadRequest, even on reader failure: the fan-in counts to n, so a
     # single failed/empty read cannot stall the sweep. A dead reader becomes a recorded empty
-    # contribution that the completeness critic then names — not a run that finalises with no answer.
+    # contribution that the completeness critic then names — not a run that finalises with no
+    # answer.
     return on_failure(reader, emit=read_failed)
 
 
@@ -196,9 +202,10 @@ def _synthesizer_factory(question: str, responder: Responder) -> _Body:
     def synthesis_failed(inp: Any, exc: Exception) -> Synthesis:
         return Synthesis(text=f"(synthesis failed: {type(exc).__name__})")
 
-    # the reduce seam gets the same guard: a failed synthesizer call still emits Synthesis (a recorded
-    # failure), so the run reaches its terminal with an honest marker rather than silent-no-answer.
-    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
+    # the reduce seam gets the same guard: a failed synthesizer call still emits Synthesis (a
+    # recorded failure), so the run reaches its terminal with an honest marker rather than
+    # silent-no-answer. K254 retires this (ledger F127): the swallow becomes propagation, and this
+    # wrap goes.
     return on_failure(synthesizer, emit=synthesis_failed)
 
 
@@ -213,14 +220,15 @@ def research_sweep_topology(
 ) -> Topology:
     """Fan a reader over each of `documents` for `question`, run a completeness critic over all the
     findings, then synthesize the answer, as a frozen typed `Topology` declaration (stage 5).
-    `reader`/`critic`/`synthesizer` are Responders (may be the same model or different). Authored from
-    primitives — seeder-fan-out (best_of_n shape) + fan-in quorum trigger (code_review shape) — with the
-    four topology-local Structs above.
+    `reader`/`critic`/`synthesizer` are Responders (may be the same model or different). Authored
+    from primitives — seeder-fan-out (best_of_n shape) + fan-in quorum trigger (code_review shape) —
+    with the four topology-local Structs above.
 
     Raises ValueError on an empty document set: with no documents no Finding is ever emitted, the
-    critique fan-in never fires, and the run would finalise via `all_completed` with NO Synthesis — the
-    same silent-no-answer class as the reader-failure hole (F-4). The library refuses it at build time,
-    matching the guard `scripts/run_research_sweep.py` already applies at the CLI (2026-08-02 review)."""
+    critique fan-in never fires, and the run would finalise via `all_completed` with NO Synthesis —
+    the same silent-no-answer class as the reader-failure hole (F-4). The library refuses it at
+    build time, matching the guard `scripts/run_research_sweep.py` already applies at the CLI
+    (2026-08-02 review)."""
     if not documents:
         raise ValueError("research_sweep_topology: `documents` is empty — nothing to sweep")
     n = len(documents)
@@ -240,7 +248,8 @@ def research_sweep_topology(
         deterministic=deterministic,
     )
 
-    # map: one reader per document (PerEvent, exactly code_review's reviewer role but driven by the seeder).
+    # map: one reader per document (PerEvent, exactly code_review's reviewer role but driven by the
+    # seeder).
     read: Trigger[ReadRequest, Any] = Trigger(
         on=ReadRequest,
         start=reader_producer,

@@ -8,6 +8,8 @@ set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
 RUFF="$(command -v ruff || echo .venv/bin/ruff)"
 fail=0
+echo "pre-commit: format the staged files"
+bash scripts/format_staged.sh || fail=1
 echo "pre-commit: ruff format --check"
 "$RUFF" format --check || { echo "  -> run: ruff format"; fail=1; }
 echo "pre-commit: ruff check"
@@ -59,14 +61,6 @@ UI_SRC=""
 [ -d ../substrate-ui ] && UI_SRC="$(ls ../substrate-ui/*.py) ../substrate-ui/scripts ../substrate-ui/web"
 # shellcheck disable=SC2086
 bash scripts/check_status_literals.sh src/ scripts/ $UI_SRC || fail=1
-
-echo "pre-commit: added-line E501 gate"
-E501_CHECK="${SUBSTRATE_UI:-../substrate-ui}/scripts/check_e501_list.py"
-if [ -f "$E501_CHECK" ]; then
-  "$UV" run python "$E501_CHECK" --added-only --repository substrate --substrate "$PWD" || fail=1
-else
-  echo "  skipped: $E501_CHECK is not there"
-fi
 
 [ "$fail" -ne 0 ] && echo "pre-commit FAILED — fix the above (or: git commit --no-verify to override deliberately)"
 exit $fail

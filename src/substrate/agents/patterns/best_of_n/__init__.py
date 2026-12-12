@@ -7,22 +7,23 @@ CALLER-SUPPLIED validator; when a round's N verdicts land, a judge selects the p
 (-> Solved), feeds every failure back into a fresh round (-> N Drafts), or gives up (-> Exhausted).
 The only model work on the DRAFT side is the drafter.
 
-The validator is CODE by default — a gate, the SEARCH/REPLACE applier — never a model grading its OWN
-work (the coding consumers: coding_flow, the swebench Repairer, code_evolution). The one sanctioned
-exception is an INDEPENDENT judge: a model of a DISJOINT family from the drafter, for prose/design where
-no mechanical check exists (finding #42, used by `applications/best_of_n_verified`). "Never a model" is
-about SELF-grading; a disjoint-family judge is not self-grading. `Verdict.source` names which it was —
-`"gate"` / `"check"` / `"model"` — so a reader can tell a real process exit from a model's 0/1 proxy
-(field added).
+The validator is CODE by default — a gate, the SEARCH/REPLACE applier — never a model grading its
+OWN work (the coding consumers: coding_flow, the swebench Repairer, code_evolution). The one
+sanctioned exception is an INDEPENDENT judge: a model of a DISJOINT family from the drafter, for
+prose/design where no mechanical check exists (finding #42, used by
+`applications/best_of_n_verified`). "Never a model" is about SELF-grading; a disjoint-family judge
+is not self-grading. `Verdict.source` names which it was — `"gate"` / `"check"` / `"model"` — so a
+reader can tell a real process exit from a model's 0/1 proxy (field added).
 
-The shared 3-consumer contract (Draft / Candidate / Verdict / Solved / Exhausted, reused from coding_flow
-per WORKING_AGREEMENT) lives in ONE place so the loop's currency / determinism invariants cannot diverge
-across coding_flow, the swebench Repairer, and code_evolution (KIT_DIARY finding 12). The CALLER supplies
-the drafter + validator FACTORIES (the work) and may override the judge (terminal policy), the validator's
-extra schemas, and the termination.
+The shared 3-consumer contract (Draft / Candidate / Verdict / Solved / Exhausted, reused from
+coding_flow per WORKING_AGREEMENT) lives in ONE place so the loop's currency / determinism
+invariants cannot diverge across coding_flow, the swebench Repairer, and code_evolution (KIT_DIARY
+finding 12). The CALLER supplies the drafter + validator FACTORIES (the work) and may override the
+judge (terminal policy), the validator's extra schemas, and the termination.
 
-coding_flow's migration onto this module is a later behavior-preserving refactor (#43); it is untouched
-now — there are at most two copies of the wiring (coding_flow's original + this canonical), never three.
+coding_flow's migration onto this module is a later behavior-preserving refactor (#43); it is
+untouched now — there are at most two copies of the wiring (coding_flow's original + this
+canonical), never three.
 """
 
 from __future__ import annotations
@@ -78,8 +79,8 @@ class _Kind(StrEnum):
 
 class _Trig(StrEnum):
     """The three Trigger ids. Pinned to the committed record's ids (`draft` / `validate` / `judge`)
-    rather than derived (`drafter-on-draft` / ...): a derived `judge-on-verdict` would collide in the
-    old->new name map with the unchanged `judge` Producer kind (one value, two meanings), so the
+    rather than derived (`drafter-on-draft` / ...): a derived `judge-on-verdict` would collide in
+    the old->new name map with the unchanged `judge` Producer kind (one value, two meanings), so the
     equivalence can only stay a flat rename map if the ids are pinned."""
 
     DRAFT = "draft"
@@ -150,17 +151,19 @@ def best_of_n_fragment(
 ) -> Fragment:
     """The shared seeder / drafter / validator / judge loop as a reusable `Fragment`.
 
-    The caller supplies the work as BODIES: `draft_body` (a Draft input -> a Candidate [+ ModelUsage];
-    the only model work) and `validate_body` (a Candidate input -> a Verdict [+ any extra records,
-    declared in `validator_emits`]). `judge_body` overrides the terminal policy (default: select the
-    first passing candidate). The seeder and the default judge are the loop's own bodies.
+    The caller supplies the work as BODIES: `draft_body` (a Draft input -> a Candidate [+
+    ModelUsage]; the only model work) and `validate_body` (a Candidate input -> a Verdict [+ any
+    extra records, declared in `validator_emits`]). `judge_body` overrides the terminal policy
+    (default: select the first passing candidate). The seeder and the default judge are the loop's
+    own bodies.
 
-    `draft_input_extra`: a consumer with a PRE-loop phase (swebench_repair's LOCALIZE) merges extra fields into each draft
-    input. Default `None` keeps the draft input `{round, slot, context}`; when set, its result dict is
-    merged on top (swebench_repair passes `edit_context` read from its `edit_locations` View). The draft
-    input is hashed onto the record (`substrate.TriggerFired.input_sha256`), so a consumer that fed the
-    drafter extra fields under the old builder must pass the same `draft_input_extra` here for the
-    record to regenerate byte-equivalent.
+    `draft_input_extra`: a consumer with a PRE-loop phase (swebench_repair's LOCALIZE) merges extra
+    fields into each draft input. Default `None` keeps the draft input `{round, slot, context}`;
+    when set, its result dict is merged on top (swebench_repair passes `edit_context` read from its
+    `edit_locations` View). The draft input is hashed onto the record
+    (`substrate.TriggerFired.input_sha256`), so a consumer that fed the drafter extra fields under
+    the old builder must pass the same `draft_input_extra` here for the record to regenerate
+    byte-equivalent.
 
     The Fragment carries the four Producers, the `verdicts` View, and the three Triggers (draft each
     Draft, validate each Candidate, judge once the round's N verdicts are in). It carries NO initial
@@ -212,7 +215,8 @@ def best_of_n_fragment(
         policy=PerEvent(),
         name=_Trig.VALIDATE,
     )
-    # a round is done when all N of its verdicts are in; the judge fires ONCE per round at that point.
+    # a round is done when all N of its verdicts are in; the judge fires ONCE per round at that
+    # point.
     round_done = _round_done(n)
     judge_trigger: Trigger[Verdict, Any] = Trigger(
         on=Verdict,

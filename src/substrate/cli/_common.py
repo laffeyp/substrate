@@ -68,11 +68,11 @@ def _load_attr(spec: str) -> Callable[..., Any]:
     if mod_spec is None or mod_spec.loader is None:
         raise click.ClickException(f"cannot load module: {path}")
     module = importlib.util.module_from_spec(mod_spec)
-    # Register in sys.modules BEFORE exec (the standard importlib pattern). Without this, a user module
-    # combining `from __future__ import annotations` with a `@dataclass` dies at import: dataclass reads
-    # the module's globals via `sys.modules[cls.__module__].__dict__`, which is None when the module was
-    # loaded from a file spec and never registered. Cleaned up on failure so a bad module
-    # doesn't leak a half-initialised entry.
+    # Register in sys.modules BEFORE exec (the standard importlib pattern). Without this, a user
+    # module combining `from __future__ import annotations` with a `@dataclass` dies at import:
+    # dataclass reads the module's globals via `sys.modules[cls.__module__].__dict__`, which is None
+    # when the module was loaded from a file spec and never registered. Cleaned up on failure so a
+    # bad module doesn't leak a half-initialised entry.
     sys.modules[mod_spec.name] = module
     try:
         mod_spec.loader.exec_module(module)
@@ -179,8 +179,8 @@ async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, ve
 
 def _resolve_version() -> str:
     # resolved locally (not imported from the package top level) to keep the F-API-6 boundary — cli
-    # imports only substrate.api. click's default --version lookup infers the dist from the import name
-    # ("substrate"), but the dist is "substrate-kernel", so the default raised a traceback.
+    # imports only substrate.api. click's default --version lookup infers the dist from the import
+    # name ("substrate"), but the dist is "substrate-kernel", so the default raised a traceback.
     from importlib.metadata import PackageNotFoundError
     from importlib.metadata import version as _dist_version
 

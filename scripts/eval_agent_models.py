@@ -5,7 +5,8 @@ each model does. The test the usage transcript demanded: write a poem, create a 
 software. It surfaces real behavior — e.g. a model that REFUSES to write a poem because it thinks it
 can only act through tools (the bug this eval helped catch and the prompt fix addresses).
 
-Real-model, slow, non-deterministic → a DIAGNOSTIC script, NOT a CI gate (like the walkthrough tests).
+Real-model, slow, non-deterministic → a DIAGNOSTIC script, NOT a CI gate (like the walkthrough
+tests).
 
     cd substrate
     uv run python scripts/eval_agent_models.py                                  # default tiers

@@ -3,14 +3,15 @@
 """ModelUsage at the Responder seam — Sprint 1 of the objective-validation layer.
 
 The matched-compute comparison the benchmarking layer rests on needs per-model-call token/latency
-data, and the seam used to discard it (`OllamaResponder._content` kept only `message.content`). These
-tests cover the seam in three regimes, all WITHOUT a network:
+data, and the seam used to discard it (`OllamaResponder._content` kept only `message.content`).
+These tests cover the seam in three regimes, all WITHOUT a network:
 
   - the deterministic stand-in derives stable usage (so a CI record stays byte-identical), verified
     end-to-end by emitting a ModelUsage event from a Producer and reading it back off the record;
   - the Ollama accounting parser reads prompt_eval_count / eval_count / total_duration off a literal
     /api/chat response dict (no daemon needed — the parse is a pure static method);
-  - two runs of the metered topology are byte-identical (the derived usage did not break determinism).
+  - two runs of the metered topology are byte-identical (the derived usage did not break
+    determinism).
 
 The real-provider path (OllamaResponder.respond against a live daemon) is exercised in the
 gated @realmodel walkthroughs, not here — the same dual-mode boundary every topology uses.
@@ -38,7 +39,8 @@ class _Answer(Struct, frozen=True):
 
 def _metered_topology(seed: int = 0):
     """A one-Producer topology whose model calls the metered seam and emits BOTH its answer and the
-    ModelUsage for the call — the shape every assay Arm uses to land accounting on its inner record."""
+    ModelUsage for the call — the shape every assay Arm uses to land accounting on its inner
+    record."""
     responder = DeterministicResponder(seed=seed)
 
     async def model(_inp):
@@ -75,7 +77,8 @@ async def test_model_usage_lands_on_the_record(tmp_path):
 
 
 async def test_metered_topology_is_deterministic(tmp_path):
-    # deriving usage from word counts must not perturb byte-identity (it is the CI-record guarantee).
+    # deriving usage from word counts must not perturb byte-identity (it is the CI-record
+    # guarantee).
     await Runtime(tmp_path / "a").run(_metered_topology())
     await Runtime(tmp_path / "b").run(_metered_topology())
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None

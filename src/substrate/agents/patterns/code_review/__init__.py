@@ -222,11 +222,11 @@ def code_review_topology(
         # quiescence is a DEFENSIVE backstop, REDUNDANT with all_completed for the failure path; its
         # one non-redundant role is the zero-started-Producer case (where all_completed's started>0
         # guard fails). The ONE genuine liveness gap NEITHER policy closes is a Producer stuck
-        # RUNNING forever (inflight never decrements → running never 0); v1.0 does not force-finalise
-        # that — liveness there rests on the model adapter timeout (OllamaResponder 120s → raises →
-        # ProducerFailed → ends → finalises). In CI (finite DeterministicResponder) it cannot arise.
-        # Quiescence has no timer and no Trigger WallClock cooldown, so it does NOT demote the
-        # record's replay ceiling below 3a. Kept for the defensive zero-Producer guard.
+        # RUNNING forever (inflight never decrements → running never 0); v1.0 does not
+        # force-finalise that — liveness there rests on the model adapter timeout (OllamaResponder
+        # 120s → raises → ProducerFailed → ends → finalises). In CI (finite DeterministicResponder)
+        # it cannot arise. Quiescence has no timer and no Trigger WallClock cooldown, so it does NOT
+        # demote the record's replay ceiling below 3a. Kept for the defensive zero-Producer guard.
         termination=any_of(
             cancel_all_others(completed(judge_producer)),
             all_completed(),

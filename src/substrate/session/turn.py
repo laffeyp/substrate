@@ -20,8 +20,8 @@ committed record without running a topology. It keys the phase on the log the pr
 Build-time types, not record vocabulary (K266): `Phase` and `TurnState` name nothing on the wire —
 no Producer emits them and no record carries them — so they live here, out of the session Struct
 namespace. `advance` reads `Event` (the on-disk envelope's typed form, `types.py`) structurally;
-`Event` is imported under TYPE_CHECKING only, so this module adds no runtime import of the type layer
-beyond the plain name constants below.
+`Event` is imported under TYPE_CHECKING only, so this module adds no runtime import of the type
+layer beyond the plain name constants below.
 """
 
 from __future__ import annotations
@@ -71,10 +71,10 @@ class TurnState(Struct, frozen=True):
     """The turn machine as one value (design paper § "Session state machine").
 
     `phase` is the current `Phase`; `turn_index` is the 0-based turn the session is on; `step` is
-    the model step within that turn (0 on a turn's first model call, incremented as each `ToolResult`
-    re-fires the model). Frozen, so `advance` returns a fresh state rather than mutating one and the
-    fold carries no shared state. Not a record vocabulary Struct: it is never emitted or serialized,
-    so it declares no kind name and joins no `SESSION_KINDS` list (K266).
+    the model step within that turn (0 on a turn's first model call, incremented as each
+    `ToolResult` re-fires the model). Frozen, so `advance` returns a fresh state rather than
+    mutating one and the fold carries no shared state. Not a record vocabulary Struct: it is never
+    emitted or serialized, so it declares no kind name and joins no `SESSION_KINDS` list (K266).
     """
 
     phase: Phase
@@ -105,7 +105,8 @@ _PHASE_BY_PRODUCER: dict[str, Phase] = {
 
 
 def _subject_kind(payload: Any) -> str | None:
-    """The kind of the Producer a lifecycle event is about (its payload's subject ref, P-SUBJECT-ID).
+    """The kind of the Producer a lifecycle event is about (its payload's subject ref,
+    P-SUBJECT-ID).
 
     The envelope's own `producer` is null for runtime-emitted lifecycle events; the Producer the
     event concerns rides the payload as `{"producer": {"kind": ..., "instance": ..., ...}}`. This is
@@ -124,23 +125,24 @@ def advance(state: TurnState, event: Event) -> TurnState:
     predicates read:
 
     - `substrate.RunStarted` opens the run in `SESSION_PROMPT` (turn 0, step 0).
-    - A `UserMessage` opens a turn: `TURN_OPEN`, its `turn_index`, step reset to 0. This is the phase
-      `model-on-user-message`, `skill-fragment-on-user-message`, `session-prompt-on-user-message-
-      change` and the end Triggers gate on; which one fires is their residual event / config check
-      (`_skill_of`, `_pending_changes`, the exit sentinel, the turn cap), not the phase.
+    - A `UserMessage` opens a turn: `TURN_OPEN`, its `turn_index`, step reset to 0. This is the
+      phase `model-on-user-message`, `skill-fragment-on-user-message`,
+      `session-prompt-on-user-message- change` and the end Triggers gate on; which one fires is
+      their residual event / config check (`_skill_of`, `_pending_changes`, the exit sentinel, the
+      turn cap), not the phase.
     - A `substrate.ProducerStarted` moves the phase to its subject's phase (`session_prompt` →
       `SESSION_PROMPT`, `skill_fragment` → `SKILL_FRAGMENT`, `model` → `MODEL_STEP`, `tool` →
-      `TOOL`, `language` → `LANGUAGE`, `return` → `RETURN`, `session_end` → `END`). A head Producer's
-      `ProducerCompleted` / `ProducerFailed` / `ProducerCancelled` does NOT move the phase — the
-      predicates that start the next step read `_producer_kind_from_ref` on the just-completed
-      Producer while the phase still names it; the next `ProducerStarted` advances it. The one
-      exception is the `tool` Producer: a tool runs inside a model step, so its `ProducerCompleted`
-      or `ProducerFailed` returns the phase to `MODEL_STEP` — the step resumes. On the harness MCP
-      path (K286) the single model step calls the tool and continues to its reply with no new
-      `ProducerStarted`, so without this the phase would stay `TOOL` through the final `ModelReply`
-      and `return-on-reply`/`return-on-model-error` would fire in `TOOL`, not `MODEL_STEP`. A tool
-      `ProducerCancelled` is a hard interrupt that returns the turn, so it leaves the phase at `TOOL`
-      for `return-on-interrupt` to read the cancelled subject.
+      `TOOL`, `language` → `LANGUAGE`, `return` → `RETURN`, `session_end` → `END`). A head
+      Producer's `ProducerCompleted` / `ProducerFailed` / `ProducerCancelled` does NOT move the
+      phase — the predicates that start the next step read `_producer_kind_from_ref` on the
+      just-completed Producer while the phase still names it; the next `ProducerStarted` advances
+      it. The one exception is the `tool` Producer: a tool runs inside a model step, so its
+      `ProducerCompleted` or `ProducerFailed` returns the phase to `MODEL_STEP` — the step resumes.
+      On the harness MCP path (K286) the single model step calls the tool and continues to its reply
+      with no new `ProducerStarted`, so without this the phase would stay `TOOL` through the final
+      `ModelReply` and `return-on-reply`/`return-on-model-error` would fire in `TOOL`, not
+      `MODEL_STEP`. A tool `ProducerCancelled` is a hard interrupt that returns the turn, so it
+      leaves the phase at `TOOL` for `return-on-interrupt` to read the cancelled subject.
     - A `ModelReply` records this model step (`step`, `turn_index`) with the phase already
       `MODEL_STEP`; a `ToolResult` records the step reached with the phase already `TOOL`.
     - `Returned` and `SessionEnded` re-assert `RETURN` / `END` (their Producer's start set it).

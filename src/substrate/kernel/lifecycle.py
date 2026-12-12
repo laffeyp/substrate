@@ -131,9 +131,9 @@ class RunStarted(Struct, frozen=True, omit_defaults=True):
 
     `name` is present only on a named run (`{**({"name": named} if named is not None …)}`);
     absent otherwise, so it defaults to `UNSET`. `previous_run_id` is present only on a run that
-    follows a `RunFinalised` on the same record, and names the run that finalised. `topology` is the `TopologyManifest` Struct
-    (`manifest.py`); `baseline` and `config` are the manifest sub-dicts, always present
-    (`baseline` may be `null`)."""
+    follows a `RunFinalised` on the same record, and names the run that finalised. `topology` is the
+    `TopologyManifest` Struct (`manifest.py`); `baseline` and `config` are the manifest sub-dicts,
+    always present (`baseline` may be `null`)."""
 
     wire_kind: ClassVar[str] = RUN_STARTED
 
@@ -187,9 +187,9 @@ class ProducerStarted(Struct, frozen=True, omit_defaults=True):
 
 class ProducerEmittedInvalidEvent(Struct, frozen=True, omit_defaults=True):
     """substrate.ProducerEmittedInvalidEvent — schema validation failed at the bus boundary
-    (`payload_resolution.resolve_pending`). `reason` is the typed failure class; `raw_payload` is the offending
-    emission, canonical-safe; `producer` is the emitter's ref; `at_path` is present only for a
-    non-canonical/schema path."""
+    (`payload_resolution.resolve_pending`). `reason` is the typed failure class; `raw_payload` is
+    the offending emission, canonical-safe; `producer` is the emitter's ref; `at_path` is present
+    only for a non-canonical/schema path."""
 
     wire_kind: ClassVar[str] = PRODUCER_EMITTED_INVALID
 
@@ -276,10 +276,10 @@ class TerminationMatched(Struct, frozen=True, omit_defaults=True):
 
 class RunFinalised(Struct, frozen=True, omit_defaults=True):
     """substrate.RunFinalised — the terminal frame (`RunTerminator.consult`,
-    `sequencer._view_failure`, `RunTerminator.record_kernel_error`, `RunTerminator.fail_stuck_quiescent`).
-    A normal finalise with no final output encodes `{}` (every field `UNSET`). The failure paths
-    carry `reason` plus their companion fields; the normal path may carry `finalisation_payload`
-    or `finalisation_payload_dropped`."""
+    `sequencer._view_failure`, `RunTerminator.record_kernel_error`,
+    `RunTerminator.fail_stuck_quiescent`). A normal finalise with no final output encodes `{}`
+    (every field `UNSET`). The failure paths carry `reason` plus their companion fields; the normal
+    path may carry `finalisation_payload` or `finalisation_payload_dropped`."""
 
     wire_kind: ClassVar[str] = RUN_FINALISED
 

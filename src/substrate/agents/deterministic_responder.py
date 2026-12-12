@@ -21,8 +21,8 @@ class DeterministicResponder:
 
     def _canned(self, prompt: str) -> str:
         """The seed-derived canned answer: a stable stub string, or a menu pick keyed by the hash.
-        Private helper the merged `respond` and the async `arespond` both call; CI records key on its
-        output, so it never changes shape."""
+        Private helper the merged `respond` and the async `arespond` both call; CI records key on
+        its output, so it never changes shape."""
         h = hashlib.sha256(f"{self._seed}:{prompt}".encode()).hexdigest()
         if self._menu:
             return self._menu[int(h[:8], 16) % len(self._menu)]

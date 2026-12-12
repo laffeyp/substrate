@@ -249,9 +249,9 @@ async def test_default_export_surfaces_inner_run_finalised(tmp_path):
 
 # ── export map is SINGLE-SOURCE: a field of the EmbeddedSubstrate declaration, no b.export ─
 async def test_export_map_in_manifest_derives_from_single_source(tmp_path):
-    # the export map is declared ONCE on EmbeddedSubstrate(exports={Tick: OuterTick}); the manifest derives
-    # both the per-kind producer_kinds[].export_map AND the topology-level aggregate from it —
-    # there is no separate b.export to keep in sync (the two-source-of-truth is gone).
+    # the export map is declared ONCE on EmbeddedSubstrate(exports={Tick: OuterTick}); the manifest
+    # derives both the per-kind producer_kinds[].export_map AND the topology-level aggregate from it
+    # — there is no separate b.export to keep in sync (the two-source-of-truth is gone).
     outer = _embedding(_inner_topo, (OuterTick,), tmp_path / "inner", exports={Tick: OuterTick})
 
     await Runtime(tmp_path / "outer").run(outer)

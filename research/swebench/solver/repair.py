@@ -2,16 +2,18 @@
 # Copyright (C) 2026 Peter Laffey
 """REPAIR — the swebench solver's repair phase.
 
-Nests the shared best-of-N + correction loop (`agents/patterns/best_of_n`) with two swebench-specific factories:
+Nests the shared best-of-N + correction loop (`agents/patterns/best_of_n`) with two
+swebench-specific factories:
 
-  - the DRAFTER (the ONLY model work): emits SEARCH/REPLACE edits for the issue + its edit locations,
-    and on a correction round the prior candidate's apply failures.
+  - the DRAFTER (the ONLY model work): emits SEARCH/REPLACE edits for the issue + its edit
+    locations, and on a correction round the prior candidate's apply failures.
   - the VALIDATOR (deterministic): the applier. For each candidate it clones the repo at base_commit
-    into a PRISTINE local clone (the applier's precondition, review #59), applies the edits, and emits
-    Verdict (applied cleanly?) + AppliedPatch (the git-diff `model_patch`).
+    into a PRISTINE local clone (the applier's precondition, review #59), applies the edits, and
+    emits Verdict (applied cleanly?) + AppliedPatch (the git-diff `model_patch`).
 
-The loop's Solved is an internal hand-off: SELECT (a later phase) reranks ALL of the round's AppliedPatches,
-so the swebench topology passes its own termination (Solved is not the run terminal here).
+The loop's Solved is an internal hand-off: SELECT (a later phase) reranks ALL of the round's
+AppliedPatches, so the swebench topology passes its own termination (Solved is not the run terminal
+here).
 """
 
 from __future__ import annotations
@@ -33,7 +35,8 @@ _Factory = Callable[[], Any]
 
 def build_repair_prompt(spec: str, edit_context: str, failures: str) -> str:
     """The drafter's prompt: the issue + the localized files/edit targets, asking for SEARCH/REPLACE
-    edits in the exact format the applier parses; on a correction round, the prior apply failures."""
+    edits in the exact format the applier parses; on a correction round, the prior apply
+    failures."""
     parts = [
         "Fix the issue below by emitting SEARCH/REPLACE edits against the given files.",
         "",
@@ -60,10 +63,11 @@ def build_repair_prompt(spec: str, edit_context: str, failures: str) -> str:
 def repair_drafter_factory(
     responders: list[Responder], spec: str, edit_context: str = ""
 ) -> _Factory:
-    """The model drafter — one responder per slot (the best-of-N ensemble). Emits the metered usage then
-    the Candidate (the raw SEARCH/REPLACE text). `edit_context` (the localized files' content) is read
-    from the trigger INPUT when present (the full topology builds it at runtime from LOCALIZE's targets);
-    the constructor arg is the standalone-test fallback. `Draft.context` carries correction failures only."""
+    """The model drafter — one responder per slot (the best-of-N ensemble). Emits the metered usage
+    then the Candidate (the raw SEARCH/REPLACE text). `edit_context` (the localized files' content)
+    is read from the trigger INPUT when present (the full topology builds it at runtime from
+    LOCALIZE's targets); the constructor arg is the standalone-test fallback. `Draft.context`
+    carries correction failures only."""
 
     async def draft(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
@@ -82,26 +86,27 @@ def repair_drafter_factory(
 
 
 def repair_validate_factory(base_checkout: str) -> _Factory:
-    """The deterministic validator: a PRISTINE local clone at base_commit per candidate (the applier's
-    precondition), apply the edits, emit Verdict + (on success) AppliedPatch. The clone is local
-    (hardlinked objects) and torn down once the model_patch string is captured.
+    """The deterministic validator: a PRISTINE local clone at base_commit per candidate (the
+    applier's precondition), apply the edits, emit Verdict + (on success) AppliedPatch. The clone is
+    local (hardlinked objects) and torn down once the model_patch string is captured.
 
     DETERMINISTIC ADMISSION. The N candidates of a round validate CONCURRENTLY — each clones
     and applies in its own worker thread — and the git-apply I/O finishes in a wall-clock order the
     event loop does not fix, so the two `Verdict` frames entered the bus in completion order and the
     committed `ci_mode.record` was not reproducible (~40% of runs flipped at the Verdict frames; the
     Architect's 2026-11-24 ruling: admit them in canonical order by candidate index, not completion
-    order). The slot-ordering gate below serialises only the EMISSION: a validator for slot `k` does its
-    clone+apply concurrently with every other slot, then waits for slot `k-1` of the same round to finish
-    emitting before it yields. Verdict (and AppliedPatch) frames thus enter the record in slot order every
-    run — slot 0 before slot 1 — while the expensive clone+apply stays parallel. It does NOT change which
-    candidate the judge selects: selection keys off verdict content (`passed`), never admission order.
+    order). The slot-ordering gate below serialises only the EMISSION: a validator for slot `k` does
+    its clone+apply concurrently with every other slot, then waits for slot `k-1` of the same round
+    to finish emitting before it yields. Verdict (and AppliedPatch) frames thus enter the record in
+    slot order every run — slot 0 before slot 1 — while the expensive clone+apply stays parallel. It
+    does NOT change which candidate the judge selects: selection keys off verdict content
+    (`passed`), never admission order.
 
-    The gate is shared across this factory's validator instances by closure. Every slot sets its own gate
-    in a `finally`, including the git-clone-failure path, so a failing lower slot cannot strand a higher
-    one. Keyed by (round, slot): a correction round's slots run only after the prior round's judge fires,
-    so no cross-round gate is needed. All gate access is on the event-loop thread (after the to_thread
-    work returns), so the dict needs no lock."""
+    The gate is shared across this factory's validator instances by closure. Every slot sets its own
+    gate in a `finally`, including the git-clone-failure path, so a failing lower slot cannot strand
+    a higher one. Keyed by (round, slot): a correction round's slots run only after the prior
+    round's judge fires, so no cross-round gate is needed. All gate access is on the event-loop
+    thread (after the to_thread work returns), so the dict needs no lock."""
     emit_gate: dict[tuple[int, int], asyncio.Event] = {}
 
     def _gate(rnd: int, slot: int) -> asyncio.Event:
@@ -131,9 +136,10 @@ def repair_validate_factory(base_checkout: str) -> _Factory:
                 result = await asyncio.to_thread(apply_candidate, response, clone)
             finally:
                 shutil.rmtree(clone, ignore_errors=True)
-            # Slot-ordering gate: emit only after the previous slot of this round has emitted, so the
-            # concurrent candidates' frames enter the record in candidate-index order, not completion
-            # order. The clone+apply above already ran in parallel; only emission is ordered.
+            # Slot-ordering gate: emit only after the previous slot of this round has emitted, so
+            # the concurrent candidates' frames enter the record in candidate-index order, not
+            # completion order. The clone+apply above already ran in parallel; only emission is
+            # ordered.
             if slot > 0:
                 await _gate(rnd, slot - 1).wait()
             yield Verdict(
@@ -151,8 +157,8 @@ def repair_validate_factory(base_checkout: str) -> _Factory:
                     creates_file=result.creates_file,
                 )
         finally:
-            # Release the next slot even if this one raised before emitting (git-clone failure), so a
-            # failing lower slot never deadlocks a higher one.
+            # Release the next slot even if this one raised before emitting (git-clone failure), so
+            # a failing lower slot never deadlocks a higher one.
             _gate(rnd, slot).set()
 
     return lambda: validate

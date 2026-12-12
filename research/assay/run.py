@@ -2,18 +2,18 @@
 # Copyright (C) 2026 Peter Laffey
 """The control plane — run each Arm on each Case, grade, collect (Sprint 4 execution).
 
-Each Arm is a normal top-level run at its OWN minted root — not a meta-topology — and the Oracle reads
-the resulting record. `embedded_substrate` is for a topology that embeds a sub-substrate; the harness
-does not need it. NB: the design doc contradicts itself here — §A1 sketches arms-via-embedded_substrate
-with two records, §A5 argues no outer topology. This implementation takes the plain-Runtime path as the
-simpler one; the choice is deferred to open-decision §8.3. Do not cite the design as cleanly mandating
-either form.
+Each Arm is a normal top-level run at its OWN minted root — not a meta-topology — and the Oracle
+reads the resulting record. `embedded_substrate` is for a topology that embeds a sub-substrate; the
+harness does not need it. NB: the design doc contradicts itself here — §A1 sketches
+arms-via-embedded_substrate with two records, §A5 argues no outer topology. This implementation
+takes the plain-Runtime path as the simpler one; the choice is deferred to open-decision §8.3. Do
+not cite the design as cleanly mandating either form.
 
 Two TIME axes, kept distinct because conflating them inverts the concurrency benefit: the REAL
-elapsed wall-clock of each run (timed around `Runtime.run` — this is where N concurrent Producers show
-up as a DROP), and the SUM of per-call inference latencies (a work measure that OVERCOUNTS when calls
-overlap, so it must never be read as latency). Tokens and both times are measurements, not a cost
-(there is no money here).
+elapsed wall-clock of each run (timed around `Runtime.run` — this is where N concurrent Producers
+show up as a DROP), and the SUM of per-call inference latencies (a work measure that OVERCOUNTS when
+calls overlap, so it must never be read as latency). Tokens and both times are measurements, not a
+cost (there is no money here).
 
 Sprint 199 (roadmap v2 S7a) — the assay layer's generic per-cell orchestrator:
 `run_suite_with_salvage` runs a Suite over its (arm, case, trial) triples with concurrency,
@@ -43,11 +43,12 @@ from substrate.assay_format import CellSource, Verdict
 class UsageTotals(Struct, frozen=True):
     """Per-run token totals + total INFERENCE time, summed from the ModelUsage events on the record.
 
-    `inference_ms` is the SUM of per-call inference latencies — a work/throughput measure, NOT elapsed
-    wall-clock: when N model calls run concurrently their per-call latencies OVERLAP, so the sum
-    overcounts the real elapsed time and must never be read as latency. The real wall-clock of the
-    whole run is `CaseResult.elapsed_ms` (timed around the run), which is where concurrency shows up.
-    `estimated` is True if ANY usage on the record was a word-count stand-in rather than provider truth."""
+    `inference_ms` is the SUM of per-call inference latencies — a work/throughput measure, NOT
+    elapsed wall-clock: when N model calls run concurrently their per-call latencies OVERLAP, so the
+    sum overcounts the real elapsed time and must never be read as latency. The real wall-clock of
+    the whole run is `CaseResult.elapsed_ms` (timed around the run), which is where concurrency
+    shows up. `estimated` is True if ANY usage on the record was a word-count stand-in rather than
+    provider truth."""
 
     prompt_tokens: int
     completion_tokens: int
@@ -96,12 +97,12 @@ def project_reproduction_for_selected(record: Sequence[Mapping[str, Any]]) -> st
 @dataclass(frozen=True)
 class CaseResult:
     """The graded outcome of one Arm running one Case on one Trial, plus the run's token/inference
-    totals, the REAL elapsed wall-clock of the run (`elapsed_ms` — the latency axis, where concurrency
-    shows up), the root its record sits at (so a reader can open the inner record behind any number),
-    and the SWE-bench SELECT's reproduction verdict for the winning slot (projected off
-    the record via `project_reproduction_for_selected`). `reproduction` is `""` for coding assays and
-    for SWE-bench runs that produced no SelectedPatch / TestResults — a legitimate no-signal state
-    that 's 2x2 aggregation reads as "no repro data for this cell"."""
+    totals, the REAL elapsed wall-clock of the run (`elapsed_ms` — the latency axis, where
+    concurrency shows up), the root its record sits at (so a reader can open the inner record behind
+    any number), and the SWE-bench SELECT's reproduction verdict for the winning slot (projected off
+    the record via `project_reproduction_for_selected`). `reproduction` is `""` for coding assays
+    and for SWE-bench runs that produced no SelectedPatch / TestResults — a legitimate no-signal
+    state that 's 2x2 aggregation reads as "no repro data for this cell"."""
 
     arm: str
     role: str
@@ -118,8 +119,9 @@ async def run_arm_on_case(
     arm: Arm, case: Case, oracle: Oracle, root: Path | str, *, trial: int = 0
 ) -> CaseResult:
     """Run one Arm on one Case at `root`: build the topology, run it as a top-level run, grade the
-    record with the Oracle. `elapsed_ms` times the actual run (the wall-clock/latency axis); the usage
-    totals carry tokens + summed inference time (work). The record stays on disk at `root` as evidence."""
+    record with the Oracle. `elapsed_ms` times the actual run (the wall-clock/latency axis); the
+    usage totals carry tokens + summed inference time (work). The record stays on disk at `root` as
+    evidence."""
     topology = arm.build(case)
     started = time.monotonic()
     await Runtime(root).run(topology)
@@ -144,9 +146,9 @@ async def run_arm_on_case(
 
 
 async def run_suite(suite: Suite, root_dir: Path | str, *, trials: int = 1) -> list[CaseResult]:
-    """Run every (Arm, Case, Trial) at a unique minted root and return all CaseResults. Trials repeat
-    a (non-deterministic, real-model) Arm to build a distribution; for a deterministic Arm the trials
-    are identical, so the per-Arm variance is honestly zero."""
+    """Run every (Arm, Case, Trial) at a unique minted root and return all CaseResults. Trials
+    repeat a (non-deterministic, real-model) Arm to build a distribution; for a deterministic Arm
+    the trials are identical, so the per-Arm variance is honestly zero."""
     base = Path(root_dir)
     results: list[CaseResult] = []
     for arm in suite.arms:
@@ -194,11 +196,11 @@ class CellOutcome:
     that reached the oracle, a SALVAGE that regraded an existing record, or an ERROR whose exception
     the classifier assigned a typed reason and non-halt disposition.
 
-    `source` narrows what is present: RUN carries `result` + `usage` + `elapsed_ms` + `reproduction`;
-    SALVAGE carries `result` (regraded off the record) with `usage=_ZERO` + `elapsed_ms=0`; ERROR
-    carries `exception` + `exception_reason` + `halt` and `result` is None. Every outcome carries
-    `root` (the record path the loop targeted for this cell), so the runner can label the row and a
-    reader can open the underlying record."""
+    `source` narrows what is present: RUN carries `result` + `usage` + `elapsed_ms` +
+    `reproduction`; SALVAGE carries `result` (regraded off the record) with `usage=_ZERO` +
+    `elapsed_ms=0`; ERROR carries `exception` + `exception_reason` + `halt` and `result` is None.
+    Every outcome carries `root` (the record path the loop targeted for this cell), so the runner
+    can label the row and a reader can open the underlying record."""
 
     arm: Arm
     case: Case
@@ -238,8 +240,8 @@ async def run_suite_with_salvage(
     skip: Callable[[Arm, Case, int], bool] | None = None,
 ) -> list[CellOutcome]:
     """Run a Suite's (arm × case × trial) triples with per-cell wall-clock, optional salvage-mode
-    regrade, and typed exception classification. Generic across benchmarks — coding assays, SWE-bench,
-    log-projection assays all share this shape (Sprint 199, roadmap v2 S7a).
+    regrade, and typed exception classification. Generic across benchmarks — coding assays,
+    SWE-bench, log-projection assays all share this shape (Sprint 199, roadmap v2 S7a).
 
     - `concurrency` gates concurrent cells via `asyncio.Semaphore`; a Docker-heavy suite runs at
       8, an in-process coding assay runs at CONCURRENCY = cpu_count.

@@ -84,7 +84,8 @@ def test_whole_turns_drop_only_after_every_clearable_output_is_cleared() -> None
 
 
 def test_the_codex_case_keeps_every_turn() -> None:
-    """Session s_b8dab6b0…: a small first turn, then a review that read files for ~145,000 tokens."""
+    """Session s_b8dab6b0…: a small first turn, then a review that read files for ~145,000
+    tokens."""
     turns = [
         _turn(17, 2_000, 30, 300),
         _turn(90, 4_000, 60, 2_350),

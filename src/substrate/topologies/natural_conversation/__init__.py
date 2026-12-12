@@ -59,8 +59,8 @@ def _emergence_instruments(
     common-ground accretion + a repair detector (both Routed back into the next speaker) + a grader
     (observation-only — its Grades are scored off the bus). The demo composes them into `Fragment`s
     with the engine's `instrument(...)` and hands them to the engine; the engine knows nothing about
-    them. CI uses a seeded stand-in. Each fragment's Producer kind and its Trigger id pin to the same
-    `_Instrument` value, so `t.id == t.starts`."""
+    them. CI uses a seeded stand-in. Each fragment's Producer kind and its Trigger id pin to the
+    same `_Instrument` value, so `t.id == t.starts`."""
     r = responder or DeterministicResponder(seed=999)
     return [
         instrument(
@@ -74,7 +74,8 @@ def _emergence_instruments(
         ),
         instrument(
             # in CI, alternate the repair status by round so the record shows the detector both
-            # firing and staying quiet (it discriminates, not just fires); walkthrough judges for real.
+            # firing and staying quiet (it discriminates, not just fires); walkthrough judges for
+            # real.
             _Instrument.REPAIR,
             emits=(Repair,),
             factory=repair_factory(r, ci_status=REPAIR_OK, alternate=True),

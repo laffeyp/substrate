@@ -186,8 +186,8 @@ class Record:
 
     def _index(self) -> tuple[dict[str, tuple[TriggerFired, int]], dict[str, ProducerRef]]:
         """The firing index: spawned instance -> (its TriggerFired, that frame's seq), and instance
-        -> its ProducerStarted ref. Built on first use from the two lifecycle kinds only (no blob is read), then kept;
-        a later frame for the same instance replaces an earlier one."""
+        -> its ProducerStarted ref. Built on first use from the two lifecycle kinds only (no blob is
+        read), then kept; a later frame for the same instance replaces an earlier one."""
         if self._firings is None or self._starts is None:
             firings: dict[str, tuple[TriggerFired, int]] = {}
             starts: dict[str, ProducerRef] = {}

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tables for `assay_length_drift.py`'s output: words per turn by arm, and each switched arm against the
-arm that never changed. Run:
+"""Tables for `assay_length_drift.py`'s output: words per turn by arm, and each switched arm against
+the arm that never changed. Run:
 
     uv run python scripts/assay_length_drift_report.py process/runs/assays/length_drift_2026-10-12
 """

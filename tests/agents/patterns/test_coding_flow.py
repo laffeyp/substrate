@@ -50,7 +50,8 @@ def test_gate_discriminates_good_from_buggy() -> None:
     good = run_gate({**task.fixtures, **parse_artifacts(task.ci_good)}, task.gate)
     bad = run_gate({**task.fixtures, **parse_artifacts(task.ci_bad)}, task.gate)
     assert good.passed and good.returncode == 0
-    # the buggy candidate is ruff/mypy-clean but behaviourally wrong — only running the tests catches it
+    # the buggy candidate is ruff/mypy-clean but behaviourally wrong — only running the tests
+    # catches it
     assert not bad.passed
     assert "failed" in bad.summary.lower() or "passed" in bad.summary
 
@@ -82,9 +83,9 @@ def test_the_gate_runs_in_the_environment_it_is_given() -> None:
 
 def test_fixtures_win_over_a_colliding_candidate_file() -> None:
     # the held-out test must win on a key collision so a candidate cannot overwrite the test it is
-    # graded against. The validator merges {**candidate, **fixtures}; here a "passing" candidate also
-    # emits a file at the fixture path with a trivially-passing test, but the real fixture (which the
-    # candidate's code fails) must be what runs -> the gate fails.
+    # graded against. The validator merges {**candidate, **fixtures}; here a "passing" candidate
+    # also emits a file at the fixture path with a trivially-passing test, but the real fixture
+    # (which the candidate's code fails) must be what runs -> the gate fails.
     task = CodingTask(
         name="collide",
         spec="",
@@ -95,8 +96,8 @@ def test_fixtures_win_over_a_colliding_candidate_file() -> None:
         ci_good="",
         ci_bad="",
     )
-    # candidate writes m.py (f returns 2 -> fails the real test) AND tries to overwrite test_it.py with
-    # a vacuous pass. fixtures must win, so the real test runs and fails.
+    # candidate writes m.py (f returns 2 -> fails the real test) AND tries to overwrite test_it.py
+    # with a vacuous pass. fixtures must win, so the real test runs and fails.
     candidate = {
         "m.py": "def f() -> int:\n    return 2\n",
         "test_it.py": "def test_it() -> None:\n    assert True\n",
@@ -125,7 +126,8 @@ async def test_best_of_n_validates_all_then_selects_the_passing_one(tmp_path) ->
 
 
 class _CorrectingStub:
-    """Buggy on the seed round; correct once it sees a gate failure in the prompt — drives the loop."""
+    """Buggy on the seed round; correct once it sees a gate failure in the prompt — drives the
+    loop."""
 
     def __init__(self, task: CodingTask) -> None:
         self._task = task
@@ -196,9 +198,9 @@ def _ensemble(k: int) -> list[str]:
 @pytest.mark.realmodel
 @pytest.mark.timeout(600)
 async def test_walkthrough_ensemble_closes_the_loop(tmp_path) -> None:
-    # the claim: a best-of-N ENSEMBLE of real local coders (different model families) + the REAL gate
-    # reaches a terminal — Solved if any candidate's code passes ruff+mypy+pytest, else Exhausted.
-    # Either is a pass: it proves the loop closes on real, heterogeneous model output.
+    # the claim: a best-of-N ENSEMBLE of real local coders (different model families) + the REAL
+    # gate reaches a terminal — Solved if any candidate's code passes ruff+mypy+pytest, else
+    # Exhausted. Either is a pass: it proves the loop closes on real, heterogeneous model output.
     models = _ensemble(3)
     task = kvstore_task()
     topo = coding_flow_topology(
@@ -215,7 +217,8 @@ async def test_walkthrough_ensemble_closes_the_loop(tmp_path) -> None:
 
 async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
     """UI sprint 097: a model call that raises (truncation cap, timeout, network) is a failed
-    candidate for its slot, so the round completes and the run reaches Exhausted, not the watchdog."""
+    candidate for its slot, so the round completes and the run reaches Exhausted, not the
+    watchdog."""
 
     class _Boom:
         def _reply(self, prompt: str) -> str:

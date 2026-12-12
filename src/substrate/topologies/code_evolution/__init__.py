@@ -2,13 +2,13 @@
 # Copyright (C) 2026 Peter Laffey
 """code_evolution — an evolutionary (FunSearch-style) loop for writing code on the substrate.
 
-`coding_flow` is a ONE-generation EA: N candidates, "mutation" = re-draft with gate failures, selection
-= first-to-pass. This generalizes it into a real evolutionary search: a PERSISTENT population, a
-CONTINUOUS fitness (correctness AND a cost to minimize), elitist selection, LLM mutation conditioned on
-the best-so-far, and multi-generation iteration until convergence or budget. The honest reason to do
-this rather than best-of-N: evolution earns its keep only when there is a GRADIENT to climb (minimize
-cost), not on binary pass/fail — there it collapses back to best-of-N (and the assay is built to catch
-exactly that, so a null result is a real finding).
+`coding_flow` is a ONE-generation EA: N candidates, "mutation" = re-draft with gate failures,
+selection = first-to-pass. This generalizes it into a real evolutionary search: a PERSISTENT
+population, a CONTINUOUS fitness (correctness AND a cost to minimize), elitist selection, LLM
+mutation conditioned on the best-so-far, and multi-generation iteration until convergence or budget.
+The honest reason to do this rather than best-of-N: evolution earns its keep only when there is a
+GRADIENT to climb (minimize cost), not on binary pass/fail — there it collapses back to best-of-N
+(and the assay is built to catch exactly that, so a null result is a real finding).
 
     seeder ─N×Spawn(gen1)─▶ mutator (MODEL) ─Genome─▶ evaluator (GATE + cost) ─Fitness─┐
                               ▲                                                         │
@@ -16,32 +16,33 @@ exactly that, so a null result is a real finding).
                           Evolved(best correct) ◀── breeder ◀──[max gens OR stagnant]───┘
                           Exhausted ◀── breeder ◀──[budget spent, no correct genome ever]
 
-Heterogeneous by the rule (coding_flow's): MUTATION is the only model work; EVALUATION (the gate + the
-cost) and SELECTION are deterministic code — fitness is a measurement, never an LLM's opinion. The whole
-search is one replayable record, so every genome's full lineage (its parents) is on the log: the bus IS
-the phylogenetic tree. FunSearch (Romera-Paredes et al., Nature 2024) and AlphaEvolve (DeepMind 2025)
-are the prior art; like them this uses sample-the-best-as-context, not literal code crossover (semantic
-merge of two programs is unreliable).
+Heterogeneous by the rule (coding_flow's): MUTATION is the only model work; EVALUATION (the gate +
+the cost) and SELECTION are deterministic code — fitness is a measurement, never an LLM's opinion.
+The whole search is one replayable record, so every genome's full lineage (its parents) is on the
+log: the bus IS the phylogenetic tree. FunSearch (Romera-Paredes et al., Nature 2024) and
+AlphaEvolve (DeepMind 2025) are the prior art; like them this uses sample-the-best-as-context, not
+literal code crossover (semantic merge of two programs is unreliable).
 
 DIVERSITY (a known limitation, bites the EA-vs-best-of-N run): selection is GLOBAL elitism every
 generation, so once a local optimum is the global best, every offspring is conditioned on it and the
 only escape is mutation temperature — no island model, no restart-on-stagnation. Elitism + a flat
-gradient = collapse onto one lineage, which is exactly how an EA loses to best-of-N. The fix (islands /
-random restart) is a knob for that run, not the skeleton.
+gradient = collapse onto one lineage, which is exactly how an EA loses to best-of-N. The fix
+(islands / random restart) is a knob for that run, not the skeleton.
 
 Like coding_flow it is RUN-and-observe, not replay-deterministic (the gate is a real subprocess);
-CI mode proves the wiring (the loop runs, selects on cost, terminates), the real models prove the claim.
+CI mode proves the wiring (the loop runs, selects on cost, terminates), the real models prove the
+claim.
 
 A frozen ``Topology`` declaration (stage 5 of the substrate refactor). No part is named by an author
 string: the four Producers derive their kinds from their body functions (``seed``, ``mutate``,
-``evaluate``, ``breed``), the two Views from their kind (``kind-buffer-genome`` / ``kind-buffer-fitness``),
-and the three Triggers as ``<what-it-starts>-on-<event>`` (``mutate-on-spawn`` / ``evaluate-on-genome``
-/ ``breed-on-fitness``). code_evolution authors from primitives (it does not compose the best_of_n
-correction loop — it owns its Spawn/Genome/Fitness vocabulary), so it converts directly. The events
-equal the pre-conversion builder's under ``all_divergences`` with a committed derived-name map (only the
-derived names and ``fingerprint.qualname`` move); the guard is
-``tests/test_code_evolution_declared_383.py`` (code_evolution has no committed ci_mode record, so
-nothing regenerates).
+``evaluate``, ``breed``), the two Views from their kind (``kind-buffer-genome`` /
+``kind-buffer-fitness``), and the three Triggers as ``<what-it-starts>-on-<event>``
+(``mutate-on-spawn`` / ``evaluate-on-genome`` / ``breed-on-fitness``). code_evolution authors from
+primitives (it does not compose the best_of_n correction loop — it owns its Spawn/Genome/Fitness
+vocabulary), so it converts directly. The events equal the pre-conversion builder's under
+``all_divergences`` with a committed derived-name map (only the derived names and
+``fingerprint.qualname`` move); the guard is ``tests/test_code_evolution_declared_383.py``
+(code_evolution has no committed ci_mode record, so nothing regenerates).
 """
 
 from __future__ import annotations
@@ -75,9 +76,9 @@ _MAX_COST = 10**9  # an incorrect (or unparseable) genome — worse than any cor
 
 
 class Spawn(Struct, frozen=True):
-    """A request to produce a genome in `gen`, slot `slot`. `parents` is the elite parents' CODE (the
-    mutation context); `parent_ids` is their EXPLICIT (gen, slot) lineage edges. Both empty for the
-    seed generation (random init)."""
+    """A request to produce a genome in `gen`, slot `slot`. `parents` is the elite parents' CODE
+    (the mutation context); `parent_ids` is their EXPLICIT (gen, slot) lineage edges. Both empty for
+    the seed generation (random init)."""
 
     gen: int
     slot: int
@@ -88,8 +89,9 @@ class Spawn(Struct, frozen=True):
 class Genome(Struct, frozen=True):
     """A produced candidate program — the raw `# path:`-headed artifact text, plus EXPLICIT lineage:
     its own (gen, slot) and `parent_ids`, the (gen, slot) of the genomes it was bred from. Edges are
-    stamped, not inferred by code string-equality (identical code recurs), so the record is a literal
-    phylogenetic tree — any final program's ancestry is unambiguous. `()` for the seed generation."""
+    stamped, not inferred by code string-equality (identical code recurs), so the record is a
+    literal phylogenetic tree — any final program's ancestry is unambiguous. `()` for the seed
+    generation."""
 
     gen: int
     slot: int
@@ -98,8 +100,9 @@ class Genome(Struct, frozen=True):
 
 
 class Fitness(Struct, frozen=True):
-    """The evaluation of one Genome: `correct` is the gate's exit-code truth, `cost` is the continuous
-    objective to MINIMIZE (lower is fitter), or _MAX_COST if the genome is incorrect/unparseable."""
+    """The evaluation of one Genome: `correct` is the gate's exit-code truth, `cost` is the
+    continuous objective to MINIMIZE (lower is fitter), or _MAX_COST if the genome is
+    incorrect/unparseable."""
 
     gen: int
     slot: int
@@ -123,19 +126,21 @@ class Exhausted(Struct, frozen=True):
 
 
 def _ast_cost(artifacts: dict[str, str]) -> int:
-    """A deterministic, robust cost: the number of AST nodes across the candidate's `.py` modules — a
-    proxy for program complexity (smaller = fitter), pure and side-effect-free. PLACEHOLDER for the
-    wiring increment: it rewards terseness, not algorithms, and — being artifacts-only — it cannot yet
-    detect reward-hacking.
+    """A deterministic, robust cost: the number of AST nodes across the candidate's `.py` modules —
+    a proxy for program complexity (smaller = fitter), pure and side-effect-free. PLACEHOLDER for
+    the wiring increment: it rewards terseness, not algorithms, and — being artifacts-only — it
+    cannot yet detect reward-hacking.
 
     The reward-hacking firewall is NOT built. The real cost (increment 2) needs three things this
     signature/seam does not yet have, and the claim is hollow until all three exist:
-      1. cost measured by RUNNING the candidate on INPUTS (an executed-op count), so cost-inputs must
-         flow in — increment 2 makes cost a SECOND gate (like the correctness gate), not a pure fn.
+      1. cost measured by RUNNING the candidate on INPUTS (an executed-op count), so cost-inputs
+         must flow in — increment 2 makes cost a SECOND gate (like the correctness gate), not a pure
+         fn.
       2. the cost-inputs DISJOINT from the dev correctness-inputs AND the held-out grading-inputs,
          enforced like coding_flow's firewall, with a per-problem disjointness test.
-      3. detection = cost on BOTH dev and held-out inputs, reported as the GAP (an explicit field). A
-         single held-out number catches nothing; the dev-vs-held-out delta IS the reward-hacking signal."""
+      3. detection = cost on BOTH dev and held-out inputs, reported as the GAP (an explicit field).
+         A single held-out number catches nothing; the dev-vs-held-out delta IS the reward-hacking
+         signal."""
     total = 0
     for path, content in artifacts.items():
         if path.endswith(".py"):
@@ -157,12 +162,16 @@ def _decide(
     """The PURE evolutionary decision at the end of generation `gen`, given the whole evaluated
     population. Deterministic and side-effect-free, so it is unit-tested directly. Returns:
 
-      ("evolve", best_genome) — a correct genome exists AND we are out of budget (max gens) or stagnant
-                                (no cumulative-best improvement over `patience` generations): select it.
+      ("evolve", best_genome) — a correct genome exists AND we are out of budget (max gens) or
+      stagnant
+                                (no cumulative-best improvement over `patience` generations): select
+                                it.
       ("exhaust", None)       — out of budget and NO correct genome was ever produced.
-      ("spawn", elite)        — budget remains: ELITIST selection — the `select_k` lowest-cost correct
-                                genome DICTS (code + ids), lowest first, as the next gen's context ([] if
-                                none yet). The breeder reads both their code and their (gen, slot).
+      ("spawn", elite)        — budget remains: ELITIST selection — the `select_k` lowest-cost
+                              correct
+                                genome DICTS (code + ids), lowest first, as the next gen's context
+                                ([] if none yet). The breeder reads both their code and their (gen,
+                                slot).
     """
     correct = sorted(
         (g for g in population if g["correct"]), key=lambda g: (g["cost"], g["gen"], g["slot"])
@@ -185,7 +194,8 @@ def _decide(
 
 
 def _seeder(n: int, deterministic: bool) -> Producer[None, Spawn]:
-    """The seed generation: N gen-1 Spawns with no parents (random init). The kind derives ``seed``."""
+    """The seed generation: N gen-1 Spawns with no parents (random init). The kind derives
+    ``seed``."""
 
     async def seed(_inp: None, /) -> AsyncIterator[Spawn]:
         for i in range(n):
@@ -234,9 +244,9 @@ def _evaluator(
         gen = int(inp.get("gen", 1))
         slot = int(inp.get("slot", 0))
         code = str(inp.get("code", ""))
-        # sanitize the candidate (drop injected config/test files) THEN let the trusted fixtures win —
-        # the same grade-time isolation coding_flow uses; the cost is measured only on the candidate's
-        # own modules, never the fixtures.
+        # sanitize the candidate (drop injected config/test files) THEN let the trusted fixtures win
+        # — the same grade-time isolation coding_flow uses; the cost is measured only on the
+        # candidate's own modules, never the fixtures.
         candidate = sanitize_candidate_artifacts(parse_artifacts(code))
         result = await asyncio.to_thread(
             run_gate,
@@ -269,8 +279,8 @@ def _breeder(
                 gen=int(payload["gen"]), slot=int(payload["slot"]), cost=int(payload["cost"])
             )
         elif kind == "exhaust":
-            # no correct genome within budget — report the lowest cost SEEN (the incorrect sentinel if
-            # nothing parsed/passed), not a fake -1 that reads like a real cost.
+            # no correct genome within budget — report the lowest cost SEEN (the incorrect sentinel
+            # if nothing parsed/passed), not a fake -1 that reads like a real cost.
             yield Exhausted(
                 gens=gen, best_cost=min((int(g["cost"]) for g in population), default=_MAX_COST)
             )
@@ -318,11 +328,11 @@ def code_evolution_topology(
     deterministic: bool = False,
 ) -> Topology:
     """Build the evolutionary code-writing topology as a frozen ``Topology``. A seeder fans out N
-    Spawns; each is mutated into a Genome (model), gate-evaluated into a Fitness (correctness + cost);
-    when a generation's N fitnesses are in, the breeder selects the elite and either spawns the next
-    generation (conditioned on them), declares Evolved (the best correct genome, at max gens or on
-    stagnation), or Exhausted (no correct genome within budget). `cost_fn` is the continuous objective
-    (default: AST-node count)."""
+    Spawns; each is mutated into a Genome (model), gate-evaluated into a Fitness (correctness +
+    cost); when a generation's N fitnesses are in, the breeder selects the elite and either spawns
+    the next generation (conditioned on them), declares Evolved (the best correct genome, at max
+    gens or on stagnation), or Exhausted (no correct genome within budget). `cost_fn` is the
+    continuous objective (default: AST-node count)."""
     job = task or kvstore_task()
     cost = cost_fn or _ast_cost
 
@@ -357,7 +367,8 @@ def code_evolution_topology(
             Trigger(on=Genome, start=evaluator, input=_evaluate_input, policy=PerEvent()),
             # a generation is done when all N of its fitnesses are in; the breeder fires ONCE per
             # generation (at that generation's Nth fitness) — the full population is on the record
-            # before it selects. A lambda `when` keeps the derived id ``breed-on-fitness`` unqualified.
+            # before it selects. A lambda `when` keeps the derived id ``breed-on-fitness``
+            # unqualified.
             Trigger(
                 on=Fitness,
                 start=breeder,
@@ -376,16 +387,17 @@ def code_evolution_topology(
 
 
 def ci_responders(genome: str, n: int = 4) -> list[Responder]:
-    """CI stand-ins: every slot drafts the same fixed genome `genome`, so the loop's WIRING (mutate →
-    evaluate → select → terminate) is exercised deterministically in OUTCOME without a model."""
+    """CI stand-ins: every slot drafts the same fixed genome `genome`, so the loop's WIRING
+    (mutate → evaluate → select → terminate) is exercised deterministically in OUTCOME without a
+    model."""
     return [DeterministicResponder(seed=i, menu=[genome]) for i in range(n)]
 
 
 def walkthrough_responders(
     models: list[str] | str, *, temperature: float = 0.8, max_tokens: int = 4096
 ) -> list[Responder]:
-    """Best-of-N mutation over an ENSEMBLE — one mutation operator per model (heterogeneous variation:
-    different families explore the search space differently). Higher temperature than coding_flow: an
-    EA wants exploratory variance, not the single most-likely completion."""
+    """Best-of-N mutation over an ENSEMBLE — one mutation operator per model (heterogeneous
+    variation: different families explore the search space differently). Higher temperature than
+    coding_flow: an EA wants exploratory variance, not the single most-likely completion."""
     names = [models] if isinstance(models, str) else list(models)
     return [OllamaResponder(m, temperature=temperature, max_tokens=max_tokens) for m in names]

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""End-to-end observation contract for `swebench_repair_topology` (LOCALIZE -> best-of-N REPAIR -> emit the
-first applied patch) on a FIXTURE repo with deterministic responders. The record is the observable: a
-SelectedPatch with the resolving diff and a RepairSummary come out the far end, and a model failure in either
-model-calling phase records ProducerFailed with no SelectedPatch (the 2026-08-09 halt-on-error contract).
-Sprint 451 removed the retired test-selection topology and the tests that drove only it."""
+"""End-to-end observation contract for `swebench_repair_topology` (LOCALIZE -> best-of-N REPAIR ->
+emit the first applied patch) on a FIXTURE repo with deterministic responders. The record is the
+observable: a SelectedPatch with the resolving diff and a RepairSummary come out the far end, and a
+model failure in either model-calling phase records ProducerFailed with no SelectedPatch (the
+2026-08-09 halt-on-error contract). Sprint 451 removed the retired test-selection topology and the
+tests that drove only it."""
 
 import subprocess
 from pathlib import Path
@@ -34,8 +35,8 @@ def _fixture_repo(tmp_path: Path) -> str:
 
 
 class _SolverResponder:
-    """One stand-in for both phases: returns the suspect file on a LOCALIZE prompt, the SEARCH/REPLACE fix
-    on a REPAIR prompt (keyed on a distinctive localize phrase)."""
+    """One stand-in for both phases: returns the suspect file on a LOCALIZE prompt, the
+    SEARCH/REPLACE fix on a REPAIR prompt (keyed on a distinctive localize phrase)."""
 
     def _reply(self, prompt: str) -> str:
         return "m.py\n" if "suspect file" in prompt else _FIX
@@ -70,7 +71,8 @@ def _summary(events):
 
 
 async def test_repair_topology_emits_selected_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # the always-emit RepairSummary (#51): a clean fix -> SELECTED, with a SelectedPatch + the counts.
+    # the always-emit RepairSummary (#51): a clean fix -> SELECTED, with a SelectedPatch + the
+    # counts.
     await Runtime(tmp_path / "run").run(
         _repair([_SolverResponder() for _ in range(2)], _fixture_repo(tmp_path))
     )
@@ -103,7 +105,8 @@ class _BadEditResponder:
 
 
 async def test_repair_topology_no_applicable_edit_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # localization happened but the model's edits didn't match -> NO_APPLICABLE_EDIT (enumerated, not implicit).
+    # localization happened but the model's edits didn't match -> NO_APPLICABLE_EDIT (enumerated,
+    # not implicit).
     await Runtime(tmp_path / "run").run(
         _repair([_BadEditResponder() for _ in range(2)], _fixture_repo(tmp_path))
     )
@@ -115,8 +118,9 @@ async def test_repair_topology_no_applicable_edit_outcome(tmp_path) -> None:  # 
 
 
 class _NoLocResponder:
-    """Localizes nothing (no real file path); with no target the edit can't match -> nothing applies. The
-    ONLY difference from _BadEditResponder is the localize output, so the outcome enum splits on it."""
+    """Localizes nothing (no real file path); with no target the edit can't match -> nothing
+    applies. The ONLY difference from _BadEditResponder is the localize output, so the outcome enum
+    splits on it."""
 
     def _reply(self, prompt: str) -> str:
         if "suspect file" in prompt:

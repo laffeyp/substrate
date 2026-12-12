@@ -38,8 +38,8 @@ def test_repro_aggregate_perfect_agreement_yields_kappa_one():
 
 
 def test_repro_aggregate_trivially_passing_repro_raw_agreement_collapses_to_oracle_rate():
-    # The false-positive shape docs/swebench/swebench-solver-design.md §5 warns about: repro always says
-    # RESOLVED. Oracle passes 8 of 10 cases; raw agreement COLLAPSES TO THE ORACLE'S PASS RATE
+    # The false-positive shape docs/swebench/swebench-solver-design.md §5 warns about: repro always
+    # says RESOLVED. Oracle passes 8 of 10 cases; raw agreement COLLAPSES TO THE ORACLE'S PASS RATE
     # (0.8) — a spurious "high" number anchored to how often the oracle happened to pass. But
     # Cohen's kappa is EXACTLY ZERO: chance-corrected agreement collapses because one marginal
     # (repro) is degenerate at "always RESOLVED", so p_e = p_o = 0.8 and κ = 0. This is

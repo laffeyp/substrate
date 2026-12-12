@@ -5,12 +5,13 @@
 The assay harness (suite.py / run.py / report.py / oracle.py) is generic and already proven by the
 firewalled coding benchmark (coding.py). This is the SWE-bench analog: a `Case` per instance, an Arm
 matrix of topologies, and the record-grading `swebench_record_oracle`. The Adapter does the per-case
-setup the session's `research/scripts/solve_instance.py` did by hand — clone the repo at base_commit, discover the
-canonical test modules, build the firewall-clean regression command, and run the base suite ONCE for the
-passed-at-base set — and packs PRIMITIVES into `Case.payload` so each Arm's `build(case)` reconstructs the
-runner + regression planner without redoing the I/O. Every Arm on a Case consumes the IDENTICAL payload
-(the Wave-0-carry discipline); the firewall lives here (the held-out test_patch/FAIL_TO_PASS never enter
-the payload — `exclude` carries only test_patch FILE PATHS, used to drop issue-related tests, disclosed).
+setup the session's `research/scripts/solve_instance.py` did by hand — clone the repo at
+base_commit, discover the canonical test modules, build the firewall-clean regression command, and
+run the base suite ONCE for the passed-at-base set — and packs PRIMITIVES into `Case.payload` so
+each Arm's `build(case)` reconstructs the runner + regression planner without redoing the I/O. Every
+Arm on a Case consumes the IDENTICAL payload (the Wave-0-carry discipline); the firewall lives here
+(the held-out test_patch/FAIL_TO_PASS never enter the payload — `exclude` carries only test_patch
+FILE PATHS, used to drop issue-related tests, disclosed).
 """
 
 from __future__ import annotations
@@ -59,10 +60,11 @@ class PreparedPayload(TypedDict):
 
 
 def safe_case_id(instance_id: str) -> str:
-    """A filesystem-safe Case.case_id from a SWE-bench instance_id. The harness forbids `__` in a case_id
-    (it is the `{arm}__{case}__t{trial}` run-root separator), but SWE-bench ids contain it
-    (`pallets__flask-4045`). Map `__`->`_1776_` (swebench's own TestSpec convention). The REAL instance_id
-    stays in `Case.ground_truth` — this is only the path-safe label, never the grade key."""
+    """A filesystem-safe Case.case_id from a SWE-bench instance_id. The harness forbids `__` in a
+    case_id (it is the `{arm}__{case}__t{trial}` run-root separator), but SWE-bench ids contain it
+    (`pallets__flask-4045`). Map `__`->`_1776_` (swebench's own TestSpec convention). The REAL
+    instance_id stays in `Case.ground_truth` — this is only the path-safe label, never the grade
+    key."""
     return instance_id.replace("__", "_1776_")
 
 

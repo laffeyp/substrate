@@ -76,12 +76,12 @@ class Suggestion(Struct, frozen=True):
 
 class _Vocab(StrEnum):
     """The pair-coding engine's pinned names — the ones that are a contract on the record and across
-    firings (the navigator and both Triggers read the accumulating-code View by this name; the driver
-    reads the staged suggestion slot by this name), so they pin to a closed enum rather than derive.
-    The two Trigger ids are pinned too, because the CI structural tests read them by these names
-    (`trigger_id == "to-navigator"` / `"next-chunk"`) — a reader relies on them, so the design pins
-    rather than derives. The Producer kinds (`driver`, `navigator`) derive to the same strings, and
-    the Route id derives, since no reader names them."""
+    firings (the navigator and both Triggers read the accumulating-code View by this name; the
+    driver reads the staged suggestion slot by this name), so they pin to a closed enum rather than
+    derive. The two Trigger ids are pinned too, because the CI structural tests read them by these
+    names (`trigger_id == "to-navigator"` / `"next-chunk"`) — a reader relies on them, so the design
+    pins rather than derives. The Producer kinds (`driver`, `navigator`) derive to the same strings,
+    and the Route id derives, since no reader names them."""
 
     CODE = "code"
     SUGGESTIONS = "suggestions"
@@ -132,9 +132,9 @@ def _driver(
 
 
 def _navigator(responder: Responder, deterministic: bool) -> Producer[Any, Any]:
-    """The navigator Producer: fired once per driver CodeChunk (never its own Suggestion, so there is
-    no self-feedback), reviews the chunk and emits one Suggestion anchored to the chunk's bus seq. The
-    kind derives from the body `navigator`."""
+    """The navigator Producer: fired once per driver CodeChunk (never its own Suggestion, so there
+    is no self-feedback), reviews the chunk and emits one Suggestion anchored to the chunk's bus
+    seq. The kind derives from the body `navigator`."""
 
     async def navigator(inp: Any) -> AsyncIterator[Suggestion]:
         chunk = inp.get("chunk", {}) if hasattr(inp, "get") else {}
@@ -161,13 +161,13 @@ def pair_coding_topology(
     file_path: str = "solution.py",
     deterministic: bool = True,
 ) -> Topology:
-    """Build the pair-coding topology as a frozen `Topology`. `driver_model` writes; `navigator_model`
-    reviews. In CI `chunks` is the canned sequence the driver streams (one per instantiation); in
-    walkthrough mode the driver is a real model and `chunks` bounds the number of instantiations. The
-    navigator is fired on each CodeChunk (the driver's emissions only — never its own, so there is no
-    self-feedback), reads the accumulating-code View, and emits a Suggestion; a Route stages it; the
-    next chunk's instantiation reads the staged suggestion. `deterministic` flags the kinds for
-    Level-3(a) replay (True in CI)."""
+    """Build the pair-coding topology as a frozen `Topology`. `driver_model` writes;
+    `navigator_model` reviews. In CI `chunks` is the canned sequence the driver streams (one per
+    instantiation); in walkthrough mode the driver is a real model and `chunks` bounds the number of
+    instantiations. The navigator is fired on each CodeChunk (the driver's emissions only — never
+    its own, so there is no self-feedback), reads the accumulating-code View, and emits a
+    Suggestion; a Route stages it; the next chunk's instantiation reads the staged suggestion.
+    `deterministic` flags the kinds for Level-3(a) replay (True in CI)."""
 
     chunks = chunks if chunks is not None else ["def solve():\n", "    return 42\n"]
     n_chunks = len(chunks)
@@ -180,8 +180,8 @@ def pair_coding_topology(
         views=(CODE,),
         triggers=(
             # driver chunk -> navigator (PerEvent, one review per chunk). Subscribes to CodeChunk —
-            # the driver's emission — NOT to Suggestion, so the navigator never reviews itself. The id
-            # is pinned to `to-navigator` because the CI structural test reads it by that name.
+            # the driver's emission — NOT to Suggestion, so the navigator never reviews itself. The
+            # id is pinned to `to-navigator` because the CI structural test reads it by that name.
             Trigger(
                 on=CodeChunk,
                 start=navigator,
@@ -193,9 +193,9 @@ def pair_coding_topology(
                 policy=PerEvent(),
                 name=_Vocab.TO_NAVIGATOR,
             ),
-            # the navigator's Suggestion gates the driver's NEXT chunk (the real data dependency). The
-            # next index is the count of CodeChunks so far; stop when every chunk is written. The id
-            # is pinned to `next-chunk` because the CI structural test reads it by that name.
+            # the navigator's Suggestion gates the driver's NEXT chunk (the real data dependency).
+            # The next index is the count of CodeChunks so far; stop when every chunk is written.
+            # The id is pinned to `next-chunk` because the CI structural test reads it by that name.
             Trigger(
                 on=Suggestion,
                 start=driver,

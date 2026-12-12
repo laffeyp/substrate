@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Behavioral smoke: fire the light topology + fixed rate-limit wrapper + real Ollama on 3-10 Lite instances.
+"""Behavioral smoke: fire the light topology + fixed rate-limit wrapper + real Ollama on 3-10 Lite
+instances.
 
 Sprint 179 (closes external round-2 M5). Between the last live assay run (2026-08-11 20:41)
 and now the tree accumulated a postmortem, a halt, two roadmap versions, an audit, a paper,
@@ -14,10 +15,10 @@ current `RateLimitedResponder` (Sprint 168 fix) and the current Ollama endpoint.
 Reads the resulting cell records for:
 
   - `RateLimitAttempted` / `RateLimitGranted` / `RateLimitDenied` / `RateLimitRetried` counts
-    per cell — verifies `RateLimitedResponder`'s typed retry choreography lands on the record. NOTE: as
-    of Sprint 179 `RateLimitedResponder` does NOT emit these events (roadmap v2 S5.2's `RateLimitProducer`
-    will); this smoke instead reads httpx-level 429/503 counts from `ModelUsage` errors and
-    from the runner's cell rows' `reason_counts`.
+    per cell — verifies `RateLimitedResponder`'s typed retry choreography lands on the record. NOTE:
+    as of Sprint 179 `RateLimitedResponder` does NOT emit these events (roadmap v2 S5.2's
+    `RateLimitProducer` will); this smoke instead reads httpx-level 429/503 counts from `ModelUsage`
+    errors and from the runner's cell rows' `reason_counts`.
   - `SelectedPatch` present per cell (topology emitted something)
   - grade verdict per cell (harness ran or NO_VERDICT with typed reason)
   - wall-clock per cell
