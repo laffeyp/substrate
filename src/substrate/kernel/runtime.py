@@ -35,9 +35,8 @@ from .kinds import (
     RUN_FINALISED,
     TERMINATION_MATCHED,
     RunStatus,
-    is_reserved,
 )
-from .encoding import to_canonical_builtins
+from .external_event import ExternalEvent
 from .errors import FsyncError, describe_error
 from .log import locking
 from .log.record_reader import hot_segment, recover_and_read, recover_open_segment
@@ -155,12 +154,7 @@ class Runtime:
         # Config-time refusal (BEFORE the lock/record are taken, like an arg error): the resume
         # event must be an APPLICATION event, never a reserved substrate.* kind — a reserved
         # kind would forge a lifecycle frame. Propagated as RegistrationError, not a failed run.
-        if is_reserved(type(resume_event).__name__):
-            raise RegistrationError(
-                f"resume_event kind {type(resume_event).__name__!r} uses the reserved "
-                f"'substrate.' namespace; the resume event must be an application event a "
-                f"resume Trigger subscribes to."
-            )
+        ExternalEvent(resume_event, "resume").refuse_reserved()
         return await self._drive(topology, resume_event=resume_event)
 
     async def _drive(self, topology: Registrable, *, resume_event: Any) -> RunResult:
@@ -408,13 +402,9 @@ class Runtime:
         # 2) Inject the external resume event onto the bus (producer=null — it is externally
         #    supplied, not Producer-emitted). It is canonicalized + validated here; the resume
         #    Trigger (subscribed to its kind) fires the continuation Producer in the cycle.
-        kind = type(resume_event).__name__  # reserved-kind already refused in resume()
-        try:
-            payload = to_canonical_builtins(resume_event)
-        except Exception as exc:
-            raise RegistrationError(
-                f"resume_event is not canonical: {describe_error(exc)}"
-            ) from exc
+        external = ExternalEvent(resume_event, "resume")  # reserved kind refused in resume()
+        kind = external.kind
+        payload = external.canonicalise().builtins
         self._bus.cycle(_Lifecycle(kind, payload))  # appends with producer=null; fires triggers
 
     # ── producer tasks & the writer loop ─────────────────────────────────────--
@@ -539,18 +529,9 @@ class Runtime:
         # Config-time refusals BEFORE state consultation (same shape as
         # Runtime.resume): a reserved kind or a non-canonical payload is a
         # RegistrationError regardless of whether a run is live.
-        kind = type(event).__name__
-        if is_reserved(kind):
-            raise RegistrationError(
-                f"inject_event kind {kind!r} uses the reserved 'substrate.' namespace; "
-                f"external injections must be APPLICATION events, never lifecycle frames."
-            )
-        try:
-            payload = to_canonical_builtins(event)
-        except Exception as exc:
-            raise RegistrationError(
-                f"inject_event event is not canonical: {describe_error(exc)}"
-            ) from exc
+        external = ExternalEvent(event, "inject")
+        payload = external.validate().builtins
+        kind = external.kind
         bus = getattr(self, "_bus", None)
         if bus is None:
             raise RuntimeError("inject_event called before Runtime.run/.resume; no live state")

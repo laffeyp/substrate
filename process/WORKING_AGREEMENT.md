@@ -110,7 +110,7 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | `producer_input` | `substrate/kernel/producer_input.py` | How a resolved input is made canonical once (inline or blob, hash, isolated copy); writes no state (B5). |
 | `run_manifest` | `substrate/kernel/run_manifest.py` | What `RunStarted` records about a registration (schemas without descriptions, fingerprints, export maps, config); writes no state (B11). |
 | `RunResult`, `current_record_root`, `CURRENT_RUNTIME` | `substrate/kernel/run_result.py` | The shape `run()` and `resume()` return, and the ambient read of the current run; the Runtime sets the context variable (B11). |
-| `append_at_rest`, `RecordNotAtRestError` | `substrate/kernel/external_event.py` | What an event from outside the topology must be, and how it is appended to a paused record under its lock; writes those frames (B11; B10 adds `ExternalEvent`). |
+| `ExternalEvent`, `append_at_rest`, `RecordNotAtRestError` | `substrate/kernel/external_event.py` | What an event from outside the topology must be (`ExternalEvent`: not a reserved kind, canonical; built by `resume`, `inject_event` and `append_at_rest`), and how it is appended to a paused record under its lock; writes those frames (B11, B10). |
 | One model call (`ModelUsage`, `ModelRequest`, `ModelResponse`, `Responder`, `joined_prompt`) | `substrate/agents/model_call.py` | The shape of a model call and its metered result; writes no state (B6 with A1). |
 | A prompt's token count (`count_tokens`, `CLAUDE_FACTOR`, `TOKENIZER_NAME`, the tokenizer file) | `substrate/agents/token_count.py`, `substrate/agents/tokenizers/` | Which tokenizer and the per-model factor; caches only (B6, ruling 3). |
 

@@ -5,18 +5,69 @@
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from .constants import BLOB_THRESHOLD_BYTES
 from .envelope import build_envelope
 from .kinds import LIFECYCLE_SCHEMA_VERSION, TERMINATION_MATCHED, is_reserved
-from .encoding import try_canonical
+from .encoding import SafeCanonical, try_canonical
 from .log import locking
 from .log.record_reader import hot_segment, recover_and_read
 from .log.record_writer import RecordWriter
 from .termination import Decision
 from .topology import RegistrationError
+
+
+_ENTRY_LABEL = {
+    "resume": "resume_event",
+    "inject": "inject_event event",
+    "at_rest": "append_at_rest event",
+}
+
+
+@dataclass(frozen=True)
+class ExternalEvent:
+    """An application event arriving from outside the topology, and the one check it must pass.
+
+    `entry` names the door it came through: `Runtime.resume` ("resume"), `Runtime.inject_event`
+    ("inject") or `append_at_rest` ("at_rest"). All three refuse a reserved `substrate.*` kind (it
+    would forge a lifecycle frame) and a payload outside the canonical whitelist, with
+    `RegistrationError`; the entry only picks the words of the message. The frame on disk is the
+    same whichever door the event used: `producer` null, schema `<kind>@<lifecycle version>`.
+    """
+
+    event: Any
+    entry: Literal["resume", "inject", "at_rest"]
+
+    @property
+    def kind(self) -> str:
+        return type(self.event).__name__
+
+    def refuse_reserved(self) -> None:
+        """Raise `RegistrationError` if the event's kind is in the reserved `substrate.` namespace."""
+        if is_reserved(self.kind):
+            raise RegistrationError(
+                f"{_ENTRY_LABEL[self.entry]} kind {self.kind!r} uses the reserved 'substrate.' "
+                f"namespace; an external event must be an APPLICATION event, never a lifecycle "
+                f"frame."
+            )
+
+    def canonicalise(self) -> SafeCanonical:
+        """The event's canonical form (builtins, bytes, size); `RegistrationError` if it has none."""
+        canonical = try_canonical(self.event)
+        if not canonical.ok:
+            where = f" at {canonical.at_path}" if canonical.at_path else ""
+            raise RegistrationError(
+                f"{_ENTRY_LABEL[self.entry]} is not canonical: {canonical.reason}{where}"
+            )
+        return canonical
+
+    def validate(self) -> SafeCanonical:
+        """Both refusals, reserved kind first; the canonical form of an event that passes."""
+        self.refuse_reserved()
+        return self.canonicalise()
 
 
 class RecordNotAtRestError(RuntimeError):
@@ -48,17 +99,9 @@ def append_at_rest(record_root: str | Path, event: Any) -> int:
     raises `RegistrationError`, before the lock is taken. A record with no frames, or one not at
     rest, raises `RecordNotAtRestError` and is left unchanged.
     """
-    kind = type(event).__name__
-    if is_reserved(kind):
-        raise RegistrationError(
-            f"append_at_rest kind {kind!r} uses the reserved 'substrate.' namespace; "
-            f"external appends must be APPLICATION events, never lifecycle frames."
-        )
-    sc = try_canonical(event)
-    if not sc.ok:
-        raise RegistrationError(
-            f"append_at_rest event is not canonical: {sc.reason} at {sc.at_path}"
-        )
+    external = ExternalEvent(event, "at_rest")
+    sc = external.validate()
+    kind = external.kind
     root = Path(record_root)
     if not root.exists() or hot_segment(root) is None:
         raise RecordNotAtRestError(f"no record at {root}")
