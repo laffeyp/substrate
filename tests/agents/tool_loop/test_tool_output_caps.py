@@ -3,6 +3,7 @@
 
 import pytest
 
+from substrate.kernel.encoding import canonical_bytes
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from tests.support.host_tools import requires_sips
@@ -57,6 +58,22 @@ async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_mark
     assert "1\tthe quick brown fox" in out
     # Under the cap (with a bit of margin for the marker).
     assert len(out.encode("utf-8")) <= 48_000
+
+
+@pytest.mark.timeout(20)
+@pytest.mark.parametrize("line", ["\u6587" * 60, '"\\\t' * 30])
+async def test_a_read_is_capped_by_the_bytes_it_takes_on_the_record(tmp_path, line):
+    wide = tmp_path / "wide.txt"
+    wide.write_text(f"{line}\n" * 1500, encoding="utf-8")
+    await Runtime(tmp_path / "run").run(
+        scripted_loop(
+            tools=SUITE, deterministic=False, max_steps=4, script=[("read_file", [str(wide)])]
+        )
+    )
+    result = next(e for e in read_record(tmp_path / "run") if e["kind"] == "ToolResult")
+    output = result["payload"]["output"]
+    assert "for the rest" in output
+    assert len(canonical_bytes(output)) <= 48_000
 
 
 @pytest.mark.timeout(20)

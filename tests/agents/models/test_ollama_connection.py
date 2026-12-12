@@ -251,3 +251,56 @@ def test_show_model_failure_is_driver_introspection_unavailable(
 
     with pytest.raises(IntrospectionUnavailable, match="/api/show failed for 'm'"):
         show_model(ENDPOINT, "m")
+
+
+@pytest.mark.parametrize("status", [429, 503])
+async def test_a_responder_on_its_own_waits_out_a_busy_provider(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    slept = _no_sleep(monkeypatch)
+    replies = iter(
+        [httpx.Response(status, headers={"Retry-After": "3"}), httpx.Response(200, json=OK)]
+    )
+    seen = _serve(monkeypatch, lambda _: next(replies))
+
+    response = await OllamaResponder("m", base_url="http://ollama.test").respond(
+        ModelRequest(prompt="p")
+    )
+
+    assert response.text == "hi"
+    assert len(seen) == 2
+    assert slept == [3.0]
+
+
+async def test_a_streamed_turn_waits_out_a_busy_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept = _no_sleep(monkeypatch)
+    replies = iter([httpx.Response(503), httpx.Response(200, text=json.dumps(OK) + "\n")])
+    _serve(monkeypatch, lambda _: next(replies))
+    responder = OllamaResponder("m", base_url="http://ollama.test")
+
+    assert [chunk async for chunk in responder.astream_chat("p")] == [OK]
+    assert slept == [1.0]
+
+
+async def test_a_provider_that_stays_busy_fails_with_its_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    slept = _no_sleep(monkeypatch)
+    seen = _serve(monkeypatch, lambda _: httpx.Response(429, text="slow down"))
+
+    with pytest.raises(ProviderStatusError, match="slow down"):
+        await OllamaResponder("m", base_url="http://ollama.test").respond(ModelRequest(prompt="p"))
+
+    assert len(seen) == 3
+    assert slept == [1.0, 2.0]
+
+
+async def test_a_wait_longer_than_a_minute_fails_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept = _no_sleep(monkeypatch)
+    seen = _serve(monkeypatch, lambda _: httpx.Response(429, headers={"Retry-After": "3600"}))
+
+    with pytest.raises(ProviderStatusError):
+        await OllamaResponder("m", base_url="http://ollama.test").respond(ModelRequest(prompt="p"))
+
+    assert len(seen) == 1
+    assert slept == []

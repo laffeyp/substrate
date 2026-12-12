@@ -132,6 +132,27 @@ def test_paging_keeps_time_range(record: Path) -> None:
     assert seqs == expected
 
 
+def test_a_cursor_alone_pages_the_same_read(record: Path) -> None:
+    expected = [env["seq"] for env in read_record(record, resolve_blobs=True)]
+    tool = make_inspect_record(driver_context_tokens=1_000_000)
+    page = run_decoded(tool, [{"record": str(record), "format": "events", "limit": 4}])
+    largest = len(page["events"])
+    seqs = [env["seq"] for env in page["events"]]
+    while page["has_more"]:
+        page = run_decoded(tool, [{"continue_from": page["cursor"]}])
+        assert page["format"] == "events"
+        largest = max(largest, len(page["events"]))
+        seqs += [env["seq"] for env in page["events"]]
+    assert seqs == expected
+    assert largest <= 4
+
+
+def test_the_schema_lets_a_call_carry_only_a_cursor() -> None:
+    schema = make_inspect_record().schema
+    assert schema is not None
+    assert "record" not in schema.get("required", [])
+
+
 def test_run_graph_format_returns_instances(record: Path) -> None:
     tool = make_inspect_record()
     out = run_decoded(tool, [{"record": str(record), "format": "run_graph"}])
