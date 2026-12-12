@@ -14,11 +14,11 @@ Bus here, the firing fields onto `Firing`, the outcome and identity fields onto 
 Runtime). Lifecycle messages skip the semaphore, so a full admission queue cannot starve the
 writer's own bookkeeping.
 
-The writer loop coordinates three jobs the Runtime owns — starting scheduled Producers,
-consulting the TerminationPolicy, and the stuck-quiescent guard — plus the off-bus
-writer-stats sidecar; it also reads and writes the run's phase and last/final-event
-pointers, which the Runtime owns. The Bus reaches all of these through a back-reference to
-the Runtime.
+The writer loop coordinates jobs it does not own — starting scheduled Producers (the
+Runtime), consulting the TerminationPolicy and the stuck-quiescent guard (the Runtime's
+`RunTerminator`) — plus the off-bus writer-stats sidecar; it also reads and writes the run's
+phase and last/final-event pointers, which the Runtime owns. The Bus reaches all of these
+through a back-reference to the Runtime.
 
 The six steps (kernel + tech §6.2), all synchronous, no awaits, one as-of-N snapshot:
   1 validate/resolve  2 seq+append  3 update Views  4 stage Routes
@@ -95,9 +95,9 @@ class Bus:
     ) -> None:
         self._reg = reg
         self._record = record
-        # Back-reference to the Runtime for the three run-lifecycle jobs the writer loop
-        # drives but does not own — starting scheduled Producers, consulting the
-        # TerminationPolicy, the stuck-quiescent guard — plus the off-bus writer-stats
+        # Back-reference to the Runtime for the run-lifecycle jobs the writer loop drives but
+        # does not own — starting scheduled Producers, consulting the TerminationPolicy and the
+        # stuck-quiescent guard (through `runtime.terminator`) — plus the off-bus writer-stats
         # sidecar, and the run's phase / last / final-event pointers the Runtime owns.
         self._runtime = runtime
         # ── the per-run admission / sequencing / cycle state ──
@@ -168,7 +168,7 @@ class Bus:
                 # with no Producers and empty queues no further append can occur, so none can
                 # mature. Wall-clock-cooldown pending-timer quiescence is deferred.
                 if self.inflight == 0 and self.inbox.empty() and not self.control:
-                    rt._consult_termination(None, quiescent=True)
+                    rt.terminator.consult(None, quiescent=True)
                     # STUCK-QUIESCENCE GUARD (turns a silent hang into a loud signal): the run
                     # is fully quiescent (no inflight Producer, no queued/control work, no
                     # wall-clock cooldown) yet the policy returned CONTINUE — so NOTHING can ever
@@ -181,7 +181,7 @@ class Bus:
                     if rt._phase is RunPhase.RUNNING:
                         stuck_quiescent += 1
                         if stuck_quiescent >= _STUCK_QUIESCENT_POLLS:
-                            rt._fail_stuck_quiescent()
+                            rt.terminator.fail_stuck_quiescent()
                             break
                 continue
             stuck_quiescent = 0  # any inbound work clears the stuck-quiescence streak
@@ -214,7 +214,7 @@ class Bus:
                 self.cycle(item)
                 rt._flush_scheduled()
                 if rt._last_event is not None:
-                    rt._consult_termination(rt._last_event, quiescent=False)
+                    rt.terminator.consult(rt._last_event, quiescent=False)
             # Writer-stats sample: BETWEEN batches (off the hot path), only when enabled.
             # Sampling/I/O here never touches the appended frame's bytes (check 14).
             if rt._stats is not None:

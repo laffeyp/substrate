@@ -13,11 +13,13 @@ owns the run lifecycle, locking, and termination; it constructs the Bus and the 
 wires them together, delegates each event to the Bus and each cancellation to the supervisor.
 
 The run's outcome and identity fields — the lifecycle `_phase` (a RunPhase enum, no ad-hoc
-booleans), `_record_closed`, `_kernel_error`, the last/final-event pointers, the
-finalisation payload, the `_run_id` and `_replay_ceiling` — live on the Runtime (
+booleans), `_record_closed`, `_kernel_error`, the last/final-event pointers, the `_run_id`
+and `_replay_ceiling` — live on the Runtime (
 dissolved the former per-run state bag onto its deciders; the admission/sequencing/cycle/firing
 state went to the Bus). They are established in `_drive`; `_established` marks the point past
-which they are live, the same sentinel the old `st is None` check served.
+which they are live, the same sentinel the old `st is None` check served. How the run ends — the
+TerminationPolicy consultation, the stuck-quiescent guard, the kernel-error frame and the
+finalisation payload — is the `RunTerminator`'s (`run_terminator.py`), on `Runtime.terminator`.
 """
 
 from __future__ import annotations
@@ -30,13 +32,7 @@ from typing import Any
 from ulid import ULID
 
 from .constants import BUDGET_US, HYSTERESIS_K
-from .kinds import (
-    LIFECYCLE_SCHEMA_VERSION,
-    RUN_FINALISED,
-    RUN_STARTED,
-    TERMINATION_MATCHED,
-    RunStatus,
-)
+from .kinds import RUN_STARTED, RunStatus
 from .external_event import ExternalEvent
 from .errors import FsyncError, describe_error
 from .log import locking
@@ -44,19 +40,13 @@ from .log.record_reader import hot_segment, recover_and_read, recover_open_segme
 from .log.record_writer import FsyncPolicy, Interval, RecordWriter
 from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..kernel.envelope import Event
-from .termination import Decision, TermContext
 from .kinds import RunPhase
 from .bus import Bus
-from .payload_resolution import Lifecycle, offload_payload
-from .run_finalisation import (
-    finalisation_payloads,
-    kernel_error_terminal,
-    matched_payload,
-    stuck_quiescent_terminal,
-)
+from .payload_resolution import Lifecycle
 from .run_manifest import run_manifest
 from .run_result import CURRENT_RUNTIME, RunResult
 from .run_start import fold_views, opening_frames, restore_run
+from .run_terminator import RunTerminator
 from .supervisor import ProducerSupervisor
 from .registration import Registrable, Registration, RegistrationError
 
@@ -111,7 +101,6 @@ class Runtime:
         self._kernel_error: str | None = None
         self._last_event: Event | None = None
         self._final_event: Event | None = None
-        self._final_payload: Any | None = None
 
     async def run(self, topology: Registrable, *, name: str | None = None) -> RunResult:
         """Run a topology to a fresh run record. Opens at seq 0 with substrate.RunStarted.
@@ -211,6 +200,9 @@ class Runtime:
                 locking.release_lock(lock_fd)
             raise
         self._record = record
+        # Decides how the run ends and owns the finalisation payload; reads the Bus and the
+        # supervisor from this Runtime when a method runs, so it is built before them.
+        self.terminator = RunTerminator(self, self._termination)
         # Off-bus sidecars (created only when enabled; absent => never fed => bus
         # bit-identical, check 14). Live for the run; flushed off-cycle and at close.
         self._diag = DiagnosticSidecar(self._record_root) if self._diagnostics else None
@@ -266,7 +258,7 @@ class Runtime:
             if self._established:
                 self._phase = RunPhase.FAILED
                 self._kernel_error = describe_error(exc)
-                self._try_record_kernel_error(exc)
+                self.terminator.record_kernel_error(exc)
         finally:
             # Cancellation + record close + lock release ALWAYS run, even if the writer
             # raised — tasks must not leak, the record must be finalised, the lock freed.
@@ -318,7 +310,7 @@ class Runtime:
             status=status,
             final_event=self._final_event if self._established else None,
             elapsed_seconds=time.monotonic() - started,
-            finalisation_payload=self._final_payload if self._established else None,
+            finalisation_payload=self.terminator.final_payload if self._established else None,
         )
 
     def _status(self) -> RunStatus:
@@ -327,51 +319,6 @@ class Runtime:
         if self._phase is RunPhase.PAUSED:
             return RunStatus.PAUSED
         return RunStatus.FINALISED
-
-    def _try_record_kernel_error(self, exc: Exception) -> None:
-        """On a writer-internal raise (§6.3 "the writer itself raises"), record the failure
-        on the log through the one append path if the cycle, record and state exist and the
-        record is still open — so a kernel bug is not silent. Best-effort: a further failure
-        here is swallowed (the run is already failing; the finally will still close the record).
-        Guards on `_bus` as well as `_established`/`_record`: the append path is a Bus method,
-        so a failure before the Bus is constructed (no user code or I/O runs in that window) has
-        no seq to assign and records nothing — the finally still closes the record."""
-        record = getattr(self, "_record", None)
-        bus = getattr(self, "_bus", None)
-        if not self._established or record is None or bus is None or self._record_closed:
-            return
-        try:
-            bus._append(  # the one append path assigns the seq and advances next_seq
-                RUN_FINALISED,
-                f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}",
-                None,
-                kernel_error_terminal(exc).payload,
-            )
-        except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
-            pass  # already failing; do not mask the original error or block the finally
-
-    def _fail_stuck_quiescent(self) -> None:
-        """The run is fully quiescent yet the TerminationPolicy will not finalise — it can never
-        finalise (no inflight work and, with logical cooldowns, no event can ever arrive), so it
-        would otherwise hang forever. Turn that silent hang into a LOUD signal: record a
-        RunFinalised with reason "stuck_quiescent" naming the policy (citable on the log) and
-        fail the run. The canonical cause is a RESUMABLE run whose terminal is all_completed —
-        the pause leaves a Producer's start without a durable end, so restored started>ended and
-        completed>=started is unmeetable; the fix is a process-local terminal (quiescence /
-        threshold). (Nothing consequential is silent — product §1.)"""
-        terminal = stuck_quiescent_terminal(self._termination)
-        self._kernel_error = terminal.error
-        if not self._record_closed:
-            try:
-                self._bus._append(  # the one append path assigns the seq and advances next_seq
-                    RUN_FINALISED,
-                    f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}",
-                    None,
-                    terminal.payload,
-                )
-            except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
-                pass  # best-effort; the finally still closes the record
-        self._phase = RunPhase.FAILED
 
     # ── bootstrap ────────────────────────────────────────────────────────────--
     def _bootstrap(self, reg: Registration) -> None:
@@ -434,39 +381,6 @@ class Runtime:
         delegation seam for the writer loop (bus.py) and the bootstrap: the supervisor owns the
         tasks."""
         self._supervisor.flush_scheduled()
-
-    def _consult_termination(self, event: Event | None, *, quiescent: bool) -> None:
-        if self._phase is not RunPhase.RUNNING:
-            return
-        bus = self._bus
-        ctx = TermContext(
-            event=event,
-            quiescent=quiescent,
-            running=bus.inflight,
-            started=bus.started_total,
-            completed=bus.ended_total,
-            counts=lambda k: bus.counts.get(k, 0),
-        )
-        decision = self._termination.decide(ctx)
-        if decision is Decision.FINALISE_RUN:
-            self._bus.cycle(
-                Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
-            )
-            finalisation = finalisation_payloads(
-                self._termination, ctx, lambda sc: offload_payload(self._record, sc)
-            )
-            self._final_payload = finalisation.result_payload
-            self._bus.cycle(Lifecycle(RUN_FINALISED, finalisation.frame_payload))
-            # A view-failure mid-cascade may already have set FAILED; do not override it.
-            if self._phase is RunPhase.RUNNING:
-                self._phase = RunPhase.FINALISED
-        elif decision is Decision.PAUSE_AWAIT_INPUT:
-            self._bus.cycle(
-                Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
-            )
-            self._phase = RunPhase.PAUSED
-        elif decision is Decision.CANCEL_OTHERS:
-            self._supervisor.cancel_others(event, self._termination.name)
 
     @property
     def loop(self) -> asyncio.AbstractEventLoop | None:
