@@ -83,6 +83,7 @@ _DIR_TO_KEY: dict[str, str] = {
 # `session` and `daily` are not bundled: their CI factory needs the calculator's tools, which the
 # package does not hold. Their committed records are the same session run.
 _CI_SESSION_RECORDS = ("daily", "session")
+_FACTORIES = set(_DIR_TO_KEY) | set(_CI_SESSION_RECORDS)
 
 _RECORD_DIRS: list[str] = _record_directories()
 
@@ -100,10 +101,10 @@ def test_exactly_eighteen_topologies_with_committed_records() -> None:
     )
     # Every record directory maps to a registered factory, and every registered factory has a
     # record directory — a topology removed from BUNDLED or from disk fails this.
-    assert set(_RECORD_DIRS) == set(_DIR_TO_KEY) | set(_CI_SESSION_RECORDS), (
+    assert set(_RECORD_DIRS) == _FACTORIES, (
         f"record directories and BUNDLED factories disagree; "
-        f"directories without a factory {set(_RECORD_DIRS) - set(_DIR_TO_KEY) - set(_CI_SESSION_RECORDS)}, "
-        f"factories without a directory {set(_DIR_TO_KEY) - set(_RECORD_DIRS)}"
+        f"directories without a factory {set(_RECORD_DIRS) - _FACTORIES}, "
+        f"factories without a directory {_FACTORIES - set(_RECORD_DIRS)}"
     )
     assert len(bundled.names()) == 14
 
