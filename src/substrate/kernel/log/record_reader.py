@@ -175,8 +175,8 @@ def resolve_blob_payload(payload: Any, root: Path | str) -> Any:
     corrupt blob raises: it is data loss, as a seq gap is."""
     if not _is_blob_stub(payload):
         return payload
-    blob_ref = BlobRef(sha256=str(payload["$blob"]), bytes=int(payload["bytes"]))
-    return json.loads(BlobStore(Path(root)).get(blob_ref))
+    blob_reference = BlobRef(sha256=str(payload["$blob"]), bytes=int(payload["bytes"]))
+    return json.loads(BlobStore(Path(root)).get(blob_reference))
 
 
 def _resolved(envelope: dict[str, Any], root: Path) -> dict[str, Any]:
