@@ -66,6 +66,7 @@ from ..kernel.envelope import Event, build_envelope
 from .termination import Decision, TermContext
 from .kinds import RunPhase
 from .bus import Bus, _Lifecycle
+from .producer_input import producer_input
 from .supervisor import ProducerSupervisor
 from .topology import Registrable, Registration, RegistrationError
 
@@ -449,7 +450,7 @@ class Runtime:
             # startup. K267: the recorded input, its hash and the Producer's copy come from one
             # canonical byte string.
             try:
-                input_fields, input_hash, producer_input = self._bus._producer_input(init.input)
+                input_fields, input_hash, input_copy = producer_input(self._record, init.input)
             except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
                 self._bus.cycle(
                     _Lifecycle(
@@ -475,7 +476,7 @@ class Runtime:
                     },
                 )
             )
-            self._bus.scheduled.append((init.kind, producer_input, instance, None))
+            self._bus.scheduled.append((init.kind, input_copy, instance, None))
 
     def _resume_bootstrap(self, reg: Registration, resume_event: Any) -> None:
         """Resume entry (F-TERM-3): restore state from the existing record, then inject the

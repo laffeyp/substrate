@@ -3,7 +3,7 @@
 """The subscription dispatch index returns the scan's subscribers, in the scan's order (card 370).
 
 The Bus built the per-event subscriber set by scanning every View / Route / Trigger and
-calling `Subscription.matches` on each; card 370 replaces that with `_SubscriptionIndex`,
+calling `Subscription.matches` on each; card 370 replaces that with `SubscriptionIndex`,
 built once per run and keyed by event kind and Producer id. This test pins the equivalence
 the refactor rests on: for any event, `index.select(event)` is exactly the ordinals the scan
 `[i for i, s in enumerate(subs) if s.matches(event)]` selects — same set, same order — so no
@@ -15,7 +15,7 @@ exercised.
 
 from __future__ import annotations
 
-from substrate.kernel.bus import _SubscriptionIndex
+from substrate.kernel.subscription_index import SubscriptionIndex
 from substrate.kernel.envelope import Event, ProducerRef, Subscription
 
 
@@ -49,7 +49,7 @@ _SUBS: list[Subscription] = [
 
 
 def test_index_matches_scan_across_event_shapes() -> None:
-    index = _SubscriptionIndex(_SUBS)
+    index = SubscriptionIndex(_SUBS)
     producerless = [
         _event("Alpha"),
         _event("Beta"),
@@ -72,7 +72,7 @@ def test_index_returns_scan_order_on_the_card_shape() -> None:
     # The card's named case stated directly: a Trigger on several kinds (ordinal 0) and two
     # Views on one kind (ordinals 1, 2). An Alpha event must dispatch to all three, and in
     # registration order — the two Views in the order they were registered, after the Trigger.
-    index = _SubscriptionIndex(_SUBS)
+    index = SubscriptionIndex(_SUBS)
     alpha = _event("Alpha")
     assert index.select(alpha) == [0, 1, 2, 5]
     assert index.select(alpha) == _scan(_SUBS, alpha)
@@ -82,7 +82,7 @@ def test_subscriber_filed_under_two_buckets_appears_once() -> None:
     # Ordinal 5 subscribes to kind "Alpha" AND Producer "worker". An Alpha event from worker
     # matches it through both the kind bucket and the producer bucket; the merge must dedup it
     # and keep ascending order, exactly as a single `matches` call (one include) would.
-    index = _SubscriptionIndex(_SUBS)
+    index = SubscriptionIndex(_SUBS)
     event = _event("Alpha", ProducerRef(kind="worker", instance="01OTHER"))
     selected = index.select(event)
     assert selected == _scan(_SUBS, event)
@@ -91,7 +91,7 @@ def test_subscriber_filed_under_two_buckets_appears_once() -> None:
 
 
 def test_empty_index_and_no_match_return_empty() -> None:
-    assert _SubscriptionIndex([]).select(_event("Alpha")) == []
-    index = _SubscriptionIndex(_SUBS)
+    assert SubscriptionIndex([]).select(_event("Alpha")) == []
+    index = SubscriptionIndex(_SUBS)
     assert index.select(_event("Nope")) == []
     assert index.select(_event("Nope", ProducerRef(kind="nobody", instance="01X"))) == []
