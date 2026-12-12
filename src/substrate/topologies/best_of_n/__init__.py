@@ -49,47 +49,9 @@ __all__ = [
     "Solved",
     "Exhausted",
     "best_of_n_fragment",
-    "seeder_factory",
-    "select_first_judge_factory",
 ]
 
-_Factory = Callable[[], Any]
 _Body = Callable[[Any], AsyncIterator[Any]]
-
-
-def seeder_factory(n: int) -> _Factory:
-    """The seed round: fan out N Drafts (empty context)."""
-
-    async def seed(_inp: Any) -> AsyncIterator[Draft]:
-        for i in range(n):
-            yield Draft(round=1, slot=i, context="")
-
-    return lambda: seed
-
-
-def select_first_judge_factory(n: int, max_rounds: int) -> _Factory:
-    """The DEFAULT terminal: fires once per round, after all N verdicts. Select the first passing
-    candidate (-> Solved), else feed every failure back into a fresh round (-> N Drafts), else give up
-    (-> Exhausted). 'first' is immaterial to a consumer (e.g. swebench SELECT) that reads ALL of the
-    round's candidates after the loop signals Solved."""
-
-    async def judge(inp: Any) -> AsyncIterator[Any]:
-        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
-        verdicts = list(inp.get("verdicts", [])) if hasattr(inp, "get") else []
-        passing = [v for v in verdicts if v["passed"]]
-        if passing:
-            yield Solved(round=rnd, slot=int(passing[0]["slot"]))
-        elif rnd < max_rounds:
-            failures = "\n\n".join(
-                f"[candidate {v['slot']}] validation failed (rc {v['returncode']})\n{v['summary']}"
-                for v in verdicts
-            )
-            for i in range(n):
-                yield Draft(round=rnd + 1, slot=i, context=failures)
-        else:
-            yield Exhausted(rounds=rnd)
-
-    return lambda: judge
 
 
 # ── the declaration (Fragment) form ─────────────────────────────────────────────
@@ -141,8 +103,7 @@ def _round_done(n: int) -> Join:
 
 
 def _seeder_body(n: int) -> _Body:
-    """The seed round body: fan out N Drafts (empty context). The declaration twin of
-    `seeder_factory`'s inner generator."""
+    """The seed round body: fan out N Drafts (empty context)."""
 
     async def seed(_inp: Any) -> AsyncIterator[Draft]:
         for i in range(n):
@@ -154,8 +115,7 @@ def _seeder_body(n: int) -> _Body:
 def _select_first_judge_body(n: int, max_rounds: int) -> _Body:
     """The default terminal body: fires once per round, after all N verdicts. Select the first
     passing candidate (-> Solved), else feed every failure back into a fresh round (-> N Drafts),
-    else give up (-> Exhausted). The declaration twin of `select_first_judge_factory`'s inner
-    generator (same reason it is separate)."""
+    else give up (-> Exhausted)."""
 
     async def judge(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
