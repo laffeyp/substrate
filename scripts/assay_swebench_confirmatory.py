@@ -59,12 +59,11 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import msgspec
 from datasets import load_dataset
 
-from substrate.models.rate_limit import ProviderRateLimited
 from substrate.assay.cells import report_from_cells
 from substrate.assay.oracle import Verdict
 from substrate.assay.preregistration import (
@@ -75,92 +74,30 @@ from substrate.assay.preregistration import (
 )
 from substrate.assay.run import (
     CellOutcome,
-    CellSource,
     PerCellBudget,
-    UsageTotals,
     run_suite_with_salvage,
 )
 from substrate.assay.suite import Arm, Case, Suite
 from substrate.assay.swebench import (
     DEFAULT_MODEL_NAME,
-    REASON_FIREWALL_VIOLATION,
-    REASON_HARNESS_ERROR,
-    REASON_RATE_LIMITED,
-    REASON_TIMED_OUT,
     SwebenchExtractOnlyOracle,
     batch_grade_from_records,
-    classify_reason_string,
     timeout_for_instance,
-)
-from substrate.assay.swebench_errors import SwebenchRunnerError
-from substrate.models.rate_limit import SemaphorePool
-from substrate.assay.swebench_matrix import (
-    container_arm,
-    container_solve_and_grade_arm,
-    swebench_repair_arm,
 )
 from substrate.assay.swebench_suite import (
     prepare_swebench_case,
-    swebench_solve_and_grade_arm,
     swebench_solve_and_grade_suite,
-    swebench_solver_arm,
     swebench_suite,
 )
-from substrate.topologies.swebench_solver.firewall import FirewallViolation
 
-# ── SWE-bench cell-error taxonomy ─────────────────────────────────────────────
-# H-3 (ratified 2026-08-10): runner-side error reasons flow from the shared
-# _HARNESS_REASONS closed set at assay/swebench.py. Typed exceptions carry .reason
-# directly; the string-repr fallback covers untyped library exceptions.
-_ERROR_UNCLASSIFIED = "unclassified_error"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-
-def _reason_from_detail(detail: str) -> str:
-    """Pull `reason=<name>` out of a Result.detail line (legacy oracle path)."""
-    marker = " reason="
-    if marker in detail:
-        return detail.rsplit(marker, 1)[1].strip()
-    return REASON_HARNESS_ERROR
-
-
-def _classify_cell_error(exc: BaseException) -> tuple[str, bool]:
-    """Classify one cell's exception into (typed_reason, halt_bool). Halt=True halts the
-    sweep with the traceback; Halt=False writes an ERROR outcome and continues.
-
-    Design v3 (ratified 2026-08-10) + F4: typed exceptions FIRST — `SwebenchRunnerError`
-    subclasses carry `.reason` from the shared `_HARNESS_REASONS` closed set. String-repr
-    fallback catches the untyped-exception legacy path (subprocess.CalledProcessError,
-    generic OSError, third-party libraries raising RuntimeError)."""
-    if isinstance(exc, SwebenchRunnerError):
-        return (exc.reason, False)
-    if isinstance(exc, ProviderRateLimited):
-        return (REASON_RATE_LIMITED, False)
-    if isinstance(exc, FirewallViolation):
-        return (f"{REASON_FIREWALL_VIOLATION}:{exc.reason}", False)
-    if isinstance(exc, TimeoutError | asyncio.TimeoutError):
-        return (REASON_TIMED_OUT, False)
-    # Sprint 200a: route the string-repr fallback through `classify_reason_string` at
-    # `assay/swebench.py` — one source of truth shared with `SwebenchLogProjectionOracle`.
-    # `classify_reason_string` returns a `_HARNESS_REASONS` value for docker/git/rate-limit
-    # substrings; anything else falls through to REASON_HARNESS_ERROR at the string level.
-    # Runner-side we UPGRADE the harness_error fallback to unclassified_error (halt) so an
-    # unexpected exception class doesn't get silently absorbed as a flake. subprocess.CalledProcessError
-    # (git subprocess errors) always routes as git_error even if its repr doesn't say "git".
-    msg = repr(exc).lower()
-    if isinstance(exc, subprocess.CalledProcessError):
-        # subprocess errors always classify (docker/git present in argv), don't halt.
-        return (classify_reason_string(msg), False)
-    reason = classify_reason_string(msg)
-    if (
-        reason == REASON_HARNESS_ERROR
-        and "docker" not in msg
-        and "container" not in msg
-        and "git" not in msg
-    ):
-        # Genuine unknown — halt so an unfamiliar exception class doesn't get papered over.
-        return (_ERROR_UNCLASSIFIED, True)
-    return (reason, False)
-
+from research.swebench.confirmatory import (  # noqa: E402
+    build_arms_for_mode,
+    classify_cell_error,
+    shape_row,
+    write_cases_sidecar,
+)
 
 # ── env parsing ───────────────────────────────────────────────────────────────
 MODELS = os.environ.get("SWEBENCH_MODELS", "llama3.2:1b").split(",")
@@ -189,7 +126,6 @@ SKIP_BASE_PYTEST = (
 BATCH_GRADE = os.environ.get("SWEBENCH_BATCH_GRADE", "0") == "1"
 PREPULL_IMAGES = os.environ.get("SWEBENCH_PREPULL_IMAGES", "1") == "1"
 
-_ZERO = UsageTotals(0, 0, 0, 0, False)
 _RUN_ID = ""
 _CONFIG_FP = ""
 _fingerprint = _fingerprint_shared
@@ -224,124 +160,6 @@ def _load_rows() -> dict[tuple[str, str, int], dict[str, object]]:
     return rows
 
 
-def _row(
-    arm_name: str,
-    role: str,
-    case_id: str,
-    trial: int,
-    verdict: Verdict,
-    source: CellSource,
-    u: UsageTotals,
-    elapsed: int,
-    root: str,
-    detail: str = "",
-    reason: str = "",
-    reproduction: str = "",
-    recall_at_k: float | None = None,
-    full_recall_at_k: bool | None = None,
-) -> dict[str, object]:
-    measured = source is CellSource.RUN
-    return {
-        "arm": arm_name,
-        "role": role,
-        "case_id": case_id,
-        "trial": trial,
-        "verdict": verdict.value,
-        "reason": reason,
-        "passed": verdict is Verdict.PASS,
-        "source": source.value,
-        "detail": detail,
-        "elapsed_ms": elapsed if measured else None,
-        "root": root,
-        "config_fp": _CONFIG_FP,
-        "run_id": _RUN_ID,
-        "prompt_tokens": u.prompt_tokens if measured else None,
-        "completion_tokens": u.completion_tokens if measured else None,
-        "inference_ms": u.inference_ms if measured else None,
-        "model_calls": u.model_calls if measured else None,
-        "estimated": u.estimated,
-        "reproduction": reproduction,
-        "recall_at_k": recall_at_k,
-        "full_recall_at_k": full_recall_at_k,
-    }
-
-
-def _shape_row(outcome: CellOutcome) -> dict[str, object]:
-    """Translate a CellOutcome into the SWE-bench cells-JSONL row shape. Sprint 199b
-    replaces the pre-fold inline row-write inside `cell()`."""
-    arm_name = outcome.arm.name
-    role = outcome.arm.role
-    case_id = outcome.case.case_id
-    trial = outcome.trial
-    if outcome.source is CellSource.ERROR:
-        # `firewall_violation:<detail>` collapses to REASON_FIREWALL_VIOLATION on the wire;
-        # detail carries the specifics.
-        exc = outcome.exception
-        assert exc is not None
-        raw_reason = outcome.exception_reason
-        wire_reason = (
-            REASON_FIREWALL_VIOLATION
-            if raw_reason.startswith(REASON_FIREWALL_VIOLATION)
-            else raw_reason
-        )
-        return _row(
-            arm_name,
-            role,
-            case_id,
-            trial,
-            Verdict.NO_VERDICT,
-            CellSource.ERROR,
-            _ZERO,
-            0,
-            outcome.root,
-            detail=f"{raw_reason}: {type(exc).__name__}: {str(exc)[:280]}",
-            reason=wire_reason,
-            reproduction="",
-        )
-    assert outcome.result is not None
-    reason = outcome.result.reason or (
-        ""
-        if outcome.result.verdict is not Verdict.NO_VERDICT
-        else _reason_from_detail(outcome.result.detail)
-    )
-    usage = outcome.usage or _ZERO
-    return _row(
-        arm_name,
-        role,
-        case_id,
-        trial,
-        outcome.result.verdict,
-        outcome.source,
-        usage,
-        outcome.elapsed_ms,
-        outcome.root,
-        detail=outcome.result.detail,
-        reason=reason,
-        reproduction=outcome.reproduction,
-        recall_at_k=outcome.result.recall_at_k,
-        full_recall_at_k=outcome.result.full_recall_at_k,
-    )
-
-
-def _write_cases_sidecar(cases: list[tuple[Case, dict[str, object]]]) -> None:
-    path = CELLS.parent / f"{CELLS.stem}.cases.json"
-    payload = [
-        {
-            "case_id": case.case_id,
-            "instance_id": str(inst["instance_id"]),
-            "repo": inst.get("repo"),
-            "base_commit": inst.get("base_commit"),
-            "version": inst.get("version"),
-            "image": case.payload["image"],
-            "regression_files": case.payload["regression_files"],
-            "exclude": case.payload["exclude"],
-            "passed_at_base": case.payload["passed_at_base"],
-        }
-        for case, inst in cases
-    ]
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True))
-
-
 def _print_report() -> int:
     if not CELLS.exists():
         print(f"no cells at {CELLS}", flush=True)
@@ -357,164 +175,6 @@ def _print_report() -> int:
         flush=True,
     )
     return 0
-
-
-def _build_arms_for_mode() -> tuple[list[Arm], dict[str, dict[str, object]], str]:
-    """Build the arm set + per-arm params (fed into pre-reg gate) + control arm name.
-
-    Modes: `solver` (single arm), `pass1` (ensemble only), `matrix` (5 arms via
-    swebench_repair_arm + container_arm), `solve_and_grade` (Sprint 197's log-projection
-    path — the 4 repair arms only; container_arm excluded because it needs a grade-producer
-    fold that hasn't landed).
-    """
-    strong = MODELS[0]
-    # ONE pool for every arm in the run: wrappers for one model share one gate across arms.
-    gates = SemaphorePool()
-
-    if ARMS_MODE == "solver":
-        arm = swebench_solver_arm(name=ARM_NAME, role=ROLE, models=MODELS, n=N, gates=gates)
-        return [arm], {ARM_NAME: {"models": MODELS, "n": N, "max_rounds": 2}}, CONTROL
-
-    if ARMS_MODE == "pass1":
-        if not ENSEMBLE:
-            raise SystemExit("SWEBENCH_ARMS=pass1 requires SWEBENCH_ENSEMBLE=<comma-sep models>.")
-        ens = swebench_repair_arm(
-            "n_drafts_repair_ensemble",
-            models=ENSEMBLE,
-            n=len(ENSEMBLE),
-            max_rounds=2,
-            role="full",
-            gates=gates,
-        )
-        return (
-            [ens],
-            {"n_drafts_repair_ensemble": {"models": ENSEMBLE, "n": len(ENSEMBLE), "max_rounds": 2}},
-            "n_drafts_repair_ensemble",
-        )
-
-    if ARMS_MODE in ("matrix", "solve_and_grade"):
-        if not ENSEMBLE:
-            raise SystemExit(f"SWEBENCH_ARMS={ARMS_MODE} requires SWEBENCH_ENSEMBLE=...")
-        if K_CALLS <= 0:
-            raise SystemExit(f"SWEBENCH_ARMS={ARMS_MODE} requires SWEBENCH_K=<int>.")
-        tool_steps = int(os.environ.get("SWEBENCH_TOOL_STEPS", "8"))
-
-        matrix_spec: list[dict[str, object]] = [
-            {
-                "name": "single_draft_baseline",
-                "role": "baseline",
-                "kind": "repair",
-                "models": [strong],
-                "n": 1,
-                "max_rounds": 1,
-            },
-            {
-                "name": "n_drafts_no_correction",
-                "role": "ablation",
-                "kind": "repair",
-                "models": [strong],
-                "n": N,
-                "max_rounds": 1,
-            },
-            {
-                "name": "n_drafts_repair",
-                "role": "full",
-                "kind": "repair",
-                "models": [strong],
-                "n": N,
-                "max_rounds": 2,
-            },
-            {
-                "name": "n_drafts_repair_ensemble",
-                "role": "full",
-                "kind": "repair",
-                "models": list(ENSEMBLE),
-                "n": len(ENSEMBLE),
-                "max_rounds": 2,
-            },
-            {
-                "name": "baseline_matched_compute",
-                "role": "baseline",
-                "kind": "repair",
-                "models": [strong],
-                "n": K_CALLS,
-                "max_rounds": 1,
-            },
-        ]
-        # Sprint 199d: `container_solve_and_grade_arm` lets the container arm join
-        # `solve_and_grade` mode under the log-projection oracle. Pre-Sprint-199d only the
-        # record-oracle `matrix` mode carried it.
-        matrix_spec.append(
-            {
-                "name": "tool_loop_container",
-                "role": "ablation",
-                "kind": "container",
-                "models": [strong],
-                "max_steps": tool_steps,
-            }
-        )
-
-        arms: list[Arm] = []
-        params: dict[str, dict[str, object]] = {}
-        for spec in matrix_spec:
-            if spec["kind"] == "repair":
-                if ARMS_MODE == "solve_and_grade":
-                    arm = swebench_solve_and_grade_arm(
-                        str(spec["name"]),
-                        role=str(spec["role"]),
-                        models=cast("list[str]", spec["models"]),
-                        report_root=SCRATCH / "grade",
-                        dataset_name=DATASET,
-                        n=int(cast(int, spec["n"])),
-                        max_rounds=int(cast(int, spec["max_rounds"])),
-                        gates=gates,
-                    )
-                else:
-                    arm = swebench_repair_arm(
-                        str(spec["name"]),
-                        models=cast("list[str]", spec["models"]),
-                        n=int(cast(int, spec["n"])),
-                        max_rounds=int(cast(int, spec["max_rounds"])),
-                        role=str(spec["role"]),
-                        repro_k=REPRO_K,
-                        gates=gates,
-                    )
-                params[str(spec["name"])] = {
-                    "models": spec["models"],
-                    "n": spec["n"],
-                    "max_rounds": spec["max_rounds"],
-                }
-            elif spec["kind"] == "container":
-                if ARMS_MODE == "solve_and_grade":
-                    arm = container_solve_and_grade_arm(
-                        str(spec["name"]),
-                        role=str(spec["role"]),
-                        model=cast("list[str]", spec["models"])[0],
-                        report_root=SCRATCH / "grade",
-                        dataset_name=DATASET,
-                        max_steps=int(cast(int, spec["max_steps"])),
-                    )
-                else:
-                    arm = container_arm(
-                        str(spec["name"]),
-                        role=str(spec["role"]),
-                        model=cast("list[str]", spec["models"])[0],
-                        max_steps=int(cast(int, spec["max_steps"])),
-                    )
-                params[str(spec["name"])] = {
-                    "models": spec["models"],
-                    "max_steps": spec["max_steps"],
-                }
-            else:
-                raise SystemExit(f"unknown arm kind {spec['kind']!r}")
-            arms.append(arm)
-
-        control = CONTROL if CONTROL != ARM_NAME else "single_draft_baseline"
-        return arms, params, control
-
-    raise SystemExit(
-        f"SWEBENCH_ARMS={ARMS_MODE!r} unknown — one of solver | pass1 | matrix | solve_and_grade"
-    )
 
 
 def _emit_stderr_event(boundary: str, kind: str, payload: dict[str, Any]) -> None:
@@ -622,7 +282,19 @@ async def _run() -> int:
     global _CONFIG_FP, _RUN_ID
     _RUN_ID = f"run-{int(time.time())}"
 
-    arms, params_by_arm, control = _build_arms_for_mode()
+    arms, params_by_arm, control = build_arms_for_mode(
+        models=MODELS,
+        arms_mode=ARMS_MODE,
+        arm_name=ARM_NAME,
+        role=ROLE,
+        draft_count=N,
+        ensemble=ENSEMBLE,
+        matched_compute_calls=K_CALLS,
+        reproduction_count=REPRO_K,
+        scratch=SCRATCH,
+        dataset=DATASET,
+        control_arm=CONTROL,
+    )
     cfg = _config()
     cfg["arms_mode"] = ARMS_MODE
     cfg["ensemble"] = ENSEMBLE
@@ -699,7 +371,7 @@ async def _run() -> int:
     cases: list[tuple[Case, dict[str, object]]] = list(prepped)
     print(f"prepared {len(cases)} cases", flush=True)
 
-    _write_cases_sidecar(cases)
+    write_cases_sidecar(cases, CELLS)
 
     # Suite construction: `solve_and_grade` uses the log-projection oracle (Sprint 197);
     # every other mode uses the record oracle (external harness call from `run_arm_on_case`).
@@ -758,7 +430,7 @@ async def _run() -> int:
     progress = {"n": 0}
 
     async def _append_row(outcome: CellOutcome) -> None:
-        row = _shape_row(outcome)
+        row = shape_row(outcome, _CONFIG_FP, _RUN_ID)
         async with write_lock:
             with CELLS.open("a") as fh:
                 fh.write(json.dumps(row) + "\n")
@@ -782,7 +454,7 @@ async def _run() -> int:
         concurrency=CONCURRENCY,
         salvage_dir=Path(SALVAGE) if SALVAGE else None,
         budget_for_cell=_budget_for_cell,
-        classify_exception=_classify_cell_error,
+        classify_exception=classify_cell_error,
         on_outcome=_append_row,
         skip=_skip,
     )

@@ -149,6 +149,7 @@ ignore = ["S603", "S607"]
 # Tests assert, write scratch paths, exec fixtures and open local URLs by design.
 "tests/**" = ["S101", "S102", "S108", "S310", "S110", "BLE001"]
 "scripts/**" = ["S101", "S108", "S310", "S311"]
+"research/**" = ["S101"]
 
 [tool.mypy]
 python_version = "3.12"
