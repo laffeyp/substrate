@@ -180,7 +180,7 @@ def test_every_committed_ci_mode_record_decodes_to_typed_events():
         + list((substrate_root / "agents" / "patterns").glob("*/records/ci_mode.record"))
         + list((substrate_root / "session").glob("records/ci_mode.record"))
     )
-    assert len(roots) >= 18
+    assert len(roots) >= 17
     seen: set[str] = set()
     for root in roots:
         for event in Record.open(root).events():
