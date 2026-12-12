@@ -43,7 +43,7 @@ from substrate.session.vocabulary import (
     StopReason,
     turn_replies,
 )
-from substrate.topologies.tool_loop import FinalAnswer
+from substrate.agents.tool_loop.events import FinalAnswer
 
 _REPO = Path(__file__).resolve().parents[2]
 _COMMITTED_RECORDS: dict[str, Path] = {

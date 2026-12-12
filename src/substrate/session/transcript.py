@@ -29,7 +29,7 @@ from ..models import (
 )
 from ..agents.model_call import Responder
 from .bundles import LEGACY_BUNDLE_NAMES
-from ..topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
+from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from .model_class import LEVEL_BUNDLES
 from ..agents.token_count import count_tokens
 from .structs import (

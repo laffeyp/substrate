@@ -51,7 +51,7 @@ from substrate.session.turn import (
 )
 from substrate.session import ModelReply, Returned, SessionEnded, UserMessage
 from substrate.session.vocabulary import SessionProducerKind
-from substrate.topologies.tool_loop import ToolCall, ToolResult
+from substrate.agents.tool_loop.events import ToolCall, ToolResult
 from substrate.kernel.envelope import Event
 
 _REPO = Path(__file__).resolve().parents[2]

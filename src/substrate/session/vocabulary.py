@@ -187,7 +187,7 @@ def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:
     return replies
 
 
-from ..topologies.tool_loop import FinalAnswer  # noqa: E402 — after the five definitions structs.py imports
+from substrate.agents.tool_loop.events import FinalAnswer  # noqa: E402 — after the five definitions structs.py imports
 from .structs import (  # noqa: E402
     BackgroundTaskEnded,
     FileWritten,

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate.kernel.log.record_reader import read_record
-from ..topologies.tool_loop import FinalAnswer
+from substrate.agents.tool_loop.events import FinalAnswer
 from .record import is_final_reply
 
 

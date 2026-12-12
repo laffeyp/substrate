@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from ..topologies.tool_loop import ToolCall
+from substrate.agents.tool_loop.events import ToolCall
 from .structs import SessionChanged, SessionStarted, UserMessage
 from .vocabulary import (
     HANDOFF_DEFAULT,

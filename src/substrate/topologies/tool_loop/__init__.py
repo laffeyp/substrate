@@ -44,8 +44,6 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from msgspec import Struct
-
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
@@ -59,7 +57,13 @@ from ...kernel.view import View
 from ...kernel.names import ViewName
 from ...kernel.encoding import canonical_bytes
 from ...kernel.errors import describe_error
-from .kinds import ToolCallOrigin
+from substrate.agents.tool_loop.events import (
+    FinalAnswer,
+    ToolCall,
+    ToolCallOrigin,
+    ToolProgress,
+    ToolResult,
+)
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import (
     CALCULATOR,
@@ -98,59 +102,6 @@ _LOOP_DISCIPLINE = (
 # the real READ-ONLY and WRITE/EXEC suite a real agent passes in. CALCULATOR is the default so the
 # committed record stays byte-stable; a real run passes FULL_SUITE (deterministic=False). The suite
 # design is grounded in the source of opencode / Cline / aider — see docs/tool-loop/tool-loop-tool-suite.md.
-
-
-class ToolCall(Struct, frozen=True):
-    call_id: str
-    tool: str
-    args: list[Any]  # ints for the calculator; strings (paths, patterns) for the real suite
-    step: int
-    origin: str = ToolCallOrigin.REPLY  # K286: `reply` or `mcp` (a harness driver's MCP call)
-
-
-class ToolResult(Struct, frozen=True):
-    call_id: str
-    tool: str
-    output: Any  # int / str / list / dict — whatever the tool returns (RFC-8785-encodable)
-    step: int
-    ok: bool = True
-    error: str = ""
-    origin: str = ToolCallOrigin.REPLY  # the origin of the ToolCall this answers
-
-
-class FinalAnswer(Struct, frozen=True):
-    text: str
-    steps: int
-
-
-class ToolProgress(Struct, frozen=True):
-    """Phase 8 item 8 — a chunk of a running tool's output. Emitted by the
-    tool_loop mid-execution via `Runtime.inject_event` from the tool
-    body's worker thread. The envelope lands with `producer=null` (same
-    shape as `InterruptRequested`; external injection, not producer
-    emission). The client's tool card renders these chunks under the
-    open row's output pane; on `eof=True` (or on the paired ToolResult)
-    the pane seals.
-
-    call_id + step pair the progress to the originating ToolCall.
-    offset is a monotonic byte offset within this tool call's stream
-    (starts at 0, grows by len(chunk) per emit). eof marks the last
-    chunk; on any tool that does not stream, no ToolProgress ever
-    lands and the ToolResult carries the full output as today."""
-
-    call_id: str
-    tool: str
-    step: int
-    chunk: str
-    offset: int
-    eof: bool = False
-
-
-# Event kinds this topology writes through `Runtime.inject_event` without registering a schema
-# or a subscription for them. The registration cannot see them, so they are declared here: a
-# reader that derives the record's vocabulary from the registration (substrate-ui's
-# scripts/gen_kinds.py, Sprint 096) adds these.
-INJECTED_EVENT_KINDS: tuple[type[Struct], ...] = (ToolProgress,)
 
 
 def emit_tool_progress(
@@ -654,10 +605,3 @@ def tool_loop_topology(
             quiescence(),
         ),
     )
-
-
-# Kind-name constants for the three tool-loop Structs. Inlined here when substrate.app was
-# removed (r4:600-606); app.py used to derive these as `<Class>.__name__`.
-FINAL_ANSWER: str = FinalAnswer.__name__
-TOOL_CALL: str = ToolCall.__name__
-TOOL_RESULT: str = ToolResult.__name__

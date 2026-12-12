@@ -48,7 +48,7 @@ from ..kernel.termination import TerminationPolicy
 from ..kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from ..topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
 from substrate.tools.background import TaskStatus
-from ..topologies.tool_loop.kinds import ToolCallOrigin
+from substrate.agents.tool_loop.events import ToolCallOrigin
 from substrate.agents.tools.tool import Tool
 from substrate.tools import (
     TOOL_NAME_BUILD,
@@ -1960,7 +1960,7 @@ def session_topology(config: SessionConfig) -> Topology:
 # v0.3; the session no longer writes it. The imports live below the
 # session Structs so the file reads top-down: session's own vocabulary first, then
 # the tool_loop borrow. tool_loop's schemas are already frozen msgspec Structs.
-from ..topologies.tool_loop import FinalAnswer, ToolCall, ToolResult  # noqa: E402
+from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult  # noqa: E402
 from .language_producer import language_input, language_producer_factory  # noqa: E402  # K310
 from .interrupt_fragment_producer import (  # noqa: E402  # phase 8 item 7
     interrupt_fragment_producer_factory,
