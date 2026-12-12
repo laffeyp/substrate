@@ -174,11 +174,13 @@ async def test_blob_stub_resolves_by_default_and_is_raw_through_the_raw_path(tmp
 
 
 def test_every_committed_ci_mode_record_decodes_to_typed_events():
-    substrate_root = Path(__file__).resolve().parent.parent.parent / "src/substrate"
+    repository_root = Path(__file__).resolve().parent.parent.parent
+    substrate_root = repository_root / "src/substrate"
     roots = sorted(
         list((substrate_root / "topologies").glob("*/records/ci_mode.record"))
         + list((substrate_root / "agents" / "patterns").glob("*/records/ci_mode.record"))
         + list((substrate_root / "session").glob("records/ci_mode.record"))
+        + list((repository_root / "examples").glob("*/records/ci_mode.record"))
     )
     assert len(roots) >= 17
     seen: set[str] = set()
