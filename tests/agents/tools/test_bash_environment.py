@@ -18,6 +18,9 @@ from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.python_home import BUNDLE
+
+SHOW = 'printf "%s" "${PYTHONHOME-unset}"'
 
 LAUNCH_VARS = (
     "SUBSTRATE_PYTHONHOME",
@@ -80,3 +83,13 @@ def test_bash_keeps_other_variables(launch_vars_set: None, tmp_path: Path) -> No
             _assert_var_not_set(stdout, var)
     finally:
         os.environ.pop("KEEP_ME", None)
+
+
+def test_a_sessions_bash_gets_no_home(released: None, tmp_path: Path) -> None:
+    out = file_and_shell_suite(
+        tmp_path,
+        owner="test",
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    )["bash"].run(Bash(SHOW))
+    assert "unset" in str(out) and BUNDLE not in str(out)

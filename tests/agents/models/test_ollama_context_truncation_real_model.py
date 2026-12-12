@@ -5,7 +5,7 @@
 Regression pin for the mismatch surfaced by the sprint 050 audit: our
 compaction budgeted against the model's advertised context length
 (`resolve_driver_context_tokens` reads `/api/show`), but the responder
-capped Ollama input via `num_ctx` — a hardcoded 32768 in server.py before
+capped Ollama input via `num_ctx` — a hardcoded 32768 before
 the fix. When the two disagreed, Ollama dropped the front of the prompt
 silently. No error, no warning. Only `prompt_eval_count` on the response
 tells you.
@@ -106,8 +106,8 @@ def test_ollama_reads_whole_prompt_when_num_ctx_is_sized_up() -> None:
     """Same ~2000-token prompt, num_ctx=4096. Ollama reads the whole
     prompt this time — prompt_eval_count crosses 400. This is the
     "matched num_ctx and compaction budget" mode substrate now targets
-    (server.py _responder_for probes /api/show for the model's advertised
-    context and passes it into OllamaResponder)."""
+    (the responder is built from /api/show's advertised context and passes it
+    into OllamaResponder)."""
     _require_model()
     prompt = "The quick brown fox jumps over the lazy dog. " * 200
     prompt += "\n\nFINAL_QUESTION: Reply with the single word HELLO."
