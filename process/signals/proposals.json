@@ -408,6 +408,17 @@
       "disposition": "RATIFIED v0.8, agent-resolved 2026-12-11, building blocks card V1 (sprint 97). Grounds: project (master ruling 6 and the building-blocks V1 row); SDD (hard rule 2 and PRINCIPLES.md commitment 3: the field is proposed, ratified and versioned before any code writes it; kind PAYLOAD_FIELD_PROPOSED); practice (an explicit predecessor link on an append-only sequence, absent on the first element, in place of a reader reconstructing the chain by pairing frames). The emitted stamp constants.VOCAB_VERSION moves to 0.8 in B9, the card that writes the field and regenerates the committed records; this card changes no code.",
       "ratified": true,
       "ratified_into": "0.8"
+    },
+    {
+      "id": "P-RUN-BOUNDARY-PER-RUN",
+      "kind": "INVARIANT_PROPOSED",
+      "element": "RUN-BOUNDARY (the pairing_ordering rule, `state_transitions.rules[0]`) and the `sessions` Run stratum note restated per run. Each run opens with exactly one `substrate.RunStarted` and closes with at most one `substrate.RunFinalised`. The record's first frame (seq 0, frame 0) is a `RunStarted` with no `previous_run_id`. After a `RunFinalised` the only frame that may follow is the next run's `RunStarted`, whose `previous_run_id` names the `run_id` of the run that `RunFinalised` closed. The `RunFinalised` torn-tail carve-out (section 5.2) is unchanged.",
+      "rationale": "Two statements in 0.8 described a record of one run: RUN-BOUNDARY ('RunStarted is seq 0 ... exactly once; no event follows RunFinalised') and the Run stratum note ('RunStarted at seq 0 (exactly once, frame 0)'). Master ruling 6 makes a record a sequence of runs, and building blocks B9 appends a second RunStarted after a RunFinalised, which both statements would call a violation. 0.8 already adds `previous_run_id` (P-RUNSTARTED-PREVIOUS-RUN-ID); this proposal makes the invariant and the stratum note agree with it, before any code writes a multi-run record.",
+      "source": "process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor.md section 6, ruling 6; process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-building-blocks.md rows V1 and B9; process/signals/0.8-rationale.md 'Open observation'; docs/specs/technical_spec/draft5.md section 5.2 (torn tail)",
+      "layer": "4 (sequence) / 3 (session: the Run stratum)",
+      "disposition": "RATIFIED into v0.8 (an amendment: 0.8 is emitted by no code, the stamp stays 0.4 until B9, so no 0.9 is opened), agent-resolved 2026-12-11, sprint 106. Grounds: project (master ruling 6 and the 0.8 rationale's open observation); SDD (hard rule 2 and grammar/PRINCIPLES.md commitment 3: a changed invariant is proposed, ratified and versioned before code writes a record that breaks the old one; kind INVARIANT_PROPOSED); practice (an ordering rule on an append-only sequence is stated per element of the sequence, here per run, when the sequence holds several). No BLACKBOARD entry; the decision is recorded here and in 0.8-rationale.md.",
+      "ratified": true,
+      "ratified_into": "0.8"
     }
   ]
 }
