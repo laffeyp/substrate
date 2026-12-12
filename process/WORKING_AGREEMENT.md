@@ -112,6 +112,9 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | `Embedded` (satisfies `kernel.protocols.EmbeddedShape`), `EmbeddedSubstrate`, `EmbeddedInput` | `substrate/composition.py` | An inner run inside a Producer, exported onto the outer Bus; writes the inner record through its Runtime (B4). |
 | `kind_buffer` and the standard Views | `substrate/views.py` | Each View writes its own fold (B4). |
 | `EmbeddedShape`, `ProducerShape`, `ViewShape`, `ProducerFactory`, `TriggerContext` | `substrate/kernel/protocols.py` | The structural shapes the runtime drives; writes no state (B4). |
+| `SubscriptionIndex` | `substrate/kernel/subscription_index.py` | How an event finds its subscribers (by kind and producer, in registration order); writes its own buckets, built once (B5). |
+| `Firing` | `substrate/kernel/firing.py` | When a Trigger fires (quarantine, cooldown, admission) and what a raising or slow Predicate costs; writes the six firing fields, and the Bus's queues only through the callables it is given (B5). |
+| `producer_input` | `substrate/kernel/producer_input.py` | How a resolved input is made canonical once (inline or blob, hash, isolated copy); writes no state (B5). |
 
 ---
 
