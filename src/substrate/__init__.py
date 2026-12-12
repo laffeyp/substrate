@@ -42,24 +42,24 @@ from .kernel.errors import (
     UnsupportedPlatformError,
 )
 from .kernel.external_event import ExternalEvent, RecordNotAtRestError
-from .kernel.log.live import attach
+from .kernel.log.live import LiveRecord, attach
 from .kernel.log.read_model import Record
 from .kernel.log.record_reader import read_record
 from .kernel.producer import Producer
-from .kernel.registration import RegistrationError
-from .kernel.route import Route
+from .kernel.registration import Budget, Cap, RegistrationError
+from .kernel.route import Route, Slot
 from .kernel.run_result import RunResult
 from .kernel.runtime import Runtime
 from .kernel.termination import Decision, TerminationPolicy, quiescence
-from .kernel.topology import Topology
-from .kernel.trigger import Predicate, Trigger
+from .kernel.topology import Initial, Topology
+from .kernel.trigger import Ctx, Once, PerEvent, PerKey, Predicate, Trigger, WhileTrue
 from .kernel.view import View
 from .predicates import completed
 from .record_views.divergence import all_divergences, first_divergence
-from .record_views.graph import run_graph, topology_graph
-from .record_views.narration import narrate, narration_summary
+from .record_views.graph import TopologyGraph, run_graph, topology_graph
+from .record_views.narration import NarrationLine, NarrationSummary, narrate, narration_summary
 from .record_views.provenance import decisions_between, explain_producer, trace_ancestry, view_at
-from .replay import ReplayError, assert_replayable, replay
+from .replay import ReplayError, ReplayResult, assert_replayable, replay
 from .termination import (
     all_completed,
     all_of,
@@ -102,6 +102,15 @@ __all__ = [
     "Trigger",
     "Route",
     "TerminationPolicy",
+    "Initial",
+    "Slot",
+    "Ctx",
+    "Budget",
+    "Cap",
+    "Once",
+    "PerEvent",
+    "PerKey",
+    "WhileTrue",
     "ExternalEvent",
     "Runtime",
     "RunResult",
@@ -132,6 +141,11 @@ __all__ = [
     "Record",
     "read_record",
     "attach",
+    "LiveRecord",
+    "ReplayResult",
+    "NarrationLine",
+    "NarrationSummary",
+    "TopologyGraph",
     "narrate",
     "narration_summary",
     "topology_graph",
