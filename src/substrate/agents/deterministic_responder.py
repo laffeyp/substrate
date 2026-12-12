@@ -29,24 +29,20 @@ class DeterministicResponder:
         return f"stub[{self._seed}]:{h[:12]}"
 
     async def arespond(self, prompt: str) -> str:
-        """Async sibling of `_canned` — pure delegation, kept as a private helper so the
-        session-topology stand-in subclasses that override it for async behaviour still have a base to
-        call. DeterministicResponder is already fast + synchronous; arespond just wraps `_canned`,
-        keeping the byte-identical CI record contract."""
+        """Async sibling of `_canned`: pure delegation, so a subclass that overrides it for async
+        behaviour has a base to call."""
         return self._canned(prompt)
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
-        """The one model-call seam (stage 6, the merge). This responder has no system channel, so the
-        system text folds into the prompt via `joined_prompt`, and the word-count `ModelUsage` is
-        derived directly: model = this responder's class name, prompt_tokens =
-        `len(joined_prompt(system, prompt).split())`, completion_tokens = `len(text.split())`,
-        `wall_ms=0`, `estimated=True`. Runs synchronously INLINE — awaits nothing — so concurrent CI
-        stand-ins still complete in a fixed order and the record stays byte-identical (N-DET-1 /
-        conformance check 9)."""
+        """The one model-call seam. This responder has no system channel, so the system text folds
+        into the prompt via `joined_prompt`, and the word-count `ModelUsage` is derived directly:
+        model = `type(self).__name__`, prompt_tokens = `len(joined_prompt(system, prompt).split())`,
+        completion_tokens = `len(text.split())`, `wall_ms=0`, `estimated=True`. It awaits nothing,
+        so concurrent instances complete in a fixed order and the record is byte-identical."""
         joined = joined_prompt(request.system, request.prompt)
         text = self._canned(joined)
         usage = ModelUsage(
-            model=str(getattr(self, "_model", type(self).__name__)),
+            model=type(self).__name__,
             prompt_tokens=len(joined.split()),
             completion_tokens=len(text.split()),
             wall_ms=0,

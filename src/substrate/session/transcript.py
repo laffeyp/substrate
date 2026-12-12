@@ -24,7 +24,7 @@ from ..agents.deterministic_responder import DeterministicResponder
 from ..agents.model_capabilities import (
     ContextTokensUnknown,
     DriverIntrospectionUnavailable,
-    DriverMetadata,
+    CommandMetadata,
     ModelIntrospection,
 )
 from ..agents.model_call import Responder
@@ -145,7 +145,7 @@ def resolve_driver_context(
 
     config = config_path or (substrate_home() / "config.toml")
     command = tuple(
-        str(a) for a in (responder.command if isinstance(responder, DriverMetadata) else ()) or ()
+        str(a) for a in (responder.command if isinstance(responder, CommandMetadata) else ()) or ()
     )
     responder_class = type(responder).__name__
     if isinstance(responder, DeterministicResponder):

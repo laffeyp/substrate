@@ -32,7 +32,7 @@ from substrate.termination import any_of, finalise_on, pause_await_input
 from substrate.views import KindBuffer, KindCount
 from ..agents.deterministic_responder import DeterministicResponder
 from ..agents.model_capabilities import (
-    DriverMetadata,
+    CommandMetadata,
     StreamingResponder,
     ToolCallingResponder,
     VisionCapable,
@@ -650,7 +650,7 @@ def _model_factory(
                     prompt, ollama_tools(tools), **_system_kw(system_text)
                 )
                 usage = ModelUsage(
-                    model=str(driver.name if isinstance(driver, DriverMetadata) else "driver"),
+                    model=str(driver.name if isinstance(driver, CommandMetadata) else "driver"),
                     prompt_tokens=len(prompt.split()),
                     completion_tokens=len(str(message.get("content", "")).split()),
                     wall_ms=0,
@@ -933,7 +933,7 @@ async def _harness_stream(
             chunk="", offset=offsets["content"], eof=True, turn_index=turn_index, step=step
         )
     wall_ms = int((time.monotonic() - started) * 1000)
-    name = str(driver.name if isinstance(driver, DriverMetadata) else type(driver).__name__)
+    name = str(driver.name if isinstance(driver, CommandMetadata) else type(driver).__name__)
     if counts is not None:
         usage = ModelUsage(
             model=name,
@@ -1417,7 +1417,7 @@ def session_topology(config: SessionConfig) -> Topology:
             parent_session_id=parent_session_id,
             parent_seq_at_call=parent_seq_at_call,
             driver_command=tuple(
-                str(a) for a in (driver.command if isinstance(driver, DriverMetadata) else ())
+                str(a) for a in (driver.command if isinstance(driver, CommandMetadata) else ())
             ),
             baseline=baseline,
             model_class=model_class,

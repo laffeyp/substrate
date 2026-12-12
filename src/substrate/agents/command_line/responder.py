@@ -38,21 +38,18 @@ class CliResponder:
         self._command = list(command)
         self._timeout = timeout
         self.name = name or command[0]
-        # The directory the CLI runs in: a session's workspace (). A CLI agent reads
-        # and writes relative to it; with none set it runs wherever the caller runs, which for the
-        # daemon is the app bundle or the kernel repo.
+        # The directory the CLI runs in. A CLI agent reads and writes relative to it; with none
+        # set it runs wherever the caller runs.
         self._cwd = cwd
-        # Session vocabulary v0.4 (§ P.3): the flag that carries system text, from the driver's
-        # profile (`["--system-prompt"]` for claude). None: the CLI has no system channel, and
-        # callers prefix the system text to the prompt.
+        # The flag that carries system text (`["--system-prompt"]` for claude). None: the CLI has
+        # no system channel, and callers prefix the system text to the prompt.
         self._system_flag = list(system_flag) if system_flag is not None else None
-        # Variables the driver profile sets for the subprocess, over the daemon's own environment
+        # Variables set for the subprocess, over the caller's own environment
         # (U120: `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1` for claude).
         self._env = dict(env) if env else None
-        # Sprint K283 (session vocabulary § Q): a harness CLI asked for its event stream. With a
-        # format set, every call runs with `stream_flags` and reads the stream line by line, so the
-        # harness's own tool calls reach the record; `harness_streams.py` holds one parser per
-        # format.
+        # A harness CLI asked for its event stream. With a format set, every call runs with
+        # `stream_flags` and reads the stream line by line, so the harness's own tool calls reach
+        # the record; `stream_parsers.py` holds one parser per format.
         if stream_format is not None:
             from .stream_parsers import STREAM_FORMATS
 
@@ -68,7 +65,7 @@ class CliResponder:
 
     @property
     def command(self) -> tuple[str, ...]:
-        """The argv before the system text and prompt (session vocabulary § P.8)."""
+        """The argv before the system text and prompt."""
         return tuple(self._command)
 
     def _subprocess_env(self) -> dict[str, str] | None:
@@ -106,7 +103,7 @@ class CliResponder:
         if self._cwd is not None and not Path(self._cwd).is_dir():
             raise FileNotFoundError(
                 errno.ENOENT,
-                f"CliResponder({self.name}): working folder does not exist (the session's workspace)",
+                f"CliResponder({self.name}): working folder does not exist",
                 str(self._cwd),
             )
         program = argv[0]
@@ -282,9 +279,9 @@ class CliResponder:
         return out
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
-        """The one model-call seam (stage 6, the merge). `CliResponder` has no provider accounting, so
-        this inlines the cancellable CLI call and derives a word-count `ModelUsage`. The text routes
-        through `arespond`: with a system channel the system text rides its own flag
+        """The one model-call seam. `CliResponder` has no provider accounting, so this inlines the
+        cancellable CLI call and derives a word-count `ModelUsage` with model = `type(self).__name__`.
+        The text routes through `arespond`: with a system channel the system text rides its own flag
         (`arespond(prompt, system=system)`), without one it folds into the prompt via `joined_prompt`.
         The stand-in usage counts the same strings regardless of which branch served the text —
         prompt_tokens = `len(joined_prompt(request.system, request.prompt).split())`,
@@ -294,7 +291,7 @@ class CliResponder:
         else:
             text = await self.arespond(joined_prompt(request.system, request.prompt))
         usage = ModelUsage(
-            model=str(getattr(self, "_model", type(self).__name__)),
+            model=type(self).__name__,
             prompt_tokens=len(joined_prompt(request.system, request.prompt).split()),
             completion_tokens=len(text.split()),
             wall_ms=0,
