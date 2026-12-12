@@ -19,6 +19,7 @@ from ..kernel.kinds import (
     PRODUCER_FAILED,
     PRODUCER_STARTED,
     RUN_FINALISED,
+    RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
     RunFailureReason,
@@ -171,7 +172,9 @@ class RunGraph(Struct, frozen=True):
     terminal — absence-of-terminal encodes medium failure); a static "incomplete" read is NOT a
     clean "running", so a torn record never reads as fine (§7.2). "paused" awaits external input.
     `final_reason` is the RunFinalised reason (None for an ordinary finalise; the failure reason
-    for a "failed" run). `paused_on` is the resume_condition when status is PAUSED."""
+    for a "failed" run). `paused_on` is the resume_condition when status is PAUSED. A record of
+    several runs lists the instances of every run, and `status`, `final_reason` and `paused_on`
+    describe its latest run."""
 
     instances: tuple[ProducerInstance, ...]
     status: RunStatus
@@ -196,16 +199,29 @@ def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGrap
     paused_at: int | None = None
     paused_resume_condition: str | None = None
     last_seq = -1
+    run_number = 0
+    run_of: dict[str, int] = {}  # instance -> the run (counted from 0) it belongs to
+    opened = False
 
     for event in Record.of(record).events():
         kind = event.kind
         payload = event.payload
         seq = event.seq
         last_seq = max(last_seq, seq)
-        if kind == TRIGGER_FIRED:
+        if kind == RUN_STARTED:
+            if opened:
+                run_number += 1
+            opened = True
+            finalised = False
+            final_reason = None
+            paused_at = None
+            paused_resume_condition = None
+        elif kind == TRIGGER_FIRED:
             fired[payload.instance] = (payload, seq)
+            run_of[payload.instance] = run_number
         elif kind == PRODUCER_STARTED:
             started[payload.producer.instance] = (payload.producer, seq)
+            run_of[payload.producer.instance] = run_number
         elif kind in _END_KINDS:
             ended[payload.producer.instance] = (_END_KINDS[kind], seq)
         elif kind == RUN_FINALISED:
@@ -235,8 +251,9 @@ def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGrap
             # no end-record: "running" only while the run is still INCOMPLETE (genuinely un-ended);
             # in a terminal/paused run it will NEVER end -> "interrupted" (e.g. a Producer cut off by
             # a pause: started, never completed, run over). A finished run must not show live work. #38
+            over = run_of[inst] < run_number or finalised or paused
             status, end_seq = (
-                (ProducerStatus.INTERRUPTED if (finalised or paused) else ProducerStatus.RUNNING),
+                (ProducerStatus.INTERRUPTED if over else ProducerStatus.RUNNING),
                 None,
             )
         instances.append(

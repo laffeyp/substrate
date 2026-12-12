@@ -2,27 +2,24 @@
 # Copyright (C) 2026 Peter Laffey
 """Prove a record regeneration moved only the allowed field.
 
-Sprint 461 added `initial_producers` to the seq-0 `substrate.RunStarted` manifest, the one record
-change of stage 10. After `scripts/gen_topology_records.py` rewrites the eighteen committed
-`ci_mode` records, this script compares each working-tree record with its form at `--base`
-(default `HEAD`, read through `git show`) and fails unless the only difference is that field:
+Building blocks B9 moved the emitted-signal stamp `RunStarted.config.vocab_version` from 0.4 to
+0.8. After `scripts/gen_topology_records.py` rewrites the committed `ci_mode` records, this script
+compares each working-tree record with its form at `--base` (default `HEAD`, read through
+`git show`) and fails unless the only difference is that stamp:
 
   * both records have the same frame count, and every frame the same `seq`, `kind`, `schema`
     and producer kind;
-  * at seq 0 the new `payload.topology` equals the old one plus `initial_producers`, and
-    `baseline`, `config` (including the `vocab_version` stamp) and the other `topology` keys
-    are equal;
-  * `initial_producers` equals the kinds of the old record's `__initial__` TriggerFired frames,
-    in order, so the field restates what the record already held;
+  * at seq 0 the `topology` and `baseline` are equal, the payload has the same keys (so no
+    `previous_run_id` on a first run), and `config` is equal except `vocab_version`, which reads
+    `0.4` in the base record and `0.8` in the new one;
   * `all_divergences` (run_id, instance ULIDs, `t` and error reprs excluded, as the golden
-    master excludes them) reports exactly one difference, at seq 0, in the `topology` field
-    (the comparator names the whole descriptor; the equality check above narrows it).
+    master excludes them) reports exactly one difference, at seq 0, in the `config` field.
 
 A fresh run mints a new run_id, new instance ULIDs and new `t` values, so the byte-level frame
 text and CRCs cannot be equal; the comparator above is the equivalence the golden master uses.
 
 Usage: `.venv/bin/python scripts/diff_regenerated_records.py [--base REV]`. Exit 0 when every
-record differs only by `initial_producers`; 1 otherwise.
+record differs only by the stamp; 1 otherwise.
 """
 
 from __future__ import annotations
@@ -36,12 +33,12 @@ from typing import Any
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.record_views.divergence import all_divergences
-from substrate.kernel.constants import INITIAL_TRIGGER_ID
-from substrate.kernel.kinds import RUN_STARTED, TRIGGER_FIRED
-from substrate.topologies import bundled
+from substrate.kernel.kinds import RUN_STARTED
+from substrate import topologies as bundled
 
 REPO = Path(__file__).resolve().parent.parent
-FIELD = "initial_producers"
+OLD_STAMP = "0.4"
+NEW_STAMP = "0.8"
 
 
 def _base_copy(record: Path, base: str, into: Path) -> Path:
@@ -83,31 +80,19 @@ def _check(
     if old[0]["kind"] != RUN_STARTED:
         problems.append("seq 0 is not RunStarted")
         return problems
-    ta, tb = dict(pa["topology"]), dict(pb["topology"])
-    if FIELD in ta:
-        problems.append(f"the base record already has {FIELD}")
-    new_field = tb.pop(FIELD, None)
-    if new_field is None:
-        problems.append(f"the new record has no {FIELD}")
-    if ta != tb:
-        problems.append(
-            "topology differs beyond the field: "
-            + ", ".join(sorted(k for k in set(ta) | set(tb) if ta.get(k) != tb.get(k)))
-        )
-    for key in ("baseline", "config"):
+    for key in ("topology", "baseline"):
         if pa.get(key) != pb.get(key):
-            problems.append(f"seq 0 {key}: {pa.get(key)!r} -> {pb.get(key)!r}")
+            problems.append(f"seq 0 {key} differs")
+    config_a, config_b = dict(pa["config"]), dict(pb["config"])
+    stamps = (config_a.pop("vocab_version", None), config_b.pop("vocab_version", None))
+    if stamps != (OLD_STAMP, NEW_STAMP):
+        problems.append(f"vocab_version {stamps[0]!r} -> {stamps[1]!r}")
+    if config_a != config_b:
+        problems.append("config differs beyond vocab_version")
     if set(pa) != set(pb):
         problems.append(f"seq 0 payload keys {sorted(pa)} -> {sorted(pb)}")
-    firings = [
-        e["payload"]["factory"]
-        for e in old
-        if e["kind"] == TRIGGER_FIRED and e["payload"].get("trigger_id") == INITIAL_TRIGGER_ID
-    ]
-    if new_field is not None and list(new_field) != firings:
-        problems.append(f"{FIELD} {new_field!r} != the base's __initial__ firings {firings!r}")
     diffs = all_divergences(new_root, old_root, {})
-    if [(d.seq, d.field.split(".")[0]) for d in diffs] != [(0, "topology")]:
+    if [(d.seq, d.field.split(".")[0]) for d in diffs] != [(0, "config")]:
         problems.append("comparator: " + repr([(d.seq, d.field) for d in diffs]))
     return problems
 
@@ -130,7 +115,7 @@ def main() -> int:
             )
             failed += bool(problems)
     total = len(bundled.names())
-    print(f"{total - failed} of {total} records differ only by {FIELD}")
+    print(f"{total - failed} of {total} records differ only by the vocab_version stamp")
     return 1 if failed else 0
 
 

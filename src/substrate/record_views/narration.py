@@ -70,10 +70,12 @@ class NarrationLine(Struct, frozen=True):
 
 class NarrationSummary(Struct, frozen=True):
     """A one-glance digest of a run record. `finalised` is whether the run reached a terminal
-    substrate.RunFinalised; `final_reason` is its reason (None for an ordinary finalise, e.g.
-    "view_failure" for a failed one). The failure counts are the authoring-failure tally a
-    finalised-but-broken run hides behind a clean status line. `application_events` maps each
-    non-substrate.* kind to its count — the work the topology actually produced."""
+    substrate.RunFinalised, and on a record of several runs it is the latest run's; `final_reason`
+    is its reason (None for an ordinary finalise, e.g. "view_failure" for a failed one). The
+    failure counts are the authoring-failure tally a finalised-but-broken run hides behind a clean
+    status line. The counts, `total_events` and `application_events` cover every run on the record.
+    `application_events` maps each non-substrate.* kind to its count — the work the topology
+    actually produced."""
 
     finalised: bool
     final_reason: str | None
@@ -118,7 +120,10 @@ def _fields(payload: Any, *, drop: frozenset[str] = frozenset()) -> str:
 
 # ── per-kind beat renderers (typed lifecycle payload) -> prose ──────────────────────────────
 def _run_started(p: RunStarted) -> str:
-    return f"Run started (run_id={p.run_id})." if p.run_id else "Run started."
+    if not p.run_id:
+        return "Run started."
+    after = f", after run {p.previous_run_id}" if p.previous_run_id else ""
+    return f"Run started (run_id={p.run_id}{after})."
 
 
 def _trigger_fired(p: TriggerFired) -> str:
@@ -247,6 +252,9 @@ def narration_summary(record: Record | Path | str | Iterable[dict[str, Any]]) ->
         kind = event.kind
         if kind in counts:
             counts[kind] += 1
+        elif kind == RUN_STARTED:
+            finalised = False
+            final_reason = None
         elif kind == RUN_FINALISED:
             finalised = True
             final_reason = str(event.payload.reason) if event.payload.reason else None

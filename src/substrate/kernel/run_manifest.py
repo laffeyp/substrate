@@ -33,6 +33,7 @@ def run_manifest(
     budget_us: int,
     hysteresis_k: int,
     replay_ceiling: str,
+    previous_run_id: str | None = None,
 ) -> dict[str, Any]:
     def _no_desc(value: Any) -> Any:
         # Drop `description` from the embedded JSON schemas. It carries the Struct's docstring,
@@ -76,6 +77,7 @@ def run_manifest(
     manifest = RunStarted(
         run_id=run_id,
         name=name if name is not None else UNSET,
+        previous_run_id=previous_run_id if previous_run_id is not None else UNSET,
         topology=TopologyManifest(
             producer_kinds=producer_kinds,
             triggers=[

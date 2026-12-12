@@ -130,7 +130,8 @@ class RunStarted(Struct, frozen=True, omit_defaults=True):
     """substrate.RunStarted — frame 0 (seq 0) of every record (`runtime._manifest`).
 
     `name` is present only on a named run (`{**({"name": named} if named is not None …)}`);
-    absent otherwise, so it defaults to `UNSET`. `topology` is the `TopologyManifest` Struct
+    absent otherwise, so it defaults to `UNSET`. `previous_run_id` is present only on a run that
+    follows a `RunFinalised` on the same record, and names the run that finalised. `topology` is the `TopologyManifest` Struct
     (`manifest.py`); `baseline` and `config` are the manifest sub-dicts, always present
     (`baseline` may be `null`)."""
 
@@ -141,6 +142,7 @@ class RunStarted(Struct, frozen=True, omit_defaults=True):
     baseline: Any
     config: Any
     name: str | UnsetType = UNSET
+    previous_run_id: str | UnsetType = UNSET
 
 
 class TriggerFired(Struct, frozen=True, omit_defaults=True):

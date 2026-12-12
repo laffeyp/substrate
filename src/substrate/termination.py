@@ -26,11 +26,11 @@ def finalise_on(kind: str) -> TerminationPolicy:
     """Finalise when the event just appended is of `kind`.
 
     For a terminal event a RESUMABLE run can see more than once. `threshold_count(kind, 1)` reads
-    the run's count of `kind`, which a resume restores from the whole log, so a record that
-    already holds one such event finalises the resumed run on its first new event. This policy
-    reads only the event that just landed: an earlier one in the record never ends the run (lens
-    audit F309: the console rebuilt the session's termination with a raised threshold, counted
-    by reading the whole record on every turn)."""
+    the run's count of `kind`, which a resume of a paused run restores from that run's
+    frames, so a paused run that already holds one such event finalises on its first new event.
+    This policy reads only the event that just landed: an earlier one in the run never ends it
+    (lens audit F309: the console rebuilt the session's termination with a raised threshold,
+    counted by reading the whole record on every turn)."""
     return TerminationPolicy(
         f"finalise_on({kind})",
         lambda c: (

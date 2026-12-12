@@ -8,7 +8,7 @@ kernel v15 / product F-LIFE-1 / the locked vocabulary process/signals/current.js
 
 Two versions move independently here. The EMITTED-SIGNAL vocabulary — the twelve
 `substrate.*` lifecycle kinds and their payloads, which `RunStarted.config.vocab_version`
-stamps onto every record — is at 0.4 (`VOCAB_VERSION` below). The DECLARATION vocabulary —
+stamps onto every record — is at 0.8 (`VOCAB_VERSION` below). The DECLARATION vocabulary —
 Topology, Trigger, Body, Fragment, Initial, Join as design entities, plus the session View
 names — is at 0.8 (`current.json` -> `0.8.json`). v0.5 to v0.7 changed no lifecycle kind
 (their rationale docs) and left the emitted stamp at 0.4. v0.8 adds `RunStarted.previous_run_id`
@@ -24,12 +24,12 @@ from enum import StrEnum
 # ── the emitted-signal vocabulary version (process/signals/current.json -> 0.8.json) ──
 # The version of the EMITTED signal vocabulary: the twelve substrate.* lifecycle kinds and
 # their payloads. Distinct from a per-kind wire schema `<kind>@N`, and distinct from the
-# DECLARATION vocabulary (now 0.8). The emitted kinds last changed at 0.4; 0.8 adds
-# `RunStarted.previous_run_id`, which no code emits until building blocks B9, so the record
-# stamp stays 0.4 until B9 sets it to 0.8. Recorded in RunStarted.config.vocab_version so a record
+# DECLARATION vocabulary (also 0.8). The emitted kinds last changed at 0.4; 0.8 adds
+# `RunStarted.previous_run_id`, which building blocks B9 emits, and B9 sets the record stamp to
+# 0.8. Recorded in RunStarted.config.vocab_version so a record
 # self-describes the emitted vocabulary it was written against, for replay/inspection; the
 # golden master compares this field, so it changes only in a record-regeneration stage.
-VOCAB_VERSION = "0.4"
+VOCAB_VERSION = "0.8"
 
 
 class InvalidReason(StrEnum):

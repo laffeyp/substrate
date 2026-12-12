@@ -9,9 +9,9 @@
     "fsync": "Interval",
     "hysteresis_k": 3,
     "replay_ceiling": "3a",
-    "vocab_version": "0.4"
+    "vocab_version": "0.8"
    },
-   "run_id": "01M8YFAH2V2XVKN55KG2EJCRS6",
+   "run_id": "01M9M55Q4Q1RQAHSR1HVGFG9TW",
    "topology": {
     "exports": {},
     "initial_producers": [
@@ -58,7 +58,7 @@
   "producer": null,
   "schema": "substrate.RunStarted@1",
   "seq": 0,
-  "t": 1796319036.507689
+  "t": 1797046590.6157691
  },
  {
   "kind": "substrate.TriggerFired",
@@ -66,20 +66,20 @@
    "factory": "p",
    "firing_key": "__initial__",
    "input_sha256": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-   "instance": "01M8YFAH2V2XVKN55KG2EJCRS7",
+   "instance": "01M9M55Q4Q1RQAHSR1HVGFG9TX",
    "resolved_input": null,
    "trigger_id": "__initial__"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 1,
-  "t": 1796319036.507881
+  "t": 1797046590.6158469
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01M8YFAH2V2XVKN55KG2EJCRS7",
+    "instance": "01M9M55Q4Q1RQAHSR1HVGFG9TX",
     "kind": "p",
     "parent": null
    }
@@ -87,7 +87,7 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 2,
-  "t": 1796319036.508018
+  "t": 1797046590.6159282
  },
  {
   "kind": "Ok",
@@ -95,13 +95,13 @@
    "n": 0
   },
   "producer": {
-   "instance": "01M8YFAH2V2XVKN55KG2EJCRS7",
+   "instance": "01M9M55Q4Q1RQAHSR1HVGFG9TX",
    "kind": "p",
    "parent": null
   },
   "schema": "Ok@1",
   "seq": 3,
-  "t": 1796319036.5080771
+  "t": 1797046590.615958
  },
  {
   "kind": "Ok",
@@ -109,13 +109,13 @@
    "n": 1
   },
   "producer": {
-   "instance": "01M8YFAH2V2XVKN55KG2EJCRS7",
+   "instance": "01M9M55Q4Q1RQAHSR1HVGFG9TX",
    "kind": "p",
    "parent": null
   },
   "schema": "Ok@1",
   "seq": 4,
-  "t": 1796319036.5081248
+  "t": 1797046590.615982
  },
  {
   "kind": "Ok",
@@ -123,19 +123,19 @@
    "n": 2
   },
   "producer": {
-   "instance": "01M8YFAH2V2XVKN55KG2EJCRS7",
+   "instance": "01M9M55Q4Q1RQAHSR1HVGFG9TX",
    "kind": "p",
    "parent": null
   },
   "schema": "Ok@1",
   "seq": 5,
-  "t": 1796319036.508169
+  "t": 1797046590.6160052
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01M8YFAH2V2XVKN55KG2EJCRS7",
+    "instance": "01M9M55Q4Q1RQAHSR1HVGFG9TX",
     "kind": "p",
     "parent": null
    }
@@ -143,7 +143,7 @@
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 6,
-  "t": 1796319036.5082061
+  "t": 1797046590.6160262
  },
  {
   "kind": "substrate.RunFinalised",
@@ -155,6 +155,6 @@
   "producer": null,
   "schema": "substrate.RunFinalised@1",
   "seq": 7,
-  "t": 1796319036.5311859
+  "t": 1797046590.6401129
  }
 ]

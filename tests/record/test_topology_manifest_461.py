@@ -126,7 +126,7 @@ def test_no_run_started_is_a_typed_error() -> None:
         Record.of([{"seq": 0, "kind": "NotARunStart", "payload": {}}]).topology()
 
 
-def test_vocabulary_is_v08_with_its_ratified_proposals_and_the_stamp_stays_04() -> None:
+def test_vocabulary_is_v08_with_its_ratified_proposals_and_the_stamp_is_08() -> None:
     signals = _ROOT / "process" / "signals"
     current = json.loads((signals / "current.json").read_text())
     assert current["version"] == "0.8" and current["prior_version"] == "0.7"
@@ -143,7 +143,7 @@ def test_vocabulary_is_v08_with_its_ratified_proposals_and_the_stamp_stays_04() 
         ratified = next(p for p in proposals if p["id"] == proposal_id)
         assert ratified["ratified"] is True and ratified["ratified_into"] == "0.8"
     assert any(field["field"] == "previous_run_id" for field in runstarted["payload"])
-    assert VOCAB_VERSION == "0.4"
+    assert VOCAB_VERSION == "0.8"
     record = Record.open(bundled.record_path("code_review"))
     run_started = next(e for e in record.events_raw() if e["kind"] == RUN_STARTED)
-    assert run_started["payload"]["config"]["vocab_version"] == "0.4"
+    assert run_started["payload"]["config"]["vocab_version"] == "0.8"

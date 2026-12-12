@@ -23,6 +23,7 @@ from .kinds import (
     RUN_STARTED,
     TRIGGER_FIRED,
 )
+from .log.read_model import Record
 from .producer_input import producer_input
 from .protocols import ViewShape
 from .registration import InitialReg
@@ -45,6 +46,8 @@ class RestoredRun:
     started_total: int
     ended_total: int
     run_id: str | None
+    name: str | None
+    finalised: bool
 
 
 def opening_frames(
@@ -86,41 +89,28 @@ def opening_frames(
 
 
 def restore_run(envelopes: list[dict[str, Any]]) -> RestoredRun:
-    # 1) Restore from the log tail: next_seq (seq continuity), the registered Views (folded
-    #    Level-1 over the existing record so the resume Trigger's predicate/input_builder
-    #    see correct as-of state), and the kind counts + started/ended totals the
-    #    TerminationPolicy reads. The counts and seq counter live on the Bus; the run_id on
-    #    the Runtime. Views are deterministic Level-1 projections (kernel §4).
-    max_seq = -1
+    runs = Record.of(envelopes).runs()
+    latest = runs[-1] if runs else None
     counts: dict[str, int] = {}
     started_total = 0
     ended_total = 0
-    run_id: str | None = None
-    for env in envelopes:
-        seq = int(env.get("seq", -1))
-        max_seq = max(max_seq, seq)
+    for env in latest.frames if latest else ():
         kind = str(env.get("kind", ""))
-        if kind == RUN_STARTED:
-            # restore the ORIGINAL run_id so the resumed manifest/RunResult keep the run's
-            # identity (the freshly-minted run_id established in _drive is discarded).
-            rid = env.get("payload", {})
-            if isinstance(rid, dict) and isinstance(rid.get("run_id"), str):
-                run_id = rid["run_id"]
         counts[kind] = counts.get(kind, 0) + 1
         if kind == PRODUCER_STARTED:
             started_total += 1
-        elif kind in (
-            PRODUCER_COMPLETED,
-            PRODUCER_FAILED,
-            PRODUCER_CANCELLED,
-        ):
+        elif kind in (PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_CANCELLED):
             ended_total += 1
+    opening = latest.frames[0]["payload"] if latest and latest.run_id is not None else {}
+    name = opening.get("name")
     return RestoredRun(
-        next_seq=max_seq + 1,  # resumed appends continue the SAME seq sequence
+        next_seq=max((int(env.get("seq", -1)) for env in envelopes), default=-1) + 1,
         counts=counts,
         started_total=started_total,
         ended_total=ended_total,
-        run_id=run_id,
+        run_id=latest.run_id if latest else None,
+        name=name if isinstance(name, str) else None,
+        finalised=latest.finalised if latest else False,
     )
 
 
