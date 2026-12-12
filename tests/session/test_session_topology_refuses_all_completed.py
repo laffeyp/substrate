@@ -16,7 +16,7 @@ from unittest.mock import patch
 import pytest
 
 from substrate.kernel.termination import TerminationPolicy
-from substrate.kernel.topology import RegistrationError
+from substrate.kernel.registration import RegistrationError
 from substrate.termination import all_completed, all_of, any_of, threshold_count
 from substrate.kernel.termination import quiescence
 from substrate.models import DeterministicResponder

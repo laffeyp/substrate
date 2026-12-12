@@ -39,7 +39,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.kernel.topology import RegistrationError
+from substrate.kernel.registration import RegistrationError
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence

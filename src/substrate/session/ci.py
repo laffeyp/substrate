@@ -29,7 +29,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.topology import RegistrationError
+from substrate.kernel.registration import RegistrationError
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import threshold_count
 from ..models import DeterministicResponder

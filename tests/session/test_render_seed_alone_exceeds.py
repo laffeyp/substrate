@@ -19,7 +19,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Registration
+from substrate.kernel.registration import Registration
 from substrate.replay import assert_replayable
 from substrate.termination import threshold_count
 from substrate.models import DeterministicResponder

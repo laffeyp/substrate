@@ -21,7 +21,7 @@ from .trigger import Logical
 if TYPE_CHECKING:
     from .log.record_writer import RecordWriter
     from .log.sidecar import DiagnosticSidecar
-    from .topology import TriggerReg
+    from .registration import TriggerReg
 
 
 class Firing:

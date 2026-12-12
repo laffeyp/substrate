@@ -210,8 +210,8 @@ class Ctx[E]:
 
 
 # Trigger uses Producer (from kernel.producer) in its `start` field; import at bottom to keep
-# kernel.producer's module-load order simple (producer imports kernel.topology.Budget; topology
-# imports Trigger — the cycle resolves via this bottom-of-module import).
+# kernel.producer's module-load order simple (producer imports kernel.registration.Budget;
+# registration imports Trigger — the cycle resolves via this bottom-of-module import).
 from enum import StrEnum  # noqa: E402
 
 from .producer import Producer  # noqa: E402

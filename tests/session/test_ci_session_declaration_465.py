@@ -10,7 +10,7 @@ from typing import Any
 
 from substrate.kernel.trigger import PerEvent
 from substrate.kernel.topology import Topology
-from substrate.kernel.topology import Registration
+from substrate.kernel.registration import Registration
 from substrate.session.ci import ci_session_topology
 from substrate.session.vocabulary import (
     TURN_END_KINDS,

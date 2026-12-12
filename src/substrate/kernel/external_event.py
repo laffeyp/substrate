@@ -17,7 +17,7 @@ from .log import locking
 from .log.record_reader import hot_segment, recover_and_read
 from .log.record_writer import RecordWriter
 from .termination import Decision
-from .topology import RegistrationError
+from .registration import RegistrationError
 
 
 _ENTRY_LABEL = {

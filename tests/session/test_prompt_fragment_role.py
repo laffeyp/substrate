@@ -32,7 +32,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import RegistrationError
+from substrate.kernel.registration import RegistrationError
 from substrate.session.ci import ci_session_topology
 from substrate.session.roles import (
     resolve_role_prompt,

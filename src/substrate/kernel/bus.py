@@ -65,7 +65,7 @@ from .subscription_index import SubscriptionIndex
 if TYPE_CHECKING:
     from .log.record_writer import RecordWriter
     from .runtime import Runtime
-    from .topology import Registration
+    from .registration import Registration
 
 
 # Consecutive fully-quiescent idle polls where the policy still returns CONTINUE before the

@@ -57,7 +57,7 @@ from .kernel.errors import SubstrateError
 from .kernel.log.live import LiveRecord
 from .kernel.producer import Producer
 from .kernel.runtime import Runtime
-from .kernel.topology import Budget, Registrable
+from .kernel.registration import Budget, Registrable
 
 # An export rule: the outer Struct type to emit for a given inner kind, plus a transform
 # that builds it from the inner frame's payload dict. The transform defaults to splatting

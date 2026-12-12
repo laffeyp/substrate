@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.topology import RegistrationError
+from substrate.kernel.registration import RegistrationError
 from substrate.session.roles import resolve_role_prompt
 
 

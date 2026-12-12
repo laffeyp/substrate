@@ -56,7 +56,7 @@ from .run_manifest import run_manifest
 from .run_result import CURRENT_RUNTIME, RunResult
 from .run_start import fold_views, opening_frames, restore_run
 from .supervisor import ProducerSupervisor
-from .topology import Registrable, Registration, RegistrationError
+from .registration import Registrable, Registration, RegistrationError
 
 _QUIESCENCE_POLL_S = 0.01  # writer idle-poll for the quiescence check
 
