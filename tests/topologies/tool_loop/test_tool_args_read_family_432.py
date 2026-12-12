@@ -217,9 +217,9 @@ def test_fetch_url_image_in_a_run_stores_the_capture(
     )
     blobs = tmp_path / "rec"
     blobs.mkdir()
-    ctx = msgspec.structs.replace(cancel_ctx([]), record_root=str(blobs))
+    context = msgspec.structs.replace(cancel_ctx([]), record_root=str(blobs))
     recorded, result = observe(
-        _suite(tmp_path), "fetch_url_image", {"url": "https://example.test/"}, ctx
+        _suite(tmp_path), "fetch_url_image", {"url": "https://example.test/"}, context
     )
     assert recorded == ["https://example.test/"]
     assert result is not None
