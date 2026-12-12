@@ -20,7 +20,7 @@ Three pins:
    at the RUN and SALVAGE branches, never `except BaseException`.
 2. Source scan on the runner: no `except BaseException as` anywhere (the invariant
    also constrains any new catch a runner might add for prep / preflight / batch grade).
-3. Classifier contract: `_classify_cell_error(KeyboardInterrupt())` returns halt=True,
+3. Classifier contract: `classify_cell_error(KeyboardInterrupt())` returns halt=True,
    so a KeyboardInterrupt reaching the classifier propagates rather than becoming a
    data row.
 """
@@ -29,8 +29,6 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
-
-import pytest
 
 
 def _caught_names(path: Path) -> list[str]:
@@ -84,13 +82,11 @@ def test_classify_cell_error_halts_on_keyboard_interrupt() -> None:
     classifier's fallback substring matches (adding e.g. `if 'interrupt' in msg`)
     cannot accidentally reroute a real interrupt to a NO_VERDICT continue-the-sweep
     path."""
-    # the script imports HuggingFace `datasets` at load; it is not a dev dependency (UI sprint 106)
-    pytest.importorskip("datasets")
-    from scripts.assay_swebench_confirmatory import _classify_cell_error
+    from research.swebench.confirmatory import classify_cell_error
 
-    reason, should_halt = _classify_cell_error(KeyboardInterrupt())
+    reason, should_halt = classify_cell_error(KeyboardInterrupt())
     assert should_halt is True, (
-        "_classify_cell_error(KeyboardInterrupt()) must return halt=True so a "
+        "classify_cell_error(KeyboardInterrupt()) must return halt=True so a "
         "real Ctrl-C unwinds the sweep instead of writing a NO_VERDICT row and "
         "continuing. Sprint 169 pins this via the narrow at the catch site AND "
         "via this classifier contract."
@@ -103,10 +99,8 @@ def test_classify_cell_error_halts_on_keyboard_interrupt() -> None:
 
 def test_classify_cell_error_halts_on_system_exit() -> None:
     """Same contract for SystemExit — the runner's catch must not swallow it."""
-    # the script imports HuggingFace `datasets` at load; it is not a dev dependency (UI sprint 106)
-    pytest.importorskip("datasets")
-    from scripts.assay_swebench_confirmatory import _classify_cell_error
+    from research.swebench.confirmatory import classify_cell_error
 
-    reason, should_halt = _classify_cell_error(SystemExit(1))
+    reason, should_halt = classify_cell_error(SystemExit(1))
     assert should_halt is True
     assert reason == "unclassified_error"
