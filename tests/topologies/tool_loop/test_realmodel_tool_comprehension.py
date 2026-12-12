@@ -238,7 +238,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
     record_root, _ws, factory = _open_session(
         tmp_path=tmp_path,
         tools=tools,
-        first_text="list all the records. How many are there?",
+        first_text="Use list_records to find all the records, then say how many there are, in one short sentence.",
     )
     result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused"

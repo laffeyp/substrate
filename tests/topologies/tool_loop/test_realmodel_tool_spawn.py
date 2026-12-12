@@ -150,8 +150,8 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
         tmp_path=tmp_path,
         tools=tools,
         first_text=(
-            "Call delegate with task='add 2 and 3 using the calculator'. "
-            "Then tell me what child_root path the tool returned."
+            "Call delegate once with task='add 2 and 3 using the calculator'. "
+            "Then reply with the child_root path the tool returned, in one short sentence."
         ),
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
