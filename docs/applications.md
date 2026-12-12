@@ -60,18 +60,13 @@ The child runs the real model on the real task. It gets its own `workspace/` sub
 
 The tool seam is synchronous: the child runs to completion on a worker thread, blocking like `bash`. `embedded_substrate` is the concurrent-child shape, deferred.
 
-```
-uv run python scripts/run_tool_agent.py --delegate --model kimi-k2.6:cloud \
-    --task "... a task the agent will split and delegate ..."
-```
-
 Home: `src/substrate/topologies/tool_loop/delegate.py`. Records: the child's own `tool_loop` record, cited from `ToolResult.output.child_root` on the parent. Contract: `tests/test_delegate.py`.
 
 ## Verifying the library
 
 CI is the regression guard. Deterministic, no network. Each application has a contract test; `tests/test_applications_integration.py` runs all three to their terminals as a set. The contract tests assert model-facing text with spy responders — the diff reaches the panel, the question and document reach the reader, the task reaches the drafter, the candidate reaches the judge — not just event counts. Severing any of those inputs turns a test red (review F-11).
 
-Real-model runs are re-runnable, not committed. Each application was demonstrated once with a live model (sprints 137-141, `process/BLACKBOARD.md`). Real-model records are non-reproducible, so nothing lands in git as proof. Re-run yourself: `scripts/run_fanout_review.py`, `scripts/run_best_of_n_verified.py`, `scripts/run_research_sweep.py`, `scripts/run_tool_agent.py --delegate`. Each takes `--model <ollama-tag>`.
+Real-model runs are re-runnable, not committed. Each application was demonstrated once with a live model (sprints 137-141, `process/BLACKBOARD.md`). Real-model records are non-reproducible, so nothing lands in git as proof. Re-run yourself: `scripts/run_fanout_review.py`, `scripts/run_best_of_n_verified.py`, `scripts/run_research_sweep.py`. Each takes `--model <ollama-tag>`.
 
 ## Assayability
 

@@ -28,7 +28,6 @@ from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 _REFUSAL = re.compile(
     r"can'?t|cannot|unable to|none of the tools|don'?t have a tool|not able to", re.I
@@ -76,7 +75,7 @@ async def _run_one(model: str, template: str, judge) -> tuple[str, int, str]:  #
         wd,
         owner=str(wd.resolve()),
         tasks=TaskTable(),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=frozenset(),
     )
     await Runtime(wd / "run").run(
         tool_loop_topology(
