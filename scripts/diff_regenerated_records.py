@@ -36,7 +36,8 @@ from typing import Any
 
 from substrate.kernel.log.record import read_record
 from substrate.record import all_divergences
-from substrate.kernel.constants import INITIAL_TRIGGER_ID, RUN_STARTED, TRIGGER_FIRED
+from substrate.kernel.constants import INITIAL_TRIGGER_ID
+from substrate.kernel.kinds import RUN_STARTED, TRIGGER_FIRED
 from substrate.topologies import bundled
 
 REPO = Path(__file__).resolve().parent.parent

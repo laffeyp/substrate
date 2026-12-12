@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from substrate.kernel.constants import RUN_FINALISED
+from substrate.kernel.kinds import RUN_FINALISED
 from substrate.kernel.log.record import read_record
 from .run import CaseResult
 from .suite import Suite

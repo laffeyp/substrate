@@ -38,7 +38,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..kernel.constants import PRODUCER_FAILED
+from ..kernel.kinds import PRODUCER_FAILED
 from ..cli.interpreter import own_interpreter_env
 from ..assay_format import (
     REASON_CONTAINER_CRASHED,

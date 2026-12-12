@@ -36,7 +36,7 @@ from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger
 from ...kernel.view import View
-from ...kernel.constants import ViewName
+from ...kernel.names import ViewName
 from ...predicates import completed
 from ...joins import Join
 

@@ -12,7 +12,7 @@ from msgspec import Struct
 
 # Direct concrete-module imports (NOT via substrate.api): conformance is an internal module,
 # and importing api here would form a cycle (api re-exports run_conformance for the CLI).
-from ..kernel.constants import (
+from ..kernel.kinds import (
     PREDICATE_QUARANTINED,
     PRODUCER_COMPLETED,
     PRODUCER_EMITTED_INVALID,

@@ -31,12 +31,9 @@ import msgspec
 from msgspec import UNSET, Struct
 from ulid import ULID
 
-from .constants import (
-    BLOB_THRESHOLD_BYTES,
-    BUDGET_US,
+from .constants import BLOB_THRESHOLD_BYTES, BUDGET_US, HYSTERESIS_K, INITIAL_TRIGGER_ID
+from .kinds import (
     LIFECYCLE_SCHEMA_VERSION,
-    HYSTERESIS_K,
-    INITIAL_TRIGGER_ID,
     INPUT_BUILD_FAILED,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
@@ -73,7 +70,7 @@ from .log.record import (
 from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..kernel.envelope import Event, build_envelope
 from .termination import Decision, TermContext
-from .constants import RunPhase
+from .kinds import RunPhase
 from .bus import Bus, _Lifecycle
 from .supervisor import ProducerSupervisor
 from .topology import Registrable, Registration, RegistrationError

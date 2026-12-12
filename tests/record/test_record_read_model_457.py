@@ -20,12 +20,13 @@ from substrate.kernel.trigger import PerEvent
 from substrate.record import explain_producer
 from substrate.termination import any_of, quiescence
 from substrate.views import PerKindLatest
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES, LIFECYCLE_KINDS
+from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
+from substrate.kernel.kinds import LIFECYCLE_KINDS
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
 from substrate.kernel.view import View
-from substrate.kernel.constants import ViewName
+from substrate.kernel.names import ViewName
 from substrate.kernel.errors import ProducerNotFound
 from substrate.kernel.lifecycle import (
     LIFECYCLE_STRUCT_BY_KIND,

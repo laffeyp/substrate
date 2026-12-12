@@ -34,7 +34,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Budget, Cap
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, cancel_all_others, pause_await_input, quiescence
-from substrate.kernel.constants import PRODUCER_CANCELLED, RUN_FINALISED
+from substrate.kernel.kinds import PRODUCER_CANCELLED, RUN_FINALISED
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger

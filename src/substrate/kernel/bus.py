@@ -40,8 +40,8 @@ import msgspec
 from msgspec import Struct
 from ulid import ULID
 
-from .constants import (
-    BLOB_THRESHOLD_BYTES,
+from .constants import BLOB_THRESHOLD_BYTES
+from .kinds import (
     LIFECYCLE_SCHEMA_VERSION,
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -63,7 +63,7 @@ from .log.inputs import check_input
 from .protocols import TriggerContext
 from .log.sidecar import DiagnosticSidecar
 from .envelope import Event, ProducerRef, Subscription, build_envelope
-from .constants import RunPhase
+from .kinds import RunPhase
 from .trigger import Logical
 
 if TYPE_CHECKING:

@@ -20,7 +20,7 @@ from ._common import (
 
 
 def _bundles_root_cli() -> Path:
-    from substrate.kernel.constants import substrate_home
+    from substrate.home import substrate_home
 
     return substrate_home() / "bundles"
 

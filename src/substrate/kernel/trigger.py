@@ -165,7 +165,7 @@ from typing import TYPE_CHECKING, overload  # noqa: E402
 
 import msgspec  # noqa: E402
 
-from .constants import TriggerId, _always, _kebab  # noqa: E402
+from .names import TriggerId, _always, _kebab  # noqa: E402
 from .envelope import ProducerRef  # noqa: E402
 
 if TYPE_CHECKING:

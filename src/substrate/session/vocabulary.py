@@ -15,7 +15,7 @@ Every reference to a session-vocabulary kind name inside
 `tests/test_trigger_names_264.py` scans the package for raw kind strings.
 
 The kernel-side reserved lifecycle kinds (RunStarted, RunFinalised, …)
-live in `substrate.kernel.constants`; that side is enforced by the same rule
+live in `substrate.kernel.kinds`; that side is enforced by the same rule
 via `is_reserved(kind)`. The two vocabularies do not overlap by design.
 """
 
@@ -562,7 +562,7 @@ def is_prompt_source(source: str) -> bool:
 
 def is_session_kind(kind: str) -> bool:
     """Whether `kind` is in SESSION_KINDS. Callers use this at receipt boundaries the way
-    `constants.is_reserved` is used at kernel receipt boundaries."""
+    `kinds.is_reserved` is used at kernel receipt boundaries."""
     return kind in SESSION_KINDS
 
 

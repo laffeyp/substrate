@@ -27,7 +27,8 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
-from ..constants import POLL_INTERVAL_MS, RUN_FINALISED
+from ..constants import POLL_INTERVAL_MS
+from ..kinds import RUN_FINALISED
 from . import framing
 from .record import hot_segment, resolve_blob_payload, sealed_segments, segment_index
 

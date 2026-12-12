@@ -24,7 +24,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-from substrate.kernel.constants import (
+from substrate.kernel.kinds import (
     INPUT_BUILD_FAILED,
     PRODUCER_CANCELLED,
     PRODUCER_EMITTED_INVALID,

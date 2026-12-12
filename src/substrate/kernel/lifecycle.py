@@ -4,7 +4,7 @@
 reserved kernel events (kernel v15 lifecycle table; design paper "Lifecycle events").
 
 Stage 3 of the substrate typed-pieces refactor (SEQUENCE-2026-11-09). Today
-each of the twelve `constants.LIFECYCLE_KINDS` is a bare string whose payload is a dict
+each of the twelve `kinds.LIFECYCLE_KINDS` is a bare string whose payload is a dict
 literal built at the emit site (`kernel/bus.py`, `kernel/runtime.py`), and every
 reader re-parses it with `isinstance(payload, dict)` probes. This module adds a typed
 constructor and decode target for each kind BESIDE that dict path. It moves nothing: the
@@ -45,7 +45,7 @@ from typing import Any, ClassVar
 
 from msgspec import UNSET, Struct, UnsetType
 
-from .constants import (
+from .kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,
@@ -290,7 +290,7 @@ class RunFinalised(Struct, frozen=True, omit_defaults=True):
     finalisation_payload_dropped: str | UnsetType = UNSET
 
 
-# wire kind -> the Struct that reserves it. One entry per constants.LIFECYCLE_KINDS; the
+# wire kind -> the Struct that reserves it. One entry per kinds.LIFECYCLE_KINDS; the
 # test pins this map to exactly the twelve kinds. The reverse (Struct -> wire kind) is the
 # `wire_kind` ClassVar on each Struct (ignored by msgspec, so it never reaches the wire).
 LIFECYCLE_STRUCT_BY_KIND: dict[str, type[Struct]] = {

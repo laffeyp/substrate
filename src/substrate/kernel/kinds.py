@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The reserved lifecycle vocabulary.
+
+The reserved-namespace rule and the twelve lifecycle kinds are from
+kernel v15 / product F-LIFE-1 / the locked vocabulary process/signals/current.json
+(the version chain is additive; each file sits beside the last, no deletions).
+
+Two versions move independently here. The EMITTED-SIGNAL vocabulary — the twelve
+`substrate.*` lifecycle kinds and their payloads, which `RunStarted.config.vocab_version`
+stamps onto every record — is at 0.4 (`VOCAB_VERSION` below). The DECLARATION vocabulary —
+Topology, Trigger, Body, Fragment, Initial, Join as design entities, plus the session View
+names — is at 0.7 (`current.json` -> `0.7.json`). v0.5, v0.6 and v0.7 changed no lifecycle
+kind or ordering rule (their rationale docs); v0.6 added the `turn_state` session View name,
+which regenerated the session records' manifest `views` list, and v0.7 added the manifest's
+`initial_producers` field, which regenerated every record; both left the emitted stamp at 0.4.
+`tests/test_vocabulary_parity_394.py` gates the twelve kinds against `src/substrate/lifecycle.py`.
+"""
+
+from __future__ import annotations
+
+import enum as _enum
+from enum import StrEnum
+
+# ── the emitted-signal vocabulary version (process/signals/current.json -> 0.6.json) ──
+# The version of the EMITTED signal vocabulary: the twelve substrate.* lifecycle kinds and
+# their payloads. Distinct from a per-kind wire schema `<kind>@N`, and distinct from the
+# DECLARATION vocabulary (now 0.7). The lifecycle kinds last changed at 0.4; 0.5, 0.6 and 0.7
+# touched no emitted kind or payload (their rationale docs),
+# so the record stamp stays 0.4. Recorded in RunStarted.config.vocab_version so a record
+# self-describes the emitted vocabulary it was written against, for replay/inspection; the
+# golden master compares this field, so it changes only in a record-regeneration stage.
+VOCAB_VERSION = "0.4"
+
+
+class InvalidReason(StrEnum):
+    """Why an emission or a value was refused: the `reason` of substrate.ProducerEmittedInvalidEvent
+    and of a failed `try_canonical`. One closed set (bare strings in encoding.py,
+    the sequencer and conformance)."""
+
+    UNKNOWN_KIND = "unknown_kind"
+    SCHEMA_VIOLATION = "schema_violation"
+    NON_CANONICAL_VALUE = "non_canonical_value"
+
+
+# ── reserved namespace + the twelve lifecycle kinds (kernel v15 lifecycle table) ──
+RESERVED_PREFIX = "substrate."
+
+RUN_STARTED = "substrate.RunStarted"
+TRIGGER_FIRED = "substrate.TriggerFired"
+INPUT_BUILD_FAILED = "substrate.InputBuildFailed"
+PRODUCER_STARTED = "substrate.ProducerStarted"
+PRODUCER_EMITTED_INVALID = "substrate.ProducerEmittedInvalidEvent"
+PRODUCER_COMPLETED = "substrate.ProducerCompleted"
+PRODUCER_FAILED = "substrate.ProducerFailed"
+PRODUCER_CANCELLED = "substrate.ProducerCancelled"
+INJECTION_APPLIED = "substrate.InjectionApplied"
+PREDICATE_QUARANTINED = "substrate.PredicateQuarantined"
+TERMINATION_MATCHED = "substrate.TerminationMatched"
+RUN_FINALISED = "substrate.RunFinalised"
+
+# The version every lifecycle frame is written at (`substrate.<Kind>@1`) and the version the
+# `lifecycle.py` Structs decode. The writers (`kernel/bus.py`, `kernel/runtime.py`) and the reader
+# (`record/read_model.py`) all take it from here, so a bump moves both together. A frame written
+# at a higher version is refused by the reader (`UnsupportedFrameVersion`).
+LIFECYCLE_SCHEMA_VERSION = 1
+
+LIFECYCLE_KINDS: tuple[str, ...] = (
+    RUN_STARTED,
+    TRIGGER_FIRED,
+    INPUT_BUILD_FAILED,
+    PRODUCER_STARTED,
+    PRODUCER_EMITTED_INVALID,
+    PRODUCER_COMPLETED,
+    PRODUCER_FAILED,
+    PRODUCER_CANCELLED,
+    INJECTION_APPLIED,
+    PREDICATE_QUARANTINED,
+    TERMINATION_MATCHED,
+    RUN_FINALISED,
+)
+
+
+def is_reserved(kind: str) -> bool:
+    """True if `kind` is in the reserved kernel namespace (F-OBS-5). Producer-declared
+    kinds MUST NOT use this prefix; registration rejects collisions."""
+    return kind.startswith(RESERVED_PREFIX)
+
+
+class RunStatus(StrEnum):
+    """A run's outcome, as `run_graph` reads it from the record and as `Runtime.run()` returns it
+    (`RunResult.status`, which is never INCOMPLETE). INCOMPLETE is no terminal RunFinalised: the
+    record is still being written, or torn. bare strings before, compared in eight
+    places in the console and typed as a Literal in the runtime."""
+
+    INCOMPLETE = "incomplete"
+    PAUSED = "paused"
+    FINALISED = "finalised"
+    FAILED = "failed"
+
+
+class RunFailureReason(StrEnum):
+    """The RunFinalised reasons that mean the run itself failed (RunStatus.FAILED), as opposed to
+    a clean finalise with Producer failures inside it (three literals written in
+    the sequencer and runtime and re-listed in graph.py)."""
+
+    VIEW_FAILURE = "view_failure"
+    KERNEL_ERROR = "kernel_error"
+    STUCK_QUIESCENT = "stuck_quiescent"
+
+
+# The lifecycle kinds that report an authoring or runtime failure inside a run. A finalised run
+# that recorded any of these finished but did not work; summaries count them
+# (# narrate.py and cli.py each kept a copy).
+FAILURE_KINDS: frozenset[str] = frozenset(
+    {PRODUCER_FAILED, INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, PRODUCER_EMITTED_INVALID}
+)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RunPhase — merged from the retired kernel/runstate.py (r2 breakdown A7, r4:471-477).
+# `RunPhase` replaces the four ad-hoc booleans (terminated/paused/failed/record_closed)
+# with one explicit lifecycle enum. The Runtime decides the phase; the Bus reads it each
+# cycle to stop appending once the run is terminal. The enum lives in kinds.py so both
+# bus and runtime can import it without an import cycle.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class RunPhase(_enum.StrEnum):
+    """The run's lifecycle phase. Legal transitions: RUNNING -> {FINALISED, PAUSED, FAILED};
+    PAUSED is a non-terminal rest (a resume re-enters RUNNING). Terminal phases (FINALISED,
+    FAILED) forbid any further bus append (the RUN-BOUNDARY at-most-once rule). `record_closed`
+    is tracked separately (on the Runtime) because it is an I/O fact (the fd state), orthogonal
+    to the logical phase."""
+
+    RUNNING = "running"
+    PAUSED = RunStatus.PAUSED.value
+    FINALISED = RunStatus.FINALISED.value
+    FAILED = RunStatus.FAILED.value
+
+    @property
+    def is_terminal(self) -> bool:
+        """A terminal phase forbids further bus appends (RunFinalised is last-if-present)."""
+        return self in (RunPhase.FINALISED, RunPhase.FAILED)

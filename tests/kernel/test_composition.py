@@ -18,7 +18,7 @@ from substrate.termination import quiescence, threshold_count
 from substrate.kernel.producer import Embedded, Producer
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.view import View
-from substrate.kernel.constants import ViewName
+from substrate.kernel.names import ViewName
 
 
 class _Kind(StrEnum):

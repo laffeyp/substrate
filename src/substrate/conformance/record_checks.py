@@ -8,11 +8,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from ..kernel.constants import (
-    INPUT_BUILD_FAILED,
-    PRODUCER_COMPLETED,
-    PRODUCER_STARTED,
-)
+from ..kernel.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
 from ..kernel.producer import Producer
 from ..kernel.topology import Initial, Topology
 from ..kernel.trigger import Trigger

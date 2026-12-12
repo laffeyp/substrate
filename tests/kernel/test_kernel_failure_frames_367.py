@@ -33,7 +33,7 @@ from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.view import View
-from substrate.kernel.constants import ViewName
+from substrate.kernel.names import ViewName
 from substrate.kernel.termination import Decision, TerminationPolicy
 from substrate.testing import normalize
 from substrate.testing import pin_frames

@@ -19,7 +19,8 @@ import pytest
 
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.constants import INITIAL_TRIGGER_ID, RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
+from substrate.kernel.constants import INITIAL_TRIGGER_ID
+from substrate.kernel.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
 from substrate.kernel.errors import RecordIncompleteError
 from substrate.kernel.lifecycle import TopologyManifest
 from substrate.record import topology_graph

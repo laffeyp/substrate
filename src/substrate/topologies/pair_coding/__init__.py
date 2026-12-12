@@ -53,7 +53,7 @@ from ...kernel.producer import Producer
 from ...kernel.route import Route, Slot
 from ...kernel.trigger import Trigger
 from ...kernel.view import View
-from ...kernel.constants import ViewName
+from ...kernel.names import ViewName
 
 
 class CodeChunk(Struct, frozen=True):

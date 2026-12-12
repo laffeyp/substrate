@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.constants import PRODUCER_CANCELLED
+from substrate.kernel.kinds import PRODUCER_CANCELLED
 from substrate.kernel.log.record import read_record
 from substrate.models import DeterministicResponder
 from substrate.session.registry import SessionRegistry, SessionStatus
