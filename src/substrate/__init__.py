@@ -56,7 +56,8 @@ from .kernel.trigger import Ctx, Once, PerEvent, PerKey, Predicate, Trigger, Whi
 from .kernel.view import View
 from .predicates import completed
 from .record_views.divergence import all_divergences, first_divergence
-from .record_views.graph import TopologyGraph, run_graph, topology_graph
+from .kernel.log.read_model import Explanation
+from .record_views.graph import RunGraph, TopologyGraph, run_graph, topology_graph
 from .record_views.narration import NarrationLine, NarrationSummary, narrate, narration_summary
 from .record_views.provenance import decisions_between, explain_producer, trace_ancestry, view_at
 from .replay import ReplayError, ReplayResult, assert_replayable, replay
@@ -146,6 +147,8 @@ __all__ = [
     "NarrationLine",
     "NarrationSummary",
     "TopologyGraph",
+    "RunGraph",
+    "Explanation",
     "narrate",
     "narration_summary",
     "topology_graph",

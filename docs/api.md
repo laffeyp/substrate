@@ -479,6 +479,14 @@ One beat `narrate` yields, with its `seq`, raw `kind` and rendered `text`; defin
 
 The digest `narration_summary` returns; defined in `substrate.record_views.narration`.
 
+### `RunGraph`
+
+The dynamic graph `run_graph` returns: each Producer instance with its status and the edges that caused it; defined in `substrate.record_views.graph`.
+
+### `Explanation`
+
+The typed cause `explain_producer` returns: the TriggerFired that scheduled an instance and the events that drove it; defined in `substrate.kernel.log.read_model`.
+
 ### `TopologyGraph`
 
 The static structure `topology_graph` returns: Producer nodes, Trigger and Route edges, View names; defined in `substrate.record_views.graph`.
