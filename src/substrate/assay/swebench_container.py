@@ -21,6 +21,7 @@ KNEW the exact fix SHA could `git show` it — but it has no way to learn the SH
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 import tempfile
 
@@ -107,7 +108,7 @@ class ContainerWorkspace:
 
     def read_file(self, relpath: str) -> str:
         """The content of `/testbed/<relpath>` ("" if it does not exist)."""
-        rc, out = self.exec(f"cat {relpath}")
+        rc, out = self.exec(f"cat {shlex.quote(relpath)}")
         return out if rc == 0 else ""
 
     def write_file(self, relpath: str, content: str) -> None:
@@ -118,7 +119,7 @@ class ContainerWorkspace:
             host = os.path.join(d, "f")
             with open(host, "w", encoding="utf-8") as fh:
                 fh.write(content)
-            self.exec(f"mkdir -p $(dirname {relpath})")
+            self.exec(f'mkdir -p "$(dirname {shlex.quote(relpath)})"')
             subprocess.run(
                 ["docker", "cp", host, f"{self._cid}:{self.testbed}/{relpath}"],
                 capture_output=True,
