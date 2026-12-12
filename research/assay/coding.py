@@ -32,6 +32,7 @@ from typing import Any
 
 from msgspec import Struct
 
+from substrate.cli.interpreter import own_interpreter_env
 from substrate.topologies.coding_flow import coding_flow_topology, walkthrough_responders
 from substrate.topologies.coding_flow.gate import (
     parse_artifacts,

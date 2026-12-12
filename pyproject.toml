@@ -435,9 +435,6 @@ layers = [
   "substrate.language",
 ]
 ignore_imports = [
-  # assay.coding reaches into cli.interpreter to give a coding topology's gate and the coding
-  # oracle's grading gate the app's own Python home, until the research leaves the package.
-  "substrate.assay.coding -> substrate.cli.interpreter",
   # Lazy accessor in topologies/__init__.py: `ci_session_topology` is registered in the
   # bundled dict, and its body calls `from substrate.session.ci import ci_session_topology`
   # at runtime. Import-linter's static graph sees the edge even though it only runs after
