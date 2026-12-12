@@ -23,8 +23,8 @@ def describe_suite(suite: dict[str, Tool]) -> str:
 
 # ── native tool-calling: per-tool JSON schemas + a robust dual-path parser ────────────────────────
 # Per-tool input schemas (canonical function-tool `parameters`), derived from each tool's `args_type`
-# by `arguments_schema`. PROPERTY ORDER IS THE ARG ORDER: a model tool-call arrives as a NAMED dict, and
-# `named_to_positional` maps it back to the positional `run(args)` list in this order. Required
+# by `arguments_schema`. PROPERTY ORDER IS THE ARG ORDER: a model tool-call arrives as a NAMED dict,
+# and `named_to_positional` maps it back to the positional `run(args)` list in this order. Required
 # params are always the leading, contiguous ones. A tool authored outside the library's tools
 # (delegate, the substrate tools) carries its schema on the Tool itself.
 def arguments_schema(args_type: type[Struct]) -> dict[str, Any]:
@@ -50,9 +50,9 @@ def decode_arguments(tool: Tool, args: list[Any]) -> Any:
     (`args_type` None) gets the list unchanged. A migrated tool gets its Struct, built by field order;
     a `None` element of an optional field is skipped so the field default applies (the
     `named_to_positional` gap-fill). The Struct is built WITHOUT validation: the body keeps the
-    coercion helpers (`positive_integer`) that own the error text the model reads. A `x-args-passthrough`
-    tool's single `[dict]` goes to `msgspec.convert`; the `[{ARGUMENT_ERROR_KEY: ...}]` sentinel stays a
-    list (the loop reports it before any body runs)."""
+    coercion helpers (`positive_integer`) that own the error text the model reads. A
+    `x-args-passthrough` tool's single `[dict]` goes to `msgspec.convert`; the
+    `[{ARGUMENT_ERROR_KEY: ...}]` sentinel stays a list (the loop reports it before any body runs)."""
     args_type = tool.args_type
     if args_type is None:
         return args
@@ -188,11 +188,8 @@ def named_to_positional(
     # the old loop dropped the unknown key, and the tool saw [] three times in a row.
     unknown = sorted(k for k in args if k not in props)
     if props and unknown:
-        return [
-            {
-                ARGUMENT_ERROR_KEY: f"{name}: unknown argument(s) {unknown}; it takes {', '.join(props)}"
-            }
-        ]
+        message = f"{name}: unknown argument(s) {unknown}; it takes {', '.join(props)}"
+        return [{ARGUMENT_ERROR_KEY: message}]
     # A later argument given without an earlier optional one keeps its place: the gap is None,
     # which every tool reads as "use the default" (the old loop stopped at the gap and silently
     # dropped e.g. read_file's `limit` when `offset` was omitted).

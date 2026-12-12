@@ -27,8 +27,8 @@ MAX_GLOB_HITS = 200
 
 class ReadFile(Struct, frozen=True):
     """read_file's arguments, in the order of the recorded positional list. `Meta(ge=1)` states the
-    bound for the model-facing schema only; the body keeps `positive_integer`, which owns the error text
-    (the seam builds the Struct without validating)."""
+    bound for the model-facing schema only; the body keeps `positive_integer`, which owns the error
+    text (the seam builds the Struct without validating)."""
 
     path: str
     offset: Annotated[int, Meta(ge=1)] = 1
