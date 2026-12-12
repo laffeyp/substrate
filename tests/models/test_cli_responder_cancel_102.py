@@ -13,7 +13,7 @@ import asyncio
 from pathlib import Path
 
 from substrate.agents.model_call import ModelRequest
-from substrate.models.models import CliResponder
+from substrate.agents.command_line.responder import CliResponder
 
 
 def _alive(pid: int) -> bool:

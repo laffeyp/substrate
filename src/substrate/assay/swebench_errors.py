@@ -73,7 +73,7 @@ class HarnessError(SwebenchRunnerError):
     reason = REASON_HARNESS_ERROR
 
 
-# NOTE: `ProviderRateLimited` lives at `substrate.models.rate_limit` — it is a
+# NOTE: `ProviderRateLimited` lives at `substrate.agents.rate_limit` — it is a
 # provider-agnostic exception raised by `RateLimitedResponder` when the wrapper
 # exhausts its retry budget on 429/503. It is NOT a SwebenchRunnerError subclass
 # because the wrapper is assay-independent; the runner catches the adapter's class

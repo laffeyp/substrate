@@ -11,20 +11,20 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from .ensemble import EnsembleResponder
-from .models import (
-    CliResponder,
+from ..agents.command_line.responder import CliResponder
+from ..agents.deterministic_responder import DeterministicResponder
+from ..agents.ensemble_responder import EnsembleResponder
+from ..agents.model_capabilities import (
     ContextTokensUnknown,
-    DeterministicResponder,
     DriverIntrospectionUnavailable,
     DriverMetadata,
     ModelIntrospection,
-    OllamaResponder,
     StreamingResponder,
     ToolCallingResponder,
     VisionCapable,
 )
-from .rate_limit import (
+from ..agents.ollama.responder import OllamaResponder
+from ..agents.rate_limit import (
     OllamaQuota,
     ProviderQuota,
     ProviderRateLimited,

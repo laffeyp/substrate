@@ -18,8 +18,8 @@ from pathlib import Path
 from typing import Any
 
 from substrate.kernel.log.record_reader import read_record
-from substrate.models.harness_streams import ClaudeStreamParser, StreamUsage
-from substrate.models.models import CliResponder
+from substrate.agents.command_line.stream_parsers import ClaudeStreamParser, StreamUsage
+from substrate.agents.command_line.responder import CliResponder
 from substrate.kernel.envelope import Event
 from substrate.session import UserMessage, session_topology
 from substrate.session.topology import _usage_of

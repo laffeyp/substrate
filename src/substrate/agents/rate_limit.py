@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ..agents.model_call import ModelRequest, ModelResponse, Responder
+    from .model_call import ModelRequest, ModelResponse, Responder
 
 
 @dataclass(frozen=True)

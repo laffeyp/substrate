@@ -25,7 +25,11 @@ import pytest
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import CliResponder, OllamaResponder
-from substrate.models.harness_streams import CLAUDE_STREAM_JSON, CODEX_JSON, CURSOR_STREAM_JSON
+from substrate.agents.command_line.stream_parsers import (
+    CLAUDE_STREAM_JSON,
+    CODEX_JSON,
+    CURSOR_STREAM_JSON,
+)
 from substrate.session import UserMessage, session_topology
 from substrate.tools import full_suite
 from tests.support.session_build import session_config

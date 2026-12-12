@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate.models import CliResponder
-from substrate.models.harness_streams import CLAUDE_STREAM_JSON, StreamUsage, parser_for
+from substrate.agents.command_line.stream_parsers import CLAUDE_STREAM_JSON, StreamUsage, parser_for
 from substrate.session.context_windows import (
     CONTEXT_SOURCE_CLI_SETTINGS,
     CONTEXT_SOURCE_CONFIG,

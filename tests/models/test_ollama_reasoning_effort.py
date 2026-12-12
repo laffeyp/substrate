@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from substrate.models import OllamaResponder
-from substrate.models.models import ollama_think_field
+from substrate.agents.ollama.responder import ollama_think_field
 
 
 @pytest.mark.parametrize(

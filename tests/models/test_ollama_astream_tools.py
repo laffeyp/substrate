@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from substrate.models import OllamaResponder
-from substrate.models.models import ToolStreamEvent
+from substrate.agents.ollama.responder import ToolStreamEvent
 
 TOOL_CALL = {"function": {"name": "add", "arguments": {"a": 2, "b": 3}}}
 

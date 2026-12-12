@@ -26,7 +26,7 @@ import httpx
 import pytest
 
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.models.rate_limit import (
+from substrate.agents.rate_limit import (
     OllamaQuota,
     ProviderQuota,
     ProviderRateLimited,
@@ -132,7 +132,7 @@ def test_wrapper_honours_retry_after_header(gates):
         sleeps.append(delay)
 
     async def _run():
-        import substrate.models.rate_limit as rl_module
+        import substrate.agents.rate_limit as rl_module
 
         real_sleep = asyncio.sleep
         rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
@@ -208,7 +208,7 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
     healthy.respond = _tracked_respond  # type: ignore[assignment,method-assign]
 
     async def _run():
-        import substrate.models.rate_limit as rl_module
+        import substrate.agents.rate_limit as rl_module
 
         real_sleep = asyncio.sleep
         rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
