@@ -9,7 +9,7 @@ from typing import Any
 
 import click
 
-from substrate.kernel.constants import RUN_FINALISED
+from substrate.kernel.kinds import RUN_FINALISED
 from substrate.kernel.log.live import attach
 from substrate.kernel.log.record import read_record
 

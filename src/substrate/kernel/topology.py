@@ -157,10 +157,11 @@ from enum import Enum as _Enum  # noqa: E402
 
 import msgspec as _msgspec  # noqa: E402
 
-from .constants import _wire_kind, is_reserved as _is_reserved  # noqa: E402
+from .kinds import is_reserved as _is_reserved  # noqa: E402
+from .names import _wire_kind  # noqa: E402
 from .errors import describe_error as _describe_error  # noqa: E402
 from .envelope import Subscription as _Subscription  # noqa: E402
-from .constants import _always as _always_pred  # noqa: F401,E402  (re-export stability)
+from .names import _always as _always_pred  # noqa: F401,E402  (re-export stability)
 from .producer import Body as _Body, Embedded as _Embedded, Producer as _Producer  # noqa: E402
 from .route import Route as _Route  # noqa: E402
 from .trigger import (  # noqa: E402

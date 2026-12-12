@@ -48,7 +48,7 @@ def _shipped_skills_dir() -> Path:
 
 
 def _user_skills_dir() -> Path:
-    from substrate.kernel.constants import substrate_home
+    from substrate.home import substrate_home
 
     return substrate_home() / "skills"
 

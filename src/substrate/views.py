@@ -12,12 +12,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Any
 
-from .kernel.constants import (
-    PRODUCER_CANCELLED,
-    PRODUCER_COMPLETED,
-    PRODUCER_FAILED,
-    PRODUCER_STARTED,
-)
+from .kernel.kinds import PRODUCER_CANCELLED, PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED
 from .kernel.envelope import Event, Subscription
 
 

@@ -35,7 +35,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.kernel.constants import PRODUCER_COMPLETED
+from substrate.kernel.kinds import PRODUCER_COMPLETED
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
@@ -46,7 +46,7 @@ from ..kernel.producer import Producer
 from ..kernel.trigger import Trigger
 from ..kernel.protocols import View as _ViewProto
 from ..kernel.view import View
-from ..kernel.constants import ViewName
+from ..kernel.names import ViewName
 from ..kernel.log.record import NoFsync
 
 # the burst size: enough events to amortize startup, bounded so the probe stays well under

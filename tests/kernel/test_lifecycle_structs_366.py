@@ -17,7 +17,7 @@ import msgspec
 import pytest
 
 from substrate.kernel import lifecycle
-from substrate.kernel.constants import (
+from substrate.kernel.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     LIFECYCLE_KINDS,

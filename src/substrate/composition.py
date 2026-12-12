@@ -51,7 +51,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from .kernel.constants import RUN_FINALISED, RUN_STARTED, RunStatus
+from .kernel.kinds import RUN_FINALISED, RUN_STARTED, RunStatus
 from .kernel.errors import SubstrateError
 from .kernel.log.live import LiveRecord
 from .kernel.runtime import Runtime

@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.constants import PRODUCER_FAILED, TRIGGER_FIRED
+from substrate.kernel.kinds import PRODUCER_FAILED, TRIGGER_FIRED
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.session.language_lines import language_lines

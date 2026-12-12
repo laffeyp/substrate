@@ -15,7 +15,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.constants import PRODUCER_COMPLETED
+from substrate.kernel.kinds import PRODUCER_COMPLETED
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder

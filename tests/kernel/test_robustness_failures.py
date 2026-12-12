@@ -3,7 +3,7 @@
 
 import pytest
 
-from substrate.kernel.constants import ViewName
+from substrate.kernel.names import ViewName
 from substrate.kernel.envelope import Subscription
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime

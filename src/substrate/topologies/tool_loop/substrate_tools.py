@@ -31,8 +31,8 @@ from typing import Any, Final, Protocol
 
 from msgspec import UNSET, Struct
 
-from ...kernel.constants import RunStatus
-from substrate.kernel.constants import RUN_STARTED
+from ...kernel.kinds import RunStatus
+from substrate.kernel.kinds import RUN_STARTED
 from substrate.kernel.log.record import read_first_envelope, read_record
 from substrate.record import first_divergence, narrate, narration_summary, run_graph
 from substrate.tools import Tool, ToolContext, positive_int

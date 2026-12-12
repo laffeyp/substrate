@@ -21,12 +21,7 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.constants import (
-    PRODUCER_FAILED,
-    PRODUCER_STARTED,
-    RunFailureReason,
-    RunStatus,
-)
+from substrate.kernel.kinds import PRODUCER_FAILED, PRODUCER_STARTED, RunFailureReason, RunStatus
 from substrate.kernel.envelope import Event, ProducerRef, Subscription
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
@@ -36,7 +31,7 @@ from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
-from substrate.kernel.constants import RunPhase
+from substrate.kernel.kinds import RunPhase
 
 
 class Start(Struct, frozen=True):

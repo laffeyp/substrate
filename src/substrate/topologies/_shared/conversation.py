@@ -49,7 +49,7 @@ from ...kernel.topology import Fragment, Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.route import Route, Slot
 from ...kernel.view import View
-from ...kernel.constants import ViewName
+from ...kernel.names import ViewName
 from .instruments.repair import (
     REPAIR_OK,
 )  # the cue sentinel a speaker reads; instruments live demo-side

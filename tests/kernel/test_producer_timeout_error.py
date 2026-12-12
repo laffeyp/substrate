@@ -17,7 +17,7 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.kernel.constants import PRODUCER_FAILED
+from substrate.kernel.kinds import PRODUCER_FAILED
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Budget, Cap

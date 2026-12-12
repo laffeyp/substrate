@@ -98,7 +98,7 @@ def _fanout_review_ci() -> _Topo:
     seeded with one file + two commits (initial + a diff)."""
     import subprocess
 
-    from substrate.kernel.constants import substrate_home
+    from substrate.home import substrate_home
 
     fixture = substrate_home() / "ci-fixtures" / "fanout_review_repo"
     if not (fixture / ".git").is_dir():

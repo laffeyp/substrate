@@ -31,13 +31,8 @@ from typing import Any
 import msgspec
 from msgspec import UNSET, Struct
 
-from ..constants import (
-    INITIAL_TRIGGER_ID,
-    LIFECYCLE_SCHEMA_VERSION,
-    PRODUCER_STARTED,
-    RUN_STARTED,
-    TRIGGER_FIRED,
-)
+from ..constants import INITIAL_TRIGGER_ID
+from ..kinds import LIFECYCLE_SCHEMA_VERSION, PRODUCER_STARTED, RUN_STARTED, TRIGGER_FIRED
 from ..errors import ProducerNotFound, RecordIncompleteError, UnsupportedFrameVersion
 from ...kernel.lifecycle import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
 from ...kernel.lifecycle import TopologyManifest

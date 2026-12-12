@@ -21,7 +21,7 @@ def builder() -> None:
     import subprocess
     import sys as _sys
 
-    from substrate.kernel.constants import substrate_home
+    from substrate.home import substrate_home
 
     studio = substrate_home() / "studio.html"
     if studio.exists():

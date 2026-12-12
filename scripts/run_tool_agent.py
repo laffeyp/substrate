@@ -25,7 +25,7 @@ import tempfile
 from pathlib import Path
 
 from substrate.models import OllamaResponder
-from substrate.kernel.constants import RunStatus
+from substrate.kernel.kinds import RunStatus
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.topologies.tool_loop import tool_loop_topology

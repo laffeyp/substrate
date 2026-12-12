@@ -28,7 +28,8 @@ from typing import Any
 import msgspec
 import rfc8785
 
-from .constants import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN, InvalidReason
+from .constants import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
+from .kinds import InvalidReason
 
 
 class NonCanonicalValueError(ValueError):

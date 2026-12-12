@@ -23,7 +23,7 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
 from substrate.kernel.view import View
-from substrate.kernel.constants import ViewName
+from substrate.kernel.names import ViewName
 
 SEEN: dict[str, list[Any]] = {}
 

@@ -43,12 +43,12 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.kernel.constants import PRODUCER_EMITTED_INVALID
+from substrate.kernel.kinds import PRODUCER_EMITTED_INVALID
 from substrate.kernel.envelope import Subscription
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, pause_await_input, quiescence
 from ...models import Responder, ModelRequest
-from ...kernel.constants import ViewName, _kebab
+from ...kernel.names import ViewName, _kebab
 from ...kernel.producer import Producer
 from ...kernel.route import Route, Slot
 from ...kernel.topology import Initial, Topology

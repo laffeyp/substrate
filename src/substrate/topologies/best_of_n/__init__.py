@@ -38,7 +38,7 @@ from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Fragment
 from ...kernel.producer import Producer
 from ...kernel.view import View
-from ...kernel.constants import ViewName
+from ...kernel.names import ViewName
 from ...joins import Join
 from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
 

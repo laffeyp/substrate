@@ -109,7 +109,7 @@ def test_ollama_requests_are_always_capped_and_truncation_fails_loud() -> None:
 
 
 async def test_read_first_envelope_reads_only_the_first_frame(tmp_path: Path) -> None:
-    from substrate.kernel.constants import RUN_STARTED
+    from substrate.kernel.kinds import RUN_STARTED
     from substrate.kernel.log.record import read_first_envelope, read_record
 
     root = tmp_path / "run"

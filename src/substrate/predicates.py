@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
 
-from .kernel.constants import PRODUCER_COMPLETED
+from .kernel.kinds import PRODUCER_COMPLETED
 
 if TYPE_CHECKING:
     from .kernel.producer import Producer

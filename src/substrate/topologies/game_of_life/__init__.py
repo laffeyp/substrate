@@ -49,7 +49,7 @@ from ...kernel.producer import Body, Producer
 from ...kernel.topology import Initial, Topology
 from ...kernel.trigger import Trigger
 from ...kernel.view import View
-from ...kernel.constants import ViewName
+from ...kernel.names import ViewName
 
 
 class Generation(Struct, frozen=True):

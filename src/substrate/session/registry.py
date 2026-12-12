@@ -76,7 +76,7 @@ from typing import TYPE_CHECKING, Any, cast
 # threading.Lock (see the __init__ note), not an asyncio.Lock.
 from msgspec import Struct
 
-from substrate.kernel.constants import RUN_FINALISED, RunStatus, TERMINATION_MATCHED
+from substrate.kernel.kinds import RUN_FINALISED, RunStatus, TERMINATION_MATCHED
 from substrate.kernel.errors import RecordGapError
 from substrate.kernel.log.record import (
     has_torn_tail,
@@ -116,7 +116,7 @@ class WorkspaceShape(StrEnum):
 
 
 def _sessions_base_default() -> Path:
-    from substrate.kernel.constants import substrate_home
+    from substrate.home import substrate_home
 
     return substrate_home() / "sessions"
 

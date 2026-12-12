@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.constants import (
+from substrate.kernel.kinds import (
     PRODUCER_COMPLETED,
     PRODUCER_STARTED,
     RUN_STARTED,

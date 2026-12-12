@@ -13,7 +13,7 @@ import msgspec
 import pytest
 
 from substrate.kernel.errors import UnsupportedFrameVersion
-from substrate.kernel.constants import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
+from substrate.kernel.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
 from substrate.kernel.errors import SubstrateError
 from substrate.kernel.lifecycle import TopologyManifest
 from substrate.kernel.lifecycle import RunStarted

@@ -11,7 +11,7 @@ from typing import Any
 
 import msgspec
 
-from .constants import RouteId, _kebab
+from .names import RouteId, _kebab
 
 
 @dataclass(frozen=True)

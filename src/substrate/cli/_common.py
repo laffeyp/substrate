@@ -15,7 +15,7 @@ from typing import Any, Callable
 import click
 from rich.console import Console
 
-from substrate.kernel.constants import FAILURE_KINDS
+from substrate.kernel.kinds import FAILURE_KINDS
 from substrate.kernel.log.live import attach
 from substrate.kernel.log.record import read_record
 from substrate.kernel.topology import get_topology
@@ -194,7 +194,7 @@ def _resolve_version() -> str:
 
 
 def _config_path_default() -> Path:
-    from substrate.kernel.constants import substrate_home
+    from substrate.home import substrate_home
 
     return substrate_home() / "config.toml"
 

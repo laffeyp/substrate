@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Protocol, TYPE_CHECKING
 
-from .constants import ProducerKind, _kebab
+from .names import ProducerKind, _kebab
 
 if TYPE_CHECKING:
     from .topology import Budget

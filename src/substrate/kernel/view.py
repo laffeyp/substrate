@@ -11,7 +11,7 @@ from typing import Any
 
 import msgspec
 
-from .constants import ViewName, _kebab
+from .names import ViewName, _kebab
 
 
 @dataclass(frozen=True)

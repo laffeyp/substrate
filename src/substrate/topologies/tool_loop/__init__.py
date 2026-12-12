@@ -54,7 +54,7 @@ from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.view import View
-from ...kernel.constants import ViewName
+from ...kernel.names import ViewName
 from ...kernel.encoding import canonical_bytes
 from ...kernel.errors import describe_error
 from .kinds import ToolCallOrigin

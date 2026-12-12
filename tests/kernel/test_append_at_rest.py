@@ -16,7 +16,8 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES, TERMINATION_MATCHED
+from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
+from substrate.kernel.kinds import TERMINATION_MATCHED
 from substrate.kernel.errors import BusLockedError
 from substrate.kernel.log.record import read_record
 from substrate.kernel.producer import Producer

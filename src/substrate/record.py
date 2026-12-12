@@ -42,8 +42,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from .kernel.constants import (
-    INITIAL_TRIGGER_ID,
+from .kernel.constants import INITIAL_TRIGGER_ID
+from .kernel.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,
