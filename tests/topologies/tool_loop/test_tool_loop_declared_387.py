@@ -59,8 +59,8 @@ def test_tool_producer_uses_state_for_prev_write() -> None:
 
 
 def test_session_imports_still_resolve() -> None:
-    """session imports ``tool_runner`` and the three Structs from ``agents.tool_loop`` (group 8 has not
-    converted session yet); the conversion must keep them exported and working."""
+    """session imports ``tool_runner`` and the three Structs from ``agents.tool_loop`` (group 8 has
+    not converted session yet); the conversion must keep them exported and working."""
     assert callable(tool_runner)
     inner = tool_runner({})  # a zero-arg factory returning the run_tool body
     assert callable(inner)

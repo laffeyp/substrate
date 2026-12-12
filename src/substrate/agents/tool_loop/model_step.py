@@ -121,8 +121,10 @@ def model_step(
                     await responder.achat_tools(prompt, ollama_tools(tools)), tools
                 )
                 if kind == "tool":
-                    name, call_args = chosen
-                    yield ToolCall(call_id=f"c{step}", tool=name, args=list(call_args), step=step)
+                    name, call_arguments = chosen
+                    yield ToolCall(
+                        call_id=f"c{step}", tool=name, args=list(call_arguments), step=step
+                    )
                     return
                 # R-11a: a "done" answer after a non-zero bash exit is refused once and re-prompted;
                 # if the model still insists, the answer is marked unverified.
@@ -136,9 +138,9 @@ def model_step(
                         await responder.achat_tools(firm, ollama_tools(tools)), tools
                     )
                     if kind2 == "tool":
-                        name, call_args = chosen2
+                        name, call_arguments = chosen2
                         yield ToolCall(
-                            call_id=f"c{step}", tool=name, args=list(call_args), step=step
+                            call_id=f"c{step}", tool=name, args=list(call_arguments), step=step
                         )
                         return
                     yield FinalAnswer(
@@ -158,15 +160,15 @@ def model_step(
             reply = (await responder.respond(ModelRequest(prompt=prompt))).text
             kind, chosen = parse_tool_call({"content": reply, "tool_calls": []}, tools)
             if kind == "tool":
-                name, call_args = chosen
-                yield ToolCall(call_id=f"c{step}", tool=name, args=list(call_args), step=step)
+                name, call_arguments = chosen
+                yield ToolCall(call_id=f"c{step}", tool=name, args=list(call_arguments), step=step)
             else:
                 yield FinalAnswer(text=str(chosen), steps=step)
             return
         if script is not None:
             if step < len(script):
-                tool, call_args = script[step]
-                yield ToolCall(call_id=f"c{step}", tool=tool, args=list(call_args), step=step)
+                tool, call_arguments = script[step]
+                yield ToolCall(call_id=f"c{step}", tool=tool, args=list(call_arguments), step=step)
             else:
                 yield FinalAnswer(text=_answer_text(results), steps=step)
             return

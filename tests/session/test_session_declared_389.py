@@ -129,8 +129,8 @@ def test_only_the_tool_producer_is_stateful() -> None:
 
 
 def test_tool_loop_imports_still_resolve() -> None:
-    """session borrows ``tool_runner`` and the three Structs from ``agents.tool_loop`` byte-identical
-    (card 387 kept them); the conversion must leave that import path working."""
+    """session borrows ``tool_runner`` and the three Structs from ``agents.tool_loop``
+    byte-identical (card 387 kept them); the conversion must leave that import path working."""
     assert callable(tool_runner)
     assert callable(tool_runner({}))  # a zero-arg factory returning the run_tool body
     assert (ToolCall.__name__, ToolResult.__name__, FinalAnswer.__name__) == (
