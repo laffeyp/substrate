@@ -115,6 +115,9 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | `SubscriptionIndex` | `substrate/kernel/subscription_index.py` | How an event finds its subscribers (by kind and producer, in registration order); writes its own buckets, built once (B5). |
 | `Firing` | `substrate/kernel/firing.py` | When a Trigger fires (quarantine, cooldown, admission) and what a raising or slow Predicate costs; writes the six firing fields, and the Bus's queues only through the callables it is given (B5). |
 | `producer_input` | `substrate/kernel/producer_input.py` | How a resolved input is made canonical once (inline or blob, hash, isolated copy); writes no state (B5). |
+| `run_manifest` | `substrate/kernel/run_manifest.py` | What `RunStarted` records about a registration (schemas without descriptions, fingerprints, export maps, config); writes no state (B11). |
+| `RunResult`, `current_record_root`, `CURRENT_RUNTIME` | `substrate/kernel/run_result.py` | The shape `run()` and `resume()` return, and the ambient read of the current run; the Runtime sets the context variable (B11). |
+| `append_at_rest`, `RecordNotAtRestError` | `substrate/kernel/external_event.py` | What an event from outside the topology must be, and how it is appended to a paused record under its lock; writes those frames (B11; B10 adds `ExternalEvent`). |
 
 ---
 
