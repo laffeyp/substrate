@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 400 — the three narrow capability Protocols the session and tool_loop probe for.
 
-Card 400 adds `ToolCallingResponder`, `StreamingResponder`, and `DriverMetadata` to
+Card 400 adds `ToolCallingResponder`, `StreamingResponder`, and `CommandMetadata` to
 `substrate.models` (homed in `adapters/models.py` beside `ModelUsage`, not `protocols.py`, which
 sits below `adapters` in the import layering). The Protocols name exactly the surface the probes read
 so a later card replaces `getattr(driver, "achat_tools")` / `getattr(driver, "astream")` /
@@ -17,7 +17,7 @@ Each assertion below mirrors one probe:
   - `StreamingResponder` ← `callable(getattr(driver, "astream", None)) and
     bool(getattr(driver, "stream_format", None))` (session `__init__.py:855`). `CliResponder`
     carries both; `OllamaResponder` carries neither.
-  - `DriverMetadata` ← `getattr(driver, "name", ...)` + `getattr(driver, "command", ())`
+  - `CommandMetadata` ← `getattr(driver, "name", ...)` + `getattr(driver, "command", ())`
     (session `:757,974,1431`, `transcript.py:147`). `CliResponder` carries both; `OllamaResponder`
     carries neither.
 
@@ -32,7 +32,7 @@ from typing import get_type_hints, runtime_checkable
 from substrate.agents.command_line.responder import CliResponder
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_capabilities import (
-    DriverMetadata,
+    CommandMetadata,
     StreamingResponder,
     ToolCallingResponder,
 )
@@ -49,7 +49,7 @@ def _cli() -> CliResponder:
 
 def test_protocols_are_runtime_checkable() -> None:
     # The @runtime_checkable mark is what makes the isinstance probes below legal.
-    for proto in (ToolCallingResponder, StreamingResponder, DriverMetadata):
+    for proto in (ToolCallingResponder, StreamingResponder, CommandMetadata):
         assert getattr(proto, "_is_runtime_protocol", False) is True
     # Re-applying runtime_checkable is a no-op; a plain call proves the mark holds.
     assert runtime_checkable(ToolCallingResponder) is ToolCallingResponder
@@ -70,26 +70,26 @@ def test_streaming_responder_capability() -> None:
     assert isinstance(DeterministicResponder(), StreamingResponder) is False
 
 
-def test_driver_metadata_capability() -> None:
+def test_command_metadata_capability() -> None:
     # CliResponder tags the record with name + command; OllamaResponder exposes neither.
-    assert isinstance(_cli(), DriverMetadata) is True
-    assert isinstance(_ollama(), DriverMetadata) is False
-    assert isinstance(DeterministicResponder(), DriverMetadata) is False
+    assert isinstance(_cli(), CommandMetadata) is True
+    assert isinstance(_ollama(), CommandMetadata) is False
+    assert isinstance(DeterministicResponder(), CommandMetadata) is False
 
 
-def test_driver_metadata_reads_match_the_probes() -> None:
+def test_command_metadata_reads_match_the_probes() -> None:
     # The typed reads a later card performs after isinstance narrowing return the probed values.
     cli = _cli()
-    assert isinstance(cli, DriverMetadata)
+    assert isinstance(cli, CommandMetadata)
     assert cli.name == "claude"
     assert cli.command == ("claude", "-p")
 
 
-def test_driver_metadata_surface_is_name_and_command() -> None:
-    # Faithfulness guard: DriverMetadata names exactly name + command (the surface any one concrete
+def test_command_metadata_surface_is_name_and_command() -> None:
+    # Faithfulness guard: CommandMetadata names exactly name + command (the surface any one concrete
     # driver actually carries). context_tokens / _model live on a different driver and are a separate
-    # probe; bundling them here would leave DriverMetadata satisfied by no driver.
-    hints = get_type_hints(DriverMetadata)
+    # probe; bundling them here would leave CommandMetadata satisfied by no driver.
+    hints = get_type_hints(CommandMetadata)
     assert set(hints) == {"name"}  # command is a property, not an annotated data member
     assert hints["name"] is str
-    assert isinstance(getattr(DriverMetadata, "command"), property)
+    assert isinstance(getattr(CommandMetadata, "command"), property)

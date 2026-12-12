@@ -4,11 +4,11 @@
 
 Card 402 replaced the `getattr(driver, "name"|"command"|"context_tokens"|"_model")` metadata
 probes in `session/__init__.py` and `transcript.py` with `isinstance` narrowing on
-`DriverMetadata` (name+command) and `ModelIntrospection` (context_tokens+model). The migration
+`CommandMetadata` (name+command) and `ModelIntrospection` (context_tokens+model). The migration
 is behavior-preserving only while `isinstance(driver, Protocol)` is True exactly when the old
 per-attribute `getattr` found its attribute. The golden master exercises only the
 `DeterministicResponder` else-branch (every narrow False, the defaults fire); this test pins the
-True-branch — `OllamaResponder` is a `ModelIntrospection`, `CliResponder` is a `DriverMetadata` —
+True-branch — `OllamaResponder` is a `ModelIntrospection`, `CliResponder` is a `CommandMetadata` —
 and the disjointness that makes the two Protocols a faithful split (the card-400 finding: no
 concrete driver carries both surfaces). Without this, the `ModelIntrospection` path has no
 non-realmodel regression guard.
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from substrate.agents.command_line.responder import CliResponder
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_capabilities import DriverMetadata, ModelIntrospection
+from substrate.agents.model_capabilities import CommandMetadata, ModelIntrospection
 from substrate.agents.ollama.responder import OllamaResponder
 
 
@@ -38,11 +38,11 @@ def test_model_introspection_matches_ollama_only() -> None:
     assert not isinstance(_cli(), ModelIntrospection)
 
 
-def test_driver_metadata_matches_cli_only() -> None:
+def test_command_metadata_matches_cli_only() -> None:
     # CliResponder is the sole name+command holder; the name/command probes narrow on it.
-    assert isinstance(_cli(), DriverMetadata)
-    assert not isinstance(_ollama(), DriverMetadata)
-    assert not isinstance(DeterministicResponder(seed=1), DriverMetadata)
+    assert isinstance(_cli(), CommandMetadata)
+    assert not isinstance(_ollama(), CommandMetadata)
+    assert not isinstance(DeterministicResponder(seed=1), CommandMetadata)
 
 
 def test_public_model_reads_the_private_id() -> None:
@@ -56,4 +56,4 @@ def test_the_two_metadata_surfaces_are_disjoint() -> None:
     # The split into two Protocols is faithful because no concrete driver carries both
     # surfaces (the card-400 finding a four-member Protocol would have broken).
     for driver in (_ollama(), _cli(), DeterministicResponder(seed=1)):
-        assert not (isinstance(driver, DriverMetadata) and isinstance(driver, ModelIntrospection))
+        assert not (isinstance(driver, CommandMetadata) and isinstance(driver, ModelIntrospection))
