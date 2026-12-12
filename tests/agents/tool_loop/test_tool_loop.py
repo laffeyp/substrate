@@ -7,28 +7,16 @@ result fed back in; a failed tool surfacing as a typed observation (not a crash)
 budget ending the run on a FinalAnswer rather than a silent stop.
 """
 
-from pathlib import Path
-
 import pytest
 
-from substrate.agents.model_call import ModelUsage
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from examples.tool_loop import calculator
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.agents.tool_loop.model_step import model_step
+from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence
-from substrate.agents.tool_loop.model_step import model_step
-from substrate.agents.tool_loop.topology import tool_loop_topology
-from tests.support.tool_loop import scripted_loop
-
-SUITE = file_and_shell_suite(
-    Path("."),
-    owner="test",
-    tasks=TaskTable(substrate_home() / "bash"),
-    environment_exclusions=SUBSTRATE_LAUNCH_VARS,
-)
+from tests.support.tool_loop import SUITE, scripted_loop
 
 
 @pytest.mark.timeout(15)
@@ -391,294 +379,56 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
     ]  # nor at emit
 
 
-# ── canonical-semantics unit tests for the hardened read-only tools ───────────────────────────────
-# These call the tool `run` functions directly: they're deterministic given a filesystem, so a unit
-# test is the precise, cheap check (the loop integration is covered above). Behaviors match the
-# canonical agent_toolset_20260401 contracts (line-numbered read, real-regex grep, glob).
+WRAP_UP_REPLY = "wrapped up: the sum is 2"
+TOOL_LISTING = "Tools you MAY use"
 
 
-def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_args
+@pytest.mark.timeout(15)
+@pytest.mark.parametrize("native", [True, False])
+async def test_wrap_up_calls_the_responder_with_no_tools(tmp_path, native):
+    offered: list[int] = []
+    requests: list[ModelRequest] = []
 
-    _tool = SUITE["read_file"]
+    class _Text:
+        async def respond(self, request: ModelRequest) -> ModelResponse:
+            requests.append(request)
+            usage = ModelUsage("stub", 1, 1, 0, True)
+            if TOOL_LISTING in request.prompt:
+                return ModelResponse('{"name": "add", "arguments": {"a": 1, "b": 1}}', usage)
+            return ModelResponse(WRAP_UP_REPLY, usage)
 
-    def read(args):
-        return _tool.run(decode_args(_tool, args))
-
-    f = tmp_path / "f.txt"
-    f.write_text("".join(f"line{i}\n" for i in range(1, 6)), encoding="utf-8")  # 5 lines
-    # full read: canonical "<n>\t<line>", 1-based, reaches EOF -> no marker.
-    assert read([str(f)]) == "1\tline1\n2\tline2\n3\tline3\n4\tline4\n5\tline5"
-    # offset windows from line 4 to EOF, numbered from the offset, and — since it reaches EOF —
-    # carries NO trailing marker.
-    assert read([str(f), 4]) == "4\tline4\n5\tline5"
-    # a window that stops SHORT of EOF does NOT cut silently — it says how many remain and how to page.
-    out = read([str(f), 1, 2])
-    assert out.startswith("1\tline1\n2\tline2")
-    assert "3 more line(s)" in out and "read_file(path, 3)" in out
-    # even a mid-file window that stops short reports the remainder from its own end (lines 4-5 left).
-    mid = read([str(f), 2, 2])
-    assert mid.startswith("2\tline2\n3\tline3")
-    assert "2 more line(s)" in mid and "read_file(path, 4)" in mid
-    # an EMPTY file returns an explicit marker, not "" — a bare empty string reads as a failed read to
-    # the model (it retries or gives up). (Hardening lifted from Claude Code's leaked read tool.)
-    empty = tmp_path / "empty.txt"
-    empty.write_text("", encoding="utf-8")
-    assert read([str(empty)]) == "(file is empty)"
-    # reproduce-then-kill (adversarial review, 2026-07-01): an out-of-range offset (past EOF) yielded a
-    # bare "" — the SAME ambiguity the empty-file marker kills — and limit<=0 pointed a pagination
-    # marker back to the same offset (a re-page loop). An empty window now says what happened.
-    assert read([str(f), 10]) == "(no lines at offset 10; the file has 5 line(s))"  # past EOF
-    # limit<=0 is now a typed error naming `limit` (UI sprint 097): the old message blamed the
-    # offset ("no lines at offset 2") for what was a bad limit.
-    import pytest as _pytest
-
-    with _pytest.raises(ValueError, match="limit must be >= 1"):
-        read([str(f), 2, 0])
-
-
-def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_args
-
-    _grep = SUITE["grep"]
-
-    def grep(args):
-        return _grep.run(decode_args(_grep, args))
-
-    f = tmp_path / "code.py"
-    f.write_text("foo = 1\nbar = 22\nfoo_bar = 3\n", encoding="utf-8")
-    # a regex (anchored digits) — a substring test could not express this.
-    hits = grep([r"= \d\d$", str(f)])
-    assert len(hits) == 1 and "bar = 22" in hits[0]
-    # alternation, also regex-only.
-    assert len(grep([r"^foo(_bar)? =", str(f)])) == 2
-    # an invalid regex is a typed failure the model can read, not a crash.
-    with pytest.raises(ValueError, match="invalid regex"):
-        grep(["(unclosed", str(f)])
-
-
-def test_glob_matches_files_by_pattern_sorted(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_args
-
-    _glob = SUITE["glob"]
-
-    def glob(args):
-        return _glob.run(decode_args(_glob, args))
-
-    (tmp_path / "pkg").mkdir()
-    (tmp_path / "pkg" / "a.py").write_text("", encoding="utf-8")
-    (tmp_path / "pkg" / "b.py").write_text("", encoding="utf-8")
-    (tmp_path / "pkg" / "c.txt").write_text("", encoding="utf-8")
-    hits = glob(["**/*.py", str(tmp_path)])
-    assert [h.rsplit("/", 1)[-1] for h in hits] == ["a.py", "b.py"]  # sorted, .txt excluded
-    assert hits == sorted(hits)  # stable order for a replayable list
-
-
-# ── native tool-calling parser: grounded in REAL local-model output shapes ────────────────────────
-# The two shapes below were captured live (2026-07-01) from Ollama: llama3.2:1b returns a native
-# `tool_calls` array; qwen2.5-coder:7b emits the SAME call as a bare JSON object in `content` with no
-# `tool_calls`. The parser must handle BOTH or it silently fails on one model (finding-28). Testing
-# against the recorded real shapes, not an invented one, is the point.
-
-
-def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
-    from substrate.agents.tools.tool_arguments import parse_tool_call
-
-    expected = ("tool", ("write_file", ["/tmp/hi.txt", "hello world"]))
-
-    # llama3.2:1b — native tool_calls, arguments as a dict.
-    llama = {
-        "content": "",
-        "tool_calls": [
-            {
-                "function": {
-                    "name": "write_file",
-                    "arguments": {"path": "/tmp/hi.txt", "text": "hello world"},
-                }
+    class _Native(_Text):
+        async def achat_tools(self, prompt: str, tools: list) -> dict:  # noqa: ANN001, ARG002
+            offered.append(len(tools))
+            return {
+                "content": "",
+                "tool_calls": [{"function": {"name": "add", "arguments": {"a": 1, "b": 1}}}],
             }
-        ],
-    }
-    assert parse_tool_call(llama, SUITE) == expected
 
-    # qwen2.5-coder:7b — the SAME call as a JSON object in content, tool_calls absent.
-    qwen = {
-        "content": '{\n  "name": "write_file",\n  "arguments": {\n    "path": "/tmp/hi.txt",\n    "text": "hello world"\n  }\n}',
-        "tool_calls": None,
-    }
-    assert parse_tool_call(qwen, SUITE) == expected
-
-    # a ```json-fenced call in content is still recovered (outer braces delimit it).
-    fenced = {
-        "content": '```json\n{"name": "list_dir", "arguments": {"path": "/etc"}}\n```',
-        "tool_calls": None,
-    }
-    assert parse_tool_call(fenced, SUITE) == ("tool", ("list_dir", ["/etc"]))
-
-    # named args mapped to positional in schema order (path, search, replace).
-    edit = {
-        "content": "",
-        "tool_calls": [
-            {
-                "function": {
-                    "name": "edit_file",
-                    "arguments": {"path": "f.py", "search": "a", "replace": "b"},
-                }
-            }
-        ],
-    }
-    assert parse_tool_call(edit, SUITE) == ("tool", ("edit_file", ["f.py", "a", "b"]))
-
-    # plain prose with no call -> a final answer, not a bogus tool.
-    assert parse_tool_call({"content": "The result is 20.", "tool_calls": None}, SUITE) == (
-        "answer",
-        "The result is 20.",
-    )
-    # an unknown tool name is NOT treated as a call.
-    assert parse_tool_call(
-        {"content": '{"name": "rm_rf", "arguments": {"path": "/"}}', "tool_calls": None}, SUITE
-    ) == ("answer", '{"name": "rm_rf", "arguments": {"path": "/"}}')
-
-    # reproduce-then-kill (arena, qwen2.5-coder:7b, 2026-07-01): a model that BATCHES several tool
-    # calls into one message emits concatenated objects. The old greedy first-{-to-last-} span was
-    # invalid JSON -> the whole thing degraded to a no-op FinalAnswer and ZERO tools ran. The
-    # first-balanced-object parse extracts the FIRST call; the loop runs it and the model continues.
-    batched = {
-        "content": (
-            '{"name": "write_file", "arguments": {"path": "g.py", "text": "x"}}\n'
-            '{"name": "grep", "arguments": {"regex": "x", "path": "g.py"}}'
-        ),
-        "tool_calls": None,
-    }
-    assert parse_tool_call(batched, SUITE) == ("tool", ("write_file", ["g.py", "x"]))
-
-
-def test_glob_caps_and_reports_a_huge_match(tmp_path):
-    # glob must CAP: an uncapped match over a big tree returns 100s of KB and blob-offloads the
-    # ToolResult (see the loop test below). 250 files -> 200 hits + a "N more" marker.
-    for i in range(250):
-        (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
-    from substrate.agents.tools.tool_arguments import decode_args
-
-    glob = SUITE["glob"]
-    hits = glob.run(decode_args(glob, ["**/*.py", str(tmp_path)]))
-    assert len(hits) == 201 and "more" in hits[-1]
-
-
-@pytest.mark.timeout(20)
-async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_marker(tmp_path):
-    # r2 spike (SPIKE-2026-09-15-r2-read-file-byte-cap.md): pre-fix, a read_file whose output
-    # exceeded _MAX_RESULT_BYTES (48 KB) fell to the generic "narrow the request" stub — no
-    # verb, no cursor, no continuation call. The model repeated the same call. r2: on read_file
-    # the outer wrap truncates to what fits and appends the SAME marker read_file emits when
-    # its own line window doesn't reach EOF. One shape for both caps.
-    big = tmp_path / "big.txt"
-    # 3000 lines × ~30 bytes each ≈ 90 KB of content — the raw ToolResult (line-numbered)
-    # exceeds 48 KB many times over. read_file's own line window (_MAX_READ_LINES=2000)
-    # already can't page it in one call; the byte cap trips first.
-    big.write_text(
-        "".join(f"the quick brown fox jumped {i}\n" for i in range(3000)), encoding="utf-8"
-    )
+        async def achat_tools_metered(
+            self,
+            prompt: str,
+            tools: list,
+            *,
+            system: str = "",  # noqa: ANN001, ARG002
+        ) -> tuple[dict, ModelUsage]:
+            return await self.achat_tools(prompt, tools), ModelUsage("stub", 1, 1, 0, True)
 
     result = await Runtime(tmp_path / "run").run(
-        scripted_loop(
-            tools=SUITE,
+        tool_loop_topology(
+            model_step=model_step(
+                _Native() if native else _Text(), calculator.CALCULATOR, "add 1 and 1"
+            ),
+            tools=calculator.CALCULATOR,
             deterministic=False,
-            max_steps=4,
-            script=[("read_file", [str(big)])],
+            max_steps=2,
         )
     )
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
-    tr = next(e for e in envs if e["kind"] == "ToolResult")
-    out = tr["payload"]["output"]
-    # Must NOT be the generic stub — the whole point of the r2 change.
-    assert "too large to inline" not in out
-    assert "narrow the request" not in out
-    # Must carry the actionable pagination marker with a concrete next offset.
-    assert "read_file(" in out and "for the rest" in out
-    # Truncated content is still there (line-numbered tab prefix intact).
-    assert "1\tthe quick brown fox" in out
-    # Under the cap (with a bit of margin for the marker).
-    assert len(out.encode("utf-8")) <= 48_000
-
-
-@pytest.mark.timeout(20)
-async def test_a_huge_tool_output_cannot_wedge_the_loop(tmp_path):
-    # reproduce-then-kill (seen live): glob over a big tree returned 341 KB, blob-offloading the
-    # ToolResult so `step` left the frame -> the `continue` predicate KeyError('step') -> quarantine
-    # -> the loop wedged. Now glob caps its output AND the step-read is defensive, so the loop runs
-    # clean: no PredicateQuarantined, the ToolResult is inline (not $blob), the run finalises.
-    big = tmp_path / "repo"
-    big.mkdir()
-    for i in range(250):
-        (big / f"m{i}.py").write_text("x = 1\n", encoding="utf-8")
-    result = await Runtime(tmp_path / "run").run(
-        scripted_loop(
-            tools=SUITE,
-            deterministic=False,
-            max_steps=4,
-            script=[("glob", ["**/*.py", str(big)])],
-        )
-    )
-    assert result.status == "finalised"
-    envs = list(read_record(tmp_path / "run"))
-    assert not [e for e in envs if e["kind"] == "substrate.PredicateQuarantined"]  # not wedged
-    assert not [e for e in envs if e["kind"] == "substrate.ProducerFailed"]
-    tr = next(e for e in envs if e["kind"] == "ToolResult")
-    assert (
-        "step" in tr["payload"] and "$blob" not in tr["payload"]
-    )  # inline (capped), step on the frame
-
-
-@pytest.mark.timeout(20)
-async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
-    # vision-tools V4: image bytes go to the blob store; the record's ToolResult
-    # holds only the ref dict. A 32x16 PNG is far under the 1568-px downscale bound
-    # and under the blob threshold, so no downscale runs and the stored bytes are the
-    # original bytes. Build the PNG with the stdlib so no image dependency is needed.
-    import struct
-    import zlib
-
-    from substrate.kernel.log.blobstore import BlobStore
-    from substrate.kernel.envelope import BlobRef
-
-    def _chunk(tag: bytes, data: bytes) -> bytes:
-        body = tag + data
-        return (
-            struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
-        )
-
-    def _png(w: int, h: int) -> bytes:
-        ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
-        raw = b"".join(b"\x00" + b"\xff\x00\x00" * w for _ in range(h))
-        return (
-            b"\x89PNG\r\n\x1a\n"
-            + _chunk(b"IHDR", ihdr)
-            + _chunk(b"IDAT", zlib.compress(raw))
-            + _chunk(b"IEND", b"")
-        )
-
-    img = tmp_path / "r.png"
-    img.write_bytes(_png(32, 16))
-
-    result = await Runtime(tmp_path / "run").run(
-        scripted_loop(
-            tools=SUITE,
-            deterministic=False,
-            max_steps=4,
-            script=[("read_image", [str(img)])],
-        )
-    )
-    assert result.status == "finalised"
-
-    raw = [e for e in read_record(tmp_path / "run") if e["kind"] == "ToolResult"][0]
-    out = raw["payload"]["output"]
-    # the record holds the ref dict, never the inline pixels
-    assert set(out.keys()) == {"$blob", "bytes", "width", "height"}
-    assert out["$blob"].startswith("sha256:")
-    assert out["width"] == 32 and out["height"] == 16
-    assert "PNG" not in str(out)
-
-    # the pixels live in the blob store, hash-verified on read
-    blob = BlobStore(tmp_path / "run").get(BlobRef(sha256=out["$blob"], bytes=out["bytes"]))
-    assert blob == img.read_bytes()
+    finals = [e for e in envs if e["kind"] == "FinalAnswer"]
+    assert [e["payload"]["text"] for e in finals] == [WRAP_UP_REPLY]
+    assert len([e for e in envs if e["kind"] == "ToolCall"]) == 2
+    assert TOOL_LISTING not in requests[-1].prompt
+    assert "add 1 and 1" in requests[-1].prompt
+    assert offered == ([2, 2] if native else [])

@@ -5,12 +5,24 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from examples.tool_loop import calculator
 from substrate.agents.tool_loop.topology import tool_loop_topology
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool
+from substrate.home import substrate_home
 from substrate.kernel.topology import Topology
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
+
+SUITE = file_and_shell_suite(
+    Path("."),
+    owner="test",
+    tasks=TaskTable(substrate_home() / "bash"),
+    environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+)
 
 
 def scripted_loop(
