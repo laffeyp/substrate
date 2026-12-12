@@ -74,6 +74,30 @@ class Responder(Protocol):
     async def respond(self, request: ModelRequest) -> ModelResponse: ...
 
 
+class ProviderStatusError(RuntimeError):
+    """A provider answered a model call with a status that asks the caller to wait: 429 or 503.
+    `retry_after` is the `Retry-After` header in seconds, None when the header is absent or not a
+    number; `body` is the first 400 characters of the response. `RateLimitedResponder` is the one
+    place that retries it."""
+
+    def __init__(self, status: int, retry_after: float | None, body: str) -> None:
+        super().__init__(f"provider returned HTTP {status}: body={body!r}")
+        self.status = status
+        self.retry_after = retry_after
+        self.body = body
+
+
+def parse_retry_after(header: str | None) -> float | None:
+    """`Retry-After` per RFC 7231 section 7.1.3 as seconds. Only the decimal-seconds form is read;
+    the HTTP-date form returns None, as does a missing or unparseable header."""
+    if not header:
+        return None
+    try:
+        return float(header)
+    except (TypeError, ValueError):
+        return None
+
+
 def joined_prompt(system: str, prompt: str) -> str:
     """The one string a responder with no system channel receives: the system text, a blank line,
     then the prompt (§ P.3). No system text leaves the prompt unchanged."""

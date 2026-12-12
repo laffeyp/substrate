@@ -8,13 +8,7 @@ from dataclasses import dataclass
 
 from ..model_call import ModelRequest, ModelResponse, ModelUsage
 from . import introspection
-from .connection import (
-    is_ollama_cloud_model,
-    ollama_base_url,
-    post_chat,
-    post_chat_async,
-    stream_chat,
-)
+from .connection import is_ollama_cloud_model, ollama_base_url, post_chat, stream_chat
 
 
 @dataclass(frozen=True)
@@ -203,19 +197,6 @@ class OllamaResponder:
             estimated=False,  # provider truth
         )
 
-    def _chat(
-        self, prompt: str, system: str = "", images: tuple[str, ...] = ()
-    ) -> dict[str, object]:
-        headers, payload = self._request(prompt, system=system, images=images)
-        return post_chat(
-            self._endpoint,
-            headers,
-            payload,
-            model=self._model,
-            max_retries=self._max_retries,
-            timeout=self._timeout,
-        )
-
     async def _achat(
         self,
         prompt: str,
@@ -224,7 +205,7 @@ class OllamaResponder:
         images: tuple[str, ...] = (),
     ) -> dict[str, object]:
         headers, payload = self._request(prompt, tools, system, images=images)
-        return await post_chat_async(
+        return await post_chat(
             self._endpoint,
             headers,
             payload,

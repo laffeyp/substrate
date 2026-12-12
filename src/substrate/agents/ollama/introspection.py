@@ -3,13 +3,14 @@
 
 from __future__ import annotations
 
-from ..model_capabilities import ContextTokensUnknown, DriverIntrospectionUnavailable
+from ..model_capabilities import ContextTokensUnknown
+from .connection import show_model
 
 
 def context_tokens(endpoint: str, model: str) -> int:
     """Return the driver's advertised context window in tokens.
 
-    Reads `POST <base>/api/show` with the responder's own model tag, then
+    Reads `/api/show` for the responder's own model tag, then
     iterates `model_info` for the first key ending in `.context_length`.
     Bridge mapping: `substrate/process/WORKING_AGREEMENT.md` §"Ollama /api/show"
     (verified 2026-08-25). Family names — `llama.context_length`,
@@ -19,24 +20,7 @@ def context_tokens(endpoint: str, model: str) -> int:
     when the daemon is unreachable, the body is malformed, or the request
     times out.
     """
-    import httpx  # lazy: matches the /api/chat call site
-
-    base = endpoint[: -len("/api/chat")]
-    show_url = f"{base}/api/show"
-    try:
-        # metadata lookup, not model work: bounded
-        resp = httpx.post(show_url, json={"name": model}, timeout=httpx.Timeout(30.0, connect=10.0))
-        resp.raise_for_status()
-        data = resp.json()
-    except httpx.HTTPError as exc:
-        raise DriverIntrospectionUnavailable(
-            f"OllamaResponder.context_tokens: /api/show failed for {model!r}: {exc}"
-        ) from exc
-    except ValueError as exc:
-        raise DriverIntrospectionUnavailable(
-            f"OllamaResponder.context_tokens: /api/show returned unparseable body: {exc}"
-        ) from exc
-    model_info = data.get("model_info") if isinstance(data, dict) else None
+    model_info = show_model(endpoint, model).get("model_info")
     if not isinstance(model_info, dict):
         raise ContextTokensUnknown(
             f"OllamaResponder.context_tokens: {model!r} response has no model_info dict"
@@ -52,31 +36,14 @@ def context_tokens(endpoint: str, model: str) -> int:
 def vision_capable(endpoint: str, model: str) -> bool:
     """Return whether the driver can read base64 image payloads (vision-tools).
 
-    Reads `POST <base>/api/show` with the responder's own model tag, then reads the
+    Reads `/api/show` for the responder's own model tag, then reads the
     `capabilities` list. Returns True when the list contains the string `"vision"`, False
     when it is present without `"vision"`, and raises `ContextTokensUnknown` when the
     response carries no `capabilities` field. Same posture as `context_tokens`: probe each
     call, cache nothing.
     """
-    import httpx  # lazy: matches the /api/chat call site
-
-    base = endpoint[: -len("/api/chat")]
-    show_url = f"{base}/api/show"
-    try:
-        # metadata lookup, not model work: bounded
-        resp = httpx.post(show_url, json={"name": model}, timeout=httpx.Timeout(30.0, connect=10.0))
-        resp.raise_for_status()
-        data = resp.json()
-    except httpx.HTTPError as exc:
-        raise DriverIntrospectionUnavailable(
-            f"OllamaResponder.vision_capable: /api/show failed for {model!r}: {exc}"
-        ) from exc
-    except ValueError as exc:
-        raise DriverIntrospectionUnavailable(
-            f"OllamaResponder.vision_capable: /api/show returned unparseable body: {exc}"
-        ) from exc
-    capabilities = data.get("capabilities") if isinstance(data, dict) else None
-    if capabilities is None:
+    capabilities = show_model(endpoint, model).get("capabilities")
+    if not isinstance(capabilities, list):
         raise ContextTokensUnknown(
             f"OllamaResponder.vision_capable: {model!r} response has no capabilities field"
         )

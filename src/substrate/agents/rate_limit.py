@@ -30,6 +30,8 @@ import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .model_call import ProviderStatusError, parse_retry_after
+
 if TYPE_CHECKING:
     from .model_call import ModelRequest, ModelResponse, Responder
 
@@ -168,9 +170,14 @@ class RateLimitedResponder:
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code not in (429, 503):
                         raise
-                    retry_after = _parse_retry_after(exc.response.headers.get("Retry-After"))
+                    retry_after = parse_retry_after(exc.response.headers.get("Retry-After"))
                     delay = retry_after if retry_after is not None else min(60.0, 2.0**attempt)
                     last_detail = f"HTTP {exc.response.status_code} attempt {attempt + 1}"
+                except ProviderStatusError as exc:
+                    delay = (
+                        exc.retry_after if exc.retry_after is not None else min(60.0, 2.0**attempt)
+                    )
+                    last_detail = f"HTTP {exc.status} attempt {attempt + 1}"
                 except RuntimeError as exc:
                     # OllamaResponder wraps httpx errors in RuntimeError with the status code in the
                     # message. Fallback parse for that shape (same as `arespond`).
@@ -181,19 +188,6 @@ class RateLimitedResponder:
                     last_detail = f"RuntimeError attempt {attempt + 1}: {str(exc)[:120]}"
             await asyncio.sleep(delay)
         raise ProviderRateLimited(self._key, self._quota.max_retries, last_detail)
-
-
-def _parse_retry_after(header: str | None) -> float | None:
-    """Retry-After per RFC 7231 §7.1.3: either a decimal number of seconds, or an
-    HTTP-date. Only the number form is parsed here (HTTP-date is rare in practice and
-    adds a date-parsing dependency). Returns None if the header is missing or
-    unparseable — caller falls back to exponential backoff."""
-    if not header:
-        return None
-    try:
-        return float(header)
-    except (TypeError, ValueError):
-        return None
 
 
 __all__ = [
