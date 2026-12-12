@@ -12,13 +12,11 @@ counted 585,096.
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 from typing import Any
 
 from substrate.kernel.log.record_reader import read_record
-from substrate.agents.command_line.stream_parsers import ClaudeStreamParser, StreamUsage
 from substrate.agents.command_line.responder import CliResponder
 from substrate.kernel.envelope import Event
 from substrate.session import UserMessage, session_topology
@@ -27,40 +25,6 @@ from substrate.agents.model_call import ModelUsage
 from substrate.session.views import TurnHistory
 from substrate.session.registry import SessionManifest, SessionRegistry
 from tests.support.session_build import session_config
-
-
-def _call(input_tokens: int, cache_write: int, cache_read: int) -> str:
-    usage = {
-        "input_tokens": input_tokens,
-        "cache_creation_input_tokens": cache_write,
-        "cache_read_input_tokens": cache_read,
-        "output_tokens": 5,
-    }
-    return json.dumps(
-        {
-            "type": "assistant",
-            "message": {"content": [{"type": "text", "text": "x"}], "usage": usage},
-        }
-    )
-
-
-def test_the_parser_keeps_the_first_calls_whole_input() -> None:
-    parser = ClaudeStreamParser()
-    for line in (_call(2, 6082, 11595), _call(2, 81, 17677)):
-        assert not [i for i in parser.feed(line) if isinstance(i, StreamUsage)]
-    result = {
-        "type": "result",
-        "result": "done",
-        "usage": {
-            "input_tokens": 4,
-            "cache_creation_input_tokens": 6163,
-            "cache_read_input_tokens": 29272,
-            "output_tokens": 10,
-        },
-    }
-    (usage,) = [i for i in parser.feed(json.dumps(result)) if isinstance(i, StreamUsage)]
-    assert usage.first_call_prompt_tokens == 17679  # measured on a real run, 2026-11-14
-    assert usage.prompt_tokens == 35439  # the two calls added
 
 
 def test_the_reply_carries_it_only_when_reported() -> None:

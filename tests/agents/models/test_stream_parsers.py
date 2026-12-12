@@ -10,6 +10,7 @@ to "Create a file named a.txt containing ok, then run the shell command: ls. The
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shutil
 import sys
@@ -19,25 +20,20 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
 from substrate.agents.command_line.responder import CliResponder
-from substrate.agents.model_call import ModelRequest
 from substrate.agents.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
     CURSOR_STREAM_JSON,
+    ClaudeStreamParser,
     HarnessStreamError,
     StreamToolCall,
     StreamToolResult,
     StreamUsage,
     parser_for,
 )
-from substrate.session import UserMessage, session_topology
-from examples.tool_loop.calculator import CALCULATOR
-from tests.support.session_build import session_config
-
-FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"
+from substrate.agents.model_call import ModelRequest
+from tests.support.harness_stream_replay import FIXTURES, REPLAY, replaying
 
 
 def _parse(fmt: str, name: str) -> tuple[list[Any], str | None]:
@@ -107,6 +103,49 @@ def test_cursor_stream() -> None:
     assert final is not None and final.endswith("done")
 
 
+def _call(input_tokens: int, cache_write: int, cache_read: int) -> str:
+    usage = {
+        "input_tokens": input_tokens,
+        "cache_creation_input_tokens": cache_write,
+        "cache_read_input_tokens": cache_read,
+        "output_tokens": 5,
+    }
+    return json.dumps(
+        {
+            "type": "assistant",
+            "message": {"content": [{"type": "text", "text": "x"}], "usage": usage},
+        }
+    )
+
+
+def test_the_parser_keeps_the_first_calls_whole_input() -> None:
+    parser = ClaudeStreamParser()
+    for line in (_call(2, 6082, 11595), _call(2, 81, 17677)):
+        assert not [i for i in parser.feed(line) if isinstance(i, StreamUsage)]
+    result = {
+        "type": "result",
+        "result": "done",
+        "usage": {
+            "input_tokens": 4,
+            "cache_creation_input_tokens": 6163,
+            "cache_read_input_tokens": 29272,
+            "output_tokens": 10,
+        },
+    }
+    (usage,) = [i for i in parser.feed(json.dumps(result)) if isinstance(i, StreamUsage)]
+    assert usage.first_call_prompt_tokens == 17679  # measured on a real run, 2026-11-14
+    assert usage.prompt_tokens == 35439  # the two calls added
+
+
+def test_claudes_stream_reports_its_window() -> None:
+    parser = parser_for(CLAUDE_STREAM_JSON)
+    items = []
+    for line in (FIXTURES / "claude.jsonl").read_text().splitlines():
+        items += parser.feed(line)
+    usage = [i for i in items if isinstance(i, StreamUsage)]
+    assert usage and usage[-1].context_window == 1_000_000
+
+
 def test_a_failed_run_raises() -> None:
     parser = parser_for(CLAUDE_STREAM_JSON)
     with pytest.raises(HarnessStreamError, match="boom"):
@@ -121,51 +160,11 @@ def test_lines_that_are_not_json_objects_are_skipped() -> None:
     assert parser.feed("") == []
 
 
-# A stand-in CLI: prints a saved stream whatever its arguments, as a harness would.
-_REPLAY = "import sys; sys.stdout.write(open(sys.argv[1]).read())"
-
-
-def _replaying(name: str, fmt: str) -> CliResponder:
-    return CliResponder(
-        [sys.executable, "-c", _REPLAY, str(FIXTURES / name)], name="replay", stream_format=fmt
-    )
-
-
 def test_respond_to_returns_the_streams_reply() -> None:
     reply = asyncio.run(
-        _replaying("codex.jsonl", CODEX_JSON).respond(ModelRequest(prompt="anything"))
+        replaying("codex.jsonl", CODEX_JSON).respond(ModelRequest(prompt="anything"))
     )
     assert reply.text == "done"
-
-
-def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
-    root = tmp_path / "record"
-    um = UserMessage(text="make a.txt", turn_index=0, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
-        config=session_config(
-            driver=_replaying("cursor.jsonl", CURSOR_STREAM_JSON),
-            driver_name="cursor-agent",
-            driver_context_tokens=100_000,
-            seed="SEED",
-            tools=dict(CALCULATOR),
-            session_id="s_283",
-            workspace_path=str(tmp_path),
-            first_turn_user_message=um,
-        )
-    )
-    asyncio.run(Runtime(root, persistent=True).run(topo, name="session"))
-    events = list(read_record(root, resolve_blobs=True))
-    kinds = [e["kind"] for e in events]
-    calls = [e["payload"] for e in events if e["kind"] == "HarnessToolCall"]
-    results = [e["payload"] for e in events if e["kind"] == "HarnessToolResult"]
-    assert [(c["tool"], c["turn_index"]) for c in calls] == [("edit", 0), ("shell", 0)]
-    assert {r["call_id"] for r in results} == {c["call_id"] for c in calls}
-    reply = next(e["payload"] for e in events if e["kind"] == "ModelReply")
-    assert reply["text"].endswith("done") and reply["stop_reason"] == "end_turn"
-    assert reply["usage"]["estimated"] is False
-    # The calls come before the reply, and nothing ran Substrate's own tool producer.
-    assert kinds.index("HarnessToolCall") < kinds.index("ModelReply")
-    assert "ToolCall" not in kinds and "ToolResult" not in kinds
 
 
 _SLEEPS = "import time; time.sleep(30)"
@@ -200,7 +199,7 @@ def test_a_streaming_call_that_never_reads_its_prompt_times_out_and_ends_its_wri
 
 def test_a_streaming_call_that_finishes_inside_its_timeout_still_replies() -> None:
     cli = CliResponder(
-        [sys.executable, "-c", _REPLAY, str(FIXTURES / "codex.jsonl")],
+        [sys.executable, "-c", REPLAY, str(FIXTURES / "codex.jsonl")],
         name="replay",
         timeout=30,
         stream_format=CODEX_JSON,

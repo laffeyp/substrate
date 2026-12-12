@@ -12,7 +12,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate.agents.command_line.responder import CliResponder
-from substrate.agents.command_line.stream_parsers import CLAUDE_STREAM_JSON, StreamUsage, parser_for
 from substrate.session.context_windows import (
     CONTEXT_SOURCE_CLI_SETTINGS,
     CONTEXT_SOURCE_CONFIG,
@@ -29,8 +28,6 @@ from substrate.session.transcript import (
 )
 from substrate.session.views import TurnHistory
 from substrate.kernel.envelope import Event
-
-FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"
 
 
 def test_the_model_comes_from_the_command() -> None:
@@ -99,15 +96,6 @@ def test_resolve_driver_context_reads_the_responders_command(tmp_path: Path) -> 
         200_000,
         CONTEXT_SOURCE_DOCUMENTED,
     )
-
-
-def test_claudes_stream_reports_its_window() -> None:
-    parser = parser_for(CLAUDE_STREAM_JSON)
-    items = []
-    for line in (FIXTURES / "claude.jsonl").read_text().splitlines():
-        items += parser.feed(line)
-    usage = [i for i in items if isinstance(i, StreamUsage)]
-    assert usage and usage[-1].context_window == 1_000_000
 
 
 def test_a_reported_window_reaches_the_history_view() -> None:

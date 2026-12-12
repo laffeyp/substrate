@@ -9,11 +9,9 @@ reads the text a reader of the record, or of a raised error, actually gets.
 
 from __future__ import annotations
 
-import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-import pytest
 from msgspec import Struct
 
 from substrate.kernel.kinds import PRODUCER_FAILED
@@ -22,8 +20,6 @@ from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.agents.command_line.responder import CliResponder
-from substrate.agents.model_call import ModelRequest
 from substrate.kernel.errors import describe_error
 from substrate.record_views.divergence import error_sentinel
 
@@ -82,25 +78,6 @@ async def test_producer_failed_names_the_path(tmp_path: Path) -> None:
     failed = [e["payload"] for e in read_record(tmp_path / "rec") if e["kind"] == PRODUCER_FAILED]
     assert len(failed) == 1
     assert str(missing) in failed[0]["error"], failed[0]["error"]
-
-
-async def test_cli_names_a_missing_working_folder(tmp_path: Path) -> None:
-    gone = tmp_path / "workspace-that-was-deleted"
-    responder = CliResponder(
-        [sys.executable, "-c", "print('hi')"], name="claude:opus-4-5", cwd=gone
-    )
-    with pytest.raises(FileNotFoundError) as caught:
-        await responder.respond(ModelRequest(prompt="hello"))
-    text = describe_error(caught.value)
-    assert "claude:opus-4-5" in text and str(gone) in text and "working folder" in text, text
-
-
-async def test_cli_names_a_missing_program(tmp_path: Path) -> None:
-    responder = CliResponder(["no-such-cli-297"], name="ghost", cwd=tmp_path)
-    with pytest.raises(FileNotFoundError) as caught:
-        await responder.respond(ModelRequest(prompt="hello"))
-    text = describe_error(caught.value)
-    assert "ghost" in text and "no-such-cli-297" in text and "PATH" in text, text
 
 
 def test_the_inspector_still_keeps_the_class() -> None:

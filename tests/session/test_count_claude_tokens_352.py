@@ -21,6 +21,7 @@ from substrate.session import UserMessage, session_topology
 from substrate.session import transcript
 from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
 from substrate.session.registry import SessionManifest, SessionRegistry
+from tests.support.claude_token_texts import CODE, PROSE, SEED
 from tests.support.session_build import session_config
 
 # A stand-in for Claude Code: reads the prompt on stdin and answers in its stream's shape.
@@ -31,16 +32,6 @@ usage = {"input_tokens": len(data), "cache_creation_input_tokens": 0, "cache_rea
 print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "ok"}], "usage": usage}}))
 print(json.dumps({"type": "result", "result": "ok", "usage": usage}))
 """
-CODE = "def f(x):\n    return x + 1\n" * 40  # 1,080 characters, 440 tokens
-PROSE = "alpha " * 170  # 1,020 characters, 171 tokens
-SEED = "SEED " * 400  # 2,000 characters, 800 tokens
-
-
-def test_the_tokenizer_counts() -> None:
-    assert count_tokens("hello world") == 2  # [9381, 2253], the tokenizer's own card
-    assert count_tokens("") == 0
-    assert (count_tokens(CODE), count_tokens(PROSE), count_tokens(SEED)) == (440, 171, 800)
-    assert CLAUDE_FACTOR == 1.5
 
 
 def test_four_characters_a_token_is_gone() -> None:

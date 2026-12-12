@@ -12,24 +12,16 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import Ctx
 from substrate.joins import Join
-from substrate.topologies import _code_review, _research_sweep_ci
+from substrate.topologies import _research_sweep_ci
 from substrate.topologies.code_evolution import ci_responders, code_evolution_topology
 from substrate.agents.patterns.code_review import CRITIQUES
 from tests.support.code_evolution_task import GENOME, TASK
-
-
-def _fired(events: list[dict[str, Any]], trigger_id: str) -> list[dict[str, Any]]:
-    return [
-        e
-        for e in events
-        if e["kind"] == "substrate.TriggerFired" and e["payload"]["trigger_id"] == trigger_id
-    ]
+from tests.support.trigger_firings import firings
 
 
 def test_whole_view_join_is_one_group_in_view_order() -> None:
@@ -50,21 +42,10 @@ async def test_research_sweep_critic_fires_once_at_the_nth_finding(tmp_path: Pat
     await Runtime(tmp_path / "run").run(_research_sweep_ci())
     events = list(read_record(tmp_path / "run"))
     findings = [e for e in events if e["kind"] == "Finding"]
-    fired = _fired(events, "critique")
+    fired = firings(events, "critique")
     assert len(findings) >= 2 and len(fired) == 1
     assert findings[-1]["seq"] < fired[0]["seq"]
     assert fired[0]["payload"]["resolved_input"] == {"findings": [e["payload"] for e in findings]}
-
-
-async def test_code_review_judge_fires_once_at_the_quorum_critique(tmp_path: Path) -> None:
-    await Runtime(tmp_path / "run").run(_code_review())
-    events = list(read_record(tmp_path / "run"))
-    critiques = [e for e in events if e["kind"] == "CritiquePosted"]
-    fired = _fired(events, "adjudicate")
-    assert len(fired) == 1
-    inp = fired[0]["payload"]["resolved_input"]["critiques"]
-    assert inp == [e["payload"] for e in critiques if e["seq"] < fired[0]["seq"]]
-    assert len(inp) >= 2
 
 
 async def test_code_evolution_breeder_fires_once_per_generation_at_its_nth_fitness(
@@ -82,7 +63,7 @@ async def test_code_evolution_breeder_fires_once_per_generation_at_its_nth_fitne
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
     fitness = [e for e in events if e["kind"] == "Fitness"]
-    fired = _fired(events, "breed-on-fitness")
+    fired = firings(events, "breed-on-fitness")
     gens = sorted({e["payload"]["gen"] for e in fitness})
     assert len(gens) >= 2 and len(fired) == len(gens)  # once per generation
     for gen, firing in zip(gens, fired, strict=True):

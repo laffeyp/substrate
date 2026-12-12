@@ -3,113 +3,21 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from examples.tool_loop.calculator import CALCULATOR
 from substrate.agents.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
-    CODEX_JSON,
-    CURSOR_STREAM_JSON,
     StreamReply,
-    StreamText,
-    StreamThinking,
-    StreamToolCall,
-    StreamToolResult,
-    StreamUsage,
     parser_for,
 )
+from substrate.kernel.log.record_reader import read_record
+from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
-from examples.tool_loop.calculator import CALCULATOR
+from tests.support.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
 from tests.support.session_build import session_config
-
-THINKING = "The user wants a file. Write it, then list the directory."
-INTERIM = "Creating a.txt now."
-FINAL = "Created a.txt and listed the directory."
-
-
-def _assistant(*parts: dict[str, Any]) -> str:
-    return json.dumps({"type": "assistant", "message": {"content": list(parts)}})
-
-
-CLAUDE_LINES = [
-    json.dumps({"type": "system", "subtype": "init"}),
-    _assistant({"type": "thinking", "thinking": THINKING, "signature": "sig"}),
-    _assistant({"type": "text", "text": INTERIM}),
-    _assistant({"type": "tool_use", "id": "toolu_1", "name": "Bash", "input": {"command": "ls"}}),
-    json.dumps(
-        {
-            "type": "user",
-            "message": {
-                "content": [
-                    {
-                        "type": "tool_result",
-                        "tool_use_id": "toolu_1",
-                        "content": "a.txt",
-                        "is_error": False,
-                    }
-                ]
-            },
-        }
-    ),
-    json.dumps(
-        {
-            "type": "result",
-            "subtype": "success",
-            "is_error": False,
-            "result": FINAL,
-            "usage": {"input_tokens": 5, "output_tokens": 9},
-        }
-    ),
-]
-
-
-def test_claude_parser_yields_thinking_text_call_result_and_usage_in_order() -> None:
-    parser = parser_for(CLAUDE_STREAM_JSON)
-    items: list[Any] = []
-    for line in CLAUDE_LINES:
-        items += parser.feed(line)
-    assert items == [
-        StreamThinking(THINKING),
-        StreamText(INTERIM),
-        StreamToolCall(call_id="toolu_1", tool="Bash", args={"command": "ls"}),
-        StreamToolResult(call_id="toolu_1", ok=True, output="a.txt"),
-        StreamUsage(prompt_tokens=5, completion_tokens=9, context_window=None),
-    ]
-    assert parser.final_text == FINAL
-
-
-def test_claude_parser_skips_an_empty_thinking_part_and_reads_text_only_from_assistant() -> None:
-    parser = parser_for(CLAUDE_STREAM_JSON)
-    assert parser.feed(_assistant({"type": "thinking", "thinking": "", "signature": "s"})) == []
-    user_text = json.dumps(
-        {"type": "user", "message": {"content": [{"type": "text", "text": "hi"}]}}
-    )
-    assert parser.feed(user_text) == []
-
-
-def test_cursor_parser_reads_thinking_deltas_and_assistant_text() -> None:
-    parser = parser_for(CURSOR_STREAM_JSON)
-    delta = {"type": "thinking", "subtype": "delta", "text": "Plan. "}
-    done = {"type": "thinking", "subtype": "completed"}
-    assert parser.feed(json.dumps(delta)) == [StreamThinking("Plan. ")]
-    assert parser.feed(json.dumps(done)) == []
-    assert parser.feed(_assistant({"type": "text", "text": INTERIM})) == [StreamText(INTERIM)]
-
-
-def test_codex_parser_reads_interim_agent_messages_and_invents_no_thinking() -> None:
-    parser = parser_for(CODEX_JSON)
-    message = {
-        "type": "item.completed",
-        "item": {"id": "i0", "type": "agent_message", "text": INTERIM},
-    }
-    started = {"type": "item.started", "item": {"id": "i1", "type": "agent_message", "text": ""}}
-    assert parser.feed(json.dumps(message)) == [StreamText(INTERIM)]
-    assert parser.feed(json.dumps(started)) == []
-    assert parser.final_text == INTERIM
 
 
 class _ScriptedHarness:
