@@ -62,26 +62,26 @@ class Event(Struct, frozen=True):
     payload: Any
 
     @classmethod
-    def from_envelope(cls, env: dict[str, Any]) -> Event:
+    def from_envelope(cls, envelope: dict[str, Any]) -> Event:
         """The Event a stored record envelope describes (the resume fold and inspect replay
         events read back from a record: two copies of this)."""
-        ref = env.get("producer")
+        producer_fields = envelope.get("producer")
         producer = (
             ProducerRef(
-                kind=str(ref.get("kind", "")),
-                instance=str(ref.get("instance", "")),
-                parent=ref.get("parent"),
+                kind=str(producer_fields.get("kind", "")),
+                instance=str(producer_fields.get("instance", "")),
+                parent=producer_fields.get("parent"),
             )
-            if isinstance(ref, dict)
+            if isinstance(producer_fields, dict)
             else None
         )
         return cls(
-            seq=int(env["seq"]),
-            kind=str(env["kind"]),
-            schema=str(env.get("schema", "")),
+            seq=int(envelope["seq"]),
+            kind=str(envelope["kind"]),
+            schema=str(envelope.get("schema", "")),
             producer=producer,
-            t=float(env.get("t", 0.0)),
-            payload=env.get("payload"),
+            t=float(envelope.get("t", 0.0)),
+            payload=envelope.get("payload"),
         )
 
 
