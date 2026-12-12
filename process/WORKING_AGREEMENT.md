@@ -102,6 +102,8 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | The kind vocabulary (`VOCAB_VERSION`, `RESERVED_PREFIX`, the twelve kinds, `LIFECYCLE_KINDS`, `FAILURE_KINDS`, `InvalidReason`, `RunStatus`, `RunFailureReason`, `RunPhase`) | `substrate/kernel/kinds.py` | Writes no state (B1). |
 | The naming rule (the id NewTypes, kebab case, `_wire_kind`) | `substrate/kernel/names.py` | Writes no state (B1). |
 | `substrate_home` (the per-user state root: `SUBSTRATE_HOME`, else `~/.substrate`) | `substrate/home.py` | Writes no state (B1, ruling 8). |
+| The run record's writer (`RecordWriter`, the fsync policies) | `substrate/kernel/log/record_writer.py` | Hides the fsync policy, `F_FULLFSYNC`, the roll threshold; writes the segment files, their seal and rename, and `manifest.json` (B7). |
+| The run record's reader (segment listing, CRC and seq checks, blob redemption, tail and range reads, `read_record`) | `substrate/kernel/log/record_reader.py` | Its one write is truncating the hot segment's torn tail (B7). |
 
 ---
 
