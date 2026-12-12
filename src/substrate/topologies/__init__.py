@@ -46,15 +46,6 @@ from .prisoners_dilemma import prisoners_dilemma_topology
 from .recursive_decomposition import recursive_decomposition_topology
 
 
-# Lazy to break the cycle: topologies/__init__.py → session.ci → session.topology → session
-# subpackage files that reach back into topologies.tool_loop wire structs. The lazy
-# accessor runs after module-load, so the cycle does not re-form at runtime.
-def ci_session_topology() -> Topology:
-    from substrate.session.ci import ci_session_topology as _impl
-
-    return _impl()
-
-
 _Topo = Topology
 
 
@@ -158,13 +149,6 @@ def _research_sweep_ci() -> _Topo:
     )
 
 
-def _daily_ci() -> _Topo:
-    """`daily` wraps session_topology. The CI variant reuses the
-    scripted opener shipped for `session` — a three-turn
-    walk ending in /exit that finalises the record cleanly."""
-    return ci_session_topology()
-
-
 # name -> a zero-arg factory returning the CI-default configured topology.
 BUNDLED: dict[str, Callable[[], _Topo]] = {
     "code_review": _code_review,
@@ -187,21 +171,12 @@ BUNDLED: dict[str, Callable[[], _Topo]] = {
     # an asymmetric, MOVING glider (vs the symmetric blinker) — the fixture that lets the pixel-decode
     # harness catch a pure mirror render bug the mirror-symmetric blinker cannot show.
     "game_of_life_glider": lambda: game_of_life_topology(initial=glider(), generations=4),
-    # Sprint 209b: the daily-driver session topology. `session_topology` itself terminates on
-    # `pause_await_input(Park)` — the correct shape for a driver conversation — but does not
-    # finalise in one `.run()`, so `gen_topology_records.py` cannot record it directly. The
-    # `ci_session_topology` wrapper adds an opener producer that walks a three-turn script
-    # ending in `/exit`, and overrides the termination to `threshold_count(SessionEnded, 1)`
-    # so the CI record finalises cleanly. Everything else — Structs, triggers, Views — comes
-    # from `session_topology` unchanged.
-    "session": ci_session_topology,
     # Sprint 224b: CI-mode factories for the four shipped applications.
     # Every entry runs deterministic (no network), finalises cleanly, and
     # `substrate demo replay <name>` walks the committed record.
     "fanout_review": _fanout_review_ci,
     "best_of_n_verified": _best_of_n_verified_ci,
     "research_sweep": _research_sweep_ci,
-    "daily": _daily_ci,
 }
 
 # Map a BUNDLED key back to the directory where its committed CI record lives.

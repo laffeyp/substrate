@@ -26,8 +26,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from examples.tool_loop import calculator
-from substrate.agents.tool_loop.topology import tool_loop_topology
+from tests.support.tool_loop import scripted_loop
 from substrate.agents.tool_loop.events import ToolProgress
 from substrate.tools.tools import FULL_SUITE
 
@@ -39,11 +38,11 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
     # sees them as separate reads. The delay is inside bash, not Python.
     cmd = "echo one; sleep 0.05; echo two; sleep 0.05; echo three"
     await Runtime(root).run(
-        tool_loop_topology(
-            model_step=calculator.model_step([("bash", [cmd])]),
+        scripted_loop(
             tools=FULL_SUITE,
             deterministic=False,
             max_steps=4,
+            script=[("bash", [cmd])],
         )
     )
     envs = list(read_record(root))
@@ -83,12 +82,7 @@ async def test_bash_progress_stream_is_byte_identical_to_the_contextvar_era(tmp_
     root = tmp_path / "rec"
     cmd = "echo one; sleep 0.2; echo two; sleep 0.2; printf 'tail-no-newline'"
     await Runtime(root).run(
-        tool_loop_topology(
-            model_step=calculator.model_step([("bash", [cmd])]),
-            tools=FULL_SUITE,
-            deterministic=False,
-            max_steps=4,
-        )
+        scripted_loop(tools=FULL_SUITE, deterministic=False, max_steps=4, script=[("bash", [cmd])])
     )
     payloads = [e["payload"] for e in read_record(root) if e.get("kind") == "ToolProgress"]
     base = {"call_id": "c0", "tool": "bash", "step": 0}

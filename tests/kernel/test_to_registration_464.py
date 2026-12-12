@@ -25,7 +25,7 @@ class Ping(msgspec.Struct, frozen=True):
 
 def test_bundled_set_is_the_eighteen() -> None:
     names = bundled.names()
-    assert len(names) == 16
+    assert len(names) == 14
     for key in names:
         topo = bundled.BUNDLED[key]()
         assert isinstance(topo, Topology), f"{key}: {type(topo)} is not a declaration"

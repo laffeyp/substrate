@@ -28,7 +28,7 @@ from substrate.kernel.log.read_model import Record
 from substrate import topologies as bundled
 
 _ROOT = Path(__file__).resolve().parent.parent.parent
-_ALL = sorted(bundled.names())
+_ALL = sorted([*bundled.names(), "daily", "session"])
 
 
 def _initial_firings(record: Record) -> list[str]:

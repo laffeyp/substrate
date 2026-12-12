@@ -5,7 +5,8 @@
 SINGLE SOURCE: the records are generated from the BUNDLED REGISTRY — the exact factories behind
 `substrate run --topology <name>` / `substrate demo run <name>` — so `demo replay <name>` (the
 committed record) and `demo run <name>` (a live run) always match (review #25 finding A). Add a
-topology to `bundled.BUNDLED` and it gets a record here automatically.
+topology to `bundled.BUNDLED` and it gets a record here automatically. `session` and `daily`
+are the CI session built with the calculator's tools, which the package does not hold.
 
 Regenerate with `uv run python scripts/gen_topology_records.py`. The wall-clock `t` varies per
 generation (excluded from D-8 log-equivalence); the event SEQUENCE and the decision hashes are
@@ -16,11 +17,17 @@ from __future__ import annotations
 
 import asyncio
 import shutil
+import sys
 from pathlib import Path
 
-from substrate.kernel.runtime import Runtime
-from substrate import topologies as bundled
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from examples.tool_loop.calculator import CALCULATOR  # noqa: E402
+from substrate import topologies as bundled  # noqa: E402
+from substrate.kernel.runtime import Runtime  # noqa: E402
+from substrate.session.ci import ci_session_topology  # noqa: E402
+
+CI_SESSION_RECORDS = ("session", "daily")
 TOPOS = Path(__file__).resolve().parent.parent / "src" / "substrate" / "topologies"
 
 
@@ -38,9 +45,13 @@ async def main() -> None:
     names = bundled.names()
     for name in names:
         await Runtime(_fresh(name)).run(bundled.BUNDLED[name]())
+    for name in CI_SESSION_RECORDS:
+        await Runtime(_fresh(name)).run(ci_session_topology(tools=CALCULATOR))
     for lock in TOPOS.rglob(".lock"):  # runtime lock markers are not part of the durable record
         lock.unlink()
-    print(f"wrote CI-mode records for {len(names)} bundled topologies under {TOPOS}")
+    print(
+        f"wrote CI-mode records for {len(names) + len(CI_SESSION_RECORDS)} topologies under {TOPOS}"
+    )
 
 
 if __name__ == "__main__":

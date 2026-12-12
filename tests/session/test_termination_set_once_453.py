@@ -12,7 +12,7 @@ from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.termination import TerminationPolicy
 from substrate.session import SessionEnded, session_topology
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.session.config import SessionConfig
 from examples.tool_loop.calculator import CALCULATOR
 
@@ -48,6 +48,6 @@ def test_config_termination_is_the_one_set() -> None:
 
 
 def test_ci_session_topology_records_session_ended_set_once() -> None:
-    termination = ci_session_topology(turns=("hi", "/exit")).termination
+    termination = calculator_ci_session(turns=("hi", "/exit")).termination
     assert termination is not None
     assert termination.name == f"threshold_count({SessionEnded.__name__},1)"

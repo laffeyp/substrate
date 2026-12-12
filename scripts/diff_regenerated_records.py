@@ -103,7 +103,7 @@ def main() -> int:
     base = parser.parse_args().base
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
-        for name in sorted(bundled.names()):
+        for name in sorted([*bundled.names(), "daily", "session"]):
             new_root = bundled.record_path(name)
             old_root = _base_copy(new_root, base, Path(tmp) / name)
             old = list(read_record(old_root))
@@ -114,7 +114,7 @@ def main() -> int:
                 + "".join(f"\n      {p}" for p in problems)
             )
             failed += bool(problems)
-    total = len(bundled.names())
+    total = len(bundled.names()) + 2
     print(f"{total - failed} of {total} records differ only by the vocab_version stamp")
     return 1 if failed else 0
 

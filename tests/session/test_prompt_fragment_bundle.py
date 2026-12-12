@@ -26,7 +26,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.session.bundles import Bundle
 from substrate.session import session_prompt_producer as sp
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 
 
 def test_bundle_methodology_fragment_lands_for_shipped_session_bundle(tmp_path: Path) -> None:
@@ -35,7 +35,7 @@ def test_bundle_methodology_fragment_lands_for_shipped_session_bundle(tmp_path: 
     shipped methodology.md and whose provenance names the bundle."""
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("hi", "/exit"),
             session_id="s_bundle_meth",
             bundle="session",
@@ -67,7 +67,7 @@ def test_bundle_style_empty_for_shipped_harness_bundle(tmp_path: Path) -> None:
     test — which is the point of the pin."""
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("hi", "/exit"),
             session_id="s_bundle_pers_empty",
             bundle="session",
@@ -121,7 +121,7 @@ def test_no_bundle_kwarg_yields_zero_bundle_fragments(tmp_path: Path) -> None:
     fragments of either kind. Existing callers unaffected."""
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("hi", "/exit"),
             session_id="s_no_bundle",
         )

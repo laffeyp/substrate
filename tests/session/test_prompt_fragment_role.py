@@ -33,7 +33,7 @@ import pytest
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.registration import RegistrationError
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.session.roles import (
     resolve_role_prompt,
     resolve_role_prompt_with_source,
@@ -50,7 +50,7 @@ def test_role_fragment_lands_for_reviewer(tmp_path: Path) -> None:
 
     async def _run() -> None:
         record_root = tmp_path / "ci"
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("hi", "/exit"),
             session_id="s_role_reviewer",
             role="reviewer",
@@ -79,7 +79,7 @@ def test_role_fragment_absent_when_role_kwarg_omitted(tmp_path: Path) -> None:
 
     async def _run() -> None:
         record_root = tmp_path / "ci"
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("hi", "/exit"),
             session_id="s_no_role",
         )
@@ -101,7 +101,7 @@ def test_role_fragment_fires_exactly_once_across_turns(tmp_path: Path) -> None:
 
     async def _run() -> None:
         record_root = tmp_path / "ci"
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("a", "b", "c", "d", "/exit"),
             session_id="s_role_once",
             role="planner",

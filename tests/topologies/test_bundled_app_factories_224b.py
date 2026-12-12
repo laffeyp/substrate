@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 224b — four shipped applications land BUNDLED CI-mode factories.
+"""Sprint 224b — three shipped applications land BUNDLED CI-mode factories.
 
 Every entry runs deterministic, finalises without a terminal error, and
 the record carries the application's terminal envelope (Verdict, Solved,
@@ -19,7 +19,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate import topologies as bundled
 
-APPLICATION_NAMES = ("fanout_review", "best_of_n_verified", "research_sweep", "daily")
+APPLICATION_NAMES = ("fanout_review", "best_of_n_verified", "research_sweep")
 
 
 @pytest.mark.parametrize("name", APPLICATION_NAMES)

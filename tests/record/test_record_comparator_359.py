@@ -27,7 +27,7 @@ from typing import Any
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences, first_divergence, load_name_map
-from substrate import topologies as bundled
+from tests.support.ci_session import calculator_ci_session
 
 _COMMITTED_RECORD = (
     Path(__file__).resolve().parent.parent.parent
@@ -61,7 +61,7 @@ def _rename_value(value: Any, old: str, new: str) -> Any:
 async def _fresh_session_root(tmp_path: Path) -> Path:
     """Run the bundled CI session to a fresh record root (new run_id / instance ULIDs / t)."""
     root = tmp_path / "sess-fresh"
-    await Runtime(root).run(bundled.BUNDLED["session"]())
+    await Runtime(root).run(calculator_ci_session())
     return root
 
 
