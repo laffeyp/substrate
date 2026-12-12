@@ -20,8 +20,6 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-import msgspec
-
 from ..agents.deterministic_responder import DeterministicResponder
 from ..agents.model_capabilities import (
     ContextTokensUnknown,
@@ -33,6 +31,7 @@ from ..agents.model_call import Responder
 from .bundles import LEGACY_BUNDLE_NAMES
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from .model_class import LEVEL_BUNDLES
+from .notices import ended_run_line, ended_task_line
 from ..agents.token_count import count_tokens
 from .structs import (
     BackgroundTaskEnded,
@@ -379,20 +378,9 @@ def _event_lines(
         state.harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
         return [f"HARNESS TOOL {payload.get('tool', '?')}: args={payload.get('args', {})}"]
     if kind == _KIND_BACKGROUND_TASK_ENDED:
-        # the model keeps hearing that a background task ended
-        from .topology import BackgroundTaskEnded, background_notice
-
-        try:
-            return [background_notice(BackgroundTaskEnded(**payload))]
-        except TypeError:
-            return [f"[background task {payload.get('task_id', '?')} ended]"]
+        return [ended_task_line(payload)]
     if kind == _KIND_TOPOLOGY_RUN_ENDED:
-        from .topology import run_notice
-
-        try:
-            return [run_notice(msgspec.convert(payload, TopologyRunEnded))]
-        except (msgspec.ValidationError, TypeError):
-            return [f"[run {payload.get('run_id', '?')} ended]"]
+        return [ended_run_line(payload)]
     if kind == _KIND_FINAL_ANSWER:
         # Records before v0.3 (vocabulary § K.3): a plain reply wrote a ModelReply and a
         # FinalAnswer with the same text; the driver read every answer twice (). A

@@ -31,6 +31,7 @@ from .delegate import (
     make_delegate,
     prefix_context_slice,
 )
+from .notices import background_notice, run_notice
 from .pair_coding_composite import pair_coding_application
 from .templates.interpolate import TemplateError, parse_template_header, render
 from .topology import (
@@ -61,10 +62,8 @@ from .topology import (
     TopologyRunStarted,
     TranscriptCompacted,
     UserMessage,
-    background_notice,
     resolve_driver_context,
     resolve_driver_context_tokens,
-    run_notice,
     session_topology,
     thinking_frames,
 )

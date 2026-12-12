@@ -46,19 +46,17 @@ from ..kernel.view import View
 from ..kernel.names import ViewName
 from ..kernel.termination import TerminationPolicy
 from ..kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
-from substrate.agents.tools.background_tasks import TaskStatus
 from substrate.agents.tool_loop.events import ToolCallOrigin
 from substrate.agents.tool_loop.tool_runner import tool_runner
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call, suite_describe
-from substrate.tools import TOOL_NAME_BUILD, TOOL_NAME_REVIEW
+from .notices import background_notice, run_notice
 from ..kernel.constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
     SessionProducerKind,
     SessionTriggerId,
     CONTINUED_SLASH_SOURCE,
     Attachment,
-    RunOutcome,
     Control,
     PromptSource,
     COMPACTION_REASON_WINDOW_EXCEEDED,
@@ -192,56 +190,6 @@ async def _native_stream(
         yield ModelReplyFragment(
             chunk="", offset=offsets["content"], eof=True, turn_index=turn_index, step=step
         )
-
-
-def background_notice(e: BackgroundTaskEnded) -> str:
-    """The one line the model reads about an ended task."""
-    how = (
-        f"exited {e.exit}"
-        if e.status == TaskStatus.EXITED
-        else f"was stopped ({e.stopped_because})"
-    )
-    tail = (e.stdout_tail + e.stderr_tail).strip()[-300:]
-    last = f"; last output: {tail}" if tail else ""
-    return f"[background task {e.task_id} ({e.command[:120]}) {how} after {e.runtime_s:g} s{last}]"
-
-
-# A run's words can be its whole output (a review), so the notice carries them up to this length;
-# past it, the notice says how to read the rest.
-_NOTICE_CAP_CHARS = 4000
-
-
-def run_notice(e: TopologyRunEnded) -> str:
-    """What the caller's model reads about an ended run: its outcome and what it said."""
-    said = ""
-    if e.report is not None:
-        said = e.report.reply.strip()
-    if len(said) > _NOTICE_CAP_CHARS:
-        said = (
-            said[:_NOTICE_CAP_CHARS]
-            + f"\n[cut at {_NOTICE_CAP_CHARS:,} characters; run(run_id={e.run_id!r}, "
-            "action='events') reads the report]"
-        )
-    tail = f": {said}" if said else ""
-    return f"[run {e.run_id} ({e.topology}) ended {e.outcome.value}{tail}]{_next_moves(e)}"
-
-
-def _next_moves(e: TopologyRunEnded) -> str:
-    """What the caller can do with what an ended run left: a build's branch, a review's findings."""
-    if e.report is None or e.outcome is not RunOutcome.DONE:
-        return ""
-    if e.topology == TOOL_NAME_BUILD and e.report.branch:
-        b = e.report.branch
-        return (
-            f"\nThe branch {b} is not merged. `git diff HEAD...{b}` shows it; "
-            f"review(target={b!r}) has it reviewed; `git merge {b}` takes it."
-        )
-    if e.topology == TOOL_NAME_REVIEW:
-        return (
-            "\nFor each finding: fix it yourself, build(task=…) a fix on its own branch, "
-            "or say why it does not apply."
-        )
-    return ""
 
 
 # The core producer bodies. The model producer reads the just-appended UserMessage /
