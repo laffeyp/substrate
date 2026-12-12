@@ -2,8 +2,9 @@
 
 import-linter cannot say this: its wildcards replace a whole module name, and `foo*` is not a
 valid expression (import-linter 2.11, docs/contract_types/index.md, "Wildcards"). So the rule is
-this script, which parses every tracked .py file under src/substrate (`git ls-files`, never the
-working tree) and reports each import whose dotted name has a part containing one of the names.
+this script, which parses every tracked .py file under src/substrate (listed by `git ls-files`,
+read from the index with `git show :<path>`, never from the working tree) and reports each import
+whose dotted name has a part containing one of the names.
 `from pkg import name` counts as an import of `pkg.name` when `pkg.name` is a tracked module.
 
 BASELINE holds the imports that exist today, each by file and imported module: the CLI's
@@ -37,7 +38,13 @@ BASELINE = frozenset(
 
 
 def _run_git(*arguments: str) -> str:
-    return subprocess.run(["git", *arguments], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(
+        ["git", *arguments], check=True, capture_output=True, encoding="utf-8"
+    ).stdout
+
+
+def _indexed_source(root: str, name: str) -> str:
+    return _run_git("-C", root, "show", f":{name}")
 
 
 def _module_name(path: str) -> str:
@@ -80,7 +87,7 @@ def main() -> int:
     seen: set[tuple[str, str]] = set()
     failures: list[str] = []
     for name in tracked:
-        source = Path(root, name).read_text(encoding="utf-8")
+        source = _indexed_source(root, name)
         for lineno, dotted in _imported_modules(ast.parse(source, name), name, known):
             if not _has_forbidden_part(dotted):
                 continue
