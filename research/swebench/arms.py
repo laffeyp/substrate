@@ -88,49 +88,6 @@ def swebench_solver_arm(
     return Arm(name=name, role=role, build=build)
 
 
-def _repair_and_grade_topology_from_payload(
-    payload: PreparedPayload,
-    responders: list[Any],
-    *,
-    n: int,
-    max_rounds: int,
-    dataset_name: str,
-    model_name: str,
-    run_id: str,
-    report_dir: Any,
-    grade_timeout_seconds: int,
-    split: str = "test",
-    namespace: str = "swebench",
-) -> Topology:
-    """Sprint 197 (roadmap v2 S6 consumer): reconstruct `swebench_solve_and_grade_topology` for a
-    prepared Case payload. Same Adapter contract as `solver_topology_from_payload`, but the
-    topology emits `GradeResult` on the cell's record; the paired `swebench_log_projection_oracle`
-    reads it off. `instance_id` comes from the payload's `image` (which encodes it) — the
-    payload's `image` is deterministic per instance_id via `instance_image`."""
-    from research.swebench.solve_and_grade import swebench_solve_and_grade_topology
-
-    # Extract instance_id from the image string (`swebench.eval.<arch>.<instance>.<hash>`).
-    # the payload doesn't carry instance_id directly; it's on the Case's
-    # `ground_truth`. Callers pass instance_id explicitly via the Arm's build closure.
-    return swebench_solve_and_grade_topology(
-        responders=responders,
-        base_checkout=str(payload["base_checkout"]),
-        issue=str(payload["issue"]),
-        repo_skeleton=str(payload["repo_skeleton"]),
-        known_files=set(payload["known_files"]),
-        instance_id=run_id,  # caller passes instance_id-derived run_id (see arm helper)
-        dataset_name=dataset_name,
-        model_name=model_name,
-        run_id=run_id,
-        report_dir=report_dir,
-        grade_timeout_seconds=grade_timeout_seconds,
-        split=split,
-        namespace=namespace,
-        n=n,
-        max_rounds=max_rounds,
-    )
-
-
 def swebench_solve_and_grade_arm(
     name: str,
     role: str,

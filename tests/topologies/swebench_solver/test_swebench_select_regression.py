@@ -5,7 +5,6 @@ observable is the chosen regression file set. Includes the real flask-4045 shape
 src/flask/blueprints.py, so test_blueprints.py is change-related and must be EXCLUDED (stem match), while an
 unrelated test like test_json.py stays IN the regression set."""
 
-from research.swebench.solver.select_execution import resolve_regression
 from research.swebench.solver.select_regression import (
     canonical_test_modules,
     discover_test_modules,
@@ -137,13 +136,3 @@ def test_exclude_delta_names_the_harness_assist() -> None:
     assert exclude_delta(test_files, touched, exclude={"other/test_weird.py"}) == [
         "other/test_weird.py"
     ]
-
-
-def test_resolve_regression_static_vs_planner() -> None:
-    # a static string is the same for every patch with no scope; a planner tailors command + scope per patch.
-    static = resolve_regression("REG", "any patch")
-    assert static.command == "REG" and static.files is None
-    plan = make_regression_planner(_SPEC, ["tests/test_json.py"], exclude=set())
-    run = resolve_regression(plan, _FLASK_PATCH)
-    assert run.command.endswith("pytest -rA --continue-on-collection-errors tests/test_json.py")
-    assert run.files == frozenset({"tests/test_json.py"})

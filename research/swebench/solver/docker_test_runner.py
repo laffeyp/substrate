@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """DockerTestRunner — run an instance's tests in its container with a candidate patch applied.
 
-Implements the TestRunner protocol. Env-gated (needs Docker + the per-instance swebench eval image). On
+Env-gated (needs Docker + the per-instance swebench eval image). On
 arm64 it runs under emulation (`--platform linux/amd64`) — the path the gold smoke proved works. The repo
 lives at /testbed in the image (checked out at base_commit), so a model_patch (a git diff from base_commit)
 applies cleanly.
