@@ -8,7 +8,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from research.assay.run import CellOutcome, UsageTotals
 from research.assay.suite import Arm, Case
@@ -385,3 +385,53 @@ def build_arms_for_mode(
     raise SystemExit(
         f"SWEBENCH_ARMS={arms_mode!r} unknown — one of solver | pass1 | matrix | solve_and_grade"
     )
+
+
+def preflight_models(models: list[str]) -> None:
+    """Ping every declared model; halt at startup if any doesn't respond. A dead model
+    produces silent zero-patch rows across every arm — fail loud, not with 1800 fake fails."""
+    if not models or os.environ.get("SWEBENCH_SKIP_MODEL_PREFLIGHT", "0") == "1":
+        return
+    import httpx
+
+    print(f"model pre-flight: pinging {len(models)} declared model(s)...", flush=True)
+    dead: list[tuple[str, int | str]] = []
+    for m in models:
+        try:
+            r = httpx.post(
+                "http://127.0.0.1:11434/api/chat",
+                json={"model": m, "messages": [{"role": "user", "content": "ok"}], "stream": False},
+                timeout=30.0,
+            )
+            if r.status_code != 200:
+                dead.append((m, r.status_code))
+                print(f"  {m}: HTTP {r.status_code} — DEAD", flush=True)
+            else:
+                print(f"  {m}: ok", flush=True)
+        except httpx.HTTPError as exc:
+            dead.append((m, repr(exc)))
+            print(f"  {m}: {exc!r} — DEAD", flush=True)
+    if dead:
+        raise SystemExit(
+            f"model pre-flight FAILED: {len(dead)} dead model(s): {dead}. "
+            "Set SWEBENCH_SKIP_MODEL_PREFLIGHT=1 to override."
+        )
+
+
+def interleave_by_repo(ds: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Deterministic round-robin across repos so 8 concurrent workers pick 8 different
+    repos rather than 8 astropy instances back-to-back."""
+    from collections import defaultdict
+
+    by_repo: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for inst in ds:
+        by_repo[str(inst["repo"])].append(inst)
+    interleaved: list[dict[str, Any]] = []
+    idx = {r: 0 for r in by_repo}
+    while any(idx[r] < len(v) for r, v in by_repo.items()):
+        for repo in sorted(by_repo):
+            i = idx[repo]
+            if i < len(by_repo[repo]):
+                interleaved.append(by_repo[repo][i])
+                idx[repo] = i + 1
+    return interleaved

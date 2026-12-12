@@ -93,6 +93,8 @@ from research.swebench.suite import (  # noqa: E402
 from research.swebench.confirmatory import (  # noqa: E402
     build_arms_for_mode,
     classify_cell_error,
+    interleave_by_repo,
+    preflight_models,
     shape_row,
     write_cases_sidecar,
 )
@@ -226,56 +228,6 @@ async def _prepull_images(ds: list[dict[str, Any]]) -> None:
         print(pr if not isinstance(pr, BaseException) else f"  pull error: {pr!r}", flush=True)
 
 
-def _preflight_models(models: list[str]) -> None:
-    """Ping every declared model; halt at startup if any doesn't respond. A dead model
-    produces silent zero-patch rows across every arm — fail loud, not with 1800 fake fails."""
-    if not models or os.environ.get("SWEBENCH_SKIP_MODEL_PREFLIGHT", "0") == "1":
-        return
-    import httpx
-
-    print(f"model pre-flight: pinging {len(models)} declared model(s)...", flush=True)
-    dead: list[tuple[str, int | str]] = []
-    for m in models:
-        try:
-            r = httpx.post(
-                "http://127.0.0.1:11434/api/chat",
-                json={"model": m, "messages": [{"role": "user", "content": "ok"}], "stream": False},
-                timeout=30.0,
-            )
-            if r.status_code != 200:
-                dead.append((m, r.status_code))
-                print(f"  {m}: HTTP {r.status_code} — DEAD", flush=True)
-            else:
-                print(f"  {m}: ok", flush=True)
-        except httpx.HTTPError as exc:
-            dead.append((m, repr(exc)))
-            print(f"  {m}: {exc!r} — DEAD", flush=True)
-    if dead:
-        raise SystemExit(
-            f"model pre-flight FAILED: {len(dead)} dead model(s): {dead}. "
-            "Set SWEBENCH_SKIP_MODEL_PREFLIGHT=1 to override."
-        )
-
-
-def _interleave_by_repo(ds: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Deterministic round-robin across repos so 8 concurrent workers pick 8 different
-    repos rather than 8 astropy instances back-to-back."""
-    from collections import defaultdict
-
-    by_repo: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for inst in ds:
-        by_repo[str(inst["repo"])].append(inst)
-    interleaved: list[dict[str, Any]] = []
-    idx = {r: 0 for r in by_repo}
-    while any(idx[r] < len(v) for r, v in by_repo.items()):
-        for repo in sorted(by_repo):
-            i = idx[repo]
-            if i < len(by_repo[repo]):
-                interleaved.append(by_repo[repo][i])
-                idx[repo] = i + 1
-    return interleaved
-
-
 async def _run() -> int:
     global _CONFIG_FP, _RUN_ID
     _RUN_ID = f"run-{int(time.time())}"
@@ -314,7 +266,7 @@ async def _run() -> int:
         flush=True,
     )
 
-    _preflight_models(list(MODELS) + [m for m in ENSEMBLE if m not in MODELS])
+    preflight_models(list(MODELS) + [m for m in ENSEMBLE if m not in MODELS])
 
     _CONFIG_FP = _fingerprint(cfg)
     CELLS.parent.mkdir(parents=True, exist_ok=True)
@@ -339,7 +291,7 @@ async def _run() -> int:
         ds = [inst for inst in ds if str(inst["instance_id"]) in wanted]
     if LIMIT:
         ds = ds[:LIMIT]
-    ds = _interleave_by_repo(ds)
+    ds = interleave_by_repo(ds)
     print(f"loaded {len(ds)} instances from {DATASET}:{SPLIT}", flush=True)
 
     if PREPULL_IMAGES:
