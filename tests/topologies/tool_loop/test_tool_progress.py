@@ -3,7 +3,7 @@
 """Phase 8 item 8 — ToolProgress emission from a streaming bash tool.
 
 The tool_loop's run_tool passes a ToolContext (call_id, report_progress) to
-the body inside asyncio.to_thread; _bash runs subprocess.Popen with a
+the body inside asyncio.to_thread; bash runs subprocess.Popen with a
 line-buffered stdout and calls ctx.report_progress for each line, which
 reaches emit_tool_progress.
 emit_tool_progress reads the current Runtime from the kernel's
@@ -101,9 +101,9 @@ def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_resul
 ) -> None:
     """One raise in `report_progress` ends progress for that run (no further call, not even the
     eof), and the tool still returns its full result. No ctx at all (a direct call) emits nothing."""
-    from substrate.tools.background import TaskTable
+    from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import ToolContext
-    from substrate.tools.tools import Bash, _bash
+    from substrate.agents.tools.shell_tool import Bash, bash
 
     tasks = TaskTable()
 
@@ -121,12 +121,12 @@ def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_resul
         on_cancel=lambda hook: None,
     )
     args = Bash(cmd="echo a; echo b; echo c")
-    out = _bash(tmp_path, "owner-439", tasks, args, ctx)
+    out = bash(tmp_path, "owner-439", tasks, args, ctx)
     assert out["stdout"] == "a\nb\nc\n" and out["exit"] == 0
     assert len(calls) == 1 and calls[0][2] is False  # one raise, then silence (no eof either)
 
     assert (
-        _bash(tmp_path, "owner-439", tasks, args)["stdout"] == "a\nb\nc\n"
+        bash(tmp_path, "owner-439", tasks, args)["stdout"] == "a\nb\nc\n"
     )  # ctx None: no progress
 
 

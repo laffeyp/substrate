@@ -51,22 +51,22 @@ from typing import Any
 from unittest.mock import patch
 
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools.tools import (
-    FULL_SUITE,
-    Bash,
+from substrate.agents.tools.file_tools import (
     EditFile,
     Glob,
     Grep,
     ListDir,
     ReadFile,
     WriteFile,
-    _edit_file,
-    _glob,
-    _grep,
-    _list_dir,
-    _read_file,
-    _write_file,
+    edit_file,
+    glob,
+    grep,
+    list_dir,
+    read_file,
+    write_file,
 )
+from substrate.agents.tools.shell_tool import Bash
+from substrate.tools.tools import FULL_SUITE
 
 __all__ = [
     "PathEscapeError",
@@ -100,36 +100,36 @@ def _jail(root: Path, p: Any) -> Path:
 
 def _sandboxed_read_file(root: Path, a: ReadFile, ctx: ToolContext | None = None) -> str:
     jailed = _jail(root, a.path)
-    return _read_file(jailed.parent, replace(a, path=jailed.name))
+    return read_file(jailed.parent, replace(a, path=jailed.name))
 
 
 def _sandboxed_list_dir(root: Path, a: ListDir, ctx: ToolContext | None = None) -> list[str]:
     jailed = _jail(root, a.path)
-    return _list_dir(jailed.parent, replace(a, path=jailed.name))
+    return list_dir(jailed.parent, replace(a, path=jailed.name))
 
 
 def _sandboxed_glob(root: Path, a: Glob, ctx: ToolContext | None = None) -> list[str]:
     # The `root` arg to glob is a subdir; jail THAT.
     if a.root != ".":
         _jail(root, a.root)
-    return _glob(root, a)
+    return glob(root, a)
 
 
 def _sandboxed_grep(root: Path, a: Grep, ctx: ToolContext | None = None) -> list[str]:
     # grep's second arg is the search root; jail it.
     if a.path != ".":
         _jail(root, a.path)
-    return _grep(root, a)
+    return grep(root, a)
 
 
 def _sandboxed_edit_file(root: Path, a: EditFile, ctx: ToolContext | None = None) -> str:
     _jail(root, a.path)  # jailed by side effect (raises if outside)
-    return _edit_file(root, a)
+    return edit_file(root, a)
 
 
 def _sandboxed_write_file(root: Path, a: WriteFile, ctx: ToolContext | None = None) -> str:
     _jail(root, a.path)
-    return _write_file(root, a)
+    return write_file(root, a)
 
 
 def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:

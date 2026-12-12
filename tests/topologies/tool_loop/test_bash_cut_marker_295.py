@@ -12,7 +12,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from substrate.tools import Bash, full_suite
+from substrate.agents.tools.shell_tool import Bash
+from substrate.tools import full_suite
 
 
 def _bash(root: Path, command: str) -> dict[str, object]:

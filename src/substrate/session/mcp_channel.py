@@ -27,7 +27,7 @@ from typing import Any, Final
 
 from ..models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.agents.tools.tool import Tool
-from substrate.tools import ollama_tools
+from substrate.agents.tools.tool_arguments import ollama_tools
 
 MCP_PROTOCOL_VERSION: Final[str] = "2025-06-18"
 MCP_SERVER_NAME: Final[str] = SUBSTRATE_MCP_SERVER

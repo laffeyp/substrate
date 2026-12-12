@@ -40,12 +40,12 @@ from substrate.topologies.tool_loop.substrate_tools import (
     RunTopologyPollArgs,
 )
 from substrate.agents.tools.tool import Tool
-from substrate.tools.tools import (
-    _schema_for,
+from substrate.agents.tools.tool_arguments import (
     args_schema,
     ollama_tools,
     parse_tool_call,
     required_params,
+    schema_for,
 )
 from tests.support.tool_bytes import at_root, mask_root, outcome, run_decoded
 
@@ -198,14 +198,14 @@ _TOOL_SURFACE = _TABLES["tool_surface"]
 
 def test_schema_dicts_and_model_facing_schemas_unchanged() -> None:
     """Each tool's own schema dict, description and determinism, and what `ollama_tools`,
-    `required_params` and `_schema_for` show the model, are the pre-seam ones, byte for byte."""
+    `required_params` and `schema_for` show the model, are the pre-seam ones, byte for byte."""
     suite = _by_name(_new_suite())
     for name, tool in suite.items():
         pinned = _TOOL_SURFACE[name]
         assert msgspec.json.encode(tool.schema) == msgspec.json.encode(pinned["schema"]), name
         assert tool.describe == pinned["describe"], name
         assert tool.deterministic == pinned["deterministic"], name
-        assert msgspec.json.encode(_schema_for(name, suite)) == msgspec.json.encode(
+        assert msgspec.json.encode(schema_for(name, suite)) == msgspec.json.encode(
             pinned["schema"]
         ), name
         assert required_params(name, suite) == pinned["required"], name

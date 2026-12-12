@@ -65,14 +65,14 @@ from substrate.agents.tool_loop.events import (
     ToolResult,
 )
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools import (
-    CALCULATOR,
+from substrate.agents.tools.tool_arguments import (
     decode_args,
     ollama_tools,
     parse_tool_call,
     required_params,
     suite_describe,
 )
+from substrate.tools import CALCULATOR
 
 _Factory = Callable[[], Any]
 _MAX_RESULT_BYTES = 48_000  # cap a tool output under the 64 KiB blob-offload threshold (below)
@@ -336,7 +336,7 @@ def _tool_factory(tools: dict[str, Tool]) -> _Factory:
                 error=f"unknown tool '{tool}'",
             )
             return
-        from substrate.tools.tools import ARG_ERROR_KEY
+        from substrate.agents.tools.tool_arguments import ARG_ERROR_KEY
 
         if len(args) == 1 and isinstance(args[0], dict) and ARG_ERROR_KEY in args[0]:
             yield ToolResult(

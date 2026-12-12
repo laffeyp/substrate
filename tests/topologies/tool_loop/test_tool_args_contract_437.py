@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 437: the module-level tool schema literal is gone; `_schema_for` returns `args_schema(args_type)` for a
+"""Sprint 437: the module-level tool schema literal is gone; `schema_for` returns `args_schema(args_type)` for a
 migrated non-passthrough tool and the Tool's own `schema` otherwise. The model-facing schema of the 15
 built-in tools is the byte sequence the literal held at sprint 436 (tests/fixtures/tool_schemas_437.json,
-captured from HEAD before the literal was deleted), through `_schema_for`, `ollama_tools` and
+captured from HEAD before the literal was deleted), through `schema_for`, `ollama_tools` and
 `required_params`; the recorded positional list and the passthrough path are unchanged."""
 
 from __future__ import annotations
@@ -15,15 +15,16 @@ import msgspec
 from tests.support.tool_bytes import golden_tool_schema
 
 from substrate.agents.tools.tool import Tool
-from substrate.tools import tools as T
-from substrate.tools.tools import (
-    _schema_for,
+from substrate.agents.tools import tool_arguments as T
+from substrate.agents.tools.tool_arguments import (
     args_schema,
-    full_suite,
+    named_to_positional,
     ollama_tools,
     parse_tool_call,
     required_params,
+    schema_for,
 )
+from substrate.tools.tools import full_suite
 
 _GOLDEN = json.loads(
     (Path(__file__).parent.parent.parent / "fixtures" / "tool_schemas_437.json").read_text()
@@ -42,7 +43,7 @@ def test_schema_for_and_ollama_tools_are_byte_identical_to_the_pre_437_literal()
     suite = full_suite(".")
     for name, tool in suite.items():
         assert tool.args_type is not None, name
-        assert msgspec.json.encode(_schema_for(name, suite)) == msgspec.json.encode(
+        assert msgspec.json.encode(schema_for(name, suite)) == msgspec.json.encode(
             golden_tool_schema(name)
         ), name
         assert msgspec.json.encode(args_schema(tool.args_type)) == msgspec.json.encode(
@@ -77,9 +78,9 @@ def test_a_tool_without_args_type_shows_its_own_schema_and_none_without_one() ->
         "outside": Tool("outside", "o", True, lambda a, ctx=None: a, schema=own),
         "bare": Tool("bare", "b", True, lambda a, ctx=None: a),
     }
-    assert _schema_for("outside", suite) == own
-    assert _schema_for("bare", suite) is None
-    assert _schema_for("read_file", suite) is None  # no suite entry: no schema by name alone
+    assert schema_for("outside", suite) == own
+    assert schema_for("bare", suite) is None
+    assert schema_for("read_file", suite) is None  # no suite entry: no schema by name alone
     assert [t["function"]["name"] for t in ollama_tools(suite)] == ["outside"]
 
 
@@ -93,5 +94,5 @@ def test_passthrough_tool_shows_its_own_schema_not_the_struct_derived_one() -> N
         "x-args-passthrough": True,
     }
     suite = {"p": Tool("p", "p", True, lambda a, ctx=None: a, schema=schema, args_type=Opts)}
-    assert _schema_for("p", suite) is schema
-    assert T._named_to_positional("p", {"model": "z"}, suite) == [{"model": "z"}]
+    assert schema_for("p", suite) is schema
+    assert named_to_positional("p", {"model": "z"}, suite) == [{"model": "z"}]

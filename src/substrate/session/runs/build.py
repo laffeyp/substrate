@@ -25,7 +25,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.tools.background import TaskTable
+from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import TOOL_NAME_BUILD, full_suite
 from .. import session_topology

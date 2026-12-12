@@ -19,7 +19,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
-from substrate.tools.background import TaskTable
+from substrate.agents.tools.background_tasks import TaskTable
 from substrate.tools import full_suite
 from tests.support.session_build import session_config
 
