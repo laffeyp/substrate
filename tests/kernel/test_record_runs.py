@@ -16,10 +16,7 @@ from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
-B8 = "card building blocks B8: follow() stops at the first RunFinalised"
 
-
-@pytest.mark.xfail(strict=True, reason=B8)
 @pytest.mark.asyncio
 async def test_a_follower_started_before_the_first_run_receives_every_frame_of_both_runs(
     tmp_path: Path,

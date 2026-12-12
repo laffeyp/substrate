@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +55,8 @@ class LiveRecord:
         # tailed while hot keeps its cursor when it seals (`.open` dropped, index unchanged),
         # so frames are never re-yielded across a roll.
         self._cursors: dict[int, int] = {}
+        self.runs_seen = 0
+        self.last_kind: str | None = None
 
     def _read_segment_new(self, path: Path) -> Iterator[dict[str, Any]]:
         """Yield complete CRC-valid frames in `path` past our cursor. INCREMENTAL: seek to
@@ -102,20 +104,30 @@ class LiveRecord:
         hot = hot_segment(self.root)
         if hot is not None:
             out.extend(self._read_segment_new(hot))
+        for env in out:
+            self.last_kind = env.get("kind")
+            if self.last_kind == RUN_FINALISED:
+                self.runs_seen += 1
         if self._resolve_blobs:
             out = [self._redeem(env) for env in out]
         return out
 
-    def follow(self, *, until_finalised: bool = True) -> Iterator[dict[str, Any]]:
-        """Blocking generator: yield frames as they appear, polling for growth. Stops after
-        yielding a terminal `substrate.RunFinalised` when `until_finalised` (the default),
-        else runs until the caller stops iterating. Polls `st_size` growth — the hot
-        segment is append-only, so a size increase is a complete more-to-read signal."""
+    def follow(
+        self, *, until: Callable[[dict[str, Any]], bool] | None = None
+    ) -> Iterator[dict[str, Any]]:
+        """Blocking generator: yield frames as they appear, polling for growth. Never stops
+        on a frame kind by itself: a record carries no signal that no further run will
+        start, so the end of following is the caller's decision. With `until`, stops after
+        yielding the first frame for which `until(frame)` is true; otherwise runs until the
+        caller stops iterating. `runs_seen` counts the `substrate.RunFinalised` frames read
+        so far and `last_kind` is the kind of the last frame read. Polls `st_size` growth —
+        the hot segment is append-only, so a size increase is a complete more-to-read
+        signal."""
         while True:
             new = self.read_new()
             for env in new:
                 yield env
-                if until_finalised and env.get("kind") == RUN_FINALISED:
+                if until is not None and until(env):
                     return
             time.sleep(self._poll_s)
 

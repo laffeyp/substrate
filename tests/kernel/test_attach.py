@@ -51,7 +51,7 @@ async def test_attach_reads_a_closed_record_in_seq_order(tmp_path):
 async def test_follow_stops_at_run_finalised(tmp_path):
     await Runtime(tmp_path / "run").run(_topo)
     live = attach(tmp_path / "run", poll_ms=1)
-    frames = list(live.follow(until_finalised=True))
+    frames = list(live.follow(until=lambda env: env["kind"] == "substrate.RunFinalised"))
     assert frames[-1]["kind"] == "substrate.RunFinalised"
     assert sum(1 for f in frames if f["kind"] == "substrate.RunFinalised") == 1
 
@@ -128,7 +128,7 @@ async def test_follower_is_read_only_no_lock_no_mutation(tmp_path):
     before_listing = sorted(p.name for p in root.iterdir())
 
     live = attach(root)
-    list(live.follow(until_finalised=True))  # full read
+    list(live.follow(until=lambda env: env["kind"] == "substrate.RunFinalised"))  # full read
 
     assert hot.read_bytes() == before_bytes
     assert hot.stat().st_mtime_ns == before_mtime  # no write touched it
