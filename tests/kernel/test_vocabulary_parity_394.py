@@ -50,10 +50,9 @@ def _code_lifecycle_kind_names() -> set[str]:
             and obj.__module__ == lifecycle.__name__
             and obj.__struct_config__.frozen
             # Lifecycle Structs carry `wire_kind: ClassVar[str]` (RUN_STARTED, TRIGGER_FIRED, ...).
-            # The merged kernel/event.py also holds types.py's data carriers (Event, ProducerRef,
-            # BlobRef, Subscription, ModelRequest, ModelResponse, ModelUsage) and the manifest
-            # Structs (Fingerprint, ProducerKindManifest, TriggerManifest, RouteManifest,
-            # TopologyManifest); none of those is a lifecycle event.
+            # kernel/lifecycle.py also holds the manifest Structs (Fingerprint,
+            # ProducerKindManifest, TriggerManifest, RouteManifest, TopologyManifest); none of
+            # those is a lifecycle event.
             and "wire_kind" in getattr(obj, "__annotations__", {})
         ):
             names.add(obj.__name__)
