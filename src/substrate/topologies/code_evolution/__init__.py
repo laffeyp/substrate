@@ -64,8 +64,12 @@ from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger
 from ...views import kind_buffer
 from ...joins import Join
-from ..coding_flow.gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
-from ..coding_flow.task import CodingTask, kvstore_task
+from ...agents.patterns.coding_flow.gate import (
+    parse_artifacts,
+    run_gate,
+    sanitize_candidate_artifacts,
+)
+from ...agents.patterns.coding_flow.task import CodingTask, kvstore_task
 
 _MAX_COST = 10**9  # an incorrect (or unparseable) genome — worse than any correct one
 

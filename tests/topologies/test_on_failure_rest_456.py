@@ -24,8 +24,9 @@ from substrate.topologies.applications.research_sweep import (
     _reader_factory,
     _synthesizer_factory,
 )
-from substrate.topologies.coding_flow import Candidate, _drafter_body
-from substrate.topologies.coding_flow.task import kvstore_task
+from substrate.agents.patterns.best_of_n import Candidate
+from substrate.agents.patterns.coding_flow import _drafter_body
+from substrate.agents.patterns.coding_flow.task import kvstore_task
 
 _USAGE = ModelUsage(model="stub", prompt_tokens=3, completion_tokens=2, wall_ms=0, estimated=True)
 

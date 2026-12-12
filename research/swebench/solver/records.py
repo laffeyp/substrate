@@ -19,7 +19,13 @@ from msgspec import Struct
 
 # The shared 3-consumer best-of-N + correction contract, from its CANONICAL home (best_of_n.contracts;
 # review #61). Re-exported here so the swebench topology reads them from its own namespace.
-from substrate.topologies.best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
+from substrate.agents.patterns.best_of_n.contracts import (
+    Candidate,
+    Draft,
+    Exhausted,
+    Solved,
+    Verdict,
+)
 
 __all__ = [
     "Draft",

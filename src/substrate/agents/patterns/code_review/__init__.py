@@ -32,14 +32,14 @@ from substrate.kernel.trigger import Once
 from substrate.termination import all_completed, any_of, cancel_all_others
 from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
-from ...agents.model_call import Responder, ModelRequest, ModelUsage
-from ...kernel.topology import Initial, Topology
-from ...kernel.producer import Producer
-from ...kernel.trigger import Trigger
-from ...kernel.view import View
-from ...kernel.names import ViewName
-from ...predicates import completed
-from ...joins import Join
+from ...model_call import Responder, ModelRequest, ModelUsage
+from ....kernel.topology import Initial, Topology
+from ....kernel.producer import Producer
+from ....kernel.trigger import Trigger
+from ....kernel.view import View
+from ....kernel.names import ViewName
+from ....predicates import completed
+from ....joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body`
 # Protocol is positional-only, so a body whose single parameter is named `_input` still matches

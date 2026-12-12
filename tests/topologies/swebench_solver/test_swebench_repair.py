@@ -17,8 +17,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.topologies.best_of_n import best_of_n_fragment
-from substrate.topologies.coding_flow import Verdict
+from substrate.agents.patterns.best_of_n import Verdict, best_of_n_fragment
 from research.swebench.solver.records import AppliedPatch
 from research.swebench.solver.repair import (
     repair_drafter_factory,

@@ -20,7 +20,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import changed_files, fanout_review_topology
-from substrate.topologies.code_review import DEFAULT_ROLES
+from substrate.agents.patterns.code_review import DEFAULT_ROLES
 
 
 def _repo_with_change(root: Path) -> Path:

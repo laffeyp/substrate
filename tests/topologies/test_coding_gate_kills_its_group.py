@@ -14,7 +14,7 @@ import time
 
 import pytest
 
-from substrate.topologies.coding_flow.gate import run_gate
+from substrate.agents.patterns.coding_flow.gate import run_gate
 
 
 def _sleepers(tag: str) -> list[str]:

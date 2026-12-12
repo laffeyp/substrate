@@ -36,7 +36,7 @@ from substrate.topologies.r1_ensemble import ensemble_topology
 from substrate.topologies.r2_pipeline import operator_override, pipeline_topology
 from substrate.topologies.r3_codesynth import codesynth_composed_topology
 from substrate.topologies.adversarial_pair import adversarial_pair_topology
-from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
+from substrate.agents.patterns.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topologies.debate import debate_topology
 from substrate.topologies.intel_asymmetry import intel_asymmetry_topology
 from substrate.topologies.natural_conversation import natural_conversation_topology

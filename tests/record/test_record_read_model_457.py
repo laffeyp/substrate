@@ -177,6 +177,7 @@ def test_every_committed_ci_mode_record_decodes_to_typed_events():
     substrate_root = Path(__file__).resolve().parent.parent.parent / "src/substrate"
     roots = sorted(
         list((substrate_root / "topologies").glob("*/records/ci_mode.record"))
+        + list((substrate_root / "agents" / "patterns").glob("*/records/ci_mode.record"))
         + list((substrate_root / "session").glob("records/ci_mode.record"))
     )
     assert len(roots) >= 18

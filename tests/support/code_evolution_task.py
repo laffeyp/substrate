@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-from substrate.topologies.coding_flow.task import CodingTask
+from substrate.agents.patterns.coding_flow.task import CodingTask
 
 GENOME = "# path: inc.py\n```python\ndef f(x: int) -> int:\n    return x + 1\n```\n"
 TASK = CodingTask(

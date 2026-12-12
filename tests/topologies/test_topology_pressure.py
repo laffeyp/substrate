@@ -23,15 +23,17 @@ from substrate.record_views.divergence import first_divergence
 from substrate.cli import main
 from substrate.cli._common import EXIT_OK
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
+from substrate.agents.patterns.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topologies.pair_coding import pair_coding_topology
 from substrate.topologies.recursive_decomposition import recursive_decomposition_topology
 
-_PKG = Path(__file__).resolve().parent.parent.parent / "src" / "substrate" / "topologies"
-_RECORDS = {
-    name: _PKG / name / "records" / "ci_mode.record"
-    for name in ("code_review", "pair_coding", "recursive_decomposition")
+_SRC = Path(__file__).resolve().parent.parent.parent / "src" / "substrate"
+_HOMES = {
+    "code_review": _SRC / "agents" / "patterns" / "code_review",
+    "pair_coding": _SRC / "topologies" / "pair_coding",
+    "recursive_decomposition": _SRC / "topologies" / "recursive_decomposition",
 }
+_RECORDS = {name: home / "records" / "ci_mode.record" for name, home in _HOMES.items()}
 
 
 class _FailingResponder:

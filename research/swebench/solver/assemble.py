@@ -43,8 +43,8 @@ from substrate import (
     threshold_count,
 )
 from substrate.agents.model_call import ModelUsage, Responder
-from substrate.topologies.best_of_n import best_of_n_fragment
-from substrate.topologies.best_of_n.contracts import Exhausted, Solved, Verdict
+from substrate.agents.patterns.best_of_n import best_of_n_fragment
+from substrate.agents.patterns.best_of_n.contracts import Exhausted, Solved, Verdict
 
 _Factory = Callable[[], Any]
 

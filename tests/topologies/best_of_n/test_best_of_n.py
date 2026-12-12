@@ -15,7 +15,7 @@ from msgspec import Struct
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.topologies.coding_flow import Verdict
+from substrate.agents.patterns.best_of_n import Verdict
 from tests.support.best_of_n_parts import draft_factory, topology, validate_factory
 
 

@@ -37,27 +37,22 @@ from typing import Any
 
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
-from ...kernel.errors import describe_error
-from ...failure import on_failure
-from ...agents.deterministic_responder import DeterministicResponder
-from ...agents.ollama.responder import OllamaResponder
-from ...agents.model_call import Responder, ModelRequest
-from ...kernel.topology import Initial, Topology
+from ....kernel.errors import describe_error
+from ....failure import on_failure
+from ...deterministic_responder import DeterministicResponder
+from ...ollama.responder import OllamaResponder
+from ...model_call import Responder, ModelRequest
+from ....kernel.topology import Initial, Topology
 
 # The shared best-of-N + correction loop composed as a frozen declaration `Fragment`. Its
 # records (Candidate, Draft, Exhausted, Solved, Verdict) live with the fragment at
-# `substrate.topologies.best_of_n.contracts`, which is where other consumers also read them.
+# `substrate.agents.patterns.best_of_n.contracts`, which is where other consumers also read them.
 from ..best_of_n import best_of_n_fragment
 from ..best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
 
 __all__ = [
-    "Draft",
-    "Candidate",
-    "Verdict",
-    "Solved",
-    "Exhausted",
     "coding_flow_topology",
     "ci_responders",
     "walkthrough_responders",

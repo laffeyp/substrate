@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """REPAIR — the swebench solver's repair phase.
 
-Nests the shared best-of-N + correction loop (`topologies/best_of_n`) with two swebench-specific factories:
+Nests the shared best-of-N + correction loop (`agents/patterns/best_of_n`) with two swebench-specific factories:
 
   - the DRAFTER (the ONLY model work): emits SEARCH/REPLACE edits for the issue + its edit locations,
     and on a correction round the prior candidate's apply failures.
@@ -24,7 +24,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from substrate.agents.model_call import Responder, ModelRequest
-from substrate.topologies.best_of_n.contracts import Candidate, Verdict
+from substrate.agents.patterns.best_of_n.contracts import Candidate, Verdict
 from research.swebench.solver.applier import apply_candidate
 from research.swebench.solver.records import AppliedPatch
 

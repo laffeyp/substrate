@@ -22,7 +22,7 @@ from msgspec import Struct
 from ...agents.model_call import Responder
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
-from ..code_review import DEFAULT_ROLES, code_review_topology
+from ...agents.patterns.code_review import DEFAULT_ROLES, code_review_topology
 
 # Bound the gathered diff so a large changeset cannot blow the reviewer prompt (the tool-result
 # byte-cap lesson: an oversized payload is truncated with a visible marker, never sent whole).

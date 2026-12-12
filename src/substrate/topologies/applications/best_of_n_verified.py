@@ -26,7 +26,7 @@ from substrate.kernel.termination import quiescence
 from ...agents.model_call import ModelRequest, ModelUsage, Responder
 from ...kernel.topology import Initial, Topology
 from ...failure import on_failure
-from ..best_of_n import Candidate, Verdict, best_of_n_fragment
+from ...agents.patterns.best_of_n import Candidate, Verdict, best_of_n_fragment
 
 # A deterministic verify: given the candidate text, return (passed, reason). The substrate-preferred
 # verifier when the answer is mechanically checkable — no model in the validator slot.

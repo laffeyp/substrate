@@ -15,7 +15,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Topology
 from substrate.topologies.code_evolution import ci_responders, code_evolution_topology
-from substrate.topologies.coding_flow.gate import parse_artifacts, sanitize_candidate_artifacts
+from substrate.agents.patterns.coding_flow.gate import parse_artifacts, sanitize_candidate_artifacts
 from tests.support.code_evolution_task import GENOME, TASK
 
 

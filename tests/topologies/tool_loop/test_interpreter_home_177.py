@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
-from substrate.topologies.coding_flow.gate import gate_environment
+from substrate.agents.patterns.coding_flow.gate import gate_environment
 from substrate.agents.tools.shell_tool import Bash
 from substrate.tools import full_suite
 

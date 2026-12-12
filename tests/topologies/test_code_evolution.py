@@ -18,8 +18,8 @@ from substrate.topologies.code_evolution import (
     ci_responders,
     code_evolution_topology,
 )
-from substrate.topologies.coding_flow.gate import parse_artifacts, sanitize_candidate_artifacts
-from substrate.topologies.coding_flow.task import CodingTask
+from substrate.agents.patterns.coding_flow.gate import parse_artifacts, sanitize_candidate_artifacts
+from substrate.agents.patterns.coding_flow.task import CodingTask
 
 # ── the pure evolutionary decision ──
 

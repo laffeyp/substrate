@@ -56,12 +56,17 @@ _EXPECTED_17 = frozenset(
 
 _SUBSTRATE_ROOT = Path(__file__).resolve().parent.parent.parent / "src" / "substrate"
 _TOPOLOGIES_ROOT = _SUBSTRATE_ROOT / "topologies"
+_PATTERNS_ROOT = _SUBSTRATE_ROOT / "agents" / "patterns"
 _SESSION_ROOT = _SUBSTRATE_ROOT / "session"
 
 
 def _record_directories() -> list[str]:
     """The topology directory names that ship a committed `records/ci_mode.record/`, read off disk."""
-    dirs = [p.parent.parent.name for p in _TOPOLOGIES_ROOT.glob("*/records/ci_mode.record")]
+    dirs = [
+        p.parent.parent.name
+        for root in (_TOPOLOGIES_ROOT, _PATTERNS_ROOT)
+        for p in root.glob("*/records/ci_mode.record")
+    ]
     # Session's records live at substrate/session/records/ (r4:932-933 unified package).
     if (_SESSION_ROOT / "records" / "ci_mode.record").exists():
         dirs.append("session")
