@@ -29,7 +29,7 @@ from msgspec import Struct
 
 from ..kernel.log.read_model import Record
 from ..kernel.log.record_reader import resolve_blob_payload
-from ..topologies.tool_loop import FinalAnswer
+from substrate.agents.tool_loop.events import FinalAnswer
 from .structs import ModelReply, ModelThinking, UserMessage
 from .vocabulary import (
     LanguagePairing as Pairing,

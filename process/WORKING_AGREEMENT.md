@@ -132,6 +132,7 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | `CliResponder` | `substrate/agents/command_line/responder.py` | Spawn a command-line model, feed it on standard input, cancel it, read its reply; writes command, folder, flags, environment and stream format (A4). |
 | `Stream*` items, `ClaudeStreamParser` and the other parsers, `parser_for`, `STREAM_FORMATS`, `HarnessStreamError` | `substrate/agents/command_line/stream_parsers.py` | Each harness's JSON-lines format; writes each parser's cursor (A4). |
 | `SUBSTRATE_MCP_SERVER`, `calls_substrate_mcp` | `substrate/models/harness_streams.py` | The name of the MCP channel as a harness stream shows it; stays here until A5 moves it to orchestration. |
+| The tool loop's event kinds (`ToolCall`, `ToolResult`, `FinalAnswer`, `ToolProgress`, `ToolCallOrigin`, `INJECTED_EVENT_KINDS`, `FINAL_ANSWER`, `TOOL_CALL`, `TOOL_RESULT`) | `substrate/agents/tool_loop/events.py` | The fields a tool step puts on the record; a record names each kind by its Struct's class name, and `ToolProgress` is injected, so `INJECTED_EVENT_KINDS` declares it for readers of the registration; writes no state (A2). |
 
 ---
 

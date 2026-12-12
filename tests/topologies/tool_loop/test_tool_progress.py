@@ -26,7 +26,8 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.topologies.tool_loop import ToolProgress, tool_loop_topology
+from substrate.topologies.tool_loop import tool_loop_topology
+from substrate.agents.tool_loop.events import ToolProgress
 from substrate.tools.tools import FULL_SUITE
 
 

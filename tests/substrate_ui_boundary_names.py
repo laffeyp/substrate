@@ -5,7 +5,7 @@
 Each pair is `(path, name)`: substrate-ui's `substrate_boundary.py` does
 `from <path> import <name>`. The 118 pairs below were copied once, by hand,
 from that module's import statements (substrate-ui card 540) — 118 names across
-40 substrate paths. This is a consumer-driven contract fixture: substrate owns
+42 substrate paths. This is a consumer-driven contract fixture: substrate owns
 the list and the check (`test_substrate_ui_boundary_contract.py`), so a substrate
 rename that would break substrate-ui fails substrate's own gate first.
 
@@ -21,15 +21,16 @@ the contract protects the attribute substrate actually exposes.
 
 from __future__ import annotations
 
-# (substrate path, imported name). 118 pairs, 41 paths. Order follows
+# (substrate path, imported name). 118 pairs, 42 paths. Order follows
 # substrate_boundary.py's import statements.
 BOUNDARY_NAMES: list[tuple[str, str]] = [
-    # 118 pairs, 41 paths
+    # 118 pairs, 42 paths
     ("substrate", "session"),
     ("substrate", "topologies"),
     ("substrate.agents.model_call", "ModelRequest"),
     ("substrate.agents.model_call", "ModelResponse"),
     ("substrate.agents.model_call", "ModelUsage"),
+    ("substrate.agents.tool_loop.events", "INJECTED_EVENT_KINDS"),
     ("substrate.agents.tools.tool", "Tool"),
     ("substrate.assay.cells", "read_meta"),
     ("substrate.assay.cells", "read_rows"),
@@ -134,7 +135,6 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.topologies.applications.fanout_review", "fanout_review_topology"),
     ("substrate.topologies.applications.research_sweep", "research_sweep_topology"),
     ("substrate.topologies.code_review", "DEFAULT_ROLES"),
-    ("substrate.topologies.tool_loop", "INJECTED_EVENT_KINDS"),
     ("substrate.topologies.tool_loop", "tool_loop_topology"),
     ("substrate.topologies.tool_loop.substrate_tools", "make_inspect_record"),
     ("substrate.topologies.tool_loop.substrate_tools", "make_list_applications"),

@@ -27,13 +27,8 @@ from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences
 from substrate.kernel.topology import Topology
 from substrate import topologies as bundled
-from substrate.topologies.tool_loop import (
-    FinalAnswer,
-    ToolCall,
-    ToolResult,
-    _tool_factory,
-    tool_loop_topology,
-)
+from substrate.topologies.tool_loop import _tool_factory, tool_loop_topology
+from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 
 _GOLDEN = Path(__file__).parent.parent.parent / "golden"
 

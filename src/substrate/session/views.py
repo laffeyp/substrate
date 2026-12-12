@@ -16,7 +16,7 @@ from typing import Any, NamedTuple
 
 from ..kernel.kinds import PRODUCER_STARTED, RUN_STARTED
 from ..kernel.envelope import Event, Subscription
-from ..topologies.tool_loop import ToolResult
+from substrate.agents.tool_loop.events import ToolResult
 from .structs import (
     ModelReply,
     PromptComposed,

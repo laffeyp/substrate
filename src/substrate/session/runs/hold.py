@@ -32,7 +32,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.replay import replay
 from ...kernel.topology import Topology
 from ...kernel.errors import describe_error
-from ...topologies.tool_loop import ToolCall
+from substrate.agents.tool_loop.events import ToolCall
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import TOOL_NAME_RUN
 from .. import (

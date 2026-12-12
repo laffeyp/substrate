@@ -15,11 +15,9 @@ from substrate.kernel.kinds import RUN_FINALISED
 from substrate.kernel.log.record_reader import read_record
 from substrate.record_views.narration import narrate
 from substrate.replay import assert_replayable
-from substrate.topologies.tool_loop import FINAL_ANSWER
+from substrate.agents.tool_loop.events import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
 from substrate.session.structs import MODEL_REPLY
 from substrate.session.registry import SessionStatus
-from substrate.topologies.tool_loop import TOOL_CALL
-from substrate.topologies.tool_loop import TOOL_RESULT
 from substrate import topologies as bundled
 from substrate.cli import _daemon as daemon_client
 from . import main

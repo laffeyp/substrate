@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 from msgspec import Struct
 
 from ..kernel.kinds import PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED, RUN_STARTED
-from ..topologies.tool_loop import ToolResult
+from substrate.agents.tool_loop.events import ToolResult
 from .structs import ModelReply, Returned, SessionEnded, UserMessage
 from .vocabulary import SessionProducerKind
 

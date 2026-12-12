@@ -9,12 +9,16 @@ below, and `TOOL_RESULT` and its siblings in `app` must equal their Structs' nam
 
 from __future__ import annotations
 
-from substrate.topologies.tool_loop import FINAL_ANSWER
+from substrate.agents.tool_loop.events import (
+    FINAL_ANSWER,
+    TOOL_CALL,
+    TOOL_RESULT,
+    FinalAnswer,
+    ToolCall,
+    ToolResult,
+)
 from substrate.session.structs import MODEL_REPLY
-from substrate.topologies.tool_loop import TOOL_CALL
-from substrate.topologies.tool_loop import TOOL_RESULT
 from substrate import session as s
-from substrate.topologies import tool_loop as tl
 from substrate.session import vocabulary as sv
 
 
@@ -50,11 +54,11 @@ def test_session_kinds_enumerate_the_session_structs() -> None:
 
 def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:
     assert sv.TURN_END_KINDS == frozenset({s.Returned.__name__, s.Park.__name__})
-    assert sv.LEGACY_SESSION_KINDS == frozenset({s.Park.__name__, tl.FinalAnswer.__name__})
+    assert sv.LEGACY_SESSION_KINDS == frozenset({s.Park.__name__, FinalAnswer.__name__})
 
 
 def test_app_kind_strings_are_their_struct_names() -> None:
     assert MODEL_REPLY == s.ModelReply.__name__
-    assert TOOL_CALL == tl.ToolCall.__name__
-    assert TOOL_RESULT == tl.ToolResult.__name__
-    assert FINAL_ANSWER == tl.FinalAnswer.__name__
+    assert TOOL_CALL == ToolCall.__name__
+    assert TOOL_RESULT == ToolResult.__name__
+    assert FINAL_ANSWER == FinalAnswer.__name__

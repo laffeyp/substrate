@@ -32,7 +32,7 @@ from substrate.kernel.topology import Topology
 from substrate import topologies as bundled
 from substrate.session import session_topology
 from substrate.session.ci import ci_session_topology
-from substrate.topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
+from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from substrate.topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
 from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
