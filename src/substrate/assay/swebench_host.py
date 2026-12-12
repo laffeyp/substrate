@@ -18,7 +18,7 @@ import asyncio
 import shutil
 from typing import Any, Protocol
 
-from ..models import ModelRequest, ModelResponse
+from ..agents.model_call import ModelRequest, ModelResponse
 from ..topologies.swebench_solver.applier import apply_candidate
 from ..topologies.swebench_solver.firewall import firewall_check
 from .swebench_workspace import graded_test_files, host_clone, workspace_diff

@@ -17,7 +17,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ....models import Responder, ModelRequest
+from ....agents.model_call import Responder, ModelRequest
 
 _Factory = Callable[[], Any]
 

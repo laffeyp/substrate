@@ -26,7 +26,7 @@ from msgspec import Struct
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from ..models import Responder
+    from ..agents.model_call import Responder
     from ..kernel.termination import TerminationPolicy
     from .runs.hold import RunTable
     from .run import RunSpec

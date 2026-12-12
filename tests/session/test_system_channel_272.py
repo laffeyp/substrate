@@ -17,7 +17,8 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import CliResponder, ModelRequest, OllamaResponder
+from substrate.models import CliResponder, OllamaResponder
+from substrate.agents.model_call import ModelRequest
 from tests.support.async_respond_to import channel_respond_to
 from tests.support.plain_respond_to import plain_respond_to
 from substrate.session import UserMessage, session_topology

@@ -13,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-from substrate.models import ModelRequest
+from substrate.agents.model_call import ModelRequest
 from substrate.models.models import CliResponder
 
 _PWD = [sys.executable, "-c", "import os; print(os.getcwd())"]

@@ -18,7 +18,7 @@ from __future__ import annotations
 import pytest
 
 from substrate.models import EnsembleResponder
-from substrate.models.models import ModelRequest, ModelResponse, ModelUsage
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 
 
 class _Backend:

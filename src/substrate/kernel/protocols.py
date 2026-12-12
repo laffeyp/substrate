@@ -1,14 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Structural protocols the user implements: the two kernel primitives (Producer, View),
-plus the application-layer model seam (Responder).
+"""Structural protocols the user implements: the two kernel primitives (Producer, View).
 
 These are typing.Protocol so user code satisfies them by shape, not inheritance
 (design spec §9.6: factory returns a callable; no class hierarchy required). Signatures
 mirror technical spec §16. Producer and View are kernel primitives the runtime drives
-directly; Responder is NOT a kernel concept — it is the convenience seam a Producer calls
-to turn a prompt into text (the reference topologies' dual-mode CI/walkthrough boundary),
-defined here because it is a structural protocol the user implements, like the others.
+directly.
 """
 
 from __future__ import annotations
@@ -18,7 +15,6 @@ from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
 from .envelope import Event, Subscription
-from .event import ModelRequest, ModelResponse
 
 
 @runtime_checkable
@@ -53,25 +49,6 @@ class EmbeddedShape(Protocol):
     def export_map(self) -> dict[str, str]: ...
 
     def start(self) -> Producer: ...
-
-
-@runtime_checkable
-class Responder(Protocol):
-    """The application-layer model seam: turn a `ModelRequest` into a `ModelResponse` (the answer
-    text plus its `ModelUsage`). A Producer depends on this, not on a concrete model — CI hands it a
-    deterministic stand-in, the walkthrough a real local LLM. One always-metered async method: the
-    sync and metered duplicates folded into it (stage 6, the `Responder` interface), so a caller never
-    branches between a metered and an unmetered path and a blocking implementation is wrapped once at
-    the edge. NOT a kernel primitive (the runtime never sees it); it lives among the structural
-    protocols because, like Producer and View, the user implements it by shape. `runtime_checkable`
-    tests only the presence of `respond` (signatures are ignored), which is why the narrow capability
-    Protocols in `substrate.models` — `ToolCallingResponder`, `StreamingResponder` — state the
-    extra capabilities and an adapter declares which it holds. The records (`ModelRequest`,
-    `ModelResponse`) live in `substrate.types`, below this module, so naming them here needs no upward
-    import; the reference adapters (DeterministicResponder, OllamaResponder) live in
-    `substrate.reference`."""
-
-    async def respond(self, request: ModelRequest) -> ModelResponse: ...
 
 
 @runtime_checkable

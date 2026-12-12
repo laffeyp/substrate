@@ -23,7 +23,7 @@ from typing import Any
 
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
-from ...models import ModelRequest, ModelUsage, Responder
+from ...agents.model_call import ModelRequest, ModelUsage, Responder
 from ...kernel.topology import Initial, Topology
 from ...failure import on_failure
 from ..best_of_n import Candidate, Verdict, best_of_n_fragment

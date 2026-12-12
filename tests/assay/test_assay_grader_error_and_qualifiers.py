@@ -26,10 +26,11 @@ from substrate.assay import (
 )
 from substrate.assay.oracle import LOG_PROJECTION
 from substrate.assay_format import Verdict
-from substrate.models import ModelRequest
+from substrate.agents.model_call import ModelRequest
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import DeterministicResponder, ModelUsage
+from substrate.models import DeterministicResponder
+from substrate.agents.model_call import ModelUsage
 
 
 def test_result_grader_error_band_defaults_none() -> None:

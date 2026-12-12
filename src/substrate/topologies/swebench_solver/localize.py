@@ -15,7 +15,7 @@ import re
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ...models import Responder, ModelRequest
+from ...agents.model_call import Responder, ModelRequest
 from .records import EditLocations, SuspectFiles
 
 _Factory = Callable[[], Any]

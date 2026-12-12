@@ -24,7 +24,7 @@ from substrate.session.model_class import (
 )
 from substrate.session.session_prompt_producer import session_prompt_sources
 from substrate.session.skills import list_skills, resolve_skill
-from substrate.language.token_count import count_tokens
+from substrate.agents.token_count import count_tokens
 from substrate.session.transcript import head_block
 
 

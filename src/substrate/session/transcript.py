@@ -26,12 +26,12 @@ from ..models import (
     DriverIntrospectionUnavailable,
     DriverMetadata,
     ModelIntrospection,
-    Responder,
 )
+from ..agents.model_call import Responder
 from .bundles import LEGACY_BUNDLE_NAMES
 from ..topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
 from .model_class import LEVEL_BUNDLES
-from ..language.token_count import count_tokens
+from ..agents.token_count import count_tokens
 from .structs import (
     BackgroundTaskEnded,
     HarnessToolCall,

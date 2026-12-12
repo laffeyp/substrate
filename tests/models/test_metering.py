@@ -22,14 +22,11 @@ from substrate.termination import all_completed
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence
-from substrate.models import ModelRequest
+from substrate.agents.model_call import ModelRequest
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import (
-    DeterministicResponder,
-    ModelUsage,
-    OllamaResponder,
-)
+from substrate.models import DeterministicResponder, OllamaResponder
+from substrate.agents.model_call import ModelUsage
 
 _PROMPT = "compute the joint cost"  # 4 whitespace-split words -> 4 derived prompt tokens
 

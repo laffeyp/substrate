@@ -14,7 +14,8 @@ from pathlib import Path
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
+from substrate.models import DeterministicResponder
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import gather, research_sweep_topology
 
 

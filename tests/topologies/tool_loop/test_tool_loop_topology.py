@@ -9,7 +9,7 @@ budget ending the run on a FinalAnswer rather than a silent stop.
 
 import pytest
 
-from substrate.models import ModelUsage
+from substrate.agents.model_call import ModelUsage
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence

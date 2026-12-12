@@ -32,7 +32,7 @@ from substrate.kernel.trigger import Once
 from substrate.termination import all_completed, any_of, cancel_all_others
 from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
-from ...models import Responder, ModelRequest, ModelUsage
+from ...agents.model_call import Responder, ModelRequest, ModelUsage
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger

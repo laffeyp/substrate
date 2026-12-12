@@ -28,10 +28,11 @@ from substrate.assay import (
     exact_mcnemar_p,
     run_suite,
 )
-from substrate.models import ModelRequest
+from substrate.agents.model_call import ModelRequest
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import DeterministicResponder, ModelUsage
+from substrate.models import DeterministicResponder
+from substrate.agents.model_call import ModelUsage
 
 
 class _Final(Struct, frozen=True):

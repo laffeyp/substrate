@@ -24,7 +24,8 @@ from typing import Any, cast
 
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
-from ..models import Responder, OllamaResponder, ProviderQuota, RateLimitedResponder
+from ..models import OllamaResponder, ProviderQuota, RateLimitedResponder
+from ..agents.model_call import Responder
 from ..models.rate_limit import OllamaQuota, SemaphorePool
 from ..kernel.topology import Initial, Topology
 from ..kernel.producer import Producer

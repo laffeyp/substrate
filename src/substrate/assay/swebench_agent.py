@@ -19,7 +19,7 @@ import asyncio
 import re
 from typing import Any, Protocol
 
-from ..models import ModelRequest, ModelResponse
+from ..agents.model_call import ModelRequest, ModelResponse
 from ..topologies.swebench_solver.firewall import firewall_check
 from .swebench_container import ContainerWorkspace
 from .swebench_workspace import graded_test_files

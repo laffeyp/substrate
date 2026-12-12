@@ -25,7 +25,7 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 
-from substrate.models.models import ModelRequest, ModelResponse, ModelUsage
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.rate_limit import (
     OllamaQuota,
     ProviderQuota,
