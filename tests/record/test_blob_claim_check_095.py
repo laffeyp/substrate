@@ -11,7 +11,7 @@ handed the View the stub, so a Trigger reading a field of it raised and was quar
 
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record, resolve_blob_payload
+from substrate.kernel.log.record_reader import read_record, resolve_blob_payload
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, pause_await_input, quiescence

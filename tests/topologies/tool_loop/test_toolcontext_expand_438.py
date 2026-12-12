@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.runtime import _CURRENT_RUNTIME, current_record_root
 from substrate.topologies.tool_loop import tool_loop_topology

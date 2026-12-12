@@ -59,14 +59,8 @@ from ..kernel.lifecycle import (
     TriggerManifest,
 )
 from .log import locking
-from .log.record import (
-    FsyncPolicy,
-    Interval,
-    RecordWriter,
-    hot_segment,
-    recover_and_read,
-    recover_open_segment,
-)
+from .log.record_reader import hot_segment, recover_and_read, recover_open_segment
+from .log.record_writer import FsyncPolicy, Interval, RecordWriter
 from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..kernel.envelope import Event, build_envelope
 from .termination import Decision, TermContext

@@ -10,7 +10,7 @@ budget ending the run on a FinalAnswer rather than a silent stop.
 import pytest
 
 from substrate.models import ModelUsage
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record import first_divergence
 from substrate.topologies.tool_loop import tool_loop_topology

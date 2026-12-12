@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session.session_prompt_producer import control_fragments

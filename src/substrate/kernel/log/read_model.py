@@ -37,7 +37,7 @@ from ..errors import ProducerNotFound, RecordIncompleteError, UnsupportedFrameVe
 from ...kernel.lifecycle import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
 from ...kernel.lifecycle import TopologyManifest
 from ...kernel.envelope import Event, ProducerRef
-from .record import _read_record_raw, resolve_blob_payload
+from .record_reader import _read_record_raw, resolve_blob_payload
 
 
 class Explanation(Struct, frozen=True):

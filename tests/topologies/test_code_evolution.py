@@ -10,7 +10,7 @@ real claim (does evolution lower cost vs best-of-N) needs real models and the as
 
 import asyncio
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.topologies.code_evolution import (
     _ast_cost,

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from substrate.termination import any_of, quiescence, threshold_count
 from substrate.models import ModelRequest, ModelResponse
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

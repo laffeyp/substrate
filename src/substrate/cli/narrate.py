@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import click
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.record import narrate as _narrate, narration_summary
 
 from . import main

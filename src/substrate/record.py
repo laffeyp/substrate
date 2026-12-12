@@ -78,7 +78,7 @@ from .kernel.lifecycle import (
 from .kernel.envelope import Event, ProducerRef
 from .kernel.log.live import attach as attach  # re-export for substrate.record.attach
 from .kernel.log.read_model import Explanation, Record
-from .kernel.log.record import load_envelopes
+from .kernel.log.record_reader import load_envelopes
 from .kernel.protocols import View
 from .kernel.termination import Decision
 

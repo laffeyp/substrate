@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import ModelRequest, ModelResponse, ModelUsage
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES

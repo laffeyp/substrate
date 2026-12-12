@@ -39,7 +39,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.replay import assert_replayable
 from substrate.models import DeterministicResponder

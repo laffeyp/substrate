@@ -16,7 +16,7 @@ from typing import Any
 
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, quiescence, threshold_count
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import Ctx, Trigger
 from substrate.kernel.topology import Initial, Topology

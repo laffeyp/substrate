@@ -8,7 +8,7 @@ from pathlib import Path
 
 import click
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.session.handoff import handoff_calls
 from . import main
 from ._common import (

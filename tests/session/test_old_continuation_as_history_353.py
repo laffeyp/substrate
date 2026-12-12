@@ -18,7 +18,7 @@ import pytest
 from tests.support._text import varied_text
 
 import substrate.session.topology as session_pkg
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.models import DeterministicResponder
 from substrate.session import PromptFragment, UserMessage, session_topology
 from substrate.session.topology import _continued_turns

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from substrate.kernel.kinds import RUN_FINALISED
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from .run import CaseResult
 from .suite import Suite
 

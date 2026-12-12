@@ -19,7 +19,7 @@ from msgspec import Struct
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.kinds import TERMINATION_MATCHED
 from substrate.kernel.errors import BusLockedError
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.producer import Producer
 from substrate.kernel.runtime import RecordNotAtRestError, Runtime, append_at_rest
 from substrate.kernel.topology import Initial, RegistrationError, Topology

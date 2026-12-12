@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.models.models import CliResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session import transcript

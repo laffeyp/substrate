@@ -34,7 +34,7 @@ import sys
 import time
 from pathlib import Path
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.assay import run_arm_on_case
 from substrate.assay_format import CellSource
 from substrate.assay.coding import coding_suite

@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import RecordNotAtRestError
 from substrate.models import DeterministicResponder
 from substrate.session import FileWritten, UserMessage, session_topology

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Topology
 from substrate.topologies.code_evolution import ci_responders, code_evolution_topology

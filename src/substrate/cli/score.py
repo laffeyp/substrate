@@ -9,7 +9,7 @@ from pathlib import Path
 
 import click
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.topologies._shared.instruments.grader import score_grades
 from substrate.topologies._shared.instruments.scoring import select_scoring_rule
 from . import main

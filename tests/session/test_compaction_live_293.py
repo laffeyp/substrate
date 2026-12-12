@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import CliResponder, OllamaResponder
 from substrate.models.harness_streams import CLAUDE_STREAM_JSON, CODEX_JSON, CURSOR_STREAM_JSON

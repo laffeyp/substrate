@@ -24,7 +24,7 @@ import copy
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record import all_divergences, first_divergence, load_name_map
 from substrate import topologies as bundled

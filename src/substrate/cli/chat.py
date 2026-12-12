@@ -12,7 +12,7 @@ from typing import Any
 import click
 
 from substrate.kernel.kinds import RUN_FINALISED
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.record import narrate
 from substrate.replay import assert_replayable
 from substrate.topologies.tool_loop import FINAL_ANSWER

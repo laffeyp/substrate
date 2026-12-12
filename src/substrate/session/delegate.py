@@ -30,7 +30,7 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.errors import describe_error
 from substrate.tools import TOOL_NAME_DELEGATE, Tool, ToolContext
 from substrate.session.context_slice import extract_context_slice

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_last_envelope, read_record
+from substrate.kernel.log.record_reader import read_last_envelope, read_record
 from substrate.kernel.runtime import Runtime
 from substrate.termination import threshold_count
 from substrate.kernel.topology import Initial, Topology

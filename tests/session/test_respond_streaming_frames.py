@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate.kernel.log.blobstore import BlobStore
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime, current_record_root
 from substrate.models import ModelRequest, ModelResponse, OllamaResponder, VisionCapable
 from substrate.models.models import ToolStreamEvent

@@ -19,7 +19,7 @@ gated @realmodel walkthroughs, not here — the same dual-mode boundary every to
 from msgspec import Struct
 
 from substrate.termination import all_completed
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record import first_divergence
 from substrate.models import ModelRequest

@@ -23,7 +23,7 @@ from tests.support import runtime_faults
 from msgspec import Struct
 
 from substrate.kernel.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.producer import Producer
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology

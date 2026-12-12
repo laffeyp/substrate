@@ -9,7 +9,7 @@ import sys
 import click
 
 from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.record import decisions_between, explain_producer, first_divergence, trace_ancestry
 
 from . import main

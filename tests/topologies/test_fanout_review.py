@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder, ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications import changed_files, fanout_review_topology

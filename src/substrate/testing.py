@@ -20,7 +20,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .kernel.log.record import load_envelopes
+from .kernel.log.record_reader import load_envelopes
 from .record import all_divergences
 from .record import frame_sort_key
 

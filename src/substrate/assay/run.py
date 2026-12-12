@@ -34,7 +34,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from ..assay_format import CellSource, Verdict
 from .oracle import Oracle, Result

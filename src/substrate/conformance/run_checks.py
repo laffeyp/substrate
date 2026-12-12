@@ -38,7 +38,7 @@ from ..kernel.trigger import Once, PerEvent
 from ..kernel.lifecycle import ProducerFailed
 from ..record import first_divergence
 from ..replay import replay
-from ..kernel.log.record import read_record
+from ..kernel.log.record_reader import read_record
 from .result import CheckResult, Status
 
 

@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 import substrate.kernel.log.read_model as read_model
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.record import decisions_between, run_graph, view_at
 from substrate.replay import assert_replayable, replay
 from substrate.views import KindCount

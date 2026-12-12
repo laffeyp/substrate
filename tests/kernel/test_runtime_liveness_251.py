@@ -23,7 +23,7 @@ from msgspec import Struct
 
 from substrate.kernel.kinds import PRODUCER_FAILED, PRODUCER_STARTED, RunFailureReason, RunStatus
 from substrate.kernel.envelope import Event, ProducerRef, Subscription
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Budget, Cap, RegistrationError
 from substrate.kernel.trigger import PerEvent

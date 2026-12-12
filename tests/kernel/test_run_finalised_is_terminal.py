@@ -10,7 +10,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.kernel.kinds import RUN_FINALISED, RUN_STARTED
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime, append_at_rest
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 

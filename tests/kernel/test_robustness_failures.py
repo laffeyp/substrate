@@ -5,7 +5,7 @@ import pytest
 
 from substrate.kernel.names import ViewName
 from substrate.kernel.envelope import Subscription
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, RegistrationError, Topology
 from substrate.kernel.view import View

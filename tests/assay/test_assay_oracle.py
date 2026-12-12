@@ -10,7 +10,7 @@ log-projection path against a real deterministic topology record, the external p
 grader standing in for the Docker/test-harness run.
 """
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.assay.oracle import (
     EXTERNAL_GRADER,
