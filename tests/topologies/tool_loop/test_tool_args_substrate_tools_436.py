@@ -29,8 +29,9 @@ import pytest
 
 from substrate import topologies as bundled
 from substrate.topologies.tool_loop import substrate_tools as new
+from substrate.agents.tools import record_tools
+from substrate.agents.tools.record_tools import InspectRecordArgs
 from substrate.topologies.tool_loop.substrate_tools import (
-    InspectRecordArgs,
     ListApplicationsArgs,
     ListRecordsArgs,
     ListSessionsArgs,
@@ -144,7 +145,7 @@ def _new_suite(
     return [
         new.make_run_topology(client or _client()),
         new.make_run_topology_poll(client or _client()),
-        new.make_inspect_record(hmac_key=_KEY, driver_context_tokens=tokens),
+        record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=tokens),
         new.make_list_records(tmp_path or Path("/nonexistent-436")),
         new.make_list_topologies(),
         new.make_list_applications({}),
@@ -334,7 +335,7 @@ _INSPECT_CASES = _rows(
 def test_inspect_record_pinned(
     record: Path, label: str, named: dict[str, Any], result: tuple[str, Any]
 ) -> None:
-    tool = new.make_inspect_record(hmac_key=_KEY, driver_context_tokens=None)
+    tool = record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=None)
     arguments, observed = _observe("inspect_record", tool, at_root(named, record))
     assert mask_root(arguments, record) == [named]
     kind, value = observed
@@ -347,7 +348,7 @@ def test_inspect_record_pinned(
 def test_inspect_record_pagination_chain(record: Path) -> None:
     """A low token budget forces pagination: each page holds one event, and the cursor a page
     carries is accepted by the next call."""
-    tool = new.make_inspect_record(hmac_key=_KEY, driver_context_tokens=200)
+    tool = record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=200)
     named: dict[str, Any] = {"record": str(record), "format": "events"}
     seqs: list[list[int]] = []
     while len(seqs) < 50:

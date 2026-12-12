@@ -15,11 +15,11 @@ from pathlib import Path
 import pytest
 
 from substrate import topologies as bundled
-from substrate.topologies.tool_loop.substrate_tools import (
-    _cap_tokens,
-    _sign_cursor,
-    _verify_cursor,
+from substrate.agents.tools.record_tools import (
+    cap_tokens,
     make_inspect_record,
+    sign_cursor,
+    verify_cursor,
 )
 from tests.support.tool_bytes import run_decoded
 
@@ -121,13 +121,13 @@ def test_narrate_format_returns_text(record: Path) -> None:
     assert isinstance(out["text"], str)
 
 
-def test_cap_tokens_scales_with_driver_context() -> None:
+def testcap_tokens_scales_with_driver_context() -> None:
     """Cap = min(1024, 0.25 * driver_context_tokens). At 200 tokens
     context, cap = 50. At 100_000, cap = 1024 (ceiling)."""
-    assert _cap_tokens(None) == 1024
-    assert _cap_tokens(200) == 50
-    assert _cap_tokens(4096) == 1024
-    assert _cap_tokens(100_000) == 1024
+    assert cap_tokens(None) == 1024
+    assert cap_tokens(200) == 50
+    assert cap_tokens(4096) == 1024
+    assert cap_tokens(100_000) == 1024
 
 
 def test_hmac_sign_and_verify_roundtrip() -> None:
@@ -135,13 +135,13 @@ def test_hmac_sign_and_verify_roundtrip() -> None:
     already exercises them but this test isolates the primitive."""
     key = b"test-key-32-bytes-long-padding__"
     payload = {"record": "/tmp/r", "next_seq": 42, "kinds": ["Verdict"]}
-    cursor = _sign_cursor(payload, key)
-    assert _verify_cursor(cursor, key) == payload
+    cursor = sign_cursor(payload, key)
+    assert verify_cursor(cursor, key) == payload
     # Wrong key returns None.
-    assert _verify_cursor(cursor, b"wrong-key-32-bytes-long-padding_") is None
+    assert verify_cursor(cursor, b"wrong-key-32-bytes-long-padding_") is None
     # Tampered payload returns None.
     tampered = cursor[:-4] + "XXXX"
-    assert _verify_cursor(tampered, key) is None
+    assert verify_cursor(tampered, key) is None
 
 
 def test_hmac_cursor_survives_signatures_containing_delimiter_bytes() -> None:
@@ -160,8 +160,8 @@ def test_hmac_cursor_survives_signatures_containing_delimiter_bytes() -> None:
             "next_seq": int.from_bytes(_os.urandom(2), "big"),
             "kinds": ["Verdict", "Beat"],
         }
-        cursor = _sign_cursor(payload, key)
-        assert _verify_cursor(cursor, key) == payload
+        cursor = sign_cursor(payload, key)
+        assert verify_cursor(cursor, key) == payload
 
 
 def test_inspect_record_schema_declares_all_formats() -> None:

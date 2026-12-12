@@ -10,6 +10,8 @@ this at substrate's top level; every topology that uses tools imports from here.
 
 from __future__ import annotations
 
+from substrate.agents.tools.tool import positive_int
+
 from .tools import (
     CALCULATOR,
     TOOL_NAME_ADD,
@@ -60,7 +62,6 @@ from .tools import (
     kill_process_group,
     ollama_tools,
     parse_tool_call,
-    positive_int,
     required_params,
     suite_describe,
 )

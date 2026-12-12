@@ -19,8 +19,8 @@ from typing import Any
 
 import pytest
 
+from substrate.record_views.summary import terminal_output
 from substrate.topologies.tool_loop.substrate_tools import (
-    _extract_terminal_output,
     make_run_topology,
     make_run_topology_poll,
 )
@@ -51,7 +51,7 @@ class _StubClient:
 
 def _fake_record(tmp_path: Path, terminal_kind: str = "Verdict") -> Path:
     """Write a two-envelope record: substrate.RunStarted + one application
-    terminal. `_extract_terminal_output` reads the tail non-substrate.*
+    terminal. `terminal_output` reads the tail non-substrate.*
     envelope's payload."""
     record = tmp_path / "fake-record"
     record.mkdir()
@@ -205,7 +205,7 @@ def test_run_topology_schema_is_declared_on_the_tool() -> None:
     assert poll.schema["required"] == ["name", "run_id"]
 
 
-def test_extract_terminal_output_returns_none_on_empty_record(tmp_path: Path) -> None:
+def test_terminal_output_returns_none_on_empty_record(tmp_path: Path) -> None:
     empty = tmp_path / "empty-record"
     empty.mkdir()
-    assert _extract_terminal_output(str(empty)) is None
+    assert terminal_output(str(empty)) is None

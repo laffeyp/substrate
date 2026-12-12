@@ -16,12 +16,8 @@ from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.topologies.tool_loop.substrate_tools import (
-    _INSPECT_RECORD_SCHEMA,
-    _LIST_RECORDS_SCHEMA,
-    make_inspect_record,
-    make_list_records,
-)
+from substrate.agents.tools.record_tools import INSPECT_RECORD_SCHEMA, make_inspect_record
+from substrate.topologies.tool_loop.substrate_tools import _LIST_RECORDS_SCHEMA, make_list_records
 from tests.support.tool_bytes import run_decoded
 from substrate.tools import positive_int
 
@@ -54,7 +50,7 @@ def test_list_records_rejects_limit_zero_and_honors_a_valid_limit(tmp_path: Path
 
 def test_schemas_declare_the_minimum() -> None:
     assert _LIST_RECORDS_SCHEMA["properties"]["limit"]["minimum"] == 1
-    assert _INSPECT_RECORD_SCHEMA["properties"]["limit"]["minimum"] == 1
+    assert INSPECT_RECORD_SCHEMA["properties"]["limit"]["minimum"] == 1
 
 
 class Tick(Struct, frozen=True):
