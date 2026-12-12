@@ -25,10 +25,10 @@ from ..record import first_divergence, trace_ancestry, view_at
 from ..replay import replay
 from ..kernel.log.record import read_record
 from .result import CheckResult, Status
-from .run_checks import _BASIC, _COUNTER, CountReached
+from .run_checks import BASIC, COUNTER, CountReached
 
 
-async def _check_10_locking(root: Path) -> CheckResult:
+async def check_10_locking(root: Path) -> CheckResult:
     from ..kernel.log import locking
 
     persist = root.parent / "c10-persist"
@@ -36,7 +36,7 @@ async def _check_10_locking(root: Path) -> CheckResult:
     try:
         Runtime(persist, persistent=True)  # construction is fine; run() acquires
         try:
-            await Runtime(persist, persistent=True).run(_BASIC)
+            await Runtime(persist, persistent=True).run(BASIC)
             return CheckResult(
                 10, "Persistent-bus locking", Status.FAIL, "second runtime did not fail fast"
             )
@@ -51,7 +51,7 @@ async def _check_10_locking(root: Path) -> CheckResult:
         locking.release_lock(fd)
 
 
-async def _check_11_provenance(root: Path) -> CheckResult:
+async def check_11_provenance(root: Path) -> CheckResult:
     async def doubler(inp: Any) -> AsyncIterator[CountReached]:
         yield CountReached(n=inp["n"] * 2)
 
@@ -63,9 +63,9 @@ async def _check_11_provenance(root: Path) -> CheckResult:
         policy=PerEvent(),
     )
     topo = Topology(
-        producers=(_COUNTER, doubler_p),
+        producers=(COUNTER, doubler_p),
         triggers=(cascade,),
-        initial=(Initial(_COUNTER, None),),
+        initial=(Initial(COUNTER, None),),
         termination=quiescence(),
     )
     await Runtime(root).run(topo)
@@ -86,8 +86,8 @@ async def _check_11_provenance(root: Path) -> CheckResult:
     )
 
 
-async def _check_12_view_at(root: Path) -> CheckResult:
-    await Runtime(root).run(_BASIC)
+async def check_12_view_at(root: Path) -> CheckResult:
+    await Runtime(root).run(BASIC)
     envs = list(read_record(root))
     cr_seqs = [e["seq"] for e in envs if e["kind"] == "CountReached"]
     at_2 = view_at(root, cr_seqs[1], KindCount("CountReached"))
@@ -101,7 +101,7 @@ async def _check_12_view_at(root: Path) -> CheckResult:
     )
 
 
-async def _check_13_divergence(root: Path) -> CheckResult:
+async def check_13_divergence(root: Path) -> CheckResult:
     async def from_list(inp: Any) -> AsyncIterator[CountReached]:
         for n in inp["values"]:
             yield CountReached(n=n)
@@ -132,10 +132,10 @@ async def _check_13_divergence(root: Path) -> CheckResult:
     )
 
 
-async def _check_14_diagnostic_invariance(root: Path) -> CheckResult:
+async def check_14_diagnostic_invariance(root: Path) -> CheckResult:
     on_root = root.parent / "c14-on"
-    await Runtime(root).run(_BASIC)
-    await Runtime(on_root, diagnostics=True).run(_BASIC)
+    await Runtime(root).run(BASIC)
+    await Runtime(on_root, diagnostics=True).run(BASIC)
     if first_divergence(root, on_root) is None:
         return CheckResult(
             14, "Diagnostic invariance", Status.PASS, "bus D-8-identical with diagnostics on/off"
@@ -143,7 +143,7 @@ async def _check_14_diagnostic_invariance(root: Path) -> CheckResult:
     return CheckResult(14, "Diagnostic invariance", Status.FAIL, "diagnostics perturbed the bus")
 
 
-async def _check_15_perf(root: Path) -> CheckResult:
+async def check_15_perf(root: Path) -> CheckResult:
     # A LIGHTWEIGHT floor probe (the full pytest-benchmark gate + regression-vs-previous-tag
     # is the dedicated benchmark, test_perf.py). Here: measure append throughput at the
     # F-PRED-1 filtered reference shape and report the REAL number. v1.0 first release has no
@@ -173,8 +173,8 @@ async def _check_15_perf(root: Path) -> CheckResult:
     )
 
 
-async def _check_16_torn_tail(root: Path) -> CheckResult:
-    await Runtime(root).run(_BASIC)
+async def check_16_torn_tail(root: Path) -> CheckResult:
+    await Runtime(root).run(BASIC)
     hot = next(p for p in root.glob("events-*.jsonl"))
     data = hot.read_bytes()
     # truncate mid-final-frame (simulate a crash): keep all but the last 5 bytes of the tail
@@ -203,7 +203,7 @@ async def _check_16_torn_tail(root: Path) -> CheckResult:
     )
 
 
-async def _check_17_input_build_failed(root: Path) -> CheckResult:
+async def check_17_input_build_failed(root: Path) -> CheckResult:
     async def producer_ok(_input: Any) -> AsyncIterator[CountReached]:
         yield CountReached(n=1)
 

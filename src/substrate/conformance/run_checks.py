@@ -60,16 +60,16 @@ async def _counter(_input: Any) -> AsyncIterator[CountReached]:
 # from the `_counter` body), no triggers, finalised the moment the counter completes. Checks 3,
 # 5, 6, 9, 10, 12, 14 and 16 run it; check 7 embeds it as its inner substrate. A declaration
 # carries no run state, so the one value runs many times.
-_COUNTER: Producer[Any, CountReached] = Producer(_counter, (CountReached,))
-_BASIC = Topology(
-    producers=(_COUNTER,),
-    initial=(Initial(_COUNTER, None),),
+COUNTER: Producer[Any, CountReached] = Producer(_counter, (CountReached,))
+BASIC = Topology(
+    producers=(COUNTER,),
+    initial=(Initial(COUNTER, None),),
     termination=threshold_count(PRODUCER_COMPLETED, 1),
 )
 
 
 # ── the checks (each returns a CheckResult) ─────────────────────────────────────
-async def _check_1_retry_enrichment(root: Path) -> CheckResult:
+async def check_1_retry_enrichment(root: Path) -> CheckResult:
     # A Trigger fired by ProducerFailed sees the failure reason staged from the same event.
     async def failing(_input: Any) -> AsyncIterator[CountReached]:
         raise RuntimeError("boom")
@@ -129,7 +129,7 @@ async def _check_1_retry_enrichment(root: Path) -> CheckResult:
     return CheckResult(1, "Retry enrichment", Status.FAIL, "no retry firing on ProducerFailed")
 
 
-async def _check_2_single_cascade(root: Path) -> CheckResult:
+async def check_2_single_cascade(root: Path) -> CheckResult:
     # Cascade order is total + recorded; resolved inputs recorded in TriggerFired.
     async def doubler(inp: Any) -> AsyncIterator[CountReached]:
         yield CountReached(n=inp["n"] * 2)
@@ -144,9 +144,9 @@ async def _check_2_single_cascade(root: Path) -> CheckResult:
         policy=Once(),
     )
     topo = Topology(
-        producers=(_COUNTER, doubler_p),
+        producers=(COUNTER, doubler_p),
         triggers=(double,),
-        initial=(Initial(_COUNTER, None),),
+        initial=(Initial(COUNTER, None),),
         termination=quiescence(),
     )
     await Runtime(root).run(topo)
@@ -166,16 +166,16 @@ async def _check_2_single_cascade(root: Path) -> CheckResult:
     )
 
 
-async def _check_3_backpressure(root: Path) -> CheckResult:
+async def check_3_backpressure(root: Path) -> CheckResult:
     # N+1 appends through a bound-1 admission queue all complete; log intact.
-    await Runtime(root, admission=1).run(_BASIC)
+    await Runtime(root, admission=1).run(BASIC)
     counted = [e for e in read_record(root) if e["kind"] == "CountReached"]
     if [e["payload"]["n"] for e in counted] == [1, 2, 3]:
         return CheckResult(3, "Backpressure liveness", Status.PASS, "all emissions through bound-1")
     return CheckResult(3, "Backpressure liveness", Status.FAIL, "emissions lost under bound-1")
 
 
-async def _check_4_invalid_emission(root: Path) -> CheckResult:
+async def check_4_invalid_emission(root: Path) -> CheckResult:
     class Undeclared(Struct, frozen=True):
         x: int
 
@@ -205,9 +205,9 @@ async def _check_4_invalid_emission(root: Path) -> CheckResult:
     return CheckResult(4, "Invalid-emission cascade", Status.FAIL, "invalid emission not recorded")
 
 
-async def _check_5_quiescence(root: Path) -> CheckResult:
+async def check_5_quiescence(root: Path) -> CheckResult:
     # A logical-cooldown run finalises via quiescence.
-    result = await Runtime(root).run(_BASIC)
+    result = await Runtime(root).run(BASIC)
     envs = list(read_record(root))
     if result.status == RunStatus.FINALISED and envs[-1]["kind"] == RUN_FINALISED:
         return CheckResult(
@@ -216,12 +216,12 @@ async def _check_5_quiescence(root: Path) -> CheckResult:
     return CheckResult(5, "Quiescence", Status.FAIL, f"status={result.status}")
 
 
-async def _check_6_replay_roundtrip(root: Path) -> CheckResult:
+async def check_6_replay_roundtrip(root: Path) -> CheckResult:
     # The deferral is SCOPED to the Level-3(b) byte-identity clause ONLY (spec amendment
     # A1.1 — needs a t-replay writer). Level 2 SHIPS and MUST pass: it reproduces every
     # decision + resolved input. So a genuine Level-2 mismatch here is a FAIL (review #5
     # FIX A) — NOT masked as DEFERRED; only the 3(b) clause is deferred.
-    await Runtime(root).run(_BASIC)
+    await Runtime(root).run(BASIC)
     r2 = replay(root, level="2")
     if r2.mismatches:
         return CheckResult(
@@ -250,17 +250,17 @@ async def _check_6_replay_roundtrip(root: Path) -> CheckResult:
     )
 
 
-async def _check_7_export_boundary(root: Path) -> CheckResult:
+async def check_7_export_boundary(root: Path) -> CheckResult:
     class OuterTick(Struct, frozen=True):
         n: int
 
     inner_root = root.parent / "c7-inner"
-    # the inner substrate is the canonical `_BASIC` counter topology (a Topology is callable as a
+    # the inner substrate is the canonical `BASIC` counter topology (a Topology is callable as a
     # builder, so embedded_substrate runs it unchanged); its CountReached kinds map to OuterTick,
     # and nothing else crosses the boundary. The export map is a field of the Embedded declaration
     # (keyed by the inner Struct class); the embedded Producer's kind derives from its `start`.
     embedded_p: Embedded[Any, Any] = Embedded.of(
-        _BASIC, (OuterTick,), exports={CountReached: OuterTick}
+        BASIC, (OuterTick,), exports={CountReached: OuterTick}
     )
     outer = Topology(
         producers=(embedded_p,),
@@ -277,8 +277,8 @@ async def _check_7_export_boundary(root: Path) -> CheckResult:
     return CheckResult(7, "Export boundary", Status.FAIL, "boundary leaked or dropped mapped kinds")
 
 
-async def _check_8_quarantine(root: Path) -> CheckResult:
-    def slow_pred(ctx: Any) -> bool:
+async def check_8_quarantine(root: Path) -> CheckResult:
+    def slow_pred(context: Any) -> bool:
         time.sleep(0.0005)  # ~500us, over the 100us budget
         return False
 
@@ -296,9 +296,9 @@ async def _check_8_quarantine(root: Path) -> CheckResult:
         policy=PerEvent(),
     )
     topo = Topology(
-        producers=(_COUNTER, noop_p),
+        producers=(COUNTER, noop_p),
         triggers=(slow,),
-        initial=(Initial(_COUNTER, None),),
+        initial=(Initial(COUNTER, None),),
         termination=TerminationPolicy(
             "escalate_on_quarantine",
             lambda c: (
@@ -329,14 +329,14 @@ async def _check_8_quarantine(root: Path) -> CheckResult:
     )
 
 
-async def _check_9_determinism(root: Path) -> CheckResult:
+async def check_9_determinism(root: Path) -> CheckResult:
     # Same record replayed twice at Level 1/2 is byte-identical (N-DET-1) — and two runs of the
     # same deterministic topology are D-8-equivalent.
-    await Runtime(root).run(_BASIC)
+    await Runtime(root).run(BASIC)
     r_a = replay(root, level="1")
     r_b = replay(root, level="1")
     second = root.parent / "c9-b"
-    await Runtime(second).run(_BASIC)
+    await Runtime(second).run(BASIC)
     if r_a.counts == r_b.counts and first_divergence(root, second) is None:
         return CheckResult(9, "Determinism", Status.PASS, "replay stable; two runs D-8-equivalent")
     return CheckResult(9, "Determinism", Status.FAIL, "replay or D-8 equivalence broken")

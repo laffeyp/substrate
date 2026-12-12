@@ -67,7 +67,7 @@ async def test_check_6_fails_on_a_level2_mismatch_not_masked_as_deferred():
         from pathlib import Path
 
         with tempfile.TemporaryDirectory() as d:
-            result = await conf._check_6_replay_roundtrip(Path(d) / "r")
+            result = await conf.check_6_replay_roundtrip(Path(d) / "r")
         assert result.status is Status.FAIL  # not DEFERRED — Level 2 must not be masked
         assert "Level 2" in result.detail
     finally:
