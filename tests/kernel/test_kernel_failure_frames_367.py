@@ -5,8 +5,8 @@
 Card 361 pinned the two application-surfaced failure paths (`cli_failure`,
 `fragment_source_failure`). The kernel's own failure terminals were not pinned: the
 RunFinalised a View raising in `update()` writes (`_view_failure`), the one a
-writer-internal raise writes (`_try_record_kernel_error`), and the one a run that goes
-quiescent under a never-finalising policy writes (`_fail_stuck_quiescent`).
+writer-internal raise writes (`RunTerminator.record_kernel_error`), and the one a run that goes
+quiescent under a never-finalising policy writes (`RunTerminator.fail_stuck_quiescent`).
 
 Stage 4 (card 367) routes all three through the one `AppendCycle._append`, so these pins
 guard that the unification left every frame byte-identical. Each pins the whole frame stream
@@ -92,7 +92,7 @@ def _view_failure_topo() -> Topology:
     )
 
 
-# ── kernel_error: a TerminationPolicy whose decide() raises (runtime._try_record_kernel_error) ──
+# ── kernel_error: a TerminationPolicy whose decide() raises (RunTerminator.record_kernel_error) ──
 class _RaisingPolicy(TerminationPolicy):
     def __init__(self) -> None:
         super().__init__("raising", lambda c: Decision.CONTINUE)
@@ -107,7 +107,7 @@ def _kernel_error_topo() -> Topology:
 
 
 # ── stuck_quiescent: a policy that never finalises leaves the run quiescent forever ──
-#    (runtime._fail_stuck_quiescent). The policy name rides the RunFinalised payload, so it is
+#    (RunTerminator.fail_stuck_quiescent). The policy name rides the RunFinalised payload, so it is
 #    fixed here ("never-finalises") to keep the pinned frame deterministic.
 def _never_finalises_topo() -> Topology:
     p = Producer(_pinned_body("_never_finalises_topo.<locals>.<lambda>"), (Ok,), name=_Kind.P)

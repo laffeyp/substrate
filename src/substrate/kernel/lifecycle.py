@@ -263,7 +263,7 @@ class PredicateQuarantined(Struct, frozen=True, omit_defaults=True):
 
 
 class TerminationMatched(Struct, frozen=True, omit_defaults=True):
-    """substrate.TerminationMatched — a TerminationPolicy fired (`runtime._consult_termination`,
+    """substrate.TerminationMatched — a TerminationPolicy fired (`RunTerminator.consult`,
     `runtime._cancel_others`). `resume_condition` is present only on the pause-await-input
     decision."""
 
@@ -275,8 +275,8 @@ class TerminationMatched(Struct, frozen=True, omit_defaults=True):
 
 
 class RunFinalised(Struct, frozen=True, omit_defaults=True):
-    """substrate.RunFinalised — the terminal frame (`runtime._consult_termination`,
-    `sequencer._view_failure`, `runtime._try_record_kernel_error`, `runtime._fail_stuck_quiescent`).
+    """substrate.RunFinalised — the terminal frame (`RunTerminator.consult`,
+    `sequencer._view_failure`, `RunTerminator.record_kernel_error`, `RunTerminator.fail_stuck_quiescent`).
     A normal finalise with no final output encodes `{}` (every field `UNSET`). The failure paths
     carry `reason` plus their companion fields; the normal path may carry `finalisation_payload`
     or `finalisation_payload_dropped`."""
