@@ -20,9 +20,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ..models import (
+from ..agents.deterministic_responder import DeterministicResponder
+from ..agents.model_capabilities import (
     ContextTokensUnknown,
-    DeterministicResponder,
     DriverIntrospectionUnavailable,
     DriverMetadata,
     ModelIntrospection,

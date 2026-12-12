@@ -31,7 +31,7 @@ from research.assay import (
 from substrate.agents.model_call import ModelRequest
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_call import ModelUsage
 
 

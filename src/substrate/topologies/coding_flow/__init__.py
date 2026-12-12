@@ -39,7 +39,8 @@ from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
 from ...kernel.errors import describe_error
 from ...failure import on_failure
-from ...models import DeterministicResponder, OllamaResponder
+from ...agents.deterministic_responder import DeterministicResponder
+from ...agents.ollama.responder import OllamaResponder
 from ...agents.model_call import Responder, ModelRequest
 from ...kernel.topology import Initial, Topology
 

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from tests.support.frozen_model_calls import call_responder_metered
 

@@ -16,13 +16,10 @@ non-realmodel regression guard.
 
 from __future__ import annotations
 
-from substrate.models import (
-    CliResponder,
-    DeterministicResponder,
-    DriverMetadata,
-    ModelIntrospection,
-    OllamaResponder,
-)
+from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.agents.model_capabilities import DriverMetadata, ModelIntrospection
+from substrate.agents.ollama.responder import OllamaResponder
 
 
 def _ollama() -> OllamaResponder:

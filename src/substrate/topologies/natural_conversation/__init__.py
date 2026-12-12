@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from ...models import DeterministicResponder
+from ...agents.deterministic_responder import DeterministicResponder
 from ...agents.model_call import Responder
 from ...kernel.topology import Fragment, Topology
 from .._shared.conversation import (

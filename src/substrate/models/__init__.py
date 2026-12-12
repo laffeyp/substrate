@@ -1,36 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""substrate.models — the model / tool adapter layer (a peer of substrate.api).
+"""substrate.models — the driver names the daemon dispatches on (`DriverFamily`, `DriverParamKey`).
 
-Home for the concrete backends a topology's Producers call: the `Responder` implementations
-(`DeterministicResponder` / `OllamaResponder`) and their `respond(request) -> ModelResponse` seam.
-The `Responder` protocol itself lives in `substrate.agents.model_call`.
+The model adapters (`DeterministicResponder`, `OllamaResponder`, `CliResponder`, the rate-limit and
+capability names) live in `substrate.agents`; each is imported from the module that defines it.
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
-
-from ..agents.command_line.responder import CliResponder
-from ..agents.deterministic_responder import DeterministicResponder
-from ..agents.ensemble_responder import EnsembleResponder
-from ..agents.model_capabilities import (
-    ContextTokensUnknown,
-    DriverIntrospectionUnavailable,
-    DriverMetadata,
-    ModelIntrospection,
-    StreamingResponder,
-    ToolCallingResponder,
-    VisionCapable,
-)
-from ..agents.ollama.responder import OllamaResponder
-from ..agents.rate_limit import (
-    OllamaQuota,
-    ProviderQuota,
-    ProviderRateLimited,
-    RateLimitedResponder,
-    SemaphorePool,
-)
 
 
 class DriverFamily(StrEnum):
@@ -69,22 +47,6 @@ class DriverParamKey(StrEnum):
 
 
 __all__ = [
-    "CliResponder",
-    "ContextTokensUnknown",
-    "DeterministicResponder",
     "DriverFamily",
-    "DriverIntrospectionUnavailable",
-    "DriverMetadata",
     "DriverParamKey",
-    "EnsembleResponder",
-    "ModelIntrospection",
-    "OllamaQuota",
-    "OllamaResponder",
-    "ProviderQuota",
-    "ProviderRateLimited",
-    "RateLimitedResponder",
-    "SemaphorePool",
-    "StreamingResponder",
-    "ToolCallingResponder",
-    "VisionCapable",
 ]

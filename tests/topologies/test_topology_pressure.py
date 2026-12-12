@@ -22,7 +22,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence
 from substrate.cli import main
 from substrate.cli._common import EXIT_OK
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topologies.pair_coding import pair_coding_topology
 from substrate.topologies.recursive_decomposition import recursive_decomposition_topology

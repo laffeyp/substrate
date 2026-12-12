@@ -29,7 +29,7 @@ from substrate.kernel.runtime import Runtime
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from research.swebench.harness import make_prediction, read_resolved, run_swebench  # noqa: E402
-from substrate.models import OllamaResponder  # noqa: E402
+from substrate.agents.ollama.responder import OllamaResponder  # noqa: E402
 from research.swebench.solver.assemble import swebench_repair_topology  # noqa: E402
 from research.swebench.solver.firewall import firewall_check  # noqa: E402
 from research.swebench.solver.localize import full_recall_at_k, recall_at_k  # noqa: E402

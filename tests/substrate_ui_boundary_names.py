@@ -5,7 +5,7 @@
 Each pair is `(path, name)`: substrate-ui's `substrate_boundary.py` does
 `from <path> import <name>`. The 117 pairs below were copied once, by hand,
 from that module's import statements (substrate-ui card 540) — 117 names across
-43 substrate paths. This is a consumer-driven contract fixture: substrate owns
+45 substrate paths. This is a consumer-driven contract fixture: substrate owns
 the list and the check (`test_substrate_ui_boundary_contract.py`), so a substrate
 rename that would break substrate-ui fails substrate's own gate first.
 
@@ -21,10 +21,10 @@ the contract protects the attribute substrate actually exposes.
 
 from __future__ import annotations
 
-# (substrate path, imported name). 117 pairs, 43 paths. Order follows
+# (substrate path, imported name). 117 pairs, 45 paths. Order follows
 # substrate_boundary.py's import statements.
 BOUNDARY_NAMES: list[tuple[str, str]] = [
-    # 117 pairs, 43 paths
+    # 117 pairs, 45 paths
     ("substrate", "session"),
     ("substrate", "topologies"),
     ("substrate.agents.model_call", "ModelRequest"),
@@ -55,8 +55,8 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate", "View"),
     ("substrate.language", "catalog"),
     ("substrate.language", "drift"),
-    ("substrate.models", "CliResponder"),
-    ("substrate.models", "DeterministicResponder"),
+    ("substrate.agents.command_line.responder", "CliResponder"),
+    ("substrate.agents.deterministic_responder", "DeterministicResponder"),
     ("substrate.models", "DriverParamKey"),
     ("substrate.models.harness_streams", "SUBSTRATE_MCP_SERVER"),
     ("substrate.agents.ollama.responder", "OllamaResponder"),

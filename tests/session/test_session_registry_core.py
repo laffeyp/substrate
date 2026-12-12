@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import session_topology
 from substrate.session.registry import (
     NameCollision,

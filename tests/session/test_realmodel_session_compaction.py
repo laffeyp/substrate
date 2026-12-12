@@ -34,7 +34,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import OllamaResponder
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
 from tests.support.session_build import session_config

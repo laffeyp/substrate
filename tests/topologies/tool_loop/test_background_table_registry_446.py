@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import SessionEndRequested, UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.tools import background

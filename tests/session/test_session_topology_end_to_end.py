@@ -24,7 +24,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.testing import assert_event, assert_no_event
 from substrate.session import UserMessage, session_topology
 from substrate.tools import CALCULATOR

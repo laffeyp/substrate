@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.models import CliResponder
+from substrate.agents.command_line.responder import CliResponder
 from substrate.session.context_windows import (
     DEFAULT_CLI_CONTEXT_TOKENS as _CLI_CONTEXT_DEFAULT_TOKENS,
 )

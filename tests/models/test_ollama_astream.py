@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.models import OllamaResponder
+from substrate.agents.ollama.responder import OllamaResponder
 
 
 def test_thinking_reads_the_think_flag() -> None:

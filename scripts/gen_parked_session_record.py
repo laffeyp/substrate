@@ -33,7 +33,7 @@ from typing import Any
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.trigger import Ctx, Trigger
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

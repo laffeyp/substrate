@@ -10,7 +10,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_call import ModelUsage, Responder
 from research.swebench.solver.records import ReproductionTest
 from research.swebench.solver.reproduction import (
@@ -179,7 +179,7 @@ async def test_repro_generator_k_greater_than_one_gathers_k_calls(tmp_path):  # 
     from substrate.kernel.runtime import Runtime
     from substrate.kernel.topology import Initial, Topology
     from substrate.kernel.producer import Producer
-    from substrate.models import DeterministicResponder
+    from substrate.agents.deterministic_responder import DeterministicResponder
     from substrate.agents.model_call import ModelUsage
     from research.swebench.solver.records import ReproductionTest
     from research.swebench.solver.reproduction import repro_generator_factory

@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from research.swebench.harness import grade_patch  # noqa: E402
 from research.swebench.container_agent import solve_in_container  # noqa: E402
-from substrate.models import OllamaResponder  # noqa: E402
+from substrate.agents.ollama.responder import OllamaResponder  # noqa: E402
 from research.swebench.solver.firewall import firewall_check  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 5

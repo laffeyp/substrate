@@ -19,7 +19,7 @@ import asyncio
 import tempfile
 from pathlib import Path
 
-from substrate.models import OllamaResponder
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.kernel.kinds import RunStatus
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime

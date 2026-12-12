@@ -12,7 +12,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.external_event import RecordNotAtRestError
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import FileWritten, SessionEndRequested, UserMessage, session_topology
 from substrate.session.registry import (
     SessionManifest,

@@ -6,7 +6,7 @@ live code; it is the 'before.' Mirrors the pre*.py snapshot convention."""
 
 import asyncio
 
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_call import ModelUsage, Responder
 
 

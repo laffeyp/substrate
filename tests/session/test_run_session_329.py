@@ -14,7 +14,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session.run import RunSpec, write_report
 from substrate.session import session_topology
 from substrate.tools import full_suite

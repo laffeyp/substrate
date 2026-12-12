@@ -29,14 +29,14 @@ from __future__ import annotations
 
 from typing import get_type_hints, runtime_checkable
 
-from substrate.models import (
-    CliResponder,
-    DeterministicResponder,
+from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.agents.model_capabilities import (
     DriverMetadata,
-    OllamaResponder,
     StreamingResponder,
     ToolCallingResponder,
 )
+from substrate.agents.ollama.responder import OllamaResponder
 
 
 def _ollama() -> OllamaResponder:

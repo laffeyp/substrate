@@ -15,7 +15,7 @@ from msgspec import Struct  # noqa: F401  (re-exported shapes live in the refere
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.topologies.r1_ensemble import ensemble_topology
 from substrate.topologies.r2_pipeline import pipeline_topology
 from substrate.topologies.r3_codesynth import codesynth_composed_topology
@@ -214,7 +214,7 @@ async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> N
     # on its standard input (K348; before, the final argument) and returns stdout. A stub command (no real CLI needed) proves the
     # mechanism; `claude -p` / `gemini -p` are the SAME shape, exercised live. Substrate's tool loop
     # provides the tools, so even a plain prompt->text CLI drives FULL_SUITE.
-    from substrate.models import CliResponder
+    from substrate.agents.command_line.responder import CliResponder
     from substrate.agents.model_call import ModelRequest
 
     echo = CliResponder(["python3", "-c", "import sys; print('cli:' + sys.stdin.read())"])
@@ -235,7 +235,7 @@ async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> N
 def test_ollama_base_url_env_lets_a_run_reach_ollama_across_a_boundary(monkeypatch) -> None:
     # The container test arena runs the agent INSIDE a container but the model stays on the HOST;
     # OLLAMA_BASE_URL points the Responder at host.docker.internal without touching any call site.
-    from substrate.models import OllamaResponder
+    from substrate.agents.ollama.responder import OllamaResponder
 
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434")
     assert OllamaResponder("m")._endpoint == "http://host.docker.internal:11434/api/chat"

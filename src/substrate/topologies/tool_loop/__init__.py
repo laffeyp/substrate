@@ -48,7 +48,7 @@ from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
-from ...models import ToolCallingResponder
+from ...agents.model_capabilities import ToolCallingResponder
 from ...agents.model_call import Responder, ModelRequest
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Initial, Topology
@@ -505,7 +505,7 @@ def tool_loop_topology(
     keeps `prev_write` across its firings (the anti-spin guard), so it is declared with the `state=`
     form: a per-run factory whose body is shared across that run's firings."""
 
-    from ...models import OllamaResponder
+    from ...agents.ollama.responder import OllamaResponder
 
     responder = (model or OllamaResponder("llama3.2:1b")) if walkthrough else model
     # default to the PURE calculator (the byte-reproducible CI demo); a real agent passes FULL_SUITE.

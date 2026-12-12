@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.kinds import RUN_FINALISED, RUN_STARTED
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.topology import Topology

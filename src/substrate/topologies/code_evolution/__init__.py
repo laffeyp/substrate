@@ -56,7 +56,8 @@ from msgspec import Struct
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
-from ...models import DeterministicResponder, OllamaResponder
+from ...agents.deterministic_responder import DeterministicResponder
+from ...agents.ollama.responder import OllamaResponder
 from ...agents.model_call import Responder, ModelRequest, ModelUsage
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer

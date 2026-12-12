@@ -9,7 +9,7 @@ import pytest
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Fragment
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.topologies._shared.conversation import TRANSCRIPT, conversation_topology, instrument
 from substrate.topologies._shared.instruments.grader import Grade, grader_factory, score_grades
 from substrate.topologies._shared.instruments.scoring import select_scoring_rule

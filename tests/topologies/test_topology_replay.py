@@ -12,7 +12,7 @@ import pytest
 
 from substrate.kernel.runtime import Runtime
 from substrate.replay import assert_replayable, replay
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topologies.pair_coding import pair_coding_topology
 from substrate.topologies.recursive_decomposition import recursive_decomposition_topology

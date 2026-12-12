@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.topology import Topology
 from substrate.session import UserMessage, session_topology
 from substrate.session.ci import ci_session_topology
