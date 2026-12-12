@@ -108,7 +108,11 @@ def test_between_turns_the_edit_is_appended_and_the_session_stays_parked(tmp_pat
     assert indexes == [0, 1]
 
 
-def test_an_edit_does_not_start_a_new_run_on_an_ended_session(tmp_path: Path) -> None:
+@pytest.mark.xfail(
+    strict=True,
+    reason="ruling 6: a save into an ended session reaches the record; fixed by O-18",
+)
+def test_an_edit_on_an_ended_session_reaches_the_record_as_the_next_run(tmp_path: Path) -> None:
     reg = _registry(tmp_path, DeterministicResponder(seed=0))
     session_id = _create(reg, tmp_path)
     _turn(reg, session_id, "first")
@@ -118,10 +122,12 @@ def test_an_edit_does_not_start_a_new_run_on_an_ended_session(tmp_path: Path) ->
     assert ended.status == SessionStatus.ENDED
     before = list(read_record(root))
 
-    with pytest.raises(RecordNotAtRestError, match="RunFinalised"):
-        reg.append_event(session_id, _EDIT)
+    reg.append_event(session_id, _EDIT)
 
-    assert list(read_record(root)) == before
+    after = list(read_record(root))
+    added = after[len(before) :]
+    assert added and added[0]["kind"] == "substrate.RunStarted"
+    assert added[0]["payload"]["previous_run_id"] is not None
 
 
 def test_during_a_turn_the_edit_goes_through_the_live_run(tmp_path: Path) -> None:
