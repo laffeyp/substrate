@@ -39,7 +39,7 @@ def matched_payload(termination: TerminationPolicy, decision: Decision) -> dict[
 
 def finalisation_payloads(
     termination: TerminationPolicy,
-    ctx: TermContext,
+    context: TermContext,
     offload: Callable[[SafeCanonical], tuple[Any, Any]],
 ) -> Finalisation:
     # The policy may attach a final output payload (RunFinalised.finalisation_payload
@@ -51,7 +51,7 @@ def finalisation_payloads(
     result_payload: Any | None = None
     drop_reason: str | None = None
     try:
-        fingerprint = termination.finalisation_payload(ctx)
+        fingerprint = termination.finalisation_payload(context)
     except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
         drop_reason = f"finalisation callback raised: {describe_error(exc)}"
     if fingerprint is not None and drop_reason is None:
