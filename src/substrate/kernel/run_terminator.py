@@ -52,7 +52,7 @@ class RunTerminator:
         if rt._phase is not RunPhase.RUNNING:
             return
         bus = rt._bus
-        ctx = TermContext(
+        context = TermContext(
             event=event,
             quiescent=quiescent,
             running=bus.inflight,
@@ -60,11 +60,11 @@ class RunTerminator:
             completed=bus.ended_total,
             counts=lambda k: bus.counts.get(k, 0),
         )
-        decision = self._termination.decide(ctx)
+        decision = self._termination.decide(context)
         if decision is Decision.FINALISE_RUN:
             bus.cycle(Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision)))
             finalisation = finalisation_payloads(
-                self._termination, ctx, lambda sc: offload_payload(rt._record, sc)
+                self._termination, context, lambda sc: offload_payload(rt._record, sc)
             )
             self.final_payload = finalisation.result_payload
             bus.cycle(Lifecycle(RUN_FINALISED, finalisation.frame_payload))
