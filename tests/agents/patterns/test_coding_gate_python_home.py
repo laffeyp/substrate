@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""UI sprint 177: the app's Python home stays with the app. In the packaged app the server starts
+with PYTHONHOME pointing into the bundle; a user's `python3` run with it died with "Failed to import
+encodings module". After `release_python_home`, a session's bash gets no
+PYTHONHOME, and the coding gate, which runs the app's own interpreter, gets it back."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from substrate.agents.patterns.coding_flow.gate import gate_environment
+from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
+
+BUNDLE = "/Applications/Substrate.app/Contents/Resources/python"
+
+
+@pytest.fixture
+def released(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PYTHONHOME", BUNDLE)
+    monkeypatch.setenv(OWN_PYTHONHOME, "")
+    monkeypatch.delenv(OWN_PYTHONHOME)
+    release_python_home()
+
+
+def test_the_coding_gate_gets_the_home_back(released: None) -> None:
+    assert gate_environment(own_interpreter_env())["PYTHONHOME"] == BUNDLE
+
+
+def test_nothing_changes_without_a_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import os
+
+    monkeypatch.delenv("PYTHONHOME", raising=False)
+    monkeypatch.delenv(OWN_PYTHONHOME, raising=False)
+    release_python_home()
+    assert OWN_PYTHONHOME not in os.environ and "PYTHONHOME" not in gate_environment(
+        own_interpreter_env()
+    )

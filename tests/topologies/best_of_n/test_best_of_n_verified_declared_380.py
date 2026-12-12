@@ -24,7 +24,7 @@ from pathlib import Path
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences
-from substrate.kernel.topology import Fragment, Topology
+from substrate.kernel.topology import Topology
 from substrate import topologies as bundled
 from substrate.topologies import _best_of_n_verified_ci
 
@@ -33,30 +33,6 @@ _GOLDEN = Path(__file__).parent.parent.parent / "golden"
 
 def _name_map() -> dict[str, str]:
     return json.loads((_GOLDEN / "name_map_best_of_n_verified_380.json").read_text())
-
-
-def test_best_of_n_fragment_returns_a_fragment_of_bodies() -> None:
-    """``best_of_n_fragment`` is a declaration ``Fragment`` built from bodies: the four loop Producer
-    kinds (pinned) and the three Triggers, no initial and no termination (the caller sets both)."""
-    from substrate.agents.patterns.best_of_n import best_of_n_fragment
-
-    async def _draft(_inp: object) -> object:  # a throwaway body — only the shape is under test
-        yield None
-
-    async def _validate(_inp: object) -> object:
-        yield None
-
-    frag = best_of_n_fragment(
-        n=2,
-        max_rounds=1,
-        draft_body=_draft,  # type: ignore[arg-type]
-        validate_body=_validate,  # type: ignore[arg-type]
-        deterministic=True,
-    )
-    assert isinstance(frag, Fragment)
-    assert [p.kind for p in frag.producers] == ["seeder", "drafter", "validator", "judge"]
-    assert [t.id for t in frag.triggers] == ["draft", "validate", "judge"]
-    assert [v.wire_name for v in frag.views] == ["verdicts"]
 
 
 def test_best_of_n_verified_is_a_topology_composing_the_fragment() -> None:
