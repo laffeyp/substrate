@@ -34,9 +34,9 @@ def _fake_docker(argv, **kwargs):
 @pytest.fixture
 def workspace(tmp_path: Path, monkeypatch) -> ContainerWorkspace:
     monkeypatch.setattr(swebench_container.subprocess, "run", _fake_docker)
-    ws = ContainerWorkspace("x__x-1", image="unused", testbed=str(tmp_path))
-    ws._cid = "cid"
-    return ws
+    workspace = ContainerWorkspace("x__x-1", image="unused", testbed=str(tmp_path))
+    workspace._cid = "cid"
+    return workspace
 
 
 def test_read_file_with_shell_metacharacters_reads_nothing_and_creates_no_file(
