@@ -24,7 +24,7 @@ from typing import Any, cast
 
 from research.assay.suite import Arm, Case, Suite
 from research.swebench.container_agent import solve_in_container
-from research.swebench.harness import swebench_record_oracle
+from research.swebench.oracles import swebench_record_oracle
 from research.swebench.host import solve_on_host
 from research.swebench.solver.assemble import swebench_repair_topology
 from research.swebench.solver.firewall import FirewallViolation, firewall_check

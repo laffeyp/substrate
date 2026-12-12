@@ -116,7 +116,8 @@ def main() -> None:
     from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
     from substrate.kernel.log.record_reader import read_record
     from substrate.kernel.runtime import Runtime
-    from research.swebench.harness import make_prediction, read_resolved, run_swebench
+    from research.swebench.harness import run_swebench
+    from research.swebench.predictions import make_prediction, read_resolved
     from research.swebench.solver.assemble import swebench_repair_topology
 
     files = (

@@ -75,7 +75,7 @@ def test_constants_verify_against_installed_swebench() -> None:
         import swebench  # noqa: F401
     except ImportError:
         pytest.skip("swebench not importable — the constants check needs the package installed")
-    from research.swebench.harness import verify_constants
+    from research.swebench.predictions import verify_constants
 
     verify_constants()  # raises on drift; no-op otherwise
 
@@ -93,12 +93,8 @@ def test_gold_patch_grades_resolved(tmp_path) -> None:
     responsible for pinning.
     """
     _skip_if_not_enabled()
-    from research.swebench.harness import (
-        DEFAULT_MODEL_NAME,
-        make_prediction,
-        read_resolved,
-        run_swebench,
-    )
+    from research.swebench.harness import run_swebench
+    from research.swebench.predictions import DEFAULT_MODEL_NAME, make_prediction, read_resolved
 
     inst = _instance()
     run_id = "harness-binding-gold"

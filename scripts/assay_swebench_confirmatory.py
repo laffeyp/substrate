@@ -80,12 +80,10 @@ from research.assay.run import (  # noqa: E402
     run_suite_with_salvage,
 )
 from research.assay.suite import Arm, Case, Suite  # noqa: E402
-from research.swebench.harness import (  # noqa: E402
-    DEFAULT_MODEL_NAME,
-    SwebenchExtractOnlyOracle,
-    batch_grade_from_records,
-    timeout_for_instance,
-)
+from research.swebench.batch_grade import batch_grade_from_records  # noqa: E402
+from research.swebench.harness import timeout_for_instance  # noqa: E402
+from research.swebench.oracles import SwebenchExtractOnlyOracle  # noqa: E402
+from research.swebench.predictions import DEFAULT_MODEL_NAME  # noqa: E402
 from research.swebench.suite import (  # noqa: E402
     prepare_swebench_case,
     swebench_solve_and_grade_suite,
