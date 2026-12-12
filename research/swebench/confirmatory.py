@@ -71,16 +71,16 @@ def classify_cell_error(exc: BaseException) -> tuple[str, bool]:
     # Runner-side we UPGRADE the harness_error fallback to unclassified_error (halt) so an
     # unexpected exception class doesn't get silently absorbed as a flake. subprocess.CalledProcessError
     # (git subprocess errors) always routes as git_error even if its repr doesn't say "git".
-    msg = repr(exc).lower()
+    message = repr(exc).lower()
     if isinstance(exc, subprocess.CalledProcessError):
         # subprocess errors always classify (docker/git present in argv), don't halt.
-        return (classify_reason_string(msg), False)
-    reason = classify_reason_string(msg)
+        return (classify_reason_string(message), False)
+    reason = classify_reason_string(message)
     if (
         reason == REASON_HARNESS_ERROR
-        and "docker" not in msg
-        and "container" not in msg
-        and "git" not in msg
+        and "docker" not in message
+        and "container" not in message
+        and "git" not in message
     ):
         # Genuine unknown — halt so an unfamiliar exception class doesn't get papered over.
         return (_ERROR_UNCLASSIFIED, True)
@@ -230,7 +230,7 @@ def build_arms_for_mode(
     dataset: str,
     control_arm: str,
 ) -> tuple[list[Arm], dict[str, dict[str, object]], str]:
-    """Build the arm set + per-arm params (fed into pre-reg gate) + control arm name.
+    """Build the arm set + per-arm parameters (fed into pre-reg gate) + control arm name.
 
     Modes: `solver` (single arm), `pass1` (ensemble only), `matrix` (5 arms via
     swebench_repair_arm + container_arm), `solve_and_grade` (Sprint 197's log-projection
@@ -327,7 +327,7 @@ def build_arms_for_mode(
         )
 
         arms: list[Arm] = []
-        params: dict[str, dict[str, object]] = {}
+        parameters: dict[str, dict[str, object]] = {}
         for spec in matrix_spec:
             if spec["kind"] == "repair":
                 if arms_mode == "solve_and_grade":
@@ -351,7 +351,7 @@ def build_arms_for_mode(
                         repro_k=reproduction_count,
                         gates=gates,
                     )
-                params[str(spec["name"])] = {
+                parameters[str(spec["name"])] = {
                     "models": spec["models"],
                     "n": spec["n"],
                     "max_rounds": spec["max_rounds"],
@@ -373,7 +373,7 @@ def build_arms_for_mode(
                         model=cast("list[str]", spec["models"])[0],
                         max_steps=int(cast(int, spec["max_steps"])),
                     )
-                params[str(spec["name"])] = {
+                parameters[str(spec["name"])] = {
                     "models": spec["models"],
                     "max_steps": spec["max_steps"],
                 }
@@ -382,7 +382,7 @@ def build_arms_for_mode(
             arms.append(arm)
 
         control = control_arm if control_arm != arm_name else "single_draft_baseline"
-        return arms, params, control
+        return arms, parameters, control
 
     raise SystemExit(
         f"SWEBENCH_ARMS={arms_mode!r} unknown — one of solver | pass1 | matrix | solve_and_grade"
