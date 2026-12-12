@@ -21,7 +21,9 @@ from substrate.kernel.producer import Producer
 from substrate.session import session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import cancel_ctx, run_decoded
 
@@ -34,7 +36,12 @@ CHILD_SCRIPT: list[tuple[str, list[Any]]] = [("list_dir", ["."])] * 8
 def _factory(m: SessionManifest, first_turn_user_message: Any = None) -> Any:
     """A child (a session with a parent) runs the eight-call script; any session runs the
     deterministic stand-in, with the tools its manifest allows."""
-    suite = full_suite(Path(m.workspace), owner=m.session_id)
+    suite = file_and_shell_suite(
+        Path(m.workspace),
+        owner=m.session_id,
+        tasks=TaskTable(),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    )
     if m.tools:
         suite = {k: v for k, v in suite.items() if k in m.tools}
     return session_topology(

@@ -17,7 +17,9 @@ from substrate.kernel.runtime import Runtime
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session.run import RunSpec, write_report
 from substrate.session import session_topology
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.session.workspace import ensure_repository
 from tests.support.session_build import session_config
 
@@ -57,7 +59,9 @@ def _run(
             driver=driver,
             driver_name="d",
             driver_context_tokens=8192,
-            tools=full_suite(repo),
+            tools=file_and_shell_suite(
+                repo, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+            ),
             session_id="s_run",
             workspace_path=str(repo),
             script=script,

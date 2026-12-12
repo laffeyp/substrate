@@ -148,9 +148,9 @@ class SessionManifest(Struct, frozen=True):
     status: SessionStatus
     bundle: str | None
     seed: str
-    # Sprint 217e: tool allow-list. `None` means "no restriction — use full_suite".
+    # Sprint 217e: tool allow-list. `None` means "no restriction — use the whole suite".
     # An empty tuple `()` also means unrestricted; a non-empty tuple filters
-    # `full_suite(workspace_path)` down to the named tools before the topology
+    # `file_and_shell_suite(workspace_path, ...)` down to the named tools before the topology
     # is built. Persists across parks (mutable via PATCH /api/session/<id>).
     tools: tuple[str, ...] | None = None
     # Sprint 223a: role name resolved via the four-layer fallback at
@@ -707,7 +707,7 @@ class _SessionManifestStore:
 
     def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
         """Sprint 217e: change the session's tool allow-list. `None` and `()`
-        both mean unrestricted; a non-empty tuple filters `full_suite(workspace)`
+        both mean unrestricted; a non-empty tuple filters `file_and_shell_suite(workspace, ...)`
         down to those names before the topology is built. The next
         `Runtime.resume` reads the new list via `_build_session_topology_from_manifest`;
         the in-flight turn (if any) completes on its prior tool set.

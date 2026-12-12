@@ -7,15 +7,24 @@ result fed back in; a failed tool surfacing as a typed observation (not a crash)
 budget ending the run on a FinalAnswer rather than a silent stop.
 """
 
+from pathlib import Path
+
 import pytest
 
 from substrate.agents.model_call import ModelUsage
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
 from tests.support.tool_loop import scripted_loop
+
+SUITE = file_and_shell_suite(
+    Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+)
 
 
 @pytest.mark.timeout(15)
@@ -82,17 +91,15 @@ async def test_tool_loop_is_deterministic(tmp_path):
 
 
 @pytest.mark.timeout(20)
-async def test_full_suite_runs_real_tools_and_errors_stay_observations(tmp_path):
+async def test_real_tools_run_and_errors_stay_observations(tmp_path):
     # the real tool suite (write / read / surgical edit_file) runs through the SAME loop. The
     # edit_file actually mutates the file — the line-numbered read-back proves it (line 2 beta -> BETA)
-    # — and a bad edit comes back as a typed ToolResult(ok=False), never a crash. FULL_SUITE has
+    # — and a bad edit comes back as a typed ToolResult(ok=False), never a crash. The suite has
     # side-effecting tools, so the run is deterministic=False (still a real, inspectable record).
-    from substrate.tools.tools import FULL_SUITE
-
     f = tmp_path / "work.txt"
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
-            tools=FULL_SUITE,
+            tools=SUITE,
             deterministic=False,
             max_steps=8,
             script=[
@@ -128,14 +135,12 @@ async def test_edit_file_rejects_ambiguous_match_instead_of_mis_splicing(tmp_pat
     # typed ToolResult(ok=False), NEVER a silent first-occurrence edit of the wrong region. Here
     # `x = 1` also appears inside `x = 12` — a first-occurrence `.replace(..., 1)` would corrupt one
     # of them and report success. The uniqueness guard rejects it and leaves the file UNTOUCHED.
-    from substrate.tools.tools import FULL_SUITE
-
     f = tmp_path / "code.py"
     original = "x = 1\ny = x = 12\n"  # "x = 1" occurs twice (once as a prefix of "x = 12")
     f.write_text(original, encoding="utf-8")
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
-            tools=FULL_SUITE,
+            tools=SUITE,
             deterministic=False,
             max_steps=4,
             script=[("edit_file", [str(f), "x = 1", "x = 99"])],  # AMBIGUOUS -> must reject
@@ -155,12 +160,10 @@ async def test_consecutive_rewrite_of_the_same_file_is_a_typed_observation_not_a
     # reproduce-then-kill (arena, 2026-07-02): a strong model, told in-prompt not to, re-wrote the SAME
     # file 16x without ever running it. A prompt is a request; the loop ENFORCES — a second consecutive
     # write to the same file with no run/read between comes back ok=False, redirecting to verification.
-    from substrate.tools.tools import FULL_SUITE
-
     f = tmp_path / "app.py"
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
-            tools=FULL_SUITE,
+            tools=SUITE,
             deterministic=False,
             max_steps=4,
             script=[("write_file", [str(f), "v1"]), ("write_file", [str(f), "v2"])],  # 2nd = spin
@@ -179,8 +182,6 @@ async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
     # and then tries to declare success must not have "done" laundered — the loop re-prompts once, and
     # if it STILL insists the FinalAnswer is marked [unverified] so the record can't claim success over
     # a real exit != 0. Deterministic: a stub achat_tools responder (no live model, no luck).
-    from substrate.tools.tools import FULL_SUITE
-
     class _Stub:
         def __init__(self) -> None:
             self.n = 0
@@ -212,8 +213,8 @@ async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
-            model_step=model_step(_Stub(), FULL_SUITE, "build it and prove it runs"),
-            tools=FULL_SUITE,
+            model_step=model_step(_Stub(), SUITE, "build it and prove it runs"),
+            tools=SUITE,
             deterministic=False,
             max_steps=6,
         )
@@ -233,7 +234,6 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
     # The loop must CONTINUE (not halt), the fix must run clean, and the final answer must be clean (no
     # [unverified]). Deterministic: a stub that fails, answers, then on the re-prompt runs a passing cmd.
     from substrate.topologies.tool_loop.agency import score_agency
-    from substrate.tools.tools import FULL_SUITE
 
     class _Stub:
         def __init__(self) -> None:
@@ -271,8 +271,8 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
-            model_step=model_step(_Stub(), FULL_SUITE, "run it, fix it, verify"),
-            tools=FULL_SUITE,
+            model_step=model_step(_Stub(), SUITE, "run it, fix it, verify"),
+            tools=SUITE,
             deterministic=False,
             max_steps=8,
         )
@@ -295,13 +295,11 @@ def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
     # unique-or-error stays the DEFAULT (the mis-splice guard above); replace_all=true is the explicit
     # opt-out for a deliberate rename-everywhere (Claude Code parity). The uniqueness safety is only
     # waived when the caller asks for it, and the count is reported honestly.
-    from substrate.tools.tools import FULL_SUITE
-
     from substrate.agents.tools.file_tools import EditFile
     from tests.support.tool_bytes import positional
 
     def edit(a):
-        return FULL_SUITE["edit_file"].run(positional(EditFile, a))
+        return SUITE["edit_file"].run(positional(EditFile, a))
 
     f = tmp_path / "code.py"
     f.write_text("old = 1\nold = old + old\n", encoding="utf-8")  # "old" appears 4x
@@ -322,13 +320,11 @@ def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
     # unique-or-error guard (the destructive mis-splice class). The falsey spellings must stay False.
     import pytest as _pytest
 
-    from substrate.tools.tools import FULL_SUITE
-
     from substrate.agents.tools.file_tools import EditFile
     from tests.support.tool_bytes import positional
 
     def edit(a):
-        return FULL_SUITE["edit_file"].run(positional(EditFile, a))
+        return SUITE["edit_file"].run(positional(EditFile, a))
 
     f = tmp_path / "code.py"
     original = "old = 1\nold = old\n"  # "old" is non-unique
@@ -347,11 +343,9 @@ async def test_under_specified_tool_call_is_a_clear_typed_error(tmp_path):
     # surfaced by a live llama3.2:1b run: the model re-called write_file with NO args and the tool
     # body threw a raw IndexError. It was caught (typed ok=False, no crash) but the message was
     # useless to the model. A missing required arg must now be a CLEAR, actionable typed error.
-    from substrate.tools.tools import FULL_SUITE
-
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
-            tools=FULL_SUITE,
+            tools=SUITE,
             deterministic=False,
             max_steps=4,
             script=[("write_file", [str(tmp_path / "x.txt")])],  # missing `text`
@@ -400,11 +394,9 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
 
 
 def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(tmp_path):
-    from substrate.tools.tools import FULL_SUITE
-
     from substrate.agents.tools.tool_arguments import decode_args
 
-    _tool = FULL_SUITE["read_file"]
+    _tool = SUITE["read_file"]
 
     def read(args):
         return _tool.run(decode_args(_tool, args))
@@ -442,11 +434,9 @@ def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(t
 
 
 def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
-    from substrate.tools.tools import FULL_SUITE
-
     from substrate.agents.tools.tool_arguments import decode_args
 
-    _grep = FULL_SUITE["grep"]
+    _grep = SUITE["grep"]
 
     def grep(args):
         return _grep.run(decode_args(_grep, args))
@@ -464,11 +454,9 @@ def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
 
 
 def test_glob_matches_files_by_pattern_sorted(tmp_path):
-    from substrate.tools.tools import FULL_SUITE
-
     from substrate.agents.tools.tool_arguments import decode_args
 
-    _glob = FULL_SUITE["glob"]
+    _glob = SUITE["glob"]
 
     def glob(args):
         return _glob.run(decode_args(_glob, args))
@@ -491,7 +479,6 @@ def test_glob_matches_files_by_pattern_sorted(tmp_path):
 
 def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
     from substrate.agents.tools.tool_arguments import parse_tool_call
-    from substrate.tools.tools import FULL_SUITE
 
     expected = ("tool", ("write_file", ["/tmp/hi.txt", "hello world"]))
 
@@ -507,21 +494,21 @@ def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
             }
         ],
     }
-    assert parse_tool_call(llama, FULL_SUITE) == expected
+    assert parse_tool_call(llama, SUITE) == expected
 
     # qwen2.5-coder:7b — the SAME call as a JSON object in content, tool_calls absent.
     qwen = {
         "content": '{\n  "name": "write_file",\n  "arguments": {\n    "path": "/tmp/hi.txt",\n    "text": "hello world"\n  }\n}',
         "tool_calls": None,
     }
-    assert parse_tool_call(qwen, FULL_SUITE) == expected
+    assert parse_tool_call(qwen, SUITE) == expected
 
     # a ```json-fenced call in content is still recovered (outer braces delimit it).
     fenced = {
         "content": '```json\n{"name": "list_dir", "arguments": {"path": "/etc"}}\n```',
         "tool_calls": None,
     }
-    assert parse_tool_call(fenced, FULL_SUITE) == ("tool", ("list_dir", ["/etc"]))
+    assert parse_tool_call(fenced, SUITE) == ("tool", ("list_dir", ["/etc"]))
 
     # named args mapped to positional in schema order (path, search, replace).
     edit = {
@@ -535,16 +522,16 @@ def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
             }
         ],
     }
-    assert parse_tool_call(edit, FULL_SUITE) == ("tool", ("edit_file", ["f.py", "a", "b"]))
+    assert parse_tool_call(edit, SUITE) == ("tool", ("edit_file", ["f.py", "a", "b"]))
 
     # plain prose with no call -> a final answer, not a bogus tool.
-    assert parse_tool_call({"content": "The result is 20.", "tool_calls": None}, FULL_SUITE) == (
+    assert parse_tool_call({"content": "The result is 20.", "tool_calls": None}, SUITE) == (
         "answer",
         "The result is 20.",
     )
     # an unknown tool name is NOT treated as a call.
     assert parse_tool_call(
-        {"content": '{"name": "rm_rf", "arguments": {"path": "/"}}', "tool_calls": None}, FULL_SUITE
+        {"content": '{"name": "rm_rf", "arguments": {"path": "/"}}', "tool_calls": None}, SUITE
     ) == ("answer", '{"name": "rm_rf", "arguments": {"path": "/"}}')
 
     # reproduce-then-kill (arena, qwen2.5-coder:7b, 2026-07-01): a model that BATCHES several tool
@@ -558,19 +545,17 @@ def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
         ),
         "tool_calls": None,
     }
-    assert parse_tool_call(batched, FULL_SUITE) == ("tool", ("write_file", ["g.py", "x"]))
+    assert parse_tool_call(batched, SUITE) == ("tool", ("write_file", ["g.py", "x"]))
 
 
 def test_glob_caps_and_reports_a_huge_match(tmp_path):
     # glob must CAP: an uncapped match over a big tree returns 100s of KB and blob-offloads the
     # ToolResult (see the loop test below). 250 files -> 200 hits + a "N more" marker.
-    from substrate.tools.tools import FULL_SUITE
-
     for i in range(250):
         (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
     from substrate.agents.tools.tool_arguments import decode_args
 
-    glob = FULL_SUITE["glob"]
+    glob = SUITE["glob"]
     hits = glob.run(decode_args(glob, ["**/*.py", str(tmp_path)]))
     assert len(hits) == 201 and "more" in hits[-1]
 
@@ -582,8 +567,6 @@ async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_mark
     # verb, no cursor, no continuation call. The model repeated the same call. r2: on read_file
     # the outer wrap truncates to what fits and appends the SAME marker read_file emits when
     # its own line window doesn't reach EOF. One shape for both caps.
-    from substrate.tools.tools import FULL_SUITE
-
     big = tmp_path / "big.txt"
     # 3000 lines × ~30 bytes each ≈ 90 KB of content — the raw ToolResult (line-numbered)
     # exceeds 48 KB many times over. read_file's own line window (_MAX_READ_LINES=2000)
@@ -594,7 +577,7 @@ async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_mark
 
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
-            tools=FULL_SUITE,
+            tools=SUITE,
             deterministic=False,
             max_steps=4,
             script=[("read_file", [str(big)])],
@@ -621,15 +604,13 @@ async def test_a_huge_tool_output_cannot_wedge_the_loop(tmp_path):
     # ToolResult so `step` left the frame -> the `continue` predicate KeyError('step') -> quarantine
     # -> the loop wedged. Now glob caps its output AND the step-read is defensive, so the loop runs
     # clean: no PredicateQuarantined, the ToolResult is inline (not $blob), the run finalises.
-    from substrate.tools.tools import FULL_SUITE
-
     big = tmp_path / "repo"
     big.mkdir()
     for i in range(250):
         (big / f"m{i}.py").write_text("x = 1\n", encoding="utf-8")
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
-            tools=FULL_SUITE,
+            tools=SUITE,
             deterministic=False,
             max_steps=4,
             script=[("glob", ["**/*.py", str(big)])],
@@ -655,7 +636,6 @@ async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
     import zlib
 
     from substrate.kernel.log.blobstore import BlobStore
-    from substrate.tools.tools import FULL_SUITE
     from substrate.kernel.envelope import BlobRef
 
     def _chunk(tag: bytes, data: bytes) -> bytes:
@@ -679,7 +659,7 @@ async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
 
     result = await Runtime(tmp_path / "run").run(
         scripted_loop(
-            tools=FULL_SUITE,
+            tools=SUITE,
             deterministic=False,
             max_steps=4,
             script=[("read_image", [str(img)])],

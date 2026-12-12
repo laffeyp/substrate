@@ -26,7 +26,9 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
-from substrate.tools.tools import FULL_SUITE
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 _REFUSAL = re.compile(
     r"can'?t|cannot|unable to|none of the tools|don'?t have a tool|not able to", re.I
@@ -70,10 +72,16 @@ TASKS: dict[str, tuple[str, object]] = {
 async def _run_one(model: str, template: str, judge) -> tuple[str, int, str]:  # type: ignore[no-untyped-def]
     wd = Path(tempfile.mkdtemp(prefix="eval-"))
     task = template.format(wd=wd)
+    suite = file_and_shell_suite(
+        wd,
+        owner=str(wd.resolve()),
+        tasks=TaskTable(),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    )
     await Runtime(wd / "run").run(
         tool_loop_topology(
-            model_step=model_step(OllamaResponder(model), FULL_SUITE, task),
-            tools=FULL_SUITE,
+            model_step=model_step(OllamaResponder(model), suite, task),
+            tools=suite,
             deterministic=False,
             max_steps=6,
         )

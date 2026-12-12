@@ -26,22 +26,19 @@ record byte-reproducible; real-I/O tools are `deterministic=False`.
   - READ-ONLY  : read_file, list_dir, grep, web_fetch      (deterministic=False — real I/O)
   - WRITE/EXEC : edit_file, write_file, bash               (deterministic=False — mutates the host, ungated)
 
-A real agent topology passes `FULL_SUITE`. NEXT (docs/tool-loop/tool-loop-tool-suite.md): per-tool
+A real agent topology passes `file_and_shell_suite`. NEXT (docs/tool-loop/tool-loop-tool-suite.md): per-tool
 msgspec input schemas; an OPT-IN `pause_await_input` gate for operators who want one; a
 substrate-native `delegate` tool.
 
 SAFETY: `edit_file`/`write_file`/`bash` mutate the host — by design, ungated by default. An operator
-runs FULL_SUITE knowing it is autonomous; sandbox the run if that autonomy is unwanted.
+runs the suite knowing it is autonomous; sandbox the run if that autonomy is unwanted.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Final
 
-from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.record_tools import TOOL_NAME_INSPECT_RECORD
-from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import (
     TOOL_NAME_BASH,
     TOOL_NAME_BASH_OUTPUT,
@@ -56,7 +53,6 @@ from substrate.agents.tools.tool import (
     TOOL_NAME_READ_IMAGE,
     TOOL_NAME_WEB_FETCH,
     TOOL_NAME_WRITE_FILE,
-    Tool,
 )
 
 # Sprint 072 (2026-09-02): tool-name Final[str] constants. Every tool
@@ -105,7 +101,7 @@ TOOL_NAMES: Final[frozenset[str]] = frozenset(
 # variables the server sets at launch that a session's shell must not
 # inherit. `SUBSTRATE_PYTHONHOME` in particular leaks to `uv run python` as
 # `PYTHONHOME` and makes it import the encodings module from the wrong home.
-_SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
+SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
     {
         "SUBSTRATE_PYTHONHOME",
         "SUBSTRATE_HOME",
@@ -114,32 +110,3 @@ _SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
         "SUBSTRATE_PARENT_PID",
     }
 )
-
-
-def full_suite(
-    root: Path | str = ".", *, owner: str | None = None, tasks: TaskTable | None = None
-) -> dict[str, Tool]:
-    """The full tool suite rooted at a WORKSPACE directory (default: the process cwd, the old behavior).
-    Relative paths and `bash` resolve against `root`; absolute paths still go where named. Pass the
-    per-conversation workspace here so the agent operates inside it, the way Claude Code works in a repo.
-
-    `owner` names who the bash tool's background tasks belong to (): the daemon passes
-    the session id, so the session's tools see only its tasks and ending the session stops them.
-    Default: the workspace path.
-
-    `tasks` is the table those tasks live in: the session service passes its own, so the
-    tools that start a task and the session end that stops it hold the same one. Default: a fresh
-    table, for a suite no session service owns."""
-    workspace = Path(root)
-    return {
-        **file_and_shell_suite(
-            workspace,
-            owner=owner if owner is not None else str(workspace.resolve()),
-            tasks=tasks if tasks is not None else TaskTable(),
-            environment_exclusions=_SUBSTRATE_LAUNCH_VARS,
-        ),
-    }
-
-
-# the default rooted at the process cwd — preserves the pre-workspace behavior for existing call sites.
-FULL_SUITE: dict[str, Tool] = full_suite(".")

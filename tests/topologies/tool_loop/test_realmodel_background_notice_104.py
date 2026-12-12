@@ -20,7 +20,8 @@ from substrate.kernel.runtime import Runtime
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.agents.tools.background_tasks import TaskTable
-from substrate.tools import full_suite
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel]
@@ -44,7 +45,9 @@ async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
     workspace.mkdir()
     sid = "s_realmodel_notice_104"
     tasks = TaskTable()
-    suite = full_suite(workspace, owner=sid, tasks=tasks)
+    suite = file_and_shell_suite(
+        workspace, owner=sid, tasks=tasks, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     task = (
         "Step 1: call bash with cmd 'sleep 2; echo READY-104' and run_in_background true. "
         "Step 2: call bash with cmd 'sleep 4'. "

@@ -21,8 +21,10 @@ from typing import Any
 
 from msgspec import Struct
 
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools import TOOL_NAME_REVIEW, full_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_REVIEW
 from .. import session_topology
 from ..config import SessionConfig
 from ..run import RunSpec
@@ -118,7 +120,13 @@ def start_review(
     for style in styles:
         rid = f"{run_id}-{style}"
         wt = make_detached_worktree(Path(repo), head, worktrees / rid)
-        tools = {name: tool for name, tool in full_suite(wt).items() if name in REVIEW_TOOLS}
+        suite = file_and_shell_suite(
+            wt,
+            owner=f"s_{rid}",
+            tasks=TaskTable(),
+            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        )
+        tools = {name: tool for name, tool in suite.items() if name in REVIEW_TOOLS}
         cfg = SessionConfig(
             driver=driver_for(wt),
             driver_name=driver_name,
