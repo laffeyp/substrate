@@ -122,16 +122,11 @@
       "type": "string"
      }
     },
-    "required": [
-     "record"
-    ],
     "x-args-passthrough": true
    },
    "describe": "inspect_record(record, format?=summary|narrate|events|first_divergence|run_graph, filter?={kinds,seq_range,producer,application,time_range}, continue_from?) -> {format, ..., has_more?, cursor?}",
    "deterministic": false,
-   "required": [
-    "<args>"
-   ]
+   "required": []
   },
   "list_records": {
    "schema": {

@@ -320,7 +320,6 @@ def record() -> Path:
 
 
 _INSPECT_RESULTS = {name: _pair(result) for name, result in _TABLES["inspect_results"].items()}
-_SUMMARY = _INSPECT_RESULTS["summary"]
 
 
 _INSPECT_CASES = _rows(
@@ -349,7 +348,7 @@ def test_inspect_record_pinned(
 
 def test_inspect_record_pagination_chain(record: Path) -> None:
     """A low token budget forces pagination: each page holds one event, and the cursor a page
-    carries is accepted by the next call."""
+    carries gets the next page, with the record and format named or not."""
     tool = record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=200)
     named: dict[str, Any] = {"record": str(record), "format": "events"}
     seqs: list[list[int]] = []
@@ -362,7 +361,7 @@ def test_inspect_record_pagination_chain(record: Path) -> None:
             break
         named = {"record": str(record), "format": "events", "continue_from": page["cursor"]}
         _, resumed = _observe("inspect_record", tool, {"continue_from": page["cursor"]})
-        assert resumed == _SUMMARY
+        assert resumed == _observe("inspect_record", tool, named)[1]
     assert seqs == [[n] for n in range(30)]
 
 
