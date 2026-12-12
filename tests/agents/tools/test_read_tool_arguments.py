@@ -22,6 +22,7 @@ from substrate.agents.testing.tool_arguments import (
     cancel_ctx,
     golden_tool_schema,
 )
+from tests.support.host_tools import requires_sips
 from tests.support.tool_bytes import GOLDEN_SCHEMAS, at_root, mask_root, observe
 
 from substrate.agents.tools.file_tools import (
@@ -128,14 +129,13 @@ def _rows(key: str, **convert: Callable[[Any], Any]) -> list[tuple[Any, ...]]:
     ]
 
 
-_READ_IMAGE_CASES = _rows("read_image_cases", outside_run=_pair, in_run=_pair)
+_READ_IMAGE_CASES = [
+    pytest.param(*row, id=row[0], marks=requires_sips if row[3] is not None else ())
+    for row in _rows("read_image_cases", outside_run=_pair, in_run=_pair)
+]
 
 
-@pytest.mark.parametrize(
-    ("label", "named", "args", "outside_run", "in_run"),
-    _READ_IMAGE_CASES,
-    ids=[c[0] for c in _READ_IMAGE_CASES],
-)
+@pytest.mark.parametrize(("label", "named", "args", "outside_run", "in_run"), _READ_IMAGE_CASES)
 def test_read_image_outside_a_run(
     tmp_path: Path,
     label: str,
@@ -149,11 +149,7 @@ def test_read_image_outside_a_run(
     assert mask_root(observed, tmp_path) == (args, outside_run)
 
 
-@pytest.mark.parametrize(
-    ("label", "named", "args", "outside_run", "in_run"),
-    _READ_IMAGE_CASES,
-    ids=[c[0] for c in _READ_IMAGE_CASES],
-)
+@pytest.mark.parametrize(("label", "named", "args", "outside_run", "in_run"), _READ_IMAGE_CASES)
 def test_read_image_in_a_run(
     tmp_path: Path,
     label: str,
@@ -201,6 +197,7 @@ def test_fetch_url_image_pinned(
     assert mask_root(observed, tmp_path) == (args, result)
 
 
+@requires_sips
 def test_fetch_url_image_in_a_run_stores_the_capture(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
