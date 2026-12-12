@@ -32,9 +32,11 @@ def validate(topology_module: str) -> None:
         _err.print(f"[FAIL] {type(exc).__name__}: {exc}")
         sys.exit(EXIT_CONFIG)
 
-    # the set of every event kind some Producer can emit; a Predicate/Route subscribing to a kind
-    # outside this set (and outside the reserved substrate.* lifecycle namespace) is a dead reference.
+    # the set of every event kind some Producer can emit, plus the kinds the topology declares
+    # external (put on the record from outside); a Trigger/Route subscribing to a kind outside this
+    # set (and outside the reserved substrate.* lifecycle namespace) is a dead reference.
     declared = {kind for pk in reg.producer_kinds.values() for kind in pk.schemas}
+    declared |= reg.external_kinds
     failures: list[str] = []
     for t in reg.triggers:
         for kind in sorted(t.subscription.kinds):

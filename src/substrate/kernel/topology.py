@@ -175,6 +175,7 @@ class Topology:
                     _lower_transform(r.transform, r._on_kinds[0], r.into.of),
                 )
             )
+        reg.external_kinds = frozenset(_wire_kind(x) for x in self.external)
         reg.baseline.update(self.baseline)
         reg.termination = self.termination or quiescence()
         for treg in reg.triggers:
