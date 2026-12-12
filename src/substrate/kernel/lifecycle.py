@@ -185,7 +185,7 @@ class ProducerStarted(Struct, frozen=True, omit_defaults=True):
 
 class ProducerEmittedInvalidEvent(Struct, frozen=True, omit_defaults=True):
     """substrate.ProducerEmittedInvalidEvent — schema validation failed at the bus boundary
-    (`sequencer._resolve`). `reason` is the typed failure class; `raw_payload` is the offending
+    (`payload_resolution.resolve_pending`). `reason` is the typed failure class; `raw_payload` is the offending
     emission, canonical-safe; `producer` is the emitter's ref; `at_path` is present only for a
     non-canonical/schema path."""
 

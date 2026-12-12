@@ -59,7 +59,7 @@ def finalisation_payloads(
         if sc.ok:
             # Claim Check split (Sprint 095): the record carries the stub when
             # oversized; RunResult carries the payload. Sprint 092a changed
-            # _maybe_offload to return (disk, memory) and missed this caller,
+            # offload_payload to return (disk, memory) and missed this caller,
             # which stored the 2-tuple itself (test_robustness caught it).
             disk_payload, result_payload = offload(sc)
             payload["finalisation_payload"] = disk_payload

@@ -32,34 +32,28 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import deque
-from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
-from msgspec import Struct
-
-from .constants import BLOB_THRESHOLD_BYTES
 from .kinds import (
     LIFECYCLE_SCHEMA_VERSION,
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
-    PRODUCER_EMITTED_INVALID,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
     RUN_FINALISED,
-    InvalidReason,
     RunFailureReason,
-    is_reserved,
 )
-from .encoding import SafeCanonical, content_hash, safe_raw, try_canonical
+from .encoding import content_hash
 from .errors import ReentrantAppendError, describe_error
 from .protocols import TriggerContext
 from .log.sidecar import DiagnosticSidecar
 from .envelope import Event, ProducerRef, build_envelope
 from .kinds import RunPhase
 from .firing import Firing
+from .payload_resolution import Emission, Lifecycle, resolve_pending
 from .subscription_index import SubscriptionIndex
 
 if TYPE_CHECKING:
@@ -73,22 +67,6 @@ if TYPE_CHECKING:
 # cooldowns true quiescence is terminal — no event can arrive to clear it — so a second
 # confirming poll just rules out a transient first read.
 _STUCK_QUIESCENT_POLLS = 2
-
-
-@dataclass(frozen=True)
-class _Emission:
-    """A Producer payload emission (credit-gated)."""
-
-    producer: dict[str, Any]
-    obj: Any
-
-
-@dataclass(frozen=True)
-class _Lifecycle:
-    """A runtime control-plane event (bypasses credits)."""
-
-    kind: str
-    payload: dict[str, Any]
 
 
 class Bus:
@@ -172,7 +150,7 @@ class Bus:
                 "submit() reached synchronously from inside the append cycle"
             )
         await self.credits.acquire()
-        self.inbox.put_nowait(_Emission(ref, obj))
+        self.inbox.put_nowait(Emission(ref, obj))
 
     # ── the writer loop (technical §6.1) ────────────────────────────────────────
     async def _writer_loop(self) -> None:
@@ -228,10 +206,10 @@ class Bus:
                     # credits for the UNPROCESSED emissions so no Producer task is left blocked
                     # on a credit during the run()-finally cancellation gather.
                     for rest in batch[i:]:
-                        if isinstance(rest, _Emission):
+                        if isinstance(rest, Emission):
                             self.credits.release()
                     break
-                if isinstance(item, _Emission):
+                if isinstance(item, Emission):
                     self.credits.release()  # release as the emission is taken (backpressure)
                 self.cycle(item)
                 rt._flush_scheduled()
@@ -252,7 +230,7 @@ class Bus:
                 )
 
     # ── the append cycle (technical §6.2) ───────────────────────────────────────
-    def cycle(self, pending: _Emission | _Lifecycle) -> None:
+    def cycle(self, pending: Emission | Lifecycle) -> None:
         # Once the run is finalised (terminal RunFinalised appended), no further event
         # may be appended — RunFinalised is terminal and last-if-present (RUN-BOUNDARY /
         # VIEW-FAILURE TERMINAL). A view-failure can finalise mid-cascade while control
@@ -261,8 +239,8 @@ class Bus:
             return
         self.in_cycle = True
         try:
-            kind, schema, env_producer, disk_payload, memory_payload = self._resolve(
-                pending
+            kind, schema, env_producer, disk_payload, memory_payload = resolve_pending(
+                self._reg, self._record, pending
             )  # step 1
             event = self._emit(kind, schema, env_producer, disk_payload, memory_payload)  # step 2
             self._track_lifecycle(event)
@@ -281,7 +259,7 @@ class Bus:
             self.cycle(self.control.popleft())
 
     def _append_control(self, kind: str, payload: dict[str, Any]) -> None:
-        self.control.append(_Lifecycle(kind, payload))
+        self.control.append(Lifecycle(kind, payload))
 
     def _evaluate_firing(self, event: Event) -> None:
         # ONE TriggerContext per appended event, shared by every Trigger's predicate +
@@ -350,94 +328,6 @@ class Bus:
         self._runtime._final_event = event
         return event
 
-    def _resolve(
-        self, pending: _Emission | _Lifecycle
-    ) -> tuple[str, str, dict[str, Any] | None, Any, Any]:
-        """Returns (kind, schema, env_producer, disk_payload, memory_payload).
-        disk_payload goes into the envelope on the record; memory_payload goes into the
-        Event object fed to views, routes, and triggers.  They differ only when the
-        payload exceeds the blob threshold — the disk side gets a BlobRef stub, the
-        memory side keeps the full inline data."""
-        if isinstance(pending, _Lifecycle):
-            # Externally injected events (resume_event, inject_event: any kind outside the
-            # reserved namespace) carry payloads from outside the topology; an oversized one is
-            # offloaded like an emission (a 100 KB resume_event was written
-            # inline, a 2 MB one failed the frame). The kernel's own lifecycle frames are small
-            # by construction and skip the extra canonicalization.
-            if not is_reserved(pending.kind):
-                sc = try_canonical(pending.payload)
-                if sc.ok:
-                    disk_payload, _ = self._maybe_offload(sc)
-                    return (
-                        pending.kind,
-                        f"{pending.kind}@{LIFECYCLE_SCHEMA_VERSION}",
-                        None,
-                        disk_payload,
-                        pending.payload,
-                    )
-            return (
-                pending.kind,
-                f"{pending.kind}@{LIFECYCLE_SCHEMA_VERSION}",
-                None,
-                pending.payload,
-                pending.payload,
-            )
-        # a Producer emission — validate at the bus boundary (technical §8.1)
-        ref = pending.producer
-        obj = pending.obj
-        reg = self._reg.producer_kinds.get(ref["kind"])
-        event_kind = type(obj).__name__
-        invalid: InvalidReason | None = None
-        at_path: str | None = None
-        if reg is None or not isinstance(obj, Struct) or is_reserved(event_kind):
-            invalid = InvalidReason.UNKNOWN_KIND
-        elif event_kind not in reg.schemas or not isinstance(obj, reg.schemas[event_kind][0]):
-            invalid = (
-                InvalidReason.UNKNOWN_KIND
-                if event_kind not in reg.schemas
-                else InvalidReason.SCHEMA_VIOLATION
-            )
-        if invalid is None:
-            # Guarded canonicalization (the shared sanitize-or-log path): a non-canonical
-            # emission becomes a recorded ProducerEmittedInvalidEvent, never a crash.
-            sc = try_canonical(obj)
-            if sc.ok:
-                version = reg.schemas[event_kind][1]  # type: ignore[union-attr]
-                # Blob-offload oversized payloads BEFORE framing (technical §3.7 / §3.3):
-                # write-ahead the blob, replace the disk payload with a BlobRef. Frames
-                # stay bounded; the in-memory payload keeps the full data so triggers and
-                # views always see the real fields.
-                disk_payload, memory_payload = self._maybe_offload(sc)
-                return event_kind, f"{event_kind}@{version}", ref, disk_payload, memory_payload
-            invalid, at_path = sc.reason, sc.at_path
-            raw = sc.raw
-        else:
-            raw = safe_raw(obj)
-        wrapper: dict[str, Any] = {"reason": invalid, "raw_payload": raw, "producer": ref}
-        if at_path is not None:
-            wrapper["at_path"] = at_path
-        # `raw` is canonical-safe by construction (safe_raw); an oversized one is offloaded.
-        wsc = try_canonical(wrapper)
-        disk_wrapper = self._maybe_offload(wsc)[0] if wsc.ok else wrapper
-        return (
-            PRODUCER_EMITTED_INVALID,
-            f"{PRODUCER_EMITTED_INVALID}@{LIFECYCLE_SCHEMA_VERSION}",
-            None,
-            disk_wrapper,
-            wrapper,
-        )
-
-    def _maybe_offload(self, sc: SafeCanonical) -> tuple[Any, Any]:
-        """Returns (disk_payload, memory_payload).  When the canonical payload fits under
-        BLOB_THRESHOLD_BYTES both are sc.builtins.  When it exceeds the threshold the disk
-        payload is a BlobRef stub ({"$blob":..,"bytes":n}) written write-ahead to the blob
-        store, while the memory payload stays as sc.builtins so triggers, views, and routes
-        always see the real fields (technical §3.7)."""
-        if sc.nbytes <= BLOB_THRESHOLD_BYTES:
-            return sc.builtins, sc.builtins
-        blob_ref = self._record.put_blob(sc.raw_bytes)
-        return {"$blob": blob_ref.sha256, "bytes": blob_ref.bytes}, sc.builtins
-
     def _track_lifecycle(self, event: Event) -> None:
         if event.kind == PRODUCER_STARTED:
             self.started_total += 1
@@ -485,7 +375,7 @@ class Bus:
                 message = r.transform(event)
             except Exception as exc:  # noqa: BLE001 — design §6.3: route transform raises -> InputBuildFailed
                 self.control.append(
-                    _Lifecycle(
+                    Lifecycle(
                         INPUT_BUILD_FAILED,
                         {"route_id": r.id, "firing_key": None, "error": describe_error(exc)},
                     )
@@ -493,7 +383,7 @@ class Bus:
                 continue
             self.staged[r.slot] = message
             self.control.append(
-                _Lifecycle(
+                Lifecycle(
                     INJECTION_APPLIED,
                     {
                         "route_id": r.id,

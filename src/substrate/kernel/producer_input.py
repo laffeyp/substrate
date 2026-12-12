@@ -47,27 +47,3 @@ def producer_input(record: RecordWriter, resolved: Any) -> tuple[dict[str, Any],
     else:
         copy = msgspec.json.decode(safe_canonical.raw_bytes)
     return fields, safe_canonical.hash, copy
-
-
-def _resolved_input_fields(record: RecordWriter, resolved: Any) -> dict[str, Any]:
-    """The TriggerFired input field(s): per D-5, EXACTLY ONE of `resolved_input`
-    (inline, ≤ threshold) or `input_blob` (the BlobRef when oversized) is present; the
-    hash is always recorded separately in input_sha256. None → an inline resolved_input
-    of None. Raises (caught by the caller as InputBuildFailed) if non-canonical.
-
-    The blob field is `input_blob` (carrying the BlobRef), NOT `$blob`: the locked v0.1
-    schema named it `$blob`, but that produced the footgun `{"$blob": {"$blob": ...}}`
-    (field key and BlobRef key collide). Renamed under P-TRIGGERFIRED-INPUT-BLOB
-    (Architect-directed, carried ahead). The emission-payload blob case keeps the bare
-    BlobRef shape — there the payload genuinely IS a BlobRef, so no collision."""
-    if resolved is None:
-        return {"resolved_input": None}
-    safe_canonical = try_canonical(resolved)
-    if not safe_canonical.ok:
-        raise ValueError(
-            f"resolved input not canonical: {safe_canonical.reason} at {safe_canonical.at_path}"
-        )
-    if safe_canonical.nbytes <= BLOB_THRESHOLD_BYTES:
-        return {"resolved_input": safe_canonical.builtins}
-    blob_reference = record.put_blob(safe_canonical.raw_bytes)
-    return {"input_blob": {"$blob": blob_reference.sha256, "bytes": blob_reference.bytes}}

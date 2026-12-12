@@ -33,7 +33,8 @@ from .kinds import (
 )
 from .errors import describe_error
 from ..kernel.envelope import Event
-from .bus import Bus, _Lifecycle
+from .bus import Bus
+from .payload_resolution import Lifecycle
 from .termination import Decision
 from .registration import Registration
 
@@ -127,8 +128,8 @@ class ProducerSupervisor:
                         cancel["cause"] = reason["cause"]
                     if reason.get("caller") is not None:
                         cancel["caller"] = reason["caller"]
-                    self._bus.inbox.put_nowait(_Lifecycle(PRODUCER_STARTED, {"producer": ref}))
-                    self._bus.inbox.put_nowait(_Lifecycle(PRODUCER_CANCELLED, cancel))
+                    self._bus.inbox.put_nowait(Lifecycle(PRODUCER_STARTED, {"producer": ref}))
+                    self._bus.inbox.put_nowait(Lifecycle(PRODUCER_CANCELLED, cancel))
                 self.began.discard(inst)
                 self.tasks.discard(t)
                 self.task_by_instance.pop(inst, None)
@@ -142,7 +143,7 @@ class ProducerSupervisor:
         ref = {"kind": kind, "instance": instance, "parent": parent}
         inbox = self._bus.inbox
         self.began.add(instance)
-        inbox.put_nowait(_Lifecycle(PRODUCER_STARTED, {"producer": ref}))
+        inbox.put_nowait(Lifecycle(PRODUCER_STARTED, {"producer": ref}))
         # Sprint 199 (roadmap v2 S1b fold-in): `Budget.wall_seconds` enforcement. If the
         # producer_kind declared a wall-clock cap, wrap the async-for consumer in
         # `asyncio.wait_for`. On timeout we synthesise the exception path — ProducerFailed
@@ -179,7 +180,7 @@ class ProducerSupervisor:
                     await _consume()
             else:
                 await _consume()
-            inbox.put_nowait(_Lifecycle(PRODUCER_COMPLETED, {"producer": ref}))
+            inbox.put_nowait(Lifecycle(PRODUCER_COMPLETED, {"producer": ref}))
         except asyncio.CancelledError:
             # v0.3 vocabulary: ProducerCancelled payload carries `cause` and `caller`
             # when the cancel site set them. `cancel_producer` writes the annotation
@@ -194,13 +195,13 @@ class ProducerSupervisor:
                     cancel_payload["cause"] = reason["cause"]
                 if reason.get("caller") is not None:
                     cancel_payload["caller"] = reason["caller"]
-            inbox.put_nowait(_Lifecycle(PRODUCER_CANCELLED, cancel_payload))
+            inbox.put_nowait(Lifecycle(PRODUCER_CANCELLED, cancel_payload))
             raise
         except TimeoutError as exc:
             if wall_cap is None or wall_timer is None or not wall_timer.expired():
                 # The Producer's own code timed out: an ordinary failure, not a budget breach.
                 inbox.put_nowait(
-                    _Lifecycle(PRODUCER_FAILED, {"producer": ref, "error": describe_error(exc)})
+                    Lifecycle(PRODUCER_FAILED, {"producer": ref, "error": describe_error(exc)})
                 )
                 return
             payload: dict[str, Any] = {
@@ -212,7 +213,7 @@ class ProducerSupervisor:
                     "reason": wall_cap.reason,
                 },
             }
-            inbox.put_nowait(_Lifecycle(PRODUCER_FAILED, payload))
+            inbox.put_nowait(Lifecycle(PRODUCER_FAILED, payload))
         except _EventCapExceeded as cap_exc:
             payload = {
                 "producer": ref,
@@ -224,7 +225,7 @@ class ProducerSupervisor:
                     "reason": cap_exc.reason,
                 },
             }
-            inbox.put_nowait(_Lifecycle(PRODUCER_FAILED, payload))
+            inbox.put_nowait(Lifecycle(PRODUCER_FAILED, payload))
         except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
             payload = {"producer": ref, "error": describe_error(exc)}
             # Composition (§20): an embedded substrate's inner-run failure surfaces as ONE
@@ -232,7 +233,7 @@ class ProducerSupervisor:
             inner = getattr(exc, "inner_run_id", None)
             if isinstance(inner, str) and inner:
                 payload["inner_run_id"] = inner
-            inbox.put_nowait(_Lifecycle(PRODUCER_FAILED, payload))
+            inbox.put_nowait(Lifecycle(PRODUCER_FAILED, payload))
 
     # ── cancellation ─────────────────────────────────────────────────────────--
     def cancel_others(self, event: Event | None, policy_name: str) -> None:
@@ -263,7 +264,7 @@ class ProducerSupervisor:
         if not victims:
             return  # nothing left to cancel — do not emit a vacuous TerminationMatched
         self._bus.cycle(
-            _Lifecycle(
+            Lifecycle(
                 TERMINATION_MATCHED,
                 {"policy": policy_name, "decision": Decision.CANCEL_OTHERS.value},
             )
