@@ -14,7 +14,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.runtime import _CURRENT_RUNTIME, current_record_root
+from substrate.kernel.run_result import CURRENT_RUNTIME, current_record_root
 from substrate.topologies.tool_loop import tool_loop_topology
 from substrate.tools import Tool, ToolContext
 
@@ -29,7 +29,7 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
     def probe(args: Any, ctx: ToolContext | None = None) -> str:
         assert ctx is not None
         seen["ctx"] = ctx
-        seen["runtime_var"] = _CURRENT_RUNTIME.get()
+        seen["runtime_var"] = CURRENT_RUNTIME.get()
         seen["root_var"] = current_record_root()
         ctx.on_cancel(hook)
         # `ctx.on_cancel` is the producer's `cancel_hooks.append`: its `__self__` is that list.

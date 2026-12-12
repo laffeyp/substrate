@@ -27,11 +27,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-import msgspec
-from msgspec import UNSET, Struct
 from ulid import ULID
 
-from .constants import BLOB_THRESHOLD_BYTES, BUDGET_US, HYSTERESIS_K, INITIAL_TRIGGER_ID
+from .constants import BUDGET_US, HYSTERESIS_K, INITIAL_TRIGGER_ID
 from .kinds import (
     LIFECYCLE_SCHEMA_VERSION,
     INPUT_BUILD_FAILED,
@@ -43,76 +41,27 @@ from .kinds import (
     RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
-    VOCAB_VERSION,
     RunFailureReason,
     RunStatus,
     is_reserved,
 )
 from .encoding import to_canonical_builtins, try_canonical
 from .errors import FsyncError, describe_error
-from ..kernel.lifecycle import (
-    Fingerprint,
-    ProducerKindManifest,
-    RouteManifest,
-    RunStarted,
-    TopologyManifest,
-    TriggerManifest,
-)
 from .log import locking
 from .log.record_reader import hot_segment, recover_and_read, recover_open_segment
 from .log.record_writer import FsyncPolicy, Interval, RecordWriter
 from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
-from ..kernel.envelope import Event, build_envelope
+from ..kernel.envelope import Event
 from .termination import Decision, TermContext
 from .kinds import RunPhase
 from .bus import Bus, _Lifecycle
 from .producer_input import producer_input
+from .run_manifest import run_manifest
+from .run_result import CURRENT_RUNTIME, RunResult
 from .supervisor import ProducerSupervisor
 from .topology import Registrable, Registration, RegistrationError
 
 _QUIESCENCE_POLL_S = 0.01  # writer idle-poll for the quiescence check
-
-
-class RunResult(Struct, frozen=True):
-    """What `Runtime.run()` / `.resume()` returns: the run's outcome and where its record lives.
-
-    `status` is "finalised" (reached a terminal), "paused" (halted on pause-await-input,
-    resumable), or "failed". `record_root` is the on-disk run record — the canonical account;
-    `final_event` is the last bus event (or None); `finalisation_payload` is the optional output
-    a TerminationPolicy attached at finalise. `run_id` survives across a resume."""
-
-    run_id: str
-    record_root: str
-    status: RunStatus  # FINALISED, PAUSED or FAILED
-    final_event: Event | None
-    elapsed_seconds: float
-    finalisation_payload: Any | None
-
-
-# ContextVar set at _drive entry; readable from any coroutine or worker
-# thread the runtime spawns. Phase 8 item 8 uses this so a tool body
-# running in `asyncio.to_thread` can emit `ToolProgress` mid-execution
-# without threading a runtime handle through every producer-body layer.
-# asyncio.to_thread copies the caller's context, so a body called via
-# `await asyncio.to_thread(entry.run, args)` reads the same value set
-# on the coroutine that started the thread.
-import contextvars  # noqa: E402  # kept adjacent to the ContextVar definition
-
-_CURRENT_RUNTIME: contextvars.ContextVar["Runtime | None"] = contextvars.ContextVar(
-    "substrate._CURRENT_RUNTIME", default=None
-)
-
-
-def current_record_root() -> Path | None:
-    """The record of the run the calling code executes in, or None outside a run (K268).
-
-    A Producer reads seqs of its own record by a ticket that names only the range
-    (`api.read_range`): the ticket is recorded, and a recorded path would make the record's bytes
-    depend on where the record sits. Set for every coroutine and worker thread of the run, like
-    `_CURRENT_RUNTIME`.
-    """
-    runtime = _CURRENT_RUNTIME.get()
-    return runtime._record_root if runtime is not None else None
 
 
 class Runtime:
@@ -136,10 +85,9 @@ class Runtime:
         self._persistent = persistent
         self._fsync = fsync
         # Populated at `_drive` entry with the loop the run is on. Read by
-        # cross-thread daemon callers (SessionRegistry.interrupt with
-        # record_root=<child>) that need to schedule closures via
-        # loop.call_soon_threadsafe on the CHILD's loop rather than the
-        # parent's. `None` before a run and after finalisation.
+        # cross-thread callers that need to schedule closures via
+        # loop.call_soon_threadsafe on this run's loop rather than another
+        # run's. `None` before a run and after finalisation.
         self._loop: asyncio.AbstractEventLoop | None = None
         self._admission_bound = admission
         self._budget_us = budget_us
@@ -249,8 +197,9 @@ class Runtime:
         # Recover an existing record's torn tail (writer-side, §3.3) before reopening for append, so
         # we continue from the last complete frame. On resume this is always needed; for a FRESH run
         # aimed at a root that already holds a crash-torn open segment (operator error / a reused
-        # persistent root), recover too — otherwise new frames append AFTER the torn bytes, embedding
-        # a permanently-corrupt line. recover_open_segment is non-destructive of good frames.
+        # persistent root), recover too — otherwise new frames append AFTER the torn bytes,
+        # embedding a permanently-corrupt line. recover_open_segment is non-destructive of good
+        # frames.
         # A resume reads the record back in the same pass (`recover_and_read`), and folds that
         # list in `_resume_bootstrap` instead of reading it a second time.
         self._resume_envelopes: list[dict[str, Any]] = []
@@ -277,7 +226,7 @@ class Runtime:
             self._run_id = str(ULID())
             self._replay_ceiling = "3b" if reg.has_wall_clock_cooldown else "3a"
             self._established = True
-            _ctx_token = _CURRENT_RUNTIME.set(self)
+            _ctx_token = CURRENT_RUNTIME.set(self)
             # The Bus owns the admission / sequencing / cycle / firing state; it reads the
             # run's phase and last/final-event pointers back through its Runtime reference.
             self._bus = Bus(
@@ -295,8 +244,8 @@ class Runtime:
             # submits a Producer's emissions through the Bus. Built after the Bus.
             self._supervisor = ProducerSupervisor(reg, self._bus)
             # Attach the live loop only now the Bus and supervisor
-            # exist, so a cross-thread daemon call — Phase 8 item 9 descent-scope
-            # interrupt — or a test polling `is_running()` sees the inject/cancel paths ready.
+            # exist, so a cross-thread call or a test polling `is_running()` sees the
+            # inject/cancel paths ready.
             # The attached loop is the liveness signal (`is_running()` reads it); it is cleared
             # in the finally, so a paused or finalised run reads as not-live.
             self._loop = asyncio.get_running_loop()
@@ -357,7 +306,7 @@ class Runtime:
                 locking.release_lock(lock_fd)
             self._loop = None
             try:
-                _CURRENT_RUNTIME.reset(_ctx_token)
+                CURRENT_RUNTIME.reset(_ctx_token)
             except (LookupError, NameError):
                 # ctx_token may not exist if we hit the try before it was set;
                 # NameError guards that path. The `except LookupError` covers
@@ -442,7 +391,18 @@ class Runtime:
 
     # ── bootstrap ────────────────────────────────────────────────────────────--
     def _bootstrap(self, reg: Registration) -> None:
-        self._bus.cycle(_Lifecycle(RUN_STARTED, self._manifest(reg)))  # seq 0
+        manifest = run_manifest(
+            reg,
+            run_id=self._run_id,
+            name=getattr(self, "_run_name", None),
+            termination_name=self._termination.name,
+            fsync=self._fsync,
+            admission=self._admission_bound,
+            budget_us=self._budget_us,
+            hysteresis_k=self._hysteresis_k,
+            replay_ceiling=self._replay_ceiling,
+        )
+        self._bus.cycle(_Lifecycle(RUN_STARTED, manifest))  # seq 0
         for init in reg.initials:
             instance = str(ULID())
             # Guard initial-input canonicalization: a non-canonical initial input becomes a
@@ -526,99 +486,11 @@ class Runtime:
             ) from exc
         self._bus.cycle(_Lifecycle(kind, payload))  # appends with producer=null; fires triggers
 
-    def _manifest(self, reg: Registration) -> dict[str, Any]:
-        def _no_desc(obj: Any) -> Any:
-            # Drop `description` from the embedded JSON schemas. It carries the Struct's docstring,
-            # which is prose, not part of the structural contract the manifest pins (types / required
-            # / schema_version). It is also NON-DETERMINISTIC ACROSS PYTHON VERSIONS: CPython 3.13+
-            # dedents docstrings at compile time, so a multi-line Struct docstring serializes to
-            # different bytes on 3.13/3.14 vs 3.12 — which stranded three bundled topologies' committed
-            # records cross-version (RunStarted divergence, CI red on the py3.13/3.14 matrix cells).
-            # Stripping it makes the manifest depend only on structure, byte-identical across versions.
-            if isinstance(obj, dict):
-                return {k: _no_desc(v) for k, v in obj.items() if k != "description"}
-            if isinstance(obj, list):
-                return [_no_desc(x) for x in obj]
-            return obj
-
-        producer_kinds: list[ProducerKindManifest] = []
-        for pk in reg.producer_kinds.values():
-            schemas = {
-                name: _no_desc(msgspec.json.schema(t)) for name, (t, _v) in pk.schemas.items()
-            }
-            version = next(iter(pk.schemas.values()))[1] if pk.schemas else 1
-            producer_kinds.append(
-                ProducerKindManifest(
-                    kind=pk.kind,
-                    schema_version=version,
-                    schemas=schemas,
-                    # the author's determinism flag — load-bearing for the Level-3(a) replay
-                    # precondition (F-RPLY-1; replay._producer_kinds_deterministic).
-                    deterministic=pk.deterministic,
-                    fingerprint=Fingerprint(
-                        qualname=getattr(pk.factory, "__qualname__", repr(pk.factory)),
-                        author_version=pk.author_version,
-                    ),
-                    # composition export map (F-COMP-1 / §20): for an EMBEDDED-substrate kind,
-                    # record the {inner_kind -> outer_schema} map — DERIVED from the embedded
-                    # substrate's OWN map (the single source of truth), so the recorded boundary
-                    # can never drift from the map the translator uses. None (omitted from the
-                    # wire) for a non-embedded kind. Makes the boundary observable in RunStarted
-                    # (conformance check 7).
-                    export_map=dict(pk.export_map) if pk.export_map is not None else None,
-                )
-            )
-        named = getattr(self, "_run_name", None)
-        manifest = RunStarted(
-            run_id=self._run_id,
-            name=named if named is not None else UNSET,
-            topology=TopologyManifest(
-                producer_kinds=producer_kinds,
-                triggers=[
-                    TriggerManifest(
-                        id=t.id,
-                        subscription=sorted(t.subscription.kinds),
-                        firing_policy=type(t.policy).__name__,
-                        starts=t.starts,
-                    )
-                    for t in reg.triggers
-                ],
-                routes=[RouteManifest(id=r.id, slot=r.slot) for r in reg.routes],
-                views=sorted(reg.views),
-                policies=[self._termination.name],
-                # topology-level union of every embedded kind's export map — a convenience
-                # aggregate DERIVED from the per-kind producer_kinds[].export_map (the single
-                # source); empty when the topology embeds no substrate. (Observability per
-                # check 7; the authoritative per-kind maps are on the producer_kinds entries.)
-                exports={
-                    inner: outer
-                    for pk in reg.producer_kinds.values()
-                    if pk.export_map
-                    for inner, outer in pk.export_map.items()
-                },
-                # the initial Producer kinds, from the same registration the `__initial__`
-                # firings in `_bootstrap` come from (vocabulary v0.7).
-                initial_producers=[init.kind for init in reg.initials],
-            ),
-            baseline=reg.baseline,
-            config={
-                "fsync": type(self._fsync).__name__,
-                "admission": self._admission_bound,
-                "budget_us": self._budget_us,
-                "hysteresis_k": self._hysteresis_k,
-                "replay_ceiling": self._replay_ceiling,
-                # the signal-vocabulary version this record was written against — distinct
-                # from a per-kind wire schema; lets replay/inspection self-describe (v0.2
-                # added TriggerFired.instance/factory + input_blob).
-                "vocab_version": VOCAB_VERSION,
-            },
-        )
-        return msgspec.to_builtins(manifest)  # type: ignore[no-any-return]
-
     # ── producer tasks & the writer loop ─────────────────────────────────────--
     def _flush_scheduled(self) -> None:
-        """Start every Producer the bootstrap/cycle queued on the Bus's scheduled list. The delegation
-        seam for the writer loop (bus.py) and the bootstrap: the supervisor owns the tasks."""
+        """Start every Producer the bootstrap/cycle queued on the Bus's scheduled list. The
+        delegation seam for the writer loop (bus.py) and the bootstrap: the supervisor owns the
+        tasks."""
         self._supervisor.flush_scheduled()
 
     def _consult_termination(self, event: Event | None, *, quiescent: bool) -> None:
@@ -689,25 +561,22 @@ class Runtime:
     def loop(self) -> asyncio.AbstractEventLoop | None:
         """The event loop this run drives while it is live, and `None` before the run starts
         and after it ends. A cross-thread caller schedules onto a live run through it
-        (`runtime.loop.call_soon_threadsafe(...)`); the topology call sites that need the run's
-        loop — the held-session inject (runs/hold.py), the tool-loop progress post
-        (tool_loop/__init__.py) and the child-runtime descent interrupt (session_registry.py) —
-        read it here instead of reaching the private `_loop` attribute."""
+        (`runtime.loop.call_soon_threadsafe(...)`) instead of reaching the private `_loop`
+        attribute."""
         return self._loop
 
     def is_running(self) -> bool:
         """True while this run is live and still RUNNING — not before it starts, not once it has
-        paused, finalised or failed. The daemon's guard before injecting an application event
-        onto a live turn (session_registry.append_event): it replaces the former reach into the
-        run's private `_st.phase`. Liveness is keyed on the attached loop (set in `_drive`,
+        paused, finalised or failed. A caller's guard before injecting an application event
+        onto a live run. Liveness is keyed on the attached loop (set in `_drive`,
         cleared in its finally), so a paused or finalised run — whose loop is gone though its
         phase lingers — reads as not-running."""
         return self._loop is not None and self._phase is RunPhase.RUNNING
 
     def live_instances(self) -> dict[str, str]:
         """instance_id -> producer kind for every live Producer, in schedule order; `{}` before a
-        run starts. The daemon-facing cancel paths (session registry) and the interrupt tests
-        read this instead of the supervisor's private maps (— Hide Delegate)."""
+        run starts. A caller that cancels a Producer reads this instead of the supervisor's
+        private maps."""
         sup: ProducerSupervisor | None = getattr(self, "_supervisor", None)
         return sup.live_instances() if sup is not None else {}
 
@@ -744,7 +613,7 @@ class Runtime:
     def inject_event(self, event: Any) -> None:
         """Inject an APPLICATION event onto a live run's inbox from OUTSIDE any Producer.
 
-        Peer to `cancel_producer` for the daemon-facing surface. Where `cancel_producer`
+        Peer to `cancel_producer` for external callers. Where `cancel_producer`
         stops a live Producer, `inject_event` records an external decision on the run's
         record so triggers subscribed to its kind fire. The frame appends with
         `producer=null` (externally supplied, same as the resume path — see
@@ -788,93 +657,3 @@ class Runtime:
         if bus is None:
             raise RuntimeError("inject_event called before Runtime.run/.resume; no live state")
         bus.inbox.put_nowait(_Lifecycle(kind, payload))
-
-
-class RecordNotAtRestError(RuntimeError):
-    """`append_at_rest` found no record, or a record whose last frame is not a pause
-    (`substrate.TerminationMatched`, decision `pause-await-input`). A run is live there, its writer
-    died mid-run, or it finalised; `substrate.RunFinalised` is terminal and no event follows it
-    (vocabulary RUN-BOUNDARY), so none of them takes an at-rest append."""
-
-
-def append_at_rest(record_root: str | Path, event: Any) -> int:
-    """Append an APPLICATION event to a record whose run is paused, without resuming it. Returns
-    the event's seq. Vocabulary v0.4, AT-REST APPEND.
-
-    Peer to `Runtime.inject_event`, which appends to a LIVE run's record; a session between turns
-    has no live run, and `Runtime.resume` would start one, since the event it appends is the one the
-    resume Trigger subscribes to. This call starts nothing: no topology is built, no Trigger is
-    evaluated, no Producer runs.
-
-    Under the record's exclusive lock (so it cannot interleave with a run, and a live run makes it
-    raise `BusLockedError`), it recovers a torn tail, reads the record, and appends two frames: the
-    event, with `producer` null like every external event, and then a copy of the record's last
-    frame, the pause, with the same payload, so the record still ends paused. Every reader that takes
-    the last frame as the run's state (the registry's status scan, the graph projection's pause)
-    reads the same state after the append as before it. A finalised record is refused: its
-    `substrate.RunFinalised` is terminal. Seq continues the record's sequence; a
-    payload over the blob threshold goes to the blob store, as an injected event's does.
-
-    Same refusals as `inject_event`: a reserved `substrate.*` kind or a non-canonical payload
-    raises `RegistrationError`, before the lock is taken. A record with no frames, or one not at
-    rest, raises `RecordNotAtRestError` and is left unchanged.
-    """
-    kind = type(event).__name__
-    if is_reserved(kind):
-        raise RegistrationError(
-            f"append_at_rest kind {kind!r} uses the reserved 'substrate.' namespace; "
-            f"external appends must be APPLICATION events, never lifecycle frames."
-        )
-    sc = try_canonical(event)
-    if not sc.ok:
-        raise RegistrationError(
-            f"append_at_rest event is not canonical: {sc.reason} at {sc.at_path}"
-        )
-    root = Path(record_root)
-    if not root.exists() or hot_segment(root) is None:
-        raise RecordNotAtRestError(f"no record at {root}")
-    lock_fd = locking.acquire_lock(root, start_time=time.time())
-    try:
-        envelopes = recover_and_read(root, resolve_blobs=False)
-        if not envelopes:
-            raise RecordNotAtRestError(f"the record at {root} has no frames")
-        last = envelopes[-1]
-        last_kind = str(last.get("kind", ""))
-        last_payload = last.get("payload")
-        at_rest = (
-            last_kind == TERMINATION_MATCHED
-            and isinstance(last_payload, dict)
-            and last_payload.get("decision") == Decision.PAUSE_AWAIT_INPUT.value
-        )
-        if not at_rest:
-            raise RecordNotAtRestError(f"the record at {root} ends with {last_kind!r}, not a pause")
-        seq = int(last["seq"]) + 1
-        record = RecordWriter(root, resume=True)
-        try:
-            if sc.nbytes <= BLOB_THRESHOLD_BYTES:
-                disk_payload: Any = sc.builtins
-            else:
-                ref = record.put_blob(sc.raw_bytes)
-                disk_payload = {"$blob": ref.sha256, "bytes": ref.bytes}
-            # Outside any run, so no Bus and no next_seq — but the frame shape is the one every
-            # append builds (the shared envelope constructor). Seq is taken from the record's tail.
-            record.append(
-                build_envelope(
-                    seq, kind, f"{kind}@{LIFECYCLE_SCHEMA_VERSION}", None, time.time(), disk_payload
-                )
-            )
-            record.append(
-                build_envelope(
-                    seq + 1,
-                    last_kind,
-                    last.get("schema", f"{last_kind}@{LIFECYCLE_SCHEMA_VERSION}"),
-                    None,
-                    time.time(),
-                    last_payload,
-                )
-            )
-        finally:
-            record.close()
-    finally:
-        locking.release_lock(lock_fd)
-    return seq

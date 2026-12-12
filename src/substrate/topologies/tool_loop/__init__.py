@@ -164,7 +164,7 @@ def emit_tool_progress(
 ) -> None:
     """From inside a tool body (running in `asyncio.to_thread`), post a
     `ToolProgress` envelope to the runtime's inbox. Reads the current
-    Runtime from the `_CURRENT_RUNTIME` contextvar set at `_drive`
+    Runtime from the `CURRENT_RUNTIME` contextvar set at `_drive`
     entry (kernel/runtime.py); if the tool runs outside a substrate
     runtime (a direct unit-test call to `entry.run`), this is a silent
     no-op — the tool's output still returns normally.
@@ -173,9 +173,9 @@ def emit_tool_progress(
     the same shape `SessionRegistry.interrupt` uses for its cancel and
     signal closures.
     """
-    from ...kernel.runtime import _CURRENT_RUNTIME
+    from ...kernel.run_result import CURRENT_RUNTIME
 
-    runtime = _CURRENT_RUNTIME.get()
+    runtime = CURRENT_RUNTIME.get()
     if runtime is None:
         return
     loop = runtime.loop  # public loop accessor
@@ -189,7 +189,7 @@ def _build_tool_context(call_id: str, tool: str, step: int, cancel_hooks: list[A
     """The `ToolContext` for ONE tool call: its per-call state as a value. `report_progress` posts a chunk attributed
     to this call (the caller owns the offset and the eof flag); `on_cancel` appends to the call's
     own `cancel_hooks` list, which the producer runs when the call is cancelled."""
-    from ...kernel.runtime import _CURRENT_RUNTIME, current_record_root
+    from ...kernel.run_result import CURRENT_RUNTIME, current_record_root
 
     def report_progress(chunk: str, *, offset: int, eof: bool) -> None:
         emit_tool_progress(
@@ -198,7 +198,7 @@ def _build_tool_context(call_id: str, tool: str, step: int, cancel_hooks: list[A
 
     record_root = current_record_root()
     return ToolContext(
-        runtime=_CURRENT_RUNTIME.get(),
+        runtime=CURRENT_RUNTIME.get(),
         record_root=str(record_root) if record_root is not None else None,
         call_id=call_id,
         report_progress=report_progress,

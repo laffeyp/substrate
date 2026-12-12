@@ -7,7 +7,7 @@ the body inside asyncio.to_thread; _bash runs subprocess.Popen with a
 line-buffered stdout and calls ctx.report_progress for each line, which
 reaches emit_tool_progress.
 emit_tool_progress reads the current Runtime from the kernel's
-_CURRENT_RUNTIME contextvar and enqueues the envelope via
+CURRENT_RUNTIME contextvar and enqueues the envelope via
 loop.call_soon_threadsafe(runtime.inject_event, ...).
 
 The test runs a bash command that emits three lines with a small delay
