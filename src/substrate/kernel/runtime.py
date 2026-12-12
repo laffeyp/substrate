@@ -29,23 +29,15 @@ from typing import Any
 
 from ulid import ULID
 
-from .constants import BUDGET_US, HYSTERESIS_K, INITIAL_TRIGGER_ID
+from .constants import BUDGET_US, HYSTERESIS_K
 from .kinds import (
     LIFECYCLE_SCHEMA_VERSION,
-    INPUT_BUILD_FAILED,
-    PRODUCER_CANCELLED,
-    PRODUCER_COMPLETED,
-    PRODUCER_FAILED,
-    PRODUCER_STARTED,
     RUN_FINALISED,
-    RUN_STARTED,
     TERMINATION_MATCHED,
-    TRIGGER_FIRED,
-    RunFailureReason,
     RunStatus,
     is_reserved,
 )
-from .encoding import to_canonical_builtins, try_canonical
+from .encoding import to_canonical_builtins
 from .errors import FsyncError, describe_error
 from .log import locking
 from .log.record_reader import hot_segment, recover_and_read, recover_open_segment
@@ -55,9 +47,15 @@ from ..kernel.envelope import Event
 from .termination import Decision, TermContext
 from .kinds import RunPhase
 from .bus import Bus, _Lifecycle
-from .producer_input import producer_input
+from .run_finalisation import (
+    finalisation_payloads,
+    kernel_error_terminal,
+    matched_payload,
+    stuck_quiescent_terminal,
+)
 from .run_manifest import run_manifest
 from .run_result import CURRENT_RUNTIME, RunResult
+from .run_start import fold_views, opening_frames, restore_run
 from .supervisor import ProducerSupervisor
 from .topology import Registrable, Registration, RegistrationError
 
@@ -348,10 +346,7 @@ class Runtime:
                 RUN_FINALISED,
                 f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}",
                 None,
-                {
-                    "reason": RunFailureReason.KERNEL_ERROR,
-                    "error": describe_error(exc),
-                },
+                kernel_error_terminal(exc).payload,
             )
         except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
             pass  # already failing; do not mask the original error or block the finally
@@ -365,25 +360,15 @@ class Runtime:
         the pause leaves a Producer's start without a durable end, so restored started>ended and
         completed>=started is unmeetable; the fix is a process-local terminal (quiescence /
         threshold). (Nothing consequential is silent — product §1.)"""
-        policy = self._termination.name
-        msg = (
-            f"RunStuckQuiescent: the run went quiescent (no inflight Producers, no queued or "
-            f"control work) but TerminationPolicy {policy!r} returned CONTINUE, so it can never "
-            f"finalise. A resumable run MUST finalise on a PROCESS-LOCAL condition (quiescence "
-            f"or a count threshold), not all_completed — see Runtime.resume / pause_await_input."
-        )
-        self._kernel_error = msg
+        terminal = stuck_quiescent_terminal(self._termination)
+        self._kernel_error = terminal.error
         if not self._record_closed:
             try:
                 self._bus._append(  # the one append path assigns the seq and advances next_seq
                     RUN_FINALISED,
                     f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}",
                     None,
-                    {
-                        "reason": RunFailureReason.STUCK_QUIESCENT,
-                        "policy": policy,
-                        "error": msg,
-                    },
+                    terminal.payload,
                 )
             except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
                 pass  # best-effort; the finally still closes the record
@@ -402,78 +387,24 @@ class Runtime:
             hysteresis_k=self._hysteresis_k,
             replay_ceiling=self._replay_ceiling,
         )
-        self._bus.cycle(_Lifecycle(RUN_STARTED, manifest))  # seq 0
-        for init in reg.initials:
-            instance = str(ULID())
-            # Guard initial-input canonicalization: a non-canonical initial input becomes a
-            # recorded InputBuildFailed (no Producer starts) rather than crashing the writer at
-            # startup. K267: the recorded input, its hash and the Producer's copy come from one
-            # canonical byte string.
-            try:
-                input_fields, input_hash, input_copy = producer_input(self._record, init.input)
-            except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
-                self._bus.cycle(
-                    _Lifecycle(
-                        INPUT_BUILD_FAILED,
-                        {
-                            "trigger_id": INITIAL_TRIGGER_ID,
-                            "firing_key": INITIAL_TRIGGER_ID,
-                            "error": describe_error(exc),
-                        },
-                    )
-                )
-                continue
-            self._bus.cycle(
-                _Lifecycle(
-                    TRIGGER_FIRED,
-                    {
-                        "trigger_id": INITIAL_TRIGGER_ID,
-                        "firing_key": INITIAL_TRIGGER_ID,
-                        "factory": init.kind,
-                        "instance": instance,
-                        **input_fields,
-                        "input_sha256": input_hash,
-                    },
-                )
-            )
-            self._bus.scheduled.append((init.kind, input_copy, instance, None))
+        for frame in opening_frames(self._record, manifest, reg.initials):
+            self._bus.cycle(_Lifecycle(frame.kind, frame.payload))
+            if frame.scheduled is not None:
+                self._bus.scheduled.append(frame.scheduled)
 
     def _resume_bootstrap(self, reg: Registration, resume_event: Any) -> None:
         """Resume entry (F-TERM-3): restore state from the existing record, then inject the
         external resume event so the resume Trigger fires the continuation. No fresh
         RunStarted — the run is CONTINUING, not opening; seq continues the existing sequence."""
         bus = self._bus
-        # 1) Restore from the log tail: next_seq (seq continuity), the registered Views (folded
-        #    Level-1 over the existing record so the resume Trigger's predicate/input_builder
-        #    see correct as-of state), and the kind counts + started/ended totals the
-        #    TerminationPolicy reads. The counts and seq counter live on the Bus; the run_id on
-        #    the Runtime. Views are deterministic Level-1 projections (kernel §4).
-        max_seq = -1
-        # Views fold the payload, not its Claim Check (resolved by recover_and_read).
-        for env in self._resume_envelopes:
-            seq = int(env.get("seq", -1))
-            max_seq = max(max_seq, seq)
-            kind = str(env.get("kind", ""))
-            if kind == RUN_STARTED:
-                # restore the ORIGINAL run_id so the resumed manifest/RunResult keep the run's
-                # identity (the freshly-minted run_id established in _drive is discarded).
-                rid = env.get("payload", {})
-                if isinstance(rid, dict) and isinstance(rid.get("run_id"), str):
-                    self._run_id = rid["run_id"]
-            bus.counts[kind] = bus.counts.get(kind, 0) + 1
-            if kind == PRODUCER_STARTED:
-                bus.started_total += 1
-            elif kind in (
-                PRODUCER_COMPLETED,
-                PRODUCER_FAILED,
-                PRODUCER_CANCELLED,
-            ):
-                bus.ended_total += 1
-            for vname, view in reg.views.items():
-                event = Event.from_envelope(env)
-                if view.subscription.matches(event):
-                    view.update(event)
-        bus.next_seq = max_seq + 1  # resumed appends continue the SAME seq sequence
+        restored = restore_run(self._resume_envelopes)
+        if restored.run_id is not None:
+            self._run_id = restored.run_id
+        bus.counts.update(restored.counts)
+        bus.started_total = restored.started_total
+        bus.ended_total = restored.ended_total
+        fold_views(self._resume_envelopes, reg.views)
+        bus.next_seq = restored.next_seq
         # 2) Inject the external resume event onto the bus (producer=null — it is externally
         #    supplied, not Producer-emitted). It is canonicalized + validated here; the resume
         #    Trigger (subscribed to its kind) fires the continuation Producer in the cycle.
@@ -508,50 +439,17 @@ class Runtime:
         decision = self._termination.decide(ctx)
         if decision is Decision.FINALISE_RUN:
             self._bus.cycle(
-                _Lifecycle(
-                    TERMINATION_MATCHED,
-                    {"policy": self._termination.name, "decision": decision.value},
-                )
+                _Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
             )
-            # The policy may attach a final output payload (RunFinalised.finalisation_payload
-            # → RunResult.finalisation_payload). Sanitize it: a non-canonical (or raising)
-            # payload does not crash finalisation, but the drop is NOT silent — the reason is
-            # recorded on the RunFinalised frame (nothing consequential is silent, product §1).
-            payload: dict[str, Any] = {}
-            fp: Any = None
-            drop_reason: str | None = None
-            try:
-                fp = self._termination.finalisation_payload(ctx)
-            except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
-                drop_reason = f"finalisation callback raised: {describe_error(exc)}"
-            if fp is not None and drop_reason is None:
-                sc = try_canonical(fp)
-                if sc.ok:
-                    # Claim Check split (Sprint 095): the record carries the stub when
-                    # oversized; RunResult carries the payload. Sprint 092a changed
-                    # _maybe_offload to return (disk, memory) and missed this caller,
-                    # which stored the 2-tuple itself (test_robustness caught it).
-                    disk_payload, memory_payload = self._bus._maybe_offload(sc)
-                    payload["finalisation_payload"] = disk_payload
-                    self._final_payload = memory_payload
-                else:
-                    drop_reason = f"finalisation payload not canonical: {sc.reason} at {sc.at_path}"
-            if drop_reason is not None:
-                payload["finalisation_payload_dropped"] = drop_reason
-            self._bus.cycle(_Lifecycle(RUN_FINALISED, payload))
+            finalisation = finalisation_payloads(self._termination, ctx, self._bus._maybe_offload)
+            self._final_payload = finalisation.result_payload
+            self._bus.cycle(_Lifecycle(RUN_FINALISED, finalisation.frame_payload))
             # A view-failure mid-cascade may already have set FAILED; do not override it.
             if self._phase is RunPhase.RUNNING:
                 self._phase = RunPhase.FINALISED
         elif decision is Decision.PAUSE_AWAIT_INPUT:
             self._bus.cycle(
-                _Lifecycle(
-                    TERMINATION_MATCHED,
-                    {
-                        "policy": self._termination.name,
-                        "decision": decision.value,
-                        "resume_condition": self._termination.resume_condition,
-                    },
-                )
+                _Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
             )
             self._phase = RunPhase.PAUSED
         elif decision is Decision.CANCEL_OTHERS:
