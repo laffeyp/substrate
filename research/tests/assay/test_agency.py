@@ -34,10 +34,10 @@ def test_aggregate_agency_turns_runs_into_rates():
     assert empty.runs == 0 and empty.mean_score == 0.0 and empty.verified == 0
 
 
-def _tc(tool, args=None):
+def _tc(tool, arguments=None):
     return {
         "kind": "ToolCall",
-        "payload": {"tool": tool, "args": args or [], "call_id": "c", "step": 0},
+        "payload": {"tool": tool, "args": arguments or [], "call_id": "c", "step": 0},
     }
 
 
