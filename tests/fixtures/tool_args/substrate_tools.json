@@ -2173,11 +2173,8 @@
     "continue_from": "not-a-cursor"
    },
    "result": [
-    "ok",
-    {
-     "ok": false,
-     "error": "inspect_record: invalid cursor"
-    }
+    "ValueError",
+    "inspect_record: invalid cursor"
    ]
   },
   {
@@ -2186,11 +2183,8 @@
     "continue_from": "AAAA"
    },
    "result": [
-    "ok",
-    {
-     "ok": false,
-     "error": "inspect_record: invalid cursor"
-    }
+    "ValueError",
+    "inspect_record: invalid cursor"
    ]
   },
   {
@@ -2200,11 +2194,8 @@
     "continue_from": 5
    },
    "result": [
-    "ok",
-    {
-     "ok": false,
-     "error": "inspect_record: invalid cursor"
-    }
+    "ValueError",
+    "inspect_record: invalid cursor"
    ]
   },
   {
@@ -2222,11 +2213,8 @@
     "continue_from": ""
    },
    "result": [
-    "ok",
-    {
-     "ok": false,
-     "error": "inspect_record: invalid cursor"
-    }
+    "ValueError",
+    "inspect_record: invalid cursor"
    ]
   },
   {

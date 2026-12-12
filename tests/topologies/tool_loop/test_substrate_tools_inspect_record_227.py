@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from substrate import topologies as bundled
+from substrate.kernel.log.record_reader import read_record
 from substrate.agents.tools.record_tools import (
     cap_tokens,
     make_inspect_record,
@@ -87,19 +88,48 @@ def test_events_pagination_with_hmac_cursor(record: Path) -> None:
     assert first_seqs.isdisjoint(second_seqs), "cursor returned overlapping events"
 
 
-def test_tampered_cursor_returns_typed_failure(record: Path) -> None:
+def test_tampered_cursor_raises(record: Path) -> None:
     tool = make_inspect_record()
-    out = run_decoded(
+    with pytest.raises(ValueError, match=r"^inspect_record: invalid cursor$"):
+        run_decoded(
+            tool,
+            [{"record": str(record), "continue_from": "not-a-valid-cursor", "format": "events"}],
+        )
+
+
+def test_cursor_signed_with_another_key_raises(record: Path) -> None:
+    other = make_inspect_record(hmac_key=b"b" * 32)
+    first = run_decoded(
+        make_inspect_record(hmac_key=b"a" * 32, driver_context_tokens=200),
+        [{"record": str(record), "format": "events", "limit": 2}],
+    )
+    with pytest.raises(ValueError, match=r"^inspect_record: invalid cursor$"):
+        run_decoded(other, [{"continue_from": first["cursor"], "format": "events"}])
+
+
+def test_paging_keeps_time_range(record: Path) -> None:
+    envelopes = list(read_record(record, resolve_blobs=True))
+    low, high = float(envelopes[5]["t"]), float(envelopes[20]["t"])
+    expected = [env["seq"] for env in envelopes if low <= float(env["t"]) <= high]
+    tool = make_inspect_record(driver_context_tokens=1_000_000)
+    page = run_decoded(
         tool,
         [
             {
                 "record": str(record),
-                "continue_from": "not-a-valid-cursor",
                 "format": "events",
+                "filter": {"time_range": [low, high]},
+                "limit": 4,
             }
         ],
     )
-    assert out == {"ok": False, "error": "inspect_record: invalid cursor"}
+    seqs = [env["seq"] for env in page["events"]]
+    while page["has_more"]:
+        page = run_decoded(
+            tool, [{"continue_from": page["cursor"], "format": "events", "limit": 4}]
+        )
+        seqs += [env["seq"] for env in page["events"]]
+    assert seqs == expected
 
 
 def test_run_graph_format_returns_instances(record: Path) -> None:
