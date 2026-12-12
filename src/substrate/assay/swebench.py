@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -39,7 +40,6 @@ from typing import Any
 from msgspec import Struct
 
 from ..kernel.kinds import PRODUCER_FAILED
-from ..cli.interpreter import own_interpreter_env
 from ..assay_format import (
     REASON_CONTAINER_CRASHED,
     REASON_DOCKER_ERROR,
@@ -326,6 +326,7 @@ def run_swebench_one(
     timeout_seconds: int,
     split: str = "test",
     namespace: str = "swebench",
+    environment: Mapping[str, str] = os.environ,
 ) -> HarnessOutcome:
     """ENV-GATED (Docker). Grade ONE instance in ONE container with a hard wall-clock.
 
@@ -412,7 +413,7 @@ def run_swebench_one(
             capture_output=True,
             text=True,
             check=False,
-            env=own_interpreter_env(),  # `sys.executable` is the app's own interpreter
+            env=dict(environment),
         )
     except subprocess.TimeoutExpired:
         _docker_kill(container)
