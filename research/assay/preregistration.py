@@ -24,9 +24,9 @@ Timestamp verification (pre-reg commit hash strictly before first cell write) is
 this module — it requires shelling to git and a live commit; the confirmatory runner does that at
 its own boundary. This module owns the file+arms+comparator half.
 
-`arms_fingerprint` consolidates with `_fingerprint(cfg)` in `scripts/bench_coding.py:87` and
-`scripts/assay_swebench_confirmatory.py:128` — same sha256(canonical-json)[:12] pipeline, one
-authoritative helper so pre-reg validation and cell-provenance hash the same way.
+`arms_fingerprint` shares `fingerprint`'s sha256(canonical-json)[:12] pipeline, which
+`research/scripts/bench_coding.py` and `research/scripts/assay_swebench_confirmatory.py` import:
+one authoritative helper so pre-reg validation and cell-provenance hash the same way.
 """
 
 from __future__ import annotations
@@ -89,10 +89,11 @@ class Preregistration:
 def _canonical_bytes(obj: Any) -> bytes:
     """The one JSON canonicalisation shared by pre-reg hashing and cell-provenance hashing —
     `sort_keys=True` with json.dumps's default separators (`', '`, `': '`) and default
-    `ensure_ascii=True`. Matches the exact bytes `bench_coding.py:87` and
-    `assay_swebench_confirmatory.py:130` already produce, so the pre-reg's fingerprint hashes
-    identically to the cells sidecar's `config_fp` — a review-caught divergence (151-#2) that
-    would silently produce different [:12] hashes for the same config."""
+    `ensure_ascii=True`. Matches the exact bytes
+    `research/scripts/bench_coding.py` and `research/scripts/assay_swebench_confirmatory.py`
+    produce, so the pre-reg's fingerprint hashes identically to the cells sidecar's `config_fp` —
+    a review-caught divergence (151-#2) that would silently produce different [:12] hashes for
+    the same config."""
     return json.dumps(obj, sort_keys=True).encode()
 
 

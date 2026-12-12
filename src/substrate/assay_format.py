@@ -153,7 +153,7 @@ def read_report(cells_path: Path) -> ReportFile | None:
 
 def read_cases_sidecar(cells_path: Path) -> list[dict[str, Any]]:
     """The `.cases.json` sidecar the SWE-bench confirmatory runner writes alongside the JSONL
-    (gap #7 at scripts/assay_swebench_confirmatory.py:177). One entry per prepared Case,
+    (gap #7 at research/scripts/assay_swebench_confirmatory.py:177). One entry per prepared Case,
     carrying `case_id`, `instance_id`, `repo`, `base_commit`, `image`, `regression_files`, `exclude`,
     `passed_at_base`. Missing sidecar returns `[]` — `suite_from_meta` then reconstructs the case
     set from the observed cell rows, which is enough for the paired-comparison report even without

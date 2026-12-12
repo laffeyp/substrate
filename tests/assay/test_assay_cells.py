@@ -5,9 +5,9 @@
 Pins the two branches of `suite_from_meta`: the pre-152 `"coding"` shape reads exactly as it did
 (so any pre-152 cells file — none carried `assay_kind` — still reads coding-style), and the new
 `"swebench"` shape reconstructs a Suite from the `.cases.json` sidecar that
-`scripts/assay_swebench_confirmatory.py` writes (sprint 144a gap #7). An unknown `assay_kind` raises
-rather than silently coding-parsing SWE-bench data — the signal-not-guess posture the vocab-as-
-contract discipline requires.
+`research/scripts/assay_swebench_confirmatory.py` writes (sprint 144a gap #7). An unknown
+`assay_kind` raises rather than silently coding-parsing SWE-bench data — the signal-not-guess
+posture the vocab-as-contract discipline requires.
 """
 
 from __future__ import annotations

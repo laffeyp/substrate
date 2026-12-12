@@ -22,7 +22,7 @@ Fails LOUD if:
   - the cells file has not grown in STALL_SECONDS (default 900 = 15 min)
 
 Usage:
-  uv run python scripts/assay_watchdog.py path/to/cells.jsonl [--interval=300] [--tail]
+  uv run python research/scripts/assay_watchdog.py path/to/cells.jsonl [--interval=300] [--tail]
 
 --tail streams status forever until Ctrl-C. Without --tail it prints one report and exits — good
 for cron-driven pings. Env-free; reads only the cells file, ps, and the pass1 directory.
@@ -57,7 +57,7 @@ def _proc_count(pattern: str) -> int:
 
 
 def _runner_alive() -> bool:
-    return _proc_count("python scripts/assay_swebench_confirmatory") > 0
+    return _proc_count("python research/scripts/assay_swebench_confirmatory") > 0
 
 
 def _report(path: Path) -> dict[str, Any]:

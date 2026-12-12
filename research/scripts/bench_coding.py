@@ -17,8 +17,8 @@ Robustness (the lesson from the all-or-nothing first run):
   - TIMEOUT: each cell is bounded by BENCH_RUN_TIMEOUT (a hung model/gate can't stall the sweep).
   - The report is built from the JSONL, so `… report` rebuilds it from whatever has completed, anytime.
 
-    BENCH_TRIALS=10 uv run python scripts/bench_coding.py            # run/continue the sweep
-    uv run python scripts/bench_coding.py report                     # rebuild the report from the JSONL
+    BENCH_TRIALS=10 uv run python research/scripts/bench_coding.py   # run/continue the sweep
+    uv run python research/scripts/bench_coding.py report            # rebuild the report from the JSONL
 
 Env: BENCH_STRONG, BENCH_WEAK (comma-sep), BENCH_TRIALS, BENCH_CONCURRENCY, BENCH_MARGIN, BENCH_LIMIT,
 BENCH_CELLS, BENCH_SALVAGE, BENCH_SCRATCH, BENCH_RUN_TIMEOUT.
@@ -34,9 +34,9 @@ import sys
 import time
 from pathlib import Path
 
-from substrate.kernel.log.record_reader import read_record
+from substrate import read_record
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.assay import run_arm_on_case  # noqa: E402
 from substrate.assay_format import CellSource  # noqa: E402

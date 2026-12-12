@@ -4,7 +4,7 @@
 first applyable patch, run as an Arm through run_arm_on_case, graded by the official harness. The substrate
 producers do the coding (not a function in a shell). Env-gated (git + Docker + a live model). Slow.
 
-Usage: uv run python scripts/assay_repair_topology_verify.py [model] [n] [instance_ids...]
+Usage: uv run python research/scripts/assay_repair_topology_verify.py [model] [n] [instance_ids...]
 """
 
 import asyncio
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.assay.run import run_arm_on_case  # noqa: E402
 from research.assay.suite import FULL, Case  # noqa: E402
@@ -45,7 +45,7 @@ def main() -> None:
         )
         res = asyncio.run(run_arm_on_case(arm, case, oracle, base / case.case_id))
         # show that the substrate producers actually ran (the record is the proof).
-        from substrate.kernel.log.record_reader import read_record
+        from substrate import read_record
 
         rec = list(read_record(base / case.case_id))
         kinds = [e["kind"] for e in rec]

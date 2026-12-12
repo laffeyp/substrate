@@ -57,7 +57,10 @@ def test_runner_wires_per_repo_timeout_via_budget_for_cell():
     capped by RUN_TIMEOUT. Regression: a future edit that hardcodes the timeout at the
     callback site trips this pin."""
     runner_path = (
-        Path(__file__).resolve().parent.parent.parent / "scripts" / "assay_swebench_confirmatory.py"
+        Path(__file__).resolve().parent.parent.parent
+        / "research"
+        / "scripts"
+        / "assay_swebench_confirmatory.py"
     )
     src = runner_path.read_text()
     assert "timeout_for_instance(" in src, (

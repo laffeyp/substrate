@@ -5,9 +5,8 @@
 Substrate ships its own exception hierarchy at `src/substrate/errors.py` for record + runtime
 errors (`SubstrateError`, `BusLockedError`, `ProducerNotFound`, etc.); SWE-bench needs a
 separate set for the boundary between the assay and the outside world (Docker, git, the
-official harness). The runner's pre-F4 classifier at `scripts/assay_swebench_confirmatory.py`
-string-matched `repr(exc)` for `"docker"` / `"container"` / `"git"` — the exact drift pattern
-Substrate's own typed hierarchy exists to eliminate.
+official harness). String-matching `repr(exc)` for `"docker"` / `"container"` / `"git"` is the
+exact drift pattern Substrate's own typed hierarchy exists to eliminate.
 
 Every exception here IS-A `SwebenchRunnerError`, itself a `RuntimeError` so an existing
 broad handler keeps working. New code catches by type. `reason` is the shared closed-set

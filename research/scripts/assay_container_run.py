@@ -3,7 +3,7 @@
 """Container-backend score: run the executing agent over the SAME repo-spanning set as the host backend,
 to compare. Real model, live containers, official grading. Env-gated, slow.
 
-Usage: uv run python scripts/assay_container_run.py [n] [model] [max_steps]
+Usage: uv run python research/scripts/assay_container_run.py [n] [model] [max_steps]
 """
 
 import sys
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.swebench.harness import grade_patch  # noqa: E402
 from research.swebench.container_agent import solve_in_container  # noqa: E402

@@ -34,9 +34,10 @@ def solver_topology_from_payload(
     the grader's work in-topology, doubled per-cell Docker minutes, and produced the 517-silent-
     fails shape the 2026-08-10 postmortem records. Sprint 199b retired the matrix-arm opt-in
     (`include_test_selection=True`); Sprint 199c migrates the last live callers (`swebench_solver_arm`
-    and `scripts/assay_swebench_run.py`) to the light topology. `repro_k` is preserved in the
-    signature for source-compat with pre-migration callers but is ignored — the light topology
-    does not run reproductions in-topology; the harness re-runs FAIL_TO_PASS + PASS_TO_PASS.
+    and `research/scripts/assay_swebench_run.py`) to the light topology. `repro_k` is preserved
+    in the signature for source-compat with pre-migration callers but is ignored — the light
+    topology does not run reproductions in-topology; the harness re-runs FAIL_TO_PASS +
+    PASS_TO_PASS.
     """
     from research.swebench.solver.assemble import swebench_repair_topology
 

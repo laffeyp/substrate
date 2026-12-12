@@ -20,7 +20,10 @@ from __future__ import annotations
 from pathlib import Path
 
 _RUNNER = (
-    Path(__file__).resolve().parent.parent.parent / "scripts" / "assay_swebench_confirmatory.py"
+    Path(__file__).resolve().parent.parent.parent
+    / "research"
+    / "scripts"
+    / "assay_swebench_confirmatory.py"
 )
 
 

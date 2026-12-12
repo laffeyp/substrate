@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-from substrate.topologies.tool_loop.agency import AgencyScore, aggregate_agency, score_agency
+from research.assay.agency import AgencyScore, aggregate_agency, score_agency
 
 
 def _score(label, sc):
@@ -61,7 +61,7 @@ def _fa(text):
 
 def test_agency_suite_is_well_formed():
     # R-19: the suite stresses agency across task shapes (build/fix/test), not one lucky task.
-    from substrate.topologies.tool_loop.agency import AGENCY_SUITE
+    from research.assay.agency import AGENCY_SUITE
 
     names = [t.name for t in AGENCY_SUITE]
     assert len(names) == len(set(names)) >= 3  # unique, and a real suite

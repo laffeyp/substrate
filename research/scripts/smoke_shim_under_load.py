@@ -35,7 +35,7 @@ Usage
     SUBSTRATE_OLLAMA_TIER=pro \\
     OLLAMA_HOST=https://ollama.com \\
     OLLAMA_API_KEY=... \\
-    uv run python scripts/smoke_shim_under_load.py
+    uv run python research/scripts/smoke_shim_under_load.py
 
 Env
 ---
@@ -139,7 +139,7 @@ def _main() -> None:
     print(f"invoking runner (SWEBENCH_LIMIT={N})...", flush=True, file=sys.stderr)
     try:
         subprocess.run(
-            [sys.executable, "-m", "scripts.assay_swebench_confirmatory"],
+            [sys.executable, "-m", "research.scripts.assay_swebench_confirmatory"],
             env=env,
             check=True,
         )

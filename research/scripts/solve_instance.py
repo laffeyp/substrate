@@ -10,7 +10,7 @@ the harness grades). Banks recall@k (did localization even contain the gold file
 attributable, #61). Real, slow, env-gated (Docker + the cached image + a live Ollama). Run on the
 Architect's box, never CI.
 
-Usage: uv run python scripts/solve_instance.py [instance_id] [model]
+Usage: uv run python research/scripts/solve_instance.py [instance_id] [model]
        (defaults: pallets__flask-4045, qwen2.5-coder:7b)
 """
 
@@ -23,10 +23,9 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.swebench.harness import run_swebench  # noqa: E402
 from research.swebench.predictions import make_prediction, read_resolved  # noqa: E402
