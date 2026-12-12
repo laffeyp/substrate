@@ -23,7 +23,8 @@ from substrate.session.runs.hold import RunTable, make_run_tool
 from substrate.session.run import RunSpec
 from substrate.session import UserMessage, run_notice, session_topology
 from substrate.session.vocabulary import RunOutcome, RunRole, RunSession
-from substrate.tools import Tool, ToolContext, full_suite
+from substrate.agents.tools.tool import Tool, ToolContext
+from substrate.tools import full_suite
 from substrate.session.workspace import ensure_repository
 from tests.support.session_build import session_config
 

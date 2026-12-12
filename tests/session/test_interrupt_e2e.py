@@ -29,7 +29,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session import InterruptRequested, UserMessage, session_topology
-from substrate.tools import Tool, ToolContext
+from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.testing import normalize
 from substrate.testing import pin_frames
 from tests.support.session_build import session_config

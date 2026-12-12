@@ -20,11 +20,11 @@ from tests.support.tool_bytes import (
     outcome,
 )
 
+from substrate.agents.tools.tool import Tool
 from substrate.tools.tools import (
     _MAX_READ_LINES,
     ARG_ERROR_KEY,
     ReadFile,
-    Tool,
     args_schema,
     decode_args,
     full_suite,

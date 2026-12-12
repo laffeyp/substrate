@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """The tool abstraction a tool-using topology uses.
 
-Tool, ToolContext, the per-tool arg Structs, the suite functions and the tool-name
+The per-tool arg Structs, the suite functions and the tool-name
 constants (from .tools), and the background-task table (from .background). r4:931 places
 this at substrate's top level; every topology that uses tools imports from here. Design:
 `RESEARCH-2026-11-09-substrate-design-and-boundary-r4.md:572-574`.
@@ -52,9 +52,6 @@ from .tools import (
     Mul,
     ReadFile,
     ReadImage,
-    Tool,
-    ToolCancelled,
-    ToolContext,
     WebFetch,
     WriteFile,
     args_schema,
@@ -69,10 +66,6 @@ from .tools import (
 )
 
 __all__ = [
-    # abstraction
-    "Tool",
-    "ToolContext",
-    "ToolCancelled",
     # per-tool arg Structs
     "ReadFile",
     "ReadImage",

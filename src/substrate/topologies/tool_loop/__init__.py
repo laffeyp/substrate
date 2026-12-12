@@ -60,10 +60,9 @@ from ...kernel.names import ViewName
 from ...kernel.encoding import canonical_bytes
 from ...kernel.errors import describe_error
 from .kinds import ToolCallOrigin
+from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import (
     CALCULATOR,
-    Tool,
-    ToolContext,
     decode_args,
     ollama_tools,
     parse_tool_call,

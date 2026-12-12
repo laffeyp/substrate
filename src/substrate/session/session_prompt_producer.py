@@ -25,7 +25,8 @@ from typing import Any
 
 from .bundles import Bundle, resolve_extends
 from ..kernel.errors import describe_error
-from substrate.tools import Tool, suite_describe
+from substrate.agents.tools.tool import Tool
+from substrate.tools import suite_describe
 from .topology import PromptFragment, SessionChanged, SessionWarning
 from .context_slice import extract_context_slice
 from .environment import render_baseline

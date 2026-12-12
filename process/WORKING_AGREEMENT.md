@@ -121,6 +121,7 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | The form measures' entries (`FORM_ENTRIES`: size, diversity, frequency, information, repetition, format, readability) | `substrate/language/catalog/form.py` | Each one-text form measure's short name, unit, display range and explanation; no state (L1). |
 | The word-list measures' entries (`LEXICON_ENTRIES`: lexicons, padding, LIWC2007) | `substrate/language/catalog/lexicon.py` | Each word-list measure's short name, unit, display range and explanation; no state (L1). |
 | The relation measures' entries (`RELATION_ENTRIES`: user message against reply) | `substrate/language/catalog/relation.py` | Each between-two-texts measure's short name, unit, display range and explanation; no state (L1). |
+| What a tool is to the loop (`Tool`, `ToolContext`, `ToolCancelled`) | `substrate/agents/tools/tool.py` | The fields of a tool (name, describe, deterministic, run, schema, args_type), what the producer hands a body for one call, and the interrupt a walking tool raises; writes no state (A3). Each argument Struct stays in `substrate/tools/tools.py`, which owns its body until A6 splits the bodies. |
 
 ---
 
