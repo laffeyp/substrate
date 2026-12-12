@@ -397,7 +397,8 @@ class Runtime:
         run is paused continues that run: no fresh RunStarted, seq continues the sequence, the
         kind counts and started/ended totals come from that run's frames. A record whose latest
         run finalised starts the next run: a RunStarted with a new run_id and `previous_run_id`
-        naming the run before, the same sequence, and counts that start at zero (master ruling 6)."""
+        naming the run before, the same sequence, and counts that start at zero
+        (master ruling 6)."""
         bus = self._bus
         restored = restore_run(self._resume_envelopes)
         fold_views(self._resume_envelopes, reg.views)
@@ -415,7 +416,7 @@ class Runtime:
                 replay_ceiling=self._replay_ceiling,
                 previous_run_id=restored.run_id,
             )
-            bus.cycle(_Lifecycle(RUN_STARTED, manifest))
+            bus.cycle(Lifecycle(RUN_STARTED, manifest))
         else:
             if restored.run_id is not None:
                 self._run_id = restored.run_id
