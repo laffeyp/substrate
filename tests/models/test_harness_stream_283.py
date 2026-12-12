@@ -13,6 +13,7 @@ import asyncio
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -165,6 +166,46 @@ def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
     # The calls come before the reply, and nothing ran Substrate's own tool producer.
     assert kinds.index("HarnessToolCall") < kinds.index("ModelReply")
     assert "ToolCall" not in kinds and "ToolResult" not in kinds
+
+
+_SLEEPS = "import time; time.sleep(30)"
+
+
+def _sleeping(timeout: float) -> CliResponder:
+    return CliResponder(
+        [sys.executable, "-c", _SLEEPS],
+        name="sleeper",
+        timeout=timeout,
+        stream_format=CODEX_JSON,
+    )
+
+
+def test_a_streaming_call_that_hangs_times_out() -> None:
+    started = time.monotonic()
+    with pytest.raises(RuntimeError, match="sleeper.*timed out after 0.5s"):
+        asyncio.run(_sleeping(0.5).arespond("anything"))
+    assert time.monotonic() - started < 10
+
+
+def test_a_streaming_call_that_never_reads_its_prompt_times_out_and_ends_its_writer() -> None:
+    async def run() -> set[asyncio.Task[Any]]:
+        with pytest.raises(RuntimeError, match="timed out after 0.5s"):
+            await _sleeping(0.5).arespond("x" * 20_000_000)
+        return {t for t in asyncio.all_tasks() if t is not asyncio.current_task()}
+
+    started = time.monotonic()
+    assert asyncio.run(run()) == set()
+    assert time.monotonic() - started < 10
+
+
+def test_a_streaming_call_that_finishes_inside_its_timeout_still_replies() -> None:
+    cli = CliResponder(
+        [sys.executable, "-c", _REPLAY, str(FIXTURES / "codex.jsonl")],
+        name="replay",
+        timeout=30,
+        stream_format=CODEX_JSON,
+    )
+    assert asyncio.run(cli.arespond("anything")) == "done"
 
 
 _live = pytest.mark.skipif(
