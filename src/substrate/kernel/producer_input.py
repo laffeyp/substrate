@@ -40,8 +40,8 @@ def producer_input(record: RecordWriter, resolved: Any) -> tuple[dict[str, Any],
     if safe_canonical.nbytes <= BLOB_THRESHOLD_BYTES:
         fields: dict[str, Any] = {"resolved_input": safe_canonical.builtins}
     else:
-        blob_ref = record.put_blob(safe_canonical.raw_bytes)
-        fields = {"input_blob": {"$blob": blob_ref.sha256, "bytes": blob_ref.bytes}}
+        blob_reference = record.put_blob(safe_canonical.raw_bytes)
+        fields = {"input_blob": {"$blob": blob_reference.sha256, "bytes": blob_reference.bytes}}
     if isinstance(resolved, Struct):
         copy = msgspec.json.decode(safe_canonical.raw_bytes, type=type(resolved))
     else:
@@ -69,5 +69,5 @@ def _resolved_input_fields(record: RecordWriter, resolved: Any) -> dict[str, Any
         )
     if safe_canonical.nbytes <= BLOB_THRESHOLD_BYTES:
         return {"resolved_input": safe_canonical.builtins}
-    blob_ref = record.put_blob(safe_canonical.raw_bytes)
-    return {"input_blob": {"$blob": blob_ref.sha256, "bytes": blob_ref.bytes}}
+    blob_reference = record.put_blob(safe_canonical.raw_bytes)
+    return {"input_blob": {"$blob": blob_reference.sha256, "bytes": blob_reference.bytes}}
