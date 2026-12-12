@@ -108,6 +108,10 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | The provenance queries (`explain_producer`, `trace_ancestry`, `view_at`, `decisions_between`) | `substrate/record_views/provenance.py` | Hides how a cause chain is walked and a View folded to a seq; writes no state (B14). |
 | The decision comparators (`first_divergence`, `all_divergences`, `frame_sort_key`, `load_name_map`, `error_sentinel`) | `substrate/record_views/divergence.py` | Hides what counts as decision identity; writes no state (B14). |
 | The prose projection (`narrate`, `narration_summary`) | `substrate/record_views/narration.py` | Hides which beats are suppressed and how each kind renders; writes no state (B14). |
+| `quiescence` (the default termination every lowering needs), `Decision`, `TermContext`, `TerminationPolicy` | `substrate/kernel/termination.py` | Writes no state (B4: the kernel imports nothing above it). |
+| `Embedded` (satisfies `kernel.protocols.EmbeddedShape`), `EmbeddedSubstrate`, `EmbeddedInput` | `substrate/composition.py` | An inner run inside a Producer, exported onto the outer Bus; writes the inner record through its Runtime (B4). |
+| `kind_buffer` and the standard Views | `substrate/views.py` | Each View writes its own fold (B4). |
+| `EmbeddedShape`, `ProducerShape`, `ViewShape`, `ProducerFactory`, `TriggerContext` | `substrate/kernel/protocols.py` | The structural shapes the runtime drives; writes no state (B4). |
 
 ---
 
