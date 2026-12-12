@@ -52,16 +52,9 @@ class PreparedPayload(TypedDict):
     passed_at_base: list[str]
     image: str
     issue: str
-    # 2026-08-09: when True, the solver SELECT falls back to the whole-run
-    # `regression_passed` bool instead of the scoped `regression_held` filter.
-    # `prepare_swebench_case(skip_base_pytest=True)` sets this and leaves
-    # `passed_at_base` as `[]`. Verified is human-curated to eliminate the
-    # flask-class "warnings-as-errors → 133 pre-existing base failures" case
-    # (select_exec.py:66-69) — the base-pytest exists as a defense against a
-    # class of noise that Verified was built to preclude, so skipping it cuts
-    # ~day of prep wall on Verified without changing the honest verdict. On
-    # Lite the default stays False; the caller opts in with the confirmatory
-    # runner's `SWEBENCH_SKIP_BASE_PYTEST=1`.
+    # True when `prepare_swebench_case(skip_base_pytest=True)` skipped the base-repo pytest
+    # run; `passed_at_base` is then `[]`. The confirmatory runner sets it with
+    # `SWEBENCH_SKIP_BASE_PYTEST=1`.
     skip_base_pytest: NotRequired[bool]
 
 
@@ -227,14 +220,10 @@ def prepare_swebench_case(
     can call `firewall_check` themselves and skip the leaky ones upstream — that's a benchmark
     choice, not a substrate design.
 
-    2026-08-09 wall-clock reshape: `skip_base_pytest=True` skips the base-repo pytest run — the
-    dominant prep bottleneck (astropy/django/sympy: 15-40 min each; 500 instances × 30 min /
-    CONCURRENCY=4 ≈ 60h prep). SELECT then falls back to whole-run `regression_passed` at
-    select_exec.py:61-76 instead of the scoped `regression_held`. The `passed_at_base` filter
-    exists to guard the flask-class "warnings-as-errors → 133 pre-existing base failures" case
-    documented at select_exec.py:66-69, which Princeton/OpenAI/Anthropic curated OUT of SWE-bench
-    Verified. The choice is stamped in the payload (`skip_base_pytest: True`) and hashed into
-    the confirmatory runner's config fingerprint, so the record self-describes the trade.
+    `skip_base_pytest=True` skips the base-repo pytest run, the slowest prep step (15-40 min an
+    instance on astropy, django and sympy), and leaves `passed_at_base` empty. The choice is
+    stamped in the payload (`skip_base_pytest: True`) and hashed into the confirmatory runner's
+    config fingerprint, so the record describes itself.
     """
     base = _clone_at(instance["repo"], instance["base_commit"])
     repo_files = subprocess.run(
