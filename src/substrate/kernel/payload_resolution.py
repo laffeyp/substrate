@@ -35,7 +35,7 @@ class Emission:
     """A Producer payload emission (credit-gated)."""
 
     producer: dict[str, Any]
-    obj: Any
+    emitted: Any
 
 
 @dataclass(frozen=True)
@@ -79,16 +79,16 @@ def resolve_pending(
             pending.payload,
         )
     # a Producer emission — validate at the bus boundary (technical §8.1)
-    ref = pending.producer
-    obj = pending.obj
-    kind_registration = registration.producer_kinds.get(ref["kind"])
-    event_kind = type(obj).__name__
+    producer_reference = pending.producer
+    emitted = pending.emitted
+    kind_registration = registration.producer_kinds.get(producer_reference["kind"])
+    event_kind = type(emitted).__name__
     invalid: InvalidReason | None = None
     at_path: str | None = None
-    if kind_registration is None or not isinstance(obj, Struct) or is_reserved(event_kind):
+    if kind_registration is None or not isinstance(emitted, Struct) or is_reserved(event_kind):
         invalid = InvalidReason.UNKNOWN_KIND
     elif event_kind not in kind_registration.schemas or not isinstance(
-        obj, kind_registration.schemas[event_kind][0]
+        emitted, kind_registration.schemas[event_kind][0]
     ):
         invalid = (
             InvalidReason.UNKNOWN_KIND
@@ -98,7 +98,7 @@ def resolve_pending(
     if invalid is None:
         # Guarded canonicalization (the shared sanitize-or-log path): a non-canonical
         # emission becomes a recorded ProducerEmittedInvalidEvent, never a crash.
-        sc = try_canonical(obj)
+        sc = try_canonical(emitted)
         if sc.ok:
             version = kind_registration.schemas[event_kind][1]  # type: ignore[union-attr]
             # Blob-offload oversized payloads BEFORE framing (technical §3.7 / §3.3):
@@ -106,12 +106,22 @@ def resolve_pending(
             # stay bounded; the in-memory payload keeps the full data so triggers and
             # views always see the real fields.
             disk_payload, memory_payload = offload_payload(record, sc)
-            return event_kind, f"{event_kind}@{version}", ref, disk_payload, memory_payload
+            return (
+                event_kind,
+                f"{event_kind}@{version}",
+                producer_reference,
+                disk_payload,
+                memory_payload,
+            )
         invalid, at_path = sc.reason, sc.at_path
         raw = sc.raw
     else:
-        raw = safe_raw(obj)
-    wrapper: dict[str, Any] = {"reason": invalid, "raw_payload": raw, "producer": ref}
+        raw = safe_raw(emitted)
+    wrapper: dict[str, Any] = {
+        "reason": invalid,
+        "raw_payload": raw,
+        "producer": producer_reference,
+    }
     if at_path is not None:
         wrapper["at_path"] = at_path
     # `raw` is canonical-safe by construction (safe_raw); an oversized one is offloaded.
@@ -134,5 +144,5 @@ def offload_payload(record: RecordWriter, sc: SafeCanonical) -> tuple[Any, Any]:
     always see the real fields (technical §3.7)."""
     if sc.nbytes <= BLOB_THRESHOLD_BYTES:
         return sc.builtins, sc.builtins
-    blob_ref = record.put_blob(sc.raw_bytes)
-    return {"$blob": blob_ref.sha256, "bytes": blob_ref.bytes}, sc.builtins
+    blob_reference = record.put_blob(sc.raw_bytes)
+    return {"$blob": blob_reference.sha256, "bytes": blob_reference.bytes}, sc.builtins
