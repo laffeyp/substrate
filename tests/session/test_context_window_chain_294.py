@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.session.context_windows import (
     CONTEXT_SOURCE_CLI_SETTINGS,
     CONTEXT_SOURCE_CONFIG,
@@ -89,7 +89,7 @@ def test_an_undocumented_model_falls_to_the_config_then_the_default(tmp_path: Pa
 
 
 def test_resolve_driver_context_reads_the_responders_command(tmp_path: Path) -> None:
-    r = CliResponder(["claude", "-p", "--model", "claude-haiku-4-5"], name="claude")
+    r = CommandLineResponder(["claude", "-p", "--model", "claude-haiku-4-5"], name="claude")
     assert resolve_driver_context(
         "claude", r, config_path=tmp_path / "none.toml", cache=DriverContextCache()
     ) == (

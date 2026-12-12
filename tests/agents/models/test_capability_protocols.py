@@ -15,21 +15,22 @@ Each assertion below mirrors one probe:
     `achat_tools_metered` (session `__init__.py:550,746`, `tool_loop/__init__.py:229`).
     `OllamaResponder` carries both; `DeterministicResponder` carries neither.
   - `StreamingResponder` ← `callable(getattr(driver, "astream", None)) and
-    bool(getattr(driver, "stream_format", None))` (session `__init__.py:855`). `CliResponder`
-    carries both; `OllamaResponder` carries neither.
+    bool(getattr(driver, "stream_format", None))` (session `__init__.py:855`).
+    `CommandLineResponder` carries both; `OllamaResponder` carries neither.
   - `CommandMetadata` ← `getattr(driver, "name", ...)` + `getattr(driver, "command", ())`
-    (session `:757,974,1431`, `transcript.py:147`). `CliResponder` carries both; `OllamaResponder`
+    (session `:757,974,1431`, `transcript.py:147`).
+    `CommandLineResponder` carries both; `OllamaResponder`
     carries neither.
 
 Constructing each driver touches no network: `OllamaResponder.__init__` only sets fields, and
-`CliResponder.__init__` only validates a non-empty command.
+`CommandLineResponder.__init__` only validates a non-empty command.
 """
 
 from __future__ import annotations
 
 from typing import get_type_hints, runtime_checkable
 
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_capabilities import (
     CommandMetadata,
@@ -43,8 +44,8 @@ def _ollama() -> OllamaResponder:
     return OllamaResponder("llama3.2:1b")
 
 
-def _cli() -> CliResponder:
-    return CliResponder(["claude", "-p"])
+def _cli() -> CommandLineResponder:
+    return CommandLineResponder(["claude", "-p"])
 
 
 def test_protocols_are_runtime_checkable() -> None:
@@ -59,19 +60,20 @@ def test_tool_calling_responder_capability() -> None:
     # OllamaResponder declares achat_tools + achat_tools_metered; the deterministic stand-in does not.
     assert isinstance(_ollama(), ToolCallingResponder) is True
     assert isinstance(DeterministicResponder(), ToolCallingResponder) is False
-    # CliResponder drives tools through the text convention, not native achat_tools.
+    # CommandLineResponder drives tools through the text convention, not native achat_tools.
     assert isinstance(_cli(), ToolCallingResponder) is False
 
 
 def test_streaming_responder_capability() -> None:
-    # CliResponder carries astream + the stream_format property; the single-shot Ollama path does not.
+    # CommandLineResponder carries astream + the stream_format property;
+    # the single-shot Ollama path does not.
     assert isinstance(_cli(), StreamingResponder) is True
     assert isinstance(_ollama(), StreamingResponder) is False
     assert isinstance(DeterministicResponder(), StreamingResponder) is False
 
 
 def test_command_metadata_capability() -> None:
-    # CliResponder tags the record with name + command; OllamaResponder exposes neither.
+    # CommandLineResponder tags the record with name + command; OllamaResponder exposes neither.
     assert isinstance(_cli(), CommandMetadata) is True
     assert isinstance(_ollama(), CommandMetadata) is False
     assert isinstance(DeterministicResponder(), CommandMetadata) is False

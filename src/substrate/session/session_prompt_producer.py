@@ -26,7 +26,7 @@ from typing import Any
 from .bundles import Bundle, resolve_extends
 from ..kernel.errors import describe_error
 from substrate.agents.tools.tool import Tool
-from substrate.agents.tools.tool_arguments import suite_describe
+from substrate.agents.tools.tool_arguments import describe_suite
 from .topology import PromptFragment, SessionChanged, SessionWarning
 from .context_slice import extract_context_slice
 from .environment import render_baseline
@@ -339,14 +339,14 @@ def continued_session_events(continued: dict[str, Any]) -> list[Any]:
 
 
 def tools_suite_fragments(tools: dict[str, Tool]) -> list[PromptFragment]:
-    """The raw `suite_describe` text, with the sorted tool names as provenance. The model step
+    """The raw `describe_suite` text, with the sorted tool names as provenance. The model step
     frames it for a text-only driver; a native driver gets the schemas on the tool channel."""
     if not tools:
         return []
     return [
         PromptFragment(
             source=PromptSource.TOOLS_SUITE,
-            text=suite_describe(tools),
+            text=describe_suite(tools),
             precedence=TOOLS_SUITE_PRECEDENCE,
             provenance={"tool_names": sorted(tools)},
         )

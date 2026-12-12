@@ -55,7 +55,7 @@ _CONTEXT_SLICE_CAP_BYTES = 8192  # the tech spec explicit cap
 
 class DelegateArgs(Struct, frozen=True):
     """delegate's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
-    carries `x-args-passthrough`); `decode_args` converts that dict, or field-order-zips a bare
+    carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips a bare
     `[task]`. Every field is `Any`: the body owns the coercion and the error text the model reads;
     the Struct is only the named decode target. `baseline` is no schema property; it is kept so a
     call carrying it is still refused by the body (an unknown key would otherwise be dropped by the

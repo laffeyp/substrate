@@ -81,7 +81,7 @@ OBSERVED: list[dict[str, Any]] = []
 class _Observed(OllamaResponder):
     """The real OllamaResponder, recording what Ollama received and reported on every call."""
 
-    async def _achat(
+    async def _async_chat(
         self,
         prompt: str,
         tools: Any = None,
@@ -89,7 +89,7 @@ class _Observed(OllamaResponder):
         images: tuple[str, ...] = (),
     ) -> dict[str, object]:
         _headers, payload = self._request(prompt, tools, system, images=images)
-        data = await super()._achat(prompt, tools, system, images=images)
+        data = await super()._async_chat(prompt, tools, system, images=images)
         OBSERVED.append(
             {
                 "num_ctx": payload["options"]["num_ctx"],  # type: ignore[index]

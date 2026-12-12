@@ -206,7 +206,7 @@ def started_next(run_ids: list[str], who: str) -> str:
 
 class BuildArgs(Struct, frozen=True):
     """build's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
-    carries `x-args-passthrough`); `decode_args` converts that dict, or field-order-zips a bare
+    carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips a bare
     `[s]` into `task`. Every field is `Any`: `card_from_form` owns the coercion and the error text
     the model reads; the Struct is only the named decode target."""
 

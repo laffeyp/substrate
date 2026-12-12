@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.model_capabilities import ContextTokensUnknown, DriverIntrospectionUnavailable
+from substrate.agents.model_capabilities import ContextLengthUnknown, IntrospectionUnavailable
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session.transcript import (
     DriverContextCache,
@@ -100,7 +100,7 @@ def test_missing_context_length_key_raises_typed_error(monkeypatch: pytest.Monke
     payload = {"model_info": {"general.parameter_count": 1_000_000}}
     monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
     r = OllamaResponder("mystery:1b")
-    with pytest.raises(ContextTokensUnknown):
+    with pytest.raises(ContextLengthUnknown):
         r.context_tokens()
 
 
@@ -108,7 +108,7 @@ def test_missing_model_info_dict_raises_typed_error(monkeypatch: pytest.MonkeyPa
     calls: list[dict[str, Any]] = []
     monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx({}, calls))
     r = OllamaResponder("mystery:1b")
-    with pytest.raises(ContextTokensUnknown):
+    with pytest.raises(ContextLengthUnknown):
         r.context_tokens()
 
 
@@ -149,7 +149,7 @@ def test_introspection_failure_falls_back_to_config_default(
     fake.post = _raising_post
     monkeypatch.setitem(__import__("sys").modules, "httpx", fake)
     r = OllamaResponder("dead:1b")
-    with pytest.raises(DriverIntrospectionUnavailable):
+    with pytest.raises(IntrospectionUnavailable):
         r.context_tokens()
     # No config file → resolve falls back to the default 100_000.
     value = resolve_driver_context_tokens(

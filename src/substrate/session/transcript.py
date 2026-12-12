@@ -22,8 +22,8 @@ from typing import Any, NamedTuple
 
 from ..agents.deterministic_responder import DeterministicResponder
 from ..agents.model_capabilities import (
-    ContextTokensUnknown,
-    DriverIntrospectionUnavailable,
+    ContextLengthUnknown,
+    IntrospectionUnavailable,
     CommandMetadata,
     ModelIntrospection,
 )
@@ -163,7 +163,7 @@ def resolve_driver_context(
             return cached, CONTEXT_SOURCE_PROBED
         try:
             value = int(responder.context_tokens())
-        except (ContextTokensUnknown, DriverIntrospectionUnavailable):
+        except (ContextLengthUnknown, IntrospectionUnavailable):
             return resolve_cli_context(driver_name, command, config_path=config)
         cache.put(cache_key, clock, value)
         return value, CONTEXT_SOURCE_PROBED

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 437: the module-level tool schema literal is gone; `schema_for` returns `args_schema(args_type)` for a
-migrated non-passthrough tool and the Tool's own `schema` otherwise. The model-facing schema of the 15
-built-in tools is the byte sequence the literal held at sprint 436 (tests/fixtures/tool_schemas_437.json,
-captured from HEAD before the literal was deleted), through `schema_for`, `ollama_tools` and
-`required_params`; the recorded positional list and the passthrough path are unchanged."""
+"""Sprint 437: the module-level tool schema literal is gone; `schema_for` returns
+`arguments_schema(args_type)` for a migrated non-passthrough tool and the Tool's own `schema`
+otherwise. The model-facing schema of the 15 built-in tools is the byte sequence the literal
+held at sprint 436 (tests/fixtures/tool_schemas_437.json, captured from HEAD before the
+literal was deleted), through `schema_for`, `ollama_tools` and
+`required_parameters`; the recorded positional list and the passthrough path are unchanged."""
 
 from __future__ import annotations
 
@@ -18,11 +19,11 @@ from tests.support.tool_bytes import GOLDEN_SCHEMAS
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools import tool_arguments as T
 from substrate.agents.tools.tool_arguments import (
-    args_schema,
+    arguments_schema,
     named_to_positional,
     ollama_tools,
     parse_tool_call,
-    required_params,
+    required_parameters,
     schema_for,
 )
 from examples.tool_loop.calculator import CALCULATOR
@@ -61,7 +62,7 @@ def test_schema_for_and_ollama_tools_are_byte_identical_to_the_pre_437_literal()
         assert msgspec.json.encode(schema_for(name, suite)) == msgspec.json.encode(
             golden_tool_schema(GOLDEN_SCHEMAS, name)
         ), name
-        assert msgspec.json.encode(args_schema(tool.args_type)) == msgspec.json.encode(
+        assert msgspec.json.encode(arguments_schema(tool.args_type)) == msgspec.json.encode(
             golden_tool_schema(GOLDEN_SCHEMAS, name)
         ), name
     shown = ollama_tools(suite)
@@ -75,7 +76,7 @@ def test_schema_for_and_ollama_tools_are_byte_identical_to_the_pre_437_literal()
 def test_required_params_and_recorded_positional_list_are_unchanged() -> None:
     suite = _builtin_suite()
     for name in suite:
-        assert required_params(name, suite) == _GOLDEN[name].get("required", []), name
+        assert required_parameters(name, suite) == _GOLDEN[name].get("required", []), name
     kind, (called, args) = parse_tool_call(
         {
             "tool_calls": [

@@ -118,7 +118,7 @@ async def test_astream_tools_matches_the_blocking_message_for_the_same_output() 
     async def blocking(*_: object, **__: object) -> dict[str, object]:
         return whole
 
-    r._achat = blocking  # type: ignore[method-assign]
+    r._async_chat = blocking  # type: ignore[method-assign]
     blocked_msg, blocked_usage = await r.achat_tools_metered("p", [], system="s")
 
     _scripted(r, [json.dumps(c) for c in NDJSON])

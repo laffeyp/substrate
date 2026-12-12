@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"
 
@@ -13,7 +13,7 @@ FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"
 REPLAY = "import sys; sys.stdout.write(open(sys.argv[1]).read())"
 
 
-def replaying(name: str, fmt: str) -> CliResponder:
-    return CliResponder(
+def replaying(name: str, fmt: str) -> CommandLineResponder:
+    return CommandLineResponder(
         [sys.executable, "-c", REPLAY, str(FIXTURES / name)], name="replay", stream_format=fmt
     )

@@ -197,7 +197,7 @@ class OllamaResponder:
             estimated=False,  # provider truth
         )
 
-    async def _achat(
+    async def _async_chat(
         self,
         prompt: str,
         tools: list[dict[str, object]] | None = None,
@@ -279,17 +279,17 @@ class OllamaResponder:
         )
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
-        """Async, cancellable call (see `_achat`) — a private helper kept for callers that want the
-        reply text without its usage; the merged `respond` computes the usage inline from the same
-        `/api/chat` response."""
-        return self._content(await self._achat(prompt, system=system))
+        """Async, cancellable call (see `_async_chat`) — a private helper kept for callers that want
+        the reply text without its usage; the merged `respond` computes the usage inline from
+        the same `/api/chat` response."""
+        return self._content(await self._async_chat(prompt, system=system))
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
         """The one model-call seam (stage 6, the merge). This responder has a system channel, so the
         system text rides in `request.system` natively (no `joined_prompt` fold). One cancellable
         `/api/chat` call yields both the reply text and the provider's REAL `ModelUsage` — the token
         and latency accounting `_content` alone would throw away — wrapped as a `ModelResponse`."""
-        data = await self._achat(request.prompt, system=request.system, images=request.images)
+        data = await self._async_chat(request.prompt, system=request.system, images=request.images)
         return ModelResponse(
             text=self._content(data),
             usage=self._usage(data, self._model),
@@ -303,8 +303,8 @@ class OllamaResponder:
         (its `content` + any `tool_calls`) for the caller to parse. Native tool-calling where the
         model supports it (llama3.2 returns `tool_calls`); models that instead emit the call as JSON
         in `content` (qwen2.5-coder) are handled by the caller's `parse_tool_call`. Cancellable like
-        `arespond` (routes through `_achat`)."""
-        data = await self._achat(prompt, tools, system)
+        `arespond` (routes through `_async_chat`)."""
+        data = await self._async_chat(prompt, tools, system)
         msg = data.get("message")
         return msg if isinstance(msg, dict) else {"content": "", "tool_calls": []}
 
@@ -313,7 +313,7 @@ class OllamaResponder:
     ) -> tuple[dict[str, object], ModelUsage]:
         """`achat_tools`, plus Ollama's own token and latency accounting for the call (K262: every
         model call records its usage, a call that picks a tool included)."""
-        data = await self._achat(prompt, tools, system)
+        data = await self._async_chat(prompt, tools, system)
         msg = data.get("message")
         message = msg if isinstance(msg, dict) else {"content": "", "tool_calls": []}
         return message, self._usage(data, self._model)

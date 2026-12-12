@@ -3,9 +3,9 @@
 """Sprint 434 — delegate (a passthrough tool) reads a typed `DelegateArgs`.
 
 The recorded `ToolCall.args` stays `[dict]` and the model-facing schema (with its
-`x-args-passthrough` marker) stays the Tool's own dict; `decode_args` turns the recorded list into
-the Struct the body reads. The table compares each Struct field with what the pre-seam body read
-from the same list (`args.get(...)`, the bare-string fallback `{"task": str(a[0])}`).
+`x-args-passthrough` marker) stays the Tool's own dict; `decode_arguments` turns the recorded list
+into the Struct the body reads. The table compares each Struct field with what the pre-seam body
+read from the same list (`args.get(...)`, the bare-string fallback `{"task": str(a[0])}`).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import pytest
 from substrate.session.registry import SessionRegistry
 from substrate.session import delegate as new_mod
 from substrate.session.delegate import DelegateArgs, make_delegate
-from substrate.agents.tools.tool_arguments import decode_args, ollama_tools, parse_tool_call
+from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, parse_tool_call
 from tests.support.tool_bytes import mask_root, observe
 
 _FIELDS = ("task", "model", "child_session_name", "context", "timeout_seconds", "children")
@@ -93,7 +93,7 @@ def test_decoded_fields_equal_the_old_reads(tmp_path: Path, label: str, named: d
     assert kind == "tool" and called == "delegate", label
     assert args == [named], label  # the record: the model's whole named dict, one element
     assert msgspec.json.encode(args) == msgspec.json.encode([named]), label
-    decoded = decode_args(suite["delegate"], list(args))
+    decoded = decode_arguments(suite["delegate"], list(args))
     assert isinstance(decoded, DelegateArgs), label
     old = _old_view(list(args))
     new = _fields(decoded)
@@ -105,14 +105,14 @@ def test_decoded_fields_equal_the_old_reads(tmp_path: Path, label: str, named: d
 
 @pytest.mark.parametrize("recorded", [["just a task"], [""], []])
 def test_a_bare_recorded_call_still_yields_task(tmp_path: Path, recorded: list[Any]) -> None:
-    decoded = decode_args(_suite(tmp_path)["delegate"], list(recorded))
+    decoded = decode_arguments(_suite(tmp_path)["delegate"], list(recorded))
     assert isinstance(decoded, DelegateArgs)
     assert decoded.task == _old_view(recorded)["task"]
     assert _fields(decoded)["children"] is None
 
 
 def test_baseline_survives_the_decode_so_the_body_can_refuse_it(tmp_path: Path) -> None:
-    decoded = decode_args(_suite(tmp_path)["delegate"], [{"task": "hi", "baseline": {"a": 1}}])
+    decoded = decode_arguments(_suite(tmp_path)["delegate"], [{"task": "hi", "baseline": {"a": 1}}])
     assert decoded.baseline == {"a": 1}
     with pytest.raises(ValueError, match="baseline"):
         _suite(tmp_path)["delegate"].run(decoded)

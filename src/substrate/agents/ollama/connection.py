@@ -9,7 +9,7 @@ import os
 from collections.abc import AsyncIterator, Mapping
 
 from ..model_call import ProviderStatusError, parse_retry_after
-from ..model_capabilities import DriverIntrospectionUnavailable
+from ..model_capabilities import IntrospectionUnavailable
 
 
 # Output cap for an OllamaResponder request when the caller sets none (): the
@@ -146,7 +146,7 @@ async def stream_chat(
 
 def show_model(endpoint: str, model: str) -> dict[str, object]:
     """POST /api/show for `model` on the server `endpoint` (a `/api/chat` URL) belongs to, and
-    return the parsed body, `{}` when it is not an object. Raises `DriverIntrospectionUnavailable`
+    return the parsed body, `{}` when it is not an object. Raises `IntrospectionUnavailable`
     when the server is unreachable, answers an error status, or returns an unparseable body. A
     metadata lookup, not model work, so the read is bounded at 30 s."""
     import httpx
@@ -157,5 +157,5 @@ def show_model(endpoint: str, model: str) -> dict[str, object]:
         resp.raise_for_status()
         data = resp.json()
     except (httpx.HTTPError, ValueError) as exc:
-        raise DriverIntrospectionUnavailable(f"/api/show failed for {model!r}: {exc}") from exc
+        raise IntrospectionUnavailable(f"/api/show failed for {model!r}: {exc}") from exc
     return data if isinstance(data, dict) else {}

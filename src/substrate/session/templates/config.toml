@@ -7,7 +7,7 @@
 [defaults]
 # Driver identifier the bare `substrate` command opens a session against.
 # "deterministic" runs the pure calculator stub with no network — safe first
-# session. Real driver tags land on OllamaResponder / CliResponder per the
+# session. Real driver tags land on OllamaResponder / CommandLineResponder per the
 # daemon's driver resolver.
 driver = "deterministic"
 

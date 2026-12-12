@@ -22,6 +22,26 @@ TOOL_NAME_BASH: Final[str] = "bash"
 TOOL_NAME_BASH_OUTPUT: Final[str] = "bash_output"
 TOOL_NAME_BASH_STOP: Final[str] = "bash_stop"
 TOOL_NAME_BASH_TASKS: Final[str] = "bash_tasks"
+TOOL_NAME_INSPECT_RECORD: Final[str] = "inspect_record"
+
+LIBRARY_TOOL_NAMES: Final[frozenset[str]] = frozenset(
+    {
+        TOOL_NAME_READ_FILE,
+        TOOL_NAME_READ_IMAGE,
+        TOOL_NAME_FETCH_URL_IMAGE,
+        TOOL_NAME_LIST_DIR,
+        TOOL_NAME_GLOB,
+        TOOL_NAME_GREP,
+        TOOL_NAME_WEB_FETCH,
+        TOOL_NAME_EDIT_FILE,
+        TOOL_NAME_WRITE_FILE,
+        TOOL_NAME_BASH,
+        TOOL_NAME_BASH_OUTPUT,
+        TOOL_NAME_BASH_STOP,
+        TOOL_NAME_BASH_TASKS,
+        TOOL_NAME_INSPECT_RECORD,
+    }
+)
 
 
 class _ProgressReporter(Protocol):
@@ -47,7 +67,7 @@ class Tool(NamedTuple):
     deterministic: bool
     # run(args, ctx=None) -> a structured result; raise on failure. `args` is the recorded
     # positional list for a tool whose `args_type` is None, and the decoded `args_type` Struct
-    # otherwise (see `decode_args`).
+    # otherwise (see `decode_arguments`).
     run: Callable[[Any, ToolContext | None], Any]
     # Optional JSON-schema for the tool's parameters. A tool authored OUTSIDE the library's tools
     # (the documented extension seam — a caller-composed suite) carries its schema HERE, and the
@@ -58,8 +78,8 @@ class Tool(NamedTuple):
     # (Addendum D4).
     schema: dict[str, Any] | None = None
     # a migrated tool names its typed args Struct here. The recorded `ToolCall.args` stays
-    # the positional list; `decode_args` builds this Struct from that list, by field order, as the
-    # body's input. None = unmigrated: the body still takes the list.
+    # the positional list; `decode_arguments` builds this Struct from that list, by field order, as
+    # the body's input. None = unmigrated: the body still takes the list.
     args_type: type[Struct] | None = None
     workspace: Path | None = None
 
@@ -68,7 +88,7 @@ class ToolCancelled(Exception):
     """The user's interrupt reached a walking tool (glob, grep) between two directories."""
 
 
-def positive_int(value: Any, name: str, default: int) -> int:
+def positive_integer(value: Any, name: str, default: int) -> int:
     """A count argument a model supplied (`limit`, `offset`): absent means `default`; anything
     below 1 is an error the model can read and correct (errors-as-observations). Silently
     honoring `limit: 0` returned an empty result as a success; a real model sent exactly

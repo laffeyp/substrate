@@ -13,7 +13,7 @@ from substrate.agents.tools.tool import (
     ToolCancelled,
     ToolContext,
     as_boolean,
-    positive_int,
+    positive_integer,
     resolve_path,
 )
 
@@ -27,8 +27,8 @@ MAX_GLOB_HITS = 200
 
 class ReadFile(Struct, frozen=True):
     """read_file's arguments, in the order of the recorded positional list. `Meta(ge=1)` states the
-    bound for the model-facing schema only; the body keeps `positive_int`, which owns the error text
-    (the seam builds the Struct without validating)."""
+    bound for the model-facing schema only; the body keeps `positive_integer`, which owns the error
+    text (the seam builds the Struct without validating)."""
 
     path: str
     offset: Annotated[int, Meta(ge=1)] = 1
@@ -81,8 +81,8 @@ def read_file(root: Path, args: ReadFile, ctx: ToolContext | None = None) -> str
     # the window doesn't reach EOF, a trailing marker says how to page the rest (old code cut at 8000
     # chars mid-content and said nothing).
     path = resolve_path(root, args.path)
-    offset = positive_int(args.offset, "offset", 1)
-    limit = positive_int(args.limit, "limit", MAX_READ_LINES)
+    offset = positive_integer(args.offset, "offset", 1)
+    limit = positive_integer(args.limit, "limit", MAX_READ_LINES)
     lines = path.read_text(encoding="utf-8").splitlines()
     if not lines:
         # an empty read must say so — a bare "" reads as "the read failed" to the model, which then

@@ -3,7 +3,7 @@
 """Sprint 432: read_image, fetch_url_image, list_dir, glob and grep read typed args Structs decoded
 from the UNCHANGED recorded positional list. For each, the tables pin what the pre-seam list body
 produced: the recorded ToolCall.args, the ToolResult payload, the error type and text; and
-args_schema(Struct) equals the tool's pre-437 schema literal entry."""
+arguments_schema(Struct) equals the tool's pre-437 schema literal entry."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ from substrate.agents.tools.file_tools import (
 )
 from substrate.agents.tools.image_tools import FetchUrlImage, ReadImage
 from substrate.agents.tools.tool import Tool, as_boolean
-from substrate.agents.tools.tool_arguments import args_schema, decode_args
+from substrate.agents.tools.tool_arguments import arguments_schema, decode_arguments
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
@@ -294,16 +294,16 @@ def test_decode_builds_each_struct_by_field_order() -> None:
         tasks=TaskTable(substrate_home() / "bash"),
         environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )
-    assert decode_args(suite["read_image"], ["p"]) == ReadImage("p")
-    assert decode_args(suite["fetch_url_image"], ["http://x"]) == FetchUrlImage("http://x")
-    assert decode_args(suite["list_dir"], ["d"]) == ListDir("d")
-    assert decode_args(suite["glob"], ["*.py"]) == Glob("*.py")
-    assert decode_args(suite["glob"], ["*.py", None]) == Glob("*.py")
-    assert decode_args(suite["glob"], ["*.py", "src"]) == Glob("*.py", "src")
-    assert decode_args(suite["grep"], ["x"]) == Grep("x")
-    assert decode_args(suite["grep"], ["x", "src"]) == Grep("x", "src")
+    assert decode_arguments(suite["read_image"], ["p"]) == ReadImage("p")
+    assert decode_arguments(suite["fetch_url_image"], ["http://x"]) == FetchUrlImage("http://x")
+    assert decode_arguments(suite["list_dir"], ["d"]) == ListDir("d")
+    assert decode_arguments(suite["glob"], ["*.py"]) == Glob("*.py")
+    assert decode_arguments(suite["glob"], ["*.py", None]) == Glob("*.py")
+    assert decode_arguments(suite["glob"], ["*.py", "src"]) == Glob("*.py", "src")
+    assert decode_arguments(suite["grep"], ["x"]) == Grep("x")
+    assert decode_arguments(suite["grep"], ["x", "src"]) == Grep("x", "src")
     # an unvalidated element is carried as given; the body's str()/_resolve own the coercion
-    assert decode_args(suite["grep"], [7, 8]) == Grep(7, 8)  # type: ignore[arg-type]
+    assert decode_arguments(suite["grep"], [7, 8]) == Grep(7, 8)  # type: ignore[arg-type]
 
 
 def test_schemas_are_the_literals_and_no_minimum_is_invented() -> None:
@@ -314,8 +314,8 @@ def test_schemas_are_the_literals_and_no_minimum_is_invented() -> None:
         ("glob", Glob),
         ("grep", Grep),
     ):
-        assert args_schema(args_cls) == golden_tool_schema(GOLDEN_SCHEMAS, name), name
-        assert "minimum" not in str(args_schema(args_cls))  # no Meta(ge=) on these Structs
+        assert arguments_schema(args_cls) == golden_tool_schema(GOLDEN_SCHEMAS, name), name
+        assert "minimum" not in str(arguments_schema(args_cls))  # no Meta(ge=) on these Structs
 
 
 def test_as_bool_still_lives_in_tools() -> None:

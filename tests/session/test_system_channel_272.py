@@ -17,7 +17,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.model_call import ModelRequest
 from substrate.agents.testing.responders import channel_respond_to
@@ -131,12 +131,12 @@ def test_no_system_text_leaves_the_prompt_alone() -> None:
 
 def test_cli_call_with_and_without_a_flag() -> None:
     # K348: the prompt goes on standard input; the command line holds the system text's flag.
-    flagged = CliResponder(["claude", "-p"], system_flag=["--system-prompt"])
+    flagged = CommandLineResponder(["claude", "-p"], system_flag=["--system-prompt"])
     assert flagged.system_channel
     assert flagged._call("P", "S") == (["claude", "-p", "--system-prompt", "S"], "P")
     assert flagged._call("P", "") == (["claude", "-p", "--system-prompt", ""], "P")
     assert flagged.at("/tmp")._call("P", "S") == (["claude", "-p", "--system-prompt", "S"], "P")
-    bare = CliResponder(["codex", "exec"])
+    bare = CommandLineResponder(["codex", "exec"])
     assert not bare.system_channel
     assert bare._call("P", "S") == (["codex", "exec"], "S\n\nP")
 

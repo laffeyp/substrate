@@ -65,56 +65,56 @@ def file_and_shell_suite(
     live in, so the tools that start a task and whatever ends it hold the same one.
     `environment_exclusions` names the environment variables a `bash` command does not inherit."""
     return {
-        "read_file": Tool(
+        TOOL_NAME_READ_FILE: Tool(
             TOOL_NAME_READ_FILE,
             "read_file(path, offset=1, limit) -> line-numbered text ('<n>\\t<line>'); offset is a 1-based line. Output is capped at ~48 KB inline; if the file is larger, the tail is a marker '… <N> more line(s); read_file(path, <next>) for the rest' — call it with that <next> offset to page.",
             False,
             partial(read_file, root),
             args_type=ReadFile,
         ),
-        "read_image": Tool(
+        TOOL_NAME_READ_IMAGE: Tool(
             TOOL_NAME_READ_IMAGE,
             'read_image(path) -> {"$blob": ..., "bytes": n, "width": w, "height": h}',
             False,
             partial(read_image, root),
             args_type=ReadImage,
         ),
-        "fetch_url_image": Tool(
+        TOOL_NAME_FETCH_URL_IMAGE: Tool(
             TOOL_NAME_FETCH_URL_IMAGE,
             'fetch_url_image(url) -> {"$blob": ..., "bytes": n, "width": w, "height": h}',
             False,
             partial(fetch_url_image, root),
             args_type=FetchUrlImage,
         ),
-        "list_dir": Tool(
+        TOOL_NAME_LIST_DIR: Tool(
             TOOL_NAME_LIST_DIR,
             "list_dir(path) -> directory entries",
             False,
             partial(list_dir, root),
             args_type=ListDir,
         ),
-        "glob": Tool(
+        TOOL_NAME_GLOB: Tool(
             TOOL_NAME_GLOB,
             "glob(pattern, root='.') -> file paths matching a glob like '**/*.py' (sorted)",
             False,
             partial(glob, root),
             args_type=Glob,
         ),
-        "grep": Tool(
+        TOOL_NAME_GREP: Tool(
             TOOL_NAME_GREP,
             "grep(regex, path='.') -> matching 'file:line: text' (a real regex, not a substring)",
             False,
             partial(grep, root),
             args_type=Grep,
         ),
-        "web_fetch": Tool(
+        TOOL_NAME_WEB_FETCH: Tool(
             TOOL_NAME_WEB_FETCH,
             "web_fetch(url) -> the page text",
             False,
             web_fetch,
             args_type=WebFetch,
         ),
-        "edit_file": Tool(
+        TOOL_NAME_EDIT_FILE: Tool(
             TOOL_NAME_EDIT_FILE,
             "edit_file(path, search, replace, replace_all=false) -> surgical search/replace; `search` "
             "must match the file's exact bytes EXACTLY ONE place or it errors (add context to "
@@ -125,7 +125,7 @@ def file_and_shell_suite(
             partial(edit_file, root),
             args_type=EditFile,
         ),
-        "write_file": Tool(
+        TOOL_NAME_WRITE_FILE: Tool(
             TOOL_NAME_WRITE_FILE,
             "write_file(path, text) -> create/overwrite a file (SIDE EFFECT)",
             False,
@@ -133,7 +133,7 @@ def file_and_shell_suite(
             args_type=WriteFile,
             workspace=root,
         ),
-        "bash": Tool(
+        TOOL_NAME_BASH: Tool(
             TOOL_NAME_BASH,
             "bash(cmd, timeout_s?=120 max 600, run_in_background?=false) -> {exit, stdout, stderr}; "
             "a command still running at timeout_s moves to the background (task_id); "
@@ -143,7 +143,7 @@ def file_and_shell_suite(
             partial(bash, root, owner, tasks, environment_exclusions=environment_exclusions),
             args_type=Bash,
         ),
-        "bash_output": Tool(
+        TOOL_NAME_BASH_OUTPUT: Tool(
             TOOL_NAME_BASH_OUTPUT,
             "bash_output(task_id, offset?=0, err_offset?=0) -> a background task's status (running | "
             "exited | stopped), exit code, and output after those byte offsets; pass back next_offset",
@@ -151,16 +151,16 @@ def file_and_shell_suite(
             partial(bash_output, owner, tasks),
             args_type=BashOutput,
         ),
-        "bash_stop": Tool(
+        TOOL_NAME_BASH_STOP: Tool(
             TOOL_NAME_BASH_STOP,
             "bash_stop(task_id) -> stop a background task and every process it started (SIDE EFFECT)",
             False,
             partial(bash_stop, owner, tasks),
             args_type=BashStop,
         ),
-        "bash_tasks": Tool(
+        TOOL_NAME_BASH_TASKS: Tool(
             TOOL_NAME_BASH_TASKS,
-            "bash_tasks() -> this session's background tasks: command, status, runtime",
+            "bash_tasks() -> the background tasks bash has started: command, status, runtime",
             False,
             partial(bash_tasks, owner, tasks),
             args_type=BashTasks,

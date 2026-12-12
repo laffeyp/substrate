@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate.kernel.log.record_reader import read_record
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.kernel.envelope import Event
 from substrate.session import UserMessage, session_topology
 from substrate.session.topology import _usage_of
@@ -76,7 +76,7 @@ print(json.dumps({"type": "result", "result": "ok", "usage": dict(usage, input_t
 """
 
 
-def _registry(tmp_path: Path, driver: CliResponder) -> SessionRegistry:
+def _registry(tmp_path: Path, driver: CommandLineResponder) -> SessionRegistry:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
             config=session_config(
@@ -97,7 +97,7 @@ def _registry(tmp_path: Path, driver: CliResponder) -> SessionRegistry:
 def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) -> None:
     script = tmp_path / "fake_harness.py"
     script.write_text(FAKE_HARNESS, encoding="utf-8")
-    driver = CliResponder(
+    driver = CommandLineResponder(
         [sys.executable, str(script)], name="claude", stream_format="claude-stream-json"
     )
     reg = _registry(tmp_path, driver)

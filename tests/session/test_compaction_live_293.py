@@ -24,7 +24,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
@@ -84,7 +84,7 @@ def _driver(name: str, work: Path) -> tuple[Any, dict[str, Any], int, str]:
         command, fmt, flags = _CLI[name]
         if shutil.which(command[0]) is None:
             pytest.skip(f"{command[0]} not installed")
-        cli = CliResponder(command, cwd=work, stream_format=fmt, stream_flags=flags)
+        cli = CommandLineResponder(command, cwd=work, stream_format=fmt, stream_flags=flags)
         return (
             cli,
             {},

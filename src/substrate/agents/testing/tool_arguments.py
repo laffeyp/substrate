@@ -3,7 +3,7 @@
 """Doubles for a tool migrated to a typed args Struct (sprints 431-437).
 
 A migrated tool's recorded `ToolCall.args` stays the positional list.
-`assert_schema_matches_literal` pins `args_schema(tool.args_type)` to the tool's entry in the
+`assert_schema_matches_literal` pins `arguments_schema(tool.args_type)` to the tool's entry in the
 schema fixture it is given (`tests/fixtures/tool_schemas_437.json`), the schema literal as it
 stood before sprint 437 removed it.
 """
@@ -19,7 +19,7 @@ import msgspec
 from msgspec import Struct
 
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.agents.tools.tool_arguments import args_schema, decode_args, ollama_tools
+from substrate.agents.tools.tool_arguments import arguments_schema, decode_arguments, ollama_tools
 
 
 def golden_tool_schema(fixture: Path, name: str) -> dict[str, Any]:
@@ -30,19 +30,19 @@ def golden_tool_schema(fixture: Path, name: str) -> dict[str, Any]:
 
 
 def positional(args_type: type[Struct], args: Sequence[Any]) -> Any:
-    """The body input a migrated tool receives for a recorded positional list: `decode_args` by
+    """The body input a migrated tool receives for a recorded positional list: `decode_arguments` by
     field order, a `None` element of a defaulted field skipped. For a test that calls a body
     directly."""
     stub = Tool(
         args_type.__name__, "", False, lambda arguments, context: arguments, args_type=args_type
     )
-    return decode_args(stub, list(args))
+    return decode_arguments(stub, list(args))
 
 
 def run_decoded(tool: Tool, args: list[Any], ctx: ToolContext | None = None) -> Any:
-    """What the loop does for one call: `tool.run(decode_args(tool, args), ctx)`. For a test that
-    calls a migrated tool's body with the recorded positional list."""
-    return tool.run(decode_args(tool, args), ctx)
+    """What the loop does for one call: `tool.run(decode_arguments(tool, args), ctx)`. For a test
+    that calls a migrated tool's body with the recorded positional list."""
+    return tool.run(decode_arguments(tool, args), ctx)
 
 
 def cancel_ctx(hooks: list[Callable[[], None]]) -> ToolContext:
@@ -71,11 +71,11 @@ def outcome(fn: Callable[[Any], Any], args: Any) -> tuple[str, str]:
 
 
 def assert_schema_matches_literal(fixture: Path, suite: dict[str, Tool], name: str) -> None:
-    """`args_schema(tool.args_type)` equals the pre-437 literal entry (the golden fixture), is
+    """`arguments_schema(tool.args_type)` equals the pre-437 literal entry (the golden fixture), is
     dereferenced, and is what `ollama_tools` shows the model, byte for byte."""
     tool = suite[name]
     assert tool.args_type is not None, f"{name} is not migrated"
-    derived = args_schema(tool.args_type)
+    derived = arguments_schema(tool.args_type)
     golden = golden_tool_schema(fixture, name)
     assert derived == golden, name
     assert list(derived["properties"]) == list(golden["properties"]), name

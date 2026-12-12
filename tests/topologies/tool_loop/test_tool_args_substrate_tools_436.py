@@ -6,7 +6,7 @@
 (their schemas carry `x-args-passthrough`): each gets an all-`Any` Struct, the body keeps its
 validation and error text, and the schema dict is unchanged. `list_topologies`,
 `list_applications` and `list_sessions` take no arguments and get an empty Struct whose
-`args_schema` equals the schema.
+`arguments_schema` equals the schema.
 
 For each tool the tables pin what the pre-seam body produced: the recorded `ToolCall.args` from
 `parse_tool_call`, the body outcome (the decoded result, or the exception type and text), and every
@@ -41,10 +41,10 @@ from substrate.topologies.tool_loop.substrate_tools import (
 )
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import (
-    args_schema,
+    arguments_schema,
     ollama_tools,
     parse_tool_call,
-    required_params,
+    required_parameters,
     schema_for,
 )
 from substrate.agents.testing.tool_arguments import outcome, run_decoded
@@ -199,7 +199,7 @@ _TOOL_SURFACE = _TABLES["tool_surface"]
 
 def test_schema_dicts_and_model_facing_schemas_unchanged() -> None:
     """Each tool's own schema dict, description and determinism, and what `ollama_tools`,
-    `required_params` and `schema_for` show the model, are the pre-seam ones, byte for byte."""
+    `required_parameters` and `schema_for` show the model, are the pre-seam ones, byte for byte."""
     suite = _by_name(_new_suite())
     for name, tool in suite.items():
         pinned = _TOOL_SURFACE[name]
@@ -209,7 +209,7 @@ def test_schema_dicts_and_model_facing_schemas_unchanged() -> None:
         assert msgspec.json.encode(schema_for(name, suite)) == msgspec.json.encode(
             pinned["schema"]
         ), name
-        assert required_params(name, suite) == pinned["required"], name
+        assert required_parameters(name, suite) == pinned["required"], name
     expected = [
         {
             "type": "function",
@@ -235,8 +235,8 @@ def test_schema_dicts_and_model_facing_schemas_unchanged() -> None:
 def test_no_argument_structs_derive_their_schema(name: str, struct: type[msgspec.Struct]) -> None:
     tool = _by_name(_new_suite())[name]
     assert struct.__struct_fields__ == ()
-    assert args_schema(struct) == tool.schema == {"type": "object", "properties": {}}
-    assert msgspec.json.encode(args_schema(struct)) == msgspec.json.encode(tool.schema)
+    assert arguments_schema(struct) == tool.schema == {"type": "object", "properties": {}}
+    assert msgspec.json.encode(arguments_schema(struct)) == msgspec.json.encode(tool.schema)
 
 
 # ------------------------------------------------------------------ run_topology

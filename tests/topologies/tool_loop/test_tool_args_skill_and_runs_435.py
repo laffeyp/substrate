@@ -29,11 +29,11 @@ from substrate.session import skills as new_skills
 from substrate.session.skills import SkillArgs
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import (
-    args_schema,
-    decode_args,
+    arguments_schema,
+    decode_arguments,
     ollama_tools,
     parse_tool_call,
-    required_params,
+    required_parameters,
     schema_for,
 )
 from substrate.agents.testing.tool_arguments import outcome, run_decoded
@@ -116,7 +116,7 @@ def test_skill_schema_is_the_args_schema(tmp_path: Path) -> None:
         "properties": {"name": {"type": "string"}},
         "required": ["name"],
     }
-    assert args_schema(SkillArgs) == tool.schema
+    assert arguments_schema(SkillArgs) == tool.schema
     suite = {"skill": tool}
     assert schema_for("skill", suite) == tool.schema
     shown = next(t["function"]["parameters"] for t in ollama_tools(suite))
@@ -168,7 +168,7 @@ def test_skill_bare_list_and_missing_name(tmp_path: Path) -> None:
         "---\nname: polish\ndescription: tidy prose\n---\nbody\n",
     )
     suite = {"skill": tool}
-    assert required_params("skill", suite) == ["name"]
+    assert required_parameters("skill", suite) == ["name"]
     assert _calls("skill", {}, suite) == []
 
 
@@ -294,7 +294,8 @@ def _review_tool() -> tuple[Tool, list[tuple[str, list[str], str]]]:
     return new_review.make_review_tool(start), seen
 
 
-# (A bare `[None]` differs, as for build: `decode_args` skips a `None` element so the field default
+# (A bare `[None]` differs, as for build: `decode_arguments` skips a `None` element
+# so the field default
 # applies, where the old body read `str(None)`. The loop never produces it.)
 _REVIEW_CASES = _rows("review_cases", result=_pair, seen=_tuples)
 
@@ -328,16 +329,16 @@ def test_review_raw_lists_pinned(
 
 
 def test_a_bare_string_zips_into_the_first_field() -> None:
-    assert decode_args(
+    assert decode_arguments(
         Tool("r", "", False, lambda a, ctx=None: a, args_type=RunArgs), ["s"]
     ) == RunArgs(run_id="s")
-    assert decode_args(
+    assert decode_arguments(
         Tool(
             "b", "", False, lambda a, ctx=None: a, {"x-args-passthrough": True}, args_type=BuildArgs
         ),
         ["s"],
     ) == BuildArgs(task="s")
-    assert decode_args(
+    assert decode_arguments(
         Tool(
             "v",
             "",

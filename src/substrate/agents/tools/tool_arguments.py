@@ -11,23 +11,23 @@ from msgspec import Struct
 
 from substrate.agents.tools.tool import Tool
 
-# A tool-call argument list whose only element is {ARG_ERROR_KEY: message} means the model's
+# A tool-call argument list whose only element is {ARGUMENT_ERROR_KEY: message} means the model's
 # named arguments could not be mapped; the tool runner reports the message as ok=False.
-ARG_ERROR_KEY: Final[str] = "__arg_error__"
+ARGUMENT_ERROR_KEY: Final[str] = "__arg_error__"
 
 
-def suite_describe(suite: dict[str, Tool]) -> str:
+def describe_suite(suite: dict[str, Tool]) -> str:
     """One line per tool — the available-tool surface to hand a model in its prompt."""
     return "\n".join(f"  {t.describe}" for t in suite.values())
 
 
 # ── native tool-calling: per-tool JSON schemas + a robust dual-path parser ────────────────────────
 # Per-tool input schemas (canonical function-tool `parameters`), derived from each tool's `args_type`
-# by `args_schema`. PROPERTY ORDER IS THE ARG ORDER: a model tool-call arrives as a NAMED dict, and
-# `named_to_positional` maps it back to the positional `run(args)` list in this order. Required
+# by `arguments_schema`. PROPERTY ORDER IS THE ARG ORDER: a model tool-call arrives as a NAMED dict,
+# and `named_to_positional` maps it back to the positional `run(args)` list in this order. Required
 # params are always the leading, contiguous ones. A tool authored outside the library's tools
 # (delegate, the substrate tools) carries its schema on the Tool itself.
-def args_schema(args_type: type[Struct]) -> dict[str, Any]:
+def arguments_schema(args_type: type[Struct]) -> dict[str, Any]:
     """The model-facing parameter schema of an args Struct: `msgspec.json.schema` dereferenced to the
     one object schema, with the `title`, class-docstring `description`, an empty `required` and
     per-property `default` keys dropped (the model is shown `{type, properties, required}`, the
@@ -45,19 +45,20 @@ def args_schema(args_type: type[Struct]) -> dict[str, Any]:
     return schema
 
 
-def decode_args(tool: Tool, args: list[Any]) -> Any:
+def decode_arguments(tool: Tool, args: list[Any]) -> Any:
     """The decode seam: the recorded positional args list -> the body's input. An unmigrated tool
     (`args_type` None) gets the list unchanged. A migrated tool gets its Struct, built by field order;
     a `None` element of an optional field is skipped so the field default applies (the
     `named_to_positional` gap-fill). The Struct is built WITHOUT validation: the body keeps the
-    coercion helpers (`positive_int`) that own the error text the model reads. A `x-args-passthrough`
-    tool's single `[dict]` goes to `msgspec.convert`; the `[{ARG_ERROR_KEY: ...}]` sentinel stays a
-    list (the loop reports it before any body runs)."""
+    coercion helpers (`positive_integer`) that own the error text the model reads. A
+    `x-args-passthrough` tool's single `[dict]` goes to `msgspec.convert`; the
+    `[{ARGUMENT_ERROR_KEY: ...}]` sentinel stays a list
+    (the loop reports it before any body runs)."""
     args_type = tool.args_type
     if args_type is None:
         return args
     if len(args) == 1 and isinstance(args[0], dict):
-        if ARG_ERROR_KEY in args[0]:
+        if ARGUMENT_ERROR_KEY in args[0]:
             return args
         if tool.schema is not None and tool.schema.get("x-args-passthrough"):
             return msgspec.convert(args[0], args_type)
@@ -83,7 +84,7 @@ def schema_for(name: str, suite: dict[str, Tool] | None = None) -> dict[str, Any
             "x-args-passthrough"
         )  # a passthrough tool shows its own
     ):
-        return args_schema(suite[name].args_type)  # type: ignore[arg-type]
+        return arguments_schema(suite[name].args_type)  # type: ignore[arg-type]
     if suite is not None and name in suite:
         return suite[name].schema
     return None
@@ -146,7 +147,7 @@ def _loads_obj(s: Any) -> Any:
     return None
 
 
-def required_params(name: str, suite: dict[str, Tool] | None = None) -> list[str]:
+def required_parameters(name: str, suite: dict[str, Tool] | None = None) -> list[str]:
     """The tool's required parameter names (schema order) — used to turn a model's under-specified
     call (too few args) into a CLEAR typed error the model can act on, instead of a raw IndexError
     from the tool body. Surfaced by a live llama3.2:1b run that re-called write_file with no args.
@@ -188,9 +189,8 @@ def named_to_positional(
     # the old loop dropped the unknown key, and the tool saw [] three times in a row.
     unknown = sorted(k for k in args if k not in props)
     if props and unknown:
-        return [
-            {ARG_ERROR_KEY: f"{name}: unknown argument(s) {unknown}; it takes {', '.join(props)}"}
-        ]
+        message = f"{name}: unknown argument(s) {unknown}; it takes {', '.join(props)}"
+        return [{ARGUMENT_ERROR_KEY: message}]
     # A later argument given without an earlier optional one keeps its place: the gap is None,
     # which every tool reads as "use the default" (the old loop stopped at the gap and silently
     # dropped e.g. read_file's `limit` when `offset` was omitted).
