@@ -13,7 +13,7 @@ import pytest
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.external_event import RecordNotAtRestError
 from substrate.models import DeterministicResponder
-from substrate.session import FileWritten, UserMessage, session_topology
+from substrate.session import FileWritten, SessionEndRequested, UserMessage, session_topology
 from substrate.session.registry import (
     SessionManifest,
     SessionRegistry,
@@ -106,6 +106,22 @@ def test_between_turns_the_edit_is_appended_and_the_session_stays_parked(tmp_pat
     assert m2.status == SessionStatus.PARKED
     indexes = [e["payload"]["turn_index"] for e in read_record(root) if e["kind"] == "UserMessage"]
     assert indexes == [0, 1]
+
+
+def test_an_edit_does_not_start_a_new_run_on_an_ended_session(tmp_path: Path) -> None:
+    reg = _registry(tmp_path, DeterministicResponder(seed=0))
+    session_id = _create(reg, tmp_path)
+    _turn(reg, session_id, "first")
+    ended, root = reg.turn_sync(
+        session_id, resume_event=SessionEndRequested(session_id=session_id, source="test")
+    )
+    assert ended.status == SessionStatus.ENDED
+    before = list(read_record(root))
+
+    with pytest.raises(RecordNotAtRestError, match="RunFinalised"):
+        reg.append_event(session_id, _EDIT)
+
+    assert list(read_record(root)) == before
 
 
 def test_during_a_turn_the_edit_goes_through_the_live_run(tmp_path: Path) -> None:

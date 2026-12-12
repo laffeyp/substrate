@@ -81,10 +81,11 @@ from substrate.kernel.errors import RecordGapError
 from substrate.kernel.log.record_reader import (
     has_torn_tail,
     read_first_envelope,
+    read_last_envelope,
     read_record,
     resolve_blob_payload,
 )
-from substrate.kernel.external_event import append_at_rest
+from substrate.kernel.external_event import RecordNotAtRestError, append_at_rest
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import Decision
 from substrate.models import DriverParamKey
@@ -962,7 +963,7 @@ class _SessionManifestStore:
         Returns `{"written": "at_rest", "seq": <int>}` or `{"written": "live", "seq": None}` (an
         injected event's seq is assigned by the run's writer, after this returns). Raises
         `KeyError` for an unknown session, `RecordNotAtRestError` for a session with no
-        record yet, a record left mid-turn, or an ended session (its `RunFinalised` is terminal), `TimeoutError` when neither path opened in time.
+        record yet, a record left mid-turn, or an ended session (an edit does not start a new run), `TimeoutError` when neither path opened in time.
         """
         import concurrent.futures
 
@@ -976,6 +977,12 @@ class _SessionManifestStore:
         while True:
             if threading_lock.acquire(blocking=False):
                 try:
+                    last = read_last_envelope(record_root)
+                    if last is not None and last.get("kind") == RUN_FINALISED:
+                        raise RecordNotAtRestError(
+                            f"the session's record at {record_root} ended with RunFinalised; "
+                            f"an edit does not start a new run"
+                        )
                     return {"written": "at_rest", "seq": append_at_rest(record_root, event)}
                 finally:
                     threading_lock.release()
