@@ -19,7 +19,7 @@ import pytest
 
 from research.assay.arm_measures import repro_aggregate
 from research.assay.report import exact_mcnemar_p
-from tests.assay.case_results import cr
+from research.tests.assay.case_results import cr
 
 
 def test_repro_aggregate_perfect_agreement_yields_kappa_one():

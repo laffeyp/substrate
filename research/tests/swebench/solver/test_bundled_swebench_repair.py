@@ -16,7 +16,6 @@ a tmpdir so a fresh test box works without a pre-existing `~/.substrate/ci-fixtu
 
 from __future__ import annotations
 
-from pathlib import Path
 
 from research.swebench.solver.ci_configuration import swebench_repair_ci
 from substrate.kernel.topology import Topology
@@ -39,17 +38,10 @@ def test_swebench_repair_factory_returns_a_topology(monkeypatch, tmp_path):
     assert isinstance(topo, Topology)
 
 
-def test_swebench_repair_committed_ci_record_reads_cleanly():
+def test_swebench_repair_committed_ci_record_reads_cleanly(research_root):
     """The record committed at `research/swebench/solver/records/ci_mode.record` round-trips
     via `read_record` and contains the topology's terminal invariants."""
-    record_root = (
-        Path(__file__).resolve().parent.parent.parent.parent
-        / "research"
-        / "swebench"
-        / "solver"
-        / "records"
-        / "ci_mode.record"
-    )
+    record_root = research_root / "swebench" / "solver" / "records" / "ci_mode.record"
     assert record_root.exists(), (
         f"expected committed CI record at {record_root}. Run "
         "`uv run python scripts/gen_topology_records.py` to regenerate."

@@ -15,8 +15,6 @@ the wall-clock deadline for one instance. Sprint 198 uses it at the runner's
 
 from __future__ import annotations
 
-from pathlib import Path
-
 
 def test_timeout_for_instance_reads_per_repo_from_table():
     """`timeout_for_instance('sympy__sympy-12345')` looks up `sympy/sympy` in the table."""
@@ -50,18 +48,13 @@ def test_shipped_swebench_timeouts_table_parses():
             assert v > 0
 
 
-def test_runner_wires_per_repo_timeout_via_budget_for_cell():
+def test_runner_wires_per_repo_timeout_via_budget_for_cell(research_root):
     """Sprint 198 + 199b source-scan pin. Sprint 199b moved the per-cell wait_for from an
     inline `cell()` loop into `run_suite_with_salvage`'s `budget_for_cell` callback; the
     runner passes a `_budget_for_cell(arm, case)` that reads `timeout_for_instance(...)`
     capped by RUN_TIMEOUT. Regression: a future edit that hardcodes the timeout at the
     callback site trips this pin."""
-    runner_path = (
-        Path(__file__).resolve().parent.parent.parent
-        / "research"
-        / "scripts"
-        / "assay_swebench_confirmatory.py"
-    )
+    runner_path = research_root / "scripts" / "assay_swebench_confirmatory.py"
     src = runner_path.read_text()
     assert "timeout_for_instance(" in src, (
         "Sprint 198 wired the per-cell timeout via timeout_for_instance; a regression here "

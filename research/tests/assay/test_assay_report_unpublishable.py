@@ -5,7 +5,7 @@ import pytest
 
 from substrate.assay_format import Verdict
 from research.assay.report import build_report
-from tests.assay.case_results import cr_verdict, floor_suite
+from research.tests.assay.case_results import cr_verdict, floor_suite
 
 
 # ── Sprint 170 (F3 fold): RUN_UNPUBLISHABLE publish-refusal branch ───────────────────────────
