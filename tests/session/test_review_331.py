@@ -157,15 +157,19 @@ def test_the_review_tool_reads_the_form() -> None:
     }
 
 
-def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
+@pytest.mark.parametrize("ended_before_the_turn_returns", [False, True])
+def test_a_caller_starts_two_reviews_and_reads_both(
+    tmp_path: Path, ended_before_the_turn_returns: bool
+) -> None:
     import asyncio
 
     from substrate.session import UserMessage, session_topology
 
     repo = _repo_with_branch(tmp_path)
     table = RunTable()
-    tool = make_review_tool(
-        lambda target, styles, focus, ctx: start_review(
+
+    def start(target: str, styles: list[str], focus: str, ctx: object) -> list[str]:
+        started = start_review(
             table,
             owner="s_caller",
             run_id="r_c",
@@ -180,7 +184,12 @@ def test_a_caller_starts_two_reviews_and_reads_both(tmp_path: Path) -> None:
             records=tmp_path / "records",
             ctx=ctx,
         )
-    )
+        if ended_before_the_turn_returns:
+            for rid in started:
+                _wait(table, "s_caller", rid)
+        return started
+
+    tool = make_review_tool(start)
 
     def caller(script: list[tuple[str, list[object]]]) -> object:
         return session_topology(

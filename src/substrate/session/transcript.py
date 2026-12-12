@@ -31,6 +31,7 @@ from ..agents.model_call import Responder
 from .bundles import LEGACY_BUNDLE_NAMES
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from .model_class import LEVEL_BUNDLES
+from .notices import ended_run_line, ended_task_line
 from ..agents.token_count import count_tokens
 from .structs import (
     BackgroundTaskEnded,
@@ -40,6 +41,7 @@ from .structs import (
     Park,
     Returned,
     SessionChanged,
+    TopologyRunEnded,
     TranscriptCompacted,
     UserMessage,
 )
@@ -90,6 +92,7 @@ _KIND_TOOL_CALL = ToolCall.__name__
 _KIND_TOOL_RESULT = ToolResult.__name__
 _KIND_FINAL_ANSWER = FinalAnswer.__name__
 _KIND_BACKGROUND_TASK_ENDED = BackgroundTaskEnded.__name__
+_KIND_TOPOLOGY_RUN_ENDED = TopologyRunEnded.__name__
 _KIND_SESSION_CHANGED = SessionChanged.__name__
 _KIND_HARNESS_TOOL_CALL = HarnessToolCall.__name__
 _KIND_HARNESS_TOOL_RESULT = HarnessToolResult.__name__
@@ -99,6 +102,7 @@ _KIND_HARNESS_TOOL_RESULT = HarnessToolResult.__name__
 TURN_EVENT_KINDS = frozenset(
     {
         _KIND_BACKGROUND_TASK_ENDED,
+        _KIND_TOPOLOGY_RUN_ENDED,
         _KIND_SESSION_CHANGED,
         _KIND_HARNESS_TOOL_CALL,
         _KIND_HARNESS_TOOL_RESULT,
@@ -374,13 +378,9 @@ def _event_lines(
         state.harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
         return [f"HARNESS TOOL {payload.get('tool', '?')}: args={payload.get('args', {})}"]
     if kind == _KIND_BACKGROUND_TASK_ENDED:
-        # the model keeps hearing that a background task ended
-        from .topology import BackgroundTaskEnded, background_notice
-
-        try:
-            return [background_notice(BackgroundTaskEnded(**payload))]
-        except TypeError:
-            return [f"[background task {payload.get('task_id', '?')} ended]"]
+        return [ended_task_line(payload)]
+    if kind == _KIND_TOPOLOGY_RUN_ENDED:
+        return [ended_run_line(payload)]
     if kind == _KIND_FINAL_ANSWER:
         # Records before v0.3 (vocabulary § K.3): a plain reply wrote a ModelReply and a
         # FinalAnswer with the same text; the driver read every answer twice (). A
