@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Producer, Body, ContextBody, Embedded — the authoring surface for a Producer declaration
-(r4:907). Split out of declaration.py in stage 12. The composition-adjacent `Embedded.of`
-imports `EmbeddedSubstrate` and `ExportRule` function-local to avoid pulling
-`substrate.composition` into kernel module-load time."""
+"""Producer, Body, ContextBody — the authoring surface for a Producer declaration
+(r4:907). Split out of declaration.py in stage 12."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Protocol, TYPE_CHECKING
@@ -59,45 +57,3 @@ class Producer[In, Out]:
             if self.key is not None:
                 base = f"{base}-{self.key}"
         return ProducerKind(base if self.namespace is None else f"{self.namespace}-{base}")
-
-
-@dataclass(frozen=True, kw_only=True)
-class Embedded[In, Out](Producer[In, Out]):
-    """A Producer whose body runs an inner substrate and exports only the mapped inner kinds
-    onto the outer bus. `EmbeddedSubstrate` lives in substrate.composition; the import is
-    function-local so kernel's module-load does not pull composition in."""
-
-    substrate: Any  # EmbeddedSubstrate, imported function-local in `.of`
-
-    @classmethod
-    def of(
-        cls,
-        topology: Any,
-        emits: tuple[type[Out], ...],
-        *,
-        exports: Mapping[type, Any] | None = None,
-        default_export: Any = None,
-        inner_poll_ms: int = 5,
-        key: object = None,
-        deterministic: bool = False,
-        name: StrEnum | None = None,
-        namespace: str | None = None,
-        budget: Budget | None = None,
-        author_version: str | None = None,
-        schema_version: int = 1,
-    ) -> Embedded[In, Out]:
-        from substrate.composition import EmbeddedSubstrate
-
-        sub = EmbeddedSubstrate(topology, exports or {}, default_export, inner_poll_ms)
-        return cls(
-            body=sub.start(),
-            emits=emits,
-            key=key,
-            deterministic=deterministic,
-            name=name,
-            namespace=namespace,
-            budget=budget,
-            author_version=author_version,
-            schema_version=schema_version,
-            substrate=sub,
-        )

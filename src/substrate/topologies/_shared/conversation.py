@@ -41,7 +41,8 @@ from msgspec import Struct
 
 from substrate.kernel.topology import RegistrationError
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
 from ...models import DeterministicResponder, Responder, ModelRequest, OllamaResponder
 from ...kernel.trigger import Ctx, Trigger

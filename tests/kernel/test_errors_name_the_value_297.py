@@ -19,7 +19,7 @@ from msgspec import Struct
 from substrate.kernel.kinds import PRODUCER_FAILED
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.termination import quiescence
+from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.models.models import CliResponder, ModelRequest

@@ -32,7 +32,7 @@ from substrate.kernel.topology import Fragment, Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.route import Route, Slot
 from substrate.kernel.trigger import Trigger
-from substrate.kernel.view import kind_buffer
+from substrate.views import kind_buffer
 from substrate.models import DeterministicResponder
 
 from substrate.topologies.r1_ensemble_declared import (

@@ -13,7 +13,8 @@ from typing import Any
 
 import msgspec
 
-from substrate.kernel.producer import Embedded, Producer
+from substrate.composition import Embedded
+from substrate.kernel.producer import Producer
 from substrate.kernel.topology import Initial, Topology
 from substrate import topologies as bundled
 

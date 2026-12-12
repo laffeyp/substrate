@@ -13,7 +13,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.kernel.runtime import Runtime
-from substrate.termination import quiescence
+from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.topologies.tool_loop.substrate_tools import (

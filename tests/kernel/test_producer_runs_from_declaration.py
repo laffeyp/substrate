@@ -15,7 +15,7 @@ from msgspec import Struct
 from substrate.kernel.log.record import read_record
 from substrate.kernel.protocols import ProducerFactory, Responder
 from substrate.kernel.runtime import Runtime
-from substrate.termination import quiescence
+from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 

@@ -48,6 +48,14 @@ ProducerFactory = Callable[[], Producer]
 
 
 @runtime_checkable
+class EmbeddedShape(Protocol):
+    @property
+    def export_map(self) -> dict[str, str]: ...
+
+    def start(self) -> Producer: ...
+
+
+@runtime_checkable
 class Responder(Protocol):
     """The application-layer model seam: turn a `ModelRequest` into a `ModelResponse` (the answer
     text plus its `ModelUsage`). A Producer depends on this, not on a concrete model — CI hands it a

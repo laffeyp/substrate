@@ -18,7 +18,8 @@ from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
 from substrate.record import explain_producer
-from substrate.termination import any_of, quiescence
+from substrate.termination import any_of
+from substrate.kernel.termination import quiescence
 from substrate.views import PerKindLatest
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.kinds import LIFECYCLE_KINDS

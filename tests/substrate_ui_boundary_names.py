@@ -122,7 +122,7 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.termination", "any_of"),
     ("substrate.termination", "all_completed"),
     ("substrate.termination", "pause_await_input"),
-    ("substrate.termination", "quiescence"),
+    ("substrate.kernel.termination", "quiescence"),
     ("substrate.termination", "threshold_count"),
     ("substrate.testing", "assert_event"),
     ("substrate.testing", "assert_no_event"),

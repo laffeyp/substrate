@@ -12,7 +12,8 @@ from substrate.kernel.termination import Decision, TerminationPolicy
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.trigger import Logical, PerEvent, PerKey, Trigger
 from substrate.kernel.view import View
-from substrate.termination import quiescence, threshold_count
+from substrate.termination import threshold_count
+from substrate.kernel.termination import quiescence
 
 
 class Kind(StrEnum):

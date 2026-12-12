@@ -13,7 +13,8 @@ from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
 from substrate.record import explain_producer, first_divergence, trace_ancestry, view_at
-from substrate.termination import quiescence, threshold_count
+from substrate.termination import threshold_count
+from substrate.kernel.termination import quiescence
 from substrate.views import KindCount
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

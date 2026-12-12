@@ -54,7 +54,8 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from ...models import (
     DeterministicResponder,
     Responder,
@@ -65,7 +66,7 @@ from ...models import (
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger
-from ...kernel.view import kind_buffer
+from ...views import kind_buffer
 from ...joins import Join
 from ..coding_flow.gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from ..coding_flow.task import CodingTask, kvstore_task

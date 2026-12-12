@@ -29,7 +29,7 @@ from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger
 from ...predicates import completed
-from ...kernel.view import kind_buffer
+from ...views import kind_buffer
 
 
 class Candidate(Struct, frozen=True):

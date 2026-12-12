@@ -9,11 +9,16 @@ Route or Predicate). `deterministic` declares participation in N-DET-1.
 
 from __future__ import annotations
 
+from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
-from .kernel.kinds import PRODUCER_CANCELLED, PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED
+import msgspec
+
 from .kernel.envelope import Event, Subscription
+from .kernel.kinds import PRODUCER_CANCELLED, PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED
+from .kernel.names import ViewName, _kebab
+from .kernel.view import View
 
 
 class BufferView:
@@ -125,3 +130,14 @@ class StartedCompletedCounts:
 
     def value(self) -> Any:
         return MappingProxyType({"started": dict(self._started), "ended": dict(self._ended)})
+
+
+def kind_buffer[E: msgspec.Struct](of: type[E], name: StrEnum | None = None) -> View[tuple[E, ...]]:
+    """A View over every event of one kind, decoded to a tuple of that Struct. The name derives
+    from the kind (``kind-buffer-candidate``) unless pinned."""
+    nm = ViewName(name.value if name is not None else f"kind-buffer-{_kebab(of.__name__)}")
+    return View(
+        nm,
+        lambda: KindBuffer(of.__name__),
+        lambda raw: msgspec.convert(raw, tuple[of, ...]),  # type: ignore[valid-type]
+    )

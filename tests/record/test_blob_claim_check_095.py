@@ -14,7 +14,8 @@ from msgspec import Struct
 from substrate.kernel.log.record import read_record, resolve_blob_payload
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, pause_await_input, quiescence
+from substrate.termination import any_of, pause_await_input
+from substrate.kernel.termination import quiescence
 from substrate.views import PerKindLatest
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.trigger import Ctx, Trigger

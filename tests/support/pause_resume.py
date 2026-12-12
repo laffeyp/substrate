@@ -7,7 +7,8 @@ from msgspec import Struct
 from substrate.kernel.producer import Producer
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.trigger import PerEvent, Trigger
-from substrate.termination import any_of, pause_await_input, quiescence
+from substrate.termination import any_of, pause_await_input
+from substrate.kernel.termination import quiescence
 
 
 class Stage1Done(Struct, frozen=True):

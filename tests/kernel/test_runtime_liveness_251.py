@@ -27,7 +27,7 @@ from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Budget, Cap, RegistrationError
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import quiescence
+from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger

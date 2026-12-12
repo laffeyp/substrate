@@ -15,13 +15,14 @@ from __future__ import annotations
 from typing import Any
 
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import Ctx, Trigger
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.kernel.view import kind_buffer
+from substrate.views import kind_buffer
 from substrate.topologies.swebench_solver.records import ReproductionTest
 from substrate.topologies.swebench_solver.repro_base_validate import (
     repro_base_validate_factory,
