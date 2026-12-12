@@ -29,7 +29,8 @@ from substrate.cli._common import (
 _PAUSE_RESUME_MODULE = """
 from msgspec import Struct
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, pause_await_input, quiescence
+from substrate.termination import any_of, pause_await_input
+from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger

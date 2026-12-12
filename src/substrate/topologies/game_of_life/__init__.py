@@ -43,7 +43,8 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
 from ...kernel.producer import Body, Producer
 from ...kernel.topology import Initial, Topology

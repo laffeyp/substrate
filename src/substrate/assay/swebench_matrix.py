@@ -22,7 +22,8 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from enum import StrEnum
 from typing import Any, cast
 
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from ..models import Responder, OllamaResponder, ProviderQuota, RateLimitedResponder
 from ..models.rate_limit import OllamaQuota, SemaphorePool
 from ..kernel.topology import Initial, Topology

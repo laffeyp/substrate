@@ -35,7 +35,8 @@ import asyncio
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from ...kernel.errors import describe_error
 from ...failure import on_failure
 from ...models import (

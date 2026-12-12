@@ -13,7 +13,8 @@ from ..kernel.producer import Producer
 from ..kernel.topology import Initial, Topology
 from ..kernel.trigger import Trigger
 from ..kernel.errors import BusLockedError, ProducerNotFound
-from ..termination import quiescence, threshold_count
+from ..kernel.termination import quiescence
+from ..termination import threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.trigger import PerEvent
 from ..views import KindCount

@@ -46,9 +46,10 @@ from msgspec import Struct
 from substrate.kernel.kinds import PRODUCER_EMITTED_INVALID
 from substrate.kernel.envelope import Subscription
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, pause_await_input, quiescence
+from substrate.termination import any_of, pause_await_input
+from substrate.kernel.termination import quiescence
 from ...models import Responder, ModelRequest
-from ...kernel.names import ViewName, _kebab
+from ...kernel.names import ViewName, kebab
 from ...kernel.producer import Producer
 from ...kernel.route import Route, Slot
 from ...kernel.topology import Initial, Topology
@@ -227,7 +228,7 @@ def pipeline_topology(
     # the View name derives from its type: ``_InvalidByRow`` -> ``invalid-by-row``; ``make`` mints a
     # fresh projection per run so the declaration stays reusable across the pause/resume boundary.
     invalid_view = View(
-        ViewName(_kebab(_InvalidByRow.__name__.lstrip("_"))),
+        ViewName(kebab(_InvalidByRow.__name__.lstrip("_"))),
         _InvalidByRow,
         lambda v: v,
     )

@@ -165,7 +165,7 @@ from typing import TYPE_CHECKING, overload  # noqa: E402
 
 import msgspec  # noqa: E402
 
-from .names import TriggerId, _always, _kebab  # noqa: E402
+from .names import TriggerId, always, kebab  # noqa: E402
 from .envelope import ProducerRef  # noqa: E402
 
 if TYPE_CHECKING:
@@ -233,7 +233,7 @@ class Trigger[E, In]:
     on: type[E] | tuple[type[Any], ...]
     start: Producer[In, Any]
     input: Callable[[Ctx[E]], In]
-    when: Predicate[E] = _always
+    when: Predicate[E] = always
     policy: FiringPolicy | None = None
     cooldown: Cooldown | None = None
     name: StrEnum | None = None
@@ -248,8 +248,8 @@ class Trigger[E, In]:
         if self.name is not None:
             base = self.name.value
         else:
-            event = "-".join(_kebab(k.__name__) for k in self._on_kinds)
+            event = "-".join(kebab(k.__name__) for k in self._on_kinds)
             when_name = getattr(self.when, "__name__", "<lambda>")
-            qualifier = "" if when_name in ("_always", "<lambda>") else f"-{_kebab(when_name)}"
+            qualifier = "" if when_name in ("always", "<lambda>") else f"-{kebab(when_name)}"
             base = f"{self.start.kind}{qualifier}-on-{event}"
         return TriggerId(base if self.namespace is None else f"{self.namespace}-{base}")

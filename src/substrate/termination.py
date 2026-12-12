@@ -73,20 +73,6 @@ def cancel_all_others(when: Callable[[TermContext], bool]) -> TerminationPolicy:
     )
 
 
-def quiescence() -> TerminationPolicy:
-    """Finalise when the run goes quiescent: no Producer running, nothing queued.
-
-    This was `quiescence_with_watchdog(seconds)`. No watchdog ever existed: `seconds` only
-    capped the writer's 10 ms idle poll, so every value of 0.01 or more did nothing, and call
-    sites passing 2400 s or `watchdog_seconds + grade_timeout_seconds` expected a deadline
-    the kernel never set. A deadline on one Producer is
-    `Budget(wall_seconds=Cap(...))`."""
-    return TerminationPolicy(
-        "quiescence",
-        lambda c: Decision.FINALISE_RUN if (c.quiescent and c.running == 0) else Decision.CONTINUE,
-    )
-
-
 def pause_await_input(
     when: Callable[[TermContext], bool], resume_condition: str
 ) -> TerminationPolicy:

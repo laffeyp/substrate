@@ -46,6 +46,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -54,8 +55,9 @@ from msgspec import Struct
 from .kernel.kinds import RUN_FINALISED, RUN_STARTED, RunStatus
 from .kernel.errors import SubstrateError
 from .kernel.log.live import LiveRecord
+from .kernel.producer import Producer
 from .kernel.runtime import Runtime
-from .kernel.topology import Registrable
+from .kernel.topology import Budget, Registrable
 
 # An export rule: the outer Struct type to emit for a given inner kind, plus a transform
 # that builds it from the inner frame's payload dict. The transform defaults to splatting
@@ -144,6 +146,53 @@ class EmbeddedSubstrate:
             exports=self.exports,
             default_export=self.default_export,
             inner_poll_ms=self.inner_poll_ms,
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class Embedded[In, Out](Producer[In, Out]):
+    """A Producer whose body runs an inner substrate and exports only the mapped inner kinds
+    onto the outer bus."""
+
+    substrate: Any  # EmbeddedSubstrate
+
+    @property
+    def export_map(self) -> dict[str, str]:
+        return dict(self.substrate.export_map)
+
+    def start(self) -> Callable[[Any], AsyncIterator[Any]]:
+        start: Callable[[Any], AsyncIterator[Any]] = self.substrate.start()
+        return start
+
+    @classmethod
+    def of(
+        cls,
+        topology: Any,
+        emits: tuple[type[Out], ...],
+        *,
+        exports: Mapping[type, Any] | None = None,
+        default_export: Any = None,
+        inner_poll_ms: int = 5,
+        key: object = None,
+        deterministic: bool = False,
+        name: StrEnum | None = None,
+        namespace: str | None = None,
+        budget: Budget | None = None,
+        author_version: str | None = None,
+        schema_version: int = 1,
+    ) -> Embedded[In, Out]:
+        sub = EmbeddedSubstrate(topology, exports or {}, default_export, inner_poll_ms)
+        return cls(
+            body=sub.start(),
+            emits=emits,
+            key=key,
+            deterministic=deterministic,
+            name=name,
+            namespace=namespace,
+            budget=budget,
+            author_version=author_version,
+            schema_version=schema_version,
+            substrate=sub,
         )
 
 

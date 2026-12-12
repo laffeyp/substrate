@@ -32,13 +32,13 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import quiescence
+from substrate.kernel.termination import quiescence
 from ...models import Responder, ModelRequest
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.route import Route, Slot
-from ...kernel.view import kind_buffer
+from ...views import kind_buffer
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 

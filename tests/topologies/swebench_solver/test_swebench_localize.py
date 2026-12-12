@@ -3,7 +3,8 @@
 """Observation contract for LOCALIZE (sprint 138). The parser + recall@k are pure units; the producer is
 run in a minimal topology and the SuspectFiles / EditLocations records are the observable (#24)."""
 
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology

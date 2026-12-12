@@ -33,7 +33,8 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Budget, Cap
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, cancel_all_others, pause_await_input, quiescence
+from substrate.termination import any_of, cancel_all_others, pause_await_input
+from substrate.kernel.termination import quiescence
 from substrate.kernel.kinds import PRODUCER_CANCELLED, RUN_FINALISED
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

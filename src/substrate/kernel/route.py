@@ -11,7 +11,7 @@ from typing import Any
 
 import msgspec
 
-from .names import RouteId, _kebab
+from .names import RouteId, kebab
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,7 @@ class Slot[S]:
 
     @property
     def wire_name(self) -> str:
-        base = self.name or _kebab(getattr(self.of, "__name__", str(self.of)))
+        base = self.name or kebab(getattr(self.of, "__name__", str(self.of)))
         return base if self.namespace is None else f"{self.namespace}-{base}"
 
     def decode(self, raw: Any) -> S:
@@ -52,6 +52,6 @@ class Route[E, S]:
         if self.name is not None:
             base = self.name
         else:
-            event = "-".join(_kebab(k.__name__) for k in self._on_kinds)
+            event = "-".join(kebab(k.__name__) for k in self._on_kinds)
             base = f"{self.into.wire_name}-on-{event}"
         return RouteId(base if self.namespace is None else f"{self.namespace}-{base}")

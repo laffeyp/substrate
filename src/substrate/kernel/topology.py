@@ -18,9 +18,9 @@ from typing import Any, Protocol
 from msgspec import Struct
 
 from .errors import SubstrateError
-from .protocols import Producer, TriggerContext, View
+from .protocols import EmbeddedShape, Producer, TriggerContext, View
 from ..kernel.envelope import Subscription
-from .termination import TerminationPolicy
+from .termination import TerminationPolicy, quiescence
 from .trigger import Cooldown, FiringPolicy
 
 
@@ -161,8 +161,8 @@ from .kinds import is_reserved as _is_reserved  # noqa: E402
 from .names import _wire_kind  # noqa: E402
 from .errors import describe_error as _describe_error  # noqa: E402
 from .envelope import Subscription as _Subscription  # noqa: E402
-from .names import _always as _always_pred  # noqa: F401,E402  (re-export stability)
-from .producer import Body as _Body, Embedded as _Embedded, Producer as _Producer  # noqa: E402
+from .names import always as _always_pred  # noqa: F401,E402  (re-export stability)
+from .producer import Body as _Body, Producer as _Producer  # noqa: E402
 from .route import Route as _Route  # noqa: E402
 from .trigger import (  # noqa: E402
     Ctx as _Ctx,
@@ -254,8 +254,6 @@ class Topology:
     def to_registration(self) -> Registration:
         """The run structure the Runtime drives, built straight from this declaration's frozen
         fields. Called once per run."""
-        from ..termination import quiescence as _quiescence
-
         reg = Registration()
         for p in self.producers:
             reg.producer_kinds[p.kind] = _producer_kind_reg(p)
@@ -309,7 +307,7 @@ class Topology:
                 )
             )
         reg.baseline.update(self.baseline)
-        reg.termination = self.termination or _quiescence()
+        reg.termination = self.termination or quiescence()
         for treg in reg.triggers:
             if treg.starts not in reg.producer_kinds:
                 raise RegistrationError(
@@ -353,9 +351,9 @@ def _producer_kind_reg(p: _Producer[Any, Any]) -> ProducerKindReg:
         factory: Any = _factory
         validate_factory = True
     else:
-        if isinstance(p, _Embedded):
-            export_map = dict(p.substrate.export_map)
-            factory = _fixed_factory(p.substrate.start())
+        if isinstance(p, EmbeddedShape):
+            export_map = dict(p.export_map)
+            factory = _fixed_factory(p.start())
         else:
             factory = _fixed_factory(p.body)
     kind = str(p.kind)

@@ -47,7 +47,8 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
 from ...models import Responder, ModelRequest, ToolCallingResponder
 from ...kernel.trigger import Ctx, Trigger

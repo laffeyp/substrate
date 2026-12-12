@@ -38,14 +38,15 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.kernel.trigger import Once, PerEvent, PerKey
-from substrate.termination import all_completed, quiescence
+from substrate.termination import all_completed
+from substrate.kernel.termination import quiescence
 from substrate.views import BufferView
-from ...kernel.producer import Embedded, Producer
+from ...kernel.producer import Producer
 from ...kernel.topology import Initial, Topology
 from ...kernel.trigger import Trigger
 from ...kernel.view import View
 from ...kernel.names import ViewName
-from ...composition import EmbeddedInput
+from ...composition import Embedded, EmbeddedInput
 
 
 class CodeChunk(Struct, frozen=True):

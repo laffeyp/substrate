@@ -21,7 +21,8 @@ import re
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from ...models import ModelRequest, ModelUsage, Responder
 from ...kernel.topology import Initial, Topology
 from ...failure import on_failure

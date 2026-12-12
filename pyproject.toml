@@ -206,16 +206,17 @@ ignore_imports = [
   # tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
   # classify sessions by lifecycle in list_sessions. Lifting the import creates a cycle.
   "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
-  # kernel.producer.Embedded.of imports substrate.composition function-local so the kernel
-  # can carry an Embedded producer declaration without pulling composition into module-load.
-  "substrate.kernel.producer -> substrate.composition",
-  # kernel.view.kind_buffer imports substrate.views function-local for KindBuffer at call
-  # time; the kernel module-load never reaches views.
-  "substrate.kernel.view -> substrate.views",
-  # kernel.topology.Topology.to_registration imports substrate.termination.quiescence at
-  # call time to default the termination policy. kernel module-load never pulls termination.
-  "substrate.kernel.topology -> substrate.termination",
 ]
+
+[[tool.importlinter.contracts]]
+name = "kernel is closed"
+type = "forbidden"
+source_modules = ["substrate.kernel"]
+forbidden_modules = ["substrate.composition", "substrate.views", "substrate.termination",
+  "substrate.joins", "substrate.predicates", "substrate.replay", "substrate.record_views",
+  "substrate.failure", "substrate.home", "substrate.assay_format", "substrate.cli",
+  "substrate.conformance", "substrate.language", "substrate.agents"]
+allow_indirect_imports = false
 
 [[tool.importlinter.contracts]]
 name = "topologies: applications > tool_loop"

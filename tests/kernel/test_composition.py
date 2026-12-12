@@ -10,12 +10,13 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.composition import EmbeddedSubstrate
+from substrate.composition import Embedded, EmbeddedSubstrate
 from substrate.kernel.envelope import Subscription
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.termination import quiescence, threshold_count
-from substrate.kernel.producer import Embedded, Producer
+from substrate.termination import threshold_count
+from substrate.kernel.termination import quiescence
+from substrate.kernel.producer import Producer
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.view import View
 from substrate.kernel.names import ViewName

@@ -13,7 +13,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.termination import any_of, quiescence, threshold_count
+from substrate.termination import any_of, threshold_count
+from substrate.kernel.termination import quiescence
 from substrate.models import ModelRequest, ModelResponse
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime

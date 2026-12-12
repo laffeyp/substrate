@@ -86,3 +86,17 @@ class TerminationPolicy:
         """The run's final output payload at finalise time, or None if the policy declares
         none. Exceptions propagate to the caller (which records the failure, not silently)."""
         return self.finalisation(ctx) if self.finalisation is not None else None
+
+
+def quiescence() -> TerminationPolicy:
+    """Finalise when the run goes quiescent: no Producer running, nothing queued.
+
+    This was `quiescence_with_watchdog(seconds)`. No watchdog ever existed: `seconds` only
+    capped the writer's 10 ms idle poll, so every value of 0.01 or more did nothing, and call
+    sites passing 2400 s or `watchdog_seconds + grade_timeout_seconds` expected a deadline
+    the kernel never set. A deadline on one Producer is
+    `Budget(wall_seconds=Cap(...))`."""
+    return TerminationPolicy(
+        "quiescence",
+        lambda c: Decision.FINALISE_RUN if (c.quiescent and c.running == 0) else Decision.CONTINUE,
+    )

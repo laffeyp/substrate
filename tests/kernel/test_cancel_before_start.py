@@ -27,7 +27,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.producer import Producer
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
-from substrate.termination import quiescence
+from substrate.kernel.termination import quiescence
 
 
 class Tick(Struct, frozen=True):

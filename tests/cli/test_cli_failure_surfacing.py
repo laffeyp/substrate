@@ -15,7 +15,7 @@ from msgspec import Struct
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.producer import Producer
 from substrate.kernel.topology import Initial, Topology, register_topology
-from substrate.termination import quiescence
+from substrate.kernel.termination import quiescence
 from substrate.cli import main
 from substrate.cli._common import EXIT_FAILED, EXIT_OK
 from substrate.testing import normalize
@@ -44,7 +44,7 @@ register_topology(
 _GOOD = "cli_failure_surfacing_good"
 
 _BROKEN = """
-from substrate.termination import quiescence
+from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from msgspec import Struct
