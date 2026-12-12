@@ -12,7 +12,7 @@ from click.testing import CliRunner
 from msgspec import Struct
 
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import register_topology
+from substrate.kernel.registration import register_topology
 from substrate.termination import threshold_count
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
@@ -148,7 +148,7 @@ def test_public_exception_hierarchy_is_rooted_at_substrate_error():
         SubstrateError,
         UnsupportedPlatformError,
     )
-    from substrate.kernel.topology import RegistrationError
+    from substrate.kernel.registration import RegistrationError
     from substrate.replay import ReplayError
 
     for cls in (

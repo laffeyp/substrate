@@ -14,7 +14,8 @@ from msgspec import Struct
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.producer import Producer
-from substrate.kernel.topology import Initial, Topology, register_topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.registration import register_topology
 from substrate.kernel.termination import quiescence
 from substrate.cli import main
 from substrate.cli._common import EXIT_FAILED, EXIT_OK

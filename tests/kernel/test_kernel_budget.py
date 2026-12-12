@@ -24,10 +24,10 @@ from __future__ import annotations
 
 from msgspec import Struct
 
-from substrate.kernel.topology import Budget, Cap
+from substrate.kernel.registration import Budget, Cap
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.kernel.topology import ProducerKindReg
+from substrate.kernel.registration import ProducerKindReg
 
 
 class _Note(Struct, frozen=True):
@@ -161,7 +161,7 @@ def test_cap_accepts_int_or_float_limit() -> None:
 
 def test_budget_and_cap_importable_from_kernel_topology() -> None:
     """Budget and Cap are the public types a caller imports to declare per-Producer limits."""
-    from substrate.kernel.topology import Budget, Cap
+    from substrate.kernel.registration import Budget, Cap
 
     assert isinstance(Budget, type)
     assert isinstance(Cap, type)

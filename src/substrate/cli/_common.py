@@ -18,7 +18,7 @@ from rich.console import Console
 from substrate.kernel.kinds import FAILURE_KINDS
 from substrate.kernel.log.live import attach
 from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.topology import get_topology
+from substrate.kernel.registration import get_topology
 from substrate import topologies as bundled
 
 EXIT_OK = 0  # run finalised normally

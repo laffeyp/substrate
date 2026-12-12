@@ -13,7 +13,7 @@ from typing import Any, Protocol, TYPE_CHECKING
 from .names import ProducerKind, kebab
 
 if TYPE_CHECKING:
-    from .topology import Budget
+    from .registration import Budget
 
 
 # An async-generator function matches this Protocol structurally. `/` makes `input` positional so

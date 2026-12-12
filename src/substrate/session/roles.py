@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..kernel.topology import RegistrationError
+from ..kernel.registration import RegistrationError
 from .naming import check_path_component
 
 

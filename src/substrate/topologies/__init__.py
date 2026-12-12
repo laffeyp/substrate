@@ -29,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from substrate.kernel.topology import register_topology
+from substrate.kernel.registration import register_topology
 from ..models import DeterministicResponder
 from ..kernel.topology import Topology
 from .adversarial_pair import adversarial_pair_topology

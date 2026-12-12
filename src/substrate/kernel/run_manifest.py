@@ -19,7 +19,7 @@ from .lifecycle import (
     TriggerManifest,
 )
 from .log.record_writer import FsyncPolicy
-from .topology import Registration
+from .registration import Registration
 
 
 def run_manifest(

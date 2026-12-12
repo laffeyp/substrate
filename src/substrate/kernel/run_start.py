@@ -25,7 +25,7 @@ from .kinds import (
 )
 from .producer_input import producer_input
 from .protocols import View
-from .topology import InitialReg
+from .registration import InitialReg
 
 if TYPE_CHECKING:
     from .log.record_writer import RecordWriter

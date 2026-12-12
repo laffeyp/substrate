@@ -7,7 +7,8 @@ from substrate.kernel.names import ViewName
 from substrate.kernel.envelope import Subscription
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Initial, RegistrationError, Topology
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.registration import RegistrationError
 from substrate.kernel.view import View
 from substrate.testing import assert_event
 from tests.kernel.robustness_topologies import (

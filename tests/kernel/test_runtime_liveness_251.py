@@ -25,7 +25,7 @@ from substrate.kernel.kinds import PRODUCER_FAILED, PRODUCER_STARTED, RunFailure
 from substrate.kernel.envelope import Event, ProducerRef, Subscription
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Budget, Cap, RegistrationError
+from substrate.kernel.registration import Budget, Cap, RegistrationError
 from substrate.kernel.trigger import PerEvent
 from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology

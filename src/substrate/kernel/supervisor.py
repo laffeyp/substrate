@@ -35,7 +35,7 @@ from .errors import describe_error
 from ..kernel.envelope import Event
 from .bus import Bus, _Lifecycle
 from .termination import Decision
-from .topology import Registration
+from .registration import Registration
 
 # Sprint 199a (SDD vocabulary-as-contract, fold): a `Budget.wall_seconds` breach adds a
 # structured `budget_exceeded` block to the `ProducerFailed` payload. Downstream readers

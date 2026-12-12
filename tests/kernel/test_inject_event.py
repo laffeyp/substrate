@@ -26,7 +26,7 @@ from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
-from substrate.kernel.topology import RegistrationError
+from substrate.kernel.registration import RegistrationError
 
 
 class Beat(Struct, frozen=True):
