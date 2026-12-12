@@ -41,7 +41,7 @@ from substrate.agents.tools.tool import (
     TOOL_NAME_FETCH_URL_IMAGE,
     TOOL_NAME_GLOB,
     TOOL_NAME_GREP,
-    TOOL_NAME_LIST_DIR,
+    TOOL_NAME_LIST_DIRECTORY,
     TOOL_NAME_READ_FILE,
     TOOL_NAME_READ_IMAGE,
     TOOL_NAME_WEB_FETCH,
@@ -86,8 +86,8 @@ def file_and_shell_suite(
             partial(fetch_url_image, root),
             args_type=FetchUrlImage,
         ),
-        TOOL_NAME_LIST_DIR: Tool(
-            TOOL_NAME_LIST_DIR,
+        TOOL_NAME_LIST_DIRECTORY: Tool(
+            TOOL_NAME_LIST_DIRECTORY,
             "list_dir(path) -> directory entries",
             False,
             partial(list_dir, root),

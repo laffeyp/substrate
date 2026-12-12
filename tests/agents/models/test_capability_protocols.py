@@ -1,26 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 400 — the three narrow capability Protocols the session and tool_loop probe for.
+"""The three capability Protocols the session and the tool loop narrow a responder by.
 
-Card 400 adds `ToolCallingResponder`, `StreamingResponder`, and `CommandMetadata` to
-`substrate.models` (homed in `adapters/models.py` beside `ModelUsage`, not `protocols.py`, which
-sits below `adapters` in the import layering). The Protocols name exactly the surface the probes read
-so a later card replaces `getattr(driver, "achat_tools")` / `getattr(driver, "astream")` /
-`getattr(driver, "command")` with `isinstance` narrowing. This card changes no probe, no call site,
-and no behaviour — the concrete drivers already carry the methods and attributes.
-
-Each assertion below mirrors one probe:
-
-  - `ToolCallingResponder` ← `callable(getattr(driver, "achat_tools", None))` and
-    `achat_tools_metered` (session `__init__.py:550,746`, `tool_loop/__init__.py:229`).
-    `OllamaResponder` carries both; `DeterministicResponder` carries neither.
-  - `StreamingResponder` ← `callable(getattr(driver, "astream", None)) and
-    bool(getattr(driver, "stream_format", None))` (session `__init__.py:855`).
-    `CommandLineResponder` carries both; `OllamaResponder` carries neither.
-  - `CommandMetadata` ← `getattr(driver, "name", ...)` + `getattr(driver, "command", ())`
-    (session `:757,974,1431`, `transcript.py:147`).
-    `CommandLineResponder` carries both; `OllamaResponder`
-    carries neither.
+  - `ToolCallingResponder`: `achat_tools` and `achat_tools_metered`. `OllamaResponder` carries
+    both; `DeterministicResponder` carries neither.
+  - `StreamingResponder`: `astream` and `stream_format`. `CommandLineResponder` carries both;
+    `OllamaResponder` carries neither.
+  - `CommandMetadata`: `name` and `command`. `CommandLineResponder` carries both;
+    `OllamaResponder` carries neither.
 
 Constructing each driver touches no network: `OllamaResponder.__init__` only sets fields, and
 `CommandLineResponder.__init__` only validates a non-empty command.

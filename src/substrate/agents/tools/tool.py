@@ -12,7 +12,7 @@ from msgspec import UNSET, Struct
 TOOL_NAME_READ_FILE: Final[str] = "read_file"
 TOOL_NAME_READ_IMAGE: Final[str] = "read_image"
 TOOL_NAME_FETCH_URL_IMAGE: Final[str] = "fetch_url_image"
-TOOL_NAME_LIST_DIR: Final[str] = "list_dir"
+TOOL_NAME_LIST_DIRECTORY: Final[str] = "list_dir"
 TOOL_NAME_GLOB: Final[str] = "glob"
 TOOL_NAME_GREP: Final[str] = "grep"
 TOOL_NAME_WEB_FETCH: Final[str] = "web_fetch"
@@ -29,7 +29,7 @@ LIBRARY_TOOL_NAMES: Final[frozenset[str]] = frozenset(
         TOOL_NAME_READ_FILE,
         TOOL_NAME_READ_IMAGE,
         TOOL_NAME_FETCH_URL_IMAGE,
-        TOOL_NAME_LIST_DIR,
+        TOOL_NAME_LIST_DIRECTORY,
         TOOL_NAME_GLOB,
         TOOL_NAME_GREP,
         TOOL_NAME_WEB_FETCH,
