@@ -12,39 +12,15 @@ successful `respond`. research_sweep names the failure by `type(exc).__name__`; 
 
 from __future__ import annotations
 
-import asyncio
-from typing import Any
-
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.agents.patterns.best_of_n import Candidate
 from substrate.agents.patterns.coding_flow import _drafter_body
 from substrate.agents.patterns.coding_flow.task import kvstore_task
-
-_USAGE = ModelUsage(model="stub", prompt_tokens=3, completion_tokens=2, wall_ms=0, estimated=True)
-
-
-class _Raises:
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        raise RuntimeError("model unreachable")
-
-
-class _Says:
-    def __init__(self, text: str) -> None:
-        self._text = text
-
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        return ModelResponse(text=self._text, usage=_USAGE)
-
-
-def _drain(body: Any, inp: dict[str, Any]) -> list[Any]:
-    async def go() -> list[Any]:
-        return [e async for e in body(inp)]
-
-    return asyncio.run(go())
+from tests.support.model_call_stubs import USAGE, Raises, Says, drain
 
 
 def test_failing_drafter_yields_only_the_describe_error_candidate() -> None:
-    events = _drain(_drafter_body(kvstore_task(), [_Raises()]), {"round": 2, "slot": 0})
+    events = drain(_drafter_body(kvstore_task(), [Raises()]), {"round": 2, "slot": 0})
     assert events == [
         Candidate(round=2, slot=0, response="[model call failed: RuntimeError: model unreachable]")
     ]
@@ -59,7 +35,7 @@ def test_failing_drafter_names_the_cause_chain() -> None:
             except OSError as inner:
                 raise RuntimeError("wrapped") from inner
 
-    events = _drain(_drafter_body(kvstore_task(), [_Chained()]), {"round": 1, "slot": 0})
+    events = drain(_drafter_body(kvstore_task(), [_Chained()]), {"round": 1, "slot": 0})
     assert events == [
         Candidate(
             round=1,
@@ -70,13 +46,11 @@ def test_failing_drafter_names_the_cause_chain() -> None:
 
 
 def test_failing_drafter_slot_picks_its_responder() -> None:
-    events = _drain(
-        _drafter_body(kvstore_task(), [_Says("fine"), _Raises()]), {"round": 1, "slot": 3}
-    )
+    events = drain(_drafter_body(kvstore_task(), [Says("fine"), Raises()]), {"round": 1, "slot": 3})
     assert [type(e) for e in events] == [Candidate]
     assert events[0].response.startswith("[model call failed: RuntimeError")
 
 
 def test_succeeding_drafter_yields_usage_then_candidate() -> None:
-    events = _drain(_drafter_body(kvstore_task(), [_Says("files")]), {"round": 1, "slot": 0})
-    assert events == [_USAGE, Candidate(round=1, slot=0, response="files")]
+    events = drain(_drafter_body(kvstore_task(), [Says("files")]), {"round": 1, "slot": 0})
+    assert events == [USAGE, Candidate(round=1, slot=0, response="files")]

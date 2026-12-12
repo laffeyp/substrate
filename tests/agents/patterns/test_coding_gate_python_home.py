@@ -13,16 +13,7 @@ import pytest
 
 from substrate.agents.patterns.coding_flow.gate import gate_environment
 from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
-
-BUNDLE = "/Applications/Substrate.app/Contents/Resources/python"
-
-
-@pytest.fixture
-def released(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PYTHONHOME", BUNDLE)
-    monkeypatch.setenv(OWN_PYTHONHOME, "")
-    monkeypatch.delenv(OWN_PYTHONHOME)
-    release_python_home()
+from tests.support.python_home import BUNDLE
 
 
 def test_the_coding_gate_gets_the_home_back(released: None) -> None:

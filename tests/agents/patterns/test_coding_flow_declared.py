@@ -3,8 +3,8 @@
 """Sprint 382 — coding_flow is a frozen ``Topology`` composing ``best_of_n_fragment``.
 
 coding_flow has no committed `ci_mode` record; its multi-candidate OUTCOME behaviour is covered by
-`tests/test_coding_flow.py`. The four Producer kinds, three Trigger ids and the `verdicts` View are
-pinned to the committed names.
+`tests/agents/patterns/test_coding_flow.py`. The four Producer kinds, three Trigger ids and the
+`verdicts` View are pinned to the committed names.
 """
 
 from __future__ import annotations

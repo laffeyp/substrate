@@ -9,22 +9,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
-from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
+from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env
 from substrate.agents.tools.shell_tool import Bash
 from substrate.tools import full_suite
+from tests.support.python_home import BUNDLE
 
-BUNDLE = "/Applications/Substrate.app/Contents/Resources/python"
 SHOW = 'printf "%s" "${PYTHONHOME-unset}"'
-
-
-@pytest.fixture
-def released(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PYTHONHOME", BUNDLE)
-    monkeypatch.setenv(OWN_PYTHONHOME, "")
-    monkeypatch.delenv(OWN_PYTHONHOME)
-    release_python_home()
 
 
 def test_the_release_moves_the_home_aside(released: None) -> None:

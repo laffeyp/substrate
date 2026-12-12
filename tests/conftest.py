@@ -188,6 +188,13 @@ def _live_event_log(request: pytest.FixtureRequest) -> Iterator[None]:
         thread.join(timeout=5)
 
 
+@pytest.fixture
+def released(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.support.python_home import release_bundle_home
+
+    release_bundle_home(monkeypatch)
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """The Docker tier (`swebench_harness`) is opt-in, decided here for every test in it.
 

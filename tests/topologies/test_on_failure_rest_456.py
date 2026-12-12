@@ -12,10 +12,7 @@ successful `respond`. research_sweep names the failure by `type(exc).__name__`; 
 
 from __future__ import annotations
 
-import asyncio
-from typing import Any
-
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.agents.model_call import ModelUsage
 from substrate.topologies.applications.research_sweep import (
     Finding,
     Gaps,
@@ -24,66 +21,44 @@ from substrate.topologies.applications.research_sweep import (
     _reader_factory,
     _synthesizer_factory,
 )
-
-_USAGE = ModelUsage(model="stub", prompt_tokens=3, completion_tokens=2, wall_ms=0, estimated=True)
-
-
-class _Raises:
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        raise RuntimeError("model unreachable")
-
-
-class _Says:
-    def __init__(self, text: str) -> None:
-        self._text = text
-
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        return ModelResponse(text=self._text, usage=_USAGE)
-
-
-def _drain(body: Any, inp: dict[str, Any]) -> list[Any]:
-    async def go() -> list[Any]:
-        return [e async for e in body(inp)]
-
-    return asyncio.run(go())
-
+from tests.support.model_call_stubs import USAGE, Raises, Says, drain
 
 _READ = {"index": 4, "source": "a.md", "content": "text"}
 _FINDINGS = {"findings": [{"index": 0, "source": "a.md", "note": "n"}], "gaps": "g"}
 
 
 def test_failing_reader_yields_only_the_failure_finding() -> None:
-    events = _drain(_reader_factory("q", _Raises()), _READ)
+    events = drain(_reader_factory("q", Raises()), _READ)
     assert events == [Finding(index=4, source="a.md", note="(read failed: RuntimeError)")]
     assert not any(isinstance(e, ModelUsage) for e in events)
 
 
 def test_succeeding_reader_yields_usage_then_finding() -> None:
-    events = _drain(_reader_factory("q", _Says("  ok ")), _READ)
-    assert events == [_USAGE, Finding(index=4, source="a.md", note="ok")]
+    events = drain(_reader_factory("q", Says("  ok ")), _READ)
+    assert events == [USAGE, Finding(index=4, source="a.md", note="ok")]
 
 
 def test_failing_critic_yields_only_the_failure_gaps() -> None:
-    events = _drain(_critic_factory("q", _Raises()), _FINDINGS)
+    events = drain(_critic_factory("q", Raises()), _FINDINGS)
     assert events == [Gaps(note="(critic failed: RuntimeError)")]
     assert not any(isinstance(e, ModelUsage) for e in events)
 
 
 def test_succeeding_critic_yields_usage_then_gaps() -> None:
-    assert _drain(_critic_factory("q", _Says("missing x")), _FINDINGS) == [
-        _USAGE,
+    assert drain(_critic_factory("q", Says("missing x")), _FINDINGS) == [
+        USAGE,
         Gaps(note="missing x"),
     ]
 
 
 def test_failing_synthesizer_yields_only_the_failure_synthesis() -> None:
-    events = _drain(_synthesizer_factory("q", _Raises()), _FINDINGS)
+    events = drain(_synthesizer_factory("q", Raises()), _FINDINGS)
     assert events == [Synthesis(text="(synthesis failed: RuntimeError)")]
     assert not any(isinstance(e, ModelUsage) for e in events)
 
 
 def test_succeeding_synthesizer_yields_usage_then_synthesis() -> None:
-    assert _drain(_synthesizer_factory("q", _Says("answer")), _FINDINGS) == [
-        _USAGE,
+    assert drain(_synthesizer_factory("q", Says("answer")), _FINDINGS) == [
+        USAGE,
         Synthesis(text="answer"),
     ]
