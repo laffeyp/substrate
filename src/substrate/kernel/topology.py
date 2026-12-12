@@ -19,7 +19,7 @@ from msgspec import Struct
 
 from .errors import SubstrateError
 from .protocols import Producer, TriggerContext, View
-from ..kernel.event import Subscription
+from ..kernel.envelope import Subscription
 from .termination import TerminationPolicy
 from .trigger import Cooldown, FiringPolicy
 
@@ -159,7 +159,7 @@ import msgspec as _msgspec  # noqa: E402
 
 from .constants import _wire_kind, is_reserved as _is_reserved  # noqa: E402
 from .errors import describe_error as _describe_error  # noqa: E402
-from .event import Subscription as _Subscription  # noqa: E402
+from .envelope import Subscription as _Subscription  # noqa: E402
 from .constants import _always as _always_pred  # noqa: F401,E402  (re-export stability)
 from .producer import Body as _Body, Embedded as _Embedded, Producer as _Producer  # noqa: E402
 from .route import Route as _Route  # noqa: E402

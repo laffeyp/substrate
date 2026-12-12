@@ -44,7 +44,7 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.kernel.constants import PRODUCER_EMITTED_INVALID
-from substrate.kernel.event import Subscription
+from substrate.kernel.envelope import Subscription
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, pause_await_input, quiescence
 from ...models import Responder, ModelRequest
@@ -54,8 +54,8 @@ from ...kernel.route import Route, Slot
 from ...kernel.topology import Initial, Topology
 from ...kernel.trigger import Trigger
 from ...kernel.view import View
-from ...kernel.event import ProducerEmittedInvalidEvent
-from ...kernel.event import Event
+from ...kernel.lifecycle import ProducerEmittedInvalidEvent
+from ...kernel.envelope import Event
 
 # the per-row retry budget: attempts beyond this escalate to RetryExhausted instead of looping.
 MAX_RETRIES = 1

@@ -11,7 +11,7 @@ from enum import StrEnum
 from msgspec import Struct
 
 from substrate.composition import EmbeddedSubstrate
-from substrate.kernel.event import Subscription
+from substrate.kernel.envelope import Subscription
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.termination import quiescence, threshold_count

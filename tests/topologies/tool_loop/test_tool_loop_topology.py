@@ -656,7 +656,7 @@ async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
 
     from substrate.kernel.log.blobstore import BlobStore
     from substrate.tools.tools import FULL_SUITE
-    from substrate.kernel.event import BlobRef
+    from substrate.kernel.envelope import BlobRef
 
     def _chunk(tag: bytes, data: bytes) -> bytes:
         body = tag + data

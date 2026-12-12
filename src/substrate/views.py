@@ -18,7 +18,7 @@ from .kernel.constants import (
     PRODUCER_FAILED,
     PRODUCER_STARTED,
 )
-from .kernel.event import Event, Subscription
+from .kernel.envelope import Event, Subscription
 
 
 class BufferView:

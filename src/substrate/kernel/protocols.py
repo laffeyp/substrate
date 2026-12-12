@@ -17,7 +17,8 @@ from collections.abc import AsyncIterable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
-from .event import Event, ModelRequest, ModelResponse, Subscription
+from .envelope import Event, Subscription
+from .event import ModelRequest, ModelResponse
 
 
 @runtime_checkable
