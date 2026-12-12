@@ -17,8 +17,8 @@ Robustness (the lesson from the all-or-nothing first run):
   - TIMEOUT: each cell is bounded by BENCH_RUN_TIMEOUT (a hung model/gate can't stall the sweep).
   - The report is built from the JSONL, so `… report` rebuilds it from whatever has completed, anytime.
 
-    BENCH_TRIALS=10 uv run python research/scripts/bench_coding.py            # run/continue the sweep
-    uv run python research/scripts/bench_coding.py report                     # rebuild the report from the JSONL
+    BENCH_TRIALS=10 uv run python research/scripts/bench_coding.py   # run/continue the sweep
+    uv run python research/scripts/bench_coding.py report            # rebuild the report from the JSONL
 
 Env: BENCH_STRONG, BENCH_WEAK (comma-sep), BENCH_TRIALS, BENCH_CONCURRENCY, BENCH_MARGIN, BENCH_LIMIT,
 BENCH_CELLS, BENCH_SALVAGE, BENCH_SCRATCH, BENCH_RUN_TIMEOUT.

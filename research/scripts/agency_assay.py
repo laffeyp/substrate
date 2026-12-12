@@ -9,9 +9,10 @@ Each model drives the real tool loop on the same task; the run RECORD is the tra
 `score_agency` reads it into a 0-100 score + a label (VERIFIED / ATTEMPTED / NO_VERIFY / NO_ENGAGE),
 orthogonal to whether the produced artifact is correct. Prints an agency leaderboard.
 
-Usage: `uv run python research/scripts/agency_assay.py --model kimi-k2.6:cloud --model qwen3-coder:480b-cloud
-[--think] [--task ...]`. Ollama must be running with the models available. n=1 per model — these are
-behaviour classes, not rates; run repeatedly to turn classes into rates.
+Usage: `uv run python research/scripts/agency_assay.py --model kimi-k2.6:cloud
+--model qwen3-coder:480b-cloud [--think] [--task ...]`. Ollama must be running with the models
+available. n=1 per model — these are behaviour classes, not rates; run repeatedly to turn classes
+into rates.
 """
 
 from __future__ import annotations
