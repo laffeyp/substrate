@@ -96,9 +96,8 @@ def repro_aggregate(
     a = b = c = d = 0
     for r in results:
         # Compare against the enum's canonical wire form ONLY (Reproduction.RESOLVED.value =
-        # "resolved"; Reproduction.REPRODUCED.value = "reproduced"). Sprint 158 review F2:
-        # `.lower()` was hiding a real drift signal (a non-canonical case on the wire is a
-        # vocabulary_change_required-shaped event, not a typo the aggregator should paper over).
+        # "resolved"; Reproduction.REPRODUCED.value = "reproduced"), never a case-folded one:
+        # a non-canonical case on the wire is drift, not a typo to paper over.
         # Every WRITER goes through msgspec.to_builtins on a Reproduction enum, so lowercase is
         # the contract; anything else was produced out-of-band and must not enter the 2x2.
         repro = r.reproduction or ""
