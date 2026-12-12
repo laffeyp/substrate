@@ -22,7 +22,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.kernel.registration import Registration
 from substrate.replay import assert_replayable
 from substrate.termination import threshold_count
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.testing import assert_event

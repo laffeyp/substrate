@@ -32,7 +32,7 @@ from typing import Any
 from substrate.kernel.registration import RegistrationError
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import threshold_count
-from ..models import DeterministicResponder
+from ..agents.deterministic_responder import DeterministicResponder
 from ..kernel.trigger import Ctx, Trigger
 from ..kernel.topology import Initial, Topology
 from ..kernel.producer import Producer

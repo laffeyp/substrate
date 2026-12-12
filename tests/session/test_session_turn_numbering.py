@@ -16,7 +16,7 @@ from pathlib import Path
 
 from substrate.kernel.log import framing
 from substrate.kernel.log.record_reader import read_record
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import SessionEndRequested, UserMessage
 from substrate.session import registry as sr
 from substrate.session.vocabulary import CONTINUED_SLASH_SOURCE

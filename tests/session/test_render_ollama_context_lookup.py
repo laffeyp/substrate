@@ -17,11 +17,8 @@ from typing import Any
 
 import pytest
 
-from substrate.models import (
-    ContextTokensUnknown,
-    DriverIntrospectionUnavailable,
-    OllamaResponder,
-)
+from substrate.agents.model_capabilities import ContextTokensUnknown, DriverIntrospectionUnavailable
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session.transcript import (
     DriverContextCache,
     resolve_driver_context_tokens,

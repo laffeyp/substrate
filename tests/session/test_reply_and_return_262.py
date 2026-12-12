@@ -22,7 +22,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.kernel.registration import RegistrationError
 from substrate.termination import all_completed, all_of, any_of, threshold_count
 from substrate.kernel.termination import quiescence
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import (
     UserMessage,
     session_topology,

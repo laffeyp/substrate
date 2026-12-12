@@ -31,7 +31,7 @@ import pytest
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.termination import threshold_count
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.session import (

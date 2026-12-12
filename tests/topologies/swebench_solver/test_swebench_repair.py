@@ -16,7 +16,7 @@ from substrate.kernel.termination import quiescence
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.topologies.best_of_n import best_of_n_fragment
 from substrate.topologies.coding_flow import Verdict
 from research.swebench.solver.records import AppliedPatch

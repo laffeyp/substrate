@@ -14,7 +14,8 @@ from substrate.kernel.log.blobstore import BlobStore
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.run_result import current_record_root
 from substrate.kernel.runtime import Runtime
-from substrate.models import OllamaResponder, VisionCapable
+from substrate.agents.model_capabilities import VisionCapable
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.model_call import ModelRequest, ModelResponse
 from substrate.agents.ollama.responder import ToolStreamEvent
 from substrate.session import UserMessage, session_topology

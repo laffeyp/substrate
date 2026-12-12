@@ -30,8 +30,8 @@ from substrate.kernel.registration import RegistrationError
 from substrate.kernel.trigger import Once, PerEvent
 from substrate.termination import any_of, finalise_on, pause_await_input
 from substrate.views import KindBuffer, KindCount
-from ..models import (
-    DeterministicResponder,
+from ..agents.deterministic_responder import DeterministicResponder
+from ..agents.model_capabilities import (
     DriverMetadata,
     StreamingResponder,
     ToolCallingResponder,

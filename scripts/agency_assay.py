@@ -25,7 +25,7 @@ from pathlib import Path
 
 import msgspec
 
-from substrate.models import OllamaResponder
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.topologies.tool_loop import tool_loop_topology

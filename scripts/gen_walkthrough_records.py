@@ -19,7 +19,7 @@ import shutil
 from pathlib import Path
 
 from substrate.kernel.runtime import Runtime
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.topologies.r1_ensemble import ensemble_topology
 from substrate.topologies.r2_pipeline import operator_override, pipeline_topology
 from substrate.topologies.r3_codesynth import codesynth_composed_topology

@@ -32,7 +32,7 @@ from research.assay import (
 from substrate.agents.model_call import ModelRequest
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import OllamaResponder
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.model_call import ModelUsage
 
 pytestmark = pytest.mark.realmodel

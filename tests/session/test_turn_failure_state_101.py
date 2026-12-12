@@ -19,7 +19,7 @@ import pytest
 
 from substrate.kernel.kinds import PRODUCER_CANCELLED
 from substrate.kernel.log.record_reader import read_record
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session.registry import SessionRegistry, SessionStatus
 from tests.support.async_respond_to import arespond_respond_to
 from tests.support.registry_build import build_registry, run_turn

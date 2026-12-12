@@ -24,7 +24,8 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import CliResponder, OllamaResponder
+from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,

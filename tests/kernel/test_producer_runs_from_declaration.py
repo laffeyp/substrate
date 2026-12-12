@@ -44,7 +44,7 @@ def test_responder_is_on_api_and_is_structural() -> None:
 
     # the public Responder IS the one the reference adapters now satisfy (single definition).
     assert Responder is RefResponder
-    from substrate.models import DeterministicResponder
+    from substrate.agents.deterministic_responder import DeterministicResponder
 
     assert isinstance(DeterministicResponder(seed=1), Responder)  # runtime_checkable, by shape
 

@@ -29,7 +29,7 @@ def test_empty_document_set_still_refused_at_build() -> None:
     run, not finalised with no Synthesis."""
     import pytest
 
-    from substrate.models import DeterministicResponder
+    from substrate.agents.deterministic_responder import DeterministicResponder
 
     with pytest.raises(ValueError, match="empty"):
         research_sweep_topology(

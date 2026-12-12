@@ -65,7 +65,7 @@ class Responder(Protocol):
     the edge. NOT a kernel primitive (the runtime never sees it); it lives among the structural
     protocols because, like Producer and View, the user implements it by shape. `runtime_checkable`
     tests only the presence of `respond` (signatures are ignored), which is why the narrow capability
-    Protocols in `substrate.models` — `ToolCallingResponder`, `StreamingResponder` — state the
+    Protocols in `substrate.agents.model_capabilities` — `ToolCallingResponder`, `StreamingResponder` — state the
     extra capabilities and an adapter declares which it holds. The records (`ModelRequest`,
     `ModelResponse`) live in `substrate.types`, below this module, so naming them here needs no upward
     import; the reference adapters (DeterministicResponder, OllamaResponder) live in

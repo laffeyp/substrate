@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.models import OllamaResponder
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.ollama.responder import ollama_think_field
 
 

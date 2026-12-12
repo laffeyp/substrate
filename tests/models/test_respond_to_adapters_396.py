@@ -16,12 +16,9 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.models import (
-    CliResponder,
-    EnsembleResponder,
-    ProviderQuota,
-    RateLimitedResponder,
-)
+from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.ensemble_responder import EnsembleResponder
+from substrate.agents.rate_limit import ProviderQuota, RateLimitedResponder
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.agents.rate_limit import SemaphorePool
 from tests.support.frozen_model_calls import call_responder_metered

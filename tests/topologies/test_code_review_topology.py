@@ -13,7 +13,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 
 CODE = "def f(x):\n    return x/0\n"

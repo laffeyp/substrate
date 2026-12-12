@@ -42,7 +42,7 @@ import pytest
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.replay import assert_replayable
-from substrate.models import DeterministicResponder
+from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.topology import Topology
 from substrate.testing import assert_event, assert_no_event, assert_sequence
 from substrate.session import UserMessage, session_topology

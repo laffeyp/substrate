@@ -6,7 +6,7 @@ Each topology is a small, self-contained demonstration built ONLY on the public
 `substrate.api` surface (the same surface a third-party topology author has). They are
 dual-mode like the §8 reference topologies: a CI mode with deterministic stand-in
 Producers (proves the wiring, runs every commit, no network) and a walkthrough mode with
-real local LLMs (proves the claim). The model seam is `substrate.models` (the `Responder`
+real local LLMs (proves the claim). The model seam is `substrate.agents` (the `Responder`
 implementations); the `Responder` protocol is public as `substrate.Responder`.
 
 Sprint 140 formalizes a registry + entry-point discovery; until then, import topologies
@@ -30,7 +30,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from substrate.kernel.registration import register_topology
-from ..models import DeterministicResponder
+from ..agents.deterministic_responder import DeterministicResponder
 from ..kernel.topology import Topology
 from .adversarial_pair import adversarial_pair_topology
 from .applications.best_of_n_verified import best_of_n_verified_topology

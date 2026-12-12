@@ -132,7 +132,8 @@ def adversarial_pair_topology(
     and `max_attempts` refinements; the loop stops when a challenge's version reaches the attempt
     cap."""
 
-    from ...models import DeterministicResponder, OllamaResponder
+    from ...agents.deterministic_responder import DeterministicResponder
+    from ...agents.ollama.responder import OllamaResponder
 
     if walkthrough:
         writer = writer_model or OllamaResponder(

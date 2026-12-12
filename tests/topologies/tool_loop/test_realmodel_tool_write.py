@@ -19,7 +19,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import OllamaResponder
+from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from tests.support._sandbox import sandboxed_fs_tools
 from tests.support.session_build import session_config

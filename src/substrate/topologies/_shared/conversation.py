@@ -44,7 +44,8 @@ from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
-from ...models import DeterministicResponder, OllamaResponder
+from ...agents.deterministic_responder import DeterministicResponder
+from ...agents.ollama.responder import OllamaResponder
 from ...agents.model_call import Responder, ModelRequest
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Fragment, Initial, Topology
