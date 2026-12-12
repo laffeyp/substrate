@@ -10,14 +10,15 @@ import subprocess
 from pathlib import Path
 from typing import cast
 
-from substrate.assay.oracle import Verdict
-from substrate.assay.run import CellOutcome, CellSource, UsageTotals
+from substrate.assay.run import CellOutcome, UsageTotals
 from substrate.assay.suite import Arm, Case
-from substrate.assay.swebench import (
+from substrate.assay_format import (
     REASON_FIREWALL_VIOLATION,
     REASON_HARNESS_ERROR,
     REASON_RATE_LIMITED,
     REASON_TIMED_OUT,
+    CellSource,
+    Verdict,
     classify_reason_string,
 )
 from substrate.assay.swebench_errors import SwebenchRunnerError

@@ -72,7 +72,7 @@ REASON_FIREWALL_VIOLATION = "firewall_violation"
 REASON_RATE_LIMITED = "rate_limited"
 
 
-def classify_reason_string(msg: str) -> str:
+def classify_reason_string(message: str) -> str:
     """Sprint 200a (roadmap v2 S9 close): classify a stringified exception (typically
     `repr(exc).lower()` from a `substrate.ProducerFailed.error` payload or from the
     runner's classifier fallback) into a `_HARNESS_REASONS` value.
@@ -89,7 +89,7 @@ def classify_reason_string(msg: str) -> str:
     stderr mentions "docker" for a git error would mis-classify) — the fix is more typed
     raise-sites at the producer boundary, not a smarter regex.
     """
-    m = msg.lower()
+    m = message.lower()
     if "docker" in m or "container" in m:
         return REASON_DOCKER_ERROR
     if "git" in m:
