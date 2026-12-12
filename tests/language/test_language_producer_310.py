@@ -6,6 +6,7 @@ Returned (session vocabulary v0.11 § W). Written before the producer existed.""
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,23 @@ from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
+
+
+def _mask_instrument(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            k: (
+                "<instrument_sha256>"
+                if k == "instrument_sha256"
+                and isinstance(v, str)
+                and re.fullmatch(r"[0-9a-f]{64}", v)
+                else _mask_instrument(v)
+            )
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [_mask_instrument(v) for v in value]
+    return value
 
 
 class Scripted:
@@ -183,12 +201,13 @@ def test_language_frame_stream_is_pinned(tmp_path: Path) -> None:
     """Frame-level pin (sprint 361): the two-turn measured session's whole frame stream,
     LanguageProfile frames included, matches the committed fixture via 359's comparator. The
     tests above assert the profile ordering and values but not the whole frame stream; this pins
-    it. The only per-run noise is the absolute workspace path, normalized to `<WS>`."""
+    it. The per-run noise is the absolute workspace path, normalized to `<WS>`, and the
+    instrument hash, which names the host's zlib build and so differs by platform."""
     root = tmp_path / "record"
     driver = Scripted(lambda n: REPLIES[n])
     _turn(root, driver, "What port does it use?", 0)
     _turn(root, driver, "And the host?", 1)
-    fresh = normalize(_events(root), workspace_paths=(str(tmp_path),))
+    fresh = _mask_instrument(normalize(_events(root), workspace_paths=(str(tmp_path),)))
     diffs = pin_frames(fresh, _FIXTURE_DIR / "language_producer.frames.json")
     assert diffs == [], f"language frame stream diverged from the committed fixture: {diffs[:5]}"
 
