@@ -65,7 +65,15 @@ import msgspec
 from datasets import load_dataset
 
 from substrate.assay.cells import report_from_cells
-from substrate.assay.oracle import Verdict
+from substrate.assay_format import (
+    REASON_FIREWALL_VIOLATION,
+    REASON_HARNESS_ERROR,
+    REASON_RATE_LIMITED,
+    REASON_TIMED_OUT,
+    CellSource,
+    Verdict,
+    classify_reason_string,
+)
 from substrate.assay.preregistration import (
     fingerprint as _fingerprint_shared,
 )

@@ -63,7 +63,7 @@ def test_provenance_detects_a_tampered_margin():
     import hashlib
     import json as _json
 
-    from substrate.assay.cells import provenance_status
+    from substrate.assay_format import provenance_status
 
     cfg = {"strong_model": "s", "weak_models": ["w"], "trials": 10, "margin": 0.1}
     fp = hashlib.sha256(_json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12]

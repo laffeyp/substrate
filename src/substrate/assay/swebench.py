@@ -40,7 +40,18 @@ from msgspec import Struct
 
 from ..kernel.constants import PRODUCER_FAILED
 from ..cli.interpreter import own_interpreter_env
-from .oracle import EXTERNAL_GRADER, LOG_PROJECTION, ExternalGraderOracle, Result, Verdict
+from ..assay_format import (
+    REASON_CONTAINER_CRASHED,
+    REASON_DOCKER_ERROR,
+    REASON_FIREWALL_VIOLATION,
+    REASON_GIT_ERROR,
+    REASON_HARNESS_ERROR,
+    REASON_RATE_LIMITED,
+    REASON_TIMED_OUT,
+    Verdict,
+    classify_reason_string,
+)
+from .oracle import EXTERNAL_GRADER, LOG_PROJECTION, ExternalGraderOracle, Result
 
 # Default grader_error_band for SWE-bench Lite (Xia & Chen 2025, arxiv 2503.15223). Rides on every
 # SWE-bench Result so headline numbers can honestly report `resolved ± band × resolved`. Verified
@@ -57,26 +68,6 @@ KEY_PREDICTION = "model_patch"
 DEFAULT_MODEL_NAME = "substrate-coding-flow"
 
 
-# H-3 (ratified 2026-08-10): the closed set of `reason` strings shared by the oracle and the
-# runner. Every `NO_VERDICT` verdict carries exactly one of these strings; every runner-side
-# cell-level error uses the same lexicon. `pass`/`fail` verdicts carry the empty string.
-# One vocabulary, one translation table (design v3 §"The oracle contract"). Verified callers
-# import the named constants, not the raw literals — the closed set is checked at the writer
-# boundary.
-REASON_TIMED_OUT = "timed_out"
-REASON_CONTAINER_CRASHED = "container_crashed"
-REASON_DOCKER_ERROR = "docker_error"
-REASON_HARNESS_ERROR = "harness_error"
-REASON_GIT_ERROR = "git_error"
-REASON_FIREWALL_VIOLATION = "firewall_violation"
-# Design DESIGN-2026-08-11-responder-rate-limit.md §"Closed-set additions":
-# a provider (Ollama Cloud tier, OpenAI RPM, Anthropic TPM, ...) rate-limited the
-# request. Different from `harness_error` (a harness exception) and from
-# `timed_out` (wall-clock exceeded); a rate-limit is a "capacity denied at the
-# provider's gate" state. The 2026-08-10 N=300 Lite v2 run had 3337 rows that
-# should have carried this reason but landed as no_verdict/harness_error.
-REASON_RATE_LIMITED = "rate_limited"
-
 _HARNESS_REASONS: frozenset[str] = frozenset(
     {
         REASON_TIMED_OUT,
@@ -88,35 +79,6 @@ _HARNESS_REASONS: frozenset[str] = frozenset(
         REASON_RATE_LIMITED,
     }
 )
-
-
-def classify_reason_string(msg: str) -> str:
-    """Sprint 200a (roadmap v2 S9 close): classify a stringified exception (typically
-    `repr(exc).lower()` from a `substrate.ProducerFailed.error` payload or from the
-    runner's classifier fallback) into a `_HARNESS_REASONS` value.
-
-    One source of truth for the classifier's string-repr fallback: both the runner's
-    `_classify_cell_error` (which classifies Python exceptions the cell raised) and the
-    log-projection oracle (which classifies error strings on record events) route their
-    string checks through this helper. Prevents drift where the runner grew a new
-    substring match and the oracle stayed on the old set.
-
-    Match order matches the runner's fallback: docker/container → docker_error;
-    git → git_error; rate-limit-ish → rate_limited; anything else → harness_error.
-    The substring matches are known imprecise (a subprocess.CalledProcessError whose
-    stderr mentions "docker" for a git error would mis-classify) — the fix is more typed
-    raise-sites at the producer boundary, not a smarter regex.
-    """
-    m = msg.lower()
-    if "docker" in m or "container" in m:
-        return REASON_DOCKER_ERROR
-    if "git" in m:
-        return REASON_GIT_ERROR
-    if "rate" in m and "limit" in m:
-        return REASON_RATE_LIMITED
-    if "timeout" in m or "timed out" in m:
-        return REASON_TIMED_OUT
-    return REASON_HARNESS_ERROR
 
 
 # Per-repo wall-clock timeouts for the harness (seconds). Loaded from swebench_timeouts.json
@@ -1133,13 +1095,6 @@ __all__ = [
     "KEY_PREDICTION",
     "DEFAULT_MODEL_NAME",
     "HarnessOutcome",
-    "REASON_CONTAINER_CRASHED",
-    "REASON_DOCKER_ERROR",
-    "REASON_FIREWALL_VIOLATION",
-    "REASON_GIT_ERROR",
-    "REASON_HARNESS_ERROR",
-    "REASON_RATE_LIMITED",
-    "REASON_TIMED_OUT",
     "SwebenchRecordOracle",
     "SwebenchExtractOnlyOracle",
     "batch_grade_from_records",

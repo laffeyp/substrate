@@ -24,7 +24,8 @@ from substrate.assay import (
     build_report,
     run_suite,
 )
-from substrate.assay.oracle import LOG_PROJECTION, Verdict
+from substrate.assay.oracle import LOG_PROJECTION
+from substrate.assay_format import Verdict
 from substrate.models import ModelRequest
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

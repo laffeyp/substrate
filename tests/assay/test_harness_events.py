@@ -38,7 +38,7 @@ def test_empty_patch_emits_call_fired_then_completed(capsys, tmp_path):
     """The empty-patch fast path returns Verdict.FAIL immediately without spawning the
     harness. Emits `HarnessCallFired` on entry and `HarnessCompleted` (verdict=fail) on
     the fast-path terminal."""
-    from substrate.assay.oracle import Verdict
+    from substrate.assay_format import Verdict
     from substrate.assay.swebench import run_swebench_one
 
     outcome = run_swebench_one(

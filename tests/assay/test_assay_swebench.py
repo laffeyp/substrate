@@ -14,12 +14,8 @@ import json
 
 import pytest
 
-from substrate.assay.oracle import EXTERNAL_GRADER, Verdict
-from substrate.assay.swebench import (
-    _HARNESS_REASONS,
-    KEY_INSTANCE_ID,
-    KEY_MODEL,
-    KEY_PREDICTION,
+from substrate.assay.oracle import EXTERNAL_GRADER
+from substrate.assay_format import (
     REASON_CONTAINER_CRASHED,
     REASON_DOCKER_ERROR,
     REASON_FIREWALL_VIOLATION,
@@ -27,6 +23,13 @@ from substrate.assay.swebench import (
     REASON_HARNESS_ERROR,
     REASON_RATE_LIMITED,
     REASON_TIMED_OUT,
+    Verdict,
+)
+from substrate.assay.swebench import (
+    _HARNESS_REASONS,
+    KEY_INSTANCE_ID,
+    KEY_MODEL,
+    KEY_PREDICTION,
     HarnessOutcome,
     make_prediction,
     model_patch_from_record,

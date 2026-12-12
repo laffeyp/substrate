@@ -17,7 +17,7 @@ whole boundary (H-3 ratified 2026-08-10)."""
 
 from __future__ import annotations
 
-from .swebench import (
+from ..assay_format import (
     REASON_CONTAINER_CRASHED,
     REASON_DOCKER_ERROR,
     REASON_GIT_ERROR,

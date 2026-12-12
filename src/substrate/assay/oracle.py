@@ -20,11 +20,12 @@ a reproducible one — the honesty the design demands, enforced in the data rath
 
 from __future__ import annotations
 
-import enum
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Protocol, runtime_checkable
 
 from msgspec import Struct
+
+from ..assay_format import Verdict
 
 # A record is what `substrate.api.read_record` yields: an ordered sequence of envelope dicts, each
 # with at least "kind" and "payload". The Oracle reads it; it does not depend on how it was produced.
@@ -33,25 +34,6 @@ Record = Iterable[Envelope]
 
 LOG_PROJECTION = "log-projection"
 EXTERNAL_GRADER = "external-grader"
-
-
-class Verdict(enum.StrEnum):
-    """The three-state grade outcome for one inner run (H-1 ratified 2026-08-10; see
-    `docs/DESIGN-2026-08-10-swebench-confirmatory-revert-v3.md` and `process/BLACKBOARD.md`
-    ## Decisions 2026-08-10). `PASS` and `FAIL` are the ordinary outcomes — the graded run
-    produced a definitive verdict. `NO_VERDICT` is the honest third state — the graded run
-    completed with no reliable answer (harness timeout, container crash, docker error, harness
-    exception). Names `PASS/FAIL` (not `RESOLVED/NOT_RESOLVED`) because `Result` is the general
-    assay contract; the enum reads correctly for every oracle class, not only SWE-bench.
-
-    Silence at any grader layer becomes a typed `NO_VERDICT` at the oracle, so the runner and
-    the report can count what happened. The old shape rolled harness silence into `passed=False`;
-    the 2026-08-10 postmortem records the cost of that shape (517 silent fails on Verified pass
-    1). This enum closes the gap at the vocabulary layer."""
-
-    PASS = "pass"  # noqa: S105 — a verdict word, not a credential
-    FAIL = "fail"
-    NO_VERDICT = "no_verdict"
 
 
 class Result(Struct, frozen=True):

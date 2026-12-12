@@ -36,7 +36,7 @@ from pathlib import Path
 
 from substrate.kernel.log.record import read_record
 from substrate.assay import run_arm_on_case
-from substrate.assay.cells import CellSource
+from substrate.assay_format import CellSource
 from substrate.assay.coding import coding_suite
 from substrate.assay.coding_problems import coding_problem_bank
 from substrate.assay.preregistration import fingerprint as _fingerprint
@@ -146,7 +146,8 @@ def _print_report() -> None:
     # The report is ALWAYS derived from the recorded cells + meta (cells.report_from_cells), so the
     # margin is BOUND to the run's pre-registered config — never the env at report time (gate 3: no
     # post-hoc margin). A differing BENCH_MARGIN is ignored, with a note.
-    from substrate.assay.cells import read_rows, report_from_cells
+    from substrate.assay.cells import report_from_cells
+    from substrate.assay_format import read_rows
     from substrate.assay.stats import equivalence_power_floor
 
     if not CELLS.exists():

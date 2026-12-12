@@ -67,7 +67,8 @@ def test_solve_and_grade_topology_builds(tmp_path):
 def test_log_projection_oracle_reads_grade_result_pass(tmp_path):
     """A record with one `GradeResult(verdict="pass")` → oracle returns Verdict.PASS,
     replayable=True."""
-    from substrate.assay.oracle import LOG_PROJECTION, Verdict
+    from substrate.assay.oracle import LOG_PROJECTION
+    from substrate.assay_format import Verdict
     from substrate.assay.swebench import swebench_log_projection_oracle
 
     oracle = swebench_log_projection_oracle()
@@ -90,7 +91,7 @@ def test_log_projection_oracle_reads_grade_result_pass(tmp_path):
 def test_log_projection_oracle_reads_grade_result_fail_with_reason(tmp_path):
     """A record with `GradeResult(verdict="no_verdict", reason="timed_out")` →
     Verdict.NO_VERDICT with the reason surfaced."""
-    from substrate.assay.oracle import Verdict
+    from substrate.assay_format import Verdict
     from substrate.assay.swebench import swebench_log_projection_oracle
 
     oracle = swebench_log_projection_oracle()
@@ -114,7 +115,7 @@ def test_log_projection_oracle_reads_grade_result_fail_with_reason(tmp_path):
 def test_log_projection_oracle_no_grade_result_returns_fail():
     """A record with no `GradeResult` — the topology never selected a patch — returns
     Verdict.FAIL with the "no GradeResult on record" detail."""
-    from substrate.assay.oracle import Verdict
+    from substrate.assay_format import Verdict
     from substrate.assay.swebench import swebench_log_projection_oracle
 
     oracle = swebench_log_projection_oracle()

@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.assay.oracle import EXTERNAL_GRADER, Result, Verdict
+from substrate.assay.oracle import EXTERNAL_GRADER, Result
+from substrate.assay_format import Verdict
 from substrate.assay.report import build_report
 from substrate.assay.run import CaseResult, UsageTotals
 from substrate.assay.suite import FULL, Arm, Case, Suite
