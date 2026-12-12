@@ -60,17 +60,17 @@ def first_divergence(rec_a: Any, rec_b: Any) -> Divergence | None:
     they are equivalent (technical §14, conformance check 13). The comparison sequence is
     (kind, canonical payload hash) per frame in seq order; supplementary metadata (t,
     host, config) is excluded by construction (it is never hashed here)."""
-    env_a = load_envelopes(rec_a)
-    env_b = load_envelopes(rec_b)
-    seq_a = [(str(e.get("kind")), _payload_hash(e)) for e in env_a]
-    seq_b = [(str(e.get("kind")), _payload_hash(e)) for e in env_b]
+    envelope_a = load_envelopes(rec_a)
+    envelope_b = load_envelopes(rec_b)
+    seq_a = [(str(e.get("kind")), _payload_hash(e)) for e in envelope_a]
+    seq_b = [(str(e.get("kind")), _payload_hash(e)) for e in envelope_b]
     # (seq_a / seq_b are the D-8 comparison sequences: (kind, decision-identity hash).)
     n = min(len(seq_a), len(seq_b))
     for i in range(n):
         if seq_a[i] != seq_b[i]:
             return Divergence(
                 index=i,
-                seq=int(env_a[i].get("seq", i)),
+                seq=int(envelope_a[i].get("seq", i)),
                 kind_a=seq_a[i][0],
                 kind_b=seq_b[i][0],
                 hash_a=seq_a[i][1],
@@ -80,7 +80,7 @@ def first_divergence(rec_a: Any, rec_b: Any) -> Divergence | None:
         return None
     # One record is a strict prefix of the other — the first extra frame is the divergence.
     if len(seq_a) > len(seq_b):
-        extra = env_a[n]
+        extra = envelope_a[n]
         return Divergence(
             index=n,
             seq=int(extra.get("seq", n)),
@@ -89,7 +89,7 @@ def first_divergence(rec_a: Any, rec_b: Any) -> Divergence | None:
             hash_a=seq_a[n][1],
             hash_b=None,
         )
-    extra = env_b[n]
+    extra = envelope_b[n]
     return Divergence(
         index=n,
         seq=int(extra.get("seq", n)),
@@ -120,12 +120,12 @@ def all_divergences(
     `first_divergence(rec_a, rec_b) is None` (same per-frame identity, same length).
     """
     name_map = name_map or {}
-    env_a = load_envelopes(rec_a)
-    env_b = load_envelopes(rec_b)
+    envelope_a = load_envelopes(rec_a)
+    envelope_b = load_envelopes(rec_b)
     diffs: list[FrameDiff] = []
-    n = min(len(env_a), len(env_b))
+    n = min(len(envelope_a), len(envelope_b))
     for i in range(n):
-        ea, eb = env_a[i], env_b[i]
+        ea, eb = envelope_a[i], envelope_b[i]
         seq = int(ea.get("seq", i))
         kind_a = name_map.get(str(ea.get("kind")), str(ea.get("kind")))
         kind_b = str(eb.get("kind"))
@@ -144,8 +144,8 @@ def all_divergences(
         pa = _apply_name_map(ea.get("kind"), _normalized_payload(ea), name_map)
         pb = _normalized_payload(eb)
         diffs.extend(_payload_field_diffs(i, seq, kind_a, kind_b, pa, pb))
-    for i in range(n, len(env_a)):  # record A has frames B does not
-        ea = env_a[i]
+    for i in range(n, len(envelope_a)):  # record A has frames B does not
+        ea = envelope_a[i]
         kind_a = name_map.get(str(ea.get("kind")), str(ea.get("kind")))
         diffs.append(
             FrameDiff(
@@ -158,8 +158,8 @@ def all_divergences(
                 value_b=None,
             )
         )
-    for i in range(n, len(env_b)):  # record B has frames A does not
-        eb = env_b[i]
+    for i in range(n, len(envelope_b)):  # record B has frames A does not
+        eb = envelope_b[i]
         diffs.append(
             FrameDiff(
                 index=i,
