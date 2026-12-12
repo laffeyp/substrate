@@ -25,10 +25,10 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences, first_divergence
 from substrate import topologies as bundled
 from tests.support.ci_session import calculator_ci_session
+from tests.support.time_budget import run_as_recorded
 
 # The sixteen topologies named in the card (swebench_repair is research and left the registry). Used only as a fixed cross-check against what is
 # discovered on disk and registered in BUNDLED; the parametrization itself runs off the discovered
@@ -118,10 +118,10 @@ async def test_fresh_ci_run_matches_committed_record(topology: str, tmp_path: Pa
 
     fresh = tmp_path / f"{topology}-fresh"
     factory = calculator_ci_session if key in _CI_SESSION_RECORDS else bundled.BUNDLED[key]
-    await Runtime(fresh).run(factory())
+    envelopes = await run_as_recorded(fresh, factory)
 
-    diffs = all_divergences(fresh, committed, {})
-    first = first_divergence(fresh, committed)
+    diffs = all_divergences(envelopes, committed, {})
+    first = first_divergence(envelopes, committed)
     # 359's invariant: the empty-map comparator agrees with first_divergence in both directions.
     assert (diffs == []) == (first is None), (
         f"{topology}: comparator and first_divergence disagree — "

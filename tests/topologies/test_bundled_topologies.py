@@ -9,9 +9,8 @@ from click.testing import CliRunner
 
 from substrate.cli import main
 from substrate.cli._common import EXIT_OK
-from substrate.kernel.constants import BUDGET_US
 from substrate.topologies import names
-from tests.support.time_budget import NO_BUDGET_US
+from tests.support.time_budget import run_as_recorded
 
 
 @pytest.mark.timeout(30)
@@ -64,15 +63,11 @@ async def test_committed_record_is_current(tmp_path, name):
     # RunStarted.topology and silently strands the record, while Level-2 replay — which checks the
     # record against ITSELF — still passes. So replay alone cannot catch staleness; a fresh run vs
     # the committed record can. (int->Any on ToolResult.output stranded tool_loop's record until regen.)
-    from substrate.kernel.log.record_reader import read_record
-    from substrate.kernel.runtime import Runtime
     from substrate.record_views.divergence import first_divergence
     from substrate import topologies as bundled
 
-    await Runtime(tmp_path / name, budget_us=NO_BUDGET_US).run(bundled.BUNDLED[name]())
-    fresh = list(read_record(tmp_path / name))
+    fresh = await run_as_recorded(tmp_path / name, bundled.BUNDLED[name])
     rs = next(e for e in fresh if e["kind"] == "substrate.RunStarted")
-    rs["payload"]["config"]["budget_us"] = BUDGET_US
     # GUARD (review #52): only an all-deterministic topology can regenerate byte-identically. Skip —
     # LOUDLY, with a named reason — a non-deterministic bundled topology, so the gate never mistakes
     # non-determinism for a stale record (a false-fail). Every BUNDLED entry is deterministic today;
