@@ -11,7 +11,8 @@ from msgspec import Struct
 
 from substrate.kernel.constants import RUN_FINALISED, RUN_STARTED
 from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime, append_at_rest
+from substrate.kernel.external_event import append_at_rest
+from substrate.kernel.runtime import Runtime
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 RULING_6 = "ruling 6; fixed by B9"

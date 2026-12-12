@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeGuard
 
 from substrate.kernel.log.record import read_range
-from substrate.kernel.runtime import current_record_root
+from substrate.kernel.run_result import current_record_root
 from substrate.kernel.topology import RegistrationError
 from substrate.kernel.trigger import Once, PerEvent
 from substrate.termination import any_of, finalise_on, pause_await_input

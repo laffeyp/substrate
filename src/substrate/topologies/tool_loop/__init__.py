@@ -172,7 +172,7 @@ def emit_tool_progress(
     the same shape `SessionRegistry.interrupt` uses for its cancel and
     signal closures.
     """
-    from ...kernel.runtime import _CURRENT_RUNTIME
+    from ...kernel.run_result import _CURRENT_RUNTIME
 
     runtime = _CURRENT_RUNTIME.get()
     if runtime is None:
@@ -188,7 +188,7 @@ def _build_tool_context(call_id: str, tool: str, step: int, cancel_hooks: list[A
     """The `ToolContext` for ONE tool call: its per-call state as a value. `report_progress` posts a chunk attributed
     to this call (the caller owns the offset and the eof flag); `on_cancel` appends to the call's
     own `cancel_hooks` list, which the producer runs when the call is cancelled."""
-    from ...kernel.runtime import _CURRENT_RUNTIME, current_record_root
+    from ...kernel.run_result import _CURRENT_RUNTIME, current_record_root
 
     def report_progress(chunk: str, *, offset: int, eof: bool) -> None:
         emit_tool_progress(

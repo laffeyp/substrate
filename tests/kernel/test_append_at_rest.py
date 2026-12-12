@@ -20,7 +20,8 @@ from substrate.kernel.constants import BLOB_THRESHOLD_BYTES, TERMINATION_MATCHED
 from substrate.kernel.errors import BusLockedError
 from substrate.kernel.log.record import read_record
 from substrate.kernel.producer import Producer
-from substrate.kernel.runtime import RecordNotAtRestError, Runtime, append_at_rest
+from substrate.kernel.external_event import RecordNotAtRestError, append_at_rest
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, RegistrationError, Topology
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 

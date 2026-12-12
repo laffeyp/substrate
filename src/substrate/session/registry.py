@@ -84,7 +84,8 @@ from substrate.kernel.log.record import (
     read_record,
     resolve_blob_payload,
 )
-from substrate.kernel.runtime import Runtime, append_at_rest
+from substrate.kernel.external_event import append_at_rest
+from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import Decision
 from substrate.models import DriverParamKey
 from substrate.kernel.errors import CRCMismatchError
