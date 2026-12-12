@@ -47,15 +47,15 @@ def finalisation_payloads(
     # payload does not crash finalisation, but the drop is NOT silent — the reason is
     # recorded on the RunFinalised frame (nothing consequential is silent, product §1).
     payload: dict[str, Any] = {}
-    fp: Any = None
+    fingerprint: Any = None
     result_payload: Any | None = None
     drop_reason: str | None = None
     try:
-        fp = termination.finalisation_payload(ctx)
+        fingerprint = termination.finalisation_payload(ctx)
     except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
         drop_reason = f"finalisation callback raised: {describe_error(exc)}"
-    if fp is not None and drop_reason is None:
-        sc = try_canonical(fp)
+    if fingerprint is not None and drop_reason is None:
+        sc = try_canonical(fingerprint)
         if sc.ok:
             # Claim Check split (Sprint 095): the record carries the stub when
             # oversized; RunResult carries the payload. Sprint 092a changed
@@ -80,17 +80,17 @@ def kernel_error_terminal(exc: Exception) -> FailureTerminal:
 
 def stuck_quiescent_terminal(termination: TerminationPolicy) -> FailureTerminal:
     policy = termination.name
-    msg = (
+    message = (
         f"RunStuckQuiescent: the run went quiescent (no inflight Producers, no queued or "
         f"control work) but TerminationPolicy {policy!r} returned CONTINUE, so it can never "
         f"finalise. A resumable run MUST finalise on a PROCESS-LOCAL condition (quiescence "
         f"or a count threshold), not all_completed — see Runtime.resume / pause_await_input."
     )
     return FailureTerminal(
-        error=msg,
+        error=message,
         payload={
             "reason": RunFailureReason.STUCK_QUIESCENT,
             "policy": policy,
-            "error": msg,
+            "error": message,
         },
     )
