@@ -384,7 +384,7 @@ async def test_conformance_basic_embedded_manifest_exports_and_crossing(tmp_path
     # the conformance check-7 shape, class-keyed: the manifest records the SAME
     # {inner_kind_name: outer_schema_name} map the string-keyed form recorded, and the mapped
     # kind crosses onto the outer bus.
-    from substrate.conformance.conformance import _BASIC, CountReached
+    from substrate.conformance.run_checks import _BASIC, CountReached
 
     emb = Embedded.of(_BASIC, (OuterTick,), exports={CountReached: OuterTick})
     outer = Topology(

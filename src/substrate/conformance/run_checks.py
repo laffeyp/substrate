@@ -1,46 +1,22 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The 17-check conformance suite — the v1.0 release gate (product §7; CT-5 spine).
-
-Each check builds the smallest canonical topology that exercises one product-§7 property,
-runs it, and asserts the property over the resulting RECORD (the product surface), returning
-a typed CheckResult. Most properties are already proven per-wave in the test suite; this
-module ASSEMBLES them behind one runnable gate (`substrate conformance`).
-
-Three-state status — honesty over green-ness (the whole point of the A1 amendment):
-  - PASS     the property holds.
-  - FAIL     the property does not hold (the suite, and the CLI, exit non-zero).
-  - DEFERRED the check is an explicit, spec-amended deferral (check 6, Level-3b byte-identity
-             — product amendment A1.1). A DEFERRED check is NOT a pass and NOT a fail: it is
-             surfaced distinctly, and the release-gate caller decides (v1.0 ships with
-             check 6 deferred per A1.1). A deferred check must NEVER read as green — that is
-             exactly the silent-pass the amendment exists to prevent.
-
-The suite is pure-async and self-contained (it constructs its own topologies in a temp
-dir); `substrate conformance` drives it via the CLI.
-"""
 
 from __future__ import annotations
 
-import enum
-import tempfile
 import time
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 from msgspec import Struct
 
 # Direct concrete-module imports (NOT via substrate.api): conformance is an internal module,
 # and importing api here would form a cycle (api re-exports run_conformance for the CLI).
 from ..kernel.constants import (
-    INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,
     PRODUCER_COMPLETED,
     PRODUCER_EMITTED_INVALID,
     PRODUCER_FAILED,
-    PRODUCER_STARTED,
     RUN_FINALISED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
@@ -54,68 +30,16 @@ from ..kernel.constants import (
 from ..kernel.producer import Embedded, Producer
 from ..kernel.topology import Initial, Topology
 from ..kernel.trigger import Trigger
-from ..kernel.errors import BusLockedError, ProducerNotFound
 from ..composition import EmbeddedInput
 from ..kernel.termination import Decision, TerminationPolicy
 from ..termination import quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.trigger import Once, PerEvent
-from ..views import KindCount
 from ..kernel.event import ProducerFailed
-from ..record import first_divergence, trace_ancestry, view_at
+from ..record import first_divergence
 from ..replay import replay
 from ..kernel.log.record import read_record
-
-
-class Status(enum.StrEnum):
-    """The outcome of one conformance check: PASS, FAIL, DEFERRED (spec-amended "not shippable
-    in v1.0" — only check 6's Level-3b clause, A1.1), or SKIPPED (not exercised on this
-    invocation, e.g. check 15 under --no-perf). DEFERRED and SKIPPED are deliberately distinct
-    so a skip never reads as a ruled deferral."""
-
-    PASS = "PASS"  # noqa: S105 — a verdict word, not a credential
-    FAIL = "FAIL"
-    # DEFERRED is reserved for a SPEC-AMENDED deferral (check 6's Level-3b clause, A1.1) — a
-    # real, ruled "not shippable in v1.0" state. SKIPPED is for a run-time skip (e.g. check 15
-    # under --no-perf) — NOT spec-amended, just not exercised on this invocation. Keeping them
-    # distinct so a --no-perf skip never reads as the spec-amended deferral (review #5 FIX B).
-    DEFERRED = "DEFERRED"
-    SKIPPED = "SKIPPED"
-
-
-@dataclass(frozen=True)
-class CheckResult:
-    number: int
-    name: str
-    status: Status
-    detail: str
-
-
-@dataclass(frozen=True)
-class ConformanceReport:
-    results: tuple[CheckResult, ...]
-
-    @property
-    def passed(self) -> int:
-        return sum(1 for r in self.results if r.status is Status.PASS)
-
-    @property
-    def failed(self) -> int:
-        return sum(1 for r in self.results if r.status is Status.FAIL)
-
-    @property
-    def deferred(self) -> int:
-        return sum(1 for r in self.results if r.status is Status.DEFERRED)
-
-    @property
-    def skipped(self) -> int:
-        return sum(1 for r in self.results if r.status is Status.SKIPPED)
-
-    @property
-    def all_non_failing(self) -> bool:
-        """True iff no check FAILED (deferred/skipped checks do not fail the gate — but they
-        are reported DISTINCTLY; the release-gate caller owns the deferred/skipped policy)."""
-        return self.failed == 0
+from .result import CheckResult, Status
 
 
 # ── shared fixtures ────────────────────────────────────────────────────────────
@@ -416,282 +340,3 @@ async def _check_9_determinism(root: Path) -> CheckResult:
     if r_a.counts == r_b.counts and first_divergence(root, second) is None:
         return CheckResult(9, "Determinism", Status.PASS, "replay stable; two runs D-8-equivalent")
     return CheckResult(9, "Determinism", Status.FAIL, "replay or D-8 equivalence broken")
-
-
-async def _check_10_locking(root: Path) -> CheckResult:
-    from ..kernel.log import locking
-
-    persist = root.parent / "c10-persist"
-    fd = locking.acquire_lock(persist, start_time=time.time())
-    try:
-        Runtime(persist, persistent=True)  # construction is fine; run() acquires
-        try:
-            await Runtime(persist, persistent=True).run(_BASIC)
-            return CheckResult(
-                10, "Persistent-bus locking", Status.FAIL, "second runtime did not fail fast"
-            )
-        except BusLockedError:
-            return CheckResult(
-                10,
-                "Persistent-bus locking",
-                Status.PASS,
-                "second runtime failed fast (BusLockedError)",
-            )
-    finally:
-        locking.release_lock(fd)
-
-
-async def _check_11_provenance(root: Path) -> CheckResult:
-    async def doubler(inp: Any) -> AsyncIterator[CountReached]:
-        yield CountReached(n=inp["n"] * 2)
-
-    doubler_p: Producer[Any, CountReached] = Producer(doubler, (CountReached,))
-    cascade: Trigger[CountReached, Any] = Trigger(
-        on=CountReached,
-        start=doubler_p,
-        input=lambda c: {"n": c.event.n},
-        policy=PerEvent(),
-    )
-    topo = Topology(
-        producers=(_COUNTER, doubler_p),
-        triggers=(cascade,),
-        initial=(Initial(_COUNTER, None),),
-        termination=quiescence(),
-    )
-    await Runtime(root).run(topo)
-    envs = list(read_record(root))
-    started = [e for e in envs if e["kind"] == PRODUCER_STARTED]
-    try:
-        for st in started:
-            inst = st["payload"]["producer"]["instance"]
-            chain = trace_ancestry(root, inst)
-            if chain[-1].cause != "RunStarted":
-                return CheckResult(
-                    11, "Provenance closure", Status.FAIL, f"{inst} does not trace to RunStarted"
-                )
-    except ProducerNotFound as exc:
-        return CheckResult(11, "Provenance closure", Status.FAIL, f"dangling producer: {exc}")
-    return CheckResult(
-        11, "Provenance closure", Status.PASS, f"all {len(started)} producers trace to RunStarted"
-    )
-
-
-async def _check_12_view_at(root: Path) -> CheckResult:
-    await Runtime(root).run(_BASIC)
-    envs = list(read_record(root))
-    cr_seqs = [e["seq"] for e in envs if e["kind"] == "CountReached"]
-    at_2 = view_at(root, cr_seqs[1], KindCount("CountReached"))
-    at_last = view_at(root, max(e["seq"] for e in envs), KindCount("CountReached"))
-    if at_2 == 2 and at_last == 3:
-        return CheckResult(
-            12, "View-at fidelity", Status.PASS, "view_at folds match observed counts"
-        )
-    return CheckResult(
-        12, "View-at fidelity", Status.FAIL, f"view_at(2)={at_2} view_at(last)={at_last}"
-    )
-
-
-async def _check_13_divergence(root: Path) -> CheckResult:
-    async def from_list(inp: Any) -> AsyncIterator[CountReached]:
-        for n in inp["values"]:
-            yield CountReached(n=n)
-
-    # one counter whose values come from its input; two runs differ at the third value, so
-    # first_divergence localizes the perturbed decision. The Producer kind derives from the body.
-    def built(values: list[int]) -> Topology:
-        c: Producer[Any, CountReached] = Producer(from_list, (CountReached,))
-        return Topology(
-            producers=(c,),
-            initial=(Initial(c, {"values": values}),),
-            termination=threshold_count(PRODUCER_COMPLETED, 1),
-        )
-
-    b_root = root.parent / "c13-b"
-    await Runtime(root).run(built([1, 2, 3]))
-    await Runtime(b_root).run(built([1, 2, 99]))
-    div = first_divergence(root, b_root)
-    if div is not None and div.hash_a != div.hash_b:
-        return CheckResult(
-            13,
-            "Divergence localization",
-            Status.PASS,
-            f"localized at index {div.index} (seq {div.seq})",
-        )
-    return CheckResult(
-        13, "Divergence localization", Status.FAIL, "perturbed decision not localized"
-    )
-
-
-async def _check_14_diagnostic_invariance(root: Path) -> CheckResult:
-    on_root = root.parent / "c14-on"
-    await Runtime(root).run(_BASIC)
-    await Runtime(on_root, diagnostics=True).run(_BASIC)
-    if first_divergence(root, on_root) is None:
-        return CheckResult(
-            14, "Diagnostic invariance", Status.PASS, "bus D-8-identical with diagnostics on/off"
-        )
-    return CheckResult(14, "Diagnostic invariance", Status.FAIL, "diagnostics perturbed the bus")
-
-
-async def _check_15_perf(root: Path) -> CheckResult:
-    # A LIGHTWEIGHT floor probe (the full pytest-benchmark gate + regression-vs-previous-tag
-    # is the dedicated benchmark, test_perf.py). Here: measure append throughput at the
-    # F-PRED-1 filtered reference shape and report the REAL number. v1.0 first release has no
-    # previous tag, so the regression clause is N/A; the floor is the gate. Honest: if the
-    # floor is not met on THIS hardware, FAIL with the measured rate (do not fudge).
-    # Floor = 40,000 appends/sec per product amendment A2.1 (the original 100K was derived from
-    # a prototype that did not measure the required RFC-8785 canonical encoding; recalibrated
-    # to a ~28% margin under the measured ~56K). The dominant per-append cost is the
-    # pure-Python rfc8785 encoder (D-7-required, unchanged); a compiled JCS encoder is the
-    # post-1.0 lever if a deterministic firehose ever needs more.
-    from .conformance_perf import measure_append_rate
-
-    rate, n = await measure_append_rate(root)
-    floor = 40_000  # product amendment A2.1 (was 100K)
-    if rate >= floor:
-        return CheckResult(
-            15,
-            "Performance floor (N-PERF-1)",
-            Status.PASS,
-            f"{rate:,.0f} appends/sec (n={n}, floor {floor:,})",
-        )
-    return CheckResult(
-        15,
-        "Performance floor (N-PERF-1)",
-        Status.FAIL,
-        f"{rate:,.0f} appends/sec < floor {floor:,} on this hardware (n={n}) — measured, not fudged",
-    )
-
-
-async def _check_16_torn_tail(root: Path) -> CheckResult:
-    await Runtime(root).run(_BASIC)
-    hot = next(p for p in root.glob("events-*.jsonl"))
-    data = hot.read_bytes()
-    # truncate mid-final-frame (simulate a crash): keep all but the last 5 bytes of the tail
-    lines = data.splitlines(keepends=True)
-    torn = b"".join(lines[:-1]) + lines[-1][:-5]
-    hot.write_bytes(torn)
-    recovered = list(read_record(root))
-    # §7 check 16: recover to EXACTLY the last complete frame, AND replay Levels 1 AND 2
-    # SUCCEED on the recovered record. Assert both levels (not just Level 1).
-    r1 = replay(recovered, level="1")
-    r2 = replay(recovered, level="2")
-    recovered_exactly = r1.frame_count == len(recovered) and len(recovered) == len(lines) - 1
-    levels_ok = r1.frame_count == len(recovered) and not r2.mismatches
-    if recovered_exactly and levels_ok:
-        return CheckResult(
-            16,
-            "Torn-tail recovery",
-            Status.PASS,
-            f"recovered to last complete frame ({len(recovered)}); replay Levels 1+2 succeed",
-        )
-    return CheckResult(
-        16,
-        "Torn-tail recovery",
-        Status.FAIL,
-        "did not recover to last complete frame / replay failed",
-    )
-
-
-async def _check_17_input_build_failed(root: Path) -> CheckResult:
-    async def producer_ok(_input: Any) -> AsyncIterator[CountReached]:
-        yield CountReached(n=1)
-
-    def _raise(c: Any) -> Any:
-        raise ValueError("input builder boom")
-
-    # two Producers share the `producer_ok` body, so each pins a `key` for a distinct kind. The
-    # Trigger's input builder raises, so a sequenced InputBuildFailed lands and the target
-    # Producer (`producer-ok-c`) never starts.
-    a_p: Producer[Any, CountReached] = Producer(producer_ok, (CountReached,), key="a")
-    c_p: Producer[Any, CountReached] = Producer(producer_ok, (CountReached,), key="c")
-    build_fails: Trigger[CountReached, Any] = Trigger(
-        on=CountReached,
-        start=c_p,
-        input=_raise,
-        policy=PerEvent(),
-    )
-    topo = Topology(
-        producers=(a_p, c_p),
-        triggers=(build_fails,),
-        initial=(Initial(a_p, None),),
-        termination=quiescence(),
-    )
-    await Runtime(root).run(topo)
-    envs = list(read_record(root))
-    ibf = [
-        e
-        for e in envs
-        if e["kind"] == INPUT_BUILD_FAILED and e["payload"].get("trigger_id") == build_fails.id
-    ]
-    started_c = [
-        e
-        for e in envs
-        if e["kind"] == PRODUCER_STARTED and e["payload"]["producer"]["kind"] == c_p.kind
-    ]
-    if ibf and not started_c:
-        return CheckResult(
-            17,
-            "InputBuildFailed visibility",
-            Status.PASS,
-            "input_builder raise -> sequenced event; no Producer started",
-        )
-    return CheckResult(
-        17,
-        "InputBuildFailed visibility",
-        Status.FAIL,
-        "InputBuildFailed not recorded or Producer started",
-    )
-
-
-_CHECKS: tuple[Callable[[Path], Awaitable[CheckResult]], ...] = (
-    _check_1_retry_enrichment,
-    _check_2_single_cascade,
-    _check_3_backpressure,
-    _check_4_invalid_emission,
-    _check_5_quiescence,
-    _check_6_replay_roundtrip,
-    _check_7_export_boundary,
-    _check_8_quarantine,
-    _check_9_determinism,
-    _check_10_locking,
-    _check_11_provenance,
-    _check_12_view_at,
-    _check_13_divergence,
-    _check_14_diagnostic_invariance,
-    _check_15_perf,
-    _check_16_torn_tail,
-    _check_17_input_build_failed,
-)
-
-
-async def run_conformance(*, include_perf: bool = True) -> ConformanceReport:
-    """Run all 17 conformance checks, each in its own temp record root. Returns a typed
-    report; the caller (the CLI / CI) decides the exit policy. `include_perf=False` skips the
-    perf floor probe (check 15) — used where the dedicated benchmark covers it."""
-    results: list[CheckResult] = []
-    with tempfile.TemporaryDirectory(prefix="substrate-conformance-") as tmp:
-        base = Path(tmp)
-        for i, check in enumerate(_CHECKS, start=1):
-            if i == 15 and not include_perf:
-                # SKIPPED (run-time skip), NOT DEFERRED (spec-amended) — a --no-perf skip is
-                # not a ruled deferral (review #5 FIX B). The default `substrate conformance`
-                # (no --no-perf) DOES run it and FAILs honestly if the floor is unmet.
-                results.append(
-                    CheckResult(
-                        15,
-                        "Performance floor (N-PERF-1)",
-                        Status.SKIPPED,
-                        "skipped on this invocation (--no-perf); the dedicated benchmark + the "
-                        "default `substrate conformance` measure it for real",
-                    )
-                )
-                continue
-            root = base / f"check-{i:02d}"
-            try:
-                results.append(await check(root))
-            except Exception as exc:  # noqa: BLE001 — a check raising is itself a FAIL, with the error
-                results.append(
-                    CheckResult(i, check.__name__, Status.FAIL, f"check raised: {exc!r}")
-                )
-    return ConformanceReport(results=tuple(results))

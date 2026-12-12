@@ -9,7 +9,7 @@ import sys
 
 import click
 
-from substrate.conformance.conformance import run_conformance
+from substrate.conformance.report import run_conformance
 from . import main
 from ._common import (
     EXIT_FAILED,
