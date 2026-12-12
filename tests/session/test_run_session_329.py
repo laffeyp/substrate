@@ -38,6 +38,8 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     repo.mkdir()
     (repo / "a.txt").write_text("a\n")
     ensure_repository(repo)
+    _git(repo, "config", "user.name", "tester")
+    _git(repo, "config", "user.email", "tester@localhost.invalid")
     return repo, _git(repo, "rev-parse", "HEAD")
 
 
