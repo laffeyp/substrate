@@ -15,7 +15,7 @@ class _ProgressReporter(Protocol):
 
 class ToolContext(Struct, frozen=True):
     """What the producer hands a tool body for ONE call, as its optional second argument. Build-time
-    only: it carries callables and the live runtime, is never emitted, and is not a session kind.
+    only: it carries callables and the live runtime, and is never emitted onto a record.
     `report_progress` posts one progress chunk attributed to this call; `on_cancel` registers a stop
     for what the body started, run when the call is cancelled."""
 
@@ -36,7 +36,8 @@ class Tool(NamedTuple):
     run: Callable[[Any, ToolContext | None], Any]
     # Optional JSON-schema for the tool's parameters. A tool authored OUTSIDE tools.py (the
     # documented extension seam — a caller-composed suite) carries its schema HERE, and the schema
-    # helpers below fall back to it when the tool has no `args_type`, or is `x-args-passthrough`.
+    # helpers in `substrate/tools/tools.py` fall back to it when the tool has no `args_type`, or is
+    # `x-args-passthrough`.
     # Without this a third tool is invisible to native tool-calling (dropped by ollama_tools, args
     # unmappable) with no error — the  delegate bug, fixed at the CLASS level this time
     # (Addendum D4).
