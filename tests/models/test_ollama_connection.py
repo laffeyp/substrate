@@ -206,6 +206,26 @@ async def test_the_rate_limiter_is_the_one_retry_for_429(monkeypatch: pytest.Mon
     assert slept == [3.0]
 
 
+async def test_a_429_in_a_400_body_is_one_post_and_not_a_rate_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = _serve(monkeypatch, lambda _: httpx.Response(400, text="context 429 tokens too long"))
+    slept = _no_sleep(monkeypatch)
+    wrapper = RateLimitedResponder(
+        OllamaResponder("m", base_url="http://ollama.test"),
+        key="ollama:m",
+        quota=ProviderQuota(max_concurrent_per_model=1, max_retries=3),
+        gates=SemaphorePool(),
+    )
+
+    with pytest.raises(RuntimeError, match=r"HTTP 400.*429 tokens") as raised:
+        await wrapper.respond(ModelRequest(prompt="p"))
+
+    assert not isinstance(raised.value, ProviderStatusError)
+    assert len(seen) == 1
+    assert slept == []
+
+
 def test_show_model_posts_to_the_servers_show_route(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[str, object]] = []
 

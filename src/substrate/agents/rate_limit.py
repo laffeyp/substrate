@@ -30,7 +30,7 @@ import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .model_call import ProviderStatusError, parse_retry_after
+from .model_call import ProviderStatusError
 
 if TYPE_CHECKING:
     from .model_call import ModelRequest, ModelResponse, Responder
@@ -157,8 +157,6 @@ class RateLimitedResponder:
         sleeping worker never pins a tier slot. Returns the inner responder's `ModelResponse`
         unchanged — the wrapper caps concurrency, it does not transform the answer or its usage. Raises
         `ProviderRateLimited` if `max_retries` attempts all rate-limit."""
-        import httpx
-
         sem = self._gates.semaphore_for(self._key, self._quota.max_concurrent_per_model)
         last_detail = ""
         for attempt in range(self._quota.max_retries):
@@ -167,25 +165,11 @@ class RateLimitedResponder:
             async with sem:
                 try:
                     return await self._inner.respond(request)
-                except httpx.HTTPStatusError as exc:
-                    if exc.response.status_code not in (429, 503):
-                        raise
-                    retry_after = parse_retry_after(exc.response.headers.get("Retry-After"))
-                    delay = retry_after if retry_after is not None else min(60.0, 2.0**attempt)
-                    last_detail = f"HTTP {exc.response.status_code} attempt {attempt + 1}"
                 except ProviderStatusError as exc:
                     delay = (
                         exc.retry_after if exc.retry_after is not None else min(60.0, 2.0**attempt)
                     )
                     last_detail = f"HTTP {exc.status} attempt {attempt + 1}"
-                except RuntimeError as exc:
-                    # OllamaResponder wraps httpx errors in RuntimeError with the status code in the
-                    # message. Fallback parse for that shape (same as `arespond`).
-                    msg = str(exc).lower()
-                    if "429" not in msg and "503" not in msg:
-                        raise
-                    delay = min(60.0, 2.0**attempt)
-                    last_detail = f"RuntimeError attempt {attempt + 1}: {str(exc)[:120]}"
             await asyncio.sleep(delay)
         raise ProviderRateLimited(self._key, self._quota.max_retries, last_detail)
 
