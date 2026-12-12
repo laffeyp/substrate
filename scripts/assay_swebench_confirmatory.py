@@ -66,7 +66,7 @@ from datasets import load_dataset
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from research.assay.cells import report_from_cells  # noqa: E402
+from research.assay.cells import write_report_file  # noqa: E402
 from substrate.assay_format import Verdict  # noqa: E402
 from research.assay.preregistration import (  # noqa: E402
     fingerprint as _fingerprint_shared,
@@ -164,7 +164,7 @@ def _print_report() -> int:
     if not CELLS.exists():
         print(f"no cells at {CELLS}", flush=True)
         return 64
-    report, meta = report_from_cells(CELLS)
+    report, meta = write_report_file(CELLS)
     print(
         json.dumps(
             {"report": msgspec.to_builtins(report), "meta": meta},

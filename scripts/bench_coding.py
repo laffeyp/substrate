@@ -149,14 +149,14 @@ def _print_report() -> None:
     # The report is ALWAYS derived from the recorded cells + meta (cells.report_from_cells), so the
     # margin is BOUND to the run's pre-registered config — never the env at report time (gate 3: no
     # post-hoc margin). A differing BENCH_MARGIN is ignored, with a note.
-    from research.assay.cells import report_from_cells
+    from research.assay.cells import write_report_file
     from substrate.assay_format import read_rows
     from research.assay.statistics import equivalence_power_floor
 
     if not CELLS.exists():
         print(f"no cells file at {CELLS}")
         return
-    report, meta = report_from_cells(CELLS)
+    report, meta = write_report_file(CELLS)
     rows = read_rows(CELLS)
     rec_margin = float(meta.get("margin", 0.1))
     floor = equivalence_power_floor(rec_margin)

@@ -14,14 +14,18 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import msgspec
+
 from substrate.assay_format import (
     CODING_ASSAY_KIND,
     SWEBENCH_ASSAY_KIND,
+    ReportFile,
     Verdict,
     provenance_status,
     read_cases_sidecar,
     read_meta,
     read_rows,
+    write_report,
 )
 from research.assay.coding import coding_suite
 from research.assay.coding_problems import coding_problem_bank
@@ -231,3 +235,15 @@ def report_from_cells(cells_path: Path) -> tuple[Report, dict[str, Any]]:
         results,
         graded_rate_floor=graded_rate_floor,
     ), meta
+
+
+def write_report_file(cells_path: Path) -> tuple[Report, dict[str, Any]]:
+    """`report_from_cells`, and the result written beside the cells file as `report.json`
+    (see `substrate.assay_format.report_path`), where the daemon reads it. Returns what
+    `report_from_cells` returns."""
+    report, meta = report_from_cells(cells_path)
+    write_report(
+        cells_path,
+        ReportFile(meta=meta, report=msgspec.to_builtins(report)),
+    )
+    return report, meta
