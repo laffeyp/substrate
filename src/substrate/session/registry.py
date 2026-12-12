@@ -148,7 +148,7 @@ class SessionManifest(Struct, frozen=True):
     status: SessionStatus
     bundle: str | None
     seed: str
-    # Sprint 217e: tool allow-list. `None` means "no restriction — use the whole suite".
+    # Tool allow-list. `None` means "no restriction — use the whole suite".
     # An empty tuple `()` also means unrestricted; a non-empty tuple filters
     # `file_and_shell_suite(workspace_path, ...)` down to the named tools before the topology
     # is built. Persists across parks (mutable via PATCH /api/session/<id>).

@@ -61,8 +61,6 @@ class Tool(NamedTuple):
     # the positional list; `decode_args` builds this Struct from that list, by field order, as the
     # body's input. None = unmigrated: the body still takes the list.
     args_type: type[Struct] | None = None
-    # the folder the tool's relative paths resolve against; the repeated-write guard compares the
-    # files two writes land on by resolving each path against it. None = the process's folder.
     workspace: Path | None = None
 
 

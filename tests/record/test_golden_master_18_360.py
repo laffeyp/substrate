@@ -80,8 +80,6 @@ _DIR_TO_KEY: dict[str, str] = {
     bundled.record_path(key).parent.parent.name: key for key in bundled.names()
 }
 
-# `session` and `daily` are not bundled: their CI factory needs the calculator's tools, which the
-# package does not hold. Their committed records are the same session run.
 _CI_SESSION_RECORDS = ("daily", "session")
 _FACTORIES = set(_DIR_TO_KEY) | set(_CI_SESSION_RECORDS)
 
