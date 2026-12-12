@@ -24,7 +24,7 @@ from ._common import (
 @main.command()
 @click.argument("root", type=click.Path(exists=True))
 @click.option("--kind", "kinds", default=None, help="comma-separated kinds (AND with others)")
-@click.option("--producer", "producer", default=None, help="producer kind prefix or full ref")
+@click.option("--producer", "producer", default=None, help="producer kind prefix or full reference")
 @click.option("--since", "since", type=int, default=None, help="only seq >= this")
 @click.option("--format", "fmt", type=click.Choice(["aligned", "jsonl"]), default="aligned")
 @click.option("--follow/--no-follow", default=False, help="stay attached past current end")
@@ -49,41 +49,43 @@ def tail(
 
     kind_set = set(kinds.split(",")) if kinds else None
 
-    def _passes(env: dict[str, Any]) -> bool:
-        if kind_set is not None and str(env.get("kind")) not in kind_set:
+    def _passes(envelope: dict[str, Any]) -> bool:
+        if kind_set is not None and str(envelope.get("kind")) not in kind_set:
             return False
-        if since is not None and int(env.get("seq", -1)) < since:
+        if since is not None and int(envelope.get("seq", -1)) < since:
             return False
         if producer is not None:
-            ref = env.get("producer")
-            if not isinstance(ref, dict):
+            reference = envelope.get("producer")
+            if not isinstance(reference, dict):
                 return False
-            label = _producer_label(ref)  # "kind[instance]"
-            kind = str(ref.get("kind", ""))
+            label = _producer_label(reference)  # "kind[instance]"
+            kind = str(reference.get("kind", ""))
             # design §5.2 / F-CLI-5: `--producer` accepts a KIND PREFIX (matches all
-            # instances) OR a full producer ref. A full ref matches exactly; otherwise the
+            # instances) OR a full producer reference. A full reference matches exactly; otherwise the
             # arg is a prefix of the kind.
             if not (label == producer or kind == producer or kind.startswith(producer)):
                 return False
         return True
 
-    def _emit(env: dict[str, Any]) -> None:
-        if not _passes(env):
+    def _emit(envelope: dict[str, Any]) -> None:
+        if not _passes(envelope):
             return
         if fmt == "jsonl":
-            click.echo(_json.dumps(env, sort_keys=True, separators=(",", ":")))
+            click.echo(_json.dumps(envelope, sort_keys=True, separators=(",", ":")))
         else:
-            click.echo(_format_event_line(env))
+            click.echo(_format_event_line(envelope))
 
     if follow:
         live = attach(root)
         try:
-            for env in live.follow(
-                until=(lambda env: env.get("kind") == RUN_FINALISED) if until_finalised else None
+            for envelope in live.follow(
+                until=(lambda envelope: envelope.get("kind") == RUN_FINALISED)
+                if until_finalised
+                else None
             ):
-                _emit(env)
+                _emit(envelope)
         except KeyboardInterrupt:
             sys.exit(EXIT_SIGINT)
     else:
-        for env in read_record(root):
-            _emit(env)
+        for envelope in read_record(root):
+            _emit(envelope)
