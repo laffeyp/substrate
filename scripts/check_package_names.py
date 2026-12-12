@@ -36,8 +36,8 @@ BASELINE = frozenset(
 )
 
 
-def _run_git(*args: str) -> str:
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+def _run_git(*arguments: str) -> str:
+    return subprocess.run(["git", *arguments], check=True, capture_output=True, text=True).stdout
 
 
 def _module_name(path: str) -> str:
