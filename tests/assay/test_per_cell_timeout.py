@@ -20,7 +20,7 @@ from pathlib import Path
 
 def test_timeout_for_instance_reads_per_repo_from_table():
     """`timeout_for_instance('sympy__sympy-12345')` looks up `sympy/sympy` in the table."""
-    from substrate.assay.swebench import _DEFAULT_TIMEOUT_SECONDS, timeout_for_instance
+    from research.swebench.harness import _DEFAULT_TIMEOUT_SECONDS, timeout_for_instance
 
     table = {"sympy/sympy": 5400, "django/django": 2700}
     assert timeout_for_instance("sympy__sympy-12345", table) == 5400
@@ -30,7 +30,7 @@ def test_timeout_for_instance_reads_per_repo_from_table():
 
 def test_default_when_table_missing_entry(tmp_path):
     """A repo not in the table falls back to `_DEFAULT_TIMEOUT_SECONDS`."""
-    from substrate.assay.swebench import _DEFAULT_TIMEOUT_SECONDS, timeout_for_instance
+    from research.swebench.harness import _DEFAULT_TIMEOUT_SECONDS, timeout_for_instance
 
     assert timeout_for_instance("nonexistent__repo-99", {}) == _DEFAULT_TIMEOUT_SECONDS
 
@@ -38,7 +38,7 @@ def test_default_when_table_missing_entry(tmp_path):
 def test_shipped_swebench_timeouts_table_parses():
     """The committed `assay/swebench_timeouts.json` parses and covers the major SWE-bench
     Lite repos (sympy, django, astropy)."""
-    from substrate.assay.swebench import _SWEBENCH_TIMEOUTS_PATH, read_swebench_timeouts
+    from research.swebench.harness import _SWEBENCH_TIMEOUTS_PATH, read_swebench_timeouts
 
     table = read_swebench_timeouts()
     # Shipped table may be empty on a fresh checkout — allow that, but if it exists it must parse.

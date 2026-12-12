@@ -5,8 +5,8 @@ observable is the chosen regression file set. Includes the real flask-4045 shape
 src/flask/blueprints.py, so test_blueprints.py is change-related and must be EXCLUDED (stem match), while an
 unrelated test like test_json.py stays IN the regression set."""
 
-from substrate.topologies.swebench_solver.select_exec import resolve_regression
-from substrate.topologies.swebench_solver.select_regression import (
+from research.swebench.solver.select_execution import resolve_regression
+from research.swebench.solver.select_regression import (
     canonical_test_modules,
     discover_test_modules,
     exclude_delta,

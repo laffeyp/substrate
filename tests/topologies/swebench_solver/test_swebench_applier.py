@@ -12,7 +12,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from substrate.topologies.swebench_solver.applier import apply_candidate, parse_candidate
+from research.swebench.solver.applier import apply_candidate, parse_candidate
 
 
 def _repo(tmp_path: Path, files: dict[str, bytes]) -> str:

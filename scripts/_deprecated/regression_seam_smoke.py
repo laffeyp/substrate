@@ -15,14 +15,14 @@ import sys
 
 from datasets import load_dataset
 
-from substrate.topologies.swebench_solver.firewall import firewall_check
-from substrate.topologies.swebench_solver.select_docker import (
+from research.swebench.solver.firewall import firewall_check
+from research.swebench.solver.docker_test_runner import (
     DockerTestRunner,
     instance_image,
     repo_test_spec,
 )
-from substrate.topologies.swebench_solver.select_exec import passed_tests, regression_held
-from substrate.topologies.swebench_solver.select_regression import (
+from research.swebench.solver.select_execution import passed_tests, regression_held
+from research.swebench.solver.select_regression import (
     discover_test_modules,
     exclude_delta,
     make_regression_planner,

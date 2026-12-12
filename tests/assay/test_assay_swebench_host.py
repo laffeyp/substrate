@@ -4,7 +4,7 @@
 env-gated and run live."""
 
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.assay.swebench_host import _pick_file
+from research.swebench.host import _pick_file
 
 
 class _Stub:

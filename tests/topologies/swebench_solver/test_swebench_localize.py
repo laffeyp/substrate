@@ -11,13 +11,13 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.models import DeterministicResponder
 from substrate.agents.model_call import ModelUsage
-from substrate.topologies.swebench_solver.localize import (
+from research.swebench.solver.localize import (
     full_recall_at_k,
     localizer_factory,
     parse_suspect_files,
     recall_at_k,
 )
-from substrate.topologies.swebench_solver.records import EditLocations, SuspectFiles
+from research.swebench.solver.records import EditLocations, SuspectFiles
 
 
 def test_parse_suspect_files_filters_to_known_and_dedupes() -> None:

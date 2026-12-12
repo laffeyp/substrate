@@ -12,8 +12,8 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.models import DeterministicResponder
 from substrate.agents.model_call import ModelUsage, Responder
-from substrate.topologies.swebench_solver.records import ReproductionTest
-from substrate.topologies.swebench_solver.reproduction import (
+from research.swebench.solver.records import ReproductionTest
+from research.swebench.solver.reproduction import (
     parse_repro_code,
     repro_generator_factory,
 )
@@ -82,14 +82,14 @@ async def test_repro_generator_meters(tmp_path) -> None:  # type: ignore[no-unty
 
 
 def test_combine_repro_scripts_single_script_passes_through():
-    from substrate.topologies.swebench_solver.reproduction import combine_repro_scripts
+    from research.swebench.solver.reproduction import combine_repro_scripts
 
     # K=1: identical to pre-fix wire behaviour — just the one script's text.
     assert combine_repro_scripts(["print('Issue reproduced')"]) == "print('Issue reproduced')"
 
 
 def test_combine_repro_scripts_empty_input_returns_empty():
-    from substrate.topologies.swebench_solver.reproduction import combine_repro_scripts
+    from research.swebench.solver.reproduction import combine_repro_scripts
 
     assert combine_repro_scripts([]) == ""
     # All-empty entries filter out — nothing to run.
@@ -97,7 +97,7 @@ def test_combine_repro_scripts_empty_input_returns_empty():
 
 
 def test_combine_repro_scripts_bundles_k_variants_into_one_runner():
-    from substrate.topologies.swebench_solver.reproduction import combine_repro_scripts
+    from research.swebench.solver.reproduction import combine_repro_scripts
 
     scripts = ["print('Issue reproduced')", "print('Issue resolved')", "print('Issue reproduced')"]
     runner = combine_repro_scripts(scripts)
@@ -119,7 +119,7 @@ def test_combine_repro_scripts_bundles_k_variants_into_one_runner():
 def test_combine_repro_scripts_isolates_variant_exceptions():
     # A raising variant must not stop later variants from running — the runner wraps each in
     # try/except and prints "Other issues" for the failing one.
-    from substrate.topologies.swebench_solver.reproduction import combine_repro_scripts
+    from research.swebench.solver.reproduction import combine_repro_scripts
 
     scripts = ["raise RuntimeError('boom')", "print('Issue resolved')"]
     runner = combine_repro_scripts(scripts)
@@ -135,8 +135,8 @@ def test_combine_repro_scripts_isolates_variant_exceptions():
 
 
 def test_reproduction_status_majority_vote_post_F4():
-    from substrate.topologies.swebench_solver.records import Reproduction
-    from substrate.topologies.swebench_solver.select_exec import reproduction_status
+    from research.swebench.solver.records import Reproduction
+    from research.swebench.solver.select_execution import reproduction_status
 
     # Clear RESOLVED majority (3 vs 1) -> RESOLVED
     assert (
@@ -162,8 +162,8 @@ def test_reproduction_status_majority_vote_post_F4():
 def test_reproduction_status_pre_F4_bias_no_longer_fires():
     # Pre-F4: `"Issue resolved" in output` first — any single "Issue resolved" occurrence beat
     # any number of "Issue reproduced" occurrences. Post-F4: honest majority.
-    from substrate.topologies.swebench_solver.records import Reproduction
-    from substrate.topologies.swebench_solver.select_exec import reproduction_status
+    from research.swebench.solver.records import Reproduction
+    from research.swebench.solver.select_execution import reproduction_status
 
     biased_output = "Issue reproduced\n" * 10 + "Issue resolved\n"  # 10 vs 1
     assert reproduction_status(biased_output) == Reproduction.REPRODUCED  # majority wins now
@@ -181,8 +181,8 @@ async def test_repro_generator_k_greater_than_one_gathers_k_calls(tmp_path):  # 
     from substrate.kernel.producer import Producer
     from substrate.models import DeterministicResponder
     from substrate.agents.model_call import ModelUsage
-    from substrate.topologies.swebench_solver.records import ReproductionTest
-    from substrate.topologies.swebench_solver.reproduction import repro_generator_factory
+    from research.swebench.solver.records import ReproductionTest
+    from research.swebench.solver.reproduction import repro_generator_factory
 
     responder = DeterministicResponder(seed=0, menu=["print('Issue reproduced')"])
 
@@ -214,7 +214,7 @@ async def test_repro_generator_k_greater_than_one_gathers_k_calls(tmp_path):  # 
 
 
 def test_repro_generator_rejects_k_less_than_one():
-    from substrate.topologies.swebench_solver.reproduction import repro_generator_factory
+    from research.swebench.solver.reproduction import repro_generator_factory
 
     class _Dummy:
         def _reply(self, prompt: str) -> str:

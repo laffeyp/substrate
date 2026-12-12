@@ -25,11 +25,14 @@ from datasets import load_dataset
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.assay.swebench import make_prediction, read_resolved, run_swebench
-from substrate.models import OllamaResponder
-from substrate.topologies.swebench_solver.assemble import swebench_repair_topology
-from substrate.topologies.swebench_solver.firewall import firewall_check
-from substrate.topologies.swebench_solver.localize import full_recall_at_k, recall_at_k
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.swebench.harness import make_prediction, read_resolved, run_swebench  # noqa: E402
+from substrate.models import OllamaResponder  # noqa: E402
+from research.swebench.solver.assemble import swebench_repair_topology  # noqa: E402
+from research.swebench.solver.firewall import firewall_check  # noqa: E402
+from research.swebench.solver.localize import full_recall_at_k, recall_at_k  # noqa: E402
 
 IID = sys.argv[1] if len(sys.argv) > 1 else "pallets__flask-4045"
 MODEL = sys.argv[2] if len(sys.argv) > 2 else "qwen2.5-coder:7b"

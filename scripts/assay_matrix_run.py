@@ -15,11 +15,13 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-from substrate.assay.report import build_report
-from substrate.assay.run import run_suite
-from substrate.assay.suite import BASELINE, FULL
-from substrate.assay.swebench_matrix import container_arm, host_arm, swebench_matrix_suite
-from substrate.topologies.swebench_solver.firewall import firewall_check
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.assay.report import build_report  # noqa: E402
+from research.assay.run import run_suite  # noqa: E402
+from research.assay.suite import BASELINE, FULL  # noqa: E402
+from research.swebench.matrix import container_arm, host_arm, swebench_matrix_suite  # noqa: E402
+from research.swebench.solver.firewall import firewall_check  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 5
 MODEL = sys.argv[2] if len(sys.argv) > 2 else "qwen3-coder:480b-cloud"

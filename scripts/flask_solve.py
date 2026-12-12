@@ -15,7 +15,9 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-from substrate.topologies.swebench_solver.applier import apply_candidate
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.swebench.solver.applier import apply_candidate  # noqa: E402
 
 IID = "pallets__flask-4045"
 REPO_URL = "https://github.com/pallets/flask"
@@ -114,8 +116,8 @@ def main() -> None:
     from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
     from substrate.kernel.log.record_reader import read_record
     from substrate.kernel.runtime import Runtime
-    from substrate.assay.swebench import make_prediction, read_resolved, run_swebench
-    from substrate.topologies.swebench_solver.assemble import swebench_repair_topology
+    from research.swebench.harness import make_prediction, read_resolved, run_swebench
+    from research.swebench.solver.assemble import swebench_repair_topology
 
     files = (
         subprocess.run(["git", "-C", base, "ls-files"], capture_output=True, text=True)

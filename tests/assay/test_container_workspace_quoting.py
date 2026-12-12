@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.assay import swebench_container
-from substrate.assay.swebench_container import ContainerWorkspace
+from research.swebench import container as swebench_container
+from research.swebench.container import ContainerWorkspace
 
 _real_run = subprocess.run
 

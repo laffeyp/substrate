@@ -19,8 +19,8 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.models import DeterministicResponder
 from substrate.topologies.best_of_n import best_of_n_fragment
 from substrate.topologies.coding_flow import Verdict
-from substrate.topologies.swebench_solver.records import AppliedPatch
-from substrate.topologies.swebench_solver.repair import (
+from research.swebench.solver.records import AppliedPatch
+from research.swebench.solver.repair import (
     repair_drafter_factory,
     repair_validate_factory,
 )

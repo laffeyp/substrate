@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.assay.oracle import EXTERNAL_GRADER, Result
+from research.assay.oracle import EXTERNAL_GRADER, Result
 from substrate.assay_format import Verdict
-from substrate.assay.report import build_report
-from substrate.assay.run import CaseResult, UsageTotals
-from substrate.assay.suite import FULL, Arm, Case, Suite
+from research.assay.report import build_report
+from research.assay.run import CaseResult, UsageTotals
+from research.assay.suite import FULL, Arm, Case, Suite
 from tests.assay.case_results import cr
 
 
@@ -75,7 +75,7 @@ def test_build_report_repro_fields_survive_the_paired_comparison_branch():
     # Uses the same _has_committed_record monkeypatch trick as test_assay_cells.py — the point
     # of this test is the aggregation path through build_report, NOT the conformance guard.
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr("substrate.assay.conformance._has_committed_record", lambda _root: True)
+    monkeypatch.setattr("research.assay.control_check._has_committed_record", lambda _root: True)
     try:
         arm_control = Arm(name="control", role="baseline", build=lambda _c: None)  # type: ignore[arg-type,return-value]
         arm_cand = Arm(name="candidate", role=FULL, build=lambda _c: None)  # type: ignore[arg-type,return-value]
@@ -214,7 +214,7 @@ def test_arm_report_resolve_per_call_efficiency_field():
 
 # F2 fix (review 2026-08-08): per-arm recall aggregation on ArmReport.
 def test_arm_report_mean_recall_and_full_recall_rate_aggregation():
-    from substrate.assay.oracle import Result as _R
+    from research.assay.oracle import Result as _R
 
     arm = Arm(name="solver", role=FULL, build=lambda _c: None)  # type: ignore[arg-type,return-value]
     suite = Suite(

@@ -14,11 +14,13 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-from substrate.assay.run import run_arm_on_case
-from substrate.assay.suite import FULL, Case
-from substrate.assay.swebench import swebench_record_oracle
-from substrate.assay.swebench_matrix import swebench_repair_arm
-from substrate.assay.swebench_suite import safe_case_id
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.assay.run import run_arm_on_case  # noqa: E402
+from research.assay.suite import FULL, Case  # noqa: E402
+from research.swebench.harness import swebench_record_oracle  # noqa: E402
+from research.swebench.matrix import swebench_repair_arm  # noqa: E402
+from research.swebench.suite import safe_case_id  # noqa: E402
 
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "qwen3-coder:480b-cloud"
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 3

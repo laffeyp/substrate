@@ -13,7 +13,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.termination import all_completed
-from substrate.assay import (
+from research.assay import (
     BASELINE,
     FULL,
     Arm,
@@ -24,7 +24,7 @@ from substrate.assay import (
     build_report,
     run_suite,
 )
-from substrate.assay.oracle import LOG_PROJECTION
+from research.assay.oracle import LOG_PROJECTION
 from substrate.assay_format import Verdict
 from substrate.agents.model_call import ModelRequest
 from substrate.kernel.topology import Initial, Topology

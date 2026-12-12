@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 188 (roadmap v2 S2 part 2 of 2): `swebench_repair` is registered in
-`topologies/bundled.py`; the committed CI record round-trips.
+"""`swebench_repair` is research: the bundled registry does not hold it, its CI factory is
+`research.swebench.solver.ci_configuration.swebench_repair_ci`, and the committed CI record
+round-trips.
 
-Pins the bundled-registration contract:
-- `swebench_repair` appears in `bundled.names()` alongside the eleven other bundled topologies.
-- `bundled.BUNDLED["swebench_repair"]()` returns a callable (the topology function).
-- The committed record at `topologies/swebench_repair/records/ci_mode.record` reads back
+- `swebench_repair` is absent from `bundled.names()` and `bundled.BUNDLED`.
+- `swebench_repair_ci()` returns a `Topology`.
+- The committed record at `research/swebench/solver/records/ci_mode.record` reads back
   cleanly, contains a `RepairSummary` terminal, and includes the `SelectedPatch` +
   `RunFinalised` events the topology's contract mandates.
 
@@ -18,15 +18,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from research.swebench.solver.ci_configuration import swebench_repair_ci
 from substrate.kernel.topology import Topology
 from substrate.kernel.log.record_reader import read_record
 from substrate import topologies as bundled
 
 
-def test_swebench_repair_in_bundled_registry():
-    """Sprint 188: `swebench_repair` joins the bundled topologies dict."""
-    assert "swebench_repair" in bundled.names()
-    assert "swebench_repair" in bundled.BUNDLED
+def test_swebench_repair_is_not_in_bundled_registry():
+    """The package imports no research, so the registry holds no research topology."""
+    assert "swebench_repair" not in bundled.names()
+    assert "swebench_repair" not in bundled.BUNDLED
 
 
 def test_swebench_repair_factory_returns_a_topology(monkeypatch, tmp_path):
@@ -34,20 +35,18 @@ def test_swebench_repair_factory_returns_a_topology(monkeypatch, tmp_path):
     dispatches. Fixture repo lands under the tmpdir so the test does not touch the user's
     home directory."""
     monkeypatch.setenv("SUBSTRATE_CI_FIXTURE_ROOT", str(tmp_path / "fixtures"))
-    factory = bundled.BUNDLED["swebench_repair"]
-    topo = factory()
+    topo = swebench_repair_ci()
     assert isinstance(topo, Topology)
 
 
 def test_swebench_repair_committed_ci_record_reads_cleanly():
-    """The record committed at `topologies/swebench_repair/records/ci_mode.record` round-trips
+    """The record committed at `research/swebench/solver/records/ci_mode.record` round-trips
     via `read_record` and contains the topology's terminal invariants."""
     record_root = (
         Path(__file__).resolve().parent.parent.parent.parent
-        / "src"
-        / "substrate"
-        / "topologies"
-        / "swebench_repair"
+        / "research"
+        / "swebench"
+        / "solver"
         / "records"
         / "ci_mode.record"
     )

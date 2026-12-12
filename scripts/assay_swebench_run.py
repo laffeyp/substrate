@@ -17,12 +17,14 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-from substrate.assay.run import run_arm_on_case
-from substrate.assay.suite import FULL, Arm
-from substrate.assay.swebench import swebench_record_oracle
-from substrate.assay.swebench_suite import prepare_swebench_case, solver_topology_from_payload
-from substrate.models import OllamaResponder
-from substrate.topologies.swebench_solver.firewall import firewall_check
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.assay.run import run_arm_on_case  # noqa: E402
+from research.assay.suite import FULL, Arm  # noqa: E402
+from research.swebench.harness import swebench_record_oracle  # noqa: E402
+from research.swebench.suite import prepare_swebench_case, solver_topology_from_payload  # noqa: E402
+from substrate.models import OllamaResponder  # noqa: E402
+from research.swebench.solver.firewall import firewall_check  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 8
 MODEL = sys.argv[2] if len(sys.argv) > 2 else "qwen3-coder:480b-cloud"

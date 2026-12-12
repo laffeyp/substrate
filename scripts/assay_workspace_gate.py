@@ -14,8 +14,10 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-from substrate.assay.swebench import grade_patch
-from substrate.assay.swebench_workspace import host_clone, workspace_diff
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.swebench.harness import grade_patch  # noqa: E402
+from research.swebench.workspace import host_clone, workspace_diff  # noqa: E402
 
 IID = "pallets__flask-4045"
 

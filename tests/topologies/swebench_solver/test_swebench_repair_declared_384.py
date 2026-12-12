@@ -29,10 +29,17 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences
 from substrate.kernel.topology import Topology
-from substrate import topologies as bundled
-from substrate.topologies.swebench_solver.bundled import swebench_repair_ci
+from research.swebench.solver.ci_configuration import swebench_repair_ci
 
 _GOLDEN = Path(__file__).parent.parent.parent / "golden"
+_COMMITTED_RECORD = (
+    Path(__file__).parent.parent.parent.parent
+    / "research"
+    / "swebench"
+    / "solver"
+    / "records"
+    / "ci_mode.record"
+)
 
 
 def _name_map() -> dict[str, str]:
@@ -54,7 +61,7 @@ def test_swebench_repair_is_a_topology_composing_the_fragment() -> None:
 async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
     """A fresh CI run of the converted ``swebench_repair`` declaration equals the committed ci_mode
     record under the name map — zero divergences; only the seven ``fingerprint.qualname`` strings move."""
-    committed = bundled.record_path("swebench_repair")
+    committed = _COMMITTED_RECORD
     new_root = tmp_path / "swebench_repair"
     await Runtime(new_root).run(swebench_repair_ci())
 

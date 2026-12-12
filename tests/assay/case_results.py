@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Peter Laffey
 from __future__ import annotations
 
-from substrate.assay.oracle import EXTERNAL_GRADER, Result
+from research.assay.oracle import EXTERNAL_GRADER, Result
 from substrate.assay_format import Verdict
-from substrate.assay.run import CaseResult, UsageTotals
-from substrate.assay.suite import FULL, Arm, Case, Suite
+from research.assay.run import CaseResult, UsageTotals
+from research.assay.suite import FULL, Arm, Case, Suite
 
 
 def cr(passed: bool, repro: str, arm: str = "solver", case_id: str = "c0") -> CaseResult:

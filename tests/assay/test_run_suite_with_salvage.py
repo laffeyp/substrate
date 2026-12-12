@@ -29,14 +29,14 @@ from msgspec import Struct
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Topology
 from substrate.termination import threshold_count
-from substrate.assay.oracle import LogProjectionOracle
+from research.assay.oracle import LogProjectionOracle
 from substrate.assay_format import CellSource, Verdict
-from substrate.assay.run import (
+from research.assay.run import (
     CellOutcome,
     PerCellBudget,
     run_suite_with_salvage,
 )
-from substrate.assay.suite import Arm, Case, Suite
+from research.assay.suite import Arm, Case, Suite
 from substrate.kernel.topology import Initial
 from substrate.kernel.producer import Producer
 

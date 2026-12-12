@@ -35,13 +35,16 @@ import time
 from pathlib import Path
 
 from substrate.kernel.log.record_reader import read_record
-from substrate.assay import run_arm_on_case
-from substrate.assay_format import CellSource
-from substrate.assay.coding import coding_suite
-from substrate.assay.coding_problems import coding_problem_bank
-from substrate.assay.preregistration import fingerprint as _fingerprint
-from substrate.assay.run import UsageTotals
-from substrate.assay.suite import Arm, Case, Suite
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.assay import run_arm_on_case  # noqa: E402
+from substrate.assay_format import CellSource  # noqa: E402
+from research.assay.coding import coding_suite  # noqa: E402
+from research.assay.coding_problems import coding_problem_bank  # noqa: E402
+from research.assay.preregistration import fingerprint as _fingerprint  # noqa: E402
+from research.assay.run import UsageTotals  # noqa: E402
+from research.assay.suite import Arm, Case, Suite  # noqa: E402
 
 STRONG_MODEL = os.environ.get("BENCH_STRONG", "qwen3-coder:480b-cloud")
 WEAK_MODELS = os.environ.get("BENCH_WEAK", "llama3:8b,qwen2.5:7b-instruct").split(",")
@@ -88,7 +91,7 @@ def _config() -> dict[str, object]:
     }
 
 
-# sprint 151 review fold: `_fingerprint` is now imported from substrate.assay.preregistration so
+# sprint 151 review fold: `_fingerprint` is now imported from research.assay.preregistration so
 # the pre-reg gate and this script's provenance stamp hash the same bytes. Prior local
 # implementation deleted (was byte-identical, but two copies is where finding 151-#2's divergence
 # risk lived — one authoritative helper, no drift).
@@ -146,14 +149,14 @@ def _print_report() -> None:
     # The report is ALWAYS derived from the recorded cells + meta (cells.report_from_cells), so the
     # margin is BOUND to the run's pre-registered config — never the env at report time (gate 3: no
     # post-hoc margin). A differing BENCH_MARGIN is ignored, with a note.
-    from substrate.assay.cells import report_from_cells
+    from research.assay.cells import write_report_file
     from substrate.assay_format import read_rows
-    from substrate.assay.stats import equivalence_power_floor
+    from research.assay.statistics import equivalence_power_floor
 
     if not CELLS.exists():
         print(f"no cells file at {CELLS}")
         return
-    report, meta = report_from_cells(CELLS)
+    report, meta = write_report_file(CELLS)
     rows = read_rows(CELLS)
     rec_margin = float(meta.get("margin", 0.1))
     floor = equivalence_power_floor(rec_margin)

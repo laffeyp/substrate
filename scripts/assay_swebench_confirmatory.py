@@ -64,33 +64,33 @@ from typing import Any
 import msgspec
 from datasets import load_dataset
 
-from substrate.assay.cells import report_from_cells
-from substrate.assay_format import Verdict
-from substrate.assay.preregistration import (
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.assay.cells import write_report_file  # noqa: E402
+from substrate.assay_format import Verdict  # noqa: E402
+from research.assay.preregistration import (  # noqa: E402
     fingerprint as _fingerprint_shared,
 )
-from substrate.assay.preregistration import (
+from research.assay.preregistration import (  # noqa: E402
     guard as preregistration_guard,
 )
-from substrate.assay.run import (
+from research.assay.run import (  # noqa: E402
     CellOutcome,
     PerCellBudget,
     run_suite_with_salvage,
 )
-from substrate.assay.suite import Arm, Case, Suite
-from substrate.assay.swebench import (
+from research.assay.suite import Arm, Case, Suite  # noqa: E402
+from research.swebench.harness import (  # noqa: E402
     DEFAULT_MODEL_NAME,
     SwebenchExtractOnlyOracle,
     batch_grade_from_records,
     timeout_for_instance,
 )
-from substrate.assay.swebench_suite import (
+from research.swebench.suite import (  # noqa: E402
     prepare_swebench_case,
     swebench_solve_and_grade_suite,
     swebench_suite,
 )
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from research.swebench.confirmatory import (  # noqa: E402
     build_arms_for_mode,
@@ -164,7 +164,7 @@ def _print_report() -> int:
     if not CELLS.exists():
         print(f"no cells at {CELLS}", flush=True)
         return 64
-    report, meta = report_from_cells(CELLS)
+    report, meta = write_report_file(CELLS)
     print(
         json.dumps(
             {"report": msgspec.to_builtins(report), "meta": meta},
@@ -190,7 +190,7 @@ def _emit_stderr_event(boundary: str, kind: str, payload: dict[str, Any]) -> Non
 async def _prepull_images(ds: list[dict[str, Any]]) -> None:
     """Pre-pull every unique instance image before the prep sweep so `docker pull` lands
     once per image on registry bandwidth, not per-cell inside DockerTestRunner."""
-    from substrate.topologies.swebench_solver.select_docker import instance_image
+    from research.swebench.solver.docker_test_runner import instance_image
 
     unique_images = sorted({instance_image(inst["instance_id"]) for inst in ds})
     print(f"pre-pulling {len(unique_images)} unique instance images...", flush=True)

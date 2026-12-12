@@ -42,10 +42,8 @@ def _caught_names(path: Path) -> list[str]:
 
 def test_run_suite_with_salvage_narrows_to_exception_not_baseexception() -> None:
     """Sprint 199b (S7b): the cell catch lives in `run_suite_with_salvage` at
-    `assay/run.py`. It must be `except Exception`, never `except BaseException`."""
-    src_path = (
-        Path(__file__).resolve().parent.parent.parent / "src" / "substrate" / "assay" / "run.py"
-    )
+    `research/assay/run.py`. It must be `except Exception`, never `except BaseException`."""
+    src_path = Path(__file__).resolve().parent.parent.parent / "research" / "assay" / "run.py"
     caught = _caught_names(src_path)
     # The extracted loop catches Exception at both branches (salvage regrade + fresh run).
     assert caught.count("Exception") >= 2, (

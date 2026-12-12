@@ -5,8 +5,8 @@
 from substrate.kernel.topology import Topology
 import pytest
 
-from substrate.assay.suite import BASELINE, FULL
-from substrate.assay.swebench_matrix import (
+from research.assay.suite import BASELINE, FULL
+from research.swebench.matrix import (
     container_arm,
     host_arm,
     swebench_matrix_suite,
@@ -97,7 +97,7 @@ def _payload_for_test():
 
 
 def _case_for_test():
-    from substrate.assay.suite import Case
+    from research.assay.suite import Case
 
     inst = _inst()
     return Case(
@@ -153,7 +153,7 @@ def test_include_test_selection_parameter_retired():
     Regression: adding it back would let the heavy path re-enter matrix-arm code paths."""
     import inspect
 
-    from substrate.assay.swebench_matrix import (
+    from research.swebench.matrix import (
         _build_solver_arm_from_payload,
         swebench_repair_arm,
     )

@@ -107,7 +107,7 @@ markers = [
   "realmodel: runs against a live local model (Ollama); skips if the model is absent",
   # SWE-bench harness binding gold-differential checks. Runs the OFFICIAL swebench evaluation harness
   # in Docker against a real instance (gold patch → resolved; empty patch → not-resolved). The one
-  # end-to-end check that pins substrate.assay.swebench's binding to the harness on-disk contract.
+  # end-to-end check that pins research.swebench.harness's binding to the harness on-disk contract.
   # Skips when swebench isn't importable OR Docker isn't running OR the eval image isn't pullable.
   # Long: an emulated x86 image pull + evaluation on arm64 can take 10+ min. Deselect with
   # `-m "not swebench_harness"`. Restored from the deleted swebench_smoke.py + assay_swebench_smoke.py
@@ -153,7 +153,40 @@ ignore = ["S603", "S607"]
 # E501 (line-length 100, master plan section 7) is in force for every file not listed below. The listed
 # files had over-long lines when the rule was selected (sprint 122); each entry is a baseline that may
 # only shrink: wrap the file's long lines, then delete its line. Never add a file here.
+"research/assay/__init__.py" = ["E501"]
+"research/assay/cells.py" = ["E501"]
+"research/assay/coding.py" = ["E501"]
+"research/assay/coding_problems.py" = ["E501"]
+"research/assay/control_check.py" = ["E501"]
+"research/assay/oracle.py" = ["E501"]
+"research/assay/preregistration.py" = ["E501"]
+"research/assay/report.py" = ["E501"]
+"research/assay/run.py" = ["E501"]
+"research/assay/statistics.py" = ["E501"]
+"research/assay/suite.py" = ["E501"]
 "research/swebench/confirmatory.py" = ["E501"]
+"research/swebench/container.py" = ["E501"]
+"research/swebench/container_agent.py" = ["E501"]
+"research/swebench/grade_producer.py" = ["E501"]
+"research/swebench/harness.py" = ["E501"]
+"research/swebench/host.py" = ["E501"]
+"research/swebench/matrix.py" = ["E501"]
+"research/swebench/solve_and_grade.py" = ["E501"]
+"research/swebench/solver/__init__.py" = ["E501"]
+"research/swebench/solver/applier.py" = ["E501"]
+"research/swebench/solver/assemble.py" = ["E501"]
+"research/swebench/solver/docker_test_runner.py" = ["E501"]
+"research/swebench/solver/firewall.py" = ["E501"]
+"research/swebench/solver/localize.py" = ["E501"]
+"research/swebench/solver/localize_elements.py" = ["E501"]
+"research/swebench/solver/records.py" = ["E501"]
+"research/swebench/solver/repair.py" = ["E501"]
+"research/swebench/solver/reproduction.py" = ["E501"]
+"research/swebench/solver/select.py" = ["E501"]
+"research/swebench/solver/select_execution.py" = ["E501"]
+"research/swebench/solver/select_regression.py" = ["E501"]
+"research/swebench/suite.py" = ["E501"]
+"research/swebench/workspace.py" = ["E501"]
 "scripts/_deprecated/docker_runner_smoke.py" = ["E501"]
 "scripts/_deprecated/regression_seam_smoke.py" = ["E501"]
 "scripts/agency_assay.py" = ["E501"]
@@ -193,26 +226,6 @@ ignore = ["S603", "S607"]
 "src/substrate/agents/ollama/responder.py" = ["E501"]
 "src/substrate/agents/rate_limit.py" = ["E501"]
 "src/substrate/assay_format.py" = ["E501"]
-"src/substrate/assay/__init__.py" = ["E501"]
-"src/substrate/assay/cells.py" = ["E501"]
-"src/substrate/assay/coding_problems.py" = ["E501"]
-"src/substrate/assay/coding.py" = ["E501"]
-"src/substrate/assay/conformance.py" = ["E501"]
-"src/substrate/assay/oracle.py" = ["E501"]
-"src/substrate/assay/preregistration.py" = ["E501"]
-"src/substrate/assay/report.py" = ["E501"]
-"src/substrate/assay/run.py" = ["E501"]
-"src/substrate/assay/stats.py" = ["E501"]
-"src/substrate/assay/suite.py" = ["E501"]
-"src/substrate/assay/swebench_agent.py" = ["E501"]
-"src/substrate/assay/swebench_container.py" = ["E501"]
-"src/substrate/assay/swebench_grade_producer.py" = ["E501"]
-"src/substrate/assay/swebench_host.py" = ["E501"]
-"src/substrate/assay/swebench_matrix.py" = ["E501"]
-"src/substrate/assay/swebench_solve_and_grade.py" = ["E501"]
-"src/substrate/assay/swebench_suite.py" = ["E501"]
-"src/substrate/assay/swebench_workspace.py" = ["E501"]
-"src/substrate/assay/swebench.py" = ["E501"]
 "src/substrate/cli/_common.py" = ["E501"]
 "src/substrate/cli/chat.py" = ["E501"]
 "src/substrate/cli/install.py" = ["E501"]
@@ -283,19 +296,6 @@ ignore = ["S603", "S607"]
 "src/substrate/topologies/r1_ensemble_declared/__init__.py" = ["E501"]
 "src/substrate/topologies/r2_pipeline/__init__.py" = ["E501"]
 "src/substrate/topologies/recursive_decomposition/__init__.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/__init__.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/applier.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/assemble.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/firewall.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/localize_elements.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/localize.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/records.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/repair.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/reproduction.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/select_docker.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/select_exec.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/select_regression.py" = ["E501"]
-"src/substrate/topologies/swebench_solver/select.py" = ["E501"]
 "src/substrate/topologies/tool_loop/__init__.py" = ["E501"]
 "src/substrate/topologies/tool_loop/agency.py" = ["E501"]
 "src/substrate/topologies/tool_loop/substrate_tools.py" = ["E501"]
@@ -396,7 +396,7 @@ python_version = "3.12"
 strict = true
 files = ["src/substrate"]
 
-# `swebench` is an optional, env-gated dependency: the SWE-bench Adapter (substrate.assay.swebench)
+# `swebench` is an optional, env-gated dependency: the SWE-bench Adapter (research.swebench.harness)
 # lazy-imports it only on the Architect's box for a real Docker eval run. It ships no type stubs and is
 # not installed in CI, so declare its imports untyped here rather than scattering fragile inline
 # `type: ignore[import-not-found]` comments (which churn as mypy dedups the missing package).
@@ -422,7 +422,7 @@ type = "layers"
 # bundles, api and conformance, and kernel and projections did too (lens audit F025, F042, F199).
 layers = [
   "substrate.cli",
-  "substrate.assay | substrate.conformance",
+  "substrate.conformance",
   "substrate.session",
   "substrate.topologies",
   "substrate.tools",

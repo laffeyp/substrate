@@ -12,7 +12,7 @@ grader standing in for the Docker/test-harness run.
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.assay.oracle import (
+from research.assay.oracle import (
     EXTERNAL_GRADER,
     LOG_PROJECTION,
     ExternalGraderOracle,

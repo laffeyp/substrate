@@ -6,7 +6,7 @@ import enum
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 CODING_ASSAY_KIND = "coding"
 SWEBENCH_ASSAY_KIND = "swebench"
@@ -110,6 +110,45 @@ def read_meta(cells_path: Path) -> dict[str, Any]:
 
 def read_rows(cells_path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in cells_path.read_text().splitlines() if line.strip()]
+
+
+REPORT_FILE_NAME = "report.json"
+
+
+class ReportFile(TypedDict):
+    """The shape of the report file the research writes beside a cells file: `meta` is the
+    provenance sidecar with its `_provenance` verdict added, `report` is the assay Report as
+    JSON builtins (the field names of `research.assay.report.Report`, which the package cannot
+    import). The daemon serves these two keys, plus the assay's name, from `/api/assay/<name>`."""
+
+    meta: dict[str, Any]
+    report: dict[str, Any]
+
+
+def report_path(cells_path: Path) -> Path:
+    """Where a cells file's report lives. One assay to a directory (`<assay>/cells.jsonl`)
+    gives `<assay>/report.json`. A directory of several cells files (`<name>.jsonl`, the
+    daemon's results directory) gives `<name>.report.json`, because one `report.json` there
+    would serve every assay the last report written."""
+    if cells_path.stem == "cells":
+        return cells_path.with_name(REPORT_FILE_NAME)
+    return cells_path.with_suffix(".report.json")
+
+
+def write_report(cells_path: Path, report: ReportFile) -> Path:
+    """Write the report file beside the cells file; returns its path."""
+    path = report_path(cells_path)
+    path.write_text(json.dumps(report, indent=2))
+    return path
+
+
+def read_report(cells_path: Path) -> ReportFile | None:
+    """The report the research wrote beside this cells file, or `None` when there is none."""
+    path = report_path(cells_path)
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    return ReportFile(meta=data["meta"], report=data["report"])
 
 
 def read_cases_sidecar(cells_path: Path) -> list[dict[str, Any]]:

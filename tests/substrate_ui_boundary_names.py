@@ -3,8 +3,8 @@
 """The substrate names substrate-ui's import boundary depends on.
 
 Each pair is `(path, name)`: substrate-ui's `substrate_boundary.py` does
-`from <path> import <name>`. The 118 pairs below were copied once, by hand,
-from that module's import statements (substrate-ui card 540) — 118 names across
+`from <path> import <name>`. The 117 pairs below were copied once, by hand,
+from that module's import statements (substrate-ui card 540) — 117 names across
 43 substrate paths. This is a consumer-driven contract fixture: substrate owns
 the list and the check (`test_substrate_ui_boundary_contract.py`), so a substrate
 rename that would break substrate-ui fails substrate's own gate first.
@@ -21,10 +21,10 @@ the contract protects the attribute substrate actually exposes.
 
 from __future__ import annotations
 
-# (substrate path, imported name). 118 pairs, 43 paths. Order follows
+# (substrate path, imported name). 117 pairs, 43 paths. Order follows
 # substrate_boundary.py's import statements.
 BOUNDARY_NAMES: list[tuple[str, str]] = [
-    # 118 pairs, 43 paths
+    # 117 pairs, 43 paths
     ("substrate", "session"),
     ("substrate", "topologies"),
     ("substrate.agents.model_call", "ModelRequest"),
@@ -33,9 +33,8 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.agents.tool_loop.events", "INJECTED_EVENT_KINDS"),
     ("substrate.agents.tools.record_tools", "make_inspect_record"),
     ("substrate.agents.tools.tool", "Tool"),
-    ("substrate.assay.cells", "read_meta"),
-    ("substrate.assay.cells", "read_rows"),
-    ("substrate.assay.cells", "report_from_cells"),
+    ("substrate.assay_format", "read_meta"),
+    ("substrate.assay_format", "read_rows"),
     ("substrate.cli", "_daemon"),
     ("substrate.cli.interpreter", "release_python_home"),
     ("substrate.cli.interpreter", "own_interpreter_env"),

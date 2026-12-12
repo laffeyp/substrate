@@ -6,8 +6,8 @@ integration). TestResults is the observable."""
 
 from typing import Any
 
-from substrate.topologies.swebench_solver.records import Reproduction
-from substrate.topologies.swebench_solver.select_exec import (
+from research.swebench.solver.records import Reproduction
+from research.swebench.solver.select_execution import (
     parse_test_outcomes,
     passed_tests,
     regression_held,

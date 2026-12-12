@@ -39,7 +39,7 @@ def test_empty_patch_emits_call_fired_then_completed(capsys, tmp_path):
     harness. Emits `HarnessCallFired` on entry and `HarnessCompleted` (verdict=fail) on
     the fast-path terminal."""
     from substrate.assay_format import Verdict
-    from substrate.assay.swebench import run_swebench_one
+    from research.swebench.harness import run_swebench_one
 
     outcome = run_swebench_one(
         instance_id="test__instance",
@@ -71,7 +71,7 @@ def test_harness_source_contains_five_event_kinds() -> None:
     (Timeout / two flavors of HarnessError / HarnessReportRead / HarnessCompleted via
     read_resolved) are hard to reach without live Docker; the pin catches the emit sites
     surviving a rewrite."""
-    src = Path(importlib.import_module("substrate.assay.swebench").__file__ or "").read_text()
+    src = Path(importlib.import_module("research.swebench.harness").__file__ or "").read_text()
     for kind in (
         "HarnessCallFired",
         "HarnessReportRead",

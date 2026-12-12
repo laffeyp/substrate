@@ -35,7 +35,7 @@ def _fixture_repo() -> str:
 
 
 def _fixture_case():
-    from substrate.assay.suite import Case
+    from research.assay.suite import Case
 
     payload = {
         "base_checkout": _fixture_repo(),
@@ -55,8 +55,8 @@ def _fixture_case():
 
 def test_solve_and_grade_arm_build_returns_a_topology(tmp_path):
     """The arm's `build(case)` returns a callable topology function."""
-    from substrate.assay.suite import FULL
-    from substrate.assay.swebench_suite import swebench_solve_and_grade_arm
+    from research.assay.suite import FULL
+    from research.swebench.suite import swebench_solve_and_grade_arm
 
     arm = swebench_solve_and_grade_arm(
         name="solve_grade_test",
@@ -76,8 +76,8 @@ def test_solve_and_grade_arm_build_returns_a_topology(tmp_path):
 def test_solve_and_grade_arm_registers_grader_producer(tmp_path):
     """Lowering the arm's `Topology` declaration to its registration yields the grader
     producer kind — the piece Sprint 195 landed that emits `GradeResult`."""
-    from substrate.assay.suite import FULL
-    from substrate.assay.swebench_suite import swebench_solve_and_grade_arm
+    from research.assay.suite import FULL
+    from research.swebench.suite import swebench_solve_and_grade_arm
 
     arm = swebench_solve_and_grade_arm(
         name="solve_grade_test",
@@ -99,9 +99,9 @@ def test_solve_and_grade_arm_registers_grader_producer(tmp_path):
 def test_solve_and_grade_suite_uses_log_projection_oracle(tmp_path):
     """The suite's oracle is `SwebenchLogProjectionOracle` — reads GradeResult off the
     record instead of running the harness externally."""
-    from substrate.assay.suite import FULL
-    from substrate.assay.swebench import SwebenchLogProjectionOracle
-    from substrate.assay.swebench_suite import (
+    from research.assay.suite import FULL
+    from research.swebench.harness import SwebenchLogProjectionOracle
+    from research.swebench.suite import (
         swebench_solve_and_grade_arm,
         swebench_solve_and_grade_suite,
     )
@@ -125,7 +125,7 @@ def test_solve_and_grade_suite_uses_log_projection_oracle(tmp_path):
 
 def test_solve_and_grade_arm_and_suite_exported():
     """Both new symbols land in `swebench_suite.__all__` per hard rule F-API discipline."""
-    from substrate.assay import swebench_suite
+    from research.swebench import suite as swebench_suite
 
     assert "swebench_solve_and_grade_arm" in swebench_suite.__all__
     assert "swebench_solve_and_grade_suite" in swebench_suite.__all__
