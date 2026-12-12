@@ -15,6 +15,8 @@ from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call,
 
 _MAX_CONSECUTIVE_FAILS = 3  # a real model gets room to self-correct; bail if it is clearly stuck
 
+ModelStep = Callable[[Any], AsyncIterator[ToolCall | FinalAnswer]]
+
 # Loop discipline handed to the model every turn. As an agentic lever this prose is inert (R-10,
 # A/B-verified 2026-07-02: kimi-k2.6 verified its own code with or without it, qwen ignored it
 # either way); what stops the write-spin is the structural guard in `tool_runner`. It stays as the
@@ -49,7 +51,7 @@ def _last_bash_nonzero(results: list[dict[str, Any]]) -> bool:
     return False
 
 
-def _answer_text(results: list[dict[str, Any]]) -> str:
+def answer_text(results: list[dict[str, Any]]) -> str:
     """The model's final text: the last successful output, or a note that there isn't one."""
     return (
         str(results[-1].get("output", ""))
@@ -69,7 +71,7 @@ def _progress(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def _trailing_failures(results: list[dict[str, Any]]) -> int:
+def trailing_failures(results: list[dict[str, Any]]) -> int:
     count = 0
     for result in reversed(results):
         if result.get("ok", True):
@@ -78,105 +80,88 @@ def _trailing_failures(results: list[dict[str, Any]]) -> int:
     return count
 
 
-def model_step(
-    responder: Responder | None,
-    tools: dict[str, Tool],
-    task: str,
-    *,
-    walkthrough: bool = False,
-    script: list[tuple[str, list[Any]]] | None = None,
-) -> Callable[[Any], AsyncIterator[ToolCall | FinalAnswer]]:
+def step_input(inp: Any) -> tuple[int, list[dict[str, Any]], bool]:
+    """The step number, the tool results so far and the final flag a model step is fired with."""
+    step = int(inp.get("step", 0)) if hasattr(inp, "get") else 0
+    results = list(inp.get("results", [])) if hasattr(inp, "get") else []
+    final = bool(inp.get("final", False)) if hasattr(inp, "get") else False
+    return step, results, final
+
+
+def stopped_answer(results: list[dict[str, Any]], step: int) -> FinalAnswer:
+    """The truthful report that ends a run whose last tool calls all failed."""
+    return FinalAnswer(
+        text=f"stopped after {trailing_failures(results)} failed tool call(s): "
+        f"{results[-1].get('error', 'tool failed')}",
+        steps=step,
+    )
+
+
+def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> ModelStep:
     """The body of the loop's `model` Producer. A native tool-calling responder is handed the tool
-    schemas; any other responder is handed a description of the tools and asked for a JSON call;
-    `walkthrough=False` runs the deterministic policy instead, the `script` or the calculator."""
+    schemas; any other responder is handed a description of the tools and asked for a JSON call."""
 
     async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
-        step = int(inp.get("step", 0)) if hasattr(inp, "get") else 0
-        results = list(inp.get("results", [])) if hasattr(inp, "get") else []
-        final = bool(inp.get("final", False)) if hasattr(inp, "get") else False
+        step, results, final = step_input(inp)
         if final:
-            yield FinalAnswer(text=_answer_text(results), steps=step)
+            yield FinalAnswer(text=answer_text(results), steps=step)
             return
-        # A failed tool is an observation the model can act on, not a wall. The deterministic path
-        # (no real model to reason) stops on the first failure. A real model gets room to react,
-        # but a run of consecutive failures means it is stuck (qwen3-coder:480b kept re-issuing a
-        # refused write on the arena's hangman build), so the loop bails with a truthful report.
-        trailing_fails = _trailing_failures(results)
-        if trailing_fails and (not walkthrough or trailing_fails >= _MAX_CONSECUTIVE_FAILS):
-            yield FinalAnswer(
-                text=f"stopped after {trailing_fails} failed tool call(s): "
-                f"{results[-1].get('error', 'tool failed')}",
-                steps=step,
+        # A failed tool is an observation the model can act on, not a wall. A run of consecutive
+        # failures means it is stuck (qwen3-coder:480b kept re-issuing a refused write on the
+        # arena's hangman build), so the loop bails with a truthful report.
+        if trailing_failures(results) >= _MAX_CONSECUTIVE_FAILS:
+            yield stopped_answer(results, step)
+            return
+        if isinstance(responder, ToolCallingResponder):
+            # native tool-calling: the tool schemas, the task and the results so far; the reply
+            # is parsed as native `tool_calls` or as a JSON call in `content`.
+            prompt = (
+                f"{task}\n\nTool results so far, in order: {_progress(results)}\n{_LOOP_DISCIPLINE}"
             )
-            return
-        if walkthrough and responder is not None:
-            if isinstance(responder, ToolCallingResponder):
-                # native tool-calling: the tool schemas, the task and the results so far; the reply
-                # is parsed as native `tool_calls` or as a JSON call in `content`.
-                prompt = (
-                    f"{task}\n\nTool results so far, in order: {_progress(results)}\n"
-                    f"{_LOOP_DISCIPLINE}"
+            kind, chosen = parse_tool_call(
+                await responder.achat_tools(prompt, ollama_tools(tools)), tools
+            )
+            if kind == "tool":
+                name, call_arguments = chosen
+                yield ToolCall(call_id=f"c{step}", tool=name, args=list(call_arguments), step=step)
+                return
+            # R-11a: a "done" answer after a non-zero bash exit is refused once and re-prompted;
+            # if the model still insists, the answer is marked unverified.
+            if _last_bash_nonzero(results):
+                firm = (
+                    f"{prompt}\n\nDO NOT answer yet. Your last bash command exited NON-ZERO — "
+                    "you have NOT verified success. Call a tool to fix the problem and re-run "
+                    "it."
                 )
-                kind, chosen = parse_tool_call(
-                    await responder.achat_tools(prompt, ollama_tools(tools)), tools
+                kind2, chosen2 = parse_tool_call(
+                    await responder.achat_tools(firm, ollama_tools(tools)), tools
                 )
-                if kind == "tool":
-                    name, call_arguments = chosen
+                if kind2 == "tool":
+                    name, call_arguments = chosen2
                     yield ToolCall(
                         call_id=f"c{step}", tool=name, args=list(call_arguments), step=step
                     )
                     return
-                # R-11a: a "done" answer after a non-zero bash exit is refused once and re-prompted;
-                # if the model still insists, the answer is marked unverified.
-                if _last_bash_nonzero(results):
-                    firm = (
-                        f"{prompt}\n\nDO NOT answer yet. Your last bash command exited NON-ZERO — "
-                        "you have NOT verified success. Call a tool to fix the problem and re-run "
-                        "it."
-                    )
-                    kind2, chosen2 = parse_tool_call(
-                        await responder.achat_tools(firm, ollama_tools(tools)), tools
-                    )
-                    if kind2 == "tool":
-                        name, call_arguments = chosen2
-                        yield ToolCall(
-                            call_id=f"c{step}", tool=name, args=list(call_arguments), step=step
-                        )
-                        return
-                    yield FinalAnswer(
-                        text=f"[unverified — last run exited non-zero] {chosen2}", steps=step
-                    )
-                    return
-                yield FinalAnswer(text=str(chosen), steps=step)
+                yield FinalAnswer(
+                    text=f"[unverified — last run exited non-zero] {chosen2}", steps=step
+                )
                 return
-            # a text responder with no native tools-chat (a command-line model, any prompt->text
-            # seam): describe the tools and ask for a JSON call or a plain-text final answer.
-            prompt = (
-                f"{task}\n\nTools you MAY use:\n{suite_describe(tools)}\n"
-                f"Tool results so far, in order: {_progress(results)}\n{_LOOP_DISCIPLINE}\n"
-                'Reply with EITHER a single JSON object {"name": "<tool>", "arguments": {...}} to '
-                "call a tool, OR your final answer as plain text. Output only one of those."
-            )
-            reply = (await responder.respond(ModelRequest(prompt=prompt))).text
-            kind, chosen = parse_tool_call({"content": reply, "tool_calls": []}, tools)
-            if kind == "tool":
-                name, call_arguments = chosen
-                yield ToolCall(call_id=f"c{step}", tool=name, args=list(call_arguments), step=step)
-            else:
-                yield FinalAnswer(text=str(chosen), steps=step)
+            yield FinalAnswer(text=str(chosen), steps=step)
             return
-        if script is not None:
-            if step < len(script):
-                tool, call_arguments = script[step]
-                yield ToolCall(call_id=f"c{step}", tool=tool, args=list(call_arguments), step=step)
-            else:
-                yield FinalAnswer(text=_answer_text(results), steps=step)
-            return
-        if step == 0:
-            yield ToolCall(call_id="c0", tool="add", args=[2, 3], step=0)
-        elif step == 1:
-            yield ToolCall(call_id="c1", tool="mul", args=[results[-1].get("output", 0), 4], step=1)
+        # a text responder with no native tools-chat (a command-line model, any prompt->text
+        # seam): describe the tools and ask for a JSON call or a plain-text final answer.
+        prompt = (
+            f"{task}\n\nTools you MAY use:\n{suite_describe(tools)}\n"
+            f"Tool results so far, in order: {_progress(results)}\n{_LOOP_DISCIPLINE}\n"
+            'Reply with EITHER a single JSON object {"name": "<tool>", "arguments": {...}} to '
+            "call a tool, OR your final answer as plain text. Output only one of those."
+        )
+        reply = (await responder.respond(ModelRequest(prompt=prompt))).text
+        kind, chosen = parse_tool_call({"content": reply, "tool_calls": []}, tools)
+        if kind == "tool":
+            name, call_arguments = chosen
+            yield ToolCall(call_id=f"c{step}", tool=name, args=list(call_arguments), step=step)
         else:
-            yield FinalAnswer(text=str(results[-1].get("output", "")), steps=step)
+            yield FinalAnswer(text=str(chosen), steps=step)
 
     return model

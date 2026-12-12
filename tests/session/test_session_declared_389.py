@@ -31,10 +31,10 @@ from substrate.record_views.divergence import all_divergences
 from substrate.kernel.topology import Topology
 from substrate import topologies as bundled
 from substrate.session import session_topology
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from substrate.agents.tool_loop.tool_runner import tool_runner
-from substrate.tools import CALCULATOR
+from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 _GOLDEN = Path(__file__).parent.parent / "golden"
@@ -145,7 +145,7 @@ async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path
     under the name map — zero divergences; only the eight ``fingerprint.qualname`` strings move."""
     committed = bundled.record_path("session")
     new_root = tmp_path / "session"
-    result = await Runtime(new_root).run(ci_session_topology())
+    result = await Runtime(new_root).run(calculator_ci_session())
     assert result.status == "finalised"
 
     started = {
@@ -167,6 +167,6 @@ async def test_run_is_reproducible(tmp_path: Path) -> None:
     roots = []
     for i in range(2):
         root = tmp_path / f"run{i}"
-        await Runtime(root).run(ci_session_topology())
+        await Runtime(root).run(calculator_ci_session())
         roots.append(root)
     assert all_divergences(str(roots[0]), str(roots[1]), {}) == []

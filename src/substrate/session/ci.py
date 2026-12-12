@@ -29,6 +29,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+from substrate.agents.tools.tool import Tool
 from substrate.kernel.registration import RegistrationError
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import threshold_count
@@ -36,14 +37,13 @@ from ..agents.deterministic_responder import DeterministicResponder
 from ..kernel.trigger import Ctx, Trigger
 from ..kernel.topology import Initial, Topology
 from ..kernel.producer import Producer
-from substrate.tools import CALCULATOR
 from .topology import Park, Returned, SessionEnded, UserMessage, session_topology
 from .config import SessionConfig
 from .vocabulary import SessionProducerKind, SessionTriggerId
 
 _CI_SESSION_ID = "s_CI"
 _CI_SEED = "you are a companion in a terminal session"
-_CI_WORKSPACE = "/tmp/session-ci"  # noqa: S108 — a label on the record; the CI tools (add, mul) touch no files
+_CI_WORKSPACE = "/tmp/session-ci"  # noqa: S108 — a label on the record; the CI tools touch no files
 _CI_TURNS_DEFAULT: tuple[str, ...] = (
     "what is (2 + 3) times 4?",
     "and now what is 6 minus 5?",
@@ -74,6 +74,7 @@ def _ci_stepper_factory(turns: tuple[str, ...]) -> Any:
 
 def ci_session_topology(
     *,
+    tools: dict[str, Tool],
     turns: tuple[str, ...] = _CI_TURNS_DEFAULT,
     session_id: str = _CI_SESSION_ID,
     per_turn: str = "",
@@ -83,6 +84,9 @@ def ci_session_topology(
     parent_context: dict[str, Any] | None = None,
 ) -> Topology:
     """Build a CI-mode wrapper around `session_topology` that finalises in one `.run()`.
+
+    `tools` is the session's tool suite; the committed `session` and `daily` records were written
+    with the calculator's add and mul.
 
     `turns` is the ordered list of `UserMessage.text` values the driver_stepper
     walks. The last entry MUST be `/exit`; the existing `end-on-exit` trigger
@@ -102,7 +106,7 @@ def ci_session_topology(
         driver_name="deterministic",
         driver_context_tokens=4096,
         seed=_CI_SEED,
-        tools=CALCULATOR,
+        tools=tools,
         per_turn=per_turn,
         max_turns=200,
         turn_max_steps=8,

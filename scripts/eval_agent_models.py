@@ -24,7 +24,8 @@ from pathlib import Path
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.topologies.tool_loop import tool_loop_topology
+from substrate.agents.tool_loop.model_step import model_step
+from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.tools.tools import FULL_SUITE
 
 _REFUSAL = re.compile(
@@ -71,11 +72,9 @@ async def _run_one(model: str, template: str, judge) -> tuple[str, int, str]:  #
     task = template.format(wd=wd)
     await Runtime(wd / "run").run(
         tool_loop_topology(
-            model=OllamaResponder(model),
-            walkthrough=True,
-            deterministic=False,
+            model_step=model_step(OllamaResponder(model), FULL_SUITE, task),
             tools=FULL_SUITE,
-            task=task,
+            deterministic=False,
             max_steps=6,
         )
     )

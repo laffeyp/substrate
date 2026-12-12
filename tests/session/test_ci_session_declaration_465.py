@@ -11,7 +11,7 @@ from typing import Any
 from substrate.kernel.trigger import PerEvent
 from substrate.kernel.topology import Topology
 from substrate.kernel.registration import Registration
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.session.vocabulary import (
     TURN_END_KINDS,
     SessionProducerKind,
@@ -22,13 +22,13 @@ _TURNS = ("what is 2+2", "and 3+3", "/exit")
 
 
 def test_ci_session_topology_is_a_declaration() -> None:
-    topo = ci_session_topology(turns=_TURNS)
+    topo = calculator_ci_session(turns=_TURNS)
     assert isinstance(topo, Topology)
     assert hasattr(topo, "to_registration")
 
 
 def test_driver_stepper_pieces_are_declared() -> None:
-    reg = ci_session_topology(turns=_TURNS).to_registration()
+    reg = calculator_ci_session(turns=_TURNS).to_registration()
     stepper = reg.producer_kinds[SessionProducerKind.DRIVER_STEPPER]
     assert stepper.deterministic is True
     assert set(stepper.schemas) == {"UserMessage"}
@@ -52,7 +52,7 @@ def _fire(reg: Registration, kind: str, payload: dict[str, Any]) -> tuple[bool, 
 
 
 def test_returned_trigger_behaves_as_the_raw_form_on_returned_and_park() -> None:
-    reg = ci_session_topology(turns=_TURNS).to_registration()
+    reg = calculator_ci_session(turns=_TURNS).to_registration()
     # the raw form: fire while turn_index + 1 < len(turns), starting turn_index + 1
     cases: tuple[tuple[str, dict[str, Any], tuple[bool, Any]], ...] = (
         (

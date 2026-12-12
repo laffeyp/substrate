@@ -46,8 +46,8 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.topology import Topology
 from substrate.testing import assert_event, assert_no_event, assert_sequence
 from substrate.session import UserMessage, session_topology
-from substrate.session.ci import ci_session_topology
-from substrate.tools import CALCULATOR
+from tests.support.ci_session import calculator_ci_session
+from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 # A short scripted run inside one K-window: the documented exception to session_topology's
@@ -85,7 +85,7 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
     assert turns == ("say hi", "count to five", "/exit"), f"fixture drifted: {turns}"
     record_root = tmp_path / "test-piece-a"
     result = await Runtime(record_root).run(
-        ci_session_topology(turns=turns, session_id="test-piece-a")
+        calculator_ci_session(turns=turns, session_id="test-piece-a")
     )
     assert result.status == "finalised"
 
@@ -186,7 +186,7 @@ async def test_piece_a_lifecycle_events_cover_each_producer(tmp_path: Path) -> N
     """
     record_root = tmp_path / "test-piece-a-lifecycle"
     await Runtime(record_root).run(
-        ci_session_topology(turns=_load_turns(), session_id="test-piece-a-lifecycle")
+        calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-lifecycle")
     )
     envelopes = _read(record_root)
     started_kinds = {
@@ -228,7 +228,7 @@ async def test_piece_a_ci_wrapper_termination_is_finalise_run(tmp_path: Path) ->
     """
     record_root = tmp_path / "test-piece-a-termination"
     await Runtime(record_root).run(
-        ci_session_topology(turns=_load_turns(), session_id="test-piece-a-termination")
+        calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-termination")
     )
     envelopes = _read(record_root)
     term_events = [e for e in envelopes if e["kind"] == "substrate.TerminationMatched"]
@@ -243,7 +243,7 @@ async def test_piece_a_ci_wrapper_is_replayable(tmp_path: Path) -> None:
     scripted driver_stepper + DeterministicResponder + deterministic CALCULATOR."""
     record_root = tmp_path / "test-piece-a-replay"
     await Runtime(record_root).run(
-        ci_session_topology(turns=_load_turns(), session_id="test-piece-a-replay")
+        calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-replay")
     )
     assert_replayable(record_root, "3a")
 

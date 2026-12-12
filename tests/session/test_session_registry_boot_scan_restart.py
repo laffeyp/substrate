@@ -30,7 +30,7 @@ import pytest
 from substrate.kernel.kinds import RUN_STARTED, TERMINATION_MATCHED
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import Decision
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.session.registry import (
     SessionManifest,
     SessionRegistry,
@@ -80,7 +80,7 @@ async def test_boot_scan_marks_ended_from_finalised_record(tmp_path: Path) -> No
     session_dir.mkdir()
     record_root = session_dir / "record"
     await Runtime(record_root).run(
-        ci_session_topology(turns=("hi", "/exit"), session_id="s_ended_run")
+        calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_run")
     )
     # Manifest lies about the status — the boot scan corrects it.
     stale = _mk_manifest(session_id, "ended-fixture", "running", str(record_root))
@@ -206,7 +206,7 @@ async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Pat
     # Give s_ended_alt a real finalised record so the boot scan reclassifies it.
     ended_record = tmp_path / "s_ended_alt" / "record"
     await Runtime(ended_record).run(
-        ci_session_topology(turns=("hi", "/exit"), session_id="s_ended_alt_run")
+        calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_alt_run")
     )
 
     fresh = SessionRegistry(base=tmp_path)

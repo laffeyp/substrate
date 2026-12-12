@@ -20,7 +20,7 @@ from research.assay.oracle import (
     Result,
 )
 from substrate.assay_format import Verdict
-from substrate.topologies.tool_loop import tool_loop_topology
+from tests.support.tool_loop import scripted_loop
 
 
 def _final_answer_text(envelopes):
@@ -31,7 +31,7 @@ def _final_answer_text(envelopes):
 
 async def test_log_projection_oracle_grades_off_the_record(tmp_path):
     # the tool_loop calculator deterministically answers "20"; grade that record against ground truth.
-    await Runtime(tmp_path / "run").run(tool_loop_topology())
+    await Runtime(tmp_path / "run").run(scripted_loop())
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text, metric="exact_match")
 
@@ -46,7 +46,7 @@ async def test_log_projection_oracle_grades_off_the_record(tmp_path):
 async def test_log_projection_oracle_is_a_pure_function_of_the_record(tmp_path):
     # same record + same ground truth -> identical Result. "Replayable" means the grade is
     # deterministic: nothing external, so it re-derives off the log every time.
-    await Runtime(tmp_path / "run").run(tool_loop_topology())
+    await Runtime(tmp_path / "run").run(scripted_loop())
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text)
     assert oracle.grade(record, "20") == oracle.grade(record, "20")

@@ -352,13 +352,13 @@ async def test_inspect_record_summary_read_back_by_model(
     `total_events` > 0; the model's final answer should reference the
     record's finalised state."""
     _require_model()
-    from substrate.session.ci import ci_session_topology
+    from tests.support.ci_session import calculator_ci_session
     from substrate.agents.tools.record_tools import make_inspect_record
 
     # Seed record: two scripted turns + /exit, one clean SessionEnded.
     seeded_root = tmp_path / "seeded"
     await Runtime(seeded_root, persistent=True).run(
-        ci_session_topology(turns=("hi", "/exit"), session_id="s_seed")
+        calculator_ci_session(turns=("hi", "/exit"), session_id="s_seed")
     )
 
     tools = {"inspect_record": make_inspect_record(driver_context_tokens=8192)}

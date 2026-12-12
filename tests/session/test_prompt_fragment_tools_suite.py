@@ -17,7 +17,7 @@ from pathlib import Path
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 
 
 def test_tools_suite_fragment_lands_at_session_open(tmp_path: Path) -> None:
@@ -26,7 +26,7 @@ def test_tools_suite_fragment_lands_at_session_open(tmp_path: Path) -> None:
     tools and whose provenance names them."""
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("hi", "/exit"),
             session_id="s_tools_suite",
         )
@@ -52,7 +52,7 @@ def test_prompt_orders_per_turn_tools_then_message(tmp_path: Path) -> None:
     message, then the reminder line (`per_turn`, placed after the message since v0.4), each once."""
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("compose-me", "/exit"),
             session_id="s_prompt_order",
             per_turn="PT-LINE",

@@ -28,7 +28,8 @@ from substrate.session import (
     session_topology,
 )
 from substrate.session.topology import _refuse_all_completed
-from substrate.tools import CALCULATOR, full_suite
+from examples.tool_loop.calculator import CALCULATOR
+from substrate.tools import full_suite
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
 

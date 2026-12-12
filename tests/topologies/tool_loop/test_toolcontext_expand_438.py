@@ -15,7 +15,7 @@ import pytest
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.run_result import CURRENT_RUNTIME, current_record_root
-from substrate.topologies.tool_loop import tool_loop_topology
+from tests.support.tool_loop import scripted_loop
 from substrate.agents.tools.tool import Tool, ToolContext
 
 
@@ -41,7 +41,7 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
     suite = {"probe": Tool("probe", "probe() -> ok", False, probe)}
     root = tmp_path / "rec"
     await Runtime(root).run(
-        tool_loop_topology(tools=suite, deterministic=False, max_steps=2, script=[("probe", [])])
+        scripted_loop(tools=suite, deterministic=False, max_steps=2, script=[("probe", [])])
     )
 
     ctx = seen["ctx"]
@@ -64,7 +64,7 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
 def test_run_without_ctx_is_unchanged() -> None:
     """`ctx` is optional: a caller that passes only the args (a test, a harness) still works."""
     from substrate.agents.tools.tool_arguments import decode_args
-    from substrate.tools import CALCULATOR
+    from examples.tool_loop.calculator import CALCULATOR
 
     add = CALCULATOR["add"]
     assert add.run(decode_args(add, [2, 3])) == 5

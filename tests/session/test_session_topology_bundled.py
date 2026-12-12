@@ -1,15 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 209b — session registered in BUNDLED + CI record reproducible.
+"""Sprint 209b — the CI session runs and its committed record is reproducible.
 
-Three checks:
-  1. `substrate` bundled registry lists `"session"` alongside the other CI-mode
-     topologies (`substrate topology list` surface).
-  2. The bundled factory runs to `finalised` in one `.run()` and produces the
+Two checks:
+  1. The CI session factory runs to `finalised` in one `.run()` and produces the
      expected event sequence: three UserMessage / ModelReply / Returned
      turns plus one SessionEnded, with the last UserMessage carrying `/exit`.
-  3. The committed CI record at `topologies/session/records/ci_mode.record/` matches
-     what the bundled factory produces on a fresh `.run()`. `first_divergence`
+  2. The committed CI record at `session/records/ci_mode.record/` matches
+     what the factory produces on a fresh `.run()`. `first_divergence`
      against the committed record returns `None` — the record is a byte-stable
      regression fixture for the piece-A wiring.
 """
@@ -25,7 +23,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence
 from substrate.replay import assert_replayable
 from substrate.testing import assert_event, assert_sequence
-from substrate import topologies as bundled
+from tests.support.ci_session import calculator_ci_session
 
 _COMMITTED_RECORD = (
     Path(__file__).resolve().parent.parent.parent
@@ -37,15 +35,10 @@ _COMMITTED_RECORD = (
 )
 
 
-def test_session_is_in_bundled_registry() -> None:
-    assert "session" in bundled.BUNDLED
-    assert callable(bundled.BUNDLED["session"])
-
-
 @pytest.mark.asyncio
 async def test_bundled_session_runs_to_finalised(tmp_path: Path) -> None:
     root = tmp_path / "sess-bundled"
-    result = await Runtime(root).run(bundled.BUNDLED["session"]())
+    result = await Runtime(root).run(calculator_ci_session())
     assert result.status == "finalised"
     assert_event(root, "UserMessage", turn_index=0)
     assert_event(root, "UserMessage", turn_index=1)
@@ -69,7 +62,7 @@ async def test_bundled_session_matches_committed_record(tmp_path: Path) -> None:
         "`uv run python scripts/gen_topology_records.py`"
     )
     root = tmp_path / "sess-bundled"
-    await Runtime(root).run(bundled.BUNDLED["session"]())
+    await Runtime(root).run(calculator_ci_session())
     divergence = first_divergence(root, _COMMITTED_RECORD)
     assert divergence is None, (
         f"bundled session run diverges from committed CI record at seq {divergence}"

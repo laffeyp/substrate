@@ -28,11 +28,12 @@ import pytest
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences, first_divergence
 from substrate import topologies as bundled
+from tests.support.ci_session import calculator_ci_session
 
-# The seventeen topologies named in the card (swebench_repair is research and left the registry). Used only as a fixed cross-check against what is
+# The sixteen topologies named in the card (swebench_repair is research and left the registry). Used only as a fixed cross-check against what is
 # discovered on disk and registered in BUNDLED; the parametrization itself runs off the discovered
 # directories, so this list never silently drops or adds a topology without a test failure.
-_EXPECTED_17 = frozenset(
+_EXPECTED_16 = frozenset(
     {
         "adversarial_pair",
         "best_of_n_verified",
@@ -50,7 +51,6 @@ _EXPECTED_17 = frozenset(
         "recursive_decomposition",
         "research_sweep",
         "session",
-        "tool_loop",
     }
 )
 
@@ -80,41 +80,47 @@ _DIR_TO_KEY: dict[str, str] = {
     bundled.record_path(key).parent.parent.name: key for key in bundled.names()
 }
 
+# `session` and `daily` are not bundled: their CI factory needs the calculator's tools, which the
+# package does not hold. Their committed records are the same session run.
+_CI_SESSION_RECORDS = ("daily", "session")
+_FACTORIES = set(_DIR_TO_KEY) | set(_CI_SESSION_RECORDS)
+
 _RECORD_DIRS: list[str] = _record_directories()
 
 
 def test_exactly_eighteen_topologies_with_committed_records() -> None:
-    """A dropped topology is caught here: the count must be 17, and every committed record
+    """A dropped topology is caught here: the count must be 16, and every committed record
     directory must have a live BUNDLED factory (and vice versa)."""
-    assert len(_RECORD_DIRS) == 17, (
-        f"expected 17 committed ci_mode.record directories under {_TOPOLOGIES_ROOT}, "
+    assert len(_RECORD_DIRS) == 16, (
+        f"expected 16 committed ci_mode.record directories under {_TOPOLOGIES_ROOT}, "
         f"found {len(_RECORD_DIRS)}: {_RECORD_DIRS}"
     )
-    assert set(_RECORD_DIRS) == _EXPECTED_17, (
-        f"committed record directories differ from the card's 17 names; "
-        f"missing {_EXPECTED_17 - set(_RECORD_DIRS)}, extra {set(_RECORD_DIRS) - _EXPECTED_17}"
+    assert set(_RECORD_DIRS) == _EXPECTED_16, (
+        f"committed record directories differ from the card's 16 names; "
+        f"missing {_EXPECTED_16 - set(_RECORD_DIRS)}, extra {set(_RECORD_DIRS) - _EXPECTED_16}"
     )
     # Every record directory maps to a registered factory, and every registered factory has a
     # record directory — a topology removed from BUNDLED or from disk fails this.
-    assert set(_RECORD_DIRS) == set(_DIR_TO_KEY), (
+    assert set(_RECORD_DIRS) == _FACTORIES, (
         f"record directories and BUNDLED factories disagree; "
-        f"directories without a factory {set(_RECORD_DIRS) - set(_DIR_TO_KEY)}, "
-        f"factories without a directory {set(_DIR_TO_KEY) - set(_RECORD_DIRS)}"
+        f"directories without a factory {set(_RECORD_DIRS) - _FACTORIES}, "
+        f"factories without a directory {_FACTORIES - set(_RECORD_DIRS)}"
     )
-    assert len(bundled.names()) == 17
+    assert len(bundled.names()) == 14
 
 
 @pytest.mark.parametrize("topology", _RECORD_DIRS)
 async def test_fresh_ci_run_matches_committed_record(topology: str, tmp_path: Path) -> None:
-    """For each of the 17 topologies: a fresh `ci_mode` run is `first_divergence`-equivalent to
+    """For each of the 16 topologies: a fresh `ci_mode` run is `first_divergence`-equivalent to
     its committed `records/ci_mode.record/`. The comparator (empty map) must agree with
     `first_divergence`, and when it does not match it names the topology and every diverging frame."""
-    key = _DIR_TO_KEY[topology]
+    key = _DIR_TO_KEY.get(topology, topology)
     committed = bundled.record_path(key)
     assert committed.exists(), f"{topology}: committed record missing at {committed}"
 
     fresh = tmp_path / f"{topology}-fresh"
-    await Runtime(fresh).run(bundled.BUNDLED[key]())
+    factory = calculator_ci_session if key in _CI_SESSION_RECORDS else bundled.BUNDLED[key]
+    await Runtime(fresh).run(factory())
 
     diffs = all_divergences(fresh, committed, {})
     first = first_divergence(fresh, committed)

@@ -33,7 +33,7 @@ from substrate.agents.command_line.stream_parsers import (
     parser_for,
 )
 from substrate.session import UserMessage, session_topology
-from substrate.tools import CALCULATOR
+from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"

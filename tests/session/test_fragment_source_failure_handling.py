@@ -21,7 +21,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.session import SessionWarning
 from substrate.session import session_prompt_producer as sp
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.testing import normalize
 from substrate.testing import pin_frames
 
@@ -48,7 +48,7 @@ def test_fragment_failure_surfaces_as_session_warning(tmp_path: Path, monkeypatc
     _raise_in(monkeypatch, "tools_suite_fragments")
 
     async def _run() -> None:
-        topology = ci_session_topology(turns=("hi", "/exit"), session_id="s_frag_fail_tools")
+        topology = calculator_ci_session(turns=("hi", "/exit"), session_id="s_frag_fail_tools")
         await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())
@@ -73,7 +73,7 @@ def test_one_failed_source_keeps_the_others(tmp_path: Path, monkeypatch: Any) ->
     _raise_in(monkeypatch, "role_fragments")
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("hi", "/exit"), session_id="s_frag_fail_role", role="reviewer", bundle="session"
         )
         await Runtime(tmp_path / "ci").run(topology)
@@ -98,7 +98,7 @@ def test_session_runs_to_completion_despite_fragment_failure(
     _raise_in(monkeypatch, "tools_suite_fragments")
 
     async def _run() -> None:
-        topology = ci_session_topology(turns=("hi", "/exit"), session_id="s_frag_fail_completes")
+        topology = calculator_ci_session(turns=("hi", "/exit"), session_id="s_frag_fail_completes")
         result = await Runtime(tmp_path / "ci").run(topology)
         assert result.status == "finalised"
 
@@ -115,7 +115,7 @@ def test_fragment_failure_frame_stream_is_pinned(tmp_path: Path, monkeypatch: An
     _raise_in(monkeypatch, "tools_suite_fragments")
 
     async def _run() -> None:
-        topology = ci_session_topology(turns=("hi", "/exit"), session_id="s_frag_fail_pin_361")
+        topology = calculator_ci_session(turns=("hi", "/exit"), session_id="s_frag_fail_pin_361")
         await Runtime(tmp_path / "ci").run(topology)
 
     asyncio.run(_run())

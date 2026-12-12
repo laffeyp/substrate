@@ -16,14 +16,14 @@ from pathlib import Path
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.kernel.topology import Topology
 from substrate.session import UserMessage, session_topology
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.session.vocabulary import (
     RUN_SESSION_TRIGGER_IDS,
     LEGACY_SESSION_END_REASONS,
     SESSION_TRIGGER_IDS,
     SessionEndReason,
 )
-from substrate.tools import CALCULATOR
+from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
@@ -69,7 +69,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
             run=RunSpec(worktree=tmp_path, base="", first_message="hi"),
         )
     )
-    ids = set(_trigger_ids(session)) | set(_trigger_ids(ci_session_topology()))
+    ids = set(_trigger_ids(session)) | set(_trigger_ids(calculator_ci_session()))
     assert set(_trigger_ids(run)) - ids == set(RUN_SESSION_TRIGGER_IDS)
     ids |= set(_trigger_ids(run))
     # The SessionStarted instrument's trigger is the kernel's, named after its producer.

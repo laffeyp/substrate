@@ -451,11 +451,6 @@ layers = [
   "substrate.language",
 ]
 ignore_imports = [
-  # Lazy accessor in topologies/__init__.py: `ci_session_topology` is registered in the
-  # bundled dict, and its body calls `from substrate.session.ci import ci_session_topology`
-  # at runtime. Import-linter's static graph sees the edge even though it only runs after
-  # every module has loaded. Not a cycle at runtime.
-  "substrate.topologies -> substrate.session.ci",
   # tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
   # classify sessions by lifecycle in list_sessions. Lifting the import creates a cycle.
   "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",

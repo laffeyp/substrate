@@ -20,9 +20,9 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import UserMessage, session_topology
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.session.vocabulary import SessionProducerKind
-from substrate.tools import CALCULATOR
+from examples.tool_loop.calculator import CALCULATOR
 
 from tests.support._text import varied_text
 from tests.support.session_build import session_config
@@ -164,7 +164,7 @@ def test_the_parent_slice_takes_v03_replies_for_final_answer(tmp_path: Path) -> 
     takes its replies (vocabulary § M.5). The session copy matched kinds literally and took
     nothing from a v0.3 parent."""
     parent = tmp_path / "parent"
-    asyncio.run(Runtime(parent).run(ci_session_topology(turns=("what is 2+2", "/exit"))))
+    asyncio.run(Runtime(parent).run(calculator_ci_session(turns=("what is 2+2", "/exit"))))
     replies = [
         e["seq"]
         for e in read_record(parent)
@@ -174,7 +174,7 @@ def test_the_parent_slice_takes_v03_replies_for_final_answer(tmp_path: Path) -> 
     child = tmp_path / "child"
     asyncio.run(
         Runtime(child).run(
-            ci_session_topology(
+            calculator_ci_session(
                 turns=("hi", "/exit"),
                 session_id="s263c",
                 parent_context={"parent_record_root": str(parent), "kinds": ["FinalAnswer"]},

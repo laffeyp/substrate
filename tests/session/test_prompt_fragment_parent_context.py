@@ -21,7 +21,7 @@ from pathlib import Path
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.session.ci import ci_session_topology
+from tests.support.ci_session import calculator_ci_session
 from substrate.session.context_slice import (
     extract_context_slice,
     format_context_event,
@@ -33,7 +33,7 @@ def _write_parent_record(tmp_path: Path) -> Path:
     parent record root."""
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("parent-hello", "/exit"),
             session_id="s_parent",
         )
@@ -50,7 +50,7 @@ def test_parent_context_fragment_lands(tmp_path: Path) -> None:
     parent_root = _write_parent_record(tmp_path)
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("child-hello", "/exit"),
             session_id="s_child",
             parent_context={
@@ -85,7 +85,7 @@ def test_parent_context_absent_yields_zero_fragments(tmp_path: Path) -> None:
     """No parent_context kwarg → zero parent_context fragments."""
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("hi", "/exit"),
             session_id="s_no_parent",
         )
@@ -108,7 +108,7 @@ def test_kinds_filter_drops_non_matching_events(tmp_path: Path) -> None:
     parent_root = _write_parent_record(tmp_path)
 
     async def _run() -> None:
-        topology = ci_session_topology(
+        topology = calculator_ci_session(
             turns=("child", "/exit"),
             session_id="s_child_kinds",
             parent_context={
