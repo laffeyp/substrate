@@ -28,7 +28,7 @@ from typing import Any, Final
 from msgspec import Struct
 
 from ..language.drift import Direction
-from ..tools import TOOL_NAME_BUILD, TOOL_NAME_DELEGATE, TOOL_NAME_REVIEW
+from substrate.tools import TOOL_NAME_BUILD, TOOL_NAME_DELEGATE, TOOL_NAME_REVIEW
 
 # Sprint 070 (2026-09-02): closed-set string values as StrEnum. Each class
 # below carries the values documented in session-vocabulary.md; wire

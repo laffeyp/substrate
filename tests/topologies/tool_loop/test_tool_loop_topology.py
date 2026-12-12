@@ -299,7 +299,7 @@ def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
     # waived when the caller asks for it, and the count is reported honestly.
     from substrate.tools.tools import FULL_SUITE
 
-    from substrate.tools import EditFile
+    from substrate.agents.tools.file_tools import EditFile
     from tests.support.tool_bytes import positional
 
     def edit(a):
@@ -326,7 +326,7 @@ def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
 
     from substrate.tools.tools import FULL_SUITE
 
-    from substrate.tools import EditFile
+    from substrate.agents.tools.file_tools import EditFile
     from tests.support.tool_bytes import positional
 
     def edit(a):
@@ -404,7 +404,7 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
 def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(tmp_path):
     from substrate.tools.tools import FULL_SUITE
 
-    from substrate.tools import decode_args
+    from substrate.agents.tools.tool_arguments import decode_args
 
     _tool = FULL_SUITE["read_file"]
 
@@ -446,7 +446,7 @@ def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(t
 def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
     from substrate.tools.tools import FULL_SUITE
 
-    from substrate.tools import decode_args
+    from substrate.agents.tools.tool_arguments import decode_args
 
     _grep = FULL_SUITE["grep"]
 
@@ -468,7 +468,7 @@ def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
 def test_glob_matches_files_by_pattern_sorted(tmp_path):
     from substrate.tools.tools import FULL_SUITE
 
-    from substrate.tools import decode_args
+    from substrate.agents.tools.tool_arguments import decode_args
 
     _glob = FULL_SUITE["glob"]
 
@@ -492,7 +492,8 @@ def test_glob_matches_files_by_pattern_sorted(tmp_path):
 
 
 def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
-    from substrate.tools.tools import FULL_SUITE, parse_tool_call
+    from substrate.agents.tools.tool_arguments import parse_tool_call
+    from substrate.tools.tools import FULL_SUITE
 
     expected = ("tool", ("write_file", ["/tmp/hi.txt", "hello world"]))
 
@@ -569,7 +570,7 @@ def test_glob_caps_and_reports_a_huge_match(tmp_path):
 
     for i in range(250):
         (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
-    from substrate.tools import decode_args
+    from substrate.agents.tools.tool_arguments import decode_args
 
     glob = FULL_SUITE["glob"]
     hits = glob.run(decode_args(glob, ["**/*.py", str(tmp_path)]))

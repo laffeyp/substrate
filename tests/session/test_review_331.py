@@ -229,15 +229,15 @@ def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) 
     """A model calls tools by name (`run(run_id=..., action=...)`); the loop maps the names to the
     list `Tool.run` takes. Both tools read that list's first item as the whole form."""
     from substrate.session.runs.hold import make_run_tool
-    from substrate.tools.tools import _named_to_positional
+    from substrate.agents.tools.tool_arguments import named_to_positional
 
     seen: list[tuple[str, list[str], str]] = []
     review = make_review_tool(lambda t, s, f, _c: seen.append((t, s, f)) or ["r"])
     run = make_run_tool("s_nobody")
     suite = {"review": review, "run": run}
-    run_decoded(review, _named_to_positional("review", {"target": "feature", "focus": "x"}, suite))
+    run_decoded(review, named_to_positional("review", {"target": "feature", "focus": "x"}, suite))
     assert seen == [("feature", ["defects"], "x")]
     with pytest.raises(
         ValueError, match="no run 'r_none'; this session has no runs"
     ):  # read, then refused
-        run_decoded(run, _named_to_positional("run", {"run_id": "r_none", "action": "stop"}, suite))
+        run_decoded(run, named_to_positional("run", {"run_id": "r_none", "action": "stop"}, suite))

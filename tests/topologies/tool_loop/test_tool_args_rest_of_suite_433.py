@@ -30,9 +30,21 @@ from tests.support.tool_bytes import (
 )
 
 from substrate.tools import tools as T
-from substrate.tools.background import TaskTable
-from substrate.agents.tools.tool import Tool
-from substrate.tools.tools import _WEB_FETCH_MAX_BYTES, _as_bool, _resolve, full_suite
+from substrate.agents.tools.file_tools import EditFile, Glob, Grep, ListDir, ReadFile, WriteFile
+from substrate.agents.tools.image_tools import FetchUrlImage, ReadImage
+from substrate.agents.tools.shell_tool import (
+    BASH_DEFAULT_TIMEOUT_S,
+    Bash,
+    BashOutput,
+    BashStop,
+    BashTasks,
+    bash,
+)
+from substrate.agents.tools.tool_arguments import ARG_ERROR_KEY, parse_tool_call, required_params
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.tool import Tool, as_boolean, positive_int, resolve_path
+from substrate.agents.tools.web_tools import WEB_FETCH_MAX_BYTES, WebFetch
+from substrate.tools.tools import full_suite
 
 # ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -100,8 +112,8 @@ def _suite(ws: Path, *, wrap: dict[str, Callable[[Any], Any]] | None = None) -> 
 
 def _fresh_task(ws: Path, owner: str = OWNER) -> str:
     """A background task that has printed `hello` and is still running."""
-    r = T._bash(
-        ws, owner, TASKS, positional(T.Bash, ["echo hello; sleep 30", None, True])
+    r = bash(
+        ws, owner, TASKS, positional(Bash, ["echo hello; sleep 30", None, True])
     )  # the migrated body, only to start a task
     task = TASKS.get(owner, r["task_id"])
     end = time.monotonic() + 5
@@ -116,19 +128,19 @@ def _fresh_task(ws: Path, owner: str = OWNER) -> str:
 def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
     suite = full_suite(".", tasks=TASKS)
     assert {n: t.args_type for n, t in suite.items() if t.args_type is not None} == {
-        "read_file": T.ReadFile,
-        "read_image": T.ReadImage,
-        "fetch_url_image": T.FetchUrlImage,
-        "list_dir": T.ListDir,
-        "glob": T.Glob,
-        "grep": T.Grep,
-        "web_fetch": T.WebFetch,
-        "edit_file": T.EditFile,
-        "write_file": T.WriteFile,
-        "bash": T.Bash,
-        "bash_output": T.BashOutput,
-        "bash_stop": T.BashStop,
-        "bash_tasks": T.BashTasks,
+        "read_file": ReadFile,
+        "read_image": ReadImage,
+        "fetch_url_image": FetchUrlImage,
+        "list_dir": ListDir,
+        "glob": Glob,
+        "grep": Grep,
+        "web_fetch": WebFetch,
+        "edit_file": EditFile,
+        "write_file": WriteFile,
+        "bash": Bash,
+        "bash_output": BashOutput,
+        "bash_stop": BashStop,
+        "bash_tasks": BashTasks,
         "add": T.Add,
         "mul": T.Mul,
     }
@@ -198,7 +210,7 @@ class _Page:
         return None
 
 
-_BIG_PAGE = b"x" * (_WEB_FETCH_MAX_BYTES + 100)
+_BIG_PAGE = b"x" * (WEB_FETCH_MAX_BYTES + 100)
 
 
 def _urlopen(req: Any, timeout: Any = None) -> _Page:
@@ -379,27 +391,25 @@ def test_calculator_schema_matches_the_literal(name: str) -> None:
 def test_decode_builds_each_struct_by_field_order() -> None:
     assert positional(T.Add, [2, 3]) == T.Add(2, 3)
     assert positional(T.Mul, ["2", "3"]) == T.Mul("2", "3")  # type: ignore[arg-type]
-    assert positional(T.WebFetch, ["http://x"]) == T.WebFetch("http://x")
-    assert positional(T.EditFile, ["p", "s", "r"]) == T.EditFile("p", "s", "r", False)
-    assert positional(T.EditFile, ["p", "s", "r", None]) == T.EditFile("p", "s", "r", False)
-    assert positional(T.EditFile, ["p", "s", "r", "false"]) == T.EditFile("p", "s", "r", "false")  # type: ignore[arg-type]
-    assert positional(T.WriteFile, ["p", "t"]) == T.WriteFile("p", "t")
-    assert positional(T.Bash, ["c"]) == T.Bash("c", 120.0, False)
-    assert positional(T.Bash, ["c", None, True]) == T.Bash("c", 120.0, True)
-    assert positional(T.Bash, ["c", 0]) == T.Bash(
-        "c", 0, False
-    )  # unvalidated: the body owns the range
-    assert positional(T.BashOutput, ["t"]) == T.BashOutput("t", 0, 0)
-    assert positional(T.BashOutput, ["t", None, 7]) == T.BashOutput("t", 0, 7)
-    assert positional(T.BashStop, ["t"]) == T.BashStop("t")
-    assert positional(T.BashTasks, []) == T.BashTasks()
-    assert T.Bash("c").timeout_s == T.BASH_DEFAULT_TIMEOUT_S
+    assert positional(WebFetch, ["http://x"]) == WebFetch("http://x")
+    assert positional(EditFile, ["p", "s", "r"]) == EditFile("p", "s", "r", False)
+    assert positional(EditFile, ["p", "s", "r", None]) == EditFile("p", "s", "r", False)
+    assert positional(EditFile, ["p", "s", "r", "false"]) == EditFile("p", "s", "r", "false")  # type: ignore[arg-type]
+    assert positional(WriteFile, ["p", "t"]) == WriteFile("p", "t")
+    assert positional(Bash, ["c"]) == Bash("c", 120.0, False)
+    assert positional(Bash, ["c", None, True]) == Bash("c", 120.0, True)
+    assert positional(Bash, ["c", 0]) == Bash("c", 0, False)  # unvalidated: the body owns the range
+    assert positional(BashOutput, ["t"]) == BashOutput("t", 0, 0)
+    assert positional(BashOutput, ["t", None, 7]) == BashOutput("t", 0, 7)
+    assert positional(BashStop, ["t"]) == BashStop("t")
+    assert positional(BashTasks, []) == BashTasks()
+    assert Bash("c").timeout_s == BASH_DEFAULT_TIMEOUT_S
 
 
 def test_kept_coercion_helpers_still_live_in_tools() -> None:
-    assert _as_bool("false") is False and _as_bool("true") is True
-    assert T.positive_int("3", "offset", 1) == 3
-    assert _resolve(Path("/w"), "a") == Path("/w/a")
+    assert as_boolean("false") is False and as_boolean("true") is True
+    assert positive_int("3", "offset", 1) == 3
+    assert resolve_path(Path("/w"), "a") == Path("/w/a")
 
 
 def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -> None:
@@ -415,10 +425,10 @@ def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -
         "mul": {},
     }
     for name, named in underspecified.items():
-        kind, (_, args) = T.parse_tool_call(
+        kind, (_, args) = parse_tool_call(
             {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
         )
         assert kind == "tool", name
-        if len(args) == 1 and isinstance(args[0], dict) and T.ARG_ERROR_KEY in args[0]:
+        if len(args) == 1 and isinstance(args[0], dict) and ARG_ERROR_KEY in args[0]:
             continue  # reported by the loop as an argument error
-        assert T.required_params(name, suite)[len(args) :], name
+        assert required_params(name, suite)[len(args) :], name

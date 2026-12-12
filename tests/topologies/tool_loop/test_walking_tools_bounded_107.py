@@ -13,20 +13,20 @@ from pathlib import Path
 
 import pytest
 
-from substrate.tools import tools
+from substrate.agents.tools import file_tools
+from substrate.agents.tools.file_tools import MAX_GLOB_HITS, MAX_GREP_HITS, Glob, Grep, glob, grep
 from substrate.agents.tools.tool import ToolCancelled
-from substrate.tools.tools import _glob, _grep
 from tests.support.tool_bytes import cancel_ctx
 
 
 def test_glob_over_a_tree_larger_than_the_cap_stops_at_the_cap(tmp_path: Path) -> None:
     for d in range(10):
         (tmp_path / f"d{d:02}").mkdir()
-        for i in range(tools._MAX_GLOB_HITS // 5):
+        for i in range(MAX_GLOB_HITS // 5):
             (tmp_path / f"d{d:02}" / f"f{i:02}.txt").write_text("x")
-    assert sum(1 for f in tmp_path.rglob("*") if f.is_file()) > tools._MAX_GLOB_HITS
-    hits = _glob(tmp_path, tools.Glob("**/*", str(tmp_path)))
-    assert len(hits) == tools._MAX_GLOB_HITS + 1
+    assert sum(1 for f in tmp_path.rglob("*") if f.is_file()) > MAX_GLOB_HITS
+    hits = glob(tmp_path, Glob("**/*", str(tmp_path)))
+    assert len(hits) == MAX_GLOB_HITS + 1
     assert all(h.startswith(str(tmp_path)) for h in hits[:-1])
     assert hits[-1].startswith("… (more than")
 
@@ -34,8 +34,8 @@ def test_glob_over_a_tree_larger_than_the_cap_stops_at_the_cap(tmp_path: Path) -
 def test_grep_stops_at_the_cap(tmp_path: Path) -> None:
     for i in range(30):
         (tmp_path / f"f{i:02}.txt").write_text("needle\n" * 10)
-    hits = _grep(tmp_path, tools.Grep("needle"))
-    assert len(hits) == tools._MAX_GREP_HITS + 1
+    hits = grep(tmp_path, Grep("needle"))
+    assert len(hits) == MAX_GREP_HITS + 1
     assert hits[-1].startswith("… (capped at")
 
 
@@ -47,7 +47,7 @@ def test_a_cancel_stops_the_walk_between_directories(tmp_path: Path) -> None:
         (tmp_path / f"d{i:02}").mkdir()
         (tmp_path / f"d{i:02}" / "f.txt").write_text("x")
     hooks: list = []
-    walk = tools._walk_files(tmp_path, cancel_ctx(hooks))
+    walk = file_tools.walk_files(tmp_path, cancel_ctx(hooks))
     assert next(walk).name == "first.txt"
     assert len(hooks) == 1, "the walk registered its stop with run_tool"
     hooks[0]()  # what run_tool does when the user interrupts

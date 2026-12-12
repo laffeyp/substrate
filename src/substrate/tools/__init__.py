@@ -1,120 +1,44 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The tool abstraction a tool-using topology uses.
+"""The tool names and suites the program composes from the agent library's tools.
 
-The per-tool arg Structs, the suite functions and the tool-name
-constants (from .tools), and the background-task table (from .background). r4:931 places
-this at substrate's top level; every topology that uses tools imports from here. Design:
-`RESEARCH-2026-11-09-substrate-design-and-boundary-r4.md:572-574`.
+The tools, their argument Structs and the background-task table are in `substrate.agents.tools`.
 """
 
 from __future__ import annotations
 
-
 from .tools import (
     CALCULATOR,
     TOOL_NAME_ADD,
-    TOOL_NAME_BASH,
-    TOOL_NAME_BASH_OUTPUT,
-    TOOL_NAME_BASH_STOP,
-    TOOL_NAME_BASH_TASKS,
     TOOL_NAME_BUILD,
     TOOL_NAME_DELEGATE,
-    TOOL_NAME_EDIT_FILE,
-    TOOL_NAME_FETCH_URL_IMAGE,
-    TOOL_NAME_GLOB,
-    TOOL_NAME_GREP,
-    TOOL_NAME_INSPECT_RECORD,
     TOOL_NAME_LIST_APPLICATIONS,
-    TOOL_NAME_LIST_DIR,
     TOOL_NAME_LIST_RECORDS,
     TOOL_NAME_LIST_SESSIONS,
     TOOL_NAME_LIST_TOPOLOGIES,
     TOOL_NAME_MUL,
-    TOOL_NAME_READ_FILE,
-    TOOL_NAME_READ_IMAGE,
     TOOL_NAME_REVIEW,
     TOOL_NAME_RUN,
     TOOL_NAME_RUN_TOPOLOGY,
     TOOL_NAME_RUN_TOPOLOGY_POLL,
-    TOOL_NAME_WEB_FETCH,
-    TOOL_NAME_WRITE_FILE,
     TOOL_NAMES,
     Add,
-    Bash,
-    BashOutput,
-    BashStop,
-    BashTasks,
-    EditFile,
-    FetchUrlImage,
-    Glob,
-    Grep,
-    ListDir,
     Mul,
-    ReadFile,
-    ReadImage,
-    WebFetch,
-    WriteFile,
-    args_schema,
-    decode_args,
     full_suite,
-    kill_process_group,
-    ollama_tools,
-    parse_tool_call,
-    required_params,
-    suite_describe,
 )
 
 __all__ = [
-    # per-tool arg Structs
-    "ReadFile",
-    "ReadImage",
-    "FetchUrlImage",
-    "ListDir",
-    "Glob",
-    "Grep",
     "Add",
     "Mul",
-    "WebFetch",
-    "EditFile",
-    "WriteFile",
-    "Bash",
-    "BashOutput",
-    "BashStop",
-    "BashTasks",
-    # suite builders and describers
     "full_suite",
-    "suite_describe",
-    "args_schema",
-    "decode_args",
-    "ollama_tools",
-    "parse_tool_call",
-    "required_params",
     "CALCULATOR",
-    # shared helpers
-    "kill_process_group",
-    # tool-name constants (closed set; TOOL_NAMES frozenset carries the enum)
     "TOOL_NAMES",
     "TOOL_NAME_ADD",
     "TOOL_NAME_MUL",
-    "TOOL_NAME_READ_FILE",
-    "TOOL_NAME_READ_IMAGE",
-    "TOOL_NAME_FETCH_URL_IMAGE",
-    "TOOL_NAME_LIST_DIR",
-    "TOOL_NAME_GLOB",
-    "TOOL_NAME_GREP",
-    "TOOL_NAME_WEB_FETCH",
-    "TOOL_NAME_EDIT_FILE",
-    "TOOL_NAME_WRITE_FILE",
-    "TOOL_NAME_BASH",
-    "TOOL_NAME_BASH_OUTPUT",
-    "TOOL_NAME_BASH_STOP",
-    "TOOL_NAME_BASH_TASKS",
     "TOOL_NAME_DELEGATE",
     "TOOL_NAME_RUN",
     "TOOL_NAME_REVIEW",
     "TOOL_NAME_BUILD",
-    "TOOL_NAME_INSPECT_RECORD",
     "TOOL_NAME_LIST_RECORDS",
     "TOOL_NAME_LIST_SESSIONS",
     "TOOL_NAME_LIST_TOPOLOGIES",

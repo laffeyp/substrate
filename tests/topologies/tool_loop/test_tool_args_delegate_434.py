@@ -20,11 +20,7 @@ import pytest
 from substrate.session.registry import SessionRegistry
 from substrate.session import delegate as new_mod
 from substrate.session.delegate import DelegateArgs, make_delegate
-from substrate.tools import (
-    decode_args,
-    ollama_tools,
-    parse_tool_call,
-)
+from substrate.agents.tools.tool_arguments import decode_args, ollama_tools, parse_tool_call
 from tests.support.tool_bytes import mask_root, observe
 
 _FIELDS = ("task", "model", "child_session_name", "context", "timeout_seconds", "children")

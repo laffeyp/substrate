@@ -28,13 +28,13 @@ from substrate.session.runs.review import ReviewArgs
 from substrate.session import skills as new_skills
 from substrate.session.skills import SkillArgs
 from substrate.agents.tools.tool import Tool
-from substrate.tools.tools import (
-    _schema_for,
+from substrate.agents.tools.tool_arguments import (
     args_schema,
     decode_args,
     ollama_tools,
     parse_tool_call,
     required_params,
+    schema_for,
 )
 from tests.support.tool_bytes import mask_root, outcome, run_decoded
 
@@ -91,7 +91,7 @@ def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path)
         assert tool.args_type is not None
         assert tool.schema is own[name]
         assert tool.schema is not None and tool.schema["x-args-passthrough"] is True
-        assert _schema_for(name, suite) == own[name]
+        assert schema_for(name, suite) == own[name]
         assert list(tool.schema["properties"]) == list(tool.args_type.__struct_fields__)
     shown = {t["function"]["name"]: t["function"]["parameters"] for t in ollama_tools(suite)}
     assert msgspec.json.encode(shown) == msgspec.json.encode(own)
@@ -117,7 +117,7 @@ def test_skill_schema_is_the_args_schema(tmp_path: Path) -> None:
     }
     assert args_schema(SkillArgs) == tool.schema
     suite = {"skill": tool}
-    assert _schema_for("skill", suite) == tool.schema
+    assert schema_for("skill", suite) == tool.schema
     shown = next(t["function"]["parameters"] for t in ollama_tools(suite))
     assert msgspec.json.encode(shown) == msgspec.json.encode(tool.schema)
     assert tool.describe == (

@@ -4,9 +4,24 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, NamedTuple, Protocol
+from pathlib import Path
+from typing import Any, Final, NamedTuple, Protocol
 
 from msgspec import UNSET, Struct
+
+TOOL_NAME_READ_FILE: Final[str] = "read_file"
+TOOL_NAME_READ_IMAGE: Final[str] = "read_image"
+TOOL_NAME_FETCH_URL_IMAGE: Final[str] = "fetch_url_image"
+TOOL_NAME_LIST_DIR: Final[str] = "list_dir"
+TOOL_NAME_GLOB: Final[str] = "glob"
+TOOL_NAME_GREP: Final[str] = "grep"
+TOOL_NAME_WEB_FETCH: Final[str] = "web_fetch"
+TOOL_NAME_EDIT_FILE: Final[str] = "edit_file"
+TOOL_NAME_WRITE_FILE: Final[str] = "write_file"
+TOOL_NAME_BASH: Final[str] = "bash"
+TOOL_NAME_BASH_OUTPUT: Final[str] = "bash_output"
+TOOL_NAME_BASH_STOP: Final[str] = "bash_stop"
+TOOL_NAME_BASH_TASKS: Final[str] = "bash_tasks"
 
 
 class _ProgressReporter(Protocol):
@@ -34,10 +49,10 @@ class Tool(NamedTuple):
     # positional list for a tool whose `args_type` is None, and the decoded `args_type` Struct
     # otherwise (see `decode_args`).
     run: Callable[[Any, ToolContext | None], Any]
-    # Optional JSON-schema for the tool's parameters. A tool authored OUTSIDE tools.py (the
-    # documented extension seam — a caller-composed suite) carries its schema HERE, and the schema
-    # helpers in `substrate/tools/tools.py` fall back to it when the tool has no `args_type`, or is
-    # `x-args-passthrough`.
+    # Optional JSON-schema for the tool's parameters. A tool authored OUTSIDE the library's tools
+    # (the documented extension seam — a caller-composed suite) carries its schema HERE, and the
+    # schema helpers in `agents/tools/tool_arguments.py` fall back to it when the tool has no
+    # `args_type`, or is `x-args-passthrough`.
     # Without this a third tool is invisible to native tool-calling (dropped by ollama_tools, args
     # unmappable) with no error — the  delegate bug, fixed at the CLASS level this time
     # (Addendum D4).
@@ -68,6 +83,26 @@ def positive_int(value: Any, name: str, default: int) -> int:
     if n < 1:
         raise ValueError(f"{name} must be >= 1 (got {n}); omit it for {default}")
     return n
+
+
+def as_boolean(v: Any) -> bool:
+    """Coerce a bool tool arg the value-preserving way `int()` coerces add/mul's numbers. A small
+    local model routinely STRINGIFIES scalars, and `bool("false")` is True — so a naive `bool(arg)`
+    would read "false"/"0"/"no" as True and silently DISABLE edit_file's unique-or-error guard (the
+    destructive mis-splice class). Treat the falsey spellings as False."""
+    if isinstance(v, str):
+        return v.strip().lower() not in ("", "false", "0", "no", "off")
+    return bool(v)
+
+
+# Every path-taking tool resolves relative paths against a per-conversation WORKSPACE root — the
+# directory you start a chat in, the way Claude Code operates inside a repo. This is ERGONOMICS, not
+# a jail: an ABSOLUTE path still goes exactly where the model names it (pathlib's `root / "/abs"`
+# yields `/abs`), so the autonomy is unchanged — the root just gives relative paths and `bash` a
+# home instead of resolving against wherever the server process happened to launch.
+def resolve_path(root: Path, p: Any) -> Path:
+    """A path arg resolved against the workspace root; an absolute path overrides it."""
+    return root / Path(str(p))
 
 
 def require_argument(value: Any, key: str, tool_name: str) -> Any:

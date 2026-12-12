@@ -47,16 +47,11 @@ from ..kernel.names import ViewName
 from ..kernel.termination import TerminationPolicy
 from ..kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from ..topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
-from substrate.tools.background import TaskStatus
+from substrate.agents.tools.background_tasks import TaskStatus
 from substrate.agents.tool_loop.events import ToolCallOrigin
 from substrate.agents.tools.tool import Tool
-from substrate.tools import (
-    TOOL_NAME_BUILD,
-    TOOL_NAME_REVIEW,
-    ollama_tools,
-    parse_tool_call,
-    suite_describe,
-)
+from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call, suite_describe
+from substrate.tools import TOOL_NAME_BUILD, TOOL_NAME_REVIEW
 from ..kernel.constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
     SessionProducerKind,
@@ -113,7 +108,7 @@ from .structs import (
 if TYPE_CHECKING:
     from .config import SessionConfig
     from .runs.hold import RunTable
-    from substrate.tools.background import TaskTable
+    from substrate.agents.tools.background_tasks import TaskTable
     from .mcp_channel import McpChannels
 
 
@@ -818,7 +813,7 @@ async def _harness_stream(
     )
     from ..models.harness_streams import calls_substrate_mcp
     from ..agents.model_call import joined_prompt
-    from substrate.tools.tools import _named_to_positional
+    from substrate.agents.tools.tool_arguments import named_to_positional
     from .mcp_channel import McpCall
 
     if system_text and driver.system_channel:
@@ -878,7 +873,7 @@ async def _harness_stream(
                     yield ToolCall(
                         call_id=call_id,
                         tool=item.tool,
-                        args=_named_to_positional(item.tool, item.arguments, mcp_tools or {}),
+                        args=named_to_positional(item.tool, item.arguments, mcp_tools or {}),
                         step=step,
                         origin=ToolCallOrigin.MCP,
                     )

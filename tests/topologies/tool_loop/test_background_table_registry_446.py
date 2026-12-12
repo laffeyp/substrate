@@ -17,8 +17,8 @@ import pytest
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import SessionEndRequested, UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
-from substrate.tools import background
-from substrate.tools.background import TaskTable
+from substrate.agents.tools import background_tasks
+from substrate.agents.tools.background_tasks import TaskTable
 from substrate.tools import tools as T
 from tests.support.session_build import session_config
 
@@ -82,7 +82,7 @@ def _start(suite: dict[str, Any], cmd: str = "sleep 30") -> str:
 
 
 def test_the_module_global_is_gone(tmp_path: Path) -> None:
-    assert not hasattr(background, "TABLE")
+    assert not hasattr(background_tasks, "TABLE")
     assert not hasattr(SessionRegistry(base=tmp_path / "sessions"), "tasks")
 
 

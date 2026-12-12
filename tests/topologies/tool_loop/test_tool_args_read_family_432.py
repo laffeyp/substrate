@@ -26,21 +26,18 @@ from tests.support.tool_bytes import (
     observe,
 )
 
-from substrate.tools import tools as T
-from substrate.agents.tools.tool import Tool
-from substrate.tools.tools import (
-    _MAX_GLOB_HITS,
-    _MAX_GREP_HITS,
-    FetchUrlImage,
+from substrate.agents.tools.file_tools import (
+    MAX_GLOB_HITS,
+    MAX_GREP_HITS,
     Glob,
     Grep,
     ListDir,
-    ReadImage,
-    _as_bool,
-    args_schema,
-    decode_args,
-    full_suite,
+    ReadFile,
 )
+from substrate.agents.tools.image_tools import FetchUrlImage, ReadImage
+from substrate.agents.tools.tool import Tool, as_boolean
+from substrate.agents.tools.tool_arguments import args_schema, decode_args
+from substrate.tools.tools import full_suite
 
 # ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -78,7 +75,7 @@ def _suite(root: Path) -> dict[str, Tool]:
 def test_read_family_tools_carry_their_structs() -> None:
     suite = full_suite(".")
     expected = {
-        "read_file": T.ReadFile,
+        "read_file": ReadFile,
         "read_image": ReadImage,
         "fetch_url_image": FetchUrlImage,
         "list_dir": ListDir,
@@ -218,7 +215,7 @@ def test_glob_pinned(
 ) -> None:
     _tree(tmp_path)
     (tmp_path / "many").mkdir()
-    for i in range(_MAX_GLOB_HITS + 5):
+    for i in range(MAX_GLOB_HITS + 5):
         (tmp_path / "many" / f"f{i:04d}.m").write_text("x", encoding="utf-8")
     observed = observe(_suite(tmp_path), "glob", at_root(named, tmp_path))
     assert mask_root(observed, tmp_path) == (args, result)
@@ -234,7 +231,7 @@ def test_grep_pinned(
     tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
 ) -> None:
     _tree(tmp_path)
-    (tmp_path / "big.txt").write_text("hit\n" * (_MAX_GREP_HITS + 20), encoding="utf-8")
+    (tmp_path / "big.txt").write_text("hit\n" * (MAX_GREP_HITS + 20), encoding="utf-8")
     observed = observe(_suite(tmp_path), "grep", at_root(named, tmp_path))
     assert mask_root(observed, tmp_path) == (args, result)
 
@@ -274,4 +271,4 @@ def test_schemas_are_the_literals_and_no_minimum_is_invented() -> None:
 
 
 def test_as_bool_still_lives_in_tools() -> None:
-    assert _as_bool("false") is False  # the coercion helpers stay in the bodies' module
+    assert as_boolean("false") is False  # the coercion helpers stay in the bodies' module

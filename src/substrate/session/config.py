@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from ..kernel.termination import TerminationPolicy
     from .runs.hold import RunTable
     from .run import RunSpec
-    from substrate.tools.background import TaskTable
+    from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import Tool
     from . import UserMessage
     from .mcp_channel import McpChannels

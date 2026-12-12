@@ -21,15 +21,14 @@ from tests.support.tool_bytes import (
 )
 
 from substrate.agents.tools.tool import Tool
-from substrate.tools.tools import (
-    _MAX_READ_LINES,
+from substrate.agents.tools.file_tools import MAX_READ_LINES, ReadFile
+from substrate.agents.tools.tool_arguments import (
     ARG_ERROR_KEY,
-    ReadFile,
     args_schema,
     decode_args,
-    full_suite,
     parse_tool_call,
 )
+from substrate.tools.tools import full_suite
 
 
 _READ_FILE_CASES = [
@@ -171,4 +170,4 @@ def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
 @pytest.mark.parametrize("default", [1])
 def test_read_file_defaults_are_offset_one_and_the_read_cap(default: int) -> None:
     assert ReadFile("p").offset == default
-    assert ReadFile("p").limit == _MAX_READ_LINES
+    assert ReadFile("p").limit == MAX_READ_LINES

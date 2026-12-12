@@ -13,7 +13,7 @@ TECH-SPEC-2026-08-25-round6 §5:
   - `timeout_seconds` (number, optional) — per-call wall-clock cap
 
 Plus the sprint 212-only `x-args-passthrough: true` extension key on the schema
-root, which tells `tools.py::_named_to_positional` to hand the full named-args
+root, which tells `tool_arguments.py::named_to_positional` to hand the full named-args
 dict to `Tool.run` as a single positional element (rather than iterating schema
 properties and dropping trailing optionals at the first missing prop).
 
@@ -29,7 +29,7 @@ import pytest
 
 from substrate.session.registry import SessionRegistry
 from substrate.session.delegate import make_delegate
-from substrate.tools.tools import _named_to_positional, ollama_tools
+from substrate.agents.tools.tool_arguments import named_to_positional, ollama_tools
 from tests.support.tool_bytes import run_decoded
 
 
@@ -86,7 +86,7 @@ def test_named_to_positional_hands_delegate_a_single_dict(tmp_path: Path) -> Non
     the middle (task + timeout_seconds, no model).
     """
     suite = _suite(tmp_path)
-    positional = _named_to_positional(
+    positional = named_to_positional(
         "delegate",
         {"task": "hi", "timeout_seconds": 30, "children": [{"task": "a"}]},
         suite,
@@ -103,7 +103,7 @@ def test_named_to_positional_hands_delegate_a_single_dict(tmp_path: Path) -> Non
 def test_named_to_positional_preserves_optional_gap_that_would_otherwise_drop(
     tmp_path: Path,
 ) -> None:
-    """Prior to the passthrough marker, `_named_to_positional` iterated schema
+    """Prior to the passthrough marker, `named_to_positional` iterated schema
     properties and stopped at the first missing one — a model that skipped a
     middle-schema optional would lose every arg after it. This test locks the
     fix: with the passthrough marker, every set arg reaches the tool regardless
@@ -113,7 +113,7 @@ def test_named_to_positional_preserves_optional_gap_that_would_otherwise_drop(
     # task set, model absent, child_session_name absent, context absent,
     # timeout_seconds set. Without the marker, positional would be [task] and timeout_seconds
     # would drop. With the marker, positional is [{task, timeout_seconds}] and both survive.
-    positional = _named_to_positional("delegate", {"task": "hi", "timeout_seconds": 45}, suite)
+    positional = named_to_positional("delegate", {"task": "hi", "timeout_seconds": 45}, suite)
     assert positional == [{"task": "hi", "timeout_seconds": 45}]
 
 

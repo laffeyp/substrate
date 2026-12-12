@@ -20,7 +20,7 @@ import msgspec
 from msgspec import Struct
 
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools.tools import (
+from substrate.agents.tools.tool_arguments import (
     ARG_ERROR_KEY,
     args_schema,
     decode_args,

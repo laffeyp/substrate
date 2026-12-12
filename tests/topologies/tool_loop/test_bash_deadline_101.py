@@ -19,12 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.tools.background import TaskTable
-from substrate.tools.tools import (
-    BASH_MAX_TIMEOUT_S,
-    Bash,
-    _bash,
-)
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.shell_tool import BASH_MAX_TIMEOUT_S, Bash, bash
 from tests.support.tool_bytes import cancel_ctx, positional
 
 OWNER = "test:bash_deadline_101"
@@ -42,7 +38,7 @@ def _alive(pid: int) -> bool:
 def test_background_child_holding_the_pipe_does_not_block(tmp_path: Path) -> None:
     pidfile = tmp_path / "child.pid"
     t0 = time.monotonic()
-    out = _bash(
+    out = bash(
         tmp_path, OWNER, TASKS, positional(Bash, [f"sleep 30 & echo $! > {pidfile}; echo hi"])
     )
     elapsed = time.monotonic() - t0
@@ -60,7 +56,7 @@ def test_background_child_holding_the_pipe_does_not_block(tmp_path: Path) -> Non
 def test_deadline_kills_the_command_and_everything_it_started(tmp_path: Path) -> None:
     pidfile = tmp_path / "child.pid"
     t0 = time.monotonic()
-    out = _bash(
+    out = bash(
         tmp_path,
         OWNER,
         TASKS,
@@ -78,12 +74,12 @@ def test_deadline_kills_the_command_and_everything_it_started(tmp_path: Path) ->
 def test_timeout_bounds(tmp_path: Path) -> None:
     for bad in (0, -1, BASH_MAX_TIMEOUT_S + 1):
         with pytest.raises(ValueError, match="timeout_s"):
-            _bash(tmp_path, OWNER, TASKS, positional(Bash, ["true", bad]))
+            bash(tmp_path, OWNER, TASKS, positional(Bash, ["true", bad]))
 
 
 def test_a_full_stderr_pipe_does_not_deadlock(tmp_path: Path) -> None:
     # stderr was read only after stdout closed; 200 KB fills a 64 KB pipe and blocks the writer.
-    out = _bash(
+    out = bash(
         tmp_path,
         OWNER,
         TASKS,
@@ -100,9 +96,7 @@ def test_killing_the_registered_group_ends_the_call(tmp_path: Path) -> None:
     box: dict = {}
 
     def call() -> None:
-        box["out"] = _bash(
-            tmp_path, OWNER, TASKS, positional(Bash, ["sleep 30"]), cancel_ctx(hooks)
-        )
+        box["out"] = bash(tmp_path, OWNER, TASKS, positional(Bash, ["sleep 30"]), cancel_ctx(hooks))
 
     worker = threading.Thread(target=call)
     t0 = time.monotonic()
