@@ -90,7 +90,9 @@ def _level1(envelopes: list[dict[str, Any]]) -> tuple[dict[str, int], bool]:
     for env in envelopes:
         kind = str(env.get("kind", ""))
         counts[kind] = counts.get(kind, 0) + 1
-        if kind == RUN_FINALISED:
+        if kind == RUN_STARTED:
+            complete = False
+        elif kind == RUN_FINALISED:
             complete = True
     return counts, complete
 
@@ -160,9 +162,9 @@ def _level2(
 
 
 def _replay_ceiling(envelopes: list[dict[str, Any]], root: Path | None) -> str | None:
-    """The record's replay_ceiling: from RunStarted.config (authoritative for the run) or
-    the manifest. None if neither carries it."""
-    for env in envelopes:
+    """The record's replay_ceiling: from the latest RunStarted's config (authoritative for the
+    run) or the manifest. None if neither carries it."""
+    for env in reversed(envelopes):
         if env.get("kind") == RUN_STARTED:
             config = (env.get("payload") or {}).get("config") or {}
             ceiling = config.get("replay_ceiling")
@@ -182,11 +184,12 @@ def _replay_ceiling(envelopes: list[dict[str, Any]], root: Path | None) -> str |
 
 
 def _producer_kinds_deterministic(envelopes: list[dict[str, Any]]) -> tuple[bool, list[str]]:
-    """From RunStarted.topology.producer_kinds: are ALL kinds author-flagged deterministic?
+    """From the latest RunStarted's topology.producer_kinds: are ALL kinds author-flagged
+    deterministic?
     Returns (all_deterministic, list of non-deterministic kind names). The manifest records
     a `deterministic` flag per kind when the topology declared it; absence is treated as
     NOT deterministic (honest refusal — F-RPLY-1)."""
-    for env in envelopes:
+    for env in reversed(envelopes):
         if env.get("kind") == RUN_STARTED:
             topo = (env.get("payload") or {}).get("topology") or {}
             kinds = topo.get("producer_kinds") or []

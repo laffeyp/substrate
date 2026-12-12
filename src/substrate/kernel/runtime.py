@@ -33,6 +33,7 @@ from .constants import BUDGET_US, HYSTERESIS_K
 from .kinds import (
     LIFECYCLE_SCHEMA_VERSION,
     RUN_FINALISED,
+    RUN_STARTED,
     TERMINATION_MATCHED,
     RunStatus,
 )
@@ -130,7 +131,10 @@ class Runtime:
         external `resume_event` — an application event the resume Trigger subscribes to — so
         the resume Trigger fires the continuation Producer; the run continues to its next
         terminal. Seq continues the same sequence; the manifest updates. The topology is taken
-        fresh (the same registration the original run used), pointed at the existing root.
+        fresh (the same registration the original run used), pointed at the existing root. On a
+        record whose latest run finalised, the resume starts the next run instead: it appends a
+        `substrate.RunStarted` with a new run_id and `previous_run_id`, then the event, and the
+        new run's counts start at zero.
 
         Persistent mode is required: a paused run must survive on a named persistent root under
         the exclusive lock. `resume_event` is an application event Struct. It is NOT
@@ -389,20 +393,35 @@ class Runtime:
 
     def _resume_bootstrap(self, reg: Registration, resume_event: Any) -> None:
         """Resume entry (F-TERM-3): restore state from the existing record, then inject the
-        external resume event so the resume Trigger fires the continuation. No fresh
-        RunStarted — the run is CONTINUING, not opening; seq continues the existing sequence."""
+        external resume event so the resume Trigger fires the continuation. A record whose latest
+        run is paused continues that run: no fresh RunStarted, seq continues the sequence, the
+        kind counts and started/ended totals come from that run's frames. A record whose latest
+        run finalised starts the next run: a RunStarted with a new run_id and `previous_run_id`
+        naming the run before, the same sequence, and counts that start at zero (master ruling 6)."""
         bus = self._bus
         restored = restore_run(self._resume_envelopes)
-        if restored.run_id is not None:
-            self._run_id = restored.run_id
-        bus.counts.update(restored.counts)
-        bus.started_total = restored.started_total
-        bus.ended_total = restored.ended_total
         fold_views(self._resume_envelopes, reg.views)
         bus.next_seq = restored.next_seq
-        # 2) Inject the external resume event onto the bus (producer=null — it is externally
-        #    supplied, not Producer-emitted). It is canonicalized + validated here; the resume
-        #    Trigger (subscribed to its kind) fires the continuation Producer in the cycle.
+        if restored.finalised:
+            manifest = run_manifest(
+                reg,
+                run_id=self._run_id,
+                name=restored.name,
+                termination_name=self._termination.name,
+                fsync=self._fsync,
+                admission=self._admission_bound,
+                budget_us=self._budget_us,
+                hysteresis_k=self._hysteresis_k,
+                replay_ceiling=self._replay_ceiling,
+                previous_run_id=restored.run_id,
+            )
+            bus.cycle(_Lifecycle(RUN_STARTED, manifest))
+        else:
+            if restored.run_id is not None:
+                self._run_id = restored.run_id
+            bus.counts.update(restored.counts)
+            bus.started_total = restored.started_total
+            bus.ended_total = restored.ended_total
         external = ExternalEvent(resume_event, "resume")  # reserved kind refused in resume()
         kind = external.kind
         payload = external.canonicalise().builtins

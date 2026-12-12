@@ -17,12 +17,13 @@ import pytest
 from msgspec import Struct
 
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.kinds import TERMINATION_MATCHED
+from substrate.kernel.kinds import RUN_FINALISED, RUN_STARTED, TERMINATION_MATCHED, VOCAB_VERSION
 from substrate.kernel.errors import BusLockedError
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.producer import Producer
 from substrate.kernel.external_event import RecordNotAtRestError, append_at_rest
 from substrate.kernel.runtime import Runtime
+from substrate.kernel.termination import Decision
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.registration import RegistrationError
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
@@ -107,16 +108,63 @@ async def test_refusals_leave_the_record_unchanged(tmp_path: Path) -> None:
         append_at_rest(root, _Reserved(x=1))
     assert list(read_record(root)) == before
 
-    finalised = tmp_path / "fin"
+
+@pytest.mark.asyncio
+async def test_an_append_to_a_finalised_record_starts_the_next_run_and_ends_at_rest(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "rec"
     stage1 = Producer(_stage1, (api_stage1_done(),))
-    result = await Runtime(finalised, persistent=True).run(
+    result = await Runtime(root, persistent=True).run(
         Topology(producers=(stage1,), initial=(Initial(stage1, input=None),))
     )
     assert result.status == "finalised"
-    ended = list(read_record(finalised))
-    with pytest.raises(RecordNotAtRestError, match="RunFinalised"):
-        append_at_rest(finalised, Note(text="x"))
-    assert list(read_record(finalised)) == ended
+    before = list(read_record(root))
+
+    seq = append_at_rest(root, Note(text="after the end"))
+
+    after = list(read_record(root))
+    assert after[: len(before)] == before
+    added = after[len(before) :]
+    assert [e["kind"] for e in added] == [RUN_STARTED, "Note", TERMINATION_MATCHED]
+    assert [e["seq"] for e in after] == list(range(len(after)))
+    assert added[1]["seq"] == seq
+    started = added[0]["payload"]
+    assert started["run_id"] != result.run_id
+    assert started["previous_run_id"] == result.run_id
+    assert started["topology"] == before[0]["payload"]["topology"]
+    assert started["config"]["vocab_version"] == VOCAB_VERSION
+    assert added[2]["payload"] == {
+        "policy": before[0]["payload"]["topology"]["policies"][0],
+        "decision": Decision.PAUSE_AWAIT_INPUT.value,
+    }
+    assert "previous_run_id" not in before[0]["payload"]
+
+
+@pytest.mark.asyncio
+async def test_a_record_appended_at_rest_after_its_end_resumes_the_run_it_started(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "rec"
+    await Runtime(root, persistent=True).run(pause_resume_topology)
+    await Runtime(root, persistent=True).resume(
+        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+    )
+    append_at_rest(root, Note(text="between runs"))
+    at_rest = list(read_record(root))
+    second_run = [e for e in at_rest if e["kind"] == RUN_STARTED][1]["payload"]["run_id"]
+    assert at_rest[-1]["kind"] == TERMINATION_MATCHED
+    assert at_rest[-1]["payload"]["resume_condition"] == "ApprovalGranted"
+
+    result = await Runtime(root, persistent=True).resume(
+        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+    )
+
+    assert result.status == "finalised"
+    assert result.run_id == second_run
+    envs = list(read_record(root))
+    assert [e["kind"] for e in envs].count(RUN_STARTED) == 2
+    assert envs[-1]["kind"] == RUN_FINALISED
 
 
 def api_stage1_done() -> type:

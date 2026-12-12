@@ -98,7 +98,6 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
     assert registry.get("s_dead2").status != "ended"
 
 
-@pytest.mark.xfail(strict=True, reason="ruling 6; fixed by O-18")
 def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_record(
     tmp_path: Path,
 ) -> None:

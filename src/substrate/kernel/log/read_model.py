@@ -25,6 +25,7 @@ callers; `Record` is the read surface the projections move onto, one at a time.
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +33,13 @@ import msgspec
 from msgspec import UNSET, Struct
 
 from ..constants import INITIAL_TRIGGER_ID
-from ..kinds import LIFECYCLE_SCHEMA_VERSION, PRODUCER_STARTED, RUN_STARTED, TRIGGER_FIRED
+from ..kinds import (
+    LIFECYCLE_SCHEMA_VERSION,
+    PRODUCER_STARTED,
+    RUN_FINALISED,
+    RUN_STARTED,
+    TRIGGER_FIRED,
+)
 from ..errors import ProducerNotFound, RecordIncompleteError, UnsupportedFrameVersion
 from ...kernel.lifecycle import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
 from ...kernel.lifecycle import TopologyManifest
@@ -57,6 +64,40 @@ class Explanation(Struct, frozen=True):
     firing_key: str | None
     input_sha256: str | None
     at_seq: int
+
+
+@dataclass(frozen=True)
+class RunSpan:
+    """One run's frames on a record: from its `substrate.RunStarted` to the frame before the next
+    run's. `run_id` and `previous_run_id` come from that RunStarted (`None` for frames before any
+    RunStarted, and for the first run's `previous_run_id`). `finalised` is whether the span holds
+    a `substrate.RunFinalised`."""
+
+    run_id: str | None
+    previous_run_id: str | None
+    frames: tuple[dict[str, Any], ...]
+    finalised: bool
+
+    @property
+    def first_seq(self) -> int:
+        return int(self.frames[0]["seq"])
+
+    @property
+    def last_seq(self) -> int:
+        return int(self.frames[-1]["seq"])
+
+
+def _span(frames: list[dict[str, Any]]) -> RunSpan:
+    opening = frames[0]["payload"] if frames[0].get("kind") == RUN_STARTED else None
+    opening = opening if isinstance(opening, dict) else {}
+    run_id = opening.get("run_id")
+    previous = opening.get("previous_run_id")
+    return RunSpan(
+        run_id=run_id if isinstance(run_id, str) else None,
+        previous_run_id=previous if isinstance(previous, str) else None,
+        frames=tuple(frames),
+        finalised=any(frame.get("kind") == RUN_FINALISED for frame in frames),
+    )
 
 
 def _instance_of(producer: str) -> str:
@@ -161,24 +202,42 @@ class Record:
             self._firings, self._starts = firings, starts
         return self._firings, self._starts
 
+    def runs(self) -> tuple[RunSpan, ...]:
+        """The record's runs in order, each as the frames from its `substrate.RunStarted` up to the
+        next run's. A record is a sequence of runs: a run that finalised is followed, when the
+        session continues, by a new RunStarted naming it in `previous_run_id`. Frames before any
+        RunStarted (an envelope list cut from the middle of a record) form a leading span with no
+        `run_id`. An empty record has no runs."""
+        spans: list[RunSpan] = []
+        current: list[dict[str, Any]] = []
+        for frame in self._frames:
+            if frame.get("kind") == RUN_STARTED and current:
+                spans.append(_span(current))
+                current = []
+            current.append(frame)
+        if current:
+            spans.append(_span(current))
+        return tuple(spans)
+
     def topology(self) -> TopologyManifest:
-        """The run's `TopologyManifest`, decoded from the seq-0 `substrate.RunStarted` frame (a
-        blob-stubbed manifest is redeemed first). The same Struct `Runtime` writes. A manifest
+        """The `TopologyManifest` of the record's latest run, decoded from that run's
+        `substrate.RunStarted` frame (a blob-stubbed manifest is redeemed first). The same Struct
+        `Runtime` writes. A manifest
         that states `initial_producers` (vocabulary v0.7 and later) is returned as recorded. An
         older record lacks the key, so its initial kinds are read from the `__initial__`
         TriggerFired frames, which is where they were recorded before the field existed; the field
         is absent there, not empty (a run with no initials writes `[]`). Raises
         `RecordIncompleteError` when the record has no RunStarted frame."""
         if self._manifest is None:
-            for event in self.events():
-                if event.kind == RUN_STARTED:
-                    manifest: TopologyManifest = event.payload.topology
-                    if manifest.initial_producers is UNSET:
-                        manifest = msgspec.structs.replace(
-                            manifest, initial_producers=self._initial_firings()
-                        )
-                    self._manifest = manifest
-                    break
+            frame = next((f for f in reversed(self._frames) if f.get("kind") == RUN_STARTED), None)
+            if frame is not None:
+                latest = next(Record(self.root, [frame]).events())
+                manifest: TopologyManifest = latest.payload.topology
+                if manifest.initial_producers is UNSET:
+                    manifest = msgspec.structs.replace(
+                        manifest, initial_producers=self._initial_firings()
+                    )
+                self._manifest = manifest
             else:
                 # a typed SubstrateError so an api-only consumer can catch it by type, like the
                 # rest of the read surface; a manifest-less record is incomplete.

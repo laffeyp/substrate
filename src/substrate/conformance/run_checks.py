@@ -33,6 +33,7 @@ from ..kernel.trigger import Trigger
 from ..composition import Embedded, EmbeddedInput
 from ..kernel.termination import Decision, TerminationPolicy, quiescence
 from ..termination import threshold_count
+from ..kernel.external_event import append_at_rest
 from ..kernel.runtime import Runtime
 from ..kernel.trigger import Once, PerEvent
 from ..kernel.lifecycle import ProducerFailed
@@ -231,6 +232,17 @@ async def check_6_replay_roundtrip(root: Path) -> CheckResult:
             f"Level 2 (which SHIPS, not deferred) had {len(r2.mismatches)} mismatch(es): "
             f"first at seq {r2.mismatches[0].seq}",
         )
+    append_at_rest(root, CountReached(n=0))  # a second run on the same record (master ruling 6)
+    r2_runs = replay(root, level="2")
+    if r2_runs.mismatches or r2_runs.decisions_verified != r2.decisions_verified:
+        return CheckResult(
+            6,
+            "Replay round-trip",
+            Status.FAIL,
+            f"Level 2 on the record's two runs verified {r2_runs.decisions_verified} decisions "
+            f"with {len(r2_runs.mismatches)} mismatch(es); the first run alone verified "
+            f"{r2.decisions_verified}",
+        )
     try:
         replay(root, level="3b")
         # 3b returning instead of raising would mean it shipped — that is NOT the deferred
@@ -245,7 +257,7 @@ async def check_6_replay_roundtrip(root: Path) -> CheckResult:
         6,
         "Replay round-trip",
         Status.DEFERRED,
-        f"Level 2 PASSED ({r2.decisions_verified} decisions verified); "
+        f"Level 2 PASSED ({r2.decisions_verified} decisions verified, on one run and on two); "
         f"Level 3(b) byte-identity deferred (spec amendment A1.1)",
     )
 

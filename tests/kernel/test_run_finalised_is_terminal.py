@@ -12,10 +12,12 @@ from msgspec import Struct
 from substrate.kernel.kinds import RUN_FINALISED, RUN_STARTED
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.external_event import append_at_rest
+from substrate.kernel.producer import Producer
 from substrate.kernel.runtime import Runtime
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.trigger import PerEvent, Trigger
+from substrate.termination import threshold_count
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
-
-RULING_6 = "ruling 6; fixed by B9"
 
 
 class Note(Struct, frozen=True):
@@ -54,7 +56,6 @@ def _run_ids_closed(envs: list[dict[str, Any]]) -> list[str | None]:
     return closed
 
 
-@pytest.mark.xfail(strict=True, reason=RULING_6)
 @pytest.mark.asyncio
 async def test_each_run_finalised_closes_a_distinct_run_id(tmp_path: Path) -> None:
     envs = await _delivered_twice(tmp_path / "rec")
@@ -64,7 +65,6 @@ async def test_each_run_finalised_closes_a_distinct_run_id(tmp_path: Path) -> No
     assert len(set(closed)) == len(closed)
 
 
-@pytest.mark.xfail(strict=True, reason=RULING_6)
 @pytest.mark.asyncio
 async def test_no_frame_of_a_run_follows_its_run_finalised(tmp_path: Path) -> None:
     envs = await _delivered_twice(tmp_path / "rec")
@@ -76,7 +76,6 @@ async def test_no_frame_of_a_run_follows_its_run_finalised(tmp_path: Path) -> No
             )
 
 
-@pytest.mark.xfail(strict=True, reason=RULING_6)
 @pytest.mark.asyncio
 async def test_an_append_to_a_finalised_record_writes_a_new_run_started_first(
     tmp_path: Path,
@@ -93,3 +92,56 @@ async def test_an_append_to_a_finalised_record_writes_a_new_run_started_first(
     assert [e["kind"] for e in added][:2] == [RUN_STARTED, "Note"]
     assert added[0]["payload"]["run_id"] != first_run
     assert added[1]["seq"] == seq
+
+
+class Asked(Struct, frozen=True):
+    text: str
+
+
+class Answered(Struct, frozen=True):
+    text: str
+
+
+async def _answer(input_fields: Any) -> Any:
+    yield Answered(text=input_fields["text"])
+
+
+_answerer = Producer(_answer, (Answered,))
+_threshold_topology = Topology(
+    producers=(_answerer,),
+    initial=(Initial(_answerer, input={"text": "first"}),),
+    triggers=(
+        Trigger(
+            on=Asked,
+            start=_answerer,
+            input=lambda context: {"text": context.event.text},
+            policy=PerEvent(),
+        ),
+    ),
+    termination=threshold_count("Answered", 1),
+    external=(Asked,),
+)
+
+
+@pytest.mark.asyncio
+async def test_a_threshold_count_run_started_after_a_run_finalised_counts_from_zero(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "rec"
+    first = await Runtime(root, persistent=True).run(_threshold_topology)
+    assert first.status == "finalised"
+
+    second = await Runtime(root, persistent=True).resume(
+        _threshold_topology, resume_event=Asked(text="second")
+    )
+
+    assert second.status == "finalised"
+    assert second.run_id != first.run_id
+    kinds = [e["kind"] for e in read_record(root)]
+    second_run = kinds[kinds.index(RUN_FINALISED) + 1 :]
+    assert second_run[0] == RUN_STARTED and second_run[1] == "Asked"
+    assert second_run.index("Answered") < second_run.index(RUN_FINALISED), (
+        "the new run finalised before its own threshold of one Answered"
+    )
+    assert second_run.count("Answered") == 1
+    assert second_run[-1] == RUN_FINALISED
