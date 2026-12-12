@@ -104,6 +104,10 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | `substrate_home` (the per-user state root: `SUBSTRATE_HOME`, else `~/.substrate`) | `substrate/home.py` | Writes no state (B1, ruling 8). |
 | The run record's writer (`RecordWriter`, the fsync policies) | `substrate/kernel/log/record_writer.py` | Hides the fsync policy, `F_FULLFSYNC`, the roll threshold; writes the segment files, their seal and rename, and `manifest.json` (B7). |
 | The run record's reader (segment listing, CRC and seq checks, blob redemption, tail and range reads, `read_record`) | `substrate/kernel/log/record_reader.py` | Its one write is truncating the hot segment's torn tail (B7). |
+| The run's graph projections (`topology_graph`, `run_graph`, `ProducerStatus`) | `substrate/record_views/graph.py` | Hides how a Producer's status is derived; writes no state (B14). |
+| The provenance queries (`explain_producer`, `trace_ancestry`, `view_at`, `decisions_between`) | `substrate/record_views/provenance.py` | Hides how a cause chain is walked and a View folded to a seq; writes no state (B14). |
+| The decision comparators (`first_divergence`, `all_divergences`, `frame_sort_key`, `load_name_map`, `error_sentinel`) | `substrate/record_views/divergence.py` | Hides what counts as decision identity; writes no state (B14). |
+| The prose projection (`narrate`, `narration_summary`) | `substrate/record_views/narration.py` | Hides which beats are suppressed and how each kind renders; writes no state (B14). |
 
 ---
 
