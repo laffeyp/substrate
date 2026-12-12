@@ -24,7 +24,7 @@ from typing import Any
 from substrate.termination import any_of, quiescence, threshold_count
 from ...models import ModelRequest, ModelUsage, Responder
 from ...kernel.topology import Initial, Topology
-from ...kernel.errors import on_failure
+from ...failure import on_failure
 from ..best_of_n import Candidate, Verdict, best_of_n_fragment
 
 # A deterministic verify: given the candidate text, return (passed, reason). The substrate-preferred
