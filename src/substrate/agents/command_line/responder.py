@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable
 from pathlib import Path
 from typing import Any
 
@@ -166,6 +166,7 @@ class CliResponder:
         if proc.stdout is None or proc.stderr is None:  # both are PIPE above
             raise RuntimeError(f"CliResponder({self.name}) has no output pipes")
         stderr_task = _asyncio.ensure_future(proc.stderr.read())  # a full stderr pipe would block
+        writer_task: _asyncio.Task[None] | None = None
         if proc.stdin is not None:
             pipe = proc.stdin
 
@@ -179,21 +180,32 @@ class CliResponder:
                 finally:
                     pipe.close()
 
-            _asyncio.ensure_future(_feed())
+            writer_task = _asyncio.ensure_future(_feed())
+        loop = _asyncio.get_running_loop()
+        deadline = None if self._timeout is None else loop.time() + self._timeout
+
+        async def _within(awaitable: Awaitable[Any]) -> Any:
+            remaining = None if deadline is None else deadline - loop.time()
+            return await _asyncio.wait_for(awaitable, remaining)
+
         tail: list[str] = []
         finished = False
         try:
             while True:
-                raw = await proc.stdout.readline()
+                raw = await _within(proc.stdout.readline())
                 if not raw:
                     break
                 line = raw.decode("utf-8", "replace")
                 tail = (tail + [line.strip()])[-5:]
                 for item in parser.feed(line):
                     yield item
-            await proc.wait()
-            stderr = (await stderr_task).decode("utf-8", "replace").strip()
+            await _within(proc.wait())
+            stderr = (await _within(stderr_task)).decode("utf-8", "replace").strip()
             finished = True
+        except (TimeoutError, _asyncio.TimeoutError):
+            raise RuntimeError(
+                f"CliResponder({self.name}) timed out after {self._timeout}s"
+            ) from None
         finally:
             if not finished:
                 try:
@@ -203,6 +215,13 @@ class CliResponder:
                 stderr_task.cancel()
                 try:
                     await proc.wait()
+                except _asyncio.CancelledError:
+                    pass
+            if writer_task is not None:
+                if not finished:
+                    writer_task.cancel()
+                try:
+                    await writer_task
                 except _asyncio.CancelledError:
                     pass
         if proc.returncode != 0:
