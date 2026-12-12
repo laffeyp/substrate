@@ -34,7 +34,7 @@ from ..topologies.swebench_solver.select_docker import (
 )
 from ..topologies.swebench_solver.select_exec import passed_tests
 from ..topologies.swebench_solver.select_regression import discover_test_modules
-from ..models.rate_limit import SemaphorePool
+from ..agents.rate_limit import SemaphorePool
 from .suite import ABLATION, BASELINE, FULL, Arm, Case, Suite, Topology
 from .swebench import swebench_record_oracle
 

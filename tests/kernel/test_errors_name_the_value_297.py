@@ -22,7 +22,7 @@ from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models.models import CliResponder
+from substrate.agents.command_line.responder import CliResponder
 from substrate.agents.model_call import ModelRequest
 from substrate.kernel.errors import describe_error
 from substrate.record_views.divergence import error_sentinel

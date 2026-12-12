@@ -38,7 +38,7 @@ from ..models import (
     VisionCapable,
 )
 from ..agents.model_call import Responder, ModelRequest, ModelUsage
-from ..models.harness_streams import CLAUDE_STREAM_JSON
+from ..agents.command_line.stream_parsers import CLAUDE_STREAM_JSON
 from ..kernel.trigger import Ctx, Trigger
 from ..kernel.topology import Initial, Topology
 from ..kernel.producer import Producer
@@ -808,15 +808,15 @@ async def _harness_stream(
     import contextlib
     import time
 
-    from ..models.harness_streams import (
+    from ..agents.command_line.stream_parsers import (
         StreamReply,
         StreamText,
         StreamThinking,
         StreamToolCall,
         StreamToolResult,
         StreamUsage,
-        calls_substrate_mcp,
     )
+    from ..models.harness_streams import calls_substrate_mcp
     from ..agents.model_call import joined_prompt
     from substrate.tools.tools import _named_to_positional
     from .mcp_channel import McpCall

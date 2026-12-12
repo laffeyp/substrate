@@ -10,7 +10,7 @@ from typing import Any
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models.harness_streams import (
+from substrate.agents.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
     CURSOR_STREAM_JSON,

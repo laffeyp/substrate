@@ -16,7 +16,7 @@ from substrate.kernel.run_result import current_record_root
 from substrate.kernel.runtime import Runtime
 from substrate.models import OllamaResponder, VisionCapable
 from substrate.agents.model_call import ModelRequest, ModelResponse
-from substrate.models.models import ToolStreamEvent
+from substrate.agents.ollama.responder import ToolStreamEvent
 from substrate.session import UserMessage, session_topology
 from substrate.session.topology import _image_payloads
 from substrate.tools import CALCULATOR, Tool

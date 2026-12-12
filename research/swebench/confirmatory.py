@@ -31,7 +31,7 @@ from substrate.assay.swebench_suite import (
     swebench_solve_and_grade_arm,
     swebench_solver_arm,
 )
-from substrate.models.rate_limit import ProviderRateLimited, SemaphorePool
+from substrate.agents.rate_limit import ProviderRateLimited, SemaphorePool
 from substrate.topologies.swebench_solver.firewall import FirewallViolation
 
 # ── SWE-bench cell-error taxonomy ─────────────────────────────────────────────
