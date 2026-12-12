@@ -19,7 +19,7 @@ from click.testing import CliRunner
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.record import first_divergence
+from substrate.record_views.divergence import first_divergence
 from substrate.cli import main
 from substrate.cli._common import EXIT_OK
 from substrate.models import DeterministicResponder

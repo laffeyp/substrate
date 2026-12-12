@@ -1,0 +1,287 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Graph projections: `topology_graph(record)` reads the static Producer-kind structure from the
+RunStarted manifest; `run_graph(record)` reconstructs the dynamic run-as-graph — every Producer
+instance as a node, its spawn link, its lifecycle span, and the events it emitted."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
+
+from msgspec import Struct
+
+from ..kernel.kinds import (
+    PRODUCER_CANCELLED,
+    PRODUCER_COMPLETED,
+    PRODUCER_FAILED,
+    PRODUCER_STARTED,
+    RUN_FINALISED,
+    TERMINATION_MATCHED,
+    TRIGGER_FIRED,
+    RunFailureReason,
+    RunStatus,
+)
+from ..kernel.envelope import ProducerRef
+from ..kernel.lifecycle import TriggerFired
+from ..kernel.log.read_model import Record
+from ..kernel.termination import Decision
+
+
+class ProducerStatus(StrEnum):
+    """A Producer instance's status in `run_graph` (a five-value string set)."""
+
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    RUNNING = "running"
+    INTERRUPTED = "interrupted"
+
+
+_END_KINDS = {
+    PRODUCER_COMPLETED: ProducerStatus.COMPLETED,
+    PRODUCER_FAILED: ProducerStatus.FAILED,
+    PRODUCER_CANCELLED: ProducerStatus.CANCELLED,
+}
+_RUN_FAILURE_REASONS = frozenset(RunFailureReason)
+
+
+# ── static structure (topology_graph) ───────────────────────────────────────────────────────
+class ProducerNode(Struct, frozen=True):
+    """A Producer KIND in the topology. `emits` are the event kinds it may emit (its declared
+    schemas); `is_initial` is True when the run starts this kind at open (an entry point).
+
+    `is_initial` is NOT "no Trigger starts it": in a cyclic topology (e.g. a round-robin where
+    `after-N` wraps to start speaker-1), an entry Producer is also a Trigger's target, so the
+    only reliable signal is the manifest's `initial_producers` (the topology's initial Producer
+    kinds, vocabulary v0.7), not the Trigger graph."""
+
+    kind: str
+    emits: tuple[str, ...]
+    deterministic: bool
+    is_initial: bool
+
+
+class TriggerEdge(Struct, frozen=True):
+    """A Trigger: when an event matching `on` (its subscription) lands and its predicate holds,
+    start the `starts` Producer. `policy` is the firing policy (Once / PerEvent / PerKey /
+    WhileTrue). The predicate itself is code, not recorded — only its effect (a firing) is."""
+
+    id: str
+    policy: str
+    on: tuple[str, ...]
+    starts: str
+
+
+class RouteEdge(Struct, frozen=True):
+    """A Route: stages data forward into `slot` for a later Trigger's input. The manifest records
+    the route's id and target slot (the citable identity); the source subscription and transform
+    are code, surfaced at runtime as the InjectionApplied events in the run-as-graph."""
+
+    id: str
+    slot: str
+
+
+class TopologyGraph(Struct, frozen=True):
+    """The static structure of a run's topology, read from its RunStarted manifest: Producer-kind
+    nodes, Trigger spawn-edges, Route staging-edges, the View names, and the TerminationPolicy
+    descriptor(s)."""
+
+    producers: tuple[ProducerNode, ...]
+    triggers: tuple[TriggerEdge, ...]
+    routes: tuple[RouteEdge, ...]
+    views: tuple[str, ...]
+    termination: tuple[str, ...]
+
+
+def topology_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> TopologyGraph:
+    """The STATIC topology structure, from the RunStarted manifest (the only place a run records
+    its topology). Producer kinds are nodes (with what they emit and whether the run starts them at
+    open — `is_initial`, from the manifest's `initial_producers`); Triggers and Routes are the
+    edges. Reads `Record.topology()`, so a path, an opened `Record` or an envelope iterable all
+    work. Raises `RecordIncompleteError` if the record has no RunStarted manifest (an empty or
+    truncated record has no topology to project)."""
+    manifest = Record.of(record).topology()
+    initial = frozenset(manifest.initial_kinds())
+    return TopologyGraph(
+        producers=tuple(
+            ProducerNode(
+                kind=pk.kind,
+                emits=tuple(sorted(pk.schemas)),
+                deterministic=pk.deterministic,
+                is_initial=pk.kind in initial,
+            )
+            for pk in manifest.producer_kinds
+        ),
+        triggers=tuple(
+            TriggerEdge(id=t.id, policy=t.firing_policy, on=tuple(t.subscription), starts=t.starts)
+            for t in manifest.triggers
+        ),
+        routes=tuple(RouteEdge(id=r.id, slot=r.slot) for r in manifest.routes),
+        views=tuple(manifest.views),
+        termination=tuple(manifest.policies),
+    )
+
+
+# ── dynamic run-as-graph (run_graph) ─────────────────────────────────────────────────────────
+class ProducerInstance(Struct, frozen=True):
+    """One Producer INSTANCE in a run: its kind, its spawn link (`parent` instance + the
+    `trigger_id` that started it — `__initial__` for an initial Producer), its lifecycle SPAN
+    (`fired_seq` when its Trigger SCHEDULED it; `started_seq` .. `ended_seq` when it actually ran,
+    `ended_seq` None while still running) and end `status` (completed / failed / cancelled /
+    running / interrupted), the resolved-input hash it ran on, and the application event kinds it
+    `emitted` (in seq order). **"interrupted"** = started, no end-record, AND the run is over
+    (terminal or paused) — it will never complete (e.g. a Producer cut off by a pause); "running"
+    is reserved for an un-ended instance in a still-INCOMPLETE run (genuinely live).
+
+    RENDERING CONCURRENCY — read this before drawing a run-as-graph. The seq-span faithfully
+    encodes bus-timeline concurrency (a Producer is running at seq N iff started_seq <= N <
+    ended_seq), BUT in fast or deterministic runs the single writer serializes near-instant
+    Producers, so the spans can look SEQUENTIAL even for genuinely concurrent Producers (in the
+    CI demo fixtures, the fast reviewers have disjoint spans). Derive "ran concurrently" from the
+    SPAWN STRUCTURE — Producers spawned by one firing / at adjacent seqs (e.g. all sharing a
+    trigger_id and spawning at adjacent `fired_seq`) are concurrent siblings — NOT from
+    span-overlap alone, or a fast run will flatten the parallelism the UI must show. Anchor each
+    lifespan at `fired_seq` (when it was scheduled), the t-free firing anchor the design uses."""
+
+    kind: str
+    instance: str
+    parent: str | None
+    trigger_id: str | None
+    firing_key: str | None
+    input_sha256: str | None
+    fired_seq: int | None
+    started_seq: int | None
+    ended_seq: int | None
+    status: ProducerStatus
+    emitted: tuple[str, ...]
+
+
+class RunGraph(Struct, frozen=True):
+    """The dynamic run-as-graph: every Producer instance (the spawn forest, in spawn-seq order)
+    with its span and emitted events, plus the run-level outcome the handoff's outcome surface
+    needs. `status` is "incomplete" | "paused" | "finalised" | "failed" (the last three match
+    RunResult.status). **"failed"** is a RUN-level failure with a terminal RunFinalised (the run
+    died: view_failure / kernel_error / stuck_quiescent) — distinct from a clean "finalised" run
+    that had Producer-level failures inside it (that finished-!=-worked case is the per-instance
+    statuses, not the run status). **"incomplete"** is no terminal RunFinalised: either still
+    being written (if live-followed) OR torn/medium-failed (the fsync-gate path fails WITHOUT a
+    terminal — absence-of-terminal encodes medium failure); a static "incomplete" read is NOT a
+    clean "running", so a torn record never reads as fine (§7.2). "paused" awaits external input.
+    `final_reason` is the RunFinalised reason (None for an ordinary finalise; the failure reason
+    for a "failed" run). `paused_on` is the resume_condition when status is PAUSED."""
+
+    instances: tuple[ProducerInstance, ...]
+    status: RunStatus
+    final_reason: str | None
+    paused_on: str | None
+
+
+def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGraph:
+    """The DYNAMIC run-as-graph: every Producer instance with its spawn link, lifecycle span,
+    status, and emitted events — the concurrent, causal shape of how the run grew. Built from the
+    TriggerFired / ProducerStarted-Completed-Failed-Cancelled lifecycle events (the same instance/
+    parent links the inspect provenance surface uses). Instances are returned in spawn order
+    (by started_seq). Reads the typed events of a `Record` (a path, an opened `Record`, or an
+    envelope iterable all work); a lifecycle frame missing a required field raises."""
+    fired: dict[str, tuple[TriggerFired, int]] = {}  # instance -> (its TriggerFired, seq)
+    started: dict[str, tuple[ProducerRef, int]] = {}  # instance -> (its ref, seq)
+    ended: dict[str, tuple[ProducerStatus, int]] = {}  # instance -> (status, end seq)
+    emitted: dict[str, list[str]] = {}  # instance -> app event kinds, seq order
+    finalised = False
+    final_reason: str | None = None
+    paused = False
+    paused_at: int | None = None
+    paused_resume_condition: str | None = None
+    last_seq = -1
+
+    for event in Record.of(record).events():
+        kind = event.kind
+        payload = event.payload
+        seq = event.seq
+        last_seq = max(last_seq, seq)
+        if kind == TRIGGER_FIRED:
+            fired[payload.instance] = (payload, seq)
+        elif kind == PRODUCER_STARTED:
+            started[payload.producer.instance] = (payload.producer, seq)
+        elif kind in _END_KINDS:
+            ended[payload.producer.instance] = (_END_KINDS[kind], seq)
+        elif kind == RUN_FINALISED:
+            finalised = True
+            final_reason = str(payload.reason) if payload.reason else None
+        elif kind == TERMINATION_MATCHED and payload.decision == Decision.PAUSE_AWAIT_INPUT.value:
+            paused_at = seq
+            rc = payload.resume_condition
+            paused_resume_condition = str(rc) if rc else None
+        elif not kind.startswith("substrate.") and event.producer is not None:
+            emitted.setdefault(event.producer.instance, []).append(kind)
+
+    # A pause is the run's state only while nothing follows it: a session pauses at the end of
+    # every turn and resumes on the next, so a pause that a resume followed is history (lens
+    # audit F029: a live session mid-turn read as PAUSED, its running Producers "interrupted").
+    paused = paused_at is not None and paused_at == last_seq
+    instances: list[ProducerInstance] = []
+    for inst in set(fired) | set(started):  # the union: a firing and/or a start witnesses it
+        f = fired.get(inst)
+        fire, fired_seq = f if f else (None, None)
+        s = started.get(inst)
+        ref, start_seq = s if s else (None, None)
+        end = ended.get(inst)
+        if end is not None:
+            status, end_seq = end
+        else:
+            # no end-record: "running" only while the run is still INCOMPLETE (genuinely un-ended);
+            # in a terminal/paused run it will NEVER end -> "interrupted" (e.g. a Producer cut off by
+            # a pause: started, never completed, run over). A finished run must not show live work. #38
+            status, end_seq = (
+                (ProducerStatus.INTERRUPTED if (finalised or paused) else ProducerStatus.RUNNING),
+                None,
+            )
+        instances.append(
+            ProducerInstance(
+                kind=str(
+                    (fire.factory if fire else None) or (ref.kind if ref else None) or "<unknown>"
+                ),
+                instance=inst,
+                parent=ref.parent if ref else None,
+                trigger_id=fire.trigger_id if fire else None,
+                firing_key=fire.firing_key if fire else None,
+                input_sha256=fire.input_sha256 if fire else None,
+                fired_seq=fired_seq,
+                started_seq=start_seq if s else fired_seq,
+                ended_seq=end_seq,
+                status=status,
+                emitted=tuple(emitted.get(inst, [])),
+            )
+        )
+    # spawn order: by started_seq (None sorts last), then instance for stability.
+    instances.sort(
+        key=lambda p: (p.started_seq if p.started_seq is not None else 1 << 62, p.instance)
+    )
+    # run-level outcome, matching RunResult.status: a run-level FAILURE finalise (view_failure /
+    # kernel_error / stuck_quiescent) is "failed" — NOT "finalised" — so the outcome surface can't
+    # render a kernel-errored run as a clean green finalise (§7.2). A clean finalise that had
+    # Producer-level failures INSIDE it is still "finalised"; that finished-!=-worked case is the
+    # per-instance statuses + the failure tally, not the run-level status. (review #30 finding 1.)
+    if finalised:
+        run_status = (
+            RunStatus.FAILED if final_reason in _RUN_FAILURE_REASONS else RunStatus.FINALISED
+        )
+    elif paused:
+        run_status = RunStatus.PAUSED
+    else:
+        # no terminal RunFinalised: the record is INCOMPLETE — either still being written (if it
+        # is being live-followed) OR torn/medium-failed (the fsync-gate path fails the run WITHOUT
+        # a RunFinalised — absence-of-terminal IS the encoding of medium failure). Events alone
+        # cannot distinguish the two; that is out-of-band (the follow/liveness context). The §7.2-
+        # safe default for a STATIC read is "incomplete" (indeterminate / not a clean "running"),
+        # so a torn record never reads as fine. (review #31.)
+        run_status = RunStatus.INCOMPLETE
+    return RunGraph(
+        instances=tuple(instances),
+        status=run_status,
+        final_reason=final_reason,
+        paused_on=paused_resume_condition if run_status == RunStatus.PAUSED else None,
+    )

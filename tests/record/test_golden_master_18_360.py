@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 from substrate.kernel.runtime import Runtime
-from substrate.record import all_divergences, first_divergence
+from substrate.record_views.divergence import all_divergences, first_divergence
 from substrate import topologies as bundled
 
 # The eighteen topologies named in the card. Used only as a fixed cross-check against what is

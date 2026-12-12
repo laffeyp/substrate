@@ -17,7 +17,8 @@ from ..termination import quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.trigger import PerEvent
 from ..views import KindCount
-from ..record import first_divergence, trace_ancestry, view_at
+from ..record_views.provenance import trace_ancestry, view_at
+from ..record_views.divergence import first_divergence
 from ..replay import replay
 from ..kernel.log.record_reader import read_record
 from .result import CheckResult, Status

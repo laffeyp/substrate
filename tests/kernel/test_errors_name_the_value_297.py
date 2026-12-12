@@ -24,7 +24,7 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.models.models import CliResponder, ModelRequest
 from substrate.kernel.errors import describe_error
-from substrate.record import _error_sentinel
+from substrate.record_views.divergence import error_sentinel
 
 
 class Tick(Struct, frozen=True):
@@ -104,12 +104,11 @@ async def test_cli_names_a_missing_program(tmp_path: Path) -> None:
 
 def test_the_inspector_still_keeps_the_class() -> None:
     assert (
-        _error_sentinel("FileNotFoundError: [Errno 2] No such file or directory: '/x'")
+        error_sentinel("FileNotFoundError: [Errno 2] No such file or directory: '/x'")
         == "<FileNotFoundError>"
     )
     assert (
-        _error_sentinel("FileNotFoundError(2, 'No such file or directory')")
-        == "<FileNotFoundError>"
+        error_sentinel("FileNotFoundError(2, 'No such file or directory')") == "<FileNotFoundError>"
     )
 
 

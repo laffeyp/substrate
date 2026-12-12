@@ -10,7 +10,8 @@ import click
 
 from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
 from substrate.kernel.log.record_reader import read_record
-from substrate.record import decisions_between, explain_producer, first_divergence, trace_ancestry
+from substrate.record_views.provenance import decisions_between, explain_producer, trace_ancestry
+from substrate.record_views.divergence import first_divergence
 
 from . import main
 from ._common import (

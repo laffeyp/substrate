@@ -36,7 +36,7 @@ from ..termination import quiescence, threshold_count
 from ..kernel.runtime import Runtime
 from ..kernel.trigger import Once, PerEvent
 from ..kernel.lifecycle import ProducerFailed
-from ..record import first_divergence
+from ..record_views.divergence import first_divergence
 from ..replay import replay
 from ..kernel.log.record_reader import read_record
 from .result import CheckResult, Status

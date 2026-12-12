@@ -64,7 +64,7 @@ async def test_committed_record_is_current(tmp_path, name):
     # the committed record can. (int->Any on ToolResult.output stranded tool_loop's record until regen.)
     from substrate.kernel.log.record_reader import read_record
     from substrate.kernel.runtime import Runtime
-    from substrate.record import first_divergence
+    from substrate.record_views.divergence import first_divergence
     from substrate import topologies as bundled
 
     await Runtime(tmp_path / name).run(bundled.BUNDLED[name]())

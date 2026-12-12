@@ -6,7 +6,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.record import first_divergence
+from substrate.record_views.divergence import first_divergence
 from substrate.topologies.adversarial_pair import adversarial_pair_topology
 
 

@@ -23,7 +23,7 @@ from pathlib import Path
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.record import all_divergences
+from substrate.record_views.divergence import all_divergences
 from substrate.kernel.topology import Fragment, Topology
 from substrate import topologies as bundled
 from substrate.topologies import _best_of_n_verified_ci

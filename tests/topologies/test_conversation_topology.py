@@ -11,7 +11,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.record import first_divergence
+from substrate.record_views.divergence import first_divergence
 from substrate.replay import assert_replayable
 from substrate.models import DeterministicResponder
 from substrate.topologies._shared.conversation import conversation_topology

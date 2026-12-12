@@ -11,7 +11,7 @@ import pathlib
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.errors import RecordIncompleteError, SubstrateError
-from substrate.record import run_graph, topology_graph
+from substrate.record_views.graph import run_graph, topology_graph
 from substrate import topologies as bundled
 
 CODE_REVIEW = bundled.record_path("code_review")

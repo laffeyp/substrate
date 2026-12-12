@@ -15,7 +15,7 @@ from msgspec import Struct
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.log.sidecar import read_sidecar
 from substrate.kernel.runtime import Runtime
-from substrate.record import first_divergence
+from substrate.record_views.divergence import first_divergence
 from substrate.termination import threshold_count
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
