@@ -26,13 +26,13 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.assay.oracle import Verdict
-from substrate.assay.swebench import (
+from substrate.assay_format import Verdict
+from substrate.assay.swebench import swebench_log_projection_oracle
+from substrate.assay_format import (
     REASON_DOCKER_ERROR,
     REASON_GIT_ERROR,
     REASON_HARNESS_ERROR,
     classify_reason_string,
-    swebench_log_projection_oracle,
 )
 
 

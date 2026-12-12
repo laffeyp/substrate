@@ -18,8 +18,8 @@ from substrate.assay.oracle import (
     ExternalGraderOracle,
     LogProjectionOracle,
     Result,
-    Verdict,
 )
+from substrate.assay_format import Verdict
 from substrate.topologies.tool_loop import tool_loop_topology
 
 

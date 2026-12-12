@@ -46,7 +46,7 @@ def test_grade_producer_maps_verdict_enum_to_wire_string(tmp_path, monkeypatch):
     the vocab v0.3 § E.1 Verdict enum's `.value` field carries. Monkeypatch
     `run_swebench_one` to return each of the three verdicts and verify the mapping."""
     from substrate.assay import swebench_grade_producer as grader_module
-    from substrate.assay.oracle import Verdict as V
+    from substrate.assay_format import Verdict as V
     from substrate.assay.swebench import HarnessOutcome
     from substrate.assay.swebench_grade_producer import grade_producer_factory
 

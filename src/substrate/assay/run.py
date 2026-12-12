@@ -26,7 +26,6 @@ runner around `run_suite_with_salvage`, cutting it from 1045 lines to ~350.
 from __future__ import annotations
 
 import asyncio
-import enum
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -37,28 +36,9 @@ from msgspec import Struct
 
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
-from .oracle import Oracle, Result, Verdict
+from ..assay_format import CellSource, Verdict
+from .oracle import Oracle, Result
 from .suite import Arm, Case, Suite
-
-
-class CellSource(enum.StrEnum):
-    """Sprint 199 (canonical-home move from `assay/cells.py`, SDD vocabulary-as-contract):
-    the closed lexicon naming HOW a cell landed on disk. Str-subclass so the wire form on
-    cells.jsonl stays `"run"` / `"salvage"` / `"error"` — reader compatibility with every
-    existing row is exact. Pre-Sprint-199 the enum lived in `cells.py` and the new
-    `run_suite_with_salvage` loop would have retyped the same string literals — the SDD
-    Gap 6 shape (2026-08-09 conformance review) recurring under a different filename.
-    Moved here because `CellOutcome.source` is its primary consumer; `cells.py` re-exports
-    for existing readers of `from .cells import CellSource`.
-
-    - RUN — the topology built + ran, oracle graded; usage/timing measured.
-    - SALVAGE — a prior run's record was regraded without new model calls; usage null.
-    - ERROR — the cell raised before/around the grade; classifier wrote a typed reason on
-      the row. Usage null."""
-
-    RUN = "run"
-    SALVAGE = "salvage"
-    ERROR = "error"
 
 
 class UsageTotals(Struct, frozen=True):

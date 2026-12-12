@@ -66,7 +66,15 @@ from datasets import load_dataset
 
 from substrate.models.rate_limit import ProviderRateLimited
 from substrate.assay.cells import report_from_cells
-from substrate.assay.oracle import Verdict
+from substrate.assay_format import (
+    REASON_FIREWALL_VIOLATION,
+    REASON_HARNESS_ERROR,
+    REASON_RATE_LIMITED,
+    REASON_TIMED_OUT,
+    CellSource,
+    Verdict,
+    classify_reason_string,
+)
 from substrate.assay.preregistration import (
     fingerprint as _fingerprint_shared,
 )
@@ -75,7 +83,6 @@ from substrate.assay.preregistration import (
 )
 from substrate.assay.run import (
     CellOutcome,
-    CellSource,
     PerCellBudget,
     UsageTotals,
     run_suite_with_salvage,
@@ -83,13 +90,8 @@ from substrate.assay.run import (
 from substrate.assay.suite import Arm, Case, Suite
 from substrate.assay.swebench import (
     DEFAULT_MODEL_NAME,
-    REASON_FIREWALL_VIOLATION,
-    REASON_HARNESS_ERROR,
-    REASON_RATE_LIMITED,
-    REASON_TIMED_OUT,
     SwebenchExtractOnlyOracle,
     batch_grade_from_records,
-    classify_reason_string,
     timeout_for_instance,
 )
 from substrate.assay.swebench_errors import SwebenchRunnerError

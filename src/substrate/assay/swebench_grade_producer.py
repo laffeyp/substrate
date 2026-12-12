@@ -25,10 +25,10 @@ from pathlib import Path
 from typing import Any
 
 from substrate.kernel.trigger import Once
+from ..assay_format import Verdict as _V
 from ..kernel.producer import Producer
 from ..kernel.trigger import Trigger
 from ..topologies.swebench_solver.records import GradeResult, SelectedPatch
-from .oracle import Verdict as _V
 from .swebench import HarnessOutcome, run_swebench_one
 
 _Factory = Callable[[], Any]

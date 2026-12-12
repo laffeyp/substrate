@@ -19,12 +19,10 @@ from pathlib import Path
 import pytest
 
 from substrate.assay.cells import (
-    CODING_ASSAY_KIND,
-    SWEBENCH_ASSAY_KIND,
-    read_cases_sidecar,
     report_from_cells,
     suite_from_meta,
 )
+from substrate.assay_format import CODING_ASSAY_KIND, SWEBENCH_ASSAY_KIND, read_cases_sidecar
 
 
 def _write_swebench_fixture(tmp_path: Path, *, arm: str = "swebench_solver") -> Path:

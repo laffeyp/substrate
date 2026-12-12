@@ -11,37 +11,24 @@ types reconstruct their own suite when they exist."""
 
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
+from ..assay_format import (
+    CODING_ASSAY_KIND,
+    SWEBENCH_ASSAY_KIND,
+    Verdict,
+    provenance_status,
+    read_cases_sidecar,
+    read_meta,
+    read_rows,
+)
 from .coding import coding_suite
 from .coding_problems import coding_problem_bank
-from .oracle import EXTERNAL_GRADER, LogProjectionOracle, Result, Verdict
+from .oracle import EXTERNAL_GRADER, LogProjectionOracle, Result
 from .report import Report, build_report
-from .run import CaseResult, CellSource, UsageTotals
+from .run import CaseResult, UsageTotals
 from .suite import Arm, Case, Suite, Topology
-
-CODING_ASSAY_KIND = "coding"
-SWEBENCH_ASSAY_KIND = "swebench"
-
-# Sprint 199 (SDD vocabulary-as-contract): `CellSource` moved to its primary consumer
-# (`assay/run.py::CellOutcome`). Re-exported here so `from substrate.assay.cells import
-# CellSource` keeps working for every reader on disk before the move. Do not add new
-# imports here — import from `substrate.assay.run` directly for new code.
-__all__ = ["CellSource"]
-
-
-def read_meta(cells_path: Path) -> dict[str, Any]:
-    """The provenance sidecar (config fingerprint, models, margin, pass_k, trials) — `{}` for a
-    pre-provenance run; the report still reconstructs from defaults (arm structure is in the rows)."""
-    meta = cells_path.with_suffix(".meta.json")
-    return json.loads(meta.read_text()) if meta.exists() else {}
-
-
-def read_rows(cells_path: Path) -> list[dict[str, Any]]:
-    return [json.loads(line) for line in cells_path.read_text().splitlines() if line.strip()]
 
 
 def caseresult_from_row(r: dict[str, Any]) -> CaseResult:
@@ -89,24 +76,6 @@ def caseresult_from_row(r: dict[str, Any]) -> CaseResult:
         root=str(r.get("root", "")),
         reproduction=str(r.get("reproduction", "") or ""),
     )
-
-
-def read_cases_sidecar(cells_path: Path) -> list[dict[str, Any]]:
-    """The `.cases.json` sidecar the SWE-bench confirmatory runner writes alongside the JSONL
-    (gap #7 at scripts/assay_swebench_confirmatory.py:177). One entry per prepared Case,
-    carrying `case_id`, `instance_id`, `repo`, `base_commit`, `image`, `regression_files`, `exclude`,
-    `passed_at_base`. Missing sidecar returns `[]` — `suite_from_meta` then reconstructs the case
-    set from the observed cell rows, which is enough for the paired-comparison report even without
-    the runner primitives (those are needed only for a re-run, not for scoring)."""
-    sidecar = cells_path.with_suffix(".cases.json")
-    if not sidecar.exists():
-        return []
-    data = json.loads(sidecar.read_text())
-    if not isinstance(data, list):
-        raise ValueError(
-            f"{sidecar} malformed: expected a JSON array of case descriptors, got {type(data).__name__}"
-        )
-    return data
 
 
 def _stub_arm_build(_case: Case) -> Topology:
@@ -239,35 +208,6 @@ def suite_from_meta(
         f"unknown assay_kind {kind!r} in meta.json — supported: "
         f"{sorted((CODING_ASSAY_KIND, SWEBENCH_ASSAY_KIND))!r}. Add a branch to suite_from_meta."
     )
-
-
-def provenance_status(meta: dict[str, Any], rows: list[dict[str, Any]]) -> str:
-    """Is the recorded config trustworthy — or was the (editable) meta sidecar tampered post-hoc to
-    manufacture a verdict (the cargo-cult via a loosened margin)?
-
-      - verified: the meta's config_fp matches BOTH a recompute of its own config fields (so the margin/
-        models were not edited) AND the fingerprint stamped on the cells at run time (the tamper-evident
-        anchor in the append-only cell log).
-      - tampered: a config_fp is present but does NOT match the recompute or the cells — the sidecar was
-        changed after the run.
-      - unverified: no fingerprint to check (a pre-provenance run); the verdict stands but is unanchored."""
-    stored = meta.get("config_fp")
-    cell_fps = {str(r.get("config_fp")) for r in rows if r.get("config_fp")}
-    if not stored and not cell_fps:
-        return "unverified"
-    config = {k: v for k, v in meta.items() if k not in ("config_fp", "run_id", "_provenance")}
-    recomputed = (
-        hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:12]
-        if config
-        else None
-    )
-    if stored and recomputed is not None and stored != recomputed:
-        return "tampered"  # the meta's margin/models were edited but its fingerprint was not
-    if stored and cell_fps and cell_fps != {str(stored)}:
-        return "tampered"  # the meta disagrees with the per-cell stamps
-    if stored and recomputed == stored:
-        return "verified"
-    return "unverified"
 
 
 def report_from_cells(cells_path: Path) -> tuple[Report, dict[str, Any]]:

@@ -27,11 +27,11 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from ..assay_format import REASON_HARNESS_ERROR
 from .conformance import PASS, ControlRanCheck, check_control_ran
 from .run import CaseResult
 from .stats import DeltaCI, benjamini_hochberg, bootstrap_delta_pass_k
 from .suite import Suite
-from .swebench import REASON_HARNESS_ERROR
 
 
 def exact_mcnemar_p(b: int, c: int) -> float:
@@ -196,7 +196,7 @@ def _cell_passed(results: Sequence[CaseResult]) -> bool | None:
     verdict (design v3, ratified 2026-08-10: silence is not fail; a NO_VERDICT cell is
     ungraded and drops out of the resolve-rate denominator, not into it). Old-shape rows read
     off pre-v3 cells never carry NO_VERDICT, so this is a no-op there."""
-    from .oracle import Verdict
+    from ..assay_format import Verdict
 
     if not results:
         return None
@@ -461,7 +461,7 @@ def build_report(
         # A cell is (arm, case); its verdict is the collapse of its per-trial verdicts:
         # PASS iff every trial PASSed; NO_VERDICT iff any trial is NO_VERDICT; else FAIL.
         # not_run counts cases the arm never ran (topology never started, salvage-only mode).
-        from .oracle import Verdict as _V
+        from ..assay_format import Verdict as _V
 
         cell_verdicts: list[str] = []
         cell_reasons: list[str] = []
