@@ -62,7 +62,7 @@ from .errors import InputTypeError, ReentrantAppendError, describe_error
 from .log.inputs import check_input
 from .protocols import TriggerContext
 from .log.sidecar import DiagnosticSidecar
-from ..kernel.event import Event, ProducerRef, Subscription
+from .envelope import Event, ProducerRef, Subscription, build_envelope
 from .constants import RunPhase
 from .trigger import Logical
 
@@ -93,28 +93,6 @@ class _Lifecycle:
 
     kind: str
     payload: dict[str, Any]
-
-
-def build_envelope(
-    seq: int,
-    kind: str,
-    schema: str,
-    producer: dict[str, Any] | None,
-    t: float,
-    payload: Any,
-) -> dict[str, Any]:
-    """The one on-disk envelope shape (technical §3.4): the six fields in canonical key order.
-    Every frame the kernel writes — the cycle's normal path, the failure terminals, and
-    `append_at_rest` outside any run — is built here, so the frame layout has a single home and
-    cannot drift site to site."""
-    return {
-        "seq": seq,
-        "kind": kind,
-        "schema": schema,
-        "producer": producer,
-        "t": t,
-        "payload": payload,
-    }
 
 
 class _SubscriptionIndex:

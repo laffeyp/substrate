@@ -5,7 +5,7 @@ from enum import StrEnum
 from msgspec import Struct
 
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES, ViewName
-from substrate.kernel.event import Subscription
+from substrate.kernel.envelope import Subscription
 from substrate.kernel.producer import Producer
 from substrate.kernel.termination import Decision, TerminationPolicy
 from substrate.kernel.topology import Initial, Topology

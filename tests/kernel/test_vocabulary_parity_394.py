@@ -28,7 +28,7 @@ from pathlib import Path
 
 import msgspec
 
-import substrate.kernel.event as lifecycle
+import substrate.kernel.lifecycle as lifecycle
 from substrate.kernel.constants import RESERVED_PREFIX
 
 _CURRENT_VOCAB = Path(__file__).resolve().parents[2] / "process" / "signals" / "current.json"

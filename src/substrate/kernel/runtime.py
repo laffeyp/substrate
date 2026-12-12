@@ -53,7 +53,7 @@ from .constants import (
 )
 from .encoding import to_canonical_builtins, try_canonical
 from .errors import FsyncError, describe_error
-from ..kernel.event import (
+from ..kernel.lifecycle import (
     Fingerprint,
     ProducerKindManifest,
     RouteManifest,
@@ -71,10 +71,10 @@ from .log.record import (
     recover_open_segment,
 )
 from .log.sidecar import DiagnosticSidecar, WriterStatsSidecar
-from ..kernel.event import Event
+from ..kernel.envelope import Event, build_envelope
 from .termination import Decision, TermContext
 from .constants import RunPhase
-from .bus import Bus, _Lifecycle, build_envelope
+from .bus import Bus, _Lifecycle
 from .supervisor import ProducerSupervisor
 from .topology import Registrable, Registration, RegistrationError
 

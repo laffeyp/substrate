@@ -19,7 +19,7 @@ from tests.support._text import varied_text
 from substrate.session import transcript
 from substrate.session.transcript import TURN_EVENT_KINDS, output_savings, turn_cost
 from substrate.session.views import TurnHistory
-from substrate.kernel.event import Event
+from substrate.kernel.envelope import Event
 
 
 def _turn(turn_index: int, calls: int) -> list[dict[str, Any]]:

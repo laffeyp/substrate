@@ -16,7 +16,7 @@ from typing import Any
 from msgspec import Struct
 
 from .encoding import canonical_bytes
-from ..kernel.event import Event
+from ..kernel.envelope import Event
 
 
 # ── cooldowns ──────────────────────────────────────────────────────────────────
@@ -166,7 +166,7 @@ from typing import TYPE_CHECKING, overload  # noqa: E402
 import msgspec  # noqa: E402
 
 from .constants import TriggerId, _always, _kebab  # noqa: E402
-from .event import ProducerRef  # noqa: E402
+from .envelope import ProducerRef  # noqa: E402
 
 if TYPE_CHECKING:
     from .route import Slot

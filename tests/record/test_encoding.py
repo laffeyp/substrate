@@ -12,7 +12,7 @@ from substrate.kernel.encoding import (
     content_hash,
     sha256_hex,
 )
-from substrate.kernel.event import Event, ProducerRef
+from substrate.kernel.envelope import Event, ProducerRef
 
 
 def test_key_order_independence_is_deterministic():

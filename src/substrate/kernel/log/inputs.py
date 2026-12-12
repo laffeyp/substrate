@@ -23,7 +23,7 @@ from typing import Any
 from msgspec import Struct
 
 from ..errors import InputTypeError
-from ...kernel.event import BlobRef
+from ...kernel.envelope import BlobRef
 
 
 def check_input(obj: Any, path: str = "$") -> None:

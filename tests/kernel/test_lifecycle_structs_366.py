@@ -16,7 +16,7 @@ from __future__ import annotations
 import msgspec
 import pytest
 
-from substrate.kernel import event as lifecycle
+from substrate.kernel import lifecycle
 from substrate.kernel.constants import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -35,7 +35,7 @@ from substrate.kernel.constants import (
     RunFailureReason,
 )
 from substrate.kernel.encoding import canonical_bytes
-from substrate.kernel.event import ProducerRef
+from substrate.kernel.envelope import ProducerRef
 
 # A representative subject Producer, as both the hand-built dict the emit sites pass and
 # the ProducerRef the Struct fields on. parent=None exercises the null-parent wire form.

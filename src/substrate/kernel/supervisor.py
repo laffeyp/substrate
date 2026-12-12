@@ -32,7 +32,7 @@ from .constants import (
     TERMINATION_MATCHED,
 )
 from .errors import describe_error
-from ..kernel.event import Event
+from ..kernel.envelope import Event
 from .bus import Bus, _Lifecycle
 from .termination import Decision
 from .topology import Registration

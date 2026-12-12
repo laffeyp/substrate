@@ -47,7 +47,7 @@ from ..kernel.producer import Producer
 from ..kernel.view import View
 from ..kernel.constants import ViewName
 from ..kernel.termination import TerminationPolicy
-from ..kernel.event import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
+from ..kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from ..topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
 from substrate.tools.background import TaskStatus
 from ..topologies.tool_loop.kinds import ToolCallOrigin
@@ -1003,7 +1003,7 @@ def _image_payloads(results: list[dict[str, Any]], record_root: Path) -> tuple[s
     import base64
 
     from ..kernel.log.blobstore import BlobStore
-    from ..kernel.event import BlobRef
+    from ..kernel.envelope import BlobRef
 
     out: list[str] = []
     for r in results:

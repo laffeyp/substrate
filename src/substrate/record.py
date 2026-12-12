@@ -61,8 +61,7 @@ from .kernel.constants import (
 )
 from .kernel.encoding import content_hash
 from .kernel.errors import ProducerNotFound, SequenceOutOfRange
-from .kernel.event import (
-    Event,
+from .kernel.lifecycle import (
     InjectionApplied,
     InputBuildFailed,
     PredicateQuarantined,
@@ -70,13 +69,13 @@ from .kernel.event import (
     ProducerCompleted,
     ProducerEmittedInvalidEvent,
     ProducerFailed,
-    ProducerRef,
     ProducerStarted,
     RunFinalised,
     RunStarted,
     TerminationMatched,
     TriggerFired,
 )
+from .kernel.envelope import Event, ProducerRef
 from .kernel.log.live import attach as attach  # re-export for substrate.record.attach
 from .kernel.log.read_model import Explanation, Record
 from .kernel.log.record import load_envelopes

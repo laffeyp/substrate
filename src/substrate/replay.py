@@ -39,7 +39,7 @@ from .kernel.encoding import content_hash, sha256_hex
 from .kernel.errors import CRCMismatchError, RecordIncompleteError, SubstrateError
 from .kernel.log.blobstore import BlobStore
 from .kernel.log.read_model import Record
-from .kernel.event import BlobRef
+from .kernel.envelope import BlobRef
 
 ReplayLevel = Literal["1", "2", "3a", "3b"]
 

@@ -27,7 +27,7 @@ from substrate.kernel.constants import (
     RunFailureReason,
     RunStatus,
 )
-from substrate.kernel.event import Event, ProducerRef, Subscription
+from substrate.kernel.envelope import Event, ProducerRef, Subscription
 from substrate.kernel.log.record import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Budget, Cap, RegistrationError

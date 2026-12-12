@@ -27,7 +27,7 @@ from substrate.kernel.trigger import Trigger
 from substrate.kernel.view import View
 from substrate.kernel.constants import ViewName
 from substrate.kernel.errors import ProducerNotFound
-from substrate.kernel.event import (
+from substrate.kernel.lifecycle import (
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerCompleted,
     ProducerStarted,
@@ -35,7 +35,7 @@ from substrate.kernel.event import (
     TriggerFired,
 )
 from substrate.kernel.log.read_model import Record
-from substrate.kernel.event import Event
+from substrate.kernel.envelope import Event
 
 CI_RECORD = (
     Path(__file__).resolve().parent.parent.parent / "src/substrate/session/records/ci_mode.record"
