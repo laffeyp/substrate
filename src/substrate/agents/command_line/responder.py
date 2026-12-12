@@ -302,8 +302,8 @@ class CommandLineResponder:
         return out
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
-        """The one model-call seam. `CommandLineResponder` has no provider accounting, so this inlines the
-        cancellable CLI call and derives a word-count `ModelUsage` with model = `type(self).__name__`.
+        """The one model-call seam. `CommandLineResponder` has no provider accounting, so this
+        inlines the cancellable CLI call and derives a word-count `ModelUsage` with model = `type(self).__name__`.
         The text routes through `arespond`: with a system channel the system text rides its own flag
         (`arespond(prompt, system=system)`), without one it folds into the prompt via `joined_prompt`.
         The stand-in usage counts the same strings regardless of which branch served the text —

@@ -280,8 +280,8 @@ class OllamaResponder:
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
         """Async, cancellable call (see `_async_chat`) — a private helper kept for callers that want
-        the reply text without its usage; the merged `respond` computes the usage inline from the same
-        `/api/chat` response."""
+        the reply text without its usage; the merged `respond` computes the usage inline from
+        the same `/api/chat` response."""
         return self._content(await self._async_chat(prompt, system=system))
 
     async def respond(self, request: ModelRequest) -> ModelResponse:

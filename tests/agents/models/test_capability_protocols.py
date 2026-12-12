@@ -15,10 +15,11 @@ Each assertion below mirrors one probe:
     `achat_tools_metered` (session `__init__.py:550,746`, `tool_loop/__init__.py:229`).
     `OllamaResponder` carries both; `DeterministicResponder` carries neither.
   - `StreamingResponder` ← `callable(getattr(driver, "astream", None)) and
-    bool(getattr(driver, "stream_format", None))` (session `__init__.py:855`). `CommandLineResponder`
-    carries both; `OllamaResponder` carries neither.
+    bool(getattr(driver, "stream_format", None))` (session `__init__.py:855`).
+    `CommandLineResponder` carries both; `OllamaResponder` carries neither.
   - `CommandMetadata` ← `getattr(driver, "name", ...)` + `getattr(driver, "command", ())`
-    (session `:757,974,1431`, `transcript.py:147`). `CommandLineResponder` carries both; `OllamaResponder`
+    (session `:757,974,1431`, `transcript.py:147`).
+    `CommandLineResponder` carries both; `OllamaResponder`
     carries neither.
 
 Constructing each driver touches no network: `OllamaResponder.__init__` only sets fields, and
@@ -64,7 +65,8 @@ def test_tool_calling_responder_capability() -> None:
 
 
 def test_streaming_responder_capability() -> None:
-    # CommandLineResponder carries astream + the stream_format property; the single-shot Ollama path does not.
+    # CommandLineResponder carries astream + the stream_format property;
+    # the single-shot Ollama path does not.
     assert isinstance(_cli(), StreamingResponder) is True
     assert isinstance(_ollama(), StreamingResponder) is False
     assert isinstance(DeterministicResponder(), StreamingResponder) is False

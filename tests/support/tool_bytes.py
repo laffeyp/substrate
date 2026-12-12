@@ -3,8 +3,8 @@
 """Doubles for a tool migrated to a typed args Struct (sprints 431-437).
 
 `observe` runs a model named-dict input through `parse_tool_call` and
-`tool.run(decode_arguments(tool, args))` and returns the recorded list and the result or the exception
-type and text, for a test to compare with a pinned literal.
+`tool.run(decode_arguments(tool, args))` and returns the recorded list and the result
+or the exception type and text, for a test to compare with a pinned literal.
 """
 
 from __future__ import annotations
@@ -57,9 +57,11 @@ def observe(
     suite: dict[str, Tool], name: str, named: dict[str, Any], ctx: ToolContext | None = None
 ) -> tuple[list[Any], tuple[str, Any] | None]:
     """What the loop does for one model call: `parse_tool_call` records the positional list, then
-    `tool.run(decode_arguments(tool, args), ctx)` gives the result. Returns the recorded list and either
+    `tool.run(decode_arguments(tool, args), ctx)` gives the result.
+    Returns the recorded list and either
     `("ok", the result as the ToolResult payload decodes)` or `(exception type name, str(exception))`.
-    A `[{ARGUMENT_ERROR_KEY}]` sentinel never reaches a body: it is checked as left a list by the decode
+    A `[{ARGUMENT_ERROR_KEY}]` sentinel never reaches a body: it is checked as left a list
+    by the decode
     and returns `None` for the result."""
     tool = suite[name]
     assert tool.args_type is not None, f"{name} is not migrated"

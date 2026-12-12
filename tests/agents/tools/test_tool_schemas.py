@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 437: the module-level tool schema literal is gone; `schema_for` returns `arguments_schema(args_type)` for a
-migrated non-passthrough tool and the Tool's own `schema` otherwise. The model-facing schema of the 15
+"""Sprint 437: the module-level tool schema literal is gone; `schema_for` returns `arguments_schema(args_type)`
+for a migrated non-passthrough tool and the Tool's own `schema` otherwise. The model-facing schema of the 15
 built-in tools is the byte sequence the literal held at sprint 436 (tests/fixtures/tool_schemas_437.json,
 captured from HEAD before the literal was deleted), through `schema_for`, `ollama_tools` and
 `required_parameters`; the recorded positional list and the passthrough path are unchanged."""

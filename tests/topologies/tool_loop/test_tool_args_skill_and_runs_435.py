@@ -294,7 +294,8 @@ def _review_tool() -> tuple[Tool, list[tuple[str, list[str], str]]]:
     return new_review.make_review_tool(start), seen
 
 
-# (A bare `[None]` differs, as for build: `decode_arguments` skips a `None` element so the field default
+# (A bare `[None]` differs, as for build: `decode_arguments` skips a `None` element
+# so the field default
 # applies, where the old body read `str(None)`. The loop never produces it.)
 _REVIEW_CASES = _rows("review_cases", result=_pair, seen=_tuples)
 

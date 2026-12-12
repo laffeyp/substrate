@@ -116,8 +116,10 @@ _RUN_TOPOLOGY_POLL_SCHEMA: dict[str, Any] = {
 
 class RunTopologyArgs(Struct, frozen=True):
     """run_topology's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the
-    schema carries `x-args-passthrough`); `decode_arguments` converts that dict. Every field is `Any`:
-    the body owns the coercion and the error text the model reads; the Struct is only the named decode
+    schema carries `x-args-passthrough`); `decode_arguments` converts that dict.
+    Every field is `Any`:
+    the body owns the coercion and the error text the model reads; the Struct is only the
+    named decode
     target. A field the body tests for presence (`name`, `inputs`, `await_completion`,
     `timeout_seconds`) defaults to `UNSET`, so an absent key and an explicit null stay distinct."""
 

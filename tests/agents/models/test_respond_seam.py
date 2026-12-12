@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The one `respond(request)` seam on the wrappers and CommandLineResponder, each byte-identical to the
-frozen metered path (stage 6, the fold — formerly the card-396 `respond_to` oracle). The guards:
+"""The one `respond(request)` seam on the wrappers and CommandLineResponder,
+each byte-identical to the frozen metered path (stage 6, the fold — formerly the card-396 `respond_to` oracle). The guards:
 
   - `EnsembleResponder.respond` cycles the backends round-robin — one wrapped call per invocation —
     and forwards the chosen backend's `respond` result unchanged.
@@ -27,7 +27,8 @@ _PROMPT = "summarise the three retry paths and say which one failed"
 _SYSTEM = "you are a terse incident analyst; name the sequence number"
 
 # A real, deterministic CLI double: reads the prompt from stdin (K348) and echoes it with a marker
-# prefix so the reply is never empty. Mirrors tests/test_reference.py's CommandLineResponder stand-in.
+# prefix so the reply is never empty.
+# Mirrors tests/test_reference.py's CommandLineResponder stand-in.
 _ECHO_CMD = ["python3", "-c", "import sys; print('cli:' + sys.stdin.read().strip())"]
 
 
@@ -94,9 +95,10 @@ async def test_rate_limited_respond_returns_inner_result() -> None:
 
 @pytest.mark.parametrize("system", ["", _SYSTEM], ids=["empty-system", "non-empty-system"])
 async def test_cli_respond_usage_equals_metered_path(system: str) -> None:
-    """CommandLineResponder.respond is byte-identical to call_responder_metered on the same CLI: same reply
-    text and a field-for-field equal stand-in ModelUsage, in both the empty-system and system cases
-    (CommandLineResponder here has no system flag, so the system text folds into the prompt via joined_prompt
+    """CommandLineResponder.respond is byte-identical to call_responder_metered on the same CLI:
+    same reply text and a field-for-field equal stand-in ModelUsage, in both the empty-system and
+    system cases (CommandLineResponder here has no system flag, so the system text folds into the
+    prompt via joined_prompt
     exactly as the metered path does)."""
     cli = CommandLineResponder(_ECHO_CMD, name="echo")
 

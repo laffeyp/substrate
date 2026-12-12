@@ -52,7 +52,8 @@ def decode_arguments(tool: Tool, args: list[Any]) -> Any:
     `named_to_positional` gap-fill). The Struct is built WITHOUT validation: the body keeps the
     coercion helpers (`positive_integer`) that own the error text the model reads. A
     `x-args-passthrough` tool's single `[dict]` goes to `msgspec.convert`; the
-    `[{ARGUMENT_ERROR_KEY: ...}]` sentinel stays a list (the loop reports it before any body runs)."""
+    `[{ARGUMENT_ERROR_KEY: ...}]` sentinel stays a list
+    (the loop reports it before any body runs)."""
     args_type = tool.args_type
     if args_type is None:
         return args

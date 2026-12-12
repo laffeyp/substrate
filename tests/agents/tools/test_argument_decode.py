@@ -158,7 +158,8 @@ def test_none_skips_only_optional_fields() -> None:
     )["read_file"]
     assert decode_arguments(tool, ["p", None, None]) == ReadFile("p")
     assert decode_arguments(tool, [None]) == ReadFile(None)  # type: ignore[arg-type]
-    assert decode_arguments(tool, ["p", "2", 3, "extra"]) == ReadFile("p", "2", 3)  # type: ignore[arg-type]
+    expected = ReadFile("p", "2", 3)  # type: ignore[arg-type]
+    assert decode_arguments(tool, ["p", "2", 3, "extra"]) == expected
 
 
 def test_unmigrated_tool_gets_the_list_unchanged() -> None:
