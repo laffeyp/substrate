@@ -17,7 +17,7 @@ def context_tokens(endpoint: str, model: str) -> int:
     `qwen2.context_length`, `deepseek4.context_length` — differ per model
     family, so the read never hardcodes a prefix. Raises `ContextTokensUnknown`
     when the response carries no matching key; raises `DriverIntrospectionUnavailable`
-    when the daemon is unreachable, the body is malformed, or the request
+    when the Ollama server is unreachable, the body is malformed, or the request
     times out.
     """
     model_info = show_model(endpoint, model).get("model_info")
