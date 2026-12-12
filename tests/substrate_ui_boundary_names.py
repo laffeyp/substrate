@@ -21,10 +21,10 @@ the contract protects the attribute substrate actually exposes.
 
 from __future__ import annotations
 
-# (substrate path, imported name). 118 pairs, 40 paths. Order follows
+# (substrate path, imported name). 118 pairs, 41 paths. Order follows
 # substrate_boundary.py's import statements.
 BOUNDARY_NAMES: list[tuple[str, str]] = [
-    # 118 pairs, 40 paths
+    # 118 pairs, 41 paths
     ("substrate", "session"),
     ("substrate", "topologies"),
     ("substrate.agents.model_call", "ModelRequest"),
