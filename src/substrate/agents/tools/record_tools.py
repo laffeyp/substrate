@@ -106,8 +106,7 @@ def sign_cursor(payload: dict[str, Any], hmac_key: bytes) -> str:
 
 def verify_cursor(cursor: str, hmac_key: bytes) -> dict[str, Any] | None:
     """Return the cursor's payload dict on valid signature; None otherwise.
-    A tampered or otherwise-invalid cursor produces a typed
-    ToolResult(ok=false) at the caller layer."""
+    The caller raises `ValueError` on None."""
     try:
         raw = base64.urlsafe_b64decode(cursor.encode("ascii"))
         # HMAC-SHA256 is exactly 32 bytes; split at that boundary.
@@ -166,8 +165,8 @@ def _inspect_record_impl(
     budget cap. On overflow, returns `{has_more, cursor}` — the model
     calls again with `continue_from=cursor` to paginate.
 
-    Tampered cursor returns `{ok: false, error: "invalid cursor"}`; the
-    caller's tool_loop layer wraps this into a ToolResult.
+    A tampered cursor raises `ValueError("inspect_record: invalid cursor")`; the loop records it as
+    a failed call.
     """
     format_name = str(arguments.format)
     filt = arguments.filter or {}
@@ -182,13 +181,14 @@ def _inspect_record_impl(
     if continue_from is not None:
         cursor_data = verify_cursor(str(continue_from), hmac_key)
         if cursor_data is None:
-            return {"ok": False, "error": f"{TOOL_NAME_INSPECT_RECORD}: invalid cursor"}
+            raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: invalid cursor")
         record_root_text = str(cursor_data["record"])
         filt = {
             "kinds": cursor_data.get("kinds") or [],
             "seq_range": cursor_data.get("seq_range"),
             "producer": cursor_data.get("producer"),
             "application": cursor_data.get("application"),
+            "time_range": cursor_data.get("time_range"),
         }
         start_seq = int(cursor_data["next_seq"])
     else:
@@ -298,6 +298,7 @@ def _inspect_record_impl(
                         "seq_range": filt.get("seq_range"),
                         "producer": filt.get("producer"),
                         "application": filt.get("application"),
+                        "time_range": filt.get("time_range"),
                         "next_seq": int(env.get("seq", -1)),
                     },
                     hmac_key,
