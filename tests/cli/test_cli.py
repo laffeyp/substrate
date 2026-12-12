@@ -420,7 +420,22 @@ def _common(kind, external=()):
         external=external,
     )
 good = _common(Note)
-bad = _common(FailEvent, external=(FailEvent,))  # declared external, but no Producer emits FailEvent
+external_trigger = _common(FailEvent, external=(FailEvent,))  # no Producer emits FailEvent; the topology declares it external
+
+
+class _DeadReference:
+    # a Registrable whose Trigger subscribes to a kind no Producer declares and no `external` names
+    def to_registration(self):
+        from dataclasses import replace
+        from substrate.kernel.envelope import Subscription
+
+        reg = good.to_registration()
+        live = reg.triggers[0]
+        reg.triggers = [replace(live, subscription=Subscription(kinds=frozenset({"Ghost"})))]
+        return reg
+
+
+dead = _DeadReference()
 """
 
 
@@ -432,9 +447,21 @@ def test_cli_validate_clean_topology_reports_counts(tmp_path):
     assert "Producer kinds" in res.stdout and "[OK]" in res.stdout
 
 
-def test_cli_validate_flags_undeclared_kind(tmp_path):
-    # F-CLI-3: a Trigger subscribing to a kind no Producer declares is a dead reference -> FAIL.
+def test_cli_validate_admits_trigger_on_external_kind(tmp_path):
+    # A Trigger on a kind the topology declares in `external` (an event put on the record from
+    # outside, as `daily` and `session` do for InterruptRequested) is legal: exit 0.
     mod = tmp_path / "vt.py"
     mod.write_text(_VALIDATE_MODULE)
-    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:bad"])
+    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:external_trigger"])
+    assert res.exit_code == EXIT_OK, res.output
+    assert "[OK]" in res.stdout
+
+
+def test_cli_validate_flags_undeclared_kind(tmp_path):
+    # F-CLI-3: a Trigger subscribing to a kind no Producer declares and `external` does not name
+    # is a dead reference -> FAIL.
+    mod = tmp_path / "vt.py"
+    mod.write_text(_VALIDATE_MODULE)
+    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:dead"])
     assert res.exit_code == EXIT_CONFIG, res.output
+    assert "'Ghost'" in res.output and "no Producer declares" in res.output

@@ -120,6 +120,9 @@ class Registration:
     termination: TerminationPolicy | None = None
     baseline: dict[str, Any] = field(default_factory=dict)
     has_wall_clock_cooldown: bool = False
+    # wire names of the kinds the topology declares `external`: events put on the record from
+    # outside (`Runtime.inject_event`, `resume`, `append_at_rest`), which no Producer emits.
+    external_kinds: frozenset[str] = frozenset()
 
 
 class Registrable(Protocol):
