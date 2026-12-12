@@ -24,7 +24,7 @@ from substrate.kernel.kinds import RunStatus
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.topologies.applications import changed_files, fanout_review_topology
-from substrate.topologies.code_review import DEFAULT_ROLES
+from substrate.agents.patterns.code_review import DEFAULT_ROLES
 
 
 async def _run(args: argparse.Namespace) -> int:

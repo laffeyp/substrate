@@ -21,9 +21,10 @@ from substrate.views import KindCount
 from substrate.kernel.log.read_model import Record
 
 _ROOT = Path(__file__).resolve().parent.parent.parent
-RECORDS = sorted((_ROOT / "src/substrate/topologies").glob("*/records/ci_mode.record")) + [
-    _ROOT / "tests/golden/parked_session.record"
-]
+RECORDS = sorted(
+    list((_ROOT / "src/substrate/topologies").glob("*/records/ci_mode.record"))
+    + list((_ROOT / "src/substrate/agents/patterns").glob("*/records/ci_mode.record"))
+) + [_ROOT / "tests/golden/parked_session.record"]
 
 
 @pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.parent.parent.name + "/" + p.name)

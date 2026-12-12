@@ -21,7 +21,7 @@ from substrate.topologies.applications import (
     fanout_review_topology,
     research_sweep_topology,
 )
-from substrate.topologies.code_review import DEFAULT_ROLES
+from substrate.agents.patterns.code_review import DEFAULT_ROLES
 
 
 def _repo_with_change(root: Path) -> Path:

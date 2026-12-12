@@ -10,7 +10,7 @@ real local LLMs (proves the claim). The model seam is `substrate.agents` (the `R
 implementations); the `Responder` protocol is public as `substrate.Responder`.
 
 Sprint 140 formalizes a registry + entry-point discovery; until then, import topologies
-directly (e.g. `from substrate.topologies.code_review import code_review_topology`).
+directly (e.g. `from substrate.agents.patterns.code_review import code_review_topology`).
 
 Bundled topology registry — makes `substrate run --topology <name>` work (review #16).
 
@@ -36,7 +36,7 @@ from .adversarial_pair import adversarial_pair_topology
 from .applications.best_of_n_verified import best_of_n_verified_topology
 from .applications.fanout_review import fanout_review_topology
 from .applications.research_sweep import research_sweep_topology
-from .code_review import DEFAULT_ROLES, code_review_topology
+from ..agents.patterns.code_review import DEFAULT_ROLES, code_review_topology
 from .debate import debate_topology
 from .game_of_life import game_of_life_topology, glider
 from .intel_asymmetry import intel_asymmetry_topology
@@ -238,5 +238,8 @@ def record_path(name: str) -> Path:
     # The session topology lives at substrate/session/ (r4:932-933 unified package).
     if name == "session":
         return Path(__file__).resolve().parent.parent / "session" / "records" / "ci_mode.record"
+    if name == "code_review":
+        patterns = Path(__file__).resolve().parent.parent / "agents" / "patterns"
+        return patterns / "code_review" / "records" / "ci_mode.record"
     directory = _KEY_TO_RECORD_DIR.get(name, name)
     return Path(__file__).resolve().parent / directory / "records" / "ci_mode.record"

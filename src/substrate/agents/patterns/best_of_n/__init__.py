@@ -33,13 +33,13 @@ from typing import Any
 
 from substrate.kernel.trigger import PerEvent
 from substrate.views import KindBuffer
-from ...agents.model_call import ModelUsage
-from ...kernel.trigger import Ctx, Trigger
-from ...kernel.topology import Fragment
-from ...kernel.producer import Producer
-from ...kernel.view import View
-from ...kernel.names import ViewName
-from ...joins import Join
+from ...model_call import ModelUsage
+from ....kernel.trigger import Ctx, Trigger
+from ....kernel.topology import Fragment
+from ....kernel.producer import Producer
+from ....kernel.view import View
+from ....kernel.names import ViewName
+from ....joins import Join
 from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
 
 __all__ = [

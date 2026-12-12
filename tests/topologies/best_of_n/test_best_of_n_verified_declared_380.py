@@ -38,7 +38,7 @@ def _name_map() -> dict[str, str]:
 def test_best_of_n_fragment_returns_a_fragment_of_bodies() -> None:
     """``best_of_n_fragment`` is a declaration ``Fragment`` built from bodies: the four loop Producer
     kinds (pinned) and the three Triggers, no initial and no termination (the caller sets both)."""
-    from substrate.topologies.best_of_n import best_of_n_fragment
+    from substrate.agents.patterns.best_of_n import best_of_n_fragment
 
     async def _draft(_inp: object) -> object:  # a throwaway body — only the shape is under test
         yield None

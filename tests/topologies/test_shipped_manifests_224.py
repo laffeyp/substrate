@@ -38,7 +38,7 @@ def test_code_review_manifest_inputs_match_fanout_review_signature(
     OR follow the roles-to-models `<role>_model` convention (§7.6 line
     1038). A drift raises `dual_contract_fail` per the card halt."""
     from substrate.topologies.applications.fanout_review import fanout_review_topology
-    from substrate.topologies.code_review import DEFAULT_ROLES
+    from substrate.agents.patterns.code_review import DEFAULT_ROLES
 
     kwargs = set(inspect.signature(fanout_review_topology).parameters) | {"repo"}
     role_model_keys = {f"{role}_model" for role in DEFAULT_ROLES} | {"judge_model"}

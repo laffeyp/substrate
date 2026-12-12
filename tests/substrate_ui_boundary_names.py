@@ -133,7 +133,7 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.topologies.applications.best_of_n_verified", "best_of_n_verified_topology"),
     ("substrate.topologies.applications.fanout_review", "fanout_review_topology"),
     ("substrate.topologies.applications.research_sweep", "research_sweep_topology"),
-    ("substrate.topologies.code_review", "DEFAULT_ROLES"),
+    ("substrate.agents.patterns.code_review", "DEFAULT_ROLES"),
     ("substrate.topologies.tool_loop", "tool_loop_topology"),
     ("substrate.topologies.tool_loop.substrate_tools", "make_list_applications"),
     ("substrate.topologies.tool_loop.substrate_tools", "make_list_records"),

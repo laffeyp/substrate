@@ -15,7 +15,7 @@ from typing import Any
 
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications.best_of_n_verified import _drafter_body, _validator_body
-from substrate.topologies.best_of_n import Candidate, Verdict
+from substrate.agents.patterns.best_of_n import Candidate, Verdict
 
 _USAGE = ModelUsage(model="stub", prompt_tokens=3, completion_tokens=2, wall_ms=0, estimated=True)
 

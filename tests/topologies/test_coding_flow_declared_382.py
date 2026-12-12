@@ -10,8 +10,8 @@ pinned to the committed names.
 from __future__ import annotations
 
 from substrate.kernel.topology import Topology
-from substrate.topologies.coding_flow import ci_responders, coding_flow_topology
-from substrate.topologies.coding_flow.task import kvstore_task
+from substrate.agents.patterns.coding_flow import ci_responders, coding_flow_topology
+from substrate.agents.patterns.coding_flow.task import kvstore_task
 
 
 def test_coding_flow_is_a_topology_composing_the_fragment() -> None:

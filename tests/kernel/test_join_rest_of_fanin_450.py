@@ -20,7 +20,7 @@ from substrate.kernel.trigger import Ctx
 from substrate.joins import Join
 from substrate.topologies import _code_review, _research_sweep_ci
 from substrate.topologies.code_evolution import ci_responders, code_evolution_topology
-from substrate.topologies.code_review import CRITIQUES
+from substrate.agents.patterns.code_review import CRITIQUES
 from tests.support.code_evolution_task import GENOME, TASK
 
 

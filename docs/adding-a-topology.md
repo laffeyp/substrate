@@ -1,6 +1,6 @@
 # Adding a topology
 
-The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/topologies/code_review/__init__.py` is a working template alongside.
+The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/agents/patterns/code_review/__init__.py` is a working template alongside.
 
 Prerequisites: the tutorial's mental model. Producers emit typed Events. A Trigger fires a Producer when its `when` predicate holds over the Views. A TerminationPolicy ends the run.
 
@@ -165,7 +165,7 @@ Three mechanical steps follow, mirroring every shipped topology.
 
 ## Where to look
 
-- `src/substrate/topologies/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
+- `src/substrate/agents/patterns/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
 - `src/substrate/topologies/bundled.py` — how topologies register.
 - `src/substrate/declaration.py` — `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
 - `src/substrate/topologies/applications/fanout_review.py` — a `Topology` composed from another through `as_fragment()`.

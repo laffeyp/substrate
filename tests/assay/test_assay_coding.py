@@ -11,7 +11,7 @@ does.
 from research.assay.coding import CodingProblem, coding_oracle, coding_suite
 from research.assay.coding_problems import coding_problem_bank
 from research.assay.oracle import EXTERNAL_GRADER
-from substrate.topologies.coding_flow.gate import (
+from substrate.agents.patterns.coding_flow.gate import (
     parse_artifacts,
     run_gate,
     sanitize_candidate_artifacts,

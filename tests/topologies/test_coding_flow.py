@@ -13,13 +13,13 @@ import pytest
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.topologies.coding_flow import (
+from substrate.agents.patterns.coding_flow import (
     ci_responders,
     coding_flow_topology,
     walkthrough_responders,
 )
-from substrate.topologies.coding_flow.gate import parse_artifacts, run_gate
-from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
+from substrate.agents.patterns.coding_flow.gate import parse_artifacts, run_gate
+from substrate.agents.patterns.coding_flow.task import CodingTask, kvstore_task
 
 _OLLAMA_V1 = "http://localhost:11434/v1"
 # distinct model FAMILIES — best-of-N's diversity is meant to come from different models, not just

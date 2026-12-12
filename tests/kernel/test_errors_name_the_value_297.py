@@ -122,7 +122,7 @@ def test_no_record_site_writes_a_repr() -> None:
         "kernel/topology.py",
         "session/session_prompt_producer.py",
         "session/skills.py",
-        "topologies/coding_flow/__init__.py",
+        "agents/patterns/coding_flow/__init__.py",
     ]
     offenders = []
     for rel in files:
