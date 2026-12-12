@@ -116,6 +116,11 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | `ExternalEvent`, `append_at_rest`, `RecordNotAtRestError` | `substrate/kernel/external_event.py` | What an event from outside the topology must be (`ExternalEvent`: not a reserved kind, canonical; built by `resume`, `inject_event` and `append_at_rest`), and how it is appended to a record at rest under its lock: after a pause the event and the pause restated, after a `RunFinalised` the next run's `RunStarted`, the event and a pause; writes those frames (B11, B10, B9). |
 | One model call (`ModelUsage`, `ModelRequest`, `ModelResponse`, `Responder`, `joined_prompt`) | `substrate/agents/model_call.py` | The shape of a model call and its metered result; writes no state (B6 with A1). |
 | A prompt's token count (`count_tokens`, `CLAUDE_FACTOR`, `TOKENIZER_NAME`, the tokenizer file) | `substrate/agents/token_count.py`, `substrate/agents/tokenizers/` | Which tokenizer and the per-model factor; caches only (B6, ruling 3). |
+| The measure catalog (`CATALOG`, `RELATION_LANES`, `LSM_MIN_WORDS`; re-exports `Measure`, `Family`, `Group`) | `substrate/language/catalog/__init__.py` | Which family files make up the table and in what order; assembles `CATALOG` by measure name and writes no other state (L1). |
+| The types a measure is described in (`Measure`, `Family`, `Group`, `PER_K`, `measure_entry`) | `substrate/language/catalog/measure.py` | What one catalog entry holds and how the `count` flag is set; the family files and `__init__` import it, so neither imports the other (L1). |
+| The form measures' entries (`FORM_ENTRIES`: size, diversity, frequency, information, repetition, format, readability) | `substrate/language/catalog/form.py` | Each one-text form measure's short name, unit, display range and explanation; no state (L1). |
+| The word-list measures' entries (`LEXICON_ENTRIES`: lexicons, padding, LIWC2007) | `substrate/language/catalog/lexicon.py` | Each word-list measure's short name, unit, display range and explanation; no state (L1). |
+| The relation measures' entries (`RELATION_ENTRIES`: user message against reply) | `substrate/language/catalog/relation.py` | Each between-two-texts measure's short name, unit, display range and explanation; no state (L1). |
 
 ---
 
