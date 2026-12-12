@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
-from substrate.topologies.coding_flow.gate import _gate_env
+from substrate.topologies.coding_flow.gate import gate_environment
 from substrate.tools import Bash, full_suite
 
 BUNDLE = "/Applications/Substrate.app/Contents/Resources/python"
@@ -41,7 +41,7 @@ def test_a_sessions_bash_gets_no_home(released: None, tmp_path: Path) -> None:
 
 
 def test_the_coding_gate_gets_the_home_back(released: None) -> None:
-    assert _gate_env()["PYTHONHOME"] == BUNDLE
+    assert gate_environment(own_interpreter_env())["PYTHONHOME"] == BUNDLE
 
 
 def test_nothing_changes_without_a_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -50,4 +50,6 @@ def test_nothing_changes_without_a_home(monkeypatch: pytest.MonkeyPatch, tmp_pat
     monkeypatch.delenv("PYTHONHOME", raising=False)
     monkeypatch.delenv(OWN_PYTHONHOME, raising=False)
     release_python_home()
-    assert OWN_PYTHONHOME not in os.environ and "PYTHONHOME" not in _gate_env()
+    assert OWN_PYTHONHOME not in os.environ and "PYTHONHOME" not in gate_environment(
+        own_interpreter_env()
+    )

@@ -74,6 +74,12 @@ def test_gate_rejects_path_traversal_without_crashing() -> None:
     assert "outside the sandbox" in r.summary
 
 
+def test_the_gate_runs_in_the_environment_it_is_given() -> None:
+    given = {"PATH": "/usr/bin:/bin", "GATE_MARK": "given"}
+    assert run_gate({"a.txt": "x"}, 'test "$GATE_MARK" = given', environment=given).passed
+    assert not run_gate({"a.txt": "x"}, 'test "$GATE_MARK" = given').passed
+
+
 def test_fixtures_win_over_a_colliding_candidate_file() -> None:
     # the held-out test must win on a key collision so a candidate cannot overwrite the test it is
     # graded against. The validator merges {**candidate, **fixtures}; here a "passing" candidate also

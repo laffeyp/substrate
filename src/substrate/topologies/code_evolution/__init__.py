@@ -48,7 +48,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from typing import Any
 
 from msgspec import Struct
@@ -216,7 +216,11 @@ def _mutator(
 
 
 def _evaluator(
-    task: CodingTask, cost_fn: Callable[[dict[str, str]], int], timeout: float, deterministic: bool
+    task: CodingTask,
+    cost_fn: Callable[[dict[str, str]], int],
+    timeout: float,
+    environment: Mapping[str, str] | None,
+    deterministic: bool,
 ) -> Producer[dict[str, Any], Fitness]:
     """Deterministic fitness: the correctness gate (a real subprocess) plus the continuous cost. The
     kind derives ``evaluate``."""
@@ -230,7 +234,11 @@ def _evaluator(
         # own modules, never the fixtures.
         candidate = sanitize_candidate_artifacts(parse_artifacts(code))
         result = await asyncio.to_thread(
-            run_gate, {**candidate, **task.fixtures}, task.gate, timeout=timeout
+            run_gate,
+            {**candidate, **task.fixtures},
+            task.gate,
+            timeout=timeout,
+            environment=environment,
         )
         cost = cost_fn(candidate) if result.passed else _MAX_COST
         yield Fitness(gen=gen, slot=slot, correct=result.passed, cost=cost)
@@ -300,6 +308,7 @@ def code_evolution_topology(
     select_k: int = 2,
     patience: int = 3,
     timeout: float = 60.0,
+    environment: Mapping[str, str] | None = None,
     cost_fn: Callable[[dict[str, str]], int] | None = None,
     deterministic: bool = False,
 ) -> Topology:
@@ -314,7 +323,7 @@ def code_evolution_topology(
 
     seeder = _seeder(n, deterministic)
     mutator = _mutator(job, responders, deterministic)
-    evaluator = _evaluator(job, cost, timeout, deterministic)
+    evaluator = _evaluator(job, cost, timeout, environment, deterministic)
     breeder = _breeder(n, max_gens, select_k, patience, deterministic)
     genomes = kind_buffer(Genome)
     fitness = kind_buffer(Fitness)

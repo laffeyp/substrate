@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 import subprocess
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 
 from msgspec import Struct
@@ -122,20 +123,19 @@ def _normalize(output: str, sandbox: Path) -> str:
     )
 
 
-def _gate_env() -> dict[str, str]:
-    """The gate's environment: the caller's, with the RUNNING interpreter's scripts directory first
-    on PATH, so `ruff`, `mypy` and `python` resolve to the environment substrate itself runs in
-    (Twelve-Factor II: dependencies declared and isolated, never whatever the shell's PATH holds).
-    Before 78 coding-gate tests failed with `mypy: command not found` whenever pytest
-    ran from a venv interpreter whose bin was not on the shell's PATH."""
+def gate_environment(environment: Mapping[str, str] | None = None) -> dict[str, str]:
+    """The gate's environment: `environment` (this process's when None), with the RUNNING
+    interpreter's scripts directory first on PATH, so `ruff`, `mypy` and `python` resolve to the
+    environment substrate itself runs in (Twelve-Factor II: dependencies declared and isolated,
+    never whatever the shell's PATH holds). Before 78 coding-gate tests failed with `mypy: command
+    not found` whenever pytest ran from a venv interpreter whose bin was not on the shell's PATH.
+    A caller whose gate runs the program's own interpreter passes the environment that interpreter
+    needs; this module reads nothing of the program's."""
     import os
     import sys
     import sysconfig
 
-    from ...cli.interpreter import own_interpreter_env
-
-    # The gate's `python` is the app's own interpreter, so it takes the app's Python home back.
-    env = own_interpreter_env()
+    env = dict(os.environ if environment is None else environment)
     first = [sysconfig.get_path("scripts"), str(Path(sys.executable).parent)]
     env["PATH"] = os.pathsep.join([*dict.fromkeys(first), env.get("PATH", "")])
     return env
@@ -153,9 +153,15 @@ def _kill_group(proc: subprocess.Popen[str]) -> None:
     proc.communicate()
 
 
-def run_gate(artifacts: dict[str, str], gate: str, *, timeout: float = 60.0) -> GateResult:
-    """Write `artifacts` into a fresh temp dir, run `gate` there (shell, no network assumed), and
-    return the normalized verdict. A timeout or a non-zero exit is a fail, never an exception to the
+def run_gate(
+    artifacts: dict[str, str],
+    gate: str,
+    *,
+    timeout: float = 60.0,
+    environment: Mapping[str, str] | None = None,
+) -> GateResult:
+    """Write `artifacts` into a fresh temp dir, run `gate` there (shell, no network assumed, in
+    `environment` through `gate_environment`), and return the normalized verdict. A timeout or a non-zero exit is a fail, never an exception to the
     caller — a hanging or crashing candidate must not take the run down."""
     if not artifacts:
         return GateResult(
@@ -190,7 +196,7 @@ def run_gate(artifacts: dict[str, str], gate: str, *, timeout: float = 60.0) -> 
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            env=_gate_env(),
+            env=gate_environment(environment),
             start_new_session=True,
         )
         try:
