@@ -431,9 +431,6 @@ layers = [
   "substrate.language",
 ]
 ignore_imports = [
-  # The assay module reaches into cli.interpreter to release the Python home around a
-  # swebench subprocess invocation; the topology gate uses the same interpreter helpers.
-  "substrate.assay.swebench -> substrate.cli.interpreter",
   "substrate.topologies.coding_flow.gate -> substrate.cli.interpreter",
   # Lazy accessor in topologies/__init__.py: `ci_session_topology` is registered in the
   # bundled dict, and its body calls `from substrate.session.ci import ci_session_topology`

@@ -358,6 +358,48 @@ def test_run_swebench_one_empty_patch_is_fail_without_docker(tmp_path):
     assert out.reason == ""
 
 
+def test_run_swebench_one_starts_the_harness_with_the_given_environment(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["env"] = kwargs["env"]
+        raise FileNotFoundError("docker")
+
+    monkeypatch.setattr("substrate.assay.swebench.subprocess.run", fake_run)
+    run_swebench_one(
+        "astropy__astropy-12345",
+        "diff --git a/x b/x\n",
+        dataset_name="princeton-nlp/SWE-bench_Verified",
+        model_name="substrate",
+        run_id="test-environment",
+        report_dir=tmp_path,
+        timeout_seconds=60,
+        environment={"PYTHONHOME": "/bundle", "PATH": "/bin"},
+    )
+    assert seen["env"] == {"PYTHONHOME": "/bundle", "PATH": "/bin"}
+
+
+def test_run_swebench_one_environment_defaults_to_the_process_environment(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["env"] = kwargs["env"]
+        raise FileNotFoundError("docker")
+
+    monkeypatch.setattr("substrate.assay.swebench.subprocess.run", fake_run)
+    monkeypatch.setenv("SWEBENCH_ENVIRONMENT_PROBE", "1")
+    run_swebench_one(
+        "astropy__astropy-12345",
+        "diff --git a/x b/x\n",
+        dataset_name="princeton-nlp/SWE-bench_Verified",
+        model_name="substrate",
+        run_id="test-environment-default",
+        report_dir=tmp_path,
+        timeout_seconds=60,
+    )
+    assert seen["env"]["SWEBENCH_ENVIRONMENT_PROBE"] == "1"
+
+
 def test_read_swebench_timeouts_returns_empty_dict_when_absent(tmp_path):
     missing = tmp_path / "nope.json"
     assert read_swebench_timeouts(missing) == {}
