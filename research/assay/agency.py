@@ -18,8 +18,8 @@ output as a `mappingproxy`, `read_record` as a plain `dict` — hence the `Mappi
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable, Mapping
-from pathlib import Path
 from typing import Any
 
 from msgspec import Struct, field
@@ -148,7 +148,7 @@ def score_agency(events: Iterable[Mapping[str, Any]]) -> AgencyScore:
                 ran = True
             if tool == TOOL_NAME_WRITE_FILE:
                 args = p.get("args") or []
-                path = Path(str(args[0])).name if args else None
+                path = os.path.normpath(str(args[0])) if args else None
                 same_run = same_run + 1 if path == prev_write else 1
                 prev_write = path
                 max_same = max(max_same, same_run)
