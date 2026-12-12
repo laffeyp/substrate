@@ -122,11 +122,14 @@ def _interrupts(monkeypatch: pytest.MonkeyPatch, _daemon) -> list[str]:
     return asked
 
 
-def test_sigint_during_a_turn_posts_an_interrupt(daemon, monkeypatch, signal_handlers) -> None:
-    _app, tmp_path, _daemon = daemon
-    from substrate.cli.chat import _repl
+def _chat(name: str):
+    from substrate import cli
 
-    session = _daemon.create_session(driver="deterministic", workspace=str(tmp_path))
+    return CliRunner().invoke(cli.main, ["chat", "deterministic", "--name", name])
+
+
+def test_sigint_during_a_turn_posts_an_interrupt(daemon, monkeypatch, signal_handlers) -> None:
+    _app, _tmp_path, _daemon = daemon
     asked = _interrupts(monkeypatch, _daemon)
     real_turn = _daemon.turn
 
@@ -136,32 +139,24 @@ def test_sigint_during_a_turn_posts_an_interrupt(daemon, monkeypatch, signal_han
 
     monkeypatch.setattr(_daemon, "turn", turn)
     _type(monkeypatch, "say hi")
-    _repl(session)
-    assert asked == [session["session_id"]]
+    result = _chat("interrupted-turn")
+    assert asked == [result.output.splitlines()[0].strip()]
 
 
 def test_sigint_between_turns_neither_interrupts_nor_ends(
     daemon, monkeypatch, signal_handlers
 ) -> None:
-    app, tmp_path, _daemon = daemon
-    from substrate.cli.chat import _repl
-
-    session = _daemon.create_session(driver="deterministic", workspace=str(tmp_path))
+    app, _tmp_path, _daemon = daemon
     asked = _interrupts(monkeypatch, _daemon)
-    _type(monkeypatch, signal.SIGINT, signal.SIGHUP)
-    with pytest.raises(SystemExit):
-        _repl(session)
+    _type(monkeypatch, signal.SIGINT, "say hi", signal.SIGHUP)
+    result = _chat("idle-interrupt")
     assert asked == []
-    assert app.registry.get(session["session_id"]).status != "ended"
+    assert app.registry.get(result.output.splitlines()[0].strip()).status == "parked"
 
 
 def test_sighup_exits_and_leaves_the_session_parked(daemon, monkeypatch, signal_handlers) -> None:
-    app, tmp_path, _daemon = daemon
-    from substrate.cli.chat import _repl
-
-    session = _daemon.create_session(driver="deterministic", workspace=str(tmp_path))
+    app, _tmp_path, _daemon = daemon
     _type(monkeypatch, "say hi", signal.SIGHUP)
-    with pytest.raises(SystemExit) as left:
-        _repl(session)
-    assert left.value.code == 0
-    assert app.registry.get(session["session_id"]).status == "parked"
+    result = _chat("hung-up")
+    assert result.exit_code == 0
+    assert app.registry.get(result.output.splitlines()[0].strip()).status == "parked"
