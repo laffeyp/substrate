@@ -3,7 +3,7 @@
 """Host-backend coding step — the non-network parts (file pick parsing). The clone+grade integration is
 env-gated and run live."""
 
-from substrate.models import ModelRequest, ModelResponse, ModelUsage
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.assay.swebench_host import _pick_file
 
 

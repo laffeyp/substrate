@@ -29,10 +29,11 @@ from substrate.assay import (
     build_report,
     run_suite,
 )
-from substrate.models import ModelRequest
+from substrate.agents.model_call import ModelRequest
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import ModelUsage, OllamaResponder
+from substrate.models import OllamaResponder
+from substrate.agents.model_call import ModelUsage
 
 pytestmark = pytest.mark.realmodel
 

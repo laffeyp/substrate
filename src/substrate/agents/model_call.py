@@ -3,15 +3,9 @@
 
 from __future__ import annotations
 
+from typing import Protocol, runtime_checkable
+
 from msgspec import Struct
-
-
-# ── The model-call seam's records (stage 6) ──────────────────────────────────────────────────
-# Homed here, the bottom data layer, so the merged `Responder` Protocol in `protocols` can name
-# them (protocols -> types is a downward import) and `api` can re-export that one Responder
-# (api sits below models in the layers contract, so it could not reach a record living in
-# models). Frozen, RFC-8785-encodable, no run state — like the envelope above. `models.models`
-# re-exports all three, so `from substrate.models import ModelRequest` keeps working.
 
 
 class ModelUsage(Struct, frozen=True):
@@ -59,3 +53,28 @@ class ModelResponse(Struct, frozen=True):
     text: str
     usage: ModelUsage
     thinking: str = ""
+
+
+@runtime_checkable
+class Responder(Protocol):
+    """The application-layer model seam: turn a `ModelRequest` into a `ModelResponse` (the answer
+    text plus its `ModelUsage`). A Producer depends on this, not on a concrete model — CI hands it a
+    deterministic stand-in, the walkthrough a real local LLM. One always-metered async method: the
+    sync and metered duplicates folded into it (stage 6, the `Responder` interface), so a caller never
+    branches between a metered and an unmetered path and a blocking implementation is wrapped once at
+    the edge. NOT a kernel primitive (the runtime never sees it); it lives among the structural
+    protocols because, like Producer and View, the user implements it by shape. `runtime_checkable`
+    tests only the presence of `respond` (signatures are ignored), which is why the narrow capability
+    Protocols in `substrate.models` — `ToolCallingResponder`, `StreamingResponder` — state the
+    extra capabilities and an adapter declares which it holds. The records (`ModelRequest`,
+    `ModelResponse`) live in `substrate.types`, below this module, so naming them here needs no upward
+    import; the reference adapters (DeterministicResponder, OllamaResponder) live in
+    `substrate.reference`."""
+
+    async def respond(self, request: ModelRequest) -> ModelResponse: ...
+
+
+def joined_prompt(system: str, prompt: str) -> str:
+    """The one string a responder with no system channel receives: the system text, a blank line,
+    then the prompt (§ P.3). No system text leaves the prompt unchanged."""
+    return f"{system}\n\n{prompt}" if system else prompt

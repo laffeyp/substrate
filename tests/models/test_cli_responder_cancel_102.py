@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate.models import ModelRequest
+from substrate.agents.model_call import ModelRequest
 from substrate.models.models import CliResponder
 
 

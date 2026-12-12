@@ -214,7 +214,8 @@ async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> N
     # on its standard input (K348; before, the final argument) and returns stdout. A stub command (no real CLI needed) proves the
     # mechanism; `claude -p` / `gemini -p` are the SAME shape, exercised live. Substrate's tool loop
     # provides the tools, so even a plain prompt->text CLI drives FULL_SUITE.
-    from substrate.models import CliResponder, ModelRequest
+    from substrate.models import CliResponder
+    from substrate.agents.model_call import ModelRequest
 
     echo = CliResponder(["python3", "-c", "import sys; print('cli:' + sys.stdin.read())"])
     assert (await echo.respond(ModelRequest(prompt="hello"))).text == "cli:hello"

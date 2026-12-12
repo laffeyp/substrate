@@ -4,8 +4,7 @@
 
 Home for the concrete backends a topology's Producers call: the `Responder` implementations
 (`DeterministicResponder` / `OllamaResponder`) and their `respond(request) -> ModelResponse` seam.
-The `Responder` protocol itself lives in `substrate.kernel.protocols` and is public as
-`substrate.api.Responder`.
+The `Responder` protocol itself lives in `substrate.agents.model_call`.
 """
 
 from __future__ import annotations
@@ -20,15 +19,10 @@ from .models import (
     DriverIntrospectionUnavailable,
     DriverMetadata,
     ModelIntrospection,
-    ModelRequest,
-    ModelResponse,
-    ModelUsage,
     OllamaResponder,
-    Responder,
     StreamingResponder,
     ToolCallingResponder,
     VisionCapable,
-    joined_prompt,
 )
 from .rate_limit import (
     OllamaQuota,
@@ -84,18 +78,13 @@ __all__ = [
     "DriverParamKey",
     "EnsembleResponder",
     "ModelIntrospection",
-    "ModelRequest",
-    "ModelResponse",
-    "ModelUsage",
     "OllamaQuota",
     "OllamaResponder",
     "ProviderQuota",
     "ProviderRateLimited",
     "RateLimitedResponder",
-    "Responder",
     "SemaphorePool",
     "StreamingResponder",
     "ToolCallingResponder",
     "VisionCapable",
-    "joined_prompt",
 ]

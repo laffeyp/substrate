@@ -24,7 +24,7 @@ from msgspec import Struct
 
 from substrate.kernel.trigger import Once
 from substrate.termination import all_completed, any_of, cancel_all_others
-from ...models import Responder, ModelRequest
+from ...agents.model_call import Responder, ModelRequest
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger

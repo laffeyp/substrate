@@ -13,7 +13,8 @@ import pathlib
 from msgspec import Struct
 
 from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.protocols import ProducerFactory, Responder
+from substrate.kernel.protocols import ProducerFactory
+from substrate.agents.model_call import Responder
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
@@ -39,7 +40,7 @@ async def _marker(inp):
 
 # ── item 4: Responder on substrate.api ──────────────────────────────────────────────────────
 def test_responder_is_on_api_and_is_structural() -> None:
-    from substrate.models import Responder as RefResponder
+    from substrate.agents.model_call import Responder as RefResponder
 
     # the public Responder IS the one the reference adapters now satisfy (single definition).
     assert Responder is RefResponder
@@ -47,7 +48,7 @@ def test_responder_is_on_api_and_is_structural() -> None:
 
     assert isinstance(DeterministicResponder(seed=1), Responder)  # runtime_checkable, by shape
 
-    from substrate.kernel.event import ModelRequest, ModelResponse, ModelUsage
+    from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 
     class MyModel:
         async def respond(self, request: ModelRequest) -> ModelResponse:

@@ -23,7 +23,7 @@ import tempfile
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from ...models import Responder, ModelRequest
+from ...agents.model_call import Responder, ModelRequest
 from ..best_of_n.contracts import Candidate, Verdict
 from .applier import apply_candidate
 from .records import AppliedPatch

@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from substrate.models import ModelRequest, ModelResponse, ModelUsage
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.applications.research_sweep import (
     Finding,
     Gaps,

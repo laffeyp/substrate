@@ -20,7 +20,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ....models import Responder, ModelRequest
+from ....agents.model_call import Responder, ModelRequest
 from .scoring import Outcome, Prediction, ScoringRule
 
 _Factory = Callable[[], Any]

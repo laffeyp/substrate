@@ -39,12 +39,8 @@ from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
 from ...kernel.errors import describe_error
 from ...failure import on_failure
-from ...models import (
-    DeterministicResponder,
-    Responder,
-    ModelRequest,
-    OllamaResponder,
-)
+from ...models import DeterministicResponder, OllamaResponder
+from ...agents.model_call import Responder, ModelRequest
 from ...kernel.topology import Initial, Topology
 
 # The shared best-of-N + correction loop composed as a frozen declaration `Fragment`. Its

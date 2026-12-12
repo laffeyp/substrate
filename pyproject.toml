@@ -187,6 +187,7 @@ layers = [
   "substrate.topologies",
   "substrate.tools",
   "substrate.models",
+  "substrate.agents",
   "substrate.testing",
   "substrate.predicates | substrate.record_views | substrate.replay",
   "substrate.composition | substrate.termination | substrate.views",

@@ -47,7 +47,7 @@ from msgspec import Struct
 from substrate.kernel.trigger import PerEvent
 from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
-from ...models import Responder, ModelRequest
+from ...agents.model_call import Responder, ModelRequest
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...kernel.route import Route, Slot

@@ -24,7 +24,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import ModelRequest, ModelResponse, ModelUsage
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.session import UserMessage, session_topology, thinking_frames
 from substrate.session.transcript import TURN_EVENT_KINDS

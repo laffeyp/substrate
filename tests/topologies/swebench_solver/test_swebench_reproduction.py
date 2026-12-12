@@ -5,12 +5,13 @@ producer emitting a ReproductionTest, and the death-catch (a model error -> empt
 
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
-from substrate.models import ModelRequest, ModelResponse
+from substrate.agents.model_call import ModelRequest, ModelResponse
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import DeterministicResponder, ModelUsage, Responder
+from substrate.models import DeterministicResponder
+from substrate.agents.model_call import ModelUsage, Responder
 from substrate.topologies.swebench_solver.records import ReproductionTest
 from substrate.topologies.swebench_solver.reproduction import (
     parse_repro_code,
@@ -178,7 +179,8 @@ async def test_repro_generator_k_greater_than_one_gathers_k_calls(tmp_path):  # 
     from substrate.kernel.runtime import Runtime
     from substrate.kernel.topology import Initial, Topology
     from substrate.kernel.producer import Producer
-    from substrate.models import DeterministicResponder, ModelUsage
+    from substrate.models import DeterministicResponder
+    from substrate.agents.model_call import ModelUsage
     from substrate.topologies.swebench_solver.records import ReproductionTest
     from substrate.topologies.swebench_solver.reproduction import repro_generator_factory
 

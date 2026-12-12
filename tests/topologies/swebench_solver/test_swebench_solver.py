@@ -9,7 +9,7 @@ Sprint 451 removed the retired test-selection topology and the tests that drove 
 import subprocess
 from pathlib import Path
 
-from substrate.models import ModelRequest, ModelResponse, ModelUsage
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.topologies.swebench_solver.assemble import swebench_repair_topology

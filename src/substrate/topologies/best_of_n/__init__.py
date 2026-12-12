@@ -33,7 +33,7 @@ from typing import Any
 
 from substrate.kernel.trigger import PerEvent
 from substrate.views import KindBuffer
-from ...models import ModelUsage
+from ...agents.model_call import ModelUsage
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Fragment
 from ...kernel.producer import Producer

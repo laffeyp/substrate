@@ -18,7 +18,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session import transcript
-from substrate.language.token_count import count_tokens
+from substrate.agents.token_count import count_tokens
 from substrate.session.transcript import compose_model_prompt
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config

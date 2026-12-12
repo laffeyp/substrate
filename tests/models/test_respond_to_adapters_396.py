@@ -19,12 +19,10 @@ import pytest
 from substrate.models import (
     CliResponder,
     EnsembleResponder,
-    ModelRequest,
-    ModelResponse,
-    ModelUsage,
     ProviderQuota,
     RateLimitedResponder,
 )
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.rate_limit import SemaphorePool
 from tests.support.frozen_model_calls import call_responder_metered
 

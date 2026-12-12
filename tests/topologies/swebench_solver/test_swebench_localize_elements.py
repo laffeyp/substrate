@@ -15,12 +15,13 @@ from pathlib import Path
 
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
-from substrate.models import ModelRequest, ModelResponse
+from substrate.agents.model_call import ModelRequest, ModelResponse
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
-from substrate.models import DeterministicResponder, ModelUsage
+from substrate.models import DeterministicResponder
+from substrate.agents.model_call import ModelUsage
 from substrate.topologies.swebench_solver.localize_elements import (
     element_localizer_factory,
     extract_elements,

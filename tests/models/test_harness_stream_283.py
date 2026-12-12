@@ -20,7 +20,8 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.models import CliResponder, ModelRequest
+from substrate.models import CliResponder
+from substrate.agents.model_call import ModelRequest
 from substrate.models.harness_streams import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,

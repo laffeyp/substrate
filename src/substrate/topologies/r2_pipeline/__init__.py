@@ -48,7 +48,7 @@ from substrate.kernel.envelope import Subscription
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, pause_await_input
 from substrate.kernel.termination import quiescence
-from ...models import Responder, ModelRequest
+from ...agents.model_call import Responder, ModelRequest
 from ...kernel.names import ViewName, kebab
 from ...kernel.producer import Producer
 from ...kernel.route import Route, Slot

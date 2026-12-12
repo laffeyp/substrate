@@ -23,7 +23,7 @@ from substrate.kernel.trigger import PerEvent
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
 from substrate.views import KindBuffer
-from ...models import Responder, ModelUsage
+from ...agents.model_call import Responder, ModelUsage
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer

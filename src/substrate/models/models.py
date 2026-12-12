@@ -35,18 +35,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
-# The Responder Protocol lives among the structural protocols (substrate.kernel.protocols) and is
-# public as substrate.api.Responder; re-exported here so `from substrate.models import Responder`
-# works too.
-from ..kernel.protocols import Responder
-
-# The model-seam records are homed in `substrate.kernel.event` (the bottom data layer) so the merged
-# Responder Protocol can name them and `api` can re-export it; re-exported here so existing
-# `from substrate.models import ModelRequest` / `ModelResponse` / `ModelUsage` imports keep working.
-from ..kernel.event import ModelRequest, ModelResponse, ModelUsage
+from ..agents.model_call import ModelRequest, ModelResponse, ModelUsage, joined_prompt
 
 __all__ = [
-    "Responder",
     "ToolCallingResponder",
     "StreamingResponder",
     "DriverMetadata",
@@ -54,10 +45,6 @@ __all__ = [
     "DeterministicResponder",
     "OllamaResponder",
     "CliResponder",
-    "ModelUsage",
-    "ModelRequest",
-    "ModelResponse",
-    "joined_prompt",
     "ContextTokensUnknown",
     "DriverIntrospectionUnavailable",
     "ollama_base_url",
@@ -81,10 +68,6 @@ class ContextTokensUnknown(Exception):
     Callers treat this as an authoritative "unknown" and fall back to the config
     table; the daemon may print a stderr note naming the driver.
     """
-
-
-# ModelUsage, ModelRequest, ModelResponse moved to `substrate.types` (the bottom data layer) and
-# re-exported above — see the import near the top of this module and the comment there.
 
 
 @runtime_checkable
@@ -1058,9 +1041,3 @@ class CliResponder:
             estimated=True,  # word-count stand-in, not provider truth — marked in the data
         )
         return ModelResponse(text=text, usage=usage)
-
-
-def joined_prompt(system: str, prompt: str) -> str:
-    """The one string a responder with no system channel receives: the system text, a blank line,
-    then the prompt (§ P.3). No system text leaves the prompt unchanged."""
-    return f"{system}\n\n{prompt}" if system else prompt

@@ -10,7 +10,7 @@ from typing import Any
 
 from substrate.termination import any_of, threshold_count
 from substrate.kernel.termination import quiescence
-from ..models import Responder
+from ..agents.model_call import Responder
 from ..kernel.topology import Topology
 from ..topologies.swebench_solver.assemble import swebench_repair_topology
 

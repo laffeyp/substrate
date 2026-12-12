@@ -33,7 +33,7 @@ from msgspec import Struct
 
 from substrate.kernel.trigger import PerEvent
 from substrate.kernel.termination import quiescence
-from ...models import Responder, ModelRequest
+from ...agents.model_call import Responder, ModelRequest
 from ...kernel.trigger import Ctx, Trigger
 from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
