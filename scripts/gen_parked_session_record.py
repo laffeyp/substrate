@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 import shutil
+import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -40,7 +41,10 @@ from substrate.kernel.producer import Producer
 from substrate.session import Park, Returned, UserMessage, session_topology
 from substrate.session.config import SessionConfig
 from substrate.session.vocabulary import SessionProducerKind, SessionTriggerId
-from substrate.tools import CALCULATOR
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from examples.tool_loop.calculator import CALCULATOR  # noqa: E402
 
 _FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "golden" / "parked_session.record"
 _TURNS = ("what is (2 + 3) times 4?",)  # one turn, no /exit -> the session parks after it

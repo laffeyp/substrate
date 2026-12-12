@@ -44,7 +44,6 @@ from .natural_conversation import natural_conversation_topology
 from .pair_coding import pair_coding_topology
 from .prisoners_dilemma import prisoners_dilemma_topology
 from .recursive_decomposition import recursive_decomposition_topology
-from .tool_loop import tool_loop_topology
 
 
 # Lazy to break the cycle: topologies/__init__.py → session.ci → session.topology → session
@@ -184,7 +183,6 @@ BUNDLED: dict[str, Callable[[], _Topo]] = {
     # run both and diff the records to SEE what the instruments buy.
     "natural_conversation_bare": lambda: natural_conversation_topology(instruments=False),
     "adversarial_pair": adversarial_pair_topology,
-    "tool_loop": tool_loop_topology,
     "game_of_life": game_of_life_topology,
     # an asymmetric, MOVING glider (vs the symmetric blinker) — the fixture that lets the pixel-decode
     # harness catch a pure mirror render bug the mirror-symmetric blinker cannot show.

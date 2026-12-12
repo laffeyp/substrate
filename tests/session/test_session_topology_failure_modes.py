@@ -34,7 +34,7 @@ from substrate.session import (
     session_topology,
 )
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools import CALCULATOR
+from examples.tool_loop.calculator import CALCULATOR
 from tests.support.async_respond_to import arespond_respond_to
 from tests.support.session_build import session_config
 

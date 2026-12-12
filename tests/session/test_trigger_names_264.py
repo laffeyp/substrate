@@ -23,7 +23,7 @@ from substrate.session.vocabulary import (
     SESSION_TRIGGER_IDS,
     SessionEndReason,
 )
-from substrate.tools import CALCULATOR
+from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")

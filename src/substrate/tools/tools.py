@@ -23,13 +23,12 @@ human in the loop. Approval-gating is an OPT-IN capability — gate any tool beh
 The one partition that IS load-bearing is DETERMINISM, not approval: pure tools keep the committed CI
 record byte-reproducible; real-I/O tools are `deterministic=False`.
 
-  - PURE       : add, mul                                  (deterministic — the CI demo)
   - READ-ONLY  : read_file, list_dir, grep, web_fetch      (deterministic=False — real I/O)
   - WRITE/EXEC : edit_file, write_file, bash               (deterministic=False — mutates the host, ungated)
 
-A real agent topology passes `FULL_SUITE`; the committed CI demo uses `CALCULATOR` (pure) so the
-record stays replayable. NEXT (docs/tool-loop/tool-loop-tool-suite.md): per-tool msgspec input schemas; an
-OPT-IN `pause_await_input` gate for operators who want one; a substrate-native `delegate` tool.
+A real agent topology passes `FULL_SUITE`. NEXT (docs/tool-loop/tool-loop-tool-suite.md): per-tool
+msgspec input schemas; an OPT-IN `pause_await_input` gate for operators who want one; a
+substrate-native `delegate` tool.
 
 SAFETY: `edit_file`/`write_file`/`bash` mutate the host — by design, ungated by default. An operator
 runs FULL_SUITE knowing it is autonomous; sandbox the run if that autonomy is unwanted.
@@ -39,8 +38,6 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Final
-
-from msgspec import Struct
 
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.record_tools import TOOL_NAME_INSPECT_RECORD
@@ -60,14 +57,11 @@ from substrate.agents.tools.tool import (
     TOOL_NAME_WEB_FETCH,
     TOOL_NAME_WRITE_FILE,
     Tool,
-    ToolContext,
 )
 
 # Sprint 072 (2026-09-02): tool-name Final[str] constants. Every tool
 # registration and every predicate that compares against a tool name
 # imports from here. `TOOL_NAMES` frozenset covers the full set.
-TOOL_NAME_ADD: Final[str] = "add"
-TOOL_NAME_MUL: Final[str] = "mul"
 TOOL_NAME_DELEGATE: Final[str] = "delegate"
 # Kernel K330-K332: the tool that controls a session's runs, and the tools that start them.
 TOOL_NAME_RUN: Final[str] = "run"
@@ -83,8 +77,6 @@ TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
 
 TOOL_NAMES: Final[frozenset[str]] = frozenset(
     {
-        TOOL_NAME_ADD,
-        TOOL_NAME_MUL,
         TOOL_NAME_READ_FILE,
         TOOL_NAME_READ_IMAGE,
         TOOL_NAME_LIST_DIR,
@@ -124,36 +116,6 @@ _SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
 )
 
 
-class Add(Struct, frozen=True):
-    """add's arguments, in the order of the recorded positional list. The `float` type states the
-    schema's `number`; the body keeps `int()`, which owns the coercion."""
-
-    a: float
-    b: float
-
-
-class Mul(Struct, frozen=True):
-    """mul's arguments, in the order of the recorded positional list (see `Add`)."""
-
-    a: float
-    b: float
-
-
-# ── PURE (deterministic — the CI demo) ────────────────────────────────────────
-def _add(a: Add, ctx: ToolContext | None = None) -> int:
-    return int(a.a) + int(a.b)
-
-
-def _mul(a: Mul, ctx: ToolContext | None = None) -> int:
-    return int(a.a) * int(a.b)
-
-
-CALCULATOR: dict[str, Tool] = {
-    "add": Tool(TOOL_NAME_ADD, "add(a, b) -> a+b", True, _add, args_type=Add),
-    "mul": Tool(TOOL_NAME_MUL, "mul(a, b) -> a*b", True, _mul, args_type=Mul),
-}
-
-
 def full_suite(
     root: Path | str = ".", *, owner: str | None = None, tasks: TaskTable | None = None
 ) -> dict[str, Tool]:
@@ -170,7 +132,6 @@ def full_suite(
     table, for a suite no session service owns."""
     workspace = Path(root)
     return {
-        **CALCULATOR,
         **file_and_shell_suite(
             workspace,
             owner=owner if owner is not None else str(workspace.resolve()),

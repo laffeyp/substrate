@@ -28,15 +28,16 @@ from substrate.agents.ollama.responder import OllamaResponder
 from substrate.kernel.kinds import RunStatus
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.topologies.tool_loop import tool_loop_topology
+from substrate.agents.tool_loop.model_step import model_step
+from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.session.delegate import make_delegate
 from substrate.agents.tools.tool import Tool
-from substrate.tools import CALCULATOR, full_suite
+from substrate.tools import full_suite
 
 
 def _read_only_suite(root: Path) -> dict[str, Tool]:
     keep = {"read_file", "list_dir", "glob", "grep", "web_fetch"}
-    return {**CALCULATOR, **{k: v for k, v in full_suite(root).items() if k in keep}}
+    return {k: v for k, v in full_suite(root).items() if k in keep}
 
 
 async def _run(args: argparse.Namespace) -> int:
@@ -73,13 +74,15 @@ async def _run(args: argparse.Namespace) -> int:
 
     result = await Runtime(record).run(
         tool_loop_topology(
-            model=OllamaResponder(
-                args.model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
+            model_step=model_step(
+                OllamaResponder(
+                    args.model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
+                ),
+                suite,
+                task,
             ),
-            walkthrough=True,
-            deterministic=False,
             tools=suite,
-            task=task,
+            deterministic=False,
             max_steps=args.max_steps,
         )
     )

@@ -21,7 +21,7 @@ from substrate.agents.ollama.responder import ToolStreamEvent
 from substrate.session import UserMessage, session_topology
 from substrate.session.topology import _image_payloads
 from substrate.agents.tools.tool import Tool
-from substrate.tools import CALCULATOR
+from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 THINKING = ["Plain answer, ", "no tool needed."]

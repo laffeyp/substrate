@@ -11,7 +11,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.session import UserMessage, session_topology
-from substrate.tools import CALCULATOR
+from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 THINKING = "The user wants 2 + 3. The calculator tool is the safe way to add them."

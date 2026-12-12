@@ -18,9 +18,8 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Any
 
-from substrate.agents.model_call import Responder
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
-from substrate.agents.tool_loop.model_step import model_step
+from substrate.agents.tool_loop.model_step import ModelStep
 from substrate.agents.tool_loop.tool_runner import tool_runner
 from substrate.agents.tools.tool import Tool
 from substrate.kernel.names import ViewName
@@ -49,40 +48,26 @@ class _Vocab(StrEnum):
 
 def tool_loop_topology(
     *,
-    model: Responder | None = None,
-    script: list[tuple[str, list[Any]]] | None = None,
-    max_steps: int = 4,
-    walkthrough: bool = False,
-    deterministic: bool = True,
+    model_step: ModelStep,
     tools: dict[str, Tool],
-    task: str | None = None,
+    max_steps: int = 4,
+    deterministic: bool = True,
 ) -> Topology:
-    """Build the tool-using loop as a frozen typed `Topology`. The `model` emits a ToolCall or a
-    FinalAnswer; the named `tool` runs and its ToolResult re-fires the model with the result
+    """Build the tool-using loop as a frozen typed `Topology`. The `model_step` emits a ToolCall or
+    a FinalAnswer; the named `tool` runs and its ToolResult re-fires the model with the result
     appended, until a FinalAnswer lands. The loop is bounded by `max_steps`: at the budget the model
-    is fired once more with tools disabled so the run always ends on a FinalAnswer. CI uses a
-    deterministic calculator agent (or a `script` of (tool, arguments) calls as a test hook);
-    `walkthrough=True` swaps in a real local model.
+    is fired once more with tools disabled so the run always ends on a FinalAnswer. The run is
+    stamped deterministic only if `deterministic` holds and every tool is pure; a caller whose
+    model step calls a real model passes `deterministic=False`.
 
     Names derive from the code, except the five that are a contract on the record, which pin to
     `_Vocab`. The `tool` Producer keeps `previous_write` across its firings (the anti-spin guard),
     so it is declared with the `state=` form: a per-run factory whose body is shared across that
     run's firings."""
-    from substrate.agents.ollama.responder import OllamaResponder
-
-    responder = (model or OllamaResponder("llama3.2:1b")) if walkthrough else model
-    # The run is deterministic only if every tool is pure and it is not the walkthrough path: a
-    # real model is not author-deterministic, so a walkthrough is never stamped deterministic.
-    det = deterministic and not walkthrough and all(t.deterministic for t in tools.values())
+    det = deterministic and all(t.deterministic for t in tools.values())
 
     model_producer: Producer[Any, Any] = Producer(
-        model_step(
-            responder,
-            tools,
-            task or "Use the available tools to help.",
-            walkthrough=walkthrough,
-            script=script,
-        ),
+        model_step,
         (ToolCall, FinalAnswer),
         deterministic=det,
     )

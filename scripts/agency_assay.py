@@ -28,7 +28,8 @@ import msgspec
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.topologies.tool_loop import tool_loop_topology
+from substrate.agents.tool_loop.model_step import model_step
+from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.topologies.tool_loop.agency import (
     AGENCY_SUITE,
     AgencyScore,
@@ -98,16 +99,19 @@ async def _score_one(
     # without it the record lives in the tempdir workspace and dies with it (scores still persist).
     record = record_root if record_root is not None else workdir / "record"
     task = prompt.replace("{workdir}", str(workdir))
+    suite = full_suite(workdir)
     try:
         await Runtime(record).run(
             tool_loop_topology(
-                model=OllamaResponder(
-                    model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
+                model_step=model_step(
+                    OllamaResponder(
+                        model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
+                    ),
+                    suite,
+                    task,
                 ),
-                walkthrough=True,
+                tools=suite,
                 deterministic=False,
-                tools=full_suite(workdir),
-                task=task,
                 max_steps=args.max_steps,
             )
         )

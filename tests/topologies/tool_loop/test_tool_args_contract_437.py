@@ -24,6 +24,7 @@ from substrate.agents.tools.tool_arguments import (
     required_params,
     schema_for,
 )
+from examples.tool_loop.calculator import CALCULATOR
 from substrate.tools.tools import full_suite
 
 _GOLDEN = json.loads(
@@ -31,16 +32,20 @@ _GOLDEN = json.loads(
 )
 
 
+def _builtin_suite() -> dict[str, Tool]:
+    return {**CALCULATOR, **full_suite(".")}
+
+
 def test_the_schema_literal_is_gone() -> None:
     assert not [n for n in dir(T) if n.endswith("_SCHEMAS")]
 
 
 def test_builtin_suite_is_exactly_the_golden_tools_in_order() -> None:
-    assert list(full_suite(".")) == list(_GOLDEN)
+    assert list(_builtin_suite()) == list(_GOLDEN)
 
 
 def test_schema_for_and_ollama_tools_are_byte_identical_to_the_pre_437_literal() -> None:
-    suite = full_suite(".")
+    suite = _builtin_suite()
     for name, tool in suite.items():
         assert tool.args_type is not None, name
         assert msgspec.json.encode(schema_for(name, suite)) == msgspec.json.encode(
@@ -58,7 +63,7 @@ def test_schema_for_and_ollama_tools_are_byte_identical_to_the_pre_437_literal()
 
 
 def test_required_params_and_recorded_positional_list_are_unchanged() -> None:
-    suite = full_suite(".")
+    suite = _builtin_suite()
     for name in suite:
         assert required_params(name, suite) == _GOLDEN[name].get("required", []), name
     kind, (called, args) = parse_tool_call(

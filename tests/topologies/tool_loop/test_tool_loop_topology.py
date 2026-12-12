@@ -13,12 +13,16 @@ from substrate.agents.model_call import ModelUsage
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence
-from substrate.topologies.tool_loop import tool_loop_topology
+from examples.tool_loop import calculator
+from substrate.agents.tool_loop.model_step import model_step
+from substrate.agents.tool_loop.topology import tool_loop_topology
 
 
 @pytest.mark.timeout(15)
 async def test_tool_loop_runs_to_final_answer(tmp_path):
-    result = await Runtime(tmp_path / "run").run(tool_loop_topology())
+    result = await Runtime(tmp_path / "run").run(
+        tool_loop_topology(model_step=calculator.model_step(), tools=calculator.CALCULATOR)
+    )
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     calls = [e for e in envs if e["kind"] == "ToolCall"]
@@ -45,7 +49,11 @@ async def test_tool_loop_runs_to_final_answer(tmp_path):
 async def test_failed_tool_is_an_observation_not_a_crash(tmp_path):
     # the model calls a tool that does not exist; the run must NOT crash — the failure comes back
     # as a typed ToolResult the model reads, and the model answers citing it.
-    result = await Runtime(tmp_path / "run").run(tool_loop_topology(script=[("divide", [1, 0])]))
+    result = await Runtime(tmp_path / "run").run(
+        tool_loop_topology(
+            model_step=calculator.model_step([("divide", [1, 0])]), tools=calculator.CALCULATOR
+        )
+    )
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     bad = [e for e in envs if e["kind"] == "ToolResult" and not e["payload"]["ok"]]
@@ -61,7 +69,11 @@ async def test_step_budget_ends_on_a_final_answer(tmp_path):
     # a model that would never stop (always calls a tool) is capped at max_steps and the run still
     # ends cleanly on a FinalAnswer (the graceful-budget behavior), not a silent quiescence stop.
     result = await Runtime(tmp_path / "run").run(
-        tool_loop_topology(script=[("add", [1, 1])] * 9, max_steps=3)
+        tool_loop_topology(
+            model_step=calculator.model_step([("add", [1, 1])] * 9),
+            tools=calculator.CALCULATOR,
+            max_steps=3,
+        )
     )
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
@@ -74,8 +86,12 @@ async def test_step_budget_ends_on_a_final_answer(tmp_path):
 
 @pytest.mark.timeout(15)
 async def test_tool_loop_is_deterministic(tmp_path):
-    await Runtime(tmp_path / "a").run(tool_loop_topology())
-    await Runtime(tmp_path / "b").run(tool_loop_topology())
+    await Runtime(tmp_path / "a").run(
+        tool_loop_topology(model_step=calculator.model_step(), tools=calculator.CALCULATOR)
+    )
+    await Runtime(tmp_path / "b").run(
+        tool_loop_topology(model_step=calculator.model_step(), tools=calculator.CALCULATOR)
+    )
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None
 
 
@@ -90,16 +106,18 @@ async def test_full_suite_runs_real_tools_and_errors_stay_observations(tmp_path)
     f = tmp_path / "work.txt"
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
+            model_step=calculator.model_step(
+                [
+                    ("write_file", [str(f), "alpha\nbeta\n"]),
+                    ("read_file", [str(f)]),
+                    ("edit_file", [str(f), "beta", "BETA"]),
+                    ("read_file", [str(f)]),
+                    ("edit_file", [str(f), "nope", "x"]),  # search not found -> typed failure
+                ]
+            ),
             tools=FULL_SUITE,
             deterministic=False,
             max_steps=8,
-            script=[
-                ("write_file", [str(f), "alpha\nbeta\n"]),
-                ("read_file", [str(f)]),
-                ("edit_file", [str(f), "beta", "BETA"]),
-                ("read_file", [str(f)]),
-                ("edit_file", [str(f), "nope", "x"]),  # search not found -> typed failure
-            ],
         )
     )
     assert result.status == "finalised"
@@ -133,10 +151,11 @@ async def test_edit_file_rejects_ambiguous_match_instead_of_mis_splicing(tmp_pat
     f.write_text(original, encoding="utf-8")
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
+            # AMBIGUOUS -> must reject
+            model_step=calculator.model_step([("edit_file", [str(f), "x = 1", "x = 99"])]),
             tools=FULL_SUITE,
             deterministic=False,
             max_steps=4,
-            script=[("edit_file", [str(f), "x = 1", "x = 99"])],  # AMBIGUOUS -> must reject
         )
     )
     assert result.status == "finalised"
@@ -158,10 +177,13 @@ async def test_consecutive_rewrite_of_the_same_file_is_a_typed_observation_not_a
     f = tmp_path / "app.py"
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
+            # the second write is the spin
+            model_step=calculator.model_step(
+                [("write_file", [str(f), "v1"]), ("write_file", [str(f), "v2"])]
+            ),
             tools=FULL_SUITE,
             deterministic=False,
             max_steps=4,
-            script=[("write_file", [str(f), "v1"]), ("write_file", [str(f), "v2"])],  # 2nd = spin
         )
     )
     assert result.status == "finalised"
@@ -210,11 +232,9 @@ async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
-            model=_Stub(),
-            walkthrough=True,
-            deterministic=False,
+            model_step=model_step(_Stub(), FULL_SUITE, "build it and prove it runs"),
             tools=FULL_SUITE,
-            task="build it and prove it runs",
+            deterministic=False,
             max_steps=6,
         )
     )
@@ -271,11 +291,9 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
-            model=_Stub(),
-            walkthrough=True,
-            deterministic=False,
+            model_step=model_step(_Stub(), FULL_SUITE, "run it, fix it, verify"),
             tools=FULL_SUITE,
-            task="run it, fix it, verify",
+            deterministic=False,
             max_steps=8,
         )
     )
@@ -353,10 +371,11 @@ async def test_under_specified_tool_call_is_a_clear_typed_error(tmp_path):
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
+            # the call is missing `text`
+            model_step=calculator.model_step([("write_file", [str(tmp_path / "x.txt")])]),
             tools=FULL_SUITE,
             deterministic=False,
             max_steps=4,
-            script=[("write_file", [str(tmp_path / "x.txt")])],  # missing `text`
         )
     )
     assert result.status == "finalised"
@@ -374,7 +393,7 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
     # ToolResult(ok=False), NOT crash the Producer at emit. The loop pre-validates the output inside
     # the try (canonical_bytes), so output-encodability is covered, not just tool exceptions.
     from substrate.agents.tools.tool import Tool
-    from substrate.tools import CALCULATOR
+    from examples.tool_loop.calculator import CALCULATOR
 
     suite = dict(CALCULATOR)
     # NaN is valid Python but NOT RFC-8785-encodable (JCS rejects it) — and unlike a set, msgspec
@@ -383,7 +402,9 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
         "rogue", "rogue() -> a non-encodable NaN", False, lambda a, ctx=None: float("nan")
     )
     result = await Runtime(tmp_path / "run").run(
-        tool_loop_topology(tools=suite, deterministic=False, script=[("rogue", [])])
+        tool_loop_topology(
+            model_step=calculator.model_step([("rogue", [])]), tools=suite, deterministic=False
+        )
     )
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
@@ -596,10 +617,10 @@ async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_mark
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
+            model_step=calculator.model_step([("read_file", [str(big)])]),
             tools=FULL_SUITE,
             deterministic=False,
             max_steps=4,
-            script=[("read_file", [str(big)])],
         )
     )
     assert result.status == "finalised"
@@ -631,10 +652,10 @@ async def test_a_huge_tool_output_cannot_wedge_the_loop(tmp_path):
         (big / f"m{i}.py").write_text("x = 1\n", encoding="utf-8")
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
+            model_step=calculator.model_step([("glob", ["**/*.py", str(big)])]),
             tools=FULL_SUITE,
             deterministic=False,
             max_steps=4,
-            script=[("glob", ["**/*.py", str(big)])],
         )
     )
     assert result.status == "finalised"
@@ -681,10 +702,10 @@ async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
+            model_step=calculator.model_step([("read_image", [str(img)])]),
             tools=FULL_SUITE,
             deterministic=False,
             max_steps=4,
-            script=[("read_image", [str(img)])],
         )
     )
     assert result.status == "finalised"

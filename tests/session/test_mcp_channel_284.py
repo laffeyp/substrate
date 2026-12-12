@@ -26,6 +26,7 @@ from substrate.agents.command_line.stream_parsers import (
 )
 from substrate.session import UserMessage, session_topology
 from substrate.session.mcp_channel import McpChannels
+from examples.tool_loop.calculator import CALCULATOR
 from substrate.tools import full_suite
 from substrate.testing import normalize
 from substrate.testing import pin_frames
@@ -89,7 +90,7 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
             driver_name="fake-harness",
             driver_context_tokens=100_000,
             seed="SEED",
-            tools=full_suite(tmp_path / "ws", owner=SID),
+            tools={**CALCULATOR, **full_suite(tmp_path / "ws", owner=SID)},
             session_id=SID,
             workspace_path=str(tmp_path / "ws"),
             first_turn_user_message=um,

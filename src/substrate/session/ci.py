@@ -29,6 +29,9 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+from msgspec import Struct
+
+from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.kernel.registration import RegistrationError
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import threshold_count
@@ -36,7 +39,6 @@ from ..agents.deterministic_responder import DeterministicResponder
 from ..kernel.trigger import Ctx, Trigger
 from ..kernel.topology import Initial, Topology
 from ..kernel.producer import Producer
-from substrate.tools import CALCULATOR
 from .topology import Park, Returned, SessionEnded, UserMessage, session_topology
 from .config import SessionConfig
 from .vocabulary import SessionProducerKind, SessionTriggerId
@@ -49,6 +51,30 @@ _CI_TURNS_DEFAULT: tuple[str, ...] = (
     "and now what is 6 minus 5?",
     "/exit",
 )
+
+
+class _Add(Struct, frozen=True):
+    a: float
+    b: float
+
+
+class _Mul(Struct, frozen=True):
+    a: float
+    b: float
+
+
+def _add(arguments: _Add, context: ToolContext | None = None) -> int:
+    return int(arguments.a) + int(arguments.b)
+
+
+def _mul(arguments: _Mul, context: ToolContext | None = None) -> int:
+    return int(arguments.a) * int(arguments.b)
+
+
+_CI_TOOLS: dict[str, Tool] = {
+    "add": Tool("add", "add(a, b) -> a+b", True, _add, args_type=_Add),
+    "mul": Tool("mul", "mul(a, b) -> a*b", True, _mul, args_type=_Mul),
+}
 
 
 def _ci_stepper_factory(turns: tuple[str, ...]) -> Any:
@@ -102,7 +128,7 @@ def ci_session_topology(
         driver_name="deterministic",
         driver_context_tokens=4096,
         seed=_CI_SEED,
-        tools=CALCULATOR,
+        tools=_CI_TOOLS,
         per_turn=per_turn,
         max_turns=200,
         turn_max_steps=8,
