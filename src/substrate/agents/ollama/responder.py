@@ -41,7 +41,9 @@ class OllamaResponder:
       - explicit `num_ctx`: Ollama defaults the context window to **2048** regardless of the model's
         real capacity, so a long input (a growing conversation transcript) is truncated to its tail
         and the model parrots the last turn. Set it to the model's actual window.
-      - retry with backoff: a daemon hiccup or a cloud-tier 503 must not crash a whole run.
+      - retry with backoff: a daemon hiccup or a cloud-tier 503 must not crash a whole run. Inside a
+        `RateLimitedResponder`, which does its own waiting on 429 and 503, pass
+        `wait_when_busy=False` so the two do not multiply.
 
     Native `/api/chat` (not the OpenAI-compat `/v1`) because that endpoint is where `num_ctx` and
     `think` live. httpx is imported lazily (the `openai-compat` extra), so importing this module
@@ -64,6 +66,7 @@ class OllamaResponder:
         system: str | None = None,
         seed: int | None = None,
         reasoning_effort: str | None = None,
+        wait_when_busy: bool = True,
     ) -> None:
         self._endpoint = f"{ollama_base_url(base_url)}/api/chat"
         self._model = model
@@ -93,6 +96,7 @@ class OllamaResponder:
         # Ollama still fails after 10 s.
         self._timeout = timeout
         self._max_retries = max_retries
+        self._wait_when_busy = wait_when_busy
         self._system = system
 
     # Session vocabulary v0.4 (§ P.3): this responder has a system channel, so callers pass the
@@ -212,6 +216,7 @@ class OllamaResponder:
             model=self._model,
             max_retries=self._max_retries,
             timeout=self._timeout,
+            wait_when_busy=self._wait_when_busy,
         )
 
     def astream_chat(
@@ -229,6 +234,7 @@ class OllamaResponder:
             model=self._model,
             max_retries=self._max_retries,
             timeout=self._timeout,
+            wait_when_busy=self._wait_when_busy,
         )
 
     def streamed_reply(self, content: str, final: dict[str, object]) -> ModelResponse:

@@ -86,13 +86,14 @@ def _capped_output(tool: str, output: Any, size: int, arguments: list[Any]) -> A
     offloaded payload loses the loop-control fields (step) and hands the model a blob ref instead
     of the output, which wedges the loop. `read_file` has a continuation call, so it is truncated
     to what fits with the pagination marker it emits when its own line window stops short of the
-    end; every other tool gets a notice to narrow the request."""
+    end; every other tool gets a notice to narrow the request. A line costs the bytes its JSON
+    string takes on the record: the two for its quotes stand for the escaped newline."""
     if tool == TOOL_NAME_READ_FILE and isinstance(output, str) and arguments:
         lines = output.split("\n")
         kept: list[str] = []
         running = 0
         for line in lines:
-            needed = len(line) + 1
+            needed = len(canonical_bytes(line))
             if running + needed > _MAX_RESULT_BYTES - 200:
                 break
             kept.append(line)

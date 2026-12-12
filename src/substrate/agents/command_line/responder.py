@@ -147,7 +147,7 @@ class CommandLineResponder:
 
     async def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]:
         """One call of a streaming CLI, item by item: each tool call and result as the harness
-        reports it, its token counts, and last its reply (`harness_streams.StreamReply`).
+        reports it, its token counts, and last its reply (`stream_parsers.StreamReply`).
         Cancellable like `arespond`: a cancel kills the CLI's process group."""
         import asyncio as _asyncio
         import signal as _signal

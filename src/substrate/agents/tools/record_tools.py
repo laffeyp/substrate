@@ -78,7 +78,6 @@ INSPECT_RECORD_SCHEMA: dict[str, Any] = {
         "continue_from": {"type": "string"},
         "compare_record": {"type": "string"},
     },
-    "required": ["record"],
     "x-args-passthrough": True,  # — hand run() the dict, not positional list.
 }
 
@@ -180,7 +179,7 @@ def _inspect_record_impl(
     token_cap = cap_tokens(driver_context_tokens)
     # `limit` caps events per page (format="events"). The schema advertised it and the code
     # never read it until
-    page_limit = positive_integer(arguments.limit, "limit", 10**9)
+    limit = arguments.limit
 
     if continue_from is not None:
         cursor_data = verify_cursor(str(continue_from), hmac_key)
@@ -195,11 +194,16 @@ def _inspect_record_impl(
             "time_range": cursor_data.get("time_range"),
         }
         start_seq = int(cursor_data["next_seq"])
+        # Only an events read is paged, so a cursor carries on an events read, at the same page
+        # size unless the call names another.
+        format_name = "events"
+        limit = cursor_data.get("limit") if limit is None else limit
     else:
         record_root_text = str(
             require_argument(arguments.record, "record", TOOL_NAME_INSPECT_RECORD)
         )
         start_seq = -1
+    page_limit = positive_integer(limit, "limit", 10**9)
 
     record_root = Path(record_root_text)
     # a path with no record read as an empty one, so a model that
@@ -304,6 +308,7 @@ def _inspect_record_impl(
                         "application": filt.get("application"),
                         "time_range": filt.get("time_range"),
                         "next_seq": int(env.get("seq", -1)),
+                        "limit": limit,
                     },
                     hmac_key,
                 )

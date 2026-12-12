@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""CLI tests (design §5; F-CLI-1..6, F-API-6).
-
-Two jobs: (1) ENFORCE F-API-6 — `substrate.cli` may import only `substrate.api` among
-substrate modules (the CLI is the standing existence proof that the public API suffices;
-this is the import-lint rule PHASE1_PLAN S-0.INT calls for, run here under pytest with no
-extra dependency). (2) Smoke-test the commands end-to-end over a real run record via Click's
-CliRunner, asserting the documented output shapes + exit codes (§5.1)."""
+"""CLI tests (design §5; F-CLI-1..6): the commands run end to end over a real run record through
+Click's CliRunner, asserting the documented output shapes and exit codes (§5.1)."""
 
 from click.testing import CliRunner
 from msgspec import Struct

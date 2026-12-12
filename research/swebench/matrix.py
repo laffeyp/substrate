@@ -78,7 +78,7 @@ def wrap_ollama(
     one gate — design DESIGN-2026-08-11-responder-rate-limit.md §"Two things the
     wrapper must do". `gates` is the one `SemaphorePool` the arm construction creates and
     threads through every call; wrappers for one model share its one semaphore."""
-    inner = OllamaResponder(model, max_tokens=max_tokens)
+    inner = OllamaResponder(model, max_tokens=max_tokens, wait_when_busy=False)
     return RateLimitedResponder(inner, key=f"ollama:{model}", quota=quota, gates=gates)
 
 

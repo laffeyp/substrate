@@ -8,16 +8,16 @@ The four wirings:
   - SIGHUP → REPL exits cleanly; session stays parked.
   - SUBSTRATE_SESSION env var set before every /turn.
 
-Signal delivery in a pytest thread is racy; these tests drive the REPL
-against a real in-process daemon via CliRunner's stdin, verifying the
-daemon-observable outcome (session status on the record) rather than
-attempting to synthesize signal delivery. The SIGINT and SIGHUP handlers
-are tested by extracting the handler bodies via direct invocation.
+The tests drive the REPL against a real in-process daemon. The signal tests send the process
+the real signal while the REPL runs in the main thread, where Python runs its handlers.
 """
 
 from __future__ import annotations
 
+import builtins
 import os
+import signal
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -84,20 +84,84 @@ def test_substrate_session_env_set_after_first_turn(daemon) -> None:
     assert os.environ.get("SUBSTRATE_SESSION") == "env-test-session"
 
 
-def test_ctrl_c_idle_does_not_end_session(daemon) -> None:
-    """The SIGINT handler installed by _repl checks a `turn_in_flight` event.
-    When idle, the handler prints a hint and lets the REPL loop continue —
-    verified here by driving _repl directly and invoking the handler body.
-    """
-    app, tmp_path, _daemon = daemon
-    session = _daemon.create_session(driver="deterministic", workspace=str(tmp_path))
-    sid = session["session_id"]
+@pytest.fixture
+def signal_handlers() -> Iterator[None]:
+    """Put back the handlers the REPL replaces."""
+    before = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGHUP)}
+    yield
+    for number, handler in before.items():
+        signal.signal(number, handler)
 
-    # Reconstruct the _sigint_handler's decision by driving it directly.
-    # Since the handler is a closure inside _repl, unit-test the equivalent:
-    # calling _daemon.interrupt while nothing is running returns landed=false;
-    # nothing changes on the manifest.
-    result = _daemon.interrupt(sid, max_wait_ms=100)
-    assert result["interrupted"] is False
-    manifest = app.registry.get(sid)
-    assert manifest.status == "running"  # untouched
+
+def _type(monkeypatch: pytest.MonkeyPatch, *steps: object) -> None:
+    """Feed the REPL's prompts: a string is a typed line, a signal is sent to this process and
+    followed by the next step, and the end of the steps is Ctrl+D."""
+    waiting = list(steps)
+
+    def read(*_arguments: object) -> str:
+        while waiting:
+            step = waiting.pop(0)
+            if isinstance(step, signal.Signals):
+                os.kill(os.getpid(), step)
+                continue
+            return str(step)
+        raise EOFError
+
+    monkeypatch.setattr(builtins, "input", read)
+
+
+def _interrupts(monkeypatch: pytest.MonkeyPatch, _daemon) -> list[str]:
+    asked: list[str] = []
+    real = _daemon.interrupt
+
+    def interrupt(session_id: str, **options: object) -> dict:
+        asked.append(session_id)
+        return real(session_id, **options)
+
+    monkeypatch.setattr(_daemon, "interrupt", interrupt)
+    return asked
+
+
+def test_sigint_during_a_turn_posts_an_interrupt(daemon, monkeypatch, signal_handlers) -> None:
+    _app, tmp_path, _daemon = daemon
+    from substrate.cli.chat import _repl
+
+    session = _daemon.create_session(driver="deterministic", workspace=str(tmp_path))
+    asked = _interrupts(monkeypatch, _daemon)
+    real_turn = _daemon.turn
+
+    def turn(*arguments: object, **options: object) -> dict:
+        os.kill(os.getpid(), signal.SIGINT)
+        return real_turn(*arguments, **options)
+
+    monkeypatch.setattr(_daemon, "turn", turn)
+    _type(monkeypatch, "say hi")
+    _repl(session)
+    assert asked == [session["session_id"]]
+
+
+def test_sigint_between_turns_neither_interrupts_nor_ends(
+    daemon, monkeypatch, signal_handlers
+) -> None:
+    app, tmp_path, _daemon = daemon
+    from substrate.cli.chat import _repl
+
+    session = _daemon.create_session(driver="deterministic", workspace=str(tmp_path))
+    asked = _interrupts(monkeypatch, _daemon)
+    _type(monkeypatch, signal.SIGINT, signal.SIGHUP)
+    with pytest.raises(SystemExit):
+        _repl(session)
+    assert asked == []
+    assert app.registry.get(session["session_id"]).status != "ended"
+
+
+def test_sighup_exits_and_leaves_the_session_parked(daemon, monkeypatch, signal_handlers) -> None:
+    app, tmp_path, _daemon = daemon
+    from substrate.cli.chat import _repl
+
+    session = _daemon.create_session(driver="deterministic", workspace=str(tmp_path))
+    _type(monkeypatch, "say hi", signal.SIGHUP)
+    with pytest.raises(SystemExit) as left:
+        _repl(session)
+    assert left.value.code == 0
+    assert app.registry.get(session["session_id"]).status == "parked"

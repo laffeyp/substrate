@@ -12,6 +12,7 @@ from typing import Any
 import msgspec
 import pytest
 
+import substrate
 from substrate.kernel.errors import UnsupportedFrameVersion
 from substrate.kernel.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
 from substrate.kernel.errors import SubstrateError
@@ -66,7 +67,8 @@ def test_a_newer_frame_raises_even_when_its_payload_would_also_fail_validation()
 
 
 def test_the_error_is_public_on_the_api():
-    assert UnsupportedFrameVersion is UnsupportedFrameVersion
+    assert substrate.UnsupportedFrameVersion is UnsupportedFrameVersion
+    assert "UnsupportedFrameVersion" in substrate.__all__
 
 
 def test_a_supported_version_frame_decodes_to_its_struct():

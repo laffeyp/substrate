@@ -46,15 +46,18 @@ def ollama_base_url(base_url: str | None = None) -> str:
     return base[:-3] if base.endswith("/v1") else base
 
 
+_LONGEST_WAIT = 60.0  # seconds; a turn does not sit silent longer than this on one busy reply
+
+
 class _ServerError(Exception):
     def __init__(self, status: int, body: str) -> None:
         super().__init__(f"HTTP {status} body={body!r}")
 
 
 def _check_status(model: str, status: int, headers: Mapping[str, str], body: str) -> None:
-    """Sort a response status. 429 and 503 raise `ProviderStatusError` at once: the rate limiter
-    is the one retry for them. 5xx otherwise raises `_ServerError`, which the caller retries.
-    Any other 4xx raises RuntimeError carrying the body, which names the provider's reason."""
+    """Sort a response status. 429 and 503 raise `ProviderStatusError`, which `_back_off` waits out
+    or passes on. 5xx otherwise raises `_ServerError`, which the caller retries. Any other 4xx
+    raises RuntimeError carrying the body, which names the provider's reason."""
     if status in (429, 503):
         raise ProviderStatusError(status, parse_retry_after(headers.get("Retry-After")), body)
     if status >= 500:
@@ -63,9 +66,20 @@ def _check_status(model: str, status: int, headers: Mapping[str, str], body: str
         raise RuntimeError(f"OllamaResponder({model}) HTTP {status} body={body!r}")
 
 
-async def _back_off(model: str, attempt: int, max_retries: int, exc: Exception) -> None:
-    """Sleep 1s, 2s, 4s... before the next attempt; after the last, raise RuntimeError naming the
-    attempt count and the final failure."""
+async def _back_off(
+    model: str, attempt: int, max_retries: int, exc: Exception, wait_when_busy: bool
+) -> None:
+    """Sleep 1s, 2s, 4s... before the next attempt, or the `Retry-After` a busy provider (429, 503)
+    asked for. After the last attempt raise RuntimeError naming the attempt count and the final
+    failure. A busy provider's own error is raised instead: after the last attempt, when it asks for
+    more than `_LONGEST_WAIT`, and at once when a `RateLimitedResponder` does the waiting
+    (`wait_when_busy` false)."""
+    if isinstance(exc, ProviderStatusError):
+        delay = exc.retry_after if exc.retry_after is not None else 1.0 * (2**attempt)
+        if not wait_when_busy or attempt + 1 >= max_retries or delay > _LONGEST_WAIT:
+            raise exc
+        await asyncio.sleep(delay)
+        return
     if attempt + 1 >= max_retries:
         raise RuntimeError(
             f"OllamaResponder({model}) failed after {max_retries} attempts: {exc!r}"
@@ -81,11 +95,13 @@ async def post_chat(
     model: str,
     max_retries: int,
     timeout: float | None,
+    wait_when_busy: bool = False,
 ) -> dict[str, object]:
     """One POST to /api/chat, returning the parsed response. Retries up to `max_retries` attempts
-    with 1s, 2s, 4s backoff on connection errors and on 5xx other than 503; see `_check_status`
-    for the statuses that do not retry. The response body rides on every error, because Ollama's
-    reason (unsupported model tag, context overflow, malformed payload) is only there."""
+    with 1s, 2s, 4s backoff on connection errors and on 5xx other than 503, and with
+    `wait_when_busy` on 429 and 503 too (`_back_off`). No other status retries. The response body
+    rides on every error, because Ollama's reason (unsupported model tag, context overflow,
+    malformed payload) is only there."""
     import httpx  # lazy: the openai-compat optional extra; kernel/CI need not have it
 
     attempt = 0
@@ -97,8 +113,8 @@ async def post_chat(
             _check_status(model, resp.status_code, resp.headers, body)
             data: dict[str, object] = resp.json()
             return data
-        except (httpx.TransportError, _ServerError) as exc:
-            await _back_off(model, attempt, max_retries, exc)
+        except (httpx.TransportError, _ServerError, ProviderStatusError) as exc:
+            await _back_off(model, attempt, max_retries, exc, wait_when_busy)
             attempt += 1
 
 
@@ -110,6 +126,7 @@ async def stream_chat(
     model: str,
     max_retries: int,
     timeout: float | None,
+    wait_when_busy: bool = False,
 ) -> AsyncIterator[dict[str, object]]:
     """One POST to /api/chat with `stream: true`, yielding each NDJSON chunk as a parsed dict.
     The final line carries `done: true`; `OllamaResponder.streamed_reply` assembles the reply from
@@ -137,10 +154,10 @@ async def stream_chat(
                         yielded = True
                         yield data
             return
-        except (httpx.TransportError, _ServerError) as exc:
+        except (httpx.TransportError, _ServerError, ProviderStatusError) as exc:
             if yielded:
                 raise
-            await _back_off(model, attempt, max_retries, exc)
+            await _back_off(model, attempt, max_retries, exc, wait_when_busy)
             attempt += 1
 
 

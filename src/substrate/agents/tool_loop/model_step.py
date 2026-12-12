@@ -38,6 +38,9 @@ _LOOP_DISCIPLINE = (
 )
 
 
+_UNVERIFIED_MARK = "[unverified — last run exited non-zero] "
+
+
 def _last_bash_nonzero(results: list[dict[str, Any]]) -> bool:
     """True if the most recent `bash` the agent ran exited non-zero: the last thing it ran failed.
     The harness reads the record's real exit code and refuses to let a 'done' answer launder an
@@ -101,7 +104,7 @@ def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> Model
     """The body of the loop's `model` Producer. A native tool-calling responder is handed the tool
     schemas; any other responder is handed a description of the tools and asked for a JSON
     call. At the budget (`final`) the responder is asked once more with no tools, and its reply is
-    the answer."""
+    the answer, marked unverified when the last bash command exited non-zero."""
 
     async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
         step, results, final = step_input(inp)
@@ -112,7 +115,8 @@ def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> Model
                 "the results above, and say what is unfinished."
             )
             wrapped = await responder.respond(ModelRequest(prompt=wrap_up))
-            yield FinalAnswer(text=wrapped.text, steps=step)
+            mark = _UNVERIFIED_MARK if _last_bash_nonzero(results) else ""
+            yield FinalAnswer(text=f"{mark}{wrapped.text}", steps=step)
             return
         # A failed tool is an observation the model can act on, not a wall. A run of consecutive
         # failures means it is stuck (qwen3-coder:480b kept re-issuing a refused write on the
@@ -150,9 +154,7 @@ def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> Model
                         call_id=f"c{step}", tool=name, args=list(call_arguments), step=step
                     )
                     return
-                yield FinalAnswer(
-                    text=f"[unverified — last run exited non-zero] {chosen2}", steps=step
-                )
+                yield FinalAnswer(text=f"{_UNVERIFIED_MARK}{chosen2}", steps=step)
                 return
             yield FinalAnswer(text=str(chosen), steps=step)
             return

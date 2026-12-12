@@ -67,9 +67,8 @@ class Responder(Protocol):
     `runtime_checkable` tests only the presence of `respond` (signatures are ignored), which is why
     the narrow capability Protocols in `substrate.agents.model_capabilities` —
     `ToolCallingResponder`, `StreamingResponder` — state the extra capabilities and an adapter
-    declares which it holds. The records (`ModelRequest`, `ModelResponse`) live in
-    `substrate.types`, below this module, so naming them here needs no upward import; the reference
-    adapters (DeterministicResponder, OllamaResponder) live in `substrate.reference`."""
+    declares which it holds. The adapters live beside this module: `deterministic_responder`,
+    `ollama.responder`, `command_line.responder`."""
 
     async def respond(self, request: ModelRequest) -> ModelResponse: ...
 
@@ -77,8 +76,8 @@ class Responder(Protocol):
 class ProviderStatusError(RuntimeError):
     """A provider answered a model call with a status that asks the caller to wait: 429 or 503.
     `retry_after` is the `Retry-After` header in seconds, None when the header is absent or not a
-    number; `body` is the first 400 characters of the response. `RateLimitedResponder` is the one
-    place that retries it."""
+    number; `body` is the first 400 characters of the response. `RateLimitedResponder`
+    retries it, or the Ollama connection when its responder is not inside one."""
 
     def __init__(self, status: int, retry_after: float | None, body: str) -> None:
         super().__init__(f"provider returned HTTP {status}: body={body!r}")
