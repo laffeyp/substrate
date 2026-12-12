@@ -23,7 +23,7 @@ from substrate.kernel.constants import INITIAL_TRIGGER_ID
 from substrate.kernel.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
 from substrate.kernel.errors import RecordIncompleteError
 from substrate.kernel.lifecycle import TopologyManifest
-from substrate.record import topology_graph
+from substrate.record_views.graph import topology_graph
 from substrate.kernel.log.read_model import Record
 from substrate import topologies as bundled
 

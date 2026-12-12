@@ -129,7 +129,7 @@ async def test_record_keeps_the_stub_and_resolve_redeems_it(tmp_path):
 
 async def test_follower_and_view_at_redeem_the_claim_check(tmp_path):
     from substrate.kernel.log.live import attach
-    from substrate.record import view_at
+    from substrate.record_views.provenance import view_at
 
     root = tmp_path / "run"
     await Runtime(root, persistent=True).run(topo)

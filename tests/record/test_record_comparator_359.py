@@ -26,7 +26,7 @@ from typing import Any
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.record import all_divergences, first_divergence, load_name_map
+from substrate.record_views.divergence import all_divergences, first_divergence, load_name_map
 from substrate import topologies as bundled
 
 _COMMITTED_RECORD = (

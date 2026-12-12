@@ -34,7 +34,9 @@ from msgspec import UNSET, Struct
 from ...kernel.kinds import RunStatus
 from substrate.kernel.kinds import RUN_STARTED
 from substrate.kernel.log.record_reader import read_first_envelope, read_record
-from substrate.record import first_divergence, narrate, narration_summary, run_graph
+from substrate.record_views.graph import run_graph
+from substrate.record_views.divergence import first_divergence
+from substrate.record_views.narration import narrate, narration_summary
 from substrate.tools import Tool, ToolContext, positive_int
 
 # Sprint 072 named this file as a target for TOOL_NAME_* constants; the

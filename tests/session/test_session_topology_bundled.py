@@ -22,7 +22,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.record import first_divergence
+from substrate.record_views.divergence import first_divergence
 from substrate.replay import assert_replayable
 from substrate.testing import assert_event, assert_sequence
 from substrate import topologies as bundled

@@ -188,7 +188,7 @@ layers = [
   "substrate.tools",
   "substrate.models",
   "substrate.testing",
-  "substrate.predicates | substrate.record | substrate.replay",
+  "substrate.predicates | substrate.record_views | substrate.replay",
   "substrate.composition | substrate.termination | substrate.views",
   "substrate.kernel",
   "substrate.language",

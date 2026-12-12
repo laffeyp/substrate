@@ -34,7 +34,8 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import Decision
 from substrate.kernel.trigger import PerEvent
-from substrate.record import narrate, run_graph
+from substrate.record_views.graph import run_graph
+from substrate.record_views.narration import narrate
 from substrate.termination import pause_await_input, threshold_count
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.topology import Initial, Topology

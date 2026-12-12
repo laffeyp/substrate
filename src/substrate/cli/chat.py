@@ -13,7 +13,7 @@ import click
 
 from substrate.kernel.kinds import RUN_FINALISED
 from substrate.kernel.log.record_reader import read_record
-from substrate.record import narrate
+from substrate.record_views.narration import narrate
 from substrate.replay import assert_replayable
 from substrate.topologies.tool_loop import FINAL_ANSWER
 from substrate.session.structs import MODEL_REPLY

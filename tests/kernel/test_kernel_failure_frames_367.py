@@ -28,7 +28,7 @@ from msgspec import Struct
 from substrate.kernel.envelope import Subscription
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.record import all_divergences
+from substrate.record_views.divergence import all_divergences
 from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer

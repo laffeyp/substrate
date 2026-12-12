@@ -11,7 +11,7 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.record import first_divergence
+from substrate.record_views.divergence import first_divergence
 from substrate.topologies.debate import debate_topology
 from substrate.topologies.intel_asymmetry import intel_asymmetry_topology
 from substrate.topologies.prisoners_dilemma import prisoners_dilemma_topology

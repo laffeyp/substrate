@@ -21,8 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .kernel.log.record_reader import load_envelopes
-from .record import all_divergences
-from .record import frame_sort_key
+from .record_views.divergence import all_divergences, frame_sort_key
 
 _REGENERATE_ENVIRONMENT = "SUBSTRATE_REGENERATE_FIXTURES"
 
