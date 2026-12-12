@@ -10,7 +10,7 @@ A name that is not listed here is internal. It may move or change between releas
 
 One caution on spelling: `replay` is both a function in `substrate` and the module `substrate/replay.py`. `from substrate.replay import replay` resolves the module and takes the function from it. `import substrate.replay` followed by `substrate.replay.replay(...)` does not work, because `substrate.replay` is the function.
 
-The sections follow the README's nouns: the nine ideas a topology is built from, then the run, the standard Views, termination, composition, replay, and the run record with the errors it raises.
+The sections follow the README's nouns: the nine ideas a topology is built from, then the run, the standard Views, termination, composition, replay, and the run record, the types the names above take and return, and the errors substrate raises.
 
 ## The nine nouns
 
@@ -424,6 +424,64 @@ all_divergences(rec_a, rec_b, name_map=None) -> list[FrameDiff]
 ```
 
 Every frame difference between two records of one topology, in seq order. `name_map` is an old-to-new name map applied to record A's topology names before comparison, for records that straddle a rename; `load_name_map(path)` reads one from a file.
+
+## Supporting types
+
+### `Initial`
+
+A Producer and the input it starts with, listed in `Topology(initial=...)`; defined in `substrate.kernel.topology`.
+
+### `Slot`
+
+A typed Route target that a Trigger's `input` mapping reads as `ctx[slot]`; defined in `substrate.kernel.route`.
+
+### `Ctx`
+
+What a Trigger's `when` and `input` callbacks receive: the firing event, its `seq` and `producer`, and View and Slot values by index; defined in `substrate.kernel.trigger`.
+
+### `Budget`
+
+The resource caps of one Producer (`Producer(budget=...)`), each axis a `Cap` or `None`; defined in `substrate.kernel.registration`.
+
+### `Cap`
+
+One ceiling in a `Budget`: a `limit` and the `reason` recorded when it is breached; defined in `substrate.kernel.registration`.
+
+### `Once`
+
+The Trigger firing policy that fires on the first satisfaction only; defined in `substrate.kernel.trigger`.
+
+### `PerEvent`
+
+The Trigger firing policy that fires on every satisfying event; defined in `substrate.kernel.trigger`.
+
+### `PerKey`
+
+The Trigger firing policy that fires once per distinct key a function extracts from the event; defined in `substrate.kernel.trigger`.
+
+### `WhileTrue`
+
+The Trigger firing policy that fires continuously while the predicate holds, throttled by a cooldown; defined in `substrate.kernel.trigger`.
+
+### `LiveRecord`
+
+The read-only follower `attach` returns; defined in `substrate.kernel.log.live`.
+
+### `ReplayResult`
+
+The outcome `replay` and `assert_replayable` return: the level run, frame counts, any hash mismatches and the Level-3(a) gate result; defined in `substrate.replay`.
+
+### `NarrationLine`
+
+One beat `narrate` yields, with its `seq`, raw `kind` and rendered `text`; defined in `substrate.record_views.narration`.
+
+### `NarrationSummary`
+
+The digest `narration_summary` returns; defined in `substrate.record_views.narration`.
+
+### `TopologyGraph`
+
+The static structure `topology_graph` returns: Producer nodes, Trigger and Route edges, View names; defined in `substrate.record_views.graph`.
 
 ## Errors
 
