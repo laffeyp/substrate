@@ -220,7 +220,7 @@ from .producer import Producer  # noqa: E402
 from dataclasses import dataclass as _dataclass  # noqa: E402
 
 # Predicate[E] is the shape of a Trigger's `when` callback — Ctx[E] in, bool out.
-from .predicate import Predicate as Predicate  # noqa: E402  (re-export; canonical home is kernel/predicate.py per r4:909)
+type Predicate[E] = Callable[[Ctx[E]], bool]
 
 
 @_dataclass(frozen=True)

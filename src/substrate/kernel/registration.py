@@ -18,7 +18,7 @@ from typing import Any, Protocol
 from msgspec import Struct
 
 from .errors import SubstrateError
-from .protocols import Producer, TriggerContext, View
+from .protocols import ProducerShape, TriggerContext, ViewShape
 from ..kernel.envelope import Subscription
 from .termination import TerminationPolicy
 from .trigger import Cooldown, FiringPolicy
@@ -72,7 +72,7 @@ class Budget(Struct, frozen=True):
 class ProducerKindReg:
     kind: str
     schemas: dict[str, tuple[type, int]]  # event-kind name -> (Struct type, schema_version)
-    factory: Callable[[], Producer]
+    factory: Callable[[], ProducerShape]
     deterministic: bool
     author_version: str | None
     # composition export map {inner_kind -> outer_schema_name}, read from the embedded
@@ -113,7 +113,7 @@ class InitialReg:
 @dataclass
 class Registration:
     producer_kinds: dict[str, ProducerKindReg] = field(default_factory=dict)
-    views: dict[str, View] = field(default_factory=dict)
+    views: dict[str, ViewShape] = field(default_factory=dict)
     triggers: list[TriggerReg] = field(default_factory=list)
     routes: list[RouteReg] = field(default_factory=list)
     initials: list[InitialReg] = field(default_factory=list)

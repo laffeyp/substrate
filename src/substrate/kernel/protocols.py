@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Structural protocols the user implements: the two kernel primitives (Producer, View).
+"""Structural protocols the user implements: the shapes of the two kernel primitives (ProducerShape, ViewShape).
 
 These are typing.Protocol so user code satisfies them by shape, not inheritance
 (design spec §9.6: factory returns a callable; no class hierarchy required). Signatures
@@ -18,7 +18,7 @@ from .envelope import Event, Subscription
 
 
 @runtime_checkable
-class Producer(Protocol):
+class ProducerShape(Protocol):
     """A callable `(input) -> AsyncIterable[Event]` (kernel §1; design §4.2/§9.6).
 
     The factory returns this callable per instantiation; the runtime calls it with the
@@ -40,7 +40,7 @@ class Producer(Protocol):
 # instantiation (`producer_kind(factory=...)`). Public so authors stop re-declaring a local
 # `_Factory = Callable[[], Any]` and so a wrong `factory=fn` (vs `factory=lambda: fn`) is a
 # type error at the call site. For the stateless case, prefer `producer_kind(start=fn)`.
-ProducerFactory = Callable[[], Producer]
+ProducerFactory = Callable[[], ProducerShape]
 
 
 @runtime_checkable
@@ -48,11 +48,11 @@ class EmbeddedShape(Protocol):
     @property
     def export_map(self) -> dict[str, str]: ...
 
-    def start(self) -> Producer: ...
+    def start(self) -> ProducerShape: ...
 
 
 @runtime_checkable
-class View(Protocol):
+class ViewShape(Protocol):
     """A deterministic incremental projection over the bus (kernel §4).
 
     Updated synchronously in append-cycle step 3, before any Route or Predicate.
@@ -86,5 +86,5 @@ class TriggerContext:
     """
 
     event: Event
-    views: Mapping[str, View]
+    views: Mapping[str, ViewShape]
     staged: Mapping[str, Any]

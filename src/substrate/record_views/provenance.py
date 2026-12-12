@@ -13,7 +13,7 @@ from typing import Any
 from ..kernel.envelope import Event
 from ..kernel.errors import ProducerNotFound, SequenceOutOfRange
 from ..kernel.log.read_model import Explanation, Record
-from ..kernel.protocols import View
+from ..kernel.protocols import ViewShape
 
 
 def explain_producer(
@@ -46,7 +46,9 @@ def trace_ancestry(
     return tuple(chain)
 
 
-def view_at(record: Record | Path | str | Iterable[dict[str, Any]], seq: int, view: View) -> Any:
+def view_at(
+    record: Record | Path | str | Iterable[dict[str, Any]], seq: int, view: ViewShape
+) -> Any:
     """Reconstruct a View's state as observed at sequence `seq` (Level-1 replay truncated
     at seq): fold every matching event with seq <= `seq` into the provided View instance
     and return its value() (technical §14, conformance check 12 — view-at fidelity).

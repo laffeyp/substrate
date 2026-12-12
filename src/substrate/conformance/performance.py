@@ -44,7 +44,7 @@ from substrate.views import KindCount
 from ..kernel.topology import Initial, Topology
 from ..kernel.producer import Producer
 from ..kernel.trigger import Trigger
-from ..kernel.protocols import View as _ViewProto
+from ..kernel.protocols import ViewShape
 from ..kernel.view import View
 from ..kernel.names import ViewName
 from ..kernel.log.record_writer import NoFsync
@@ -67,7 +67,7 @@ _BEAT_TYPES: tuple[type, ...] = tuple(
 )
 
 
-def _kind_count(kind: str) -> Callable[[], _ViewProto]:
+def _kind_count(kind: str) -> Callable[[], ViewShape]:
     """A zero-arg factory that mints a fresh KindCount View over one kind (a View accumulates run
     state, so the declaration holds a factory, not a View)."""
     return lambda: KindCount(kind)
