@@ -40,10 +40,12 @@ def _caught_names(path: Path) -> list[str]:
     ]
 
 
-def test_run_suite_with_salvage_narrows_to_exception_not_baseexception() -> None:
+def test_run_suite_with_salvage_narrows_to_exception_not_baseexception(
+    research_root: Path,
+) -> None:
     """Sprint 199b (S7b): the cell catch lives in `run_suite_with_salvage` at
     `research/assay/run.py`. It must be `except Exception`, never `except BaseException`."""
-    src_path = Path(__file__).resolve().parent.parent.parent / "research" / "assay" / "run.py"
+    src_path = research_root / "assay" / "run.py"
     caught = _caught_names(src_path)
     # The extracted loop catches Exception at both branches (salvage regrade + fresh run).
     assert caught.count("Exception") >= 2, (
@@ -59,16 +61,11 @@ def test_run_suite_with_salvage_narrows_to_exception_not_baseexception() -> None
     )
 
 
-def test_confirmatory_runner_carries_no_baseexception_catches() -> None:
+def test_confirmatory_runner_carries_no_baseexception_catches(research_root: Path) -> None:
     """The runner also cannot catch BaseException anywhere (prep, preflight, batch
     grade). Sprint 199b's rewrite removed the inline cell() catch; this pin covers any
     NEW catch a future runner edit might add outside `run_suite_with_salvage`."""
-    runner_path = (
-        Path(__file__).resolve().parent.parent.parent
-        / "research"
-        / "scripts"
-        / "assay_swebench_confirmatory.py"
-    )
+    runner_path = research_root / "scripts" / "assay_swebench_confirmatory.py"
     assert "BaseException" not in _caught_names(runner_path), (
         f"{runner_path}: contains `except BaseException`. Same invariant as "
         "run_suite_with_salvage — narrow to `except Exception`."

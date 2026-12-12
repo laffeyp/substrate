@@ -19,33 +19,33 @@ from __future__ import annotations
 
 from pathlib import Path
 
-_RUNNER = (
-    Path(__file__).resolve().parent.parent.parent
-    / "research"
-    / "scripts"
-    / "assay_swebench_confirmatory.py"
-)
+import pytest
 
 
-def test_runner_emits_three_image_pull_event_kinds() -> None:
+@pytest.fixture
+def runner(research_root: Path) -> Path:
+    return research_root / "scripts" / "assay_swebench_confirmatory.py"
+
+
+def test_runner_emits_three_image_pull_event_kinds(runner: Path) -> None:
     """Sprint 192: `_pull` emits ImageRequested (on entry), ImagePulled (on rc=0),
     ImageMissing (on non-zero rc). Source-scan pin — the shape is testable by
     running the runner but that requires Docker + a real registry; the substance is that
     the three event kinds land at the pull boundary."""
-    src = _RUNNER.read_text()
+    src = runner.read_text()
     for kind in ("ImageRequested", "ImagePulled", "ImageMissing"):
         assert kind in src, (
-            f"expected {kind!r} event kind at the image-pull boundary in {_RUNNER}; "
+            f"expected {kind!r} event kind at the image-pull boundary in {runner}; "
             "Sprint 192 wired all three. A refactor that drops any of the three trips this."
         )
     assert '"image_pull"' in src, (
-        f"expected the boundary marker `image_pull` in the runner's emit; got no match in {_RUNNER}"
+        f"expected the boundary marker `image_pull` in the runner's emit; got no match in {runner}"
     )
 
 
-def test_runner_emits_wall_ms_on_pull_events() -> None:
+def test_runner_emits_wall_ms_on_pull_events(runner: Path) -> None:
     """Every ImagePulled / ImageMissing event carries `wall_ms` (int, ms since ImageRequested)
     so a reader counting per-image pull latency reads it off the event without parsing the
     runner's printout line."""
-    src = _RUNNER.read_text()
+    src = runner.read_text()
     assert "wall_ms" in src

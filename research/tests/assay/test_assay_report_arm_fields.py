@@ -10,7 +10,7 @@ from substrate.assay_format import Verdict
 from research.assay.report import build_report
 from research.assay.run import CaseResult, UsageTotals
 from research.assay.suite import FULL, Arm, Case, Suite
-from tests.assay.case_results import cr
+from research.tests.assay.case_results import cr
 
 
 def test_build_report_carries_repro_fields_when_data_present():

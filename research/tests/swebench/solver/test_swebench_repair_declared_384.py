@@ -17,7 +17,7 @@ those seven qualname renames. The seven Producer kinds (``localizer`` / ``seeder
 pinned to the committed record's names, so nothing else moves. Card 363's slot-ordering determinism
 (the gate in ``repair_validate_factory``, unchanged) is preserved: a fresh CI run is reproducible.
 
-The map is committed under ``tests/golden/name_map_swebench_repair_384.json``.
+The map is committed under ``research/tests/swebench/solver/name_map_swebench_repair_384.json``.
 """
 
 from __future__ import annotations
@@ -31,19 +31,11 @@ from substrate.record_views.divergence import all_divergences
 from substrate.kernel.topology import Topology
 from research.swebench.solver.ci_configuration import swebench_repair_ci
 
-_GOLDEN = Path(__file__).parent.parent.parent / "golden"
-_COMMITTED_RECORD = (
-    Path(__file__).parent.parent.parent.parent
-    / "research"
-    / "swebench"
-    / "solver"
-    / "records"
-    / "ci_mode.record"
-)
+_NAME_MAP = Path(__file__).parent / "name_map_swebench_repair_384.json"
 
 
 def _name_map() -> dict[str, str]:
-    return json.loads((_GOLDEN / "name_map_swebench_repair_384.json").read_text())
+    return json.loads(_NAME_MAP.read_text())
 
 
 def test_swebench_repair_is_a_topology_composing_the_fragment() -> None:
@@ -58,10 +50,12 @@ def test_swebench_repair_is_a_topology_composing_the_fragment() -> None:
     assert {"seeder", "drafter", "validator", "judge"} <= set(kinds)
 
 
-async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
+async def test_declaration_equals_committed_record_under_name_map(
+    tmp_path: Path, research_root: Path
+) -> None:
     """A fresh CI run of the converted ``swebench_repair`` declaration equals the committed ci_mode
     record under the name map — zero divergences; only the seven ``fingerprint.qualname`` strings move."""
-    committed = _COMMITTED_RECORD
+    committed = research_root / "swebench" / "solver" / "records" / "ci_mode.record"
     new_root = tmp_path / "swebench_repair"
     await Runtime(new_root).run(swebench_repair_ci())
 
