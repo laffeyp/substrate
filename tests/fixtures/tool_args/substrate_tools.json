@@ -1150,7 +1150,7 @@
     "producers": [
      {
       "kind": "reviewer-security",
-      "instance": "01M8YERE7641M3KV55V76P66PT",
+      "instance": "01M9M5594135379KDZRGNXASEY",
       "status": "completed",
       "parent": null,
       "trigger_id": "__initial__",
@@ -1164,7 +1164,7 @@
      },
      {
       "kind": "reviewer-performance",
-      "instance": "01M8YERE77WSNKNBNVWYMTXJQD",
+      "instance": "01M9M5594135379KDZRGNXASEZ",
       "status": "completed",
       "parent": null,
       "trigger_id": "__initial__",
@@ -1178,7 +1178,7 @@
      },
      {
       "kind": "reviewer-style",
-      "instance": "01M8YERE77WSNKNBNVWYMTXJQE",
+      "instance": "01M9M5594135379KDZRGNXASF0",
       "status": "completed",
       "parent": null,
       "trigger_id": "__initial__",
@@ -1192,7 +1192,7 @@
      },
      {
       "kind": "reviewer-correctness",
-      "instance": "01M8YERE77WSNKNBNVWYMTXJQF",
+      "instance": "01M9M5594135379KDZRGNXASF1",
       "status": "cancelled",
       "parent": null,
       "trigger_id": "__initial__",
@@ -1203,7 +1203,7 @@
      },
      {
       "kind": "reviewer-clarity",
-      "instance": "01M8YERE77WSNKNBNVWYMTXJQG",
+      "instance": "01M9M5594135379KDZRGNXASF2",
       "status": "cancelled",
       "parent": null,
       "trigger_id": "__initial__",
@@ -1214,9 +1214,9 @@
      },
      {
       "kind": "judge",
-      "instance": "01M8YERE77WSNKNBNVWYMTXJQH",
+      "instance": "01M9M55942W828VVBG7GV1RQYJ",
       "status": "completed",
-      "parent": "01M8YERE77WSNKNBNVWYMTXJQE",
+      "parent": "01M9M5594135379KDZRGNXASF0",
       "trigger_id": "adjudicate",
       "fired_seq": 17,
       "started_seq": 21,
@@ -1233,7 +1233,7 @@
    "ok",
    {
     "format": "narrate",
-    "text": "NarrationLine(seq=0, kind='substrate.RunStarted', text='Run started (run_id=01M8YERE7641M3KV55V76P66PS).')\nNarrationLine(seq=1, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-security.')\nNarrationLine(seq=2, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-performance.')\nNarrationLine(seq=3, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-style.')\nNarrationLine(seq=4, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-correctness.')\nNarrationLine(seq=5, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-clarity.')\nNarrationLine(seq=7, kind='ModelUsage', text='reviewer-security -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=8, kind='CritiquePosted', text='reviewer-security -> CritiquePosted (line_refs=[], role=security, severity=1, summary=stub[0]:9d7d13d8a073)')\nNarrationLine(seq=11, kind='ModelUsage', text='reviewer-performance -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=12, kind='CritiquePosted', text='reviewer-performance -> CritiquePosted (line_refs=[], role=performance, severity=1, summary=stub[1]:7072346e0ff7)')\nNarrationLine(seq=15, kind='ModelUsage', text='reviewer-style -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=16, kind='CritiquePosted', text='reviewer-style -> CritiquePosted (line_refs=[], role=style, severity=2, summary=stub[2]:14cdfd5217cd)')\nNarrationLine(seq=17, kind='substrate.TriggerFired', text='Trigger adjudicate fired -> starts judge.')\nNarrationLine(seq=22, kind='ModelUsage', text='judge -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=31, wall_ms=0)')\nNarrationLine(seq=23, kind='VerdictRendered', text=\"judge -> VerdictRendered (cited_roles=['security', 'performance', 'style'], decision=request-changes, n_critiques=3)\")\nNarrationLine(seq=25, kind='substrate.TerminationMatched', text='Termination matched: cancel-others.')\nNarrationLine(seq=26, kind='substrate.ProducerCancelled', text='reviewer-correctness cancelled.')\nNarrationLine(seq=27, kind='substrate.ProducerCancelled', text='reviewer-clarity cancelled.')\nNarrationLine(seq=28, kind='substrate.TerminationMatched', text='Termination matched: finalise-run.')\nNarrationLine(seq=29, kind='substrate.RunFinalised', text='Run finalised.')"
+    "text": "NarrationLine(seq=0, kind='substrate.RunStarted', text='Run started (run_id=01M9M55940BYX5J31CJDW7YHQP).')\nNarrationLine(seq=1, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-security.')\nNarrationLine(seq=2, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-performance.')\nNarrationLine(seq=3, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-style.')\nNarrationLine(seq=4, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-correctness.')\nNarrationLine(seq=5, kind='substrate.TriggerFired', text='Initial trigger starts reviewer-clarity.')\nNarrationLine(seq=7, kind='ModelUsage', text='reviewer-security -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=8, kind='CritiquePosted', text='reviewer-security -> CritiquePosted (line_refs=[], role=security, severity=1, summary=stub[0]:9d7d13d8a073)')\nNarrationLine(seq=11, kind='ModelUsage', text='reviewer-performance -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=12, kind='CritiquePosted', text='reviewer-performance -> CritiquePosted (line_refs=[], role=performance, severity=1, summary=stub[1]:7072346e0ff7)')\nNarrationLine(seq=15, kind='ModelUsage', text='reviewer-style -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=33, wall_ms=0)')\nNarrationLine(seq=16, kind='CritiquePosted', text='reviewer-style -> CritiquePosted (line_refs=[], role=style, severity=2, summary=stub[2]:14cdfd5217cd)')\nNarrationLine(seq=17, kind='substrate.TriggerFired', text='Trigger adjudicate fired -> starts judge.')\nNarrationLine(seq=22, kind='ModelUsage', text='judge -> ModelUsage (completion_tokens=1, estimated=True, model=DeterministicResponder, prompt_tokens=31, wall_ms=0)')\nNarrationLine(seq=23, kind='VerdictRendered', text=\"judge -> VerdictRendered (cited_roles=['security', 'performance', 'style'], decision=request-changes, n_critiques=3)\")\nNarrationLine(seq=25, kind='substrate.TerminationMatched', text='Termination matched: cancel-others.')\nNarrationLine(seq=26, kind='substrate.ProducerCancelled', text='reviewer-correctness cancelled.')\nNarrationLine(seq=27, kind='substrate.ProducerCancelled', text='reviewer-clarity cancelled.')\nNarrationLine(seq=28, kind='substrate.TerminationMatched', text='Termination matched: finalise-run.')\nNarrationLine(seq=29, kind='substrate.RunFinalised', text='Run finalised.')"
    }
   ],
   "events": [
@@ -1251,9 +1251,9 @@
         "fsync": "Interval",
         "hysteresis_k": 3,
         "replay_ceiling": "3a",
-        "vocab_version": "0.4"
+        "vocab_version": "0.8"
        },
-       "run_id": "01M8YERE7641M3KV55V76P66PS",
+       "run_id": "01M9M55940BYX5J31CJDW7YHQP",
        "topology": {
         "exports": {},
         "initial_producers": [
@@ -1739,7 +1739,7 @@
       "producer": null,
       "schema": "substrate.RunStarted@1",
       "seq": 0,
-      "t": 1796318443.750647
+      "t": 1797046576.257463
      }
     ],
     "has_more": true
