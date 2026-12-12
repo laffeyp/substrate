@@ -4,8 +4,11 @@
 in /testbed, the in-container diff captures it, and the baseline (pre-edit) diff is clean. Env-gated."""
 
 import sys
+from pathlib import Path
 
-from substrate.assay.swebench_container import ContainerWorkspace
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.swebench.container import ContainerWorkspace  # noqa: E402
 
 IID = "pallets__flask-4045"
 

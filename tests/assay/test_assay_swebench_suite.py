@@ -10,8 +10,8 @@ light `swebench_repair_topology`. The pre-Sprint-199c per-file DeprecationWarnin
 gone; the migration removed the last live callers of the deprecated heavy topology."""
 
 from substrate.kernel.topology import Topology
-from substrate.assay.suite import BASELINE, FULL, Case
-from substrate.assay.swebench_suite import (
+from research.assay.suite import BASELINE, FULL, Case
+from research.swebench.suite import (
     safe_case_id,
     solver_topology_from_payload,
     swebench_solver_arm,

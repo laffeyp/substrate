@@ -23,8 +23,8 @@ from substrate.kernel.trigger import Ctx, Trigger
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.views import kind_buffer
-from substrate.topologies.swebench_solver.records import ReproductionTest
-from substrate.topologies.swebench_solver.repro_base_validate import (
+from research.swebench.solver.records import ReproductionTest
+from research.swebench.solver.reproduction_validation import (
     repro_base_validate_factory,
 )
 

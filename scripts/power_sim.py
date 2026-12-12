@@ -21,8 +21,12 @@ Two null shapes, because the answer DEPENDS on the variance decomposition:
 from __future__ import annotations
 
 import random
+import sys
+from pathlib import Path
 
-from substrate.assay.stats import EQUIVALENT, bootstrap_delta_pass_k
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from research.assay.statistics import EQUIVALENT, bootstrap_delta_pass_k  # noqa: E402
 
 N_SIM = 150
 N_BOOT = 300

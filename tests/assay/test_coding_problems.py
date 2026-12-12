@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.assay.coding import coding_oracle
-from substrate.assay.coding_problems import coding_problem_bank
+from research.assay.coding import coding_oracle
+from research.assay.coding_problems import coding_problem_bank
 from substrate.topologies.coding_flow.gate import parse_artifacts, run_gate
 
 # A correct solution per problem, as a drafter would emit it

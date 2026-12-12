@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.assay.cells import (
+from research.assay.cells import (
     report_from_cells,
     suite_from_meta,
 )
@@ -223,7 +223,7 @@ def test_read_cases_sidecar_rejects_a_non_array(tmp_path):
 def test_coding_dispatch_still_reads_a_coding_fixture(tmp_path):
     # A coding cells file (no `assay_kind` in meta — pre-152 shape) must reach the coding branch
     # and produce a Report with the coding Suite's name. This is the backward-compat regression.
-    from substrate.assay.coding_problems import coding_problem_bank
+    from research.assay.coding_problems import coding_problem_bank
 
     cfg = {
         "strong_model": "s",
@@ -265,7 +265,7 @@ def test_swebench_two_arm_report_exercises_delta_verdict_and_ci(tmp_path, monkey
     # dispatch + build_report shape, NOT the control-ran conformance guard (that has its own
     # tests at test_assay_control_plane.py:127). Writing 12 hand-crafted RunFinalised records
     # here would test the record loader, not the dispatch — the wrong subject.
-    monkeypatch.setattr("substrate.assay.conformance._has_committed_record", lambda _root: True)
+    monkeypatch.setattr("research.assay.control_check._has_committed_record", lambda _root: True)
     cfg = {
         "assay_kind": SWEBENCH_ASSAY_KIND,
         "arm_name": "candidate",
@@ -346,7 +346,7 @@ def test_cells_module_exposes_kind_constants():
 
 # F2 fix (review 2026-08-08): recall columns persist through the JSONL round-trip.
 def test_caseresult_from_row_reads_recall_columns_when_present():
-    from substrate.assay.cells import caseresult_from_row
+    from research.assay.cells import caseresult_from_row
 
     row = {
         "arm": "solver",
@@ -364,7 +364,7 @@ def test_caseresult_from_row_reads_recall_columns_when_present():
 
 def test_caseresult_from_row_recall_none_on_pre_F2_row():
     # A row from a pre-F2 cells file has no recall columns — must not crash.
-    from substrate.assay.cells import caseresult_from_row
+    from research.assay.cells import caseresult_from_row
 
     row = {"arm": "solver", "role": "full", "case_id": "c0", "trial": 0, "passed": True}
     cr = caseresult_from_row(row)
@@ -374,7 +374,7 @@ def test_caseresult_from_row_recall_none_on_pre_F2_row():
 
 def test_caseresult_from_row_recall_explicit_null():
     # An explicit `null` in JSONL (a salvage/coding row) also gives None.
-    from substrate.assay.cells import caseresult_from_row
+    from research.assay.cells import caseresult_from_row
 
     row = {
         "arm": "solver",

@@ -22,11 +22,11 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.models import DeterministicResponder
 from substrate.agents.model_call import ModelUsage
-from substrate.topologies.swebench_solver.localize_elements import (
+from research.swebench.solver.localize_elements import (
     element_localizer_factory,
     extract_elements,
 )
-from substrate.topologies.swebench_solver.records import (
+from research.swebench.solver.records import (
     EditLocations,
     SuspectElements,
     SuspectFiles,

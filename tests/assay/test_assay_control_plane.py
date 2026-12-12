@@ -13,7 +13,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.termination import all_completed
-from substrate.assay import (
+from research.assay import (
     BASELINE,
     FAIL,
     FULL,

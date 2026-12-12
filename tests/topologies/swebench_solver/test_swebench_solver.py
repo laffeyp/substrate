@@ -12,7 +12,7 @@ from pathlib import Path
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.topologies.swebench_solver.assemble import swebench_repair_topology
+from research.swebench.solver.assemble import swebench_repair_topology
 
 _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
 

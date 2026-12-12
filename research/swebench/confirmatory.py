@@ -10,8 +10,8 @@ import subprocess
 from pathlib import Path
 from typing import cast
 
-from substrate.assay.run import CellOutcome, UsageTotals
-from substrate.assay.suite import Arm, Case
+from research.assay.run import CellOutcome, UsageTotals
+from research.assay.suite import Arm, Case
 from substrate.assay_format import (
     REASON_FIREWALL_VIOLATION,
     REASON_HARNESS_ERROR,
@@ -21,18 +21,18 @@ from substrate.assay_format import (
     Verdict,
     classify_reason_string,
 )
-from substrate.assay.swebench_errors import SwebenchRunnerError
-from substrate.assay.swebench_matrix import (
+from research.swebench.errors import SwebenchRunnerError
+from research.swebench.matrix import (
     container_arm,
     container_solve_and_grade_arm,
     swebench_repair_arm,
 )
-from substrate.assay.swebench_suite import (
+from research.swebench.suite import (
     swebench_solve_and_grade_arm,
     swebench_solver_arm,
 )
 from substrate.agents.rate_limit import ProviderRateLimited, SemaphorePool
-from substrate.topologies.swebench_solver.firewall import FirewallViolation
+from research.swebench.solver.firewall import FirewallViolation
 
 # ── SWE-bench cell-error taxonomy ─────────────────────────────────────────────
 # H-3 (ratified 2026-08-10): runner-side error reasons flow from the shared

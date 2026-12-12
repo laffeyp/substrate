@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.assay.report import _repro_aggregate, exact_mcnemar_p
+from research.assay.report import _repro_aggregate, exact_mcnemar_p
 from tests.assay.case_results import cr
 
 
@@ -148,7 +148,7 @@ def test_repro_aggregate_reads_realistic_record_dict_shape():
     # enum produces the .value). Confirms the round-trip: enum -> to_builtins -> JSON -> dict
     # -> projection -> canonical lowercase string. Any change to the on-disk shape (an
     # accidental enum-as-str dump like "Reproduction.RESOLVED") would break this.
-    from substrate.assay.run import project_reproduction_for_selected
+    from research.assay.run import project_reproduction_for_selected
 
     record = [
         {

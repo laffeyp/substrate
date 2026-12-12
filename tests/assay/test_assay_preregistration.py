@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.assay.preregistration import (
+from research.assay.preregistration import (
     ARM_PARAM_KEYS,
     REQUIRED_COMPARATOR_FIELDS,
     Preregistration,
@@ -26,7 +26,7 @@ from substrate.assay.preregistration import (
     guard,
     load_preregistration,
 )
-from substrate.assay.suite import BASELINE, FULL, Arm
+from research.assay.suite import BASELINE, FULL, Arm
 
 
 def _stub_arm(name: str, role: str = FULL) -> Arm:

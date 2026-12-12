@@ -37,7 +37,7 @@ def _load_events(captured: str) -> list[dict]:
 def test_cache_hit_emits_requested_and_cached(tmp_path, capsys, monkeypatch):
     """Populate the mother-cache root with a fake bare-clone directory; `_mother_clone` sees
     it exists, emits `RepoCloneRequested` + `RepoCloneCached`, returns without a fetch."""
-    from substrate.assay import swebench_suite
+    from research.swebench import suite as swebench_suite
 
     fake_cache = tmp_path / "swe-mothers"
     fake_cache.mkdir(parents=True)
@@ -63,7 +63,7 @@ def test_cache_hit_emits_requested_and_cached(tmp_path, capsys, monkeypatch):
 def test_cache_miss_failure_emits_requested_and_failed(tmp_path, capsys, monkeypatch):
     """Cache miss with a network failure: `RepoCloneRequested` then `RepoCloneFailed`. Uses a
     non-existent github repo path so `git clone --bare` fails fast."""
-    from substrate.assay import swebench_suite
+    from research.swebench import suite as swebench_suite
 
     fake_cache = tmp_path / "swe-mothers-miss"
     fake_cache.mkdir(parents=True)

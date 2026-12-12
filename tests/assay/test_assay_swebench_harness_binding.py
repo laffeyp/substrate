@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Gold-differential harness-binding pins for `substrate.assay.swebench` (sprint 146a).
+"""Gold-differential harness-binding pins for `research.swebench.harness` (sprint 146a).
 
 Restores the coverage the deleted `scripts/swebench_smoke.py` provided — an end-to-end run of
 the official SWE-bench 4.x harness through our binding, with two orthogonal cases: the reference
@@ -75,7 +75,7 @@ def test_constants_verify_against_installed_swebench() -> None:
         import swebench  # noqa: F401
     except ImportError:
         pytest.skip("swebench not importable — the constants check needs the package installed")
-    from substrate.assay.swebench import verify_constants
+    from research.swebench.harness import verify_constants
 
     verify_constants()  # raises on drift; no-op otherwise
 
@@ -93,7 +93,7 @@ def test_gold_patch_grades_resolved(tmp_path) -> None:
     responsible for pinning.
     """
     _skip_if_not_enabled()
-    from substrate.assay.swebench import (
+    from research.swebench.harness import (
         DEFAULT_MODEL_NAME,
         make_prediction,
         read_resolved,
@@ -128,7 +128,7 @@ def test_empty_patch_does_not_grade_resolved(tmp_path) -> None:
     shortcut is an optimization, not a correctness requirement.
     """
     _skip_if_not_enabled()
-    from substrate.assay.swebench import grade_patch
+    from research.swebench.harness import grade_patch
 
     # `grade_patch` returns False without a run for an empty patch. This is a binding-adjacent
     # invariant: it ensures the fast path stays fast AND doesn't accidentally grade True. The

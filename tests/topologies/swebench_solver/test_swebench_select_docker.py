@@ -3,7 +3,7 @@
 """Unit tests for the non-Docker parts of select_docker (the image name + the firewall-keeping regression
 command). The real DockerTestRunner.run is verified by scripts/docker_runner_smoke.py against a live image."""
 
-from substrate.topologies.swebench_solver.select_docker import (
+from research.swebench.solver.docker_test_runner import (
     MODULE_LABEL_RUNNER,
     PATH_RUNNER,
     build_regression_command,

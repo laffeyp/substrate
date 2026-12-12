@@ -8,8 +8,8 @@ import sys
 
 from datasets import load_dataset
 
-from substrate.topologies.swebench_solver.select_docker import DockerTestRunner, instance_image
-from substrate.topologies.swebench_solver.select_exec import regression_passed
+from research.swebench.solver.docker_test_runner import DockerTestRunner, instance_image
+from research.swebench.solver.select_execution import regression_passed
 
 IID = "pallets__flask-4045"
 

@@ -26,7 +26,7 @@ from __future__ import annotations
 
 
 from substrate.assay_format import Verdict
-from substrate.assay.swebench import swebench_log_projection_oracle
+from research.swebench.harness import swebench_log_projection_oracle
 from substrate.assay_format import (
     REASON_DOCKER_ERROR,
     REASON_GIT_ERROR,

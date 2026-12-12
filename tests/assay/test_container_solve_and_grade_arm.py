@@ -21,8 +21,8 @@ Tests pin the extracted contract:
 from __future__ import annotations
 
 from pathlib import Path
-from substrate.assay.suite import Case
-from substrate.assay.swebench_matrix import (
+from research.assay.suite import Case
+from research.swebench.matrix import (
     _backend_topology_with_grade,
     container_solve_and_grade_arm,
 )

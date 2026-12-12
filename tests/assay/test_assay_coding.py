@@ -8,9 +8,9 @@ so an overfit / leaked "win" is caught. The grading subprocess (ruff/pytest) run
 does.
 """
 
-from substrate.assay.coding import CodingProblem, coding_oracle, coding_suite
-from substrate.assay.coding_problems import coding_problem_bank
-from substrate.assay.oracle import EXTERNAL_GRADER
+from research.assay.coding import CodingProblem, coding_oracle, coding_suite
+from research.assay.coding_problems import coding_problem_bank
+from research.assay.oracle import EXTERNAL_GRADER
 from substrate.topologies.coding_flow.gate import (
     parse_artifacts,
     run_gate,

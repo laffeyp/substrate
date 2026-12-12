@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from substrate.assay.oracle import EXTERNAL_GRADER
+from research.assay.oracle import EXTERNAL_GRADER
 from substrate.assay_format import (
     REASON_CONTAINER_CRASHED,
     REASON_DOCKER_ERROR,
@@ -25,7 +25,7 @@ from substrate.assay_format import (
     REASON_TIMED_OUT,
     Verdict,
 )
-from substrate.assay.swebench import (
+from research.swebench.harness import (
     _HARNESS_REASONS,
     KEY_INSTANCE_ID,
     KEY_MODEL,
@@ -171,7 +171,7 @@ def test_swebench_oracle_grades_from_a_prerun_report(tmp_path):
 
 
 def test_firewall_check_both_test_id_formats() -> None:
-    from substrate.topologies.swebench_solver.firewall import firewall_check
+    from research.swebench.solver.firewall import firewall_check
 
     clean = {
         "patch": "+++ b/src/m.py\n",
@@ -228,7 +228,7 @@ def test_firewall_check_both_test_id_formats() -> None:
 
 # F2 fix (review 2026-08-08): recall@k banking per instance at grade time.
 def test_suspect_files_from_record_reads_last_suspects():
-    from substrate.assay.swebench import suspect_files_from_record
+    from research.swebench.harness import suspect_files_from_record
 
     rec = _record(
         ("SuspectFiles", {"files": ["a.py", "b.py"]}),
@@ -241,7 +241,7 @@ def test_suspect_files_from_record_reads_last_suspects():
 
 
 def test_recall_metrics_computed():
-    from substrate.assay.swebench import _recall_metrics
+    from research.swebench.harness import _recall_metrics
 
     gold_patch = "+++ b/src/a.py\n+++ b/src/b.py\n+++ b/src/c.py\n"
     # 2 of 3 gold files hit -> fractional 0.667, full recall False.
@@ -365,7 +365,7 @@ def test_run_swebench_one_starts_the_harness_with_the_given_environment(tmp_path
         seen["env"] = kwargs["env"]
         raise FileNotFoundError("docker")
 
-    monkeypatch.setattr("substrate.assay.swebench.subprocess.run", fake_run)
+    monkeypatch.setattr("research.swebench.harness.subprocess.run", fake_run)
     run_swebench_one(
         "astropy__astropy-12345",
         "diff --git a/x b/x\n",
@@ -386,7 +386,7 @@ def test_run_swebench_one_environment_defaults_to_the_process_environment(tmp_pa
         seen["env"] = kwargs["env"]
         raise FileNotFoundError("docker")
 
-    monkeypatch.setattr("substrate.assay.swebench.subprocess.run", fake_run)
+    monkeypatch.setattr("research.swebench.harness.subprocess.run", fake_run)
     monkeypatch.setenv("SWEBENCH_ENVIRONMENT_PROBE", "1")
     run_swebench_one(
         "astropy__astropy-12345",

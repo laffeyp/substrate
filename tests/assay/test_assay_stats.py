@@ -11,7 +11,7 @@ import math
 
 import pytest
 
-from substrate.assay.stats import (
+from research.assay.statistics import (
     EQUIVALENT,
     INCONCLUSIVE,
     INFERIOR,
@@ -145,7 +145,7 @@ def test_benjamini_hochberg():
 
 def test_exact_mcnemar_discordant_boundary():
     # the discordant boundary the power argument rests on (b≈c, small counts) — previously unexercised.
-    from substrate.assay.report import exact_mcnemar_p
+    from research.assay.report import exact_mcnemar_p
 
     # cross-check against the definition: two-sided = 2 * P(Binom(b+c, 0.5) <= min(b,c)), capped at 1.
     for b, c in [(5, 6), (5, 5), (0, 11), (1, 10), (3, 8), (2, 2)]:

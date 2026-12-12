@@ -4,7 +4,7 @@
 import pytest
 
 from substrate.assay_format import Verdict
-from substrate.assay.report import build_report
+from research.assay.report import build_report
 from tests.assay.case_results import cr_verdict, floor_suite
 
 

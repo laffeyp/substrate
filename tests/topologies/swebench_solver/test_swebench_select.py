@@ -3,8 +3,8 @@
 """Observation contract for the SELECT logic (sprint 139) — pure + deterministic given recorded
 TestResults (design §4). The rerank: regression filter, reproduction preference, majority vote, fallback."""
 
-from substrate.topologies.swebench_solver.records import AppliedPatch, Reproduction, TestResults
-from substrate.topologies.swebench_solver.select import normalize_patch, select_patch
+from research.swebench.solver.records import AppliedPatch, Reproduction, TestResults
+from research.swebench.solver.select import normalize_patch, select_patch
 
 
 def _ap(slot: int, patch: str = "diff", rnd: int = 1) -> AppliedPatch:
