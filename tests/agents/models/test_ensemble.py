@@ -49,8 +49,8 @@ class _Backend:
 class _PlainBackend:
     """A plain backend double: `respond_to` records the prompt and derives a WORD-COUNT stand-in
     `ModelUsage` (`estimated=True`) tagged with its OWN model id — exactly as DeterministicResponder
-    / CliResponder do in their `respond_to`. The ensemble adds no accounting, so this stand-in,
-    model id and all, is what a caller reads back."""
+    / CommandLineResponder do in their `respond_to`. The ensemble adds no accounting, so this
+    stand-in, model id and all, is what a caller reads back."""
 
     def __init__(self, marker: str) -> None:
         self.marker = marker

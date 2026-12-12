@@ -16,7 +16,7 @@ from pathlib import Path
 
 from substrate.agents.model_call import ModelRequest
 from substrate.agents.command_line.stream_parsers import StreamReply
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 
 FAKE = """
 import json, sys
@@ -32,10 +32,10 @@ print(json.dumps({"type": "result", "result": reply}))
 BIG = "x" * 2_000_000 + " the end"
 
 
-def _cli(tmp_path: Path, body: str, **kw: object) -> CliResponder:
+def _cli(tmp_path: Path, body: str, **kw: object) -> CommandLineResponder:
     script = tmp_path / "fake_cli.py"
     script.write_text(body, encoding="utf-8")
-    return CliResponder([sys.executable, str(script)], **kw)  # type: ignore[arg-type]
+    return CommandLineResponder([sys.executable, str(script)], **kw)  # type: ignore[arg-type]
 
 
 async def test_respond_to_routes_the_system_text_over_its_flag(tmp_path: Path) -> None:

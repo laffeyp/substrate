@@ -33,21 +33,22 @@ from typing import Any, Final, Protocol
 from msgspec import UNSET, Struct
 
 from ...kernel.kinds import RunStatus
-from substrate.agents.tools.record_tools import TOOL_NAME_INSPECT_RECORD
-from substrate.agents.tools.tool import Tool, ToolContext, positive_int, require_argument
+from substrate.agents.tools.tool import (
+    TOOL_NAME_INSPECT_RECORD,
+    Tool,
+    ToolContext,
+    positive_integer,
+    require_argument,
+)
 from substrate.record_views.summary import run_name, terminal_output
-
-# Sprint 072 named this file as a target for TOOL_NAME_* constants; the
-# migration never landed. Drift-grooming 2026-09-02: each toolkit tool
-# name is a Final[str] constant referenced at every Tool(name=...)
-# declaration + describe string + docstring so a rename trips NameError
-# at import instead of drifting silently on the wire.
-TOOL_NAME_RUN_TOPOLOGY: Final[str] = "run_topology"
-TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
-TOOL_NAME_LIST_RECORDS: Final[str] = "list_records"
-TOOL_NAME_LIST_TOPOLOGIES: Final[str] = "list_topologies"
-TOOL_NAME_LIST_APPLICATIONS: Final[str] = "list_applications"
-TOOL_NAME_LIST_SESSIONS: Final[str] = "list_sessions"
+from substrate.tools.tools import (
+    TOOL_NAME_LIST_APPLICATIONS,
+    TOOL_NAME_LIST_RECORDS,
+    TOOL_NAME_LIST_SESSIONS,
+    TOOL_NAME_LIST_TOPOLOGIES,
+    TOOL_NAME_RUN_TOPOLOGY,
+    TOOL_NAME_RUN_TOPOLOGY_POLL,
+)
 
 TOOLKIT_TOOL_NAMES: Final[frozenset[str]] = frozenset(
     {
@@ -115,7 +116,7 @@ _RUN_TOPOLOGY_POLL_SCHEMA: dict[str, Any] = {
 
 class RunTopologyArgs(Struct, frozen=True):
     """run_topology's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the
-    schema carries `x-args-passthrough`); `decode_args` converts that dict. Every field is `Any`: the
+    schema carries `x-args-passthrough`); `decode_arguments` converts that dict. Every field is `Any`: the
     body owns the coercion and the error text the model reads; the Struct is only the named decode
     target. A field the body tests for presence (`name`, `inputs`, `await_completion`,
     `timeout_seconds`) defaults to `UNSET`, so an absent key and an explicit null stay distinct."""
@@ -164,7 +165,7 @@ def _run_topology_impl(
     daemon_client: DaemonClient, args: RunTopologyArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     """Called by the Tool's `run(args)` callable. `args` is the decoded `RunTopologyArgs` (native
-    tool-calling routes named args as one dict, which `decode_args` converts; text-parse pushes the
+    tool-calling routes named args as one dict, which `decode_arguments` converts; text-parse pushes the
     parsed dict too)."""
     name = str(require_argument(args.name, "name", TOOL_NAME_RUN_TOPOLOGY))
     inputs = require_argument(args.inputs, "inputs", TOOL_NAME_RUN_TOPOLOGY)
@@ -303,7 +304,7 @@ def _make_list_records_impl(
     since_ts = float(args.since_ts) if args.since_ts is not UNSET else None
     topology_want = args.topology
     session_name_want = args.session_name
-    limit = positive_int(args.limit, "limit", 20)
+    limit = positive_integer(args.limit, "limit", 20)
 
     rows: list[dict[str, Any]] = []
     if not records_root.is_dir():

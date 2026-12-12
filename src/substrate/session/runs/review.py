@@ -178,7 +178,7 @@ _REVIEW_SCHEMA: dict[str, Any] = {
 
 class ReviewArgs(Struct, frozen=True):
     """review's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
-    carries `x-args-passthrough`); `decode_args` converts that dict, or field-order-zips a bare
+    carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips a bare
     `[s]` into `target`. Every field is `Any`: the body owns the coercion and the error text the
     model reads; the Struct is only the named decode target."""
 

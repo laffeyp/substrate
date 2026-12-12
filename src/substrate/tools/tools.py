@@ -38,22 +38,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from substrate.agents.tools.record_tools import TOOL_NAME_INSPECT_RECORD
-from substrate.agents.tools.tool import (
-    TOOL_NAME_BASH,
-    TOOL_NAME_BASH_OUTPUT,
-    TOOL_NAME_BASH_STOP,
-    TOOL_NAME_BASH_TASKS,
-    TOOL_NAME_EDIT_FILE,
-    TOOL_NAME_FETCH_URL_IMAGE,
-    TOOL_NAME_GLOB,
-    TOOL_NAME_GREP,
-    TOOL_NAME_LIST_DIR,
-    TOOL_NAME_READ_FILE,
-    TOOL_NAME_READ_IMAGE,
-    TOOL_NAME_WEB_FETCH,
-    TOOL_NAME_WRITE_FILE,
-)
+from substrate.agents.tools.tool import LIBRARY_TOOL_NAMES
 
 # Sprint 072 (2026-09-02): tool-name Final[str] constants. Every tool
 # registration and every predicate that compares against a tool name
@@ -71,31 +56,15 @@ TOOL_NAME_LIST_APPLICATIONS: Final[str] = "list_applications"
 TOOL_NAME_RUN_TOPOLOGY: Final[str] = "run_topology"
 TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
 
-TOOL_NAMES: Final[frozenset[str]] = frozenset(
-    {
-        TOOL_NAME_READ_FILE,
-        TOOL_NAME_READ_IMAGE,
-        TOOL_NAME_LIST_DIR,
-        TOOL_NAME_GLOB,
-        TOOL_NAME_GREP,
-        TOOL_NAME_WEB_FETCH,
-        TOOL_NAME_EDIT_FILE,
-        TOOL_NAME_WRITE_FILE,
-        TOOL_NAME_BASH,
-        TOOL_NAME_BASH_OUTPUT,
-        TOOL_NAME_BASH_STOP,
-        TOOL_NAME_BASH_TASKS,
-        TOOL_NAME_DELEGATE,
-        TOOL_NAME_INSPECT_RECORD,
-        TOOL_NAME_LIST_RECORDS,
-        TOOL_NAME_LIST_SESSIONS,
-        TOOL_NAME_LIST_TOPOLOGIES,
-        TOOL_NAME_LIST_APPLICATIONS,
-        TOOL_NAME_RUN_TOPOLOGY,
-        TOOL_NAME_RUN_TOPOLOGY_POLL,
-        TOOL_NAME_FETCH_URL_IMAGE,
-    }
-)
+TOOL_NAMES: Final[frozenset[str]] = LIBRARY_TOOL_NAMES | {
+    TOOL_NAME_DELEGATE,
+    TOOL_NAME_LIST_RECORDS,
+    TOOL_NAME_LIST_SESSIONS,
+    TOOL_NAME_LIST_TOPOLOGIES,
+    TOOL_NAME_LIST_APPLICATIONS,
+    TOOL_NAME_RUN_TOPOLOGY,
+    TOOL_NAME_RUN_TOPOLOGY_POLL,
+}
 
 
 # variables the server sets at launch that a session's shell must not

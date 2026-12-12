@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """UI sprint 102: cancelling a CLI-driven model call stops the CLI and everything it started.
 
-Interrupting a turn cancels the model producer's task. CliResponder.arespond killed its
+Interrupting a turn cancels the model producer's task. CommandLineResponder.arespond killed its
 subprocess only on its own timeout, so an interrupted CLI agent kept running after the turn
 had parked.
 """
@@ -13,7 +13,7 @@ import asyncio
 from pathlib import Path
 
 from substrate.agents.model_call import ModelRequest
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 
 
 def _alive(pid: int) -> bool:
@@ -32,7 +32,7 @@ def test_cancel_kills_the_cli_and_its_children(tmp_path: Path) -> None:
     pids = tmp_path / "pids"
     # The prompt is appended as the last argv entry; `sh -c` binds it to $0 and ignores it.
     cmd = ["sh", "-c", f"sleep 30 & echo $! > {pids}; echo $$ >> {pids}; wait"]
-    r = CliResponder(cmd, name="fake")
+    r = CommandLineResponder(cmd, name="fake")
 
     async def go() -> None:
         task = asyncio.create_task(r.respond(ModelRequest(prompt="hello")))

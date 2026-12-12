@@ -8,15 +8,15 @@ probes in `session/__init__.py` and `transcript.py` with `isinstance` narrowing 
 is behavior-preserving only while `isinstance(driver, Protocol)` is True exactly when the old
 per-attribute `getattr` found its attribute. The golden master exercises only the
 `DeterministicResponder` else-branch (every narrow False, the defaults fire); this test pins the
-True-branch — `OllamaResponder` is a `ModelIntrospection`, `CliResponder` is a `CommandMetadata` —
-and the disjointness that makes the two Protocols a faithful split (the card-400 finding: no
-concrete driver carries both surfaces). Without this, the `ModelIntrospection` path has no
-non-realmodel regression guard.
+True-branch — `OllamaResponder` is a `ModelIntrospection`, `CommandLineResponder` is a
+`CommandMetadata` — and the disjointness that makes the two Protocols a faithful split (the
+card-400 finding: no concrete driver carries both surfaces). Without this, the
+`ModelIntrospection` path has no non-realmodel regression guard.
 """
 
 from __future__ import annotations
 
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_capabilities import CommandMetadata, ModelIntrospection
 from substrate.agents.ollama.responder import OllamaResponder
@@ -26,8 +26,8 @@ def _ollama() -> OllamaResponder:
     return OllamaResponder("qwen2.5-coder:7b")
 
 
-def _cli() -> CliResponder:
-    return CliResponder(name="claude", command=["claude", "-p"])
+def _cli() -> CommandLineResponder:
+    return CommandLineResponder(name="claude", command=["claude", "-p"])
 
 
 def test_model_introspection_matches_ollama_only() -> None:
@@ -39,7 +39,7 @@ def test_model_introspection_matches_ollama_only() -> None:
 
 
 def test_command_metadata_matches_cli_only() -> None:
-    # CliResponder is the sole name+command holder; the name/command probes narrow on it.
+    # CommandLineResponder is the sole name+command holder; the name/command probes narrow on it.
     assert isinstance(_cli(), CommandMetadata)
     assert not isinstance(_ollama(), CommandMetadata)
     assert not isinstance(DeterministicResponder(seed=1), CommandMetadata)

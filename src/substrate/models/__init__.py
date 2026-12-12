@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """substrate.models — the driver names the daemon dispatches on (`DriverFamily`, `DriverParamKey`).
 
-The model adapters (`DeterministicResponder`, `OllamaResponder`, `CliResponder`, the rate-limit and
+The model adapters (`DeterministicResponder`, `OllamaResponder`, `CommandLineResponder`, the rate-limit and
 capability names) live in `substrate.agents`; each is imported from the module that defines it.
 """
 

@@ -18,7 +18,11 @@ from substrate.agents.tools.tool import (
     ToolContext,
     resolve_path,
 )
-from substrate.agents.tools.tool_arguments import ARG_ERROR_KEY, decode_args, required_params
+from substrate.agents.tools.tool_arguments import (
+    ARGUMENT_ERROR_KEY,
+    decode_arguments,
+    required_parameters,
+)
 from substrate.kernel.encoding import canonical_bytes
 from substrate.kernel.errors import describe_error
 from substrate.kernel.run_result import CURRENT_RUNTIME, current_record_root
@@ -140,10 +144,14 @@ def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
         if entry is None:
             yield _refusal(origin, call_id, tool, step, f"unknown tool '{tool}'")
             return
-        if len(arguments) == 1 and isinstance(arguments[0], dict) and ARG_ERROR_KEY in arguments[0]:
-            yield _refusal(origin, call_id, tool, step, str(arguments[0][ARG_ERROR_KEY]))
+        if (
+            len(arguments) == 1
+            and isinstance(arguments[0], dict)
+            and ARGUMENT_ERROR_KEY in arguments[0]
+        ):
+            yield _refusal(origin, call_id, tool, step, str(arguments[0][ARGUMENT_ERROR_KEY]))
             return
-        missing = required_params(tool, tools)[len(arguments) :]
+        missing = required_parameters(tool, tools)[len(arguments) :]
         if missing:
             yield _refusal(
                 origin,
@@ -178,7 +186,7 @@ def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
             tool_context = build_tool_context(call_id, tool, step, cancel_hooks)
             try:
                 output = await asyncio.to_thread(
-                    entry.run, decode_args(entry, arguments), tool_context
+                    entry.run, decode_arguments(entry, arguments), tool_context
                 )
             except asyncio.CancelledError:
                 for hook in list(cancel_hooks):

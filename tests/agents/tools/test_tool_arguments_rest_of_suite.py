@@ -3,7 +3,7 @@
 """Sprint 433: edit_file, write_file, bash, bash_output, bash_stop, bash_tasks, web_fetch, add and mul
 read typed args Structs decoded from the UNCHANGED recorded positional list. For each, the tables pin what
 the pre-seam list body produced: the recorded ToolCall.args, the ToolResult payload, the error type and
-text; and args_schema(Struct) equals the tool's pre-437 schema literal entry
+text; and arguments_schema(Struct) equals the tool's pre-437 schema literal entry
 (tests/fixtures/tool_schemas_437.json). Bodies that write or start tasks run against a fresh fixture per
 call and pin the resulting file tree as well as the return value."""
 
@@ -35,10 +35,14 @@ from substrate.agents.tools.shell_tool import (
     BashTasks,
     bash,
 )
-from substrate.agents.tools.tool_arguments import ARG_ERROR_KEY, parse_tool_call, required_params
+from substrate.agents.tools.tool_arguments import (
+    ARGUMENT_ERROR_KEY,
+    parse_tool_call,
+    required_parameters,
+)
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
-from substrate.agents.tools.tool import Tool, as_boolean, positive_int, resolve_path
+from substrate.agents.tools.tool import Tool, as_boolean, positive_integer, resolve_path
 from substrate.agents.tools.web_tools import WEB_FETCH_MAX_BYTES, WebFetch
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
@@ -415,12 +419,12 @@ def test_decode_builds_each_struct_by_field_order() -> None:
 
 def test_kept_coercion_helpers_still_live_in_tools() -> None:
     assert as_boolean("false") is False and as_boolean("true") is True
-    assert positive_int("3", "offset", 1) == 3
+    assert positive_integer("3", "offset", 1) == 3
     assert resolve_path(Path("/w"), "a") == Path("/w/a")
 
 
 def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -> None:
-    """The loop's `required_params` check (`tool_loop/__init__.py`) answers a call with too few
+    """The loop's `required_parameters` check (`tool_loop/__init__.py`) answers a call with too few
     positional args before the body runs, so a missing required field never reaches a Struct."""
     suite = {
         **CALCULATOR,
@@ -441,6 +445,6 @@ def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -
             {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
         )
         assert kind == "tool", name
-        if len(args) == 1 and isinstance(args[0], dict) and ARG_ERROR_KEY in args[0]:
+        if len(args) == 1 and isinstance(args[0], dict) and ARGUMENT_ERROR_KEY in args[0]:
             continue  # reported by the loop as an argument error
-        assert required_params(name, suite)[len(args) :], name
+        assert required_parameters(name, suite)[len(args) :], name

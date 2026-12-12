@@ -51,7 +51,8 @@ class StreamUsage:
 
 @dataclass(frozen=True)
 class StreamReply:
-    """The call's final reply text; `CliResponder.astream` yields it last, once the CLI exits."""
+    """The call's final reply text; `CommandLineResponder.astream` yields it last, once the CLI
+    exits."""
 
     text: str
 

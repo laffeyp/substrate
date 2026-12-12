@@ -9,12 +9,12 @@ from typing import Any, Protocol, runtime_checkable
 from .model_call import ModelUsage
 
 
-class DriverIntrospectionUnavailable(Exception):
+class IntrospectionUnavailable(Exception):
     """The model server's introspection endpoint could not be read: the connection was refused,
     the request timed out, or the body was malformed."""
 
 
-class ContextTokensUnknown(Exception):
+class ContextLengthUnknown(Exception):
     """The model server answered but declared nothing the caller asked for: no context length,
     or no capability list."""
 
@@ -65,7 +65,7 @@ class CommandMetadata(Protocol):
 class ModelIntrospection(Protocol):
     """What a responder exposes for context sizing: `model`, the model id a turn record tags, and
     `context_tokens()`, the advertised context window in tokens. `context_tokens` raises
-    `DriverIntrospectionUnavailable` when the endpoint cannot be read and `ContextTokensUnknown`
+    `IntrospectionUnavailable` when the endpoint cannot be read and `ContextLengthUnknown`
     when the model advertises no length."""
 
     @property
@@ -77,6 +77,6 @@ class ModelIntrospection(Protocol):
 @runtime_checkable
 class VisionCapable(Protocol):
     """`vision_capable()` is True when the responder reads base64 image payloads and False when
-    it does not; it raises `ContextTokensUnknown` when the endpoint lists no capabilities."""
+    it does not; it raises `ContextLengthUnknown` when the endpoint lists no capabilities."""
 
     def vision_capable(self) -> bool: ...

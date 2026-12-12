@@ -50,7 +50,7 @@ from substrate.agents.tools.background_tasks import TaskStatus
 from substrate.agents.tool_loop.events import ToolCallOrigin
 from substrate.agents.tool_loop.tool_runner import tool_runner
 from substrate.agents.tools.tool import Tool
-from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call, suite_describe
+from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call, describe_suite
 from substrate.tools import TOOL_NAME_BUILD, TOOL_NAME_REVIEW
 from ..kernel.constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
@@ -577,7 +577,7 @@ def _model_factory(
             )
         elif script is None and tool_mode == ToolMode.TEXT:
             prompt = (
-                f"{prompt_text}\n\nTools you MAY use:\n{suite_describe(tools)}\n"
+                f"{prompt_text}\n\nTools you MAY use:\n{describe_suite(tools)}\n"
                 + _JSON_TOOL_CALL_DIRECTIVE
             )
         else:
@@ -1188,7 +1188,7 @@ def session_topology(config: SessionConfig) -> Topology:
 
     # DeterministicResponder is deterministic on (prompt, seed) by construction; both
     # the scripted path and the driver-parse path are byte-stable when the driver is
-    # deterministic. A real OllamaResponder or CliResponder is not — the model producer
+    # deterministic. A real OllamaResponder or CommandLineResponder is not — the model producer
     # stays `deterministic=False` on those paths.
     model_is_deterministic = isinstance(driver, DeterministicResponder)
 

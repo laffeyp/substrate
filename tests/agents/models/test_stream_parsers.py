@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.command_line.responder import CliResponder
+from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.agents.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
@@ -170,8 +170,8 @@ def test_respond_to_returns_the_streams_reply() -> None:
 _SLEEPS = "import time; time.sleep(30)"
 
 
-def _sleeping(timeout: float) -> CliResponder:
-    return CliResponder(
+def _sleeping(timeout: float) -> CommandLineResponder:
+    return CommandLineResponder(
         [sys.executable, "-c", _SLEEPS],
         name="sleeper",
         timeout=timeout,
@@ -198,7 +198,7 @@ def test_a_streaming_call_that_never_reads_its_prompt_times_out_and_ends_its_wri
 
 
 def test_a_streaming_call_that_finishes_inside_its_timeout_still_replies() -> None:
-    cli = CliResponder(
+    cli = CommandLineResponder(
         [sys.executable, "-c", REPLAY, str(FIXTURES / "codex.jsonl")],
         name="replay",
         timeout=30,
@@ -250,7 +250,7 @@ def test_a_real_harness_write_is_read_from_its_stream(
         CODEX_JSON: ["--json"],
         CURSOR_STREAM_JSON: ["--output-format", "stream-json"],
     }[fmt]
-    cli = CliResponder(command, cwd=tmp_path, stream_format=fmt, stream_flags=flags)
+    cli = CommandLineResponder(command, cwd=tmp_path, stream_format=fmt, stream_flags=flags)
 
     async def run() -> list[Any]:
         return [i async for i in cli.astream("Create a file named a.txt containing ok.")]

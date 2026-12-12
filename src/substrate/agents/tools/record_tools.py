@@ -13,20 +13,24 @@ import hmac
 import os
 from functools import partial
 from pathlib import Path
-from typing import Any, Final
+from typing import Any
 
 import msgspec
 from msgspec import UNSET, Struct
 
 from substrate.agents.token_count import count_tokens
-from substrate.agents.tools.tool import Tool, ToolContext, positive_int, require_argument
+from substrate.agents.tools.tool import (
+    TOOL_NAME_INSPECT_RECORD,
+    Tool,
+    ToolContext,
+    positive_integer,
+    require_argument,
+)
 from substrate.kernel.log.record_reader import read_first_envelope, read_record
 from substrate.record_views.divergence import first_divergence
 from substrate.record_views.graph import run_graph
 from substrate.record_views.narration import narrate, narration_summary
 from substrate.record_views.summary import run_name
-
-TOOL_NAME_INSPECT_RECORD: Final[str] = "inspect_record"
 
 
 class InspectRecordArgs(Struct, frozen=True):
@@ -176,7 +180,7 @@ def _inspect_record_impl(
     token_cap = cap_tokens(driver_context_tokens)
     # `limit` caps events per page (format="events"). The schema advertised it and the code
     # never read it until
-    page_limit = positive_int(arguments.limit, "limit", 10**9)
+    page_limit = positive_integer(arguments.limit, "limit", 10**9)
 
     if continue_from is not None:
         cursor_data = verify_cursor(str(continue_from), hmac_key)

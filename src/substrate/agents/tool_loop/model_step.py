@@ -11,7 +11,7 @@ from substrate.agents.model_call import ModelRequest, Responder
 from substrate.agents.model_capabilities import ToolCallingResponder
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall
 from substrate.agents.tools.tool import TOOL_NAME_BASH, Tool
-from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call, suite_describe
+from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call, describe_suite
 
 _MAX_CONSECUTIVE_FAILS = 3  # a real model gets room to self-correct; bail if it is clearly stuck
 
@@ -159,7 +159,7 @@ def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> Model
         # a text responder with no native tools-chat (a command-line model, any prompt->text
         # seam): describe the tools and ask for a JSON call or a plain-text final answer.
         prompt = (
-            f"{task}\n\nTools you MAY use:\n{suite_describe(tools)}\n"
+            f"{task}\n\nTools you MAY use:\n{describe_suite(tools)}\n"
             f"Tool results so far, in order: {_progress(results)}\n{_LOOP_DISCIPLINE}\n"
             'Reply with EITHER a single JSON object {"name": "<tool>", "arguments": {...}} to '
             "call a tool, OR your final answer as plain text. Output only one of those."

@@ -11,7 +11,7 @@ from typing import Any
 from ..model_call import ModelRequest, ModelResponse, ModelUsage, joined_prompt
 
 
-class CliResponder:
+class CommandLineResponder:
     """A Responder backed by ANY command-line model or agent — Claude Code (`claude -p`), Gemini
     (`gemini -p`), or any CLI that takes a prompt and prints a reply. `respond(request)` runs the
     command over an async subprocess (the prompt on stdin, K348), captures stdout as the reply, and
@@ -34,7 +34,9 @@ class CliResponder:
         stream_flags: list[str] | None = None,
     ) -> None:
         if not command:
-            raise ValueError("CliResponder needs a non-empty command, e.g. ['claude', '-p']")
+            raise ValueError(
+                "CommandLineResponder needs a non-empty command, e.g. ['claude', '-p']"
+            )
         self._command = list(command)
         self._timeout = timeout
         self.name = name or command[0]
@@ -78,10 +80,10 @@ class CliResponder:
         """Whether this CLI takes system text through its own flag."""
         return self._system_flag is not None
 
-    def at(self, cwd: Path | str) -> CliResponder:
+    def at(self, cwd: Path | str) -> CommandLineResponder:
         """The same CLI, run in `cwd`. A new instance: a cached responder keeps its own directory
         (a delegated child runs in its own workspace)."""
-        return CliResponder(
+        return CommandLineResponder(
             self._command,
             timeout=self._timeout,
             name=self.name,
@@ -103,14 +105,16 @@ class CliResponder:
         if self._cwd is not None and not Path(self._cwd).is_dir():
             raise FileNotFoundError(
                 errno.ENOENT,
-                f"CliResponder({self.name}): working folder does not exist",
+                f"CommandLineResponder({self.name}): working folder does not exist",
                 str(self._cwd),
             )
         program = argv[0]
         env = self._subprocess_env() or os.environ
         if os.sep not in program and shutil.which(program, path=env.get("PATH")) is None:
             raise FileNotFoundError(
-                errno.ENOENT, f"CliResponder({self.name}): program not found on PATH", program
+                errno.ENOENT,
+                f"CommandLineResponder({self.name}): program not found on PATH",
+                program,
             )
         return argv
 
@@ -132,12 +136,12 @@ class CliResponder:
         from .stream_parsers import parser_for
 
         if self._stream_format is None:
-            raise RuntimeError(f"CliResponder({self.name}) has no stream format")
+            raise RuntimeError(f"CommandLineResponder({self.name}) has no stream format")
         parser = parser_for(self._stream_format)
         for line in stdout.splitlines():
             parser.feed(line)
         if not parser.final_text:
-            raise RuntimeError(f"CliResponder({self.name}) produced no reply in its stream")
+            raise RuntimeError(f"CommandLineResponder({self.name}) produced no reply in its stream")
         return parser.final_text
 
     async def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]:
@@ -150,7 +154,7 @@ class CliResponder:
         from .stream_parsers import StreamReply, parser_for
 
         if self._stream_format is None:
-            raise RuntimeError(f"CliResponder({self.name}) has no stream format")
+            raise RuntimeError(f"CommandLineResponder({self.name}) has no stream format")
         parser = parser_for(self._stream_format)
         argv, stdin_text = self._call(prompt, system)
         proc = await _asyncio.create_subprocess_exec(
@@ -164,7 +168,7 @@ class CliResponder:
             limit=16 * 1024 * 1024,  # one stream line can hold a whole file the harness read
         )
         if proc.stdout is None or proc.stderr is None:  # both are PIPE above
-            raise RuntimeError(f"CliResponder({self.name}) has no output pipes")
+            raise RuntimeError(f"CommandLineResponder({self.name}) has no output pipes")
         stderr_task = _asyncio.ensure_future(proc.stderr.read())  # a full stderr pipe would block
         writer_task: _asyncio.Task[None] | None = None
         if proc.stdin is not None:
@@ -204,7 +208,7 @@ class CliResponder:
             finished = True
         except (TimeoutError, _asyncio.TimeoutError):
             raise RuntimeError(
-                f"CliResponder({self.name}) timed out after {self._timeout}s"
+                f"CommandLineResponder({self.name}) timed out after {self._timeout}s"
             ) from None
         finally:
             if not finished:
@@ -226,11 +230,11 @@ class CliResponder:
                     pass
         if proc.returncode != 0:
             raise RuntimeError(
-                f"CliResponder({self.name}) exit {proc.returncode}: "
+                f"CommandLineResponder({self.name}) exit {proc.returncode}: "
                 f"{(stderr or ' '.join(tail)).strip()[:300]}"
             )
         if not parser.final_text:
-            raise RuntimeError(f"CliResponder({self.name}) produced no reply in its stream")
+            raise RuntimeError(f"CommandLineResponder({self.name}) produced no reply in its stream")
         yield StreamReply(parser.final_text)
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
@@ -244,7 +248,7 @@ class CliResponder:
             async for item in self.astream(prompt, system=system):
                 if isinstance(item, StreamReply):
                     return item.text
-            raise RuntimeError(f"CliResponder({self.name}) produced no reply in its stream")
+            raise RuntimeError(f"CommandLineResponder({self.name}) produced no reply in its stream")
         import signal as _signal
 
         argv, stdin_text = self._call(prompt, system)
@@ -278,7 +282,7 @@ class CliResponder:
         except (TimeoutError, _asyncio.TimeoutError):
             await _kill_group()
             raise RuntimeError(
-                f"CliResponder({self.name}) timed out after {self._timeout}s"
+                f"CommandLineResponder({self.name}) timed out after {self._timeout}s"
             ) from None
         except _asyncio.CancelledError:
             # the user's interrupt cancels this call. Before, only a timeout
@@ -288,17 +292,17 @@ class CliResponder:
             raise
         if proc.returncode != 0:
             raise RuntimeError(
-                f"CliResponder({self.name}) exit {proc.returncode}: "
+                f"CommandLineResponder({self.name}) exit {proc.returncode}: "
                 # `claude -p` prints some failures ("Not logged in") on stdout, not stderr
                 f"{(stderr or stdout).decode('utf-8', 'replace').strip()[:300]}"
             )
         out = stdout.decode("utf-8", "replace").strip()
         if not out:
-            raise RuntimeError(f"CliResponder({self.name}) produced no output")
+            raise RuntimeError(f"CommandLineResponder({self.name}) produced no output")
         return out
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
-        """The one model-call seam. `CliResponder` has no provider accounting, so this inlines the
+        """The one model-call seam. `CommandLineResponder` has no provider accounting, so this inlines the
         cancellable CLI call and derives a word-count `ModelUsage` with model = `type(self).__name__`.
         The text routes through `arespond`: with a system channel the system text rides its own flag
         (`arespond(prompt, system=system)`), without one it folds into the prompt via `joined_prompt`.

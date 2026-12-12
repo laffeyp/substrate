@@ -58,7 +58,7 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate", "View"),
     ("substrate.language", "catalog"),
     ("substrate.language", "drift"),
-    ("substrate.agents.command_line.responder", "CliResponder"),
+    ("substrate.agents.command_line.responder", "CommandLineResponder"),
     ("substrate.agents.deterministic_responder", "DeterministicResponder"),
     ("substrate.models", "DriverParamKey"),
     ("substrate.models.harness_streams", "SUBSTRATE_MCP_SERVER"),

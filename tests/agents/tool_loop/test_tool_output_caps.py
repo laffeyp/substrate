@@ -13,10 +13,10 @@ def test_glob_caps_and_reports_a_huge_match(tmp_path):
     # ToolResult (see the loop test below). 250 files -> 200 hits + a "N more" marker.
     for i in range(250):
         (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
-    from substrate.agents.tools.tool_arguments import decode_args
+    from substrate.agents.tools.tool_arguments import decode_arguments
 
     glob = SUITE["glob"]
-    hits = glob.run(decode_args(glob, ["**/*.py", str(tmp_path)]))
+    hits = glob.run(decode_arguments(glob, ["**/*.py", str(tmp_path)]))
     assert len(hits) == 201 and "more" in hits[-1]
 
 

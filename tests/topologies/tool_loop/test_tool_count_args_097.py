@@ -19,7 +19,7 @@ from substrate.kernel.producer import Producer
 from substrate.agents.tools.record_tools import INSPECT_RECORD_SCHEMA, make_inspect_record
 from substrate.topologies.tool_loop.substrate_tools import _LIST_RECORDS_SCHEMA, make_list_records
 from substrate.agents.testing.tool_arguments import run_decoded
-from substrate.agents.tools.tool import positive_int
+from substrate.agents.tools.tool import positive_integer
 
 
 def _seed(root: Path, n: int) -> None:
@@ -32,11 +32,11 @@ def _seed(root: Path, n: int) -> None:
 
 
 def test_positive_int_defaults_and_rejects() -> None:
-    assert positive_int(None, "limit", 20) == 20
-    assert positive_int("5", "limit", 20) == 5
+    assert positive_integer(None, "limit", 20) == 20
+    assert positive_integer("5", "limit", 20) == 5
     for bad in (0, -1, "x"):
         with pytest.raises(ValueError, match="limit must be"):
-            positive_int(bad, "limit", 20)
+            positive_integer(bad, "limit", 20)
 
 
 def test_list_records_rejects_limit_zero_and_honors_a_valid_limit(tmp_path: Path) -> None:

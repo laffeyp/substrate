@@ -13,12 +13,12 @@ from tests.support.tool_loop import SUITE
 
 
 def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_args
+    from substrate.agents.tools.tool_arguments import decode_arguments
 
     _tool = SUITE["read_file"]
 
     def read(args):
-        return _tool.run(decode_args(_tool, args))
+        return _tool.run(decode_arguments(_tool, args))
 
     f = tmp_path / "f.txt"
     f.write_text("".join(f"line{i}\n" for i in range(1, 6)), encoding="utf-8")  # 5 lines
@@ -53,12 +53,12 @@ def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(t
 
 
 def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_args
+    from substrate.agents.tools.tool_arguments import decode_arguments
 
     _grep = SUITE["grep"]
 
     def grep(args):
-        return _grep.run(decode_args(_grep, args))
+        return _grep.run(decode_arguments(_grep, args))
 
     f = tmp_path / "code.py"
     f.write_text("foo = 1\nbar = 22\nfoo_bar = 3\n", encoding="utf-8")
@@ -73,12 +73,12 @@ def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
 
 
 def test_glob_matches_files_by_pattern_sorted(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_args
+    from substrate.agents.tools.tool_arguments import decode_arguments
 
     _glob = SUITE["glob"]
 
     def glob(args):
-        return _glob.run(decode_args(_glob, args))
+        return _glob.run(decode_arguments(_glob, args))
 
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "a.py").write_text("", encoding="utf-8")
