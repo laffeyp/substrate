@@ -72,6 +72,15 @@ def _norm(value: Any) -> Any:
     return value
 
 
+_NOT_FOUND = re.compile(r"^(/bin/sh): (?:\d+: )?(\S+): (?:command )?not found$", re.MULTILINE)
+
+
+def _one_shell(result: Any) -> Any:
+    if isinstance(result, dict) and isinstance(result.get("stderr"), str):
+        return {**result, "stderr": _NOT_FOUND.sub(r"\1: \2: not found", result["stderr"])}
+    return result
+
+
 def _snapshot(ws: Path) -> dict[str, str]:
     return {
         str(p.relative_to(ws)): p.read_text(encoding="utf-8")
@@ -276,7 +285,7 @@ def test_bash_pinned(
     base = file_and_shell_suite(
         ws, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
     )["bash"]
-    suite = _suite(ws, wrap={"bash": lambda s: _norm(base.run(s))})
+    suite = _suite(ws, wrap={"bash": lambda s: _one_shell(_norm(base.run(s)))})
     assert mask_root(observe(suite, "bash", at_root(named, ws)), ws) == (args, result)
 
 
