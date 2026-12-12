@@ -38,7 +38,7 @@ from ...kernel.producer import Producer
 from ...kernel.trigger import Trigger
 from ...kernel.view import View
 from ...kernel.constants import ViewName
-from ...kernel.errors import on_failure
+from ...failure import on_failure
 from ...joins import Join
 
 # A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol is

@@ -37,7 +37,7 @@ from typing import Any
 
 from substrate.termination import any_of, quiescence, threshold_count
 from ...kernel.errors import describe_error
-from ...kernel.errors import on_failure
+from ...failure import on_failure
 from ...models import (
     DeterministicResponder,
     Responder,
