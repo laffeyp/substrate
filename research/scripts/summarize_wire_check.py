@@ -3,7 +3,7 @@
 """Summarize a wire-check cells JSONL against the S9 observation contract.
 
 Usage:
-    uv run python scripts/summarize_wire_check.py <cells.jsonl>
+    uv run python research/scripts/summarize_wire_check.py <cells.jsonl>
 
 Reads the cells JSONL a confirmatory-runner sweep wrote and reports the four numeric
 checks the roadmap v2 § "Sprint 9" observation contract names:

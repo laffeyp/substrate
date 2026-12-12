@@ -4,7 +4,7 @@
 the official harness, compared with the real assay stats (paired McNemar/bootstrap + power floor). Prints
 the leaderboard. Env-gated (Docker + a live model). Slow — each (arm x case) is a real solve + grade.
 
-Usage: uv run python scripts/assay_matrix_run.py [n] [model] [trials]
+Usage: uv run python research/scripts/assay_matrix_run.py [n] [model] [trials]
 """
 
 import asyncio
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.assay.report import build_report  # noqa: E402
 from research.assay.run import run_suite  # noqa: E402

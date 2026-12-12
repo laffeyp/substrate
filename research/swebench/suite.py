@@ -5,7 +5,7 @@
 The assay harness (suite.py / run.py / report.py / oracle.py) is generic and already proven by the
 firewalled coding benchmark (coding.py). This is the SWE-bench analog: a `Case` per instance, an Arm
 matrix of topologies, and the record-grading `swebench_record_oracle`. The Adapter does the per-case
-setup the session's `scripts/solve_instance.py` did by hand — clone the repo at base_commit, discover the
+setup the session's `research/scripts/solve_instance.py` did by hand — clone the repo at base_commit, discover the
 canonical test modules, build the firewall-clean regression command, and run the base suite ONCE for the
 passed-at-base set — and packs PRIMITIVES into `Case.payload` so each Arm's `build(case)` reconstructs the
 runner + regression planner without redoing the I/O. Every Arm on a Case consumes the IDENTICAL payload

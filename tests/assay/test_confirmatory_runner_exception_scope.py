@@ -5,7 +5,7 @@ catch stays narrowed to `Exception`, never widened back to `BaseException`.
 
 Sprint 199b moved the catch site out of the confirmatory runner and into
 `assay.run.run_suite_with_salvage` — the extracted generic per-cell orchestrator that
-`scripts/assay_swebench_confirmatory.py` now consumes. The invariant is unchanged
+`research/scripts/assay_swebench_confirmatory.py` now consumes. The invariant is unchanged
 (WORKING_AGREEMENT.md § "SWE-bench external substrates"); the pin follows the code
 to its new file.
 
@@ -64,7 +64,10 @@ def test_confirmatory_runner_carries_no_baseexception_catches() -> None:
     grade). Sprint 199b's rewrite removed the inline cell() catch; this pin covers any
     NEW catch a future runner edit might add outside `run_suite_with_salvage`."""
     runner_path = (
-        Path(__file__).resolve().parent.parent.parent / "scripts" / "assay_swebench_confirmatory.py"
+        Path(__file__).resolve().parent.parent.parent
+        / "research"
+        / "scripts"
+        / "assay_swebench_confirmatory.py"
     )
     assert "BaseException" not in _caught_names(runner_path), (
         f"{runner_path}: contains `except BaseException`. Same invariant as "

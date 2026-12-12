@@ -17,10 +17,10 @@ build/
 
 # Sprint 246a/248 (2026-08-31): every process/ run/output directory now lives
 # under process/runs/{assays,benches,smokes,fixtures}/. Scripts write there by
-# default (see scripts/{assay_*,bench_coding,agency_assay,flask_solve,solve_instance}.py).
+# default (see research/scripts/{assay_*,bench_coding,agency_assay,flask_solve,solve_instance}.py).
 # The regenerable-data patterns below follow the new tree.
 
-# Benchmark run artifacts — regenerable data written live by scripts/bench_coding.py, not source.
+# Benchmark run artifacts — regenerable data written live by research/scripts/bench_coding.py, not source.
 # The verdicts themselves are recorded in process/BLACKBOARD.md.
 process/runs/benches/coding/
 

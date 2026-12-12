@@ -5,7 +5,7 @@ no answers handed over. Reports, honestly: which instances could even be ATTEMPT
 must succeed — non-pytest repos like django RAISE today), which RESOLVED, and what broke. This is the
 start of running the full SWE-bench, not a cherry-picked smoke; expect breakage on non-flask repos.
 
-Usage: uv run python scripts/assay_swebench_run.py [n_instances] [model]
+Usage: uv run python research/scripts/assay_swebench_run.py [n_instances] [model]
 Env-gated (git + Docker + image pulls + a live model). Slow.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.assay.run import run_arm_on_case  # noqa: E402
 from research.assay.suite import FULL, Arm  # noqa: E402

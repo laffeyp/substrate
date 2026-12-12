@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """A cells JSONL (+ its `.meta.json`) -> an assay Report — the canonical "read a finished assay run"
-seam, so the CLI (`scripts/bench_coding.py report`) and the substrate-ui server share ONE
+seam, so the CLI (`research/scripts/bench_coding.py report`) and the substrate-ui server share ONE
 implementation and the arm matrix can't drift between them.
 
 Reconstructs CaseResults from the incrementally-written rows (null compute -> 0; a salvage/fail cell
@@ -121,7 +121,7 @@ def _suite_from_meta_swebench(
 ) -> Suite:
     """Reconstruct a SWE-bench Suite for report generation.
 
-    The confirmatory runner (`scripts/assay_swebench_confirmatory.py`) writes three
+    The confirmatory runner (`research/scripts/assay_swebench_confirmatory.py`) writes three
     files per sweep: `<name>.jsonl` (one row per (arm, case, trial) cell), `<name>.meta.json`
     (config + fingerprint + arm/margin/pass_k), and `<name>.cases.json` (the per-case sidecar for
     reconstruction without re-cloning). This branch reads the last two — the arm structure comes

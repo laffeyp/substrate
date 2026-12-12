@@ -4,7 +4,7 @@
 repos, with a real model, no answers handed over, and grade each with the official harness. Reports the
 real resolved count (expected low). Env-gated (git + Docker + image pulls + a live model). Slow.
 
-Usage: uv run python scripts/assay_host_run.py [n_instances] [model]
+Usage: uv run python research/scripts/assay_host_run.py [n_instances] [model]
 """
 
 import sys
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.swebench.harness import grade_patch  # noqa: E402
 from research.swebench.host import solve_on_host  # noqa: E402

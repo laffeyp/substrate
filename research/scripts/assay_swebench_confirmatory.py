@@ -43,8 +43,8 @@ Env (all optional; defaults are a smoke slice — the real confirmatory run sets
 
 Usage:
 
-    uv run python scripts/assay_swebench_confirmatory.py            # run/continue
-    uv run python scripts/assay_swebench_confirmatory.py report     # rebuild from cells
+    uv run python research/scripts/assay_swebench_confirmatory.py            # run/continue
+    uv run python research/scripts/assay_swebench_confirmatory.py report     # rebuild from cells
 
 Env-gated: needs git + Docker + swebench eval images pullable + Ollama live for the listed
 models (or a deterministic responder for smoke).
@@ -64,7 +64,7 @@ from typing import Any
 import msgspec
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.assay.cells import write_report_file  # noqa: E402
 from substrate.assay_format import Verdict  # noqa: E402
@@ -503,7 +503,7 @@ async def _run() -> int:
 
     print(f"cells: {CELLS}", flush=True)
     print(
-        "run `uv run python scripts/assay_swebench_confirmatory.py report` for the Report",
+        "run `uv run python research/scripts/assay_swebench_confirmatory.py report` for the Report",
         flush=True,
     )
     return 0

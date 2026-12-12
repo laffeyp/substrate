@@ -9,7 +9,7 @@ Each model drives the real tool loop on the same task; the run RECORD is the tra
 `score_agency` reads it into a 0-100 score + a label (VERIFIED / ATTEMPTED / NO_VERIFY / NO_ENGAGE),
 orthogonal to whether the produced artifact is correct. Prints an agency leaderboard.
 
-Usage: `uv run python scripts/agency_assay.py --model kimi-k2.6:cloud --model qwen3-coder:480b-cloud
+Usage: `uv run python research/scripts/agency_assay.py --model kimi-k2.6:cloud --model qwen3-coder:480b-cloud
 [--think] [--task ...]`. Ollama must be running with the models available. n=1 per model — these are
 behaviour classes, not rates; run repeatedly to turn classes into rates.
 """
@@ -19,26 +19,28 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 import msgspec
 
+from substrate import Runtime, read_record
 from substrate.agents.ollama.responder import OllamaResponder
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
-from substrate.topologies.tool_loop.agency import (
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from research.assay.agency import (  # noqa: E402
     AGENCY_SUITE,
     AgencyScore,
     aggregate_agency,
     score_agency,
 )
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 _DEFAULT_TASK = (
     "Build a working command-line Hangman game in Python at {workdir}/hangman.py: a small built-in "
@@ -105,7 +107,7 @@ async def _score_one(
         workdir,
         owner=str(workdir.resolve()),
         tasks=TaskTable(),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=frozenset(),
     )
     try:
         await Runtime(record).run(

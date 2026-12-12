@@ -14,7 +14,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.swebench.harness import grade_patch  # noqa: E402
 from research.swebench.workspace import host_clone, workspace_diff  # noqa: E402

@@ -233,7 +233,7 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
     # tries to declare done, gets re-prompted — and this time RESPONDS with a tool call that fixes it.
     # The loop must CONTINUE (not halt), the fix must run clean, and the final answer must be clean (no
     # [unverified]). Deterministic: a stub that fails, answers, then on the re-prompt runs a passing cmd.
-    from substrate.topologies.tool_loop.agency import score_agency
+    from research.assay.agency import score_agency
 
     class _Stub:
         def __init__(self) -> None:

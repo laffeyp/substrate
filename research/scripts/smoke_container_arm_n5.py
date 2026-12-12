@@ -36,7 +36,7 @@ Usage
     SUBSTRATE_OLLAMA_TIER=pro \\
     OLLAMA_HOST=https://ollama.com \\
     OLLAMA_API_KEY=... \\
-    uv run python scripts/smoke_container_arm_n5.py
+    uv run python research/scripts/smoke_container_arm_n5.py
 """
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ def _main() -> None:
     started = time.monotonic()
     try:
         subprocess.run(
-            [sys.executable, "-m", "scripts.assay_swebench_confirmatory"],
+            [sys.executable, "-m", "research.scripts.assay_swebench_confirmatory"],
             env=env,
             check=True,
         )

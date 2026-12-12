@@ -15,7 +15,7 @@ Two null shapes, because the answer DEPENDS on the variance decomposition:
   - homogeneous null: identical per-problem difficulty; the arm/control difference is PURE sampling
     noise — here trials DO shrink the CI. (Unrealistic for real topologies, included for contrast.)
 
-    uv run python scripts/power_sim.py
+    uv run python research/scripts/power_sim.py
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.assay.statistics import EQUIVALENT, bootstrap_delta_pass_k  # noqa: E402
 
