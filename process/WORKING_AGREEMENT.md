@@ -98,6 +98,10 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | The container workspace of an eval instance | `substrate/assay/swebench_container.py` | Hides how the eval image runs and how paths reach its shell (quoted, R5); writes the container (`_cid`, files by `docker cp`). |
 | The confirmatory run's wire shapes (`classify_cell_error`, `shape_row`, `build_arms_for_mode`, `write_cases_sidecar`) | `research/swebench/confirmatory.py` | Hides how a cell exception, verdict and mode become a reason, a row and an arm set; writes the cases sidecar (R6, brought forward). |
 | The confirmatory runner process | `scripts/assay_swebench_confirmatory.py` | Hides the sweep's environment, pre-pull, pre-flight and resume rules; writes the cells, meta and per-cell records. Moves to `research/scripts/` in R6. |
+| The limits (segment, frame, blob, admission, fsync, budget, hysteresis, poll, sidecar flush, writer stats), the JSON-safe integer range, `INITIAL_TRIGGER_ID` | `substrate/kernel/constants.py` | Writes no state (B1). |
+| The kind vocabulary (`VOCAB_VERSION`, `RESERVED_PREFIX`, the twelve kinds, `LIFECYCLE_KINDS`, `FAILURE_KINDS`, `InvalidReason`, `RunStatus`, `RunFailureReason`, `RunPhase`) | `substrate/kernel/kinds.py` | Writes no state (B1). |
+| The naming rule (the id NewTypes, kebab case, `_wire_kind`) | `substrate/kernel/names.py` | Writes no state (B1). |
+| `substrate_home` (the per-user state root: `SUBSTRATE_HOME`, else `~/.substrate`) | `substrate/home.py` | Writes no state (B1, ruling 8). |
 
 ---
 
