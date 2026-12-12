@@ -33,7 +33,7 @@ from substrate import topologies as bundled
 from substrate.session import session_topology
 from substrate.session.ci import ci_session_topology
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
-from substrate.topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
+from substrate.agents.tool_loop.tool_runner import tool_runner
 from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 
@@ -129,10 +129,10 @@ def test_only_the_tool_producer_is_stateful() -> None:
 
 
 def test_tool_loop_imports_still_resolve() -> None:
-    """session borrows ``_tool_factory`` and the three Structs from ``tool_loop`` byte-identical
+    """session borrows ``tool_runner`` and the three Structs from ``agents.tool_loop`` byte-identical
     (card 387 kept them); the conversion must leave that import path working."""
-    assert callable(_tool_loop_tool_factory)
-    assert callable(_tool_loop_tool_factory({}))  # a zero-arg factory returning the run_tool body
+    assert callable(tool_runner)
+    assert callable(tool_runner({}))  # a zero-arg factory returning the run_tool body
     assert (ToolCall.__name__, ToolResult.__name__, FinalAnswer.__name__) == (
         "ToolCall",
         "ToolResult",

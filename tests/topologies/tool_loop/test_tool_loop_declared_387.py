@@ -27,7 +27,8 @@ from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences
 from substrate.kernel.topology import Topology
 from substrate import topologies as bundled
-from substrate.topologies.tool_loop import _tool_factory, tool_loop_topology
+from substrate.agents.tool_loop.tool_runner import tool_runner
+from substrate.topologies.tool_loop import tool_loop_topology
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 
 _GOLDEN = Path(__file__).parent.parent.parent / "golden"
@@ -58,10 +59,10 @@ def test_tool_producer_uses_state_for_prev_write() -> None:
 
 
 def test_session_imports_still_resolve() -> None:
-    """session imports ``_tool_factory`` and the three Structs from ``tool_loop`` (group 8 has not
+    """session imports ``tool_runner`` and the three Structs from ``agents.tool_loop`` (group 8 has not
     converted session yet); the conversion must keep them exported and working."""
-    assert callable(_tool_factory)
-    inner = _tool_factory({})  # a zero-arg factory returning the run_tool body
+    assert callable(tool_runner)
+    inner = tool_runner({})  # a zero-arg factory returning the run_tool body
     assert callable(inner)
     assert (ToolCall.__name__, ToolResult.__name__, FinalAnswer.__name__) == (
         "ToolCall",

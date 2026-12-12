@@ -1,4 +1,4 @@
 {
-  "_model_factory.<locals>.<lambda>": "_model_factory.<locals>.model",
-  "_tool_factory.<locals>.<lambda>": "_tool_factory.<locals>.run_tool"
+  "_model_factory.<locals>.<lambda>": "model_step.<locals>.model",
+  "_tool_factory.<locals>.<lambda>": "tool_runner.<locals>.run_tool"
 }

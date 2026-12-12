@@ -46,9 +46,9 @@ from ..kernel.view import View
 from ..kernel.names import ViewName
 from ..kernel.termination import TerminationPolicy
 from ..kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
-from ..topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
 from substrate.agents.tools.background_tasks import TaskStatus
 from substrate.agents.tool_loop.events import ToolCallOrigin
+from substrate.agents.tool_loop.tool_runner import tool_runner
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call, suite_describe
 from substrate.tools import TOOL_NAME_BUILD, TOOL_NAME_REVIEW
@@ -740,7 +740,7 @@ def _session_tool_factory(
 ) -> Callable[[], Any]:
     """The tool loop's tool producer, plus one step for an MCP call (K286): once it has written
     the call's ToolResult, the result goes to the harness's waiting MCP request."""
-    inner = _tool_loop_tool_factory(tools)
+    inner = tool_runner(tools)
 
     def factory() -> Any:
         run = inner()
