@@ -3,9 +3,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
+
+from ..model_call import ProviderStatusError, parse_retry_after
+from ..model_capabilities import DriverIntrospectionUnavailable
 
 
 # Output cap for an OllamaResponder request when the caller sets none (): the
@@ -42,7 +46,34 @@ def ollama_base_url(base_url: str | None = None) -> str:
     return base[:-3] if base.endswith("/v1") else base
 
 
-def post_chat(
+class _ServerError(Exception):
+    def __init__(self, status: int, body: str) -> None:
+        super().__init__(f"HTTP {status} body={body!r}")
+
+
+def _check_status(model: str, status: int, headers: Mapping[str, str], body: str) -> None:
+    """Sort a response status. 429 and 503 raise `ProviderStatusError` at once: the rate limiter
+    is the one retry for them. 5xx otherwise raises `_ServerError`, which the caller retries.
+    Any other 4xx raises RuntimeError carrying the body, which names the provider's reason."""
+    if status in (429, 503):
+        raise ProviderStatusError(status, parse_retry_after(headers.get("Retry-After")), body)
+    if status >= 500:
+        raise _ServerError(status, body)
+    if status >= 400:
+        raise RuntimeError(f"OllamaResponder({model}) HTTP {status} body={body!r}")
+
+
+async def _back_off(model: str, attempt: int, max_retries: int, exc: Exception) -> None:
+    """Sleep 1s, 2s, 4s... before the next attempt; after the last, raise RuntimeError naming the
+    attempt count and the final failure."""
+    if attempt + 1 >= max_retries:
+        raise RuntimeError(
+            f"OllamaResponder({model}) failed after {max_retries} attempts: {exc!r}"
+        ) from exc
+    await asyncio.sleep(1.0 * (2**attempt))
+
+
+async def post_chat(
     endpoint: str,
     headers: dict[str, str],
     payload: dict[str, object],
@@ -51,80 +82,24 @@ def post_chat(
     max_retries: int,
     timeout: float | None,
 ) -> dict[str, object]:
-    """One POST to /api/chat with simple geometric retry, returning the parsed response dict.
-    `max_retries` attempts, 1s/2s/4s backoff, then raise. Rate limits are a real error —
-    halting the sweep is the honest response. The 8-attempt 429 marathon (2026-08-09) was a
-    compensation for wrong concurrency; it hid systemic failure as slow progress. Reverted.
-
-    2026-08-09 diagnostics fix: on an HTTPStatusError, capture the response body in the
-    raised RuntimeError. Pre-fix the error carried only `Client error '400 Bad Request' for
-    url` — Ollama's actual reason (unsupported model tag, context overflow, malformed
-    payload) was thrown away. On pass 1 that hid the SYSTEMIC bug that every drafter call to
-    the ensemble cloud tags was returning 400 with a specific body reason, silently."""
-    import time
-
+    """One POST to /api/chat, returning the parsed response. Retries up to `max_retries` attempts
+    with 1s, 2s, 4s backoff on connection errors and on 5xx other than 503; see `_check_status`
+    for the statuses that do not retry. The response body rides on every error, because Ollama's
+    reason (unsupported model tag, context overflow, malformed payload) is only there."""
     import httpx  # lazy: the openai-compat optional extra; kernel/CI need not have it
 
-    last_exc: Exception | None = None
-    last_body: str = ""
-    for attempt in range(max_retries):
-        try:
-            resp = httpx.post(
-                endpoint,
-                headers=headers,
-                json=payload,
-                timeout=httpx.Timeout(timeout, connect=10.0),
-            )
-            if resp.status_code >= 400:
-                last_body = resp.text[:400]
-            resp.raise_for_status()
-            data: dict[str, object] = resp.json()
-            return data
-        except httpx.HTTPError as exc:
-            last_exc = exc
-            if attempt < max_retries - 1:
-                time.sleep(1.0 * (2**attempt))
-    body_note = f" body={last_body!r}" if last_body else ""
-    raise RuntimeError(
-        f"OllamaResponder({model}) failed after {max_retries} attempts: {last_exc!r}{body_note}"
-    )
-
-
-async def post_chat_async(
-    endpoint: str,
-    headers: dict[str, str],
-    payload: dict[str, object],
-    *,
-    model: str,
-    max_retries: int,
-    timeout: float | None,
-) -> dict[str, object]:
-    """Async sibling of `post_chat`. Same simple geometric retry (2026-08-09 halt-on-error
-    rewrite): `max_retries` attempts, 1s/2s/4s backoff, then raise. Rate-limit halting is the
-    honest response. Same response-body capture as `post_chat` (see its docstring)."""
-    import asyncio as _asyncio
-
-    import httpx
-
-    last_exc: Exception | None = None
-    last_body: str = ""
-    for attempt in range(max_retries):
+    attempt = 0
+    while True:
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=10.0)) as client:
                 resp = await client.post(endpoint, headers=headers, json=payload)
-            if resp.status_code >= 400:
-                last_body = resp.text[:400]
-            resp.raise_for_status()
+            body = resp.text[:400] if resp.status_code >= 400 else ""
+            _check_status(model, resp.status_code, resp.headers, body)
             data: dict[str, object] = resp.json()
             return data
-        except httpx.HTTPError as exc:
-            last_exc = exc
-            if attempt < max_retries - 1:
-                await _asyncio.sleep(1.0 * (2**attempt))
-    body_note = f" body={last_body!r}" if last_body else ""
-    raise RuntimeError(
-        f"OllamaResponder({model}) failed after {max_retries} attempts: {last_exc!r}{body_note}"
-    )
+        except (httpx.TransportError, _ServerError) as exc:
+            await _back_off(model, attempt, max_retries, exc)
+            attempt += 1
 
 
 async def stream_chat(
@@ -136,29 +111,24 @@ async def stream_chat(
     max_retries: int,
     timeout: float | None,
 ) -> AsyncIterator[dict[str, object]]:
-    """One POST to /api/chat with `stream: true`, yielding each NDJSON chunk as a parsed dict
-    . The final line carries `done: true`; `streamed_reply` assembles the reply
-     from the accumulated `content` and that line.
-
-     Same simple geometric retry as `post_chat_async`: `max_retries` attempts, 1s/2s/4s backoff,
-     then the same RuntimeError. A stream is different in one way — once a line has been yielded a
-     retry would replay the caller's reasoning, so an error after the first yield re-raises at once.
-     Blank lines are skipped; every other line is `json.loads`-ed."""
-    import asyncio as _asyncio
-
+    """One POST to /api/chat with `stream: true`, yielding each NDJSON chunk as a parsed dict.
+    The final line carries `done: true`; `OllamaResponder.streamed_reply` assembles the reply from
+    the accumulated `content` and that line. Same retry policy as `post_chat`, until the first
+    chunk is yielded: a retry after that would replay output the caller already read, so an error
+    then re-raises at once. Blank lines are skipped."""
     import httpx
 
     payload["stream"] = True
-    last_exc: Exception | None = None
-    last_body: str = ""
-    for attempt in range(max_retries):
+    attempt = 0
+    while True:
         yielded = False
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=10.0)) as client:
                 async with client.stream("POST", endpoint, headers=headers, json=payload) as resp:
+                    body = ""
                     if resp.status_code >= 400:
-                        last_body = (await resp.aread()).decode("utf-8", "replace")[:400]
-                    resp.raise_for_status()
+                        body = (await resp.aread()).decode("utf-8", "replace")[:400]
+                    _check_status(model, resp.status_code, resp.headers, body)
                     async for line in resp.aiter_lines():
                         if not line.strip():
                             continue
@@ -167,14 +137,25 @@ async def stream_chat(
                         yielded = True
                         yield data
             return
-        except httpx.HTTPError as exc:
+        except (httpx.TransportError, _ServerError) as exc:
             if yielded:
-                # A retry here would duplicate output the caller already read.
                 raise
-            last_exc = exc
-            if attempt < max_retries - 1:
-                await _asyncio.sleep(1.0 * (2**attempt))
-    body_note = f" body={last_body!r}" if last_body else ""
-    raise RuntimeError(
-        f"OllamaResponder({model}) failed after {max_retries} attempts: {last_exc!r}{body_note}"
-    )
+            await _back_off(model, attempt, max_retries, exc)
+            attempt += 1
+
+
+def show_model(endpoint: str, model: str) -> dict[str, object]:
+    """POST /api/show for `model` on the server `endpoint` (a `/api/chat` URL) belongs to, and
+    return the parsed body, `{}` when it is not an object. Raises `DriverIntrospectionUnavailable`
+    when the server is unreachable, answers an error status, or returns an unparseable body. A
+    metadata lookup, not model work, so the read is bounded at 30 s."""
+    import httpx
+
+    show_url = f"{endpoint[: -len('/api/chat')]}/api/show"
+    try:
+        resp = httpx.post(show_url, json={"name": model}, timeout=httpx.Timeout(30.0, connect=10.0))
+        resp.raise_for_status()
+        data = resp.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise DriverIntrospectionUnavailable(f"/api/show failed for {model!r}: {exc}") from exc
+    return data if isinstance(data, dict) else {}
