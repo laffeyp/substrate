@@ -54,5 +54,13 @@ UI_SRC=""
 # shellcheck disable=SC2086
 bash scripts/check_status_literals.sh src/ scripts/ $UI_SRC || fail=1
 
+echo "pre-commit: added-line E501 gate"
+E501_CHECK="${SUBSTRATE_UI:-../substrate-ui}/scripts/check_e501_list.py"
+if [ -f "$E501_CHECK" ]; then
+  "$UV" run python "$E501_CHECK" --added-only --repository substrate --substrate "$PWD" || fail=1
+else
+  echo "  skipped: $E501_CHECK is not there"
+fi
+
 [ "$fail" -ne 0 ] && echo "pre-commit FAILED — fix the above (or: git commit --no-verify to override deliberately)"
 exit $fail
