@@ -29,7 +29,7 @@ from tests.support.tool_bytes import (
     positional,
 )
 
-from examples.tool_loop import calculator
+from examples.tool_loop.calculator import CALCULATOR, Add, Mul
 from substrate.agents.tools.file_tools import EditFile, Glob, Grep, ListDir, ReadFile, WriteFile
 from substrate.agents.tools.image_tools import FetchUrlImage, ReadImage
 from substrate.agents.tools.shell_tool import (
@@ -142,10 +142,7 @@ def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
         "bash_stop": BashStop,
         "bash_tasks": BashTasks,
     }
-    assert (
-        calculator.CALCULATOR["add"].args_type is calculator.Add
-        and calculator.CALCULATOR["mul"].args_type is calculator.Mul
-    )
+    assert CALCULATOR["add"].args_type is Add and CALCULATOR["mul"].args_type is Mul
 
 
 _TABLES = json.loads(
@@ -254,14 +251,14 @@ _MUL_CASES = _rows("mul_cases", result=_pair)
     ("label", "named", "args", "result"), _ADD_CASES, ids=[c[0] for c in _ADD_CASES]
 )
 def test_add_pinned(label: str, named: dict[str, Any], args: list[Any], result: Any) -> None:
-    assert observe(dict(calculator.CALCULATOR), "add", named) == (args, result)
+    assert observe(dict(CALCULATOR), "add", named) == (args, result)
 
 
 @pytest.mark.parametrize(
     ("label", "named", "args", "result"), _MUL_CASES, ids=[c[0] for c in _MUL_CASES]
 )
 def test_mul_pinned(label: str, named: dict[str, Any], args: list[Any], result: Any) -> None:
-    assert observe(dict(calculator.CALCULATOR), "mul", named) == (args, result)
+    assert observe(dict(CALCULATOR), "mul", named) == (args, result)
 
 
 _BASH_CASES = _rows("bash_cases", result=_pair)
@@ -383,15 +380,15 @@ def test_schema_matches_the_literal(tmp_path: Path, name: str) -> None:
 
 @pytest.mark.parametrize("name", ["add", "mul"])
 def test_calculator_schema_matches_the_literal(name: str) -> None:
-    assert_schema_matches_literal(dict(calculator.CALCULATOR), name)
+    assert_schema_matches_literal(dict(CALCULATOR), name)
 
 
 # ── the Structs themselves ────────────────────────────────────────────────────────────────────────
 
 
 def test_decode_builds_each_struct_by_field_order() -> None:
-    assert positional(calculator.Add, [2, 3]) == calculator.Add(2, 3)
-    assert positional(calculator.Mul, ["2", "3"]) == calculator.Mul("2", "3")  # type: ignore[arg-type]
+    assert positional(Add, [2, 3]) == Add(2, 3)
+    assert positional(Mul, ["2", "3"]) == Mul("2", "3")  # type: ignore[arg-type]
     assert positional(WebFetch, ["http://x"]) == WebFetch("http://x")
     assert positional(EditFile, ["p", "s", "r"]) == EditFile("p", "s", "r", False)
     assert positional(EditFile, ["p", "s", "r", None]) == EditFile("p", "s", "r", False)
@@ -416,7 +413,7 @@ def test_kept_coercion_helpers_still_live_in_tools() -> None:
 def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -> None:
     """The loop's `required_params` check (`tool_loop/__init__.py`) answers a call with too few
     positional args before the body runs, so a missing required field never reaches a Struct."""
-    suite = {**calculator.CALCULATOR, **full_suite(tmp_path, owner=OWNER, tasks=TASKS)}
+    suite = {**CALCULATOR, **full_suite(tmp_path, owner=OWNER, tasks=TASKS)}
     underspecified = {
         "edit_file": {"path": "p", "search": "s"},
         "write_file": {"path": "p"},
