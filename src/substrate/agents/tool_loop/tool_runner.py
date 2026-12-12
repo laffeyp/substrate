@@ -5,12 +5,19 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
 from substrate.agents.tool_loop.events import ToolCallOrigin, ToolProgress, ToolResult
-from substrate.agents.tools.tool import TOOL_NAME_READ_FILE, TOOL_NAME_WRITE_FILE, Tool, ToolContext
+from substrate.agents.tools.tool import (
+    TOOL_NAME_READ_FILE,
+    TOOL_NAME_WRITE_FILE,
+    Tool,
+    ToolContext,
+    resolve_path,
+)
 from substrate.agents.tools.tool_arguments import ARG_ERROR_KEY, decode_args, required_params
 from substrate.kernel.encoding import canonical_bytes
 from substrate.kernel.errors import describe_error
@@ -100,6 +107,13 @@ def _capped_output(tool: str, output: Any, size: int, arguments: list[Any]) -> A
     return f"[{tool} output was {size} bytes — too large to inline; narrow the request]"
 
 
+def _written_file(entry: Tool, path_argument: Any) -> Path:
+    """The file a `write_file` call lands on: its path resolved against the tool's workspace, so
+    `a/main.py` and `b/main.py` differ and two spellings of one file agree. Lexical, so a path the
+    filesystem would refuse still compares and the write itself reports the error."""
+    return Path(os.path.abspath(resolve_path(entry.workspace or Path(), path_argument)))
+
+
 def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
     """A zero-argument factory for the loop's `tool` Producer: each call returns a fresh body whose
     `previous_write` marker lives for one run (the Producer's `state=` form).
@@ -108,7 +122,7 @@ def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
     the same file 16 times in a row without running it. A second consecutive `write_file` to the
     same file, with no run or read between, becomes a ToolResult with ok=False that tells the model
     to verify first. A prompt is a request; the loop can enforce."""
-    state: dict[str, str | None] = {"previous_write": None}
+    state: dict[str, tuple[Path, str] | None] = {"previous_write": None}
 
     async def run_tool(inp: Any) -> AsyncIterator[ToolResult]:
         tool = str(inp.get("tool")) if hasattr(inp, "get") else ""
@@ -142,15 +156,16 @@ def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
         if (
             tool == TOOL_NAME_WRITE_FILE
             and arguments
-            and Path(str(arguments[0])).name == previous_write
+            and previous_write is not None
+            and _written_file(entry, arguments[0]) == previous_write[0]
         ):
             yield _refusal(
                 origin,
                 call_id,
                 tool,
                 step,
-                f"you already wrote {previous_write} and have not run or read it — run it (bash) "
-                "or read it to verify before writing it again",
+                f"you already wrote {previous_write[1]} and have not run or read it — run it "
+                "(bash) or read it to verify before writing it again",
             )
             state["previous_write"] = previous_write
             return
@@ -180,7 +195,7 @@ def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
         if len(raw) > _MAX_RESULT_BYTES:
             output = _capped_output(tool, output, len(raw), arguments)
         if tool == TOOL_NAME_WRITE_FILE and arguments:
-            state["previous_write"] = Path(str(arguments[0])).name
+            state["previous_write"] = (_written_file(entry, arguments[0]), str(arguments[0]))
         yield ToolResult(
             call_id=call_id, tool=tool, output=output, step=step, ok=True, origin=origin
         )

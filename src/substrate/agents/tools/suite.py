@@ -131,6 +131,7 @@ def file_and_shell_suite(
             False,
             partial(write_file, root),
             args_type=WriteFile,
+            workspace=root,
         ),
         "bash": Tool(
             TOOL_NAME_BASH,
