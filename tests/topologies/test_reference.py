@@ -213,7 +213,7 @@ async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> N
     # CliResponder turns ANY command-line model into a Responder: it runs the command with the prompt
     # on its standard input (K348; before, the final argument) and returns stdout. A stub command (no real CLI needed) proves the
     # mechanism; `claude -p` / `gemini -p` are the SAME shape, exercised live. Substrate's tool loop
-    # provides the tools, so even a plain prompt->text CLI drives FULL_SUITE.
+    # provides the tools, so even a plain prompt->text CLI drives the real tool suite.
     from substrate.agents.command_line.responder import CliResponder
     from substrate.agents.model_call import ModelRequest
 

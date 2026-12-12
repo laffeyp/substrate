@@ -28,7 +28,9 @@ from substrate.agents.tools.tool_arguments import (
     decode_args,
     parse_tool_call,
 )
-from substrate.tools.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 
 _READ_FILE_CASES = [
@@ -102,7 +104,9 @@ def test_recorded_args_and_pinned_result(
     tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
 ) -> None:
     (tmp_path / "f.txt").write_text("".join(f"line{i}\n" for i in range(1, 8)), encoding="utf-8")
-    suite = full_suite(tmp_path)
+    suite = file_and_shell_suite(
+        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     assert suite["read_file"].args_type is ReadFile
     assert mask_root(observe(suite, "read_file", at_root(named, tmp_path)), tmp_path) == (
         args,
@@ -113,13 +117,17 @@ def test_recorded_args_and_pinned_result(
 def test_offset_zero_error_text_is_positive_ints(tmp_path: Path) -> None:
     f = tmp_path / "f.txt"
     f.write_text("a\nb\n", encoding="utf-8")
-    tool = full_suite(tmp_path)["read_file"]
+    tool = file_and_shell_suite(
+        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )["read_file"]
     kind, text = outcome(lambda a: tool.run(decode_args(tool, a)), [str(f), 0])
     assert (kind, text) == ("ValueError", "offset must be >= 1 (got 0); omit it for 1")
 
 
 def test_unknown_key_stays_the_recorded_arg_error(tmp_path: Path) -> None:
-    suite = full_suite(tmp_path)
+    suite = file_and_shell_suite(
+        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     kind, (name, args) = parse_tool_call(
         {
             "tool_calls": [
@@ -134,7 +142,9 @@ def test_unknown_key_stays_the_recorded_arg_error(tmp_path: Path) -> None:
 
 
 def test_none_skips_only_optional_fields() -> None:
-    tool = full_suite(".")["read_file"]
+    tool = file_and_shell_suite(
+        Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )["read_file"]
     assert decode_args(tool, ["p", None, None]) == ReadFile("p")
     assert decode_args(tool, [None]) == ReadFile(None)  # type: ignore[arg-type]
     assert decode_args(tool, ["p", "2", 3, "extra"]) == ReadFile("p", "2", 3)  # type: ignore[arg-type]
@@ -164,7 +174,12 @@ def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
     derived = args_schema(ReadFile)
     assert derived == golden_tool_schema("read_file")
     assert list(derived["properties"]) == ["path", "offset", "limit"]
-    assert_schema_matches_literal(full_suite("."), "read_file")
+    assert_schema_matches_literal(
+        file_and_shell_suite(
+            Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ),
+        "read_file",
+    )
 
 
 @pytest.mark.parametrize("default", [1])

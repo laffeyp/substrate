@@ -17,7 +17,8 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
-from substrate.tools import tools as T
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.tools.shell_tool import Bash, BashStop, bash, bash_stop
 from substrate.agents.tools.background_tasks import TaskTable
 from tests.support.async_respond_to import arespond_respond_to
@@ -43,7 +44,12 @@ def _registry(
     tasks = TaskTable()
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        suite = T.full_suite(Path(m.workspace), owner=m.session_id, tasks=tasks)
+        suite = file_and_shell_suite(
+            Path(m.workspace),
+            owner=m.session_id,
+            tasks=tasks,
+            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        )
         return session_topology(
             config=session_config(
                 driver=responder,

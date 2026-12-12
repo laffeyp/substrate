@@ -21,7 +21,9 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support._sandbox import stub_urlopen
 from tests.support.session_build import session_config
 
@@ -90,7 +92,14 @@ async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> Non
         calls_seen.append(url)
         return b"MAGIC_TOKEN_42 is the answer for the test."
 
-    tools = {"web_fetch": full_suite(tmp_path / "workspace")["web_fetch"]}
+    tools = {
+        "web_fetch": file_and_shell_suite(
+            tmp_path / "workspace",
+            owner="test",
+            tasks=TaskTable(),
+            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        )["web_fetch"]
+    }
     _ws, factory = _open(
         tmp_path=tmp_path,
         tools=tools,

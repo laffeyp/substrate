@@ -29,7 +29,9 @@ from substrate.session import (
 )
 from substrate.session.topology import _refuse_all_completed
 from examples.tool_loop.calculator import CALCULATOR
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.plain_respond_to import plain_respond_to
 from tests.support.session_build import session_config
 
@@ -167,7 +169,12 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed="SEED",
-            tools=full_suite(tmp_path),
+            tools=file_and_shell_suite(
+                tmp_path,
+                owner="test",
+                tasks=TaskTable(),
+                environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+            ),
             session_id="s262i",
             workspace_path=str(tmp_path),
             script=[("bash", ["sleep 30"])],

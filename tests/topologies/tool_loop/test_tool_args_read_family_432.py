@@ -37,7 +37,9 @@ from substrate.agents.tools.file_tools import (
 from substrate.agents.tools.image_tools import FetchUrlImage, ReadImage
 from substrate.agents.tools.tool import Tool, as_boolean
 from substrate.agents.tools.tool_arguments import args_schema, decode_args
-from substrate.tools.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 # ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -66,14 +68,18 @@ def _tree(root: Path) -> None:
 
 
 def _suite(root: Path) -> dict[str, Tool]:
-    return full_suite(root)
+    return file_and_shell_suite(
+        root, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
 
 
 # ── the five tools, old vs new ────────────────────────────────────────────────────────────────────
 
 
 def test_read_family_tools_carry_their_structs() -> None:
-    suite = full_suite(".")
+    suite = file_and_shell_suite(
+        Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     expected = {
         "read_file": ReadFile,
         "read_image": ReadImage,
@@ -245,7 +251,9 @@ def test_schema_matches_the_literal(tmp_path: Path, name: str) -> None:
 
 
 def test_decode_builds_each_struct_by_field_order() -> None:
-    suite = full_suite(".")
+    suite = file_and_shell_suite(
+        Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     assert decode_args(suite["read_image"], ["p"]) == ReadImage("p")
     assert decode_args(suite["fetch_url_image"], ["http://x"]) == FetchUrlImage("http://x")
     assert decode_args(suite["list_dir"], ["d"]) == ListDir("d")

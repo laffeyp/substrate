@@ -25,7 +25,9 @@ from substrate.agents.tools.tool_arguments import (
     schema_for,
 )
 from examples.tool_loop.calculator import CALCULATOR
-from substrate.tools.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 _GOLDEN = json.loads(
     (Path(__file__).parent.parent.parent / "fixtures" / "tool_schemas_437.json").read_text()
@@ -33,7 +35,12 @@ _GOLDEN = json.loads(
 
 
 def _builtin_suite() -> dict[str, Tool]:
-    return {**CALCULATOR, **full_suite(".")}
+    return {
+        **CALCULATOR,
+        **file_and_shell_suite(
+            Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ),
+    }
 
 
 def test_the_schema_literal_is_gone() -> None:

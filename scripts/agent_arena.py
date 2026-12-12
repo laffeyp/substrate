@@ -5,8 +5,8 @@
 
 The product is host-native (direct fs, like Claude Code) — this is a TEST harness, not the
 product. Each (model, task) pair runs in its own throwaway `substrate-arena` container: the model
-(on the HOST via Ollama) drives the real FULL_SUITE against the container's `/arena` filesystem,
-free to do anything, and we watch what breaks. Destructive tool use costs nothing here.
+(on the HOST via Ollama) drives the real file and shell tools against the container's `/arena`
+filesystem, free to do anything, and we watch what breaks. Destructive tool use costs nothing here.
 
 The point is edge-case discovery, not a pass/fail grade. A run is flagged CRASH when the loop
 did not finalise cleanly — a non-zero exit, or a `PredicateQuarantined` / `ProducerFailed` /

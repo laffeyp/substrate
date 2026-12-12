@@ -32,12 +32,23 @@ from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.session.delegate import make_delegate
 from substrate.agents.tools.tool import Tool
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
+
+
+def _workspace_suite(root: Path) -> dict[str, Tool]:
+    return file_and_shell_suite(
+        root,
+        owner=str(root.resolve()),
+        tasks=TaskTable(),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    )
 
 
 def _read_only_suite(root: Path) -> dict[str, Tool]:
     keep = {"read_file", "list_dir", "glob", "grep", "web_fetch"}
-    return {k: v for k, v in full_suite(root).items() if k in keep}
+    return {k: v for k, v in _workspace_suite(root).items() if k in keep}
 
 
 async def _run(args: argparse.Namespace) -> int:
@@ -47,7 +58,7 @@ async def _run(args: argparse.Namespace) -> int:
     task = args.task.replace("{workdir}", str(workdir))
     # the suite is ROOTED at the workspace: relative paths and bash resolve inside workdir (the way
     # Claude Code operates in a repo), so the task can say "out.txt", not just an absolute path.
-    child_suite_factory = _read_only_suite if args.read_only else full_suite
+    child_suite_factory = _read_only_suite if args.read_only else _workspace_suite
     suite = child_suite_factory(workdir)
     if args.delegate:
         # a real sub-agent seam: the model hands a subtask to a child agent that runs the REAL model on
@@ -68,7 +79,7 @@ async def _run(args: argparse.Namespace) -> int:
         }
 
     print(
-        f"model={args.model}  workdir={workdir}  tools={'read-only' if args.read_only else 'FULL_SUITE'}"
+        f"model={args.model}  workdir={workdir}  tools={'read-only' if args.read_only else 'file-and-shell'}"
     )
     print(f"task: {task}\n")
 

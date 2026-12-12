@@ -20,7 +20,8 @@ from substrate.kernel.runtime import Runtime
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.agents.tools.background_tasks import TaskTable
-from substrate.tools import full_suite
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel]
@@ -60,7 +61,9 @@ async def test_model_runs_supervises_and_stops_a_background_server(tmp_path: Pat
     (workspace / "hello.txt").write_text("HELLO-103\n")
     owner = "s_realmodel_bg_103"
     tasks = TaskTable()
-    suite = full_suite(workspace, owner=owner, tasks=tasks)
+    suite = file_and_shell_suite(
+        workspace, owner=owner, tasks=tasks, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     tools = {k: suite[k] for k in ("bash", "bash_output", "bash_stop", "bash_tasks")}
     task = (
         f"Step 1: start a web server in the background with the bash tool: cmd "

@@ -44,7 +44,8 @@ from substrate.agents.tools.tool_arguments import ARG_ERROR_KEY, parse_tool_call
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.tool import Tool, as_boolean, positive_int, resolve_path
 from substrate.agents.tools.web_tools import WEB_FETCH_MAX_BYTES, WebFetch
-from substrate.tools.tools import full_suite
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 # ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -104,7 +105,9 @@ def _stateful(ws: Path, call: Callable[[Any], Any]) -> Callable[[Any], Any]:
 
 
 def _suite(ws: Path, *, wrap: dict[str, Callable[[Any], Any]] | None = None) -> dict[str, Tool]:
-    suite = full_suite(ws, owner=OWNER, tasks=TASKS)
+    suite = file_and_shell_suite(
+        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     for name, wrapper in (wrap or {}).items():
         suite[name] = suite[name]._replace(run=wrapper)
     return suite
@@ -126,7 +129,9 @@ def _fresh_task(ws: Path, owner: str = OWNER) -> str:
 
 
 def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
-    suite = full_suite(".", tasks=TASKS)
+    suite = file_and_shell_suite(
+        Path("."), owner="test", tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     assert {n: t.args_type for n, t in suite.items() if t.args_type is not None} == {
         "read_file": ReadFile,
         "read_image": ReadImage,
@@ -272,7 +277,9 @@ def test_bash_pinned(
 ) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
-    base = full_suite(ws, owner=OWNER, tasks=TASKS)["bash"]
+    base = file_and_shell_suite(
+        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )["bash"]
     suite = _suite(ws, wrap={"bash": lambda s: _norm(base.run(s))})
     assert mask_root(observe(suite, "bash", at_root(named, ws)), ws) == (args, result)
 
@@ -316,7 +323,9 @@ def test_bash_output_pinned(
 ) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
-    new_tool = full_suite(ws, owner=OWNER, tasks=TASKS)["bash_output"]
+    new_tool = file_and_shell_suite(
+        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )["bash_output"]
     suite = _suite(ws, wrap={"bash_output": _with_task(ws, new_tool.run, _put_struct)})
     assert mask_root(observe(suite, "bash_output", at_root(named, ws)), ws) == (args, result)
 
@@ -332,7 +341,9 @@ def test_bash_stop_pinned(
 ) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
-    new_tool = full_suite(ws, owner=OWNER, tasks=TASKS)["bash_stop"]
+    new_tool = file_and_shell_suite(
+        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )["bash_stop"]
     suite = _suite(ws, wrap={"bash_stop": _with_task(ws, new_tool.run, _put_struct)})
     assert mask_root(observe(suite, "bash_stop", at_root(named, ws)), ws) == (args, result)
 
@@ -351,7 +362,9 @@ def test_bash_tasks_pinned(
     ws = tmp_path / "ws"
     ws.mkdir()
     owner = f"{TASKS_OWNER}:{tmp_path.name}"
-    base = full_suite(ws, owner=owner, tasks=TASKS)["bash_tasks"]
+    base = file_and_shell_suite(
+        ws, owner=owner, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )["bash_tasks"]
     suite = _suite(ws, wrap={"bash_tasks": lambda s: _norm(base.run(s))})
     try:
         for _ in range(started):
@@ -413,7 +426,12 @@ def test_kept_coercion_helpers_still_live_in_tools() -> None:
 def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -> None:
     """The loop's `required_params` check (`tool_loop/__init__.py`) answers a call with too few
     positional args before the body runs, so a missing required field never reaches a Struct."""
-    suite = {**CALCULATOR, **full_suite(tmp_path, owner=OWNER, tasks=TASKS)}
+    suite = {
+        **CALCULATOR,
+        **file_and_shell_suite(
+            tmp_path, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ),
+    }
     underspecified = {
         "edit_file": {"path": "p", "search": "s"},
         "write_file": {"path": "p"},

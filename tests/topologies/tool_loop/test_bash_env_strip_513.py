@@ -14,7 +14,9 @@ from pathlib import Path
 import pytest
 
 from substrate.agents.tools.shell_tool import Bash
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 LAUNCH_VARS = (
     "SUBSTRATE_PYTHONHOME",
@@ -49,7 +51,9 @@ def _assert_var_not_set(stdout: str, var: str) -> None:
 
 
 def test_bash_strips_substrate_launch_vars(launch_vars_set: None, tmp_path: Path) -> None:
-    out = full_suite(tmp_path)["bash"].run(Bash("env | sort"))
+    out = file_and_shell_suite(
+        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )["bash"].run(Bash("env | sort"))
     stdout = str(out.get("stdout", ""))
     for var in LAUNCH_VARS:
         _assert_var_not_set(stdout, var)
@@ -60,7 +64,9 @@ def test_bash_keeps_other_variables(launch_vars_set: None, tmp_path: Path) -> No
 
     os.environ["KEEP_ME"] = "still-here"
     try:
-        out = full_suite(tmp_path)["bash"].run(Bash("env | sort"))
+        out = file_and_shell_suite(
+            tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        )["bash"].run(Bash("env | sort"))
         stdout = str(out.get("stdout", ""))
         assert "KEEP_ME=still-here" in stdout
         for var in LAUNCH_VARS:

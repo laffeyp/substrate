@@ -66,7 +66,8 @@ from substrate.agents.tools.file_tools import (
     write_file,
 )
 from substrate.agents.tools.shell_tool import Bash
-from substrate.tools.tools import FULL_SUITE
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
 
 __all__ = [
     "PathEscapeError",
@@ -140,45 +141,48 @@ def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:
 
     Same signatures + describe strings as the production tools; only
     the resolver changes."""
+    product = file_and_shell_suite(
+        root, owner="sandbox", tasks=TaskTable(), environment_exclusions=frozenset()
+    )
     return {
         "read_file": Tool(
             "read_file",
-            FULL_SUITE["read_file"].describe,  # the product tool's own text (UI sprint 097)
+            product["read_file"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_read_file, root),
             args_type=ReadFile,
         ),
         "list_dir": Tool(
             "list_dir",
-            FULL_SUITE["list_dir"].describe,  # the product tool's own text (UI sprint 097)
+            product["list_dir"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_list_dir, root),
             args_type=ListDir,
         ),
         "glob": Tool(
             "glob",
-            FULL_SUITE["glob"].describe,  # the product tool's own text (UI sprint 097)
+            product["glob"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_glob, root),
             args_type=Glob,
         ),
         "grep": Tool(
             "grep",
-            FULL_SUITE["grep"].describe,  # the product tool's own text (UI sprint 097)
+            product["grep"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_grep, root),
             args_type=Grep,
         ),
         "edit_file": Tool(
             "edit_file",
-            FULL_SUITE["edit_file"].describe,  # the product tool's own text (UI sprint 097)
+            product["edit_file"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_edit_file, root),
             args_type=EditFile,
         ),
         "write_file": Tool(
             "write_file",
-            FULL_SUITE["write_file"].describe,  # the product tool's own text (UI sprint 097)
+            product["write_file"].describe,  # the product tool's own text (UI sprint 097)
             False,
             partial(_sandboxed_write_file, root),
             args_type=WriteFile,

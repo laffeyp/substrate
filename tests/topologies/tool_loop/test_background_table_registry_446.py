@@ -19,7 +19,8 @@ from substrate.session import SessionEndRequested, UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.agents.tools import background_tasks
 from substrate.agents.tools.background_tasks import TaskTable
-from substrate.tools import tools as T
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from tests.support.session_build import session_config
 
 _TABLES: list[TaskTable] = []
@@ -28,13 +29,18 @@ _TABLES: list[TaskTable] = []
 def _registry(
     tmp_path: Path, name: str, suites: dict[str, dict[str, Any]]
 ) -> tuple[SessionRegistry, TaskTable]:
-    """A registry whose sessions are built with `full_suite(tasks=tasks)` and whose session-end
-    callback stops that same `tasks`, as the daemon wires them; each session's suite is kept in
-    `suites` so the test can call its bash tools directly."""
+    """A registry whose sessions are built with `file_and_shell_suite(tasks=tasks)` and whose
+    session-end callback stops that same `tasks`, as the daemon wires them; each session's suite
+    is kept in `suites` so the test can call its bash tools directly."""
     tasks = TaskTable()
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        suite = T.full_suite(Path(m.workspace), owner=m.session_id, tasks=tasks)
+        suite = file_and_shell_suite(
+            Path(m.workspace),
+            owner=m.session_id,
+            tasks=tasks,
+            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        )
         suites[m.session_id] = suite
         return session_topology(
             config=session_config(
@@ -139,8 +145,15 @@ def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
     assert task_a.poll() == "running", "ending the session in registry B left A's task alone"
 
 
-def test_a_suite_built_without_a_table_gets_its_own_fresh_one(tmp_path: Path) -> None:
-    one, two = T.full_suite(tmp_path, owner="o"), T.full_suite(tmp_path, owner="o")
+def test_two_suites_built_with_their_own_tables_do_not_share_tasks(tmp_path: Path) -> None:
+    one, two = (
+        file_and_shell_suite(
+            tmp_path, owner="o", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ),
+        file_and_shell_suite(
+            tmp_path, owner="o", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ),
+    )
     task_id = _start(one)
     try:
         with pytest.raises(KeyError):

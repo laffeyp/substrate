@@ -27,7 +27,9 @@ from substrate.agents.command_line.stream_parsers import (
 from substrate.session import UserMessage, session_topology
 from substrate.session.mcp_channel import McpChannels
 from examples.tool_loop.calculator import CALCULATOR
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.testing import normalize
 from substrate.testing import pin_frames
 from tests.support.session_build import session_config
@@ -90,7 +92,15 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
             driver_name="fake-harness",
             driver_context_tokens=100_000,
             seed="SEED",
-            tools={**CALCULATOR, **full_suite(tmp_path / "ws", owner=SID)},
+            tools={
+                **CALCULATOR,
+                **file_and_shell_suite(
+                    tmp_path / "ws",
+                    owner=SID,
+                    tasks=TaskTable(),
+                    environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+                ),
+            },
             session_id=SID,
             workspace_path=str(tmp_path / "ws"),
             first_turn_user_message=um,
@@ -123,7 +133,9 @@ def test_a_call_with_no_running_step_is_an_error() -> None:
 
 
 def test_tools_list_names_every_tool_with_its_schema(tmp_path: Path) -> None:
-    tools = full_suite(tmp_path)
+    tools = file_and_shell_suite(
+        tmp_path, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
     channels = McpChannels()
     listed = {t["name"]: t for t in channels.tool_list(tools)}
     assert set(listed) == set(tools)
@@ -233,7 +245,9 @@ def test_a_call_routes_by_session_id_to_the_channel_the_session_opened() -> None
     the daemon routes a `tools/call` by session id through the same object, the model step takes
     it off the channel, and `deliver` returns the result to the request that is waiting."""
     channels = McpChannels()
-    tools = full_suite(Path("."))
+    tools = file_and_shell_suite(
+        Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
 
     async def during_a_step() -> tuple[dict[str, Any] | None, Any]:
         with channels.open(SID, tools) as channel:
@@ -259,7 +273,9 @@ def test_a_call_routes_by_session_id_to_the_channel_the_session_opened() -> None
 
 def test_two_registries_channels_are_independent() -> None:
     one, two = McpChannels(), McpChannels()
-    tools = full_suite(Path("."))
+    tools = file_and_shell_suite(
+        Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
 
     async def during_a_step() -> tuple[Any, Any]:
         with one.open(SID, tools):

@@ -36,7 +36,9 @@ from substrate.topologies.tool_loop.agency import (
     aggregate_agency,
     score_agency,
 )
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 _DEFAULT_TASK = (
     "Build a working command-line Hangman game in Python at {workdir}/hangman.py: a small built-in "
@@ -99,7 +101,12 @@ async def _score_one(
     # without it the record lives in the tempdir workspace and dies with it (scores still persist).
     record = record_root if record_root is not None else workdir / "record"
     task = prompt.replace("{workdir}", str(workdir))
-    suite = full_suite(workdir)
+    suite = file_and_shell_suite(
+        workdir,
+        owner=str(workdir.resolve()),
+        tasks=TaskTable(),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    )
     try:
         await Runtime(record).run(
             tool_loop_topology(

@@ -22,7 +22,9 @@ from substrate.session.run import RunSpec
 from substrate.session import SessionEndRequested, UserMessage, session_topology
 from substrate.session.vocabulary import RunRole, RunSession
 from substrate.session.registry import SessionManifest, SessionRegistry
-from substrate.tools import full_suite
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.session.workspace import ensure_repository
 from tests.support.session_build import session_config
 from tests.support.tool_bytes import run_decoded
@@ -99,7 +101,9 @@ def _start_run(runs: hold.RunTable, tmp_path: Path, sid: str, run_id: str, scrip
     worker = session_topology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            tools=full_suite(repo),
+            tools=file_and_shell_suite(
+                repo, owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+            ),
             session_id=f"s_{run_id}",
             workspace_path=str(repo),
             script=script,

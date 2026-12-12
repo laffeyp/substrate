@@ -26,8 +26,9 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools import TOOL_NAME_BUILD, full_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_BUILD
 from .. import session_topology
 from ..config import SessionConfig
 from ..model_class import class_variant
@@ -109,7 +110,9 @@ def start_build(
         driver_name=driver_name,
         driver_context_tokens=driver_context_tokens,
         seed="",
-        tools=full_suite(wt, owner=session_id, tasks=tasks),
+        tools=file_and_shell_suite(
+            wt, owner=session_id, tasks=tasks, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ),
         session_id=session_id,
         workspace_path=str(wt),
         bundle=bundle,

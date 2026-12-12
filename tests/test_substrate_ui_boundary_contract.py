@@ -44,9 +44,9 @@ def _resolves(path: str, name: str) -> bool:
 
 def test_boundary_list_is_the_expected_shape() -> None:
     """The committed contract's size is pinned, so a dropped or added name is a deliberate edit."""
-    assert len(BOUNDARY_NAMES) == 118
-    assert len(set(BOUNDARY_NAMES)) == 118
-    assert len({path for path, _ in BOUNDARY_NAMES}) == 46
+    assert len(BOUNDARY_NAMES) == 119
+    assert len(set(BOUNDARY_NAMES)) == 119
+    assert len({path for path, _ in BOUNDARY_NAMES}) == 47
 
 
 @pytest.mark.parametrize(("path", "name"), BOUNDARY_NAMES, ids=lambda v: str(v))

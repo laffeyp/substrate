@@ -28,7 +28,14 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from tests.support.tool_loop import scripted_loop
 from substrate.agents.tool_loop.events import ToolProgress
-from substrate.tools.tools import FULL_SUITE
+from substrate.agents.tools.background_tasks import TaskTable
+from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools import SUBSTRATE_LAUNCH_VARS
+
+
+SUITE = file_and_shell_suite(
+    Path("."), owner="test", tasks=TaskTable(), environment_exclusions=SUBSTRATE_LAUNCH_VARS
+)
 
 
 @pytest.mark.timeout(30)
@@ -39,7 +46,7 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
     cmd = "echo one; sleep 0.05; echo two; sleep 0.05; echo three"
     await Runtime(root).run(
         scripted_loop(
-            tools=FULL_SUITE,
+            tools=SUITE,
             deterministic=False,
             max_steps=4,
             script=[("bash", [cmd])],
@@ -82,7 +89,7 @@ async def test_bash_progress_stream_is_byte_identical_to_the_contextvar_era(tmp_
     root = tmp_path / "rec"
     cmd = "echo one; sleep 0.2; echo two; sleep 0.2; printf 'tail-no-newline'"
     await Runtime(root).run(
-        scripted_loop(tools=FULL_SUITE, deterministic=False, max_steps=4, script=[("bash", [cmd])])
+        scripted_loop(tools=SUITE, deterministic=False, max_steps=4, script=[("bash", [cmd])])
     )
     payloads = [e["payload"] for e in read_record(root) if e.get("kind") == "ToolProgress"]
     base = {"call_id": "c0", "tool": "bash", "step": 0}

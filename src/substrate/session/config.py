@@ -85,7 +85,7 @@ class SessionConfig(Struct, frozen=True):
     # session built without MCP (`mcp=False`) never reaches it.
     channels: McpChannels | None = None
     # The session service's bash-task table: the model step drains this session's ended
-    # tasks from it. The caller builds the session's `full_suite(tasks=...)` with the same table, so
+    # tasks from it. The caller builds the session's suite with `tasks=` set to the same table, so
     # the tools that start a task and the step that reports it hold one table. None: the session
     # has no bash tasks to report.
     tasks: TaskTable | None = None
