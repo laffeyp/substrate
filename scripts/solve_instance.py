@@ -23,7 +23,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.assay.swebench import make_prediction, read_resolved, run_swebench
 from substrate.models import OllamaResponder

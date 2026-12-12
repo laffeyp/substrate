@@ -9,10 +9,12 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_range
+from substrate.kernel.log.record_reader import read_range
 from substrate.kernel.errors import RecordGapError
-from substrate.kernel.log import record as record_mod
-from substrate.kernel.log.record import RecordWriter, read_record, sealed_segments
+from substrate.kernel.log import record_reader as reader_mod
+from substrate.kernel.log import record_writer as record_mod
+from substrate.kernel.log.record_reader import read_record, sealed_segments
+from substrate.kernel.log.record_writer import RecordWriter
 
 
 def _write(root: Path, n: int, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -50,13 +52,13 @@ def test_segments_before_the_range_are_not_read(
     root = tmp_path / "rec"
     _write(root, 60, monkeypatch)
     opened: list[str] = []
-    real = record_mod._read_bytes_nofollow
+    real = reader_mod._read_bytes_nofollow
 
     def spy(path: Path) -> Any:
         opened.append(Path(path).name)
         return real(path)
 
-    monkeypatch.setattr(record_mod, "_read_bytes_nofollow", spy)
+    monkeypatch.setattr(reader_mod, "_read_bytes_nofollow", spy)
     list(read_range(root, 55, 59))
     sealed = [p.name for p in sealed_segments(root)]
     assert sealed[0] not in opened, opened
@@ -91,16 +93,16 @@ def test_a_range_in_one_large_hot_segment_reads_from_the_end(
     rec.close()
     assert sealed_segments(root) == []
     read: list[int] = []
-    real_read = record_mod.os.read
+    real_read = reader_mod.os.read
 
     def counting_read(fd: int, n: int) -> bytes:
         data = real_read(fd, n)
         read.append(len(data))
         return data
 
-    monkeypatch.setattr(record_mod.os, "read", counting_read)
+    monkeypatch.setattr(reader_mod.os, "read", counting_read)
     got = list(read_range(root, 19_990, 19_999))
-    monkeypatch.setattr(record_mod.os, "read", real_read)
+    monkeypatch.setattr(reader_mod.os, "read", real_read)
     assert [e["seq"] for e in got] == list(range(19_990, 20_000))
     size = sum(f.stat().st_size for f in root.glob("events-*.jsonl"))
     assert sum(read) < size / 4, (sum(read), size)

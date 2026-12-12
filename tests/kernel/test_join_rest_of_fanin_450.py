@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import Ctx
 from substrate.joins import Join

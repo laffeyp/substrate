@@ -39,7 +39,7 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate.kernel.errors", "RecordGapError"),
     ("substrate.kernel.lifecycle", "ProducerCancelled"),
     ("substrate.kernel.envelope", "Subscription"),
-    ("substrate.kernel.log.record", "read_record"),
+    ("substrate.kernel.log.record_reader", "read_record"),
     ("substrate.kernel.producer", "Producer"),
     ("substrate.kernel.runtime", "Runtime"),
     ("substrate.kernel.topology", "Initial"),

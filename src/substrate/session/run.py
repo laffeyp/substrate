@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.trigger import Once
 from ..kernel.topology import Fragment
 from ..kernel.producer import Producer

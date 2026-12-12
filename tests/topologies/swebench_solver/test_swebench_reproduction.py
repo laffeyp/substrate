@@ -5,7 +5,7 @@ producer emitting a ReproductionTest, and the death-catch (a model error -> empt
 
 from substrate.termination import any_of, quiescence, threshold_count
 from substrate.models import ModelRequest, ModelResponse
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
@@ -173,7 +173,7 @@ async def test_repro_generator_k_greater_than_one_gathers_k_calls(tmp_path):  # 
     # the SAME response for K identical prompts (that IS deterministic behaviour); the K
     # variance in production comes from a real sampling model (temperature > 0). This test
     # verifies the plumbing — the K wrapper, the K metering, the single combined ReproductionTest.
-    from substrate.kernel.log.record import read_record
+    from substrate.kernel.log.record_reader import read_record
     from substrate.kernel.runtime import Runtime
     from substrate.kernel.topology import Initial, Topology
     from substrate.kernel.producer import Producer

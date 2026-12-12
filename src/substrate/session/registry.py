@@ -78,7 +78,7 @@ from msgspec import Struct
 
 from substrate.kernel.kinds import RUN_FINALISED, RunStatus, TERMINATION_MATCHED
 from substrate.kernel.errors import RecordGapError
-from substrate.kernel.log.record import (
+from substrate.kernel.log.record_reader import (
     has_torn_tail,
     read_first_envelope,
     read_record,

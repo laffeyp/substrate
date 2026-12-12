@@ -16,7 +16,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from ..kernel.kinds import RUN_STARTED
 from ..language import parse, profile, words
 from ..language import relation as rel

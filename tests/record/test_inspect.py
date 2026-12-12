@@ -9,7 +9,7 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
 from substrate.record import explain_producer, first_divergence, trace_ancestry, view_at

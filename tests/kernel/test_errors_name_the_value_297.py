@@ -17,7 +17,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.kernel.kinds import PRODUCER_FAILED
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.termination import quiescence
 from substrate.kernel.topology import Initial, Topology

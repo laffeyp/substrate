@@ -9,7 +9,7 @@ import statistics
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.session.language_view import language_view
 from substrate.language.drift import DEFAULT_DRIFT

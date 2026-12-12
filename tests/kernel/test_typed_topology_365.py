@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import Once
 from substrate.termination import all_completed

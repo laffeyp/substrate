@@ -12,7 +12,7 @@ from msgspec import Struct
 
 from substrate.composition import EmbeddedSubstrate
 from substrate.kernel.envelope import Subscription
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.termination import quiescence, threshold_count
 from substrate.kernel.producer import Embedded, Producer

@@ -9,7 +9,7 @@ import math
 
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.encoding import safe_raw, try_canonical
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.testing import assert_event, assert_no_event
 from tests.kernel.robustness_topologies import (

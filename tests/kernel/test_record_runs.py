@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from substrate.kernel.log.live import attach
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 

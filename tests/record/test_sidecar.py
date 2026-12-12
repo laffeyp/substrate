@@ -12,7 +12,7 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.log.sidecar import read_sidecar
 from substrate.kernel.runtime import Runtime
 from substrate.record import first_divergence

@@ -30,7 +30,7 @@ from substrate.kernel.kinds import (
     TERMINATION_MATCHED,
 )
 from substrate.kernel.errors import FrameTooLargeError
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.termination import Decision
 from substrate.kernel.trigger import PerEvent
@@ -94,7 +94,7 @@ async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_p
 async def test_a_failed_append_consumes_no_seq(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate.kernel.log.record import RecordWriter
+    from substrate.kernel.log.record_writer import RecordWriter
 
     real_append = RecordWriter.append
     state = {"failed": False}

@@ -12,7 +12,7 @@ import os
 from msgspec import Struct
 
 from substrate.kernel.log.live import LiveRecord, attach
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.termination import threshold_count
 from substrate.kernel.topology import Initial, Topology
@@ -85,7 +85,7 @@ async def test_follow_across_a_segment_roll_no_duplicate_or_skipped_frames(tmp_p
     # not the basename. Force segment rolls by shrinking SEGMENT_MAX_BYTES, follow the live
     # record, and assert the followed seq stream is exactly the recorded one — no frame
     # re-yielded when a hot segment seals (`.open` dropped, index unchanged) and none skipped.
-    import substrate.kernel.log.record as record_mod
+    import substrate.kernel.log.record_writer as record_mod
 
     monkeypatch.setattr(record_mod, "SEGMENT_MAX_BYTES", 256)  # roll every few frames
 

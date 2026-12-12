@@ -19,7 +19,7 @@ from ..kernel.trigger import PerEvent
 from ..views import KindCount
 from ..record import first_divergence, trace_ancestry, view_at
 from ..replay import replay
-from ..kernel.log.record import read_record
+from ..kernel.log.record_reader import read_record
 from .result import CheckResult, Status
 from .run_checks import BASIC, COUNTER, CountReached
 

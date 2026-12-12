@@ -113,7 +113,7 @@ def test_cli_resume_continues_paused_run(tmp_path):
     assert resumed.exit_code == EXIT_OK, resumed.output
     assert str(root) in resumed.stdout
 
-    from substrate.kernel.log.record import read_record
+    from substrate.kernel.log.record_reader import read_record
 
     kinds = [e["kind"] for e in read_record(root)]
     assert "Approve" in kinds and "S2" in kinds and "substrate.RunFinalised" in kinds
@@ -307,7 +307,7 @@ def test_tail_filters_compose(tmp_path):
 def test_inspect_why_cites_seq(tmp_path):
     root = _run_record(tmp_path)
     # find the counter instance
-    from substrate.kernel.log.record import read_record
+    from substrate.kernel.log.record_reader import read_record
 
     started = next(e for e in read_record(root) if e["kind"] == "substrate.ProducerStarted")
     inst = started["payload"]["producer"]["instance"]

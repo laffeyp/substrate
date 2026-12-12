@@ -34,7 +34,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.record import all_divergences
 from substrate.kernel.constants import INITIAL_TRIGGER_ID
 from substrate.kernel.kinds import RUN_STARTED, TRIGGER_FIRED

@@ -67,7 +67,7 @@ from .kinds import RunPhase
 from .trigger import Logical
 
 if TYPE_CHECKING:
-    from .log.record import RecordWriter
+    from .log.record_writer import RecordWriter
     from .runtime import Runtime
     from .topology import Registration
 

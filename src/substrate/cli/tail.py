@@ -11,7 +11,7 @@ import click
 
 from substrate.kernel.kinds import RUN_FINALISED
 from substrate.kernel.log.live import attach
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 
 from . import main
 from ._common import (

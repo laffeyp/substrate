@@ -29,7 +29,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.session import ModelReply, ModelThinking, UserMessage
 from substrate.session.record import (
     SessionRecord,

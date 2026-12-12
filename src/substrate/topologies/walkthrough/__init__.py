@@ -30,7 +30,7 @@ from substrate.kernel.kinds import (
     PRODUCER_EMITTED_INVALID,
     TERMINATION_MATCHED,
 )
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from ...models import ModelRequest
 from substrate.models import OllamaResponder

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import msgspec
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import DeterministicResponder
 from substrate.session import Attachment, UserMessage, session_topology

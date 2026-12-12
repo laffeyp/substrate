@@ -983,7 +983,7 @@ def batch_grade_from_records(
     SwebenchExtractOnlyOracle already carries `passed=False` for those).
     """
     from substrate.kernel.errors import RecordGapError, RecordIncompleteError
-    from substrate.kernel.log.record import read_record
+    from substrate.kernel.log.record_reader import read_record
 
     records_dir = Path(records_dir)
     report_dir = Path(report_dir)

@@ -12,7 +12,7 @@ from pathlib import Path
 from click.testing import CliRunner
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.producer import Producer
 from substrate.kernel.topology import Initial, Topology, register_topology
 from substrate.termination import quiescence

@@ -9,7 +9,7 @@ failure), (c) the summary tally, and (d) that it accepts both a root path and an
 of envelopes — the inspect-surface contract.
 """
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.record import narrate, narration_summary
 from substrate import topologies as bundled
 

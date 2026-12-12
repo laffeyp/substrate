@@ -33,7 +33,7 @@ from msgspec import UNSET, Struct
 
 from ...kernel.kinds import RunStatus
 from substrate.kernel.kinds import RUN_STARTED
-from substrate.kernel.log.record import read_first_envelope, read_record
+from substrate.kernel.log.record_reader import read_first_envelope, read_record
 from substrate.record import first_divergence, narrate, narration_summary, run_graph
 from substrate.tools import Tool, ToolContext, positive_int
 
@@ -251,7 +251,7 @@ def _extract_terminal_output(record_root: str) -> Any:
     Solved, Synthesis). Returns None on empty record or read failure."""
     from pathlib import Path
 
-    from substrate.kernel.log.record import read_record
+    from substrate.kernel.log.record_reader import read_record
 
     try:
         envelopes = list(read_record(Path(record_root)))

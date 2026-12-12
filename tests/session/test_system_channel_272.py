@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import CliResponder, ModelRequest, OllamaResponder
 from tests.support.async_respond_to import channel_respond_to

@@ -15,7 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate.kernel.log import framing
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.models import DeterministicResponder
 from substrate.session import SessionEndRequested, UserMessage
 from substrate.session import registry as sr

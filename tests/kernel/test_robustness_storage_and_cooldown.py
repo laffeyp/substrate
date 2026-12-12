@@ -5,7 +5,7 @@ import pytest
 
 from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.kernel.errors import BusLockedError
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from tests.kernel.robustness_topologies import (
     big_resolved_topo,

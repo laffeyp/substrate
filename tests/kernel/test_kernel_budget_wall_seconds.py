@@ -28,7 +28,7 @@ import warnings
 
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Budget, Cap
 from substrate.termination import quiescence

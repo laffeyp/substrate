@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.models import CliResponder, ModelRequest
 from substrate.models.harness_streams import (

@@ -7,7 +7,7 @@ sequence is asserted exactly (single-producer) or by event/count (concurrent).""
 
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.trigger import PerEvent
 from substrate.termination import quiescence, threshold_count

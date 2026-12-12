@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from tests.support.tool_bytes import run_decoded
-from substrate.kernel.log.record import read_record
+from substrate.kernel.log.record_reader import read_record
 from substrate.models import DeterministicResponder
 from substrate.session.runs.build import (
     Card,
