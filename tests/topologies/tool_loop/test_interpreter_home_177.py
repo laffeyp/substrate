@@ -9,23 +9,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
-from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env, release_python_home
-from substrate.agents.patterns.coding_flow.gate import gate_environment
+from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env
 from substrate.agents.tools.shell_tool import Bash
 from substrate.tools import full_suite
+from tests.support.python_home import BUNDLE
 
-BUNDLE = "/Applications/Substrate.app/Contents/Resources/python"
 SHOW = 'printf "%s" "${PYTHONHOME-unset}"'
-
-
-@pytest.fixture
-def released(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PYTHONHOME", BUNDLE)
-    monkeypatch.setenv(OWN_PYTHONHOME, "")
-    monkeypatch.delenv(OWN_PYTHONHOME)
-    release_python_home()
 
 
 def test_the_release_moves_the_home_aside(released: None) -> None:
@@ -39,18 +28,3 @@ def test_the_release_moves_the_home_aside(released: None) -> None:
 def test_a_sessions_bash_gets_no_home(released: None, tmp_path: Path) -> None:
     out = full_suite(tmp_path)["bash"].run(Bash(SHOW))
     assert "unset" in str(out) and BUNDLE not in str(out)
-
-
-def test_the_coding_gate_gets_the_home_back(released: None) -> None:
-    assert gate_environment(own_interpreter_env())["PYTHONHOME"] == BUNDLE
-
-
-def test_nothing_changes_without_a_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    import os
-
-    monkeypatch.delenv("PYTHONHOME", raising=False)
-    monkeypatch.delenv(OWN_PYTHONHOME, raising=False)
-    release_python_home()
-    assert OWN_PYTHONHOME not in os.environ and "PYTHONHOME" not in gate_environment(
-        own_interpreter_env()
-    )

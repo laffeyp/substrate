@@ -26,39 +26,13 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences
 from substrate import topologies as bundled
-from substrate.topologies import _code_review, _fanout_review_ci
+from substrate.topologies import _fanout_review_ci
 
 _GOLDEN = Path(__file__).parent.parent / "golden"
 
 
 def _name_map(stem: str) -> dict[str, str]:
     return json.loads((_GOLDEN / f"name_map_{stem}_379.json").read_text())
-
-
-async def test_code_review_declaration_equals_committed_record(tmp_path: Path) -> None:
-    """A fresh CI run of the converted ``code_review`` declaration equals the committed ci_mode
-    record under the code_review name map — zero divergences."""
-    committed = bundled.record_path("code_review")
-    new_root = tmp_path / "code_review"
-    await Runtime(new_root).run(_code_review())
-
-    # the five reviewer kinds are a contract and must still name the record
-    kinds = {
-        e["payload"]["producer"]["kind"]
-        for e in read_record(str(new_root))
-        if e["kind"] == "substrate.ProducerStarted"
-    }
-    assert {
-        "reviewer-security",
-        "reviewer-performance",
-        "reviewer-style",
-        "reviewer-correctness",
-        "reviewer-clarity",
-        "judge",
-    } <= kinds
-
-    diffs = all_divergences(str(committed), str(new_root), _name_map("code_review"))
-    assert diffs == [], f"code_review: {diffs}"
 
 
 async def test_fanout_review_declaration_equals_committed_record(tmp_path: Path) -> None:

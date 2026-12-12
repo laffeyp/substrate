@@ -64,7 +64,7 @@ Candidate, a validator runs the gate on each in parallel, and when a round's ver
 judge selects the gate-passing candidate — or, if none pass, feeds every failure back into a fresh
 round (bounded), or gives up (Exhausted). CI proves the wiring on canned candidates against the real
 gate; the `@realmodel` walkthrough runs a real local-coder ensemble. Code + tests:
-`agents/patterns/coding_flow/` and `tests/topologies/test_coding_flow.py`.
+`agents/patterns/coding_flow/` and `tests/agents/patterns/test_coding_flow.py`.
 
 ## Walkthrough mode (real local LLMs)
 
