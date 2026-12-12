@@ -19,10 +19,9 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
+from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools.tools import (
     ARG_ERROR_KEY,
-    Tool,
-    ToolContext,
     args_schema,
     decode_args,
     ollama_tools,

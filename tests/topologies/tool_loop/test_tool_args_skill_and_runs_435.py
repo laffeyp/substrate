@@ -27,8 +27,8 @@ from substrate.session.runs.hold import RunArgs, make_run_tool
 from substrate.session.runs.review import ReviewArgs
 from substrate.session import skills as new_skills
 from substrate.session.skills import SkillArgs
+from substrate.agents.tools.tool import Tool
 from substrate.tools.tools import (
-    Tool,
     _schema_for,
     args_schema,
     decode_args,

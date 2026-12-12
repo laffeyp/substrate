@@ -49,10 +49,10 @@ from ..kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFai
 from ..topologies.tool_loop import _tool_factory as _tool_loop_tool_factory
 from substrate.tools.background import TaskStatus
 from ..topologies.tool_loop.kinds import ToolCallOrigin
+from substrate.agents.tools.tool import Tool
 from substrate.tools import (
     TOOL_NAME_BUILD,
     TOOL_NAME_REVIEW,
-    Tool,
     ollama_tools,
     parse_tool_call,
     suite_describe,

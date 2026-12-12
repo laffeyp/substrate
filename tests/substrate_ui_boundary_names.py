@@ -5,7 +5,7 @@
 Each pair is `(path, name)`: substrate-ui's `substrate_boundary.py` does
 `from <path> import <name>`. The 118 pairs below were copied once, by hand,
 from that module's import statements (substrate-ui card 540) — 118 names across
-39 substrate paths. This is a consumer-driven contract fixture: substrate owns
+40 substrate paths. This is a consumer-driven contract fixture: substrate owns
 the list and the check (`test_substrate_ui_boundary_contract.py`), so a substrate
 rename that would break substrate-ui fails substrate's own gate first.
 
@@ -21,15 +21,16 @@ the contract protects the attribute substrate actually exposes.
 
 from __future__ import annotations
 
-# (substrate path, imported name). 118 pairs, 39 paths. Order follows
+# (substrate path, imported name). 118 pairs, 40 paths. Order follows
 # substrate_boundary.py's import statements.
 BOUNDARY_NAMES: list[tuple[str, str]] = [
-    # 118 pairs, 39 paths
+    # 118 pairs, 40 paths
     ("substrate", "session"),
     ("substrate", "topologies"),
     ("substrate.agents.model_call", "ModelRequest"),
     ("substrate.agents.model_call", "ModelResponse"),
     ("substrate.agents.model_call", "ModelUsage"),
+    ("substrate.agents.tools.tool", "Tool"),
     ("substrate.assay.cells", "read_meta"),
     ("substrate.assay.cells", "read_rows"),
     ("substrate.assay.cells", "report_from_cells"),
@@ -126,7 +127,6 @@ BOUNDARY_NAMES: list[tuple[str, str]] = [
     ("substrate", "threshold_count"),
     ("substrate.testing", "assert_event"),
     ("substrate.testing", "assert_no_event"),
-    ("substrate.tools", "Tool"),
     ("substrate.tools", "full_suite"),
     ("substrate.tools.background", "TaskStatus"),
     ("substrate.tools.background", "TaskTable"),

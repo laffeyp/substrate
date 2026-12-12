@@ -30,7 +30,8 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.topologies.tool_loop import tool_loop_topology
 from substrate.session.delegate import make_delegate
-from substrate.tools import CALCULATOR, Tool, full_suite
+from substrate.agents.tools.tool import Tool
+from substrate.tools import CALCULATOR, full_suite
 
 
 def _read_only_suite(root: Path) -> dict[str, Tool]:

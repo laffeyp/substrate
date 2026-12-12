@@ -116,6 +116,7 @@ Superseded drafts under `docs/specs/product_spec/`, `docs/specs/technical_spec/`
 | `ExternalEvent`, `append_at_rest`, `RecordNotAtRestError` | `substrate/kernel/external_event.py` | What an event from outside the topology must be (`ExternalEvent`: not a reserved kind, canonical; built by `resume`, `inject_event` and `append_at_rest`), and how it is appended to a record at rest under its lock: after a pause the event and the pause restated, after a `RunFinalised` the next run's `RunStarted`, the event and a pause; writes those frames (B11, B10, B9). |
 | One model call (`ModelUsage`, `ModelRequest`, `ModelResponse`, `Responder`, `joined_prompt`) | `substrate/agents/model_call.py` | The shape of a model call and its metered result; writes no state (B6 with A1). |
 | A prompt's token count (`count_tokens`, `CLAUDE_FACTOR`, `TOKENIZER_NAME`, the tokenizer file) | `substrate/agents/token_count.py`, `substrate/agents/tokenizers/` | Which tokenizer and the per-model factor; caches only (B6, ruling 3). |
+| What a tool is to the loop (`Tool`, `ToolContext`, `ToolCancelled`) | `substrate/agents/tools/tool.py` | The fields of a tool (name, describe, deterministic, run, schema, args_type), what the producer hands a body for one call, and the interrupt a walking tool raises; writes no state (A3). Each argument Struct stays in `substrate/tools/tools.py`, which owns its body until A6 splits the bodies. |
 
 ---
 

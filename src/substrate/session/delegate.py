@@ -32,7 +32,8 @@ from msgspec import Struct
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.errors import describe_error
-from substrate.tools import TOOL_NAME_DELEGATE, Tool, ToolContext
+from substrate.agents.tools.tool import Tool, ToolContext
+from substrate.tools import TOOL_NAME_DELEGATE
 from substrate.session.context_slice import extract_context_slice
 from substrate.session.registry import (
     SessionEndedMidTurn,

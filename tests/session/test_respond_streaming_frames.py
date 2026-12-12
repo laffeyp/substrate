@@ -19,7 +19,8 @@ from substrate.agents.model_call import ModelRequest, ModelResponse
 from substrate.models.models import ToolStreamEvent
 from substrate.session import UserMessage, session_topology
 from substrate.session.topology import _image_payloads
-from substrate.tools import CALCULATOR, Tool
+from substrate.agents.tools.tool import Tool
+from substrate.tools import CALCULATOR
 from tests.support.session_build import session_config
 
 THINKING = ["Plain answer, ", "no tool needed."]

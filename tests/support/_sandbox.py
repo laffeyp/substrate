@@ -50,6 +50,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools.tools import (
     FULL_SUITE,
     Bash,
@@ -58,8 +59,6 @@ from substrate.tools.tools import (
     Grep,
     ListDir,
     ReadFile,
-    Tool,
-    ToolContext,
     WriteFile,
     _edit_file,
     _glob,

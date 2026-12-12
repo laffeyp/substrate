@@ -33,7 +33,8 @@ from substrate.session import (
     UserMessage,
     session_topology,
 )
-from substrate.tools import CALCULATOR, Tool, ToolContext
+from substrate.agents.tools.tool import Tool, ToolContext
+from substrate.tools import CALCULATOR
 from tests.support.async_respond_to import arespond_respond_to
 from tests.support.session_build import session_config
 

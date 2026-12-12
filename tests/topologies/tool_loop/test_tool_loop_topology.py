@@ -373,7 +373,8 @@ async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp
     # review #51 finding 2: a tool returning a non-RFC-8785-encodable value (a set) must come back as
     # ToolResult(ok=False), NOT crash the Producer at emit. The loop pre-validates the output inside
     # the try (canonical_bytes), so output-encodability is covered, not just tool exceptions.
-    from substrate.tools import CALCULATOR, Tool
+    from substrate.agents.tools.tool import Tool
+    from substrate.tools import CALCULATOR
 
     suite = dict(CALCULATOR)
     # NaN is valid Python but NOT RFC-8785-encodable (JCS rejects it) — and unlike a set, msgspec

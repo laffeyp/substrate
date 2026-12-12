@@ -27,6 +27,7 @@ from tests.support.tool_bytes import (
 )
 
 from substrate.tools import tools as T
+from substrate.agents.tools.tool import Tool
 from substrate.tools.tools import (
     _MAX_GLOB_HITS,
     _MAX_GREP_HITS,
@@ -35,7 +36,6 @@ from substrate.tools.tools import (
     Grep,
     ListDir,
     ReadImage,
-    Tool,
     _as_bool,
     args_schema,
     decode_args,

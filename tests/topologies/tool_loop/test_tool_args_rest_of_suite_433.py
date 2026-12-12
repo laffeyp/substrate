@@ -31,13 +31,8 @@ from tests.support.tool_bytes import (
 
 from substrate.tools import tools as T
 from substrate.tools.background import TaskTable
-from substrate.tools.tools import (
-    _WEB_FETCH_MAX_BYTES,
-    Tool,
-    _as_bool,
-    _resolve,
-    full_suite,
-)
+from substrate.agents.tools.tool import Tool
+from substrate.tools.tools import _WEB_FETCH_MAX_BYTES, _as_bool, _resolve, full_suite
 
 # ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
 

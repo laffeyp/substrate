@@ -16,7 +16,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.run_result import CURRENT_RUNTIME, current_record_root
 from substrate.topologies.tool_loop import tool_loop_topology
-from substrate.tools import Tool, ToolContext
+from substrate.agents.tools.tool import Tool, ToolContext
 
 
 @pytest.mark.timeout(30)

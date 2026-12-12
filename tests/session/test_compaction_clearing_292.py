@@ -21,7 +21,7 @@ from substrate.session.transcript import (
     compose_model_prompt,
     plan_history,
 )
-from substrate.tools import Tool, ToolContext
+from substrate.agents.tools.tool import Tool, ToolContext
 
 from tests.support._text import varied_text
 from tests.support.plain_respond_to import plain_respond_to

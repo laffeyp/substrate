@@ -37,7 +37,8 @@ from substrate.kernel.log.record_reader import read_first_envelope, read_record
 from substrate.record_views.graph import run_graph
 from substrate.record_views.divergence import first_divergence
 from substrate.record_views.narration import narrate, narration_summary
-from substrate.tools import Tool, ToolContext, positive_int
+from substrate.agents.tools.tool import Tool, ToolContext
+from substrate.tools import positive_int
 
 # Sprint 072 named this file as a target for TOOL_NAME_* constants; the
 # migration never landed. Drift-grooming 2026-09-02: each toolkit tool

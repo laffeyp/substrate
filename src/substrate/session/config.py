@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from .runs.hold import RunTable
     from .run import RunSpec
     from substrate.tools.background import TaskTable
-    from substrate.tools import Tool
+    from substrate.agents.tools.tool import Tool
     from . import UserMessage
     from .mcp_channel import McpChannels
 
