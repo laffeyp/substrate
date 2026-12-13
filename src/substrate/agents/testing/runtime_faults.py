@@ -2,6 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 from __future__ import annotations
 
+import time
+from typing import Any
+
 import pytest
 
 from substrate.kernel.runtime import Runtime
@@ -20,3 +23,13 @@ def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
 
     monkeypatch.setattr(Runtime, "_flush_scheduled", flush_then_cancel)
     return kinds
+
+
+def hold_resumed_run_start(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
+    bootstrap = Runtime._resume_bootstrap
+
+    def held(self: Runtime, registration: Any, resume_event: Any) -> None:
+        time.sleep(seconds)
+        bootstrap(self, registration, resume_event)
+
+    monkeypatch.setattr(Runtime, "_resume_bootstrap", held)

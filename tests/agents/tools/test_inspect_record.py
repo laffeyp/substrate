@@ -3,19 +3,24 @@
 """Sprint 227 — inspect_record: five formats, five filters, HMAC cursor,
 token-budget cap.
 
-Uses a committed CI record (session or code_review) as the fixture — a
-real substrate record with a known envelope shape, so filter and
-progressive-disclosure assertions run against real data.
+Reads a record the module writes with the kernel under `tmp_path`: forty `Verdict` events, long
+enough to page at a 50-token cap.
 """
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
+from msgspec import Struct
 
-from substrate.agents.patterns.code_review.ci_configuration import RECORD
 from substrate.kernel.log.record_reader import read_record
+from substrate.kernel.producer import Producer
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.termination import quiescence
+from substrate.kernel.topology import Initial, Topology
 from substrate.agents.tools.record_tools import (
     cap_tokens,
     make_inspect_record,
@@ -25,11 +30,28 @@ from substrate.agents.tools.record_tools import (
 from substrate.agents.testing.tool_arguments import run_decoded
 
 
+class Verdict(Struct, frozen=True):
+    number: int
+    reasoning: str
+
+
+async def _verdicts(_input: object) -> AsyncIterator[Verdict]:
+    for number in range(40):
+        yield Verdict(number=number, reasoning=f"reasoning for verdict {number}, kept long enough")
+
+
+_verdict_producer = Producer(_verdicts, (Verdict,))
+_verdict_topology = Topology(
+    producers=(_verdict_producer,),
+    initial=(Initial(_verdict_producer, input=None),),
+    termination=quiescence(),
+)
+
+
 @pytest.fixture(scope="module")
-def record() -> Path:
-    root = RECORD
-    if not root.exists():
-        pytest.skip(f"CI record for code_review not on disk at {root}")
+def record(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("inspected") / "record"
+    asyncio.run(Runtime(root).run(_verdict_topology))
     return root
 
 
@@ -47,6 +69,7 @@ def test_events_filtered_by_kinds(record: Path) -> None:
         tool, [{"record": str(record), "format": "events", "filter": {"kinds": ["Verdict"]}}]
     )
     assert out["format"] == "events"
+    assert out["events"]
     for envelope in out["events"]:
         assert envelope["kind"] == "Verdict"
 
@@ -63,6 +86,7 @@ def test_events_filtered_by_seq_range(record: Path) -> None:
             }
         ],
     )
+    assert out["events"]
     for envelope in out["events"]:
         seq = int(envelope["seq"])
         assert 0 <= seq <= 5
@@ -71,8 +95,7 @@ def test_events_filtered_by_seq_range(record: Path) -> None:
 def test_events_pagination_with_hmac_cursor(record: Path) -> None:
     tool = make_inspect_record(driver_context_tokens=200)
     first = run_decoded(tool, [{"record": str(record), "format": "events"}])
-    if not first.get("has_more"):
-        pytest.skip("record too small to exercise cursor pagination at this cap")
+    assert first["has_more"]
     cursor = first["cursor"]
     second = run_decoded(
         tool, [{"record": str(record), "continue_from": cursor, "format": "events"}]
@@ -154,10 +177,10 @@ def test_run_graph_format_returns_instances(record: Path) -> None:
     assert out["format"] == "run_graph"
     assert out["status"] in ("finalised", "failed", "paused", "incomplete")
     assert isinstance(out["producers"], list)
-    if out["producers"]:
-        first_producer = out["producers"][0]
-        for key in ("kind", "instance", "status", "fired_seq"):
-            assert key in first_producer
+    assert out["producers"]
+    first_producer = out["producers"][0]
+    for key in ("kind", "instance", "status", "fired_seq"):
+        assert key in first_producer
 
 
 def test_narrate_format_returns_text(record: Path) -> None:
