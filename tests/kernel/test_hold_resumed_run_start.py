@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`hold_resume_bootstrap` keeps a resumed run's loop busy before the run reads its record."""
+"""`hold_resumed_run_start` keeps a resumed run's loop busy before the run reads its record."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ async def _paused_then_resumed(root: Path) -> float:
 async def test_a_resume_waits_the_held_seconds_before_it_continues(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    runtime_faults.hold_resume_bootstrap(monkeypatch, HOLD_SECONDS)
+    runtime_faults.hold_resumed_run_start(monkeypatch, HOLD_SECONDS)
     assert await _paused_then_resumed(tmp_path / "held") >= HOLD_SECONDS
 
 

@@ -25,7 +25,7 @@ def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
     return kinds
 
 
-def hold_resume_bootstrap(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
+def hold_resumed_run_start(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
     bootstrap = Runtime._resume_bootstrap
 
     def held(self: Runtime, registration: Any, resume_event: Any) -> None:
