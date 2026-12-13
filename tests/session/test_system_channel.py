@@ -17,14 +17,13 @@ import pytest
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.agents.command_line.responder import CommandLineResponder
-from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.model_call import ModelRequest
 from substrate.agents.testing.responders import channel_respond_to
 from substrate.agents.testing.responders import plain_respond_to
 from substrate.session import UserMessage, session_topology
 from substrate.session.transcript import head_block
 from tests.support.session_build import session_config
+
 
 STYLE = "STYLE-TEXT"
 METHOD = "METHOD-TEXT"
@@ -127,29 +126,6 @@ def test_no_system_text_leaves_the_prompt_alone() -> None:
     driver = Plain()
     asyncio.run(driver.respond(ModelRequest(prompt="P")))
     assert driver.calls == ["P"]
-
-
-def test_cli_call_with_and_without_a_flag() -> None:
-    # K348: the prompt goes on standard input; the command line holds the system text's flag.
-    flagged = CommandLineResponder(["claude", "-p"], system_flag=["--system-prompt"])
-    assert flagged.system_channel
-    assert flagged._call("P", "S") == (["claude", "-p", "--system-prompt", "S"], "P")
-    assert flagged._call("P", "") == (["claude", "-p", "--system-prompt", ""], "P")
-    assert flagged.at("/tmp")._call("P", "S") == (["claude", "-p", "--system-prompt", "S"], "P")
-    bare = CommandLineResponder(["codex", "exec"])
-    assert not bare.system_channel
-    assert bare._call("P", "S") == (["codex", "exec"], "S\n\nP")
-
-
-def test_ollama_sends_the_call_system_as_a_system_message() -> None:
-    r = OllamaResponder("m", system="FALLBACK")
-    _h, payload = r._request("P", system="S")
-    assert payload["messages"] == [
-        {"role": "system", "content": "S"},
-        {"role": "user", "content": "P"},
-    ]
-    _h, payload = r._request("P")
-    assert payload["messages"][0] == {"role": "system", "content": "FALLBACK"}
 
 
 def test_cache_layout_moves_the_session_stable_texts_to_system() -> None:

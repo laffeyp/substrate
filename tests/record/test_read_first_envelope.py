@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+
+from pathlib import Path
+
+from msgspec import Struct
+
+from substrate.kernel.runtime import Runtime
+from substrate.kernel.termination import quiescence
+from substrate.kernel.topology import Initial, Topology
+from substrate.kernel.producer import Producer
+
+
+class Tick(Struct, frozen=True):
+    n: int
+
+
+async def _ticks(_input):
+    for i in range(5):
+        yield Tick(n=i)
+
+
+_ticker = Producer(_ticks, (Tick,))
+_topo = Topology(
+    producers=(_ticker,), initial=(Initial(_ticker, input=None),), termination=quiescence()
+)
+
+
+async def test_read_first_envelope_reads_only_the_first_frame(tmp_path: Path) -> None:
+    from substrate.kernel.kinds import RUN_STARTED
+    from substrate.kernel.log.record_reader import read_first_envelope, read_record
+
+    root = tmp_path / "run"
+    await Runtime(root).run(_topo)
+    first = read_first_envelope(root)
+    assert first == next(iter(read_record(root)))
+    assert first["kind"] == RUN_STARTED and first["seq"] == 0
+    assert read_first_envelope(tmp_path / "missing") is None
