@@ -7,8 +7,8 @@ A bad line with a good line after it in the open segment is damage, not a torn t
 - **Damage is refused, not cut.** `framing.recover` raised no error for a line that failed its
   checksum in the middle of the open segment; it took that line as the end of the record, and
   the next resume truncated the file there, erasing every good line after it. Now a bad line
-  with any complete, checksum-valid line after it raises `CRCMismatchError` naming the segment,
-  the line and the `seq` expected there, and no byte of the file changes. `read_record`,
+  with any complete, checksum-valid line after it raises `SegmentDamagedError` (a
+  `CRCMismatchError`, now public) naming the segment, the line and the `seq` expected there, and no byte of the file changes. `read_record`,
   `recover_open_segment`, `recover_and_read`, `Runtime.resume`, `Runtime.run` over an existing
   record and `append_at_rest` all raise it. A torn tail, and a bad last line with nothing after
   it, are cut at the same byte as before.
