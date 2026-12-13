@@ -25,6 +25,8 @@ from pathlib import Path
 
 from msgspec import Struct
 
+from substrate.agents.tools.shell_tool import kill_process_group
+
 _FENCE = re.compile(r"```[A-Za-z0-9_+.-]*[ \t]*\r?\n(?P<body>.*?)\r?\n```", re.DOTALL)
 _PATH = re.compile(r"^\s*(?:#|//|<!--|;|--)?\s*path:\s*(?P<path>[\w./-]+)", re.IGNORECASE)
 _TIMING = re.compile(r"\bin \d+\.\d+s\b")
@@ -109,17 +111,6 @@ def gate_environment(environment: Mapping[str, str] | None = None) -> dict[str, 
     return env
 
 
-def _kill_group(proc: subprocess.Popen[str]) -> None:
-    import os
-    import signal
-
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    proc.communicate()
-
-
 def run_gate(
     artifacts: dict[str, str],
     gate: str,
@@ -158,7 +149,8 @@ def run_gate(
         try:
             out, err = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
-            _kill_group(proc)
+            kill_process_group(proc)
+            proc.communicate()
             return GateResult(
                 passed=False, returncode=-1, summary=f"gate timed out after {timeout:g}s"
             )

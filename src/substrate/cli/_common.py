@@ -26,7 +26,7 @@ EXIT_CONFIG = 64
 EXIT_LOCKED = 65
 EXIT_SIGINT = 130
 
-_err = Console(stderr=True, markup=False)
+_err = Console(stderr=True, markup=False, soft_wrap=True)
 
 
 def _load_attr(spec: str) -> Any:

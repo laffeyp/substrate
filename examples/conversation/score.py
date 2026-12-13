@@ -16,7 +16,7 @@ from substrate import read_record
 
 EXIT_CONFIG = 64
 
-error_console = Console(stderr=True, markup=False)
+error_console = Console(stderr=True, markup=False, soft_wrap=True)
 
 
 @click.command()

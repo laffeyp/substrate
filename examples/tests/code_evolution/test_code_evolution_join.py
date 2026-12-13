@@ -31,6 +31,7 @@ async def test_code_evolution_breeder_fires_once_per_generation_at_its_nth_fitne
     )
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
+    assert [e["payload"] for e in events if e["kind"] == "substrate.ProducerFailed"] == []
     fitness = [e for e in events if e["kind"] == "Fitness"]
     fired = firings(events, "breed-on-fitness")
     gens = sorted({e["payload"]["gen"] for e in fitness})
