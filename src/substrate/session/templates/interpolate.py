@@ -26,7 +26,7 @@ from typing import Any
 
 
 class TemplateError(Exception):
-    """Malformed template — missing endif, nested if, unknown syntax."""
+    pass
 
 
 _SLOT_PATTERN = re.compile(r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}")
@@ -45,11 +45,6 @@ def _truthy(value: Any) -> bool:
 
 
 def render(template: str, values: dict[str, Any]) -> str:
-    """Substitute `{{slot}}` and evaluate `{% if slot %}...{% endif %}`.
-
-    Order matters: conditionals expand first so a `{{slot}}` inside a
-    conditional body still expands.
-    """
     if "{% if" in template:
         outer_ifs = _find_all_ifs(template)
         for start, end, slot, body in reversed(outer_ifs):
@@ -67,9 +62,6 @@ def render(template: str, values: dict[str, Any]) -> str:
 
 
 def _find_all_ifs(template: str) -> list[tuple[int, int, str, str]]:
-    """Return every (start, end, slot, body) tuple for `{% if %}...{% endif %}`
-    blocks. `end` is one past the closing `{% endif %}` sentinel so a
-    caller can splice with `template[:start] + replacement + template[end:]`."""
     result: list[tuple[int, int, str, str]] = []
     for match in _IF_PATTERN.finditer(template):
         result.append((match.start(), match.end(), match.group(1), match.group(2)))
@@ -77,23 +69,6 @@ def _find_all_ifs(template: str) -> list[tuple[int, int, str, str]]:
 
 
 def parse_template_header(source: str) -> tuple[dict[str, Any], str]:
-    """A Mad Lib template starts with a YAML-fenced `slots:` block:
-
-        ---
-        slots:
-          - name: rubric
-            kind: text_paragraph
-            prompt: "The review rubric this bundle should apply"
-          - name: security_posture
-            kind: bool
-            prompt: "Flag unsafe patterns on every turn?"
-        ---
-        <template body>
-
-    Returns `({"slots": [...]}, template_body_without_header)`. Missing
-    header is an error — a Mad Lib without slot declarations is a plain
-    string.
-    """
     stripped = source.lstrip()
     if not stripped.startswith("---"):
         raise TemplateError("template missing YAML `slots:` header block")
@@ -112,9 +87,6 @@ def parse_template_header(source: str) -> tuple[dict[str, Any], str]:
 
 
 def _parse_slots_yaml(text: str) -> list[dict[str, Any]]:
-    """Minimal YAML subset: only the `slots:` list of `{name, kind,
-    prompt, choices?}` dicts. Avoids a runtime PyYAML dependency for
-    this small surface."""
     slots: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     for raw_line in text.splitlines():
@@ -143,5 +115,3 @@ def _parse_slots_yaml(text: str) -> list[dict[str, Any]]:
 
 
 __all__ = ["TemplateError", "parse_template_header", "render"]
-
-# spec-audit: 2026-09-01

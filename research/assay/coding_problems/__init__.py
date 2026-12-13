@@ -20,7 +20,6 @@ from research.assay.coding_problems.strings import string_problems
 
 
 def coding_problem_bank() -> list[CodingProblem]:
-    """The frozen problem set (pre-registered). Disjoint dev/held-out tests per problem."""
     return [
         *opening_problems(),
         *number_problems(),

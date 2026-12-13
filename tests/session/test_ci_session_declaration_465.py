@@ -53,7 +53,6 @@ def _fire(reg: Registration, kind: str, payload: dict[str, Any]) -> tuple[bool, 
 
 def test_returned_trigger_behaves_as_the_raw_form_on_returned_and_park() -> None:
     reg = calculator_ci_session(turns=_TURNS).to_registration()
-    # the raw form: fire while turn_index + 1 < len(turns), starting turn_index + 1
     cases: tuple[tuple[str, dict[str, Any], tuple[bool, Any]], ...] = (
         (
             "Returned",

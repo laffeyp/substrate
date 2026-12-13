@@ -46,17 +46,11 @@ async def test_bundled_session_runs_to_finalised(tmp_path: Path) -> None:
     assert_event(root, "Returned", reason="replied", turn_index=0)
     assert_event(root, "Returned", reason="replied", turn_index=1)
     assert_event(root, "SessionEnded", reason="user_exit")
-    # The whole CI run is deterministic: scripted opener + DeterministicResponder +
-    # deterministic CALCULATOR tool. Level-3(a) replay is a first-class assertion.
     assert_replayable(root, "3a")
 
 
 @pytest.mark.asyncio
 async def test_bundled_session_matches_committed_record(tmp_path: Path) -> None:
-    """`first_divergence` against the committed CI record is None — a fresh run
-    is byte-identical (on the seq / kind / payload dimensions replay checks;
-    envelope `t` is excluded per §12 replay semantics).
-    """
     assert _COMMITTED_RECORD.exists(), (
         f"committed CI record not present at {_COMMITTED_RECORD} — regenerate with "
         "`uv run python scripts/gen_topology_records.py`"
@@ -67,7 +61,6 @@ async def test_bundled_session_matches_committed_record(tmp_path: Path) -> None:
     assert divergence is None, (
         f"bundled session run diverges from committed CI record at seq {divergence}"
     )
-    # Structural sanity: same payload-kind sequence as the committed record.
     fresh_kinds = [e["kind"] for e in read_record(root) if not e["kind"].startswith("substrate.")]
     committed_kinds = [
         e["kind"] for e in read_record(_COMMITTED_RECORD) if not e["kind"].startswith("substrate.")
@@ -76,28 +69,16 @@ async def test_bundled_session_matches_committed_record(tmp_path: Path) -> None:
 
 
 def test_committed_record_carries_the_expected_sequence() -> None:
-    """The committed record is a static asset — validate it once, independent of
-    a fresh run, so a corrupted record surfaces even if the runtime regresses."""
     assert _COMMITTED_RECORD.exists(), (
         f"committed CI record not present at {_COMMITTED_RECORD} — regenerate with "
         "`uv run python scripts/gen_topology_records.py`"
     )
     envs = list(read_record(_COMMITTED_RECORD))
     payload_kinds = [e["kind"] for e in envs if not e["kind"].startswith("substrate.")]
-    # Three turns × (UserMessage → ModelReply → Returned) minus the last
-    # Returned (SessionEnded lands and threshold_count matches before return-on-reply can
-    # emit) + one SessionEnded. The order of the last-turn events depends on the
-    # append cycle; assert set membership + count instead of order for the tail.
     assert payload_kinds.count("UserMessage") == 3
-    # Sprint 067: model producer fires on PromptComposed; turn 3's /exit
-    # races end-on-exit → session_end → SessionEnded. Both 2 and 3 are
-    # legitimate depending on which task finishes first.
     assert 2 <= payload_kinds.count("ModelReply") <= 3
     assert "FinalAnswer" not in payload_kinds
     assert payload_kinds.count("SessionEnded") == 1
-    # First two turns land a Returned; the third turn's may or may not land
-    # depending on the append cycle. Both shapes are legitimate; the assertion is
-    # bounded.
     assert 2 <= payload_kinds.count("Returned") <= 3
     assert_sequence(
         envs[:12],
@@ -116,5 +97,4 @@ def test_committed_record_carries_the_expected_sequence() -> None:
             "UserMessage",
         ],
     )
-    # Envelope seq 0 is substrate.RunStarted; the very first event kind must be that.
     assert envs[0]["kind"] == "substrate.RunStarted"

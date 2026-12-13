@@ -67,16 +67,7 @@ def _chat(prompt: str, *, num_ctx: int, num_predict: int = 40) -> dict:
 
 @pytest.mark.timeout(90)
 def test_ollama_silently_truncates_when_prompt_exceeds_num_ctx() -> None:
-    """Send ~2000 tokens to num_ctx=512. Ollama returns
-    prompt_eval_count << 2000 with no warning. The tail survives; the head
-    is gone. This is not a substrate bug — it is Ollama's design — but
-    substrate must ALIGN num_ctx with the compaction budget (sprint 051)
-    to avoid the silent-drop mode where compaction says "I dropped K
-    turns" but Ollama actually dropped K + a lot more."""
     _require_model()
-    # ~2000 tokens: "The quick brown fox jumps over the lazy dog. " is 10
-    # tokens, ×200 = 2000. The TAIL asks the model to reply with HELLO so
-    # a coherent reply proves the tail survived.
     prompt = "The quick brown fox jumps over the lazy dog. " * 200
     prompt += "\n\nFINAL_QUESTION: Reply with the single word HELLO."
 
@@ -90,7 +81,6 @@ def test_ollama_silently_truncates_when_prompt_exceeds_num_ctx() -> None:
         f"prompt_eval_count={tight_eval} (expected < 512). Either Ollama "
         f"changed behaviour or the test prompt undershot the cap."
     )
-    # The tail's FINAL_QUESTION survived → the model can still reply with HELLO.
     assert "HELLO" in tight_text.upper(), (
         f"expected HELLO in the response tail (proves the FINAL_QUESTION at "
         f"the end of the prompt survived truncation); got: {tight_text!r}"
@@ -103,11 +93,6 @@ def test_ollama_silently_truncates_when_prompt_exceeds_num_ctx() -> None:
 
 @pytest.mark.timeout(90)
 def test_ollama_reads_whole_prompt_when_num_ctx_is_sized_up() -> None:
-    """Same ~2000-token prompt, num_ctx=4096. Ollama reads the whole
-    prompt this time — prompt_eval_count crosses 400. This is the
-    "matched num_ctx and compaction budget" mode substrate now targets
-    (the responder is built from /api/show's advertised context and passes it
-    into OllamaResponder)."""
     _require_model()
     prompt = "The quick brown fox jumps over the lazy dog. " * 200
     prompt += "\n\nFINAL_QUESTION: Reply with the single word HELLO."

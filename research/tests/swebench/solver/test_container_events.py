@@ -32,8 +32,6 @@ def _load_events(captured: str) -> list[dict]:
 
 
 def test_normal_exit_emits_requested_and_exited(monkeypatch, capsys):
-    """Normal termination: `ContainerRequested` on entry, `ContainerExited(exit_code=0)` on
-    the terminal branch. Uses monkeypatched subprocess.run to skip actual docker."""
     from research.swebench.solver import docker_test_runner as select_docker
 
     class _FakeCompleted:
@@ -64,8 +62,6 @@ def test_normal_exit_emits_requested_and_exited(monkeypatch, capsys):
 
 
 def test_timeout_emits_requested_and_killed(monkeypatch, capsys):
-    """Timeout: `ContainerRequested` on entry, `ContainerKilled(reason=timed_out)` on the
-    terminal branch."""
     from research.swebench.solver import docker_test_runner as select_docker
 
     def _fake_run(*args, **kwargs):
@@ -87,8 +83,6 @@ def test_timeout_emits_requested_and_killed(monkeypatch, capsys):
 
 
 def test_start_failure_emits_requested_and_killed_docker_error(monkeypatch, capsys):
-    """Docker daemon down / OSError: `ContainerRequested` then
-    `ContainerKilled(reason=docker_error)`."""
     from research.swebench.solver import docker_test_runner as select_docker
 
     def _fake_run(*args, **kwargs):
@@ -111,11 +105,6 @@ def test_start_failure_emits_requested_and_killed_docker_error(monkeypatch, caps
 
 
 def test_select_docker_source_contains_three_event_kinds():
-    """Source-scan pin: `DockerTestRunner.run` emits all three vocab v0.3 § G.2 kinds it uses
-    (Requested, Exited, Killed). ContainerStarted isn't emitted here because subprocess.run
-    is synchronous — the "started" boundary and the "exited" boundary collapse into one call
-    site under subprocess.run's blocking shape. A refactor to an async spawn+wait would gain
-    Started; the pin catches any drop of the three currently emitted."""
     src = Path(
         importlib.import_module("research.swebench.solver.docker_test_runner").__file__ or ""
     ).read_text()

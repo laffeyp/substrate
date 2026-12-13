@@ -29,8 +29,6 @@ def test_application_ci_factory_is_registered(name: str) -> None:
 
 @pytest.mark.parametrize("name", APPLICATION_NAMES)
 def test_application_ci_factory_runs_to_finalised(name: str, tmp_path: Path) -> None:
-    """The card's dual contract: each factory produces a real
-    substrate record ending in substrate.RunFinalised."""
     factory = bundled.BUNDLED[name]
     record_root = tmp_path / name
     asyncio.run(Runtime(record_root).run(factory()))

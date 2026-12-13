@@ -38,9 +38,7 @@ from substrate.agents.model_call import ModelUsage
 pytestmark = pytest.mark.realmodel
 
 _OLLAMA_V1 = "http://localhost:11434/v1"
-_MODEL = (
-    "qwen2.5:7b-instruct"  # a capable local model (a 128GB M5 runs the 7B/8B locals comfortably)
-)
+_MODEL = "qwen2.5:7b-instruct"
 
 
 def _require(*models: str) -> None:
@@ -57,9 +55,6 @@ def _require(*models: str) -> None:
 
 @pytest.mark.timeout(120)
 async def test_metered_seam_captures_real_provider_accounting():
-    # the metered seam against a LIVE model: the usage must be provider-truth (estimated=False) with
-    # real, non-zero token counts and inference latency — the thing the deterministic stand-in
-    # fakes.
     _require(_MODEL)
     r = OllamaResponder(_MODEL, max_tokens=64)
     _resp = await r.respond(
@@ -81,9 +76,6 @@ class _Answer(Struct, frozen=True):
 
 
 def _real_metered_topology(model_name: str):  # noqa: ANN201
-    """A one-Producer topology that calls the metered seam against a REAL model and emits its
-    usage + answer onto the record — the shape an assay arm uses to land real provider accounting on
-    its run."""
 
     async def answerer(_inp):  # noqa: ANN001, ANN202
         r = OllamaResponder(model_name, max_tokens=32)
@@ -92,7 +84,6 @@ def _real_metered_topology(model_name: str):  # noqa: ANN201
         yield usage
         yield _Answer(text=text)
 
-    # deterministic=False: a real model is not author-deterministic
     producer = Producer(answerer, (ModelUsage, _Answer), deterministic=False)
     return Topology(
         producers=(producer,),
@@ -103,9 +94,6 @@ def _real_metered_topology(model_name: str):  # noqa: ANN201
 
 @pytest.mark.timeout(180)
 async def test_assay_aggregates_real_usage_end_to_end(tmp_path):
-    # a REAL model driven through the WHOLE assay layer (run_suite -> grade -> build_report),
-    # asserting its provider usage (estimated=False) was aggregated into the Report — the metered
-    # seam -> record -> report path on a live model, which no deterministic test can demonstrate.
     _require(_MODEL)
 
     def _produced_answer(envelopes):  # noqa: ANN001, ANN202

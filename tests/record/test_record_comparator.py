@@ -33,14 +33,10 @@ _COMMITTED_RECORD = committed_record("round_robin")
 
 
 def _committed_envs() -> list[dict[str, Any]]:
-    """The committed round-robin record as a fresh list of envelope dicts (read-only on disk)."""
     return list(read_record(_COMMITTED_RECORD))
 
 
 def _rename_value(value: Any, old: str, new: str) -> Any:
-    """A test-local, value-exact recursive rename — deliberately independent of the comparator's
-    own `_apply_name_map`, so the demo is an external check, not a tautology. Replaces every string
-    VALUE equal to `old` with `new`; leaves dict keys alone."""
     if isinstance(value, str):
         return new if value == old else value
     if isinstance(value, dict):
@@ -51,30 +47,20 @@ def _rename_value(value: Any, old: str, new: str) -> Any:
 
 
 async def _fresh_round_robin_root(tmp_path: Path) -> Path:
-    """Run the round-robin topology to a fresh record root (new run_id / instance ULIDs / t)."""
     root = tmp_path / "round-robin-fresh"
     await Runtime(root).run(TOPOLOGIES["round_robin"]())
     return root
 
 
-# ── 1. two equivalent records -> empty list ──────────────────────────────────────
-
-
 async def test_equivalent_records_give_empty_list(tmp_path: Path, repository_root: Path) -> None:
     assert _COMMITTED_RECORD.exists(), f"committed record missing at {_COMMITTED_RECORD}"
     fresh = await _fresh_round_robin_root(tmp_path)
-    name_map = load_name_map(
-        repository_root / "tests" / "golden" / "name_map.json"
-    )  # the committed stage-1 map: {}
+    name_map = load_name_map(repository_root / "tests" / "golden" / "name_map.json")
     assert name_map == {}
     diffs = all_divergences(fresh, _COMMITTED_RECORD, name_map)
     print(f"[demo 1] fresh run vs committed, empty map -> {len(diffs)} differences")
     assert diffs == []
-    # the empty-map verdict matches first_divergence on the same (equivalent) pair
     assert (diffs == []) == (first_divergence(fresh, _COMMITTED_RECORD) is None)
-
-
-# ── 2. one flipped payload field is reported, naming the frame and the field ──────
 
 
 async def test_flipped_payload_field_is_named(tmp_path: Path) -> None:
@@ -94,27 +80,20 @@ async def test_flipped_payload_field_is_named(tmp_path: Path) -> None:
     assert d.value_a == original_text
     assert d.value_b == original_text + " [flipped by test]"
     assert d.kind_a == "Line" and d.kind_b == "Line"
-    # the committed record on disk was not touched
     assert _committed_envs()[target]["payload"]["text"] == original_text
-    # verdict matches first_divergence: a real difference, non-empty both ways
     assert (diffs == []) == (first_divergence(base, mutated) is None)
     assert first_divergence(base, mutated) is not None
-
-
-# ── 3. a mapped rename reconciles; an unmapped rename is reported ─────────────────
 
 
 async def test_mapped_rename_reconciles_unmapped_rename_reported() -> None:
     base = _committed_envs()
     renamed = _rename_value(copy.deepcopy(base), "speaker-1", "talker-1")
-    assert renamed != base  # the rename did change the copy
+    assert renamed != base
 
-    # with the matching map, applied to record A, the rename reads as no difference
     reconciled = all_divergences(base, renamed, {"speaker-1": "talker-1"})
     print(f"[demo 3a] renamed producer + matching map -> {len(reconciled)} differences")
     assert reconciled == []
 
-    # remove the map entry and the rename surfaces, naming the field
     reported = all_divergences(base, renamed, {})
     factory_diffs = [(d.seq, d.value_a, d.value_b) for d in reported if d.field == "factory"]
     print(
@@ -122,32 +101,24 @@ async def test_mapped_rename_reconciles_unmapped_rename_reported() -> None:
         f"fields: {sorted({d.field for d in reported})}; factory diffs: {factory_diffs}"
     )
     assert reported != []
-    # the producer kind is a top-level scalar in substrate.TriggerFired.factory
     assert all(va == "speaker-1" and vb == "talker-1" for _, va, vb in factory_diffs)
-    assert len(factory_diffs) == 3  # the three speaker-1 firings
-    # and first_divergence agrees the two records differ without the map
+    assert len(factory_diffs) == 3
     assert first_divergence(base, renamed) is not None
-
-
-# ── the card invariant: empty-map verdict == (first_divergence is None) ───────────
 
 
 async def test_empty_map_verdict_matches_first_divergence(tmp_path: Path) -> None:
     base = _committed_envs()
 
-    # equivalent pair (fresh run vs committed): both say "same"
     fresh = await _fresh_round_robin_root(tmp_path)
     assert (all_divergences(fresh, _COMMITTED_RECORD, {}) == []) is True
     assert first_divergence(fresh, _COMMITTED_RECORD) is None
 
-    # flipped-field pair: both say "different"
     flipped = copy.deepcopy(base)
     i = next(k for k, e in enumerate(flipped) if e["kind"] == "Line")
     flipped[i]["payload"]["text"] = flipped[i]["payload"]["text"] + "!"
     assert (all_divergences(base, flipped, {}) == []) == (first_divergence(base, flipped) is None)
     assert all_divergences(base, flipped, {}) != []
 
-    # length-mismatch pair: a dropped frame is a prefix divergence for both
     shorter = copy.deepcopy(base)[:-1]
     drop_diffs = all_divergences(base, shorter, {})
     assert (drop_diffs == []) == (first_divergence(base, shorter) is None)

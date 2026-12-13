@@ -33,10 +33,8 @@ def test_matrix_suite_assembles_with_both_arms(tmp_path):
     )
     assert [a.name for a in suite.arms] == ["host", "container"]
     assert suite.control_arm == "host" and suite.equivalence_margin == 0.2
-    assert suite.cases[0].case_id == "pallets_1776_flask-4045"  # path-safe label
-    assert (
-        suite.cases[0].ground_truth["instance_id"] == "pallets__flask-4045"
-    )  # real id for grading
+    assert suite.cases[0].case_id == "pallets_1776_flask-4045"
+    assert suite.cases[0].ground_truth["instance_id"] == "pallets__flask-4045"
 
 
 def test_arm_build_returns_a_topology_without_io(tmp_path):
@@ -47,16 +45,11 @@ def test_arm_build_returns_a_topology_without_io(tmp_path):
         dataset_name="d",
         control_arm="host",
     )
-    topo = suite.arms[0].build(
-        suite.cases[0]
-    )  # constructs the responder + topology; no clone/model call
+    topo = suite.arms[0].build(suite.cases[0])
     assert isinstance(topo, Topology)
 
 
 def test_sprint_159_matrix_names_and_roles():
-    # The five arms of the Sprint 160 confirmatory matrix, expressed as rows against the
-    # parametric factory `swebench_repair_arm`. Rename or role change trips this test AND
-    # would fail the pre-registration gate's arms_hash check.
     arms = [
         swebench_repair_arm("single", models=["m"], n=1, max_rounds=1, role="baseline"),
         swebench_repair_arm("no_correction", models=["m"], n=3, max_rounds=1, role="ablation"),
@@ -68,8 +61,6 @@ def test_sprint_159_matrix_names_and_roles():
 
 
 def test_swebench_repair_arm_rejects_zero_n():
-    # n < 1 is nonsense — an arm needs at least one drafter slot. The check lives on the
-    # parametric factory; every caller inherits it.
     with pytest.raises(ValueError, match="n must be >= 1"):
         swebench_repair_arm("bad", models=["m"], n=0, max_rounds=1)
 
@@ -80,8 +71,6 @@ def test_swebench_repair_arm_default_role_is_full():
 
 
 def _payload_for_test():
-    # Minimal PreparedPayload the light topology needs. `base_checkout` and `repo_skeleton`
-    # can be strings the topology never dereferences at build time (only at run time).
     return {
         "base_checkout": "/tmp/does-not-exist",
         "issue": "test issue",
@@ -108,10 +97,6 @@ def _case_for_test():
 
 
 def test_matrix_arms_dispatch_light_topology_producer_kinds_omit_select_exec():
-    # Design v3 §"The five-arm matrix" (ratified 2026-08-10): every arm builds the LIGHT
-    # `swebench_repair_topology`; the heavy `select_exec` test-execution SELECT apparatus
-    # is out. This test builds every arm factory's topology and asserts producer_kinds
-    # never include `select_exec`. A regression here fails BEFORE the confirmatory fires.
     case = _case_for_test()
     arms = [
         swebench_repair_arm("single", models=["m"], n=1, max_rounds=1, role="baseline"),
@@ -129,15 +114,9 @@ def test_matrix_arms_dispatch_light_topology_producer_kinds_omit_select_exec():
 
 
 def test_container_arm_dispatches_distinct_topology_shape():
-    # F8 (holistic review 2026-08-10): the matrix needs a structurally distinct topology
-    # arm, not another parameterization of swebench_repair_topology. `container_arm` wraps
-    # `solve_in_container` (a read/edit/bash agent loop) as a one-producer topology whose
-    # only producer kind is "solve" — no `localizer`, no `drafter`, no `select_exec`, none
-    # of the repair topology's producers. This test pins that shape so a well-meaning
-    # refactor cannot silently re-route container_arm through the repair machinery.
     arm = container_arm("tool_loop_container", role="ablation", model="m", max_steps=8)
     case = _case_for_test()
-    topo = arm.build(case)  # build is pure — Docker fires only when the topology RUNS
+    topo = arm.build(case)
     kinds = list(topo.to_registration().producer_kinds)
     assert kinds == ["solve"], (
         f"container_arm should declare exactly the 'solve' producer; got {kinds}. "
@@ -147,10 +126,6 @@ def test_container_arm_dispatches_distinct_topology_shape():
 
 
 def test_include_test_selection_parameter_retired():
-    """Sprint 199b (roadmap v2 S7b): the `include_test_selection` opt-in that routed to
-    the heavy `swebench_solver_topology_with_test_selection` was retired. The parameter
-    no longer appears on `_build_solver_arm_from_payload` OR `swebench_repair_arm`.
-    Regression: adding it back would let the heavy path re-enter matrix-arm code paths."""
     import inspect
 
     from research.swebench.matrix import (

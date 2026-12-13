@@ -17,8 +17,6 @@ from research.assay.coding import coding_oracle
 from research.assay.coding_problems import coding_problem_bank
 from substrate.agents.patterns.coding_flow.gate import parse_artifacts, run_gate
 
-# A correct solution per problem, as a drafter would emit it
-# (`# path: <module>.py` + a fenced block).
 _REFERENCES: dict[str, str] = tomllib.loads(
     (Path(__file__).parent / "coding_references.toml").read_text(encoding="utf-8")
 )
@@ -28,14 +26,12 @@ def test_bank_is_nontrivial_and_each_problem_has_a_reference() -> None:
     bank = coding_problem_bank()
     assert len(bank) >= 10
     ids = [p.problem_id for p in bank]
-    assert len(set(ids)) == len(ids)  # unique
-    assert set(ids) == set(_REFERENCES)  # every problem has a reference
+    assert len(set(ids)) == len(ids)
+    assert set(ids) == set(_REFERENCES)
 
 
 @pytest.mark.parametrize("problem", coding_problem_bank(), ids=lambda p: p.problem_id)
 def test_reference_passes_both_gates(problem) -> None:
-    # the reference must pass the DEV gate (solvable) AND the HELD-OUT gate (the held-out tests
-    # agree with the dev tests on a correct solution — the firewall is fair, not impossible).
     ref = _REFERENCES[problem.problem_id]
     arts = parse_artifacts(ref)
     dev = run_gate({**arts, **problem.dev_fixtures}, problem.dev_gate)
@@ -45,8 +41,6 @@ def test_reference_passes_both_gates(problem) -> None:
 
 
 def test_firewall_has_teeth_on_a_real_problem() -> None:
-    # an overfit fizzbuzz that special-cases only the dev inputs (n in {3, 5}) passes dev but fails
-    # the held-out gate via the oracle — the firewall catches teaching-to-the-test.
     problem = next(p for p in coding_problem_bank() if p.problem_id == "fizzbuzz")
     overfit = (
         "# path: fb.py\n```python\n"
@@ -59,8 +53,6 @@ def test_firewall_has_teeth_on_a_real_problem() -> None:
         {"kind": "Candidate", "payload": {"round": 1, "slot": 0, "response": overfit}},
         {"kind": "Solved", "payload": {"round": 1, "slot": 0}},
     ]
-    # it passes the dev gate...
     dev = run_gate({**parse_artifacts(overfit), **problem.dev_fixtures}, problem.dev_gate)
     assert dev.passed
-    # ...but the oracle (held-out) catches it.
     assert coding_oracle().grade(record, problem).passed is False

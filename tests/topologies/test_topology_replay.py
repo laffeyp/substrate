@@ -53,11 +53,9 @@ def _recursive():
 async def test_ci_record_replays_level_2(tmp_path, name, thunk):
     root = tmp_path / name
     await Runtime(root).run(thunk())
-    # Level 2: every recorded decision's input hash re-verifies (D-5); raises on any mismatch.
     result = assert_replayable(root, "2")
     assert result.level == "2"
-    assert result.decisions_verified > 0  # the topology made recorded Trigger decisions
+    assert result.decisions_verified > 0
     assert not result.mismatches
-    # Level 3(b) is honestly refused (the deferred A1.1 item), never faked as success.
     with pytest.raises(NotImplementedError):
         replay(root, "3b")

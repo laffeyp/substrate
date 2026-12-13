@@ -27,14 +27,9 @@ async def test_ablation_delta(tmp_path):
     bare = list(read_record(tmp_path / "bare"))
     rich = list(read_record(tmp_path / "rich"))
 
-    # bare run: only the conversation, no instrument events
     assert not [e for e in bare if e["kind"] in ("CommonGround", "Repair")]
-    # rich run: common ground accretes + repair fires as a side-effect of every turn
     assert [e for e in rich if e["kind"] == "CommonGround"]
     assert [e for e in rich if e["kind"] == "Repair"]
-    # the requires-repair Route reached a speaker's recorded input (the emergence wiring). The
-    # round-robin "next speaker" Triggers derive their id as `<next-speaker>-on-turn` (stage-5
-    # conversion); they are the ones whose resolved_input carries the staged `repair`/`cg`.
     next_fires = [
         e
         for e in rich
@@ -43,17 +38,14 @@ async def test_ablation_delta(tmp_path):
     ]
     assert any(f["payload"]["resolved_input"].get("repair") is not None for f in next_fires)
 
-    # same turn COUNT either way, but the instrumented turns DIFFER (the instruments fed in)
     bare_turns = [e["payload"]["text"] for e in bare if e["kind"] == "Turn"]
     rich_turns = [e["payload"]["text"] for e in rich if e["kind"] == "Turn"]
     assert len(bare_turns) == len(rich_turns) == 6
-    assert bare_turns != rich_turns  # the delta: instruments change the conversation
+    assert bare_turns != rich_turns
 
 
 @pytest.mark.timeout(20)
 async def test_both_arms_are_deterministic(tmp_path):
-    # both the bare and the instrumented (multi-side-Producer) runs must be D-8 log-equivalent
-    # across independent runs — determinism must survive the added concurrency.
     for arm in (False, True):
         await Runtime(tmp_path / f"{arm}a").run(
             natural_conversation_topology(instruments=arm, max_rounds=3)

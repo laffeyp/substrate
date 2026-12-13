@@ -41,7 +41,7 @@ def _recorder(name: str) -> Any:
     async def body(inp: Any) -> Any:
         SEEN.setdefault(name, []).append(inp)
         if isinstance(inp, dict):
-            inp["mutated_by"] = name  # a Producer may change its own copy
+            inp["mutated_by"] = name
             if isinstance(inp.get("items"), list):
                 inp["items"].append("added")
         yield Ok(n=1)
@@ -63,16 +63,13 @@ async def test_each_producer_gets_a_private_plain_copy_equal_to_the_record(tmp_p
     SEEN.clear()
     await Runtime(tmp_path / "run").run(_two_producers_one_input)
     first, second = SEEN["first"][0], SEEN["second"][0]
-    # plain types, as the record holds them
     assert (
         type(first) is dict and type(first["nested"]) is dict and type(first["nested"]["k"]) is list
     )
-    # private: the first Producer's changes are not in the second's copy
     assert first is not second
     assert second.get("mutated_by") == "second"
     assert second["items"] == ["a", "b", "added"]
     assert first["items"] == ["a", "b", "added"] and first["mutated_by"] == "first"
-    # equal to the record: what was recorded is the input before any Producer touched it
     recorded = [
         e["payload"]["resolved_input"]
         for e in read_record(tmp_path / "run")
@@ -88,7 +85,7 @@ async def _emit_two(_inp: Any) -> Any:
 
 async def _view_reader(inp: Any) -> Any:
     SEEN.setdefault("reader", []).append([dict(o) for o in inp["oks"]])
-    inp["oks"].clear()  # cannot reach the View
+    inp["oks"].clear()
     return
     yield
 
@@ -116,7 +113,7 @@ async def test_a_producer_changing_its_input_cannot_change_a_view(tmp_path: Any)
     SEEN.clear()
     await Runtime(tmp_path / "run").run(_view_feeds_input)
     sizes = sorted(len(seen) for seen in SEEN["reader"])
-    assert sizes == [1, 2], SEEN["reader"]  # the second firing still saw both Ok events
+    assert sizes == [1, 2], SEEN["reader"]
 
 
 _struct_producer = Producer(_recorder("struct"), (Ok,))

@@ -40,8 +40,6 @@ def test_grep_stops_at_the_cap(tmp_path: Path) -> None:
 
 
 def test_a_cancel_stops_the_walk_between_directories(tmp_path: Path) -> None:
-    """run_tool runs the hooks a tool registered when its call is cancelled; the walk's hook sets
-    an event it checks at every directory."""
     (tmp_path / "first.txt").write_text("x")
     for i in range(50):
         (tmp_path / f"d{i:02}").mkdir()
@@ -50,6 +48,6 @@ def test_a_cancel_stops_the_walk_between_directories(tmp_path: Path) -> None:
     walk = file_tools.walk_files(tmp_path, cancel_ctx(hooks))
     assert next(walk).name == "first.txt"
     assert len(hooks) == 1, "the walk registered its stop with run_tool"
-    hooks[0]()  # what run_tool does when the user interrupts
+    hooks[0]()
     with pytest.raises(ToolCancelled):
         next(walk)

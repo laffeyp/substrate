@@ -42,9 +42,6 @@ _TABLES: list[hold.RunTable] = []
 def _registry(
     tmp_path: Path, name: str, tools: dict[str, Any]
 ) -> tuple[SessionRegistry, hold.RunTable]:
-    """A registry whose sessions are built with `make_run_tool(runs=runs)` and
-    `SessionConfig.runs=runs`, and whose session-end callback stops that same `runs`, as the daemon
-    wires them; each session's run tool is kept in `tools`."""
     runs = hold.RunTable()
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
@@ -92,7 +89,6 @@ def _open(reg: SessionRegistry, tmp_path: Path, sid: str) -> None:
 
 
 def _start_run(runs: hold.RunTable, tmp_path: Path, sid: str, run_id: str, script: Any) -> None:
-    """Start a held run for `sid` in the registry's table; its worker runs `script`."""
     repo = tmp_path / f"repo_{run_id}"
     repo.mkdir()
     (repo / "a.txt").write_text("a\n")
@@ -140,13 +136,12 @@ def test_a_run_a_session_starts_is_listed_and_stopped_when_the_session_ends(
     sid = "s_00000000000447e1"
     _open(reg, tmp_path, sid)
     _start_run(runs, tmp_path, sid, "r_447a", SLOW)
-    (row,) = runs.listing(sid)  # the daemon's endpoint reads this table
+    (row,) = runs.listing(sid)
     assert row["run_id"] == "r_447a" and row["running"] is True
-    # the session's own run tool reaches the same run
     tool = tools[sid]
     assert run_decoded(tool, [{"run_id": "r_447a", "action": "events"}])["events"] is not None
     reg.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
-    _wait(runs, sid, "r_447a")  # the stop asks the run's session to end; it ends `stopped`
+    _wait(runs, sid, "r_447a")
     (row,) = runs.listing(sid)
     assert row["outcome"] == "stopped"
 
@@ -183,7 +178,6 @@ def test_the_model_step_drains_the_end_from_the_registrys_table(tmp_path: Path) 
     reg.turn_sync(
         sid, UserMessage(text="and?", turn_index=1, assembled_prompt="and?", slash_source="user")
     )
-    # the step took the end out of the registry's table; a second drain finds nothing
     assert runs.drain_ended(sid) == []
 
 
@@ -193,7 +187,7 @@ def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
     reg_a, runs_a = _registry(tmp_path, "a", tools_a)
     reg_b, runs_b = _registry(tmp_path, "b", tools_b)
     assert runs_a is not runs_b
-    sid = "s_00000000000447a1"  # the same session id in both: only the table tells them apart
+    sid = "s_00000000000447a1"
     _open(reg_a, tmp_path, sid)
     _open(reg_b, tmp_path, sid)
     _start_run(runs_a, tmp_path, sid, "r_447e", SLOW)

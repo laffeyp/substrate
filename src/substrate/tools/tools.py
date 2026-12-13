@@ -41,15 +41,10 @@ from typing import Final
 
 from substrate.agents.tools.tool import LIBRARY_TOOL_NAMES
 
-# Sprint 072 (2026-09-02): tool-name Final[str] constants. Every tool
-# registration and every predicate that compares against a tool name
-# imports from here. `TOOL_NAMES` frozenset covers the full set.
 TOOL_NAME_DELEGATE: Final[str] = "delegate"
-# Kernel K330-K332: the tool that controls a session's runs, and the tools that start them.
 TOOL_NAME_RUN: Final[str] = "run"
 TOOL_NAME_REVIEW: Final[str] = "review"
 TOOL_NAME_BUILD: Final[str] = "build"
-# Substrate tools (implementations at substrate_tools.py).
 TOOL_NAME_LIST_RECORDS: Final[str] = "list_records"
 TOOL_NAME_LIST_SESSIONS: Final[str] = "list_sessions"
 TOOL_NAME_LIST_TOPOLOGIES: Final[str] = "list_topologies"
@@ -68,9 +63,6 @@ TOOL_NAMES: Final[frozenset[str]] = LIBRARY_TOOL_NAMES | {
 }
 
 
-# variables the server sets at launch that a session's shell must not
-# inherit. `SUBSTRATE_PYTHONHOME` in particular leaks to `uv run python` as
-# `PYTHONHOME` and makes it import the encodings module from the wrong home.
 SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
     {
         "SUBSTRATE_PYTHONHOME",

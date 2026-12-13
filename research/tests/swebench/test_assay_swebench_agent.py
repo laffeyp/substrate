@@ -39,4 +39,4 @@ def test_apply_edit_applies_and_reports():
 def test_apply_edit_reports_missing_search():
     ws = _StubWS("def f():\n    return 1\n")
     assert "not found" in _apply_edit(ws, "a.py", "nonexistent", "x")  # type: ignore[arg-type]
-    assert ws.written is None  # nothing written when SEARCH doesn't match
+    assert ws.written is None

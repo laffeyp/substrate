@@ -33,14 +33,14 @@ class Verdict(Struct, frozen=True):
 def _slow_candidate(name: str):
     async def cand(_input):
         yield Candidate(who=name)
-        await asyncio.sleep(30)  # long-running; should be CANCELLED by cancel-others
+        await asyncio.sleep(30)
         yield Candidate(who=name + "-late")  # pragma: no cover - never reached
 
     return cand
 
 
 async def _adjudicator(_input):
-    yield Verdict()  # completes immediately on firing
+    yield Verdict()
 
 
 class _Kind(StrEnum):
@@ -51,8 +51,6 @@ class _Kind(StrEnum):
 
 
 def _ensemble_topo_value() -> Topology:
-    # three slow candidates + an adjudicator that fires once a candidate appears; on the
-    # adjudicator's completion, cancel-all-others cancels the still-running candidates.
     cands = tuple(
         Producer(_slow_candidate(f"c{i}"), (Candidate,), name=k)
         for i, k in enumerate((_Kind.CAND0, _Kind.CAND1, _Kind.CAND2))
@@ -66,11 +64,9 @@ def _ensemble_topo_value() -> Topology:
                 on=Candidate,
                 start=adj,
                 input=lambda ctx: None,
-                policy=Once(),  # adjudicate once
+                policy=Once(),
             ),
         ),
-        # cancel the other (candidate) Producers when the adjudicator completes; then all-completed
-        # finalises once everything has ended (the cancelled candidates + the done adjudicator).
         termination=any_of(
             cancel_all_others(
                 lambda c: (
@@ -91,22 +87,18 @@ _ensemble_topo = _ensemble_topo_value()
 @pytest.mark.timeout(15)
 async def test_cancel_all_others_cancels_candidates_spares_adjudicator(tmp_path):
     result = await Runtime(tmp_path / "run").run(_ensemble_topo)
-    assert result.status == "finalised"  # did not hang on the 30s-sleeping candidates
+    assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     cancelled = [e for e in envs if e["kind"] == "substrate.ProducerCancelled"]
     cancelled_kinds = sorted(e["payload"]["producer"]["kind"] for e in cancelled)
-    # the three candidates were cancelled (observable on the log); the adjudicator was NOT
     assert cancelled_kinds == ["cand0", "cand1", "cand2"]
     assert not any(e["payload"]["producer"]["kind"] == "adj" for e in cancelled)
-    # the adjudicator completed normally
     adj_completed = [
         e
         for e in envs
         if e["kind"] == "substrate.ProducerCompleted" and e["payload"]["producer"]["kind"] == "adj"
     ]
     assert len(adj_completed) == 1
-    # cancel-others is a non-terminal decision: a TerminationMatched{cancel-others} precedes
-    # the eventual RunFinalised (all-completed), and RunFinalised is last.
     tm = [e for e in envs if e["kind"] == "substrate.TerminationMatched"]
     assert any(e["payload"]["decision"] == "cancel-others" for e in tm)
     assert envs[-1]["kind"] == "substrate.RunFinalised"
@@ -114,8 +106,6 @@ async def test_cancel_all_others_cancels_candidates_spares_adjudicator(tmp_path)
 
 @pytest.mark.timeout(15)
 async def test_cancel_others_idempotent_no_vacuous_match(tmp_path):
-    # a cancel-others policy that keeps matching must NOT thrash: once the others are
-    # cancelled, repeat CANCEL_OTHERS decisions are no-ops (no extra TerminationMatched).
     await Runtime(tmp_path / "run").run(_ensemble_topo)
     envs = list(read_record(tmp_path / "run"))
     co = [
@@ -124,4 +114,4 @@ async def test_cancel_others_idempotent_no_vacuous_match(tmp_path):
         if e["kind"] == "substrate.TerminationMatched"
         and e["payload"]["decision"] == "cancel-others"
     ]
-    assert len(co) == 1  # exactly one cancel-others, not one-per-cycle
+    assert len(co) == 1

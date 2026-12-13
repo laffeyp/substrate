@@ -47,7 +47,7 @@ def test_the_registry_keeps_and_refuses_positions(tmp_path: Path) -> None:
     )
     m = reg.create(session_id="s_1", handoff="eager", **common)
     assert m.handoff == "eager"
-    assert SessionRegistry(base=tmp_path / "s").get("s_1").handoff == "eager"  # on disk
+    assert SessionRegistry(base=tmp_path / "s").get("s_1").handoff == "eager"
     assert reg.set_controls("s_1", length=None, tone=None, handoff="rare").handoff == "rare"
     with pytest.raises(ValueError, match="handoff must be one of"):
         reg.create(session_id="s_2", handoff="sometimes", **common)

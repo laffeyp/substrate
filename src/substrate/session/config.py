@@ -37,14 +37,6 @@ if TYPE_CHECKING:
 
 
 class SessionConfig(Struct, frozen=True):
-    """The 32 arguments `session_topology` takes, as one value.
-
-    Field names, types and defaults are exactly `session_topology`'s keyword-only parameters
-    (`session/__init__.py`, the `driver` … `continued_session` block). The seven required
-    parameters (no default) come first, as a Struct requires; the rest keep their order and
-    defaults from the signature.
-    """
-
     driver: Responder
     driver_name: str
     driver_context_tokens: int
@@ -54,9 +46,6 @@ class SessionConfig(Struct, frozen=True):
     workspace_path: str
     per_turn: str = ""
     max_turns: int = 200
-    # Sprint 549 (research r3, 2026-11-29): 200, matching max_turns. The prototype-era 24 —
-    # imported from opencode's max-steps.ts — cut off a third of the installed session's real
-    # work turns; the cap stays as a distant backstop against a runaway loop, not a stoppage.
     turn_max_steps: int = 200
     workspace_shape: str = "flat"
     bundle: str | None = None
@@ -80,23 +69,7 @@ class SessionConfig(Struct, frozen=True):
     language: bool = False
     run: RunSpec | None = None
     continued_session: dict[str, Any] | None = None
-    # The session service's MCP channels: the model step opens its channel here and the
-    # tool producer delivers MCP results to it. The daemon sets it from `registry.channels`; a
-    # session built without MCP (`mcp=False`) never reaches it.
     channels: McpChannels | None = None
-    # The session service's bash-task table: the model step drains this session's ended
-    # tasks from it. The caller builds the session's suite with `tasks=` set to the same table, so
-    # the tools that start a task and the step that reports it hold one table. None: the session
-    # has no bash tasks to report.
     tasks: TaskTable | None = None
-    # The session service's held-run table: the model step drains this session's ended
-    # runs from it. The caller builds the session's `make_run_tool(runs=)` with the same table, so
-    # the tool that starts a run and the step that reports it hold one table. None: the session
-    # has no held runs to report.
     runs: RunTable | None = None
-    # The run's termination, chosen once where the session is built (a termination is
-    # set once, never overwritten). None: the session's own — `any_of(pause_await_input(Returned ->
-    # UserMessage), finalise_on(SessionEnded))` for the daemon, or the report-and-end pair for a run
-    # session. The CI path sets `threshold_count(SessionEnded.__name__, 1)` so one `.run()`
-    # finalises.
     termination: TerminationPolicy | None = None

@@ -13,20 +13,14 @@ from substrate.agents.tools.tool import ToolContext, resolve_path
 
 
 class ReadImage(Struct, frozen=True):
-    """read_image's arguments, in the order of the recorded positional list."""
-
     path: str
 
 
 class FetchUrlImage(Struct, frozen=True):
-    """fetch_url_image's arguments, in the order of the recorded positional list."""
-
     url: str
 
 
 def read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> dict[str, Any]:
-    """`read_image(path)` — read an image file, reject anything sips cannot read, downscale
-    the long edge to at most 1568 px, and blob-store the bytes, returning the ref dict."""
     from substrate.kernel.log.blobstore import BlobStore
 
     import subprocess
@@ -94,8 +88,6 @@ def read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> d
 def fetch_url_image(
     root: Path, args: FetchUrlImage, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    """`fetch_url_image(url)` — render a URL with headless Chrome, capture to a PNG, then run
-    the same probe → downscale → blob pipeline as `read_image`."""
     import subprocess
     import tempfile
 

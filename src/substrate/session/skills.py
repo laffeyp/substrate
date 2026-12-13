@@ -35,8 +35,6 @@ SKILL_PRECEDENCE = 40
 
 
 class SkillArgs(Struct, frozen=True):
-    """skill's arguments, in the order of the recorded positional list: the one skill name."""
-
     name: str
 
 
@@ -54,7 +52,6 @@ def _user_skills_dir() -> Path:
 
 
 def skill_layers(repo_root: Path | None) -> list[Path]:
-    """The skill directories, most specific first."""
     layers = [_user_skills_dir(), _shipped_skills_dir()]
     if repo_root is not None:
         layers.insert(0, repo_root / ".substrate" / "skills")
@@ -64,8 +61,6 @@ def skill_layers(repo_root: Path | None) -> list[Path]:
 def resolve_skill(
     name: str, repo_root: Path | None, model_class: str = ""
 ) -> tuple[str, Path] | None:
-    """`(body, path)` for a skill, or None when no layer has it. A `small` class takes
-    `<name>-small` at a layer before `<name>`."""
     check_path_component("skill", name)
     names = [f"{name}-small", name] if model_class == "small" else [name]
     for layer in skill_layers(repo_root):
@@ -89,8 +84,6 @@ def _frontmatter(text: str) -> dict[str, str]:
 
 
 def list_skills(repo_root: Path | None) -> list[tuple[str, str]]:
-    """`(name, description)` for every skill a layer offers, the most specific layer winning;
-    `-small` variants are the same skill and are not listed apart."""
     seen: dict[str, str] = {}
     for layer in reversed(skill_layers(repo_root)):
         if not layer.is_dir():
@@ -105,8 +98,6 @@ def list_skills(repo_root: Path | None) -> list[tuple[str, str]]:
 
 
 def make_skill_tool(repo_root: Path | None, model_class: str = "") -> Tool:
-    """The `skill(name)` tool. Its description lists each skill and what it is for, as Claude
-    Code's skill listing does; a call returns the skill's body."""
     listing = "; ".join(f"{name}: {desc[:300]}" for name, desc in list_skills(repo_root))
 
     def _run(args: SkillArgs, ctx: ToolContext | None = None) -> str:
@@ -129,8 +120,6 @@ def make_skill_tool(repo_root: Path | None, model_class: str = "") -> Tool:
 def skill_fragment_producer_factory(
     *, session_id: str, repo_root: Path | None, model_class: str = ""
 ) -> Callable[[], Any]:
-    """The `skill_fragment` producer: started by a `SkillRequested`, writes the skill's body as a
-    session-open `skill` fragment, or a SessionWarning when no layer has it."""
 
     async def _skill_fragment(inp: Any) -> AsyncIterator[PromptFragment | SessionWarning]:
         name = str(inp.get("name", "")) if hasattr(inp, "get") else ""

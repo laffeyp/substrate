@@ -23,7 +23,7 @@ from substrate.agents.tools.tool import Tool, ToolContext
 async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path: Path) -> None:
     seen: dict[str, Any] = {}
 
-    def hook() -> None:  # registered, never run: the call is not cancelled
+    def hook() -> None:
         pass
 
     def probe(args: Any, ctx: ToolContext | None = None) -> str:
@@ -32,7 +32,6 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
         seen["runtime_var"] = CURRENT_RUNTIME.get()
         seen["root_var"] = current_record_root()
         ctx.on_cancel(hook)
-        # `ctx.on_cancel` is the producer's `cancel_hooks.append`: its `__self__` is that list.
         seen["hooks"] = list(getattr(ctx.on_cancel, "__self__"))
         ctx.report_progress("ab", offset=0, eof=False)
         ctx.report_progress("cde", offset=2, eof=False)
@@ -49,12 +48,12 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
     call_id = ctx.call_id
     assert ctx.runtime is seen["runtime_var"] is not None
     assert ctx.record_root == str(seen["root_var"]) == str(root)
-    assert seen["hooks"] == [hook]  # on_cancel appended to the producer's cancel_hooks list
+    assert seen["hooks"] == [hook]
 
     envs = list(read_record(root))
     progress = [e["payload"] for e in envs if e.get("kind") == "ToolProgress"]
     assert [(p["call_id"], p["tool"]) for p in progress] == [(call_id, "probe")] * 2
-    assert len({p["step"] for p in progress}) == 1  # both chunks attributed to the one call's step
+    assert len({p["step"] for p in progress}) == 1
     assert [(p["chunk"], p["offset"], p["eof"]) for p in progress] == [
         ("ab", 0, False),
         ("cde", 2, False),
@@ -62,7 +61,6 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
 
 
 def test_run_without_ctx_is_unchanged() -> None:
-    """`ctx` is optional: a caller that passes only the args (a test, a harness) still works."""
     from substrate.agents.tools.tool_arguments import decode_arguments
     from examples.tool_loop.calculator import CALCULATOR
 

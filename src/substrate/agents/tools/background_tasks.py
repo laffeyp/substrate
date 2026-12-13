@@ -29,7 +29,6 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-# Claude Code kills a background command whose output passes 5 GB.
 OUTPUT_CAP_BYTES = 5 * 1024**3
 _MONITOR_INTERVAL_S = 1.0
 
@@ -45,9 +44,6 @@ def _group_alive(pgid: int) -> bool:
 
 
 def _descendants(root_pids: set[int], pgid: int) -> set[int]:
-    """Every live process in `pgid`, plus every process whose parent chain reaches one of
-    `root_pids` or a member of the group. Catches a child that called setsid() itself (it left the
-    group but is still the shell's descendant)."""
     try:
         out = subprocess.run(
             ["ps", "-axo", "pid=,ppid=,pgid="], capture_output=True, text=True, timeout=5
@@ -77,10 +73,6 @@ def _descendants(root_pids: set[int], pgid: int) -> set[int]:
 
 
 class TaskStatus(StrEnum):
-    """A background task's state, read from its processes. these were bare strings
-    compared in eight places across the kernel and retyped in the client; `scripts/gen_kinds.py`
-    now generates the client's copy from this class."""
-
     RUNNING = "running"
     EXITED = "exited"
     STOPPED = "stopped"
@@ -96,16 +88,13 @@ class Task:
     stdout_file: Path
     stderr_file: Path
     started_at: float
-    proc: subprocess.Popen[bytes] | None = None  # None for adopted leftovers
+    proc: subprocess.Popen[bytes] | None = None
     ended_at: float | None = None
     exit_code: int | None = None
     stopped_because: str = ""
-    # whether the owner's model has been told this task ended. A stop the model
-    # asked for (bash_stop) starts out reported.
     reported: bool = False
 
     def poll(self) -> TaskStatus:
-        """The task's state, read from the processes now."""
         if self.stopped_because:
             return TaskStatus.STOPPED
         leader_done = self.proc is None or self.proc.poll() is not None
@@ -142,8 +131,6 @@ class Task:
 
 
 class TaskTable:
-    """Every background task this process supervises, by owner."""
-
     def __init__(self, base: Path, output_cap_bytes: int = OUTPUT_CAP_BYTES) -> None:
         self._base = base
         self._cap = output_cap_bytes
@@ -151,15 +138,12 @@ class TaskTable:
         self._lock = threading.Lock()
         self._monitor: threading.Thread | None = None
 
-    # ── files ───────────────────────────────────────────────────────────────
-
     def _dir_for(self, owner: str) -> Path:
         d = self._base / hashlib.sha1(owner.encode(), usedforsecurity=False).hexdigest()[:16]
         d.mkdir(parents=True, exist_ok=True)
         return d
 
     def new_files(self, owner: str) -> tuple[str, Path, Path]:
-        """A fresh task id and its stdout/stderr paths (created empty)."""
         task_id = "bg_" + uuid.uuid4().hex[:8]
         d = self._dir_for(owner)
         out, err = d / f"{task_id}.out", d / f"{task_id}.err"
@@ -168,13 +152,9 @@ class TaskTable:
         return task_id, out, err
 
     def discard_files(self, task: Task, *, keep: frozenset[Path] = frozenset()) -> None:
-        """Remove the output files of a foreground call that never became a task, except those in
-        `keep`: a result that points the model at a file has to leave it there."""
         for f in (task.stdout_file, task.stderr_file):
             if f not in keep:
                 f.unlink(missing_ok=True)
-
-    # ── registration ────────────────────────────────────────────────────────
 
     def add(self, task: Task) -> Task:
         with self._lock:
@@ -192,8 +172,6 @@ class TaskTable:
     def tasks_of(self, owner: str) -> list[Task]:
         with self._lock:
             return [t for t in self._tasks.values() if t.owner == owner]
-
-    # ── stopping ────────────────────────────────────────────────────────────
 
     def stop(self, task: Task, because: str, *, by_model: bool = False) -> None:
         if task.poll() != TaskStatus.RUNNING:
@@ -232,8 +210,6 @@ class TaskTable:
             self.stop(t, because)
         return len(running)
 
-    # ── the output cap ──────────────────────────────────────────────────────
-
     def _ensure_monitor(self) -> None:
         with self._lock:
             if self._monitor is not None and self._monitor.is_alive():
@@ -256,11 +232,7 @@ class TaskTable:
                         pass
                     self.stop(t, f"its output passed {self._cap} bytes")
 
-    # ── telling the model () ──────────────────────────────────
-
     def drain_ended(self, owner: str, tail_chars: int = 500) -> list[dict[str, Any]]:
-        """Every task of `owner` that ended and has not been reported, each once: its description
-        plus the last `tail_chars` characters of stdout and of stderr."""
         out: list[dict[str, Any]] = []
         for t in self.tasks_of(owner):
             if t.reported or t.poll() == TaskStatus.RUNNING:
@@ -284,7 +256,6 @@ def _tail(path: Path, chars: int) -> str:
 
 
 def read_since(path: Path, offset: int, limit: int) -> tuple[str, int]:
-    """Text appended to `path` after byte `offset`, at most `limit` bytes, and the next offset."""
     try:
         with path.open("rb") as f:
             f.seek(offset)

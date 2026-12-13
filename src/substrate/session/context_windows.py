@@ -23,14 +23,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
 
-# Context-window sources (SessionStarted.driver_context_source).
 CONTEXT_SOURCE_LIVE: Final[str] = "live"
 CONTEXT_SOURCE_CLI_SETTINGS: Final[str] = "cli_settings"
 CONTEXT_SOURCE_DOCUMENTED: Final[str] = "documented"
 CONTEXT_SOURCE_CONFIG: Final[str] = "config"
 CONTEXT_SOURCE_DEFAULT: Final[str] = "default"
-CONTEXT_SOURCE_PROBED: Final[str] = "probed"  # an adapter that reports it (Ollama's /api/show)
-CONTEXT_SOURCE_FIXED: Final[str] = "fixed"  # the deterministic stand-in
+CONTEXT_SOURCE_PROBED: Final[str] = "probed"
+CONTEXT_SOURCE_FIXED: Final[str] = "fixed"
 
 _ANTHROPIC = "https://platform.claude.com/docs/en/build-with-claude/context-windows (2026-10-11)"
 _OPENAI = "https://developers.openai.com/api/docs/models/{id} (2026-10-11)"
@@ -38,9 +37,6 @@ _OPENAI = "https://developers.openai.com/api/docs/models/{id} (2026-10-11)"
 _ONE_MILLION = 1_000_000
 _TWO_HUNDRED_K = 200_000
 
-# Anthropic: "Claude Fable 5.1, …, Claude Opus 4.6, Claude Sonnet 5.5, Claude Sonnet 5, Claude
-# Sonnet 4.6, Claude Haiku 5.5 … have a 1M-token context window. … Other Claude models, including
-# Claude Sonnet 4.5 (deprecated), have a 200k-token context window."
 _CLAUDE_1M = (
     "claude-fable-5-1",
     "claude-fable-5",
@@ -68,7 +64,6 @@ _CLAUDE_200K = (
     "claude-3-5-haiku",
     "claude-3-haiku",
 )
-# OpenAI model pages: "Maximum input tokens: 922,000" where stated; else the context window.
 _OPENAI_INPUT = {
     "gpt-6-astra": 922_000,
     "gpt-6-sol": 922_000,
@@ -77,13 +72,11 @@ _OPENAI_INPUT = {
     "gpt-5.6-sol": 922_000,
     "gpt-5.6-terra": 922_000,
     "gpt-5.6-luna": 922_000,
-    "gpt-5.5": 1_050_000,  # no separate input limit stated
-    "gpt-5.4": 1_050_000,  # no separate input limit stated
-    "gpt-5": 272_000,  # 400,000 window; "Maximum input tokens: 272,000"
+    "gpt-5.5": 1_050_000,
+    "gpt-5.4": 1_050_000,
+    "gpt-5": 272_000,
 }
 
-# model id -> (input tokens, source). Cursor's model pages state no per-model window, so
-# cursor-agent's ids have no entry and fall through to the config.
 DOCUMENTED_CONTEXT_WINDOWS: Final[dict[str, tuple[int, str]]] = {
     **{m: (_ONE_MILLION, _ANTHROPIC) for m in _CLAUDE_1M},
     **{m: (_TWO_HUNDRED_K, _ANTHROPIC) for m in _CLAUDE_200K},
@@ -94,7 +87,6 @@ DEFAULT_CLI_CONTEXT_TOKENS: Final[int] = 100_000
 
 
 def model_from_command(command: Sequence[str]) -> str | None:
-    """The model id a CLI command names with `--model` or `-m`, if any."""
     args = list(command)
     for i, arg in enumerate(args):
         if arg in ("--model", "-m") and i + 1 < len(args):
@@ -131,8 +123,6 @@ def resolve_cli_context(
     config_path: Path,
     codex_home: Path | None = None,
 ) -> tuple[int, str]:
-    """Steps 2 to 5 of the module docstring for one CLI driver: the window and where it came
-    from."""
     model = model_from_command(command)
     if driver_name == "codex":
         settings = _codex_settings(codex_home)

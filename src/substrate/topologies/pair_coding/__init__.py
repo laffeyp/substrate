@@ -64,63 +64,40 @@ class CodeChunk(Struct, frozen=True):
 
 class ChunkBoundary(Struct, frozen=True):
     file_path: str
-    kind: str  # "function" | "class" | "file"
+    kind: str
 
 
 class Suggestion(Struct, frozen=True):
     file_path: str
-    anchor_seq: int  # the bus seq of the CodeChunk this suggestion responds to
+    anchor_seq: int
     rationale: str
     suggested_text: str | None = None
 
 
 class _Vocab(StrEnum):
-    """The pair-coding engine's pinned names — the ones that are a contract on the record and across
-    firings (the navigator and both Triggers read the accumulating-code View by this name; the
-    driver reads the staged suggestion slot by this name), so they pin to a closed enum rather than
-    derive. The two Trigger ids are pinned too, because the CI structural tests read them by these
-    names (`trigger_id == "to-navigator"` / `"next-chunk"`) — a reader relies on them, so the design
-    pins rather than derives. The Producer kinds (`driver`, `navigator`) derive to the same strings,
-    and the Route id derives, since no reader names them."""
-
     CODE = "code"
     SUGGESTIONS = "suggestions"
     TO_NAVIGATOR = "to-navigator"
     NEXT_CHUNK = "next-chunk"
 
 
-# The accumulating-code View the navigator reads: a KindBuffer over the driver's CodeChunk emissions
-# ONLY (by kind — not its ChunkBoundary markers). Decoded as the raw buffer tuple (identity), so a
-# reader gets the same values `ctx.views["code"].value()` handed the builder form; the chunk count
-# gates the chain end. The name pins to `code` (enum, not an author literal); it is read by the
-# navigator Trigger's input and by the next-chunk Trigger's predicate and input.
 CODE: View[tuple[Any, ...]] = View(
     ViewName(_Vocab.CODE.value),
     lambda: KindBuffer("CodeChunk"),
     lambda raw: tuple(raw),
 )
 
-# The Route slot the navigator's Suggestion stages into and the next driver instantiation reads.
-# Pinned to the name the driver reads from `staged` (`suggestions`); `of=dict` decodes the staged
-# value (a `{rationale, anchor_seq}` dict) back to the dict the driver's prompt interpolates.
 SUGGESTIONS: Slot[dict[str, Any]] = Slot(of=dict, name=_Vocab.SUGGESTIONS.value)
 
 
 def _driver(
     file_path: str, chunks: list[str], responder: Responder, deterministic: bool
 ) -> Producer[Any, Any]:
-    """The driver Producer: streams one canned (CI) or model-written (walkthrough) chunk per
-    instantiation, optionally informed by the staged suggestion, then a ChunkBoundary unit marker.
-    Past the last chunk the instantiation completes with nothing written. The kind derives from the
-    body `driver`."""
 
     async def driver(inp: Any) -> AsyncIterator[Any]:
         index = int(inp.get("index", 0)) if hasattr(inp, "get") else 0
         if index >= len(chunks):
-            return  # past the last chunk: nothing to write, the instantiation completes
-        # In walkthrough mode the chunk text is the model's next emission, optionally informed by
-        # the staged suggestion; in CI it is the canned chunk (the suggestion is still recorded as
-        # injected — the wiring is what CI proves).
+            return
         suggestions = inp.get("suggestions") if hasattr(inp, "get") else None
         _ = await responder.respond(
             ModelRequest(prompt=f"continue {file_path} given suggestion={suggestions}")
@@ -132,9 +109,6 @@ def _driver(
 
 
 def _navigator(responder: Responder, deterministic: bool) -> Producer[Any, Any]:
-    """The navigator Producer: fired once per driver CodeChunk (never its own Suggestion, so there
-    is no self-feedback), reviews the chunk and emits one Suggestion anchored to the chunk's bus
-    seq. The kind derives from the body `navigator`."""
 
     async def navigator(inp: Any) -> AsyncIterator[Suggestion]:
         chunk = inp.get("chunk", {}) if hasattr(inp, "get") else {}
@@ -161,13 +135,6 @@ def pair_coding_topology(
     file_path: str = "solution.py",
     deterministic: bool = True,
 ) -> Topology:
-    """Build the pair-coding topology as a frozen `Topology`. `driver_model` writes;
-    `navigator_model` reviews. In CI `chunks` is the canned sequence the driver streams (one per
-    instantiation); in walkthrough mode the driver is a real model and `chunks` bounds the number of
-    instantiations. The navigator is fired on each CodeChunk (the driver's emissions only — never
-    its own, so there is no self-feedback), reads the accumulating-code View, and emits a
-    Suggestion; a Route stages it; the next chunk's instantiation reads the staged suggestion.
-    `deterministic` flags the kinds for Level-3(a) replay (True in CI)."""
 
     chunks = chunks if chunks is not None else ["def solve():\n", "    return 42\n"]
     n_chunks = len(chunks)
@@ -179,9 +146,6 @@ def pair_coding_topology(
         producers=(driver, navigator),
         views=(CODE,),
         triggers=(
-            # driver chunk -> navigator (PerEvent, one review per chunk). Subscribes to CodeChunk —
-            # the driver's emission — NOT to Suggestion, so the navigator never reviews itself. The
-            # id is pinned to `to-navigator` because the CI structural test reads it by that name.
             Trigger(
                 on=CodeChunk,
                 start=navigator,
@@ -193,9 +157,6 @@ def pair_coding_topology(
                 policy=PerEvent(),
                 name=_Vocab.TO_NAVIGATOR,
             ),
-            # the navigator's Suggestion gates the driver's NEXT chunk (the real data dependency).
-            # The next index is the count of CodeChunks so far; stop when every chunk is written.
-            # The id is pinned to `next-chunk` because the CI structural test reads it by that name.
             Trigger(
                 on=Suggestion,
                 start=driver,
@@ -208,9 +169,6 @@ def pair_coding_topology(
                 name=_Vocab.NEXT_CHUNK,
             ),
         ),
-        # stage the navigator's Suggestion into the `suggestions` slot (recorded as
-        # substrate.InjectionApplied) so the next driver instantiation reads it. The id derives as
-        # `suggestions-on-suggestion`.
         routes=(
             Route(
                 on=Suggestion,

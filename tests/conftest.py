@@ -33,7 +33,6 @@ os.environ.setdefault(
 
 
 def _snapshot(paths: list[Path]) -> dict[str, float]:
-    """Walk each path (one level deep) + record child mtimes."""
     snap: dict[str, float] = {}
     for p in paths:
         if not p.exists():
@@ -51,17 +50,6 @@ def _snapshot(paths: list[Path]) -> dict[str, float]:
 
 @pytest.fixture
 def no_escape_guard(tmp_path: Path) -> Iterator[None]:
-    """Snapshot the mtime of every child under ~/.substrate and its
-    sessions/ subdir before the test; after the test, assert the same
-    children still have the same mtimes and no new children appeared.
-
-    Explicitly does NOT walk into the test's own tmp_path — writes
-    there are the whole point. The guard's job is to catch writes
-    OUTSIDE tmp_path.
-
-    Skips paths that never existed (a fresh dev box). If ~/.substrate
-    is missing, only new-child-appearance is checked.
-    """
     home = Path.home()
     substrate_home = home / ".substrate"
     sessions_home = substrate_home / "sessions"
@@ -75,11 +63,6 @@ def no_escape_guard(tmp_path: Path) -> Iterator[None]:
     added = set(after) - set(before)
     changed = {p for p in set(before) & set(after) if before[p] != after[p]}
 
-    # A pytest run itself can touch caches under ~/.substrate/ if the
-    # test happens to import substrate modules that lazily init a per-
-    # daemon cache dir. Ignore paths whose name matches a known-benign
-    # allowlist (empty by default; extend when a false-positive shows
-    # up in review). Otherwise fail.
     allow_names: set[str] = set()
     added_real = [p for p in added if Path(p).name not in allow_names]
     changed_real = [p for p in changed if Path(p).name not in allow_names]

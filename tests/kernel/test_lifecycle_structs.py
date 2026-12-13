@@ -37,8 +37,6 @@ from substrate.kernel.kinds import (
 from substrate.kernel.encoding import canonical_bytes
 from substrate.kernel.envelope import ProducerRef
 
-# A representative subject Producer, as both the hand-built dict the emit sites pass and
-# the ProducerRef the Struct fields on. parent=None exercises the null-parent wire form.
 _REF_DICT = {"kind": "answer", "instance": "01JABCDEFGHJKMNPQRSTVWX000", "parent": None}
 _REF = ProducerRef(kind="answer", instance="01JABCDEFGHJKMNPQRSTVWX000", parent=None)
 _HASH = "sha256:" + "ab" * 32
@@ -46,8 +44,6 @@ _BLOB = {"$blob": "sha256:" + "cd" * 32, "bytes": 1048577}
 
 
 def _manifest() -> dict[str, object]:
-    # The shape runtime._manifest returns (trimmed but structurally faithful: nested dicts,
-    # a null baseline is also legal but here a populated one).
     return {
         "run_id": "01JRUNDEFGHJKMNPQRSTVWX000",
         "topology": {
@@ -70,10 +66,7 @@ def _manifest() -> dict[str, object]:
     }
 
 
-# (label, wire_kind, today's dict, the Struct) — one entry per emit-site variant. Every
-# one of the twelve LIFECYCLE_KINDS appears at least once.
 _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
-    # ── RunStarted ───────────────────────────────────────────────────────────────
     (
         "RunStarted/unnamed",
         RUN_STARTED,
@@ -86,7 +79,6 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
         {**_manifest(), "name": "nightly"},
         lifecycle.RunStarted(**_manifest(), name="nightly"),  # type: ignore[arg-type]
     ),
-    # ── TriggerFired ─────────────────────────────────────────────────────────────
     (
         "TriggerFired/inline",
         TRIGGER_FIRED,
@@ -127,7 +119,6 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
             input_sha256=_HASH,
         ),
     ),
-    # ── InputBuildFailed ─────────────────────────────────────────────────────────
     (
         "InputBuildFailed/trigger",
         INPUT_BUILD_FAILED,
@@ -144,14 +135,12 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
             route_id="failure-on-producerfailed", firing_key=None, error="ValueError: x"
         ),
     ),
-    # ── ProducerStarted ──────────────────────────────────────────────────────────
     (
         "ProducerStarted",
         PRODUCER_STARTED,
         {"producer": _REF_DICT},
         lifecycle.ProducerStarted(producer=_REF),
     ),
-    # ── ProducerEmittedInvalidEvent ──────────────────────────────────────────────
     (
         "ProducerEmittedInvalidEvent/unknown",
         PRODUCER_EMITTED_INVALID,
@@ -176,14 +165,12 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
             at_path="$.n",
         ),
     ),
-    # ── ProducerCompleted ────────────────────────────────────────────────────────
     (
         "ProducerCompleted",
         PRODUCER_COMPLETED,
         {"producer": _REF_DICT},
         lifecycle.ProducerCompleted(producer=_REF),
     ),
-    # ── ProducerFailed ───────────────────────────────────────────────────────────
     (
         "ProducerFailed/plain",
         PRODUCER_FAILED,
@@ -224,7 +211,6 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
             },
         ),
     ),
-    # ── ProducerCancelled ────────────────────────────────────────────────────────
     (
         "ProducerCancelled/bare",
         PRODUCER_CANCELLED,
@@ -237,7 +223,6 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
         {"producer": _REF_DICT, "cause": "policy", "caller": "cancel_all_others"},
         lifecycle.ProducerCancelled(producer=_REF, cause="policy", caller="cancel_all_others"),
     ),
-    # ── InjectionApplied ─────────────────────────────────────────────────────────
     (
         "InjectionApplied",
         INJECTION_APPLIED,
@@ -250,7 +235,6 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
             route_id="failure-on-producerfailed", target_input_slot="failure", message_sha256=_HASH
         ),
     ),
-    # ── PredicateQuarantined ─────────────────────────────────────────────────────
     (
         "PredicateQuarantined/budget",
         PREDICATE_QUARANTINED,
@@ -289,7 +273,6 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
             error="KeyError: 'candidates'",
         ),
     ),
-    # ── TerminationMatched ───────────────────────────────────────────────────────
     (
         "TerminationMatched/finalise",
         TERMINATION_MATCHED,
@@ -310,7 +293,6 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
             resume_condition={"kind": "UserMessage"},
         ),
     ),
-    # ── RunFinalised ─────────────────────────────────────────────────────────────
     (
         "RunFinalised/empty",
         RUN_FINALISED,
@@ -360,19 +342,15 @@ _CASES: list[tuple[str, str, dict[str, object], msgspec.Struct]] = [
 def test_struct_encodes_byte_identical_to_dict(
     label: str, wire_kind: str, today_dict: dict[str, object], struct: msgspec.Struct
 ) -> None:
-    """Each lifecycle Struct encodes to the byte-identical JSON of today's dict literal."""
     dict_bytes = canonical_bytes(today_dict)
     struct_bytes = canonical_bytes(struct)
     assert struct_bytes == dict_bytes, (
         f"{label}: bytes differ\n  dict  : {dict_bytes!r}\n  struct: {struct_bytes!r}"
     )
-    # The Struct names the reserved wire kind it stands for.
     assert type(struct).wire_kind == wire_kind  # type: ignore[attr-defined]
 
 
 def test_twelve_byte_equalities_shown(capsys: pytest.CaptureFixture[str]) -> None:
-    """The twelve per-kind results, one line each — the observation contract's shown proof.
-    One representative case per kind; every LIFECYCLE_KIND is covered."""
     by_kind: dict[str, tuple[str, dict[str, object], msgspec.Struct]] = {}
     for label, wire_kind, today_dict, struct in _CASES:
         by_kind.setdefault(wire_kind, (label, today_dict, struct))
@@ -386,7 +364,6 @@ def test_twelve_byte_equalities_shown(capsys: pytest.CaptureFixture[str]) -> Non
 
 
 def test_one_struct_per_lifecycle_kind() -> None:
-    """Exactly twelve Structs, one per LIFECYCLE_KIND, each naming its wire kind, each frozen."""
     assert set(lifecycle.LIFECYCLE_STRUCT_BY_KIND) == set(LIFECYCLE_KINDS)
     assert len(lifecycle.LIFECYCLE_STRUCT_BY_KIND) == 12
     for kind, struct_type in lifecycle.LIFECYCLE_STRUCT_BY_KIND.items():
@@ -395,18 +372,6 @@ def test_one_struct_per_lifecycle_kind() -> None:
 
 
 def test_unset_keeps_resolved_input_as_the_record_has_it() -> None:
-    """The UNSET case. `omit_defaults=True` (the design paper's config) drops a field that
-    equals its default. With `resolved_input` defaulting to UNSET:
-
-    - absent (the blob path): today's dict has no `resolved_input`; the Struct leaves it UNSET,
-      which msgspec omits — byte-identical.
-    - null (the inline-None path): today's dict has `resolved_input: null`; the Struct sets it to
-      None, which is NOT the UNSET default, so msgspec keeps the null — byte-identical.
-
-    A `None` default would instead be dropped by `omit_defaults` exactly on the inline-null path
-    (None equals the default), silently losing a field the record carries. That divergence is
-    asserted below, which is why the default is UNSET and not None."""
-    # absent: UNSET keeps the field off the wire.
     absent_dict = {
         "trigger_id": "t",
         "firing_key": None,
@@ -426,7 +391,6 @@ def test_unset_keeps_resolved_input_as_the_record_has_it() -> None:
     assert b"resolved_input" not in canonical_bytes(absent_struct)
     assert canonical_bytes(absent_struct) == canonical_bytes(absent_dict)
 
-    # null: UNSET default is not matched by an explicit None, so the null stays on the wire.
     null_dict = {
         "trigger_id": "t",
         "firing_key": None,
@@ -446,7 +410,6 @@ def test_unset_keeps_resolved_input_as_the_record_has_it() -> None:
     assert b"resolved_input" in canonical_bytes(null_struct)
     assert canonical_bytes(null_struct) == canonical_bytes(null_dict)
 
-    # The trap: a None default under omit_defaults drops the legitimately-null field.
     class _TriggerFiredNoneDefault(msgspec.Struct, frozen=True, omit_defaults=True):
         trigger_id: str
         firing_key: object

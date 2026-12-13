@@ -58,11 +58,8 @@ def tail(
             reference = envelope.get("producer")
             if not isinstance(reference, dict):
                 return False
-            label = _producer_label(reference)  # "kind[instance]"
+            label = _producer_label(reference)
             kind = str(reference.get("kind", ""))
-            # design §5.2 / F-CLI-5: `--producer` accepts a KIND PREFIX (matches all
-            # instances) OR a full producer reference. A full reference matches exactly; otherwise
-            # the arg is a prefix of the kind.
             if not (label == producer or kind == producer or kind.startswith(producer)):
                 return False
         return True

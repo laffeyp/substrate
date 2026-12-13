@@ -8,7 +8,6 @@ from research.assay.coding_problems.problem import make_problem as _p
 
 def string_problems() -> list[CodingProblem]:
     return [
-        # ── strings ──
         _p(
             "pal",
             "pal",

@@ -32,10 +32,6 @@ from .._shared.instruments.repair import REPAIR_OK, Repair, repair_factory
 
 
 class _Instrument(StrEnum):
-    """The three emergence instruments' pinned names — a contract on the record and the key
-    `web/app/derive/structure.ts` tags an instrument by (its Producer kind == its Trigger id).
-    `CommonGround` -> `common-ground`, `Repair` -> `repair`, `Grade` -> `grader`."""
-
     COMMON_GROUND = "common-ground"
     REPAIR = "repair"
     GRADER = "grader"
@@ -55,12 +51,6 @@ _NC_THIN = (
 def _emergence_instruments(
     *, deterministic: bool, responder: Responder | None = None
 ) -> list[Fragment]:
-    """The three side-Producers whose WITH-vs-WITHOUT delta IS the natural-conversation ablation:
-    common-ground accretion + a repair detector (both Routed back into the next speaker) + a grader
-    (observation-only — its Grades are scored off the bus). The demo composes them into `Fragment`s
-    with the engine's `instrument(...)` and hands them to the engine; the engine knows nothing about
-    them. CI uses a seeded stand-in. Each fragment's Producer kind and its Trigger id pin to the
-    same `_Instrument` value, so `t.id == t.starts`."""
     r = responder or DeterministicResponder(seed=999)
     return [
         instrument(
@@ -73,9 +63,6 @@ def _emergence_instruments(
             via=lambda cg: list(cg.facts),
         ),
         instrument(
-            # in CI, alternate the repair status by round so the record shows the detector both
-            # firing and staying quiet (it discriminates, not just fires); walkthrough judges for
-            # real.
             _Instrument.REPAIR,
             emits=(Repair,),
             factory=repair_factory(r, ci_status=REPAIR_OK, alternate=True),
@@ -101,11 +88,6 @@ def natural_conversation_topology(
     max_rounds: int = 4,
     model: str = "llama3.2:1b",
 ) -> Topology:
-    """Two THIN speakers (no character prescription) on one substantive question. The demo is the
-    COMPARISON: with `instruments=True`, common ground accretes and a repair detector fires as a
-    side-effect of every turn — both Routed back into the speakers — so adjustment-to-the-other
-    compounds; with `instruments=False`, the same prompts produce two parallel monologues. The
-    DELTA is the demonstration of composition (the precursor's headline emergence demo)."""
     systems = [_NC_THIN.format(n=i + 1, topic=_NC_TOPIC) for i in range(2)]
     spk = speakers(systems, walkthrough=walkthrough, model=model)
     insts = _emergence_instruments(deterministic=not walkthrough) if instruments else ()

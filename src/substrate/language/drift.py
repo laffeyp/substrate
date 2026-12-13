@@ -38,14 +38,9 @@ class DriftParams:
     warmup: int
 
 
-# Chosen by scripts/language_drift_table.py (docs/language/drift.md): the setting with the most
-# 1 SD steps found within 25 values among those with at most 5% false alarms over 50 values.
 DEFAULT_DRIFT = DriftParams(delta=0.25, threshold=10.0, warmup=20)
 
 
-# The measures the live detector watches (§ W.2), one per thing a setting is meant to move:
-# length (words, sentence length, padding), tone (hedges, boosters, contractions, positive emotion,
-# exclamation marks) and guidance (Kobak's style words, em-dashes, bold, list items).
 WATCHED: tuple[str, ...] = (
     "words",
     "sentence_length_mean",
@@ -65,9 +60,9 @@ WATCHED: tuple[str, ...] = (
 
 @dataclass(frozen=True, slots=True)
 class Alarm:
-    index: int  # position in the series of the value that raised it
+    index: int
     direction: Direction
-    statistic: float  # the test value, in warm-up standard deviations
+    statistic: float
 
 
 class PageHinkley:
@@ -88,7 +83,6 @@ class PageHinkley:
         self._max_down = -math.inf
 
     def _step(self, x: float) -> tuple[float, float]:
-        """Add one value scaled to warm-up SDs; return the up and down test values."""
         self._n += 1
         self._mean += (x - self._mean) / self._n
         dev = x - self._mean
@@ -99,14 +93,13 @@ class PageHinkley:
         return self._up - self._min_up, self._max_down - self._down
 
     def update(self, x: float, index: int) -> Alarm | None:
-        """Feed the value at `index`; return an alarm if this value raises one."""
         if self._scale is None:
             self._buffer.append(x)
             if len(self._buffer) < self.params.warmup:
                 return None
             sd = _sample_sd(self._buffer)
             if sd == 0:
-                return None  # the warm-up goes on until its values vary
+                return None
             self._scale = sd
             stats = (0.0, 0.0)
             for v in self._buffer:
@@ -126,7 +119,6 @@ class PageHinkley:
 
 
 def detect(series: list[float], params: DriftParams) -> list[Alarm]:
-    """Every alarm over a whole series."""
     ph = PageHinkley(params)
     return [a for i, x in enumerate(series) if (a := ph.update(x, i)) is not None]
 
@@ -137,8 +129,6 @@ def _sample_sd(values: list[float]) -> float:
 
 
 def warmup_span(series: list[float], warmup: int) -> int | None:
-    """How many values the detector's warm-up takes on this series: `warmup`, or more until the
-    values vary; None when they never do."""
     for n in range(warmup, len(series) + 1):
         if _sample_sd(series[:n]) > 0:
             return n
@@ -146,15 +136,11 @@ def warmup_span(series: list[float], warmup: int) -> int | None:
 
 
 def warmup_scale(series: list[float], warmup: int) -> float | None:
-    """The detector's unit: the sample standard deviation of the warm-up values (`warmup_span`);
-    None when the series never varies."""
     n = warmup_span(series, warmup)
     return None if n is None else _sample_sd(series[:n])
 
 
 def trajectory(series: list[float], params: DriftParams) -> list[tuple[float, float]]:
-    """The up and down test values after each value, with no reset; entries before the warm-up
-    ends are the values the test would have had, though none is tested."""
     ph = PageHinkley(params)
     scale = warmup_scale(series, params.warmup)
     if scale is None:

@@ -50,8 +50,6 @@ from tests.support.ci_session import calculator_ci_session
 from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
-# A short scripted run inside one K-window: the documented exception to session_topology's
-# record_root warning (UI sprint 107 states it here instead of letting it print on every run).
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
 
@@ -78,9 +76,6 @@ def _count_by_kind(envelopes: list[dict[str, Any]], kind: str) -> int:
 
 @pytest.mark.asyncio
 async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
-    """Discharge path 1: `ci_session_topology` drives the three-turn script
-    inside one `.run()` and asserts the payload sequence + per-turn predicates.
-    """
     turns = _load_turns()
     assert turns == ("say hi", "count to five", "/exit"), f"fixture drifted: {turns}"
     record_root = tmp_path / "test-piece-a"
@@ -92,30 +87,11 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
     envelopes = _read(record_root)
     kinds = _payload_kinds(envelopes)
 
-    # Race-tolerant assertion on the shape. Turn 2's Returned may or may not land
-    # depending on whether return's ProducerCompleted races the CI-wrapper's
-    # threshold_count(SessionEnded, 1) TerminationMatched. Both resolutions are
-    # legitimate; both are byte-stable on this substrate build (`assert_replayable`
-    # locks the actual resolution below). The bounded assertion says: three of each
-    # turn kind + SessionEnded + 2-or-3 Returned events + no extras.
     assert _count_by_kind(envelopes, "UserMessage") == 3
-    # Sprint 067: model producer now fires on PromptComposed (via
-    # resume-on-composed). Turn 3's /exit races the chain:
-    # UserMessage(/exit) → per_turn → user_message → composer → PromptComposed
-    # → model versus end-on-exit → session_end → SessionEnded. The
-    # termination policy finalises on SessionEnded so /exit's model firing
-    # may lose the race. 2 or 3 ModelReply are both
-    # legitimate; the prior fixed-3 assertion held only because model
-    # fired directly on UserMessage in the pre-067 shape.
     assert 2 <= _count_by_kind(envelopes, "ModelReply") <= 3
-    assert _count_by_kind(envelopes, "FinalAnswer") == 0  # v0.3: the reply is the ModelReply
+    assert _count_by_kind(envelopes, "FinalAnswer") == 0
     assert _count_by_kind(envelopes, "SessionEnded") == 1
     assert 2 <= _count_by_kind(envelopes, "Returned") <= 3
-    # SessionStarted joins the set post-sprint 240 (RunStarted instrument
-    # emits one SessionStarted envelope at seq 2). PromptComposed joins the
-    # set post-sprint 059 (composer trigger fires per turn). PromptFragment
-    # joins post-sprints 060-064: tools_suite fragment (session-open) plus
-    # per_turn / user_message per turn.
     assert set(kinds) == {
         "SessionStarted",
         "UserMessage",
@@ -126,23 +102,9 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
         "PromptFragment",
     }
     assert _count_by_kind(envelopes, "SessionStarted") == 1
-    # Sprint 059/064: composer fires per turn via the deterministic
-    # per_turn → user_message → composer chain. Turn 3 is /exit which
-    # routes to session_end → SessionEnded; the /exit turn's chain may
-    # or may not complete before the run finalises on the threshold_count.
-    # Assertion: at least the first two turns' composed prompts land.
     assert 2 <= _count_by_kind(envelopes, "PromptComposed") <= 3
 
-    # The ordered subsequence of un-raced kinds is stable regardless of the tail race.
-    # SessionStarted leads the sequence (sprint 240 instrument at seq 2).
-    # PromptComposed and PromptFragment fire per turn/session-open (sprints
-    # 059-064); their position relative to ModelReply is race-tolerant, so
-    # filter them out of the strict-ordered head assertion. UserMessage /
-    # ModelReply / SessionEnded ordering stays byte-stable.
     ordered_head = [k for k in kinds if k not in {"Returned", "PromptComposed", "PromptFragment"}]
-    # Turns 0 and 1 always complete; turn 2's model firing races /exit's
-    # session_end path (sprint 067). Assert the guaranteed prefix; the
-    # tail is race-tolerant.
     assert ordered_head[:5] == [
         "SessionStarted",
         "UserMessage",
@@ -152,19 +114,14 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
     ]
     assert "SessionEnded" in ordered_head
 
-    # Per-turn payload predicates — verify EVERY instance, not just the first.
     user_messages = [e for e in envelopes if e["kind"] == "UserMessage"]
     assert [e["payload"]["turn_index"] for e in user_messages] == [0, 1, 2]
     assert [e["payload"]["text"] for e in user_messages] == list(turns)
 
     model_replies = [e for e in envelopes if e["kind"] == "ModelReply"]
-    # Turn 2's model firing may lose the race with /exit's session_end;
-    # the turn_index list is either [0, 1] or [0, 1, 2].
     turn_indices = [e["payload"]["turn_index"] for e in model_replies]
     assert turn_indices == [0, 1] or turn_indices == [0, 1, 2]
 
-    # step=0 and end_turn for every reply: driver-parse path, step counter fresh on each
-    # model-on-user-message firing. A regression that let step drift trips here on every turn.
     assert all(e["payload"]["step"] == 0 for e in model_replies)
     assert all(e["payload"]["stop_reason"] == "end_turn" for e in model_replies)
 
@@ -179,11 +136,6 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_piece_a_lifecycle_events_cover_each_producer(tmp_path: Path) -> None:
-    """Every session producer (driver_stepper, model, return, session_end) emits
-    ProducerStarted; the first three also emit ProducerCompleted; session_end's
-    completion may race with TerminationMatched (see prose). Four key triggers
-    fire: model-on-user-message, return-on-reply, end-on-exit, advance-on-park.
-    """
     record_root = tmp_path / "test-piece-a-lifecycle"
     await Runtime(record_root).run(
         calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-lifecycle")
@@ -202,9 +154,6 @@ async def test_piece_a_lifecycle_events_cover_each_producer(tmp_path: Path) -> N
     assert {"driver_stepper", "model", "return", "session_end"} <= started_kinds, (
         f"missing ProducerStarted for one of the session producers: got {started_kinds}"
     )
-    # session_end's ProducerCompleted may race with TerminationMatched: the wrapper's
-    # threshold_count(SessionEnded, 1) matches on the SessionEnded emit and finalises
-    # the run before session_end's completion tick lands. Honest reality.
     assert {"driver_stepper", "model", "return"} <= completed_kinds, (
         f"missing ProducerCompleted for driver_stepper/model/return: got {completed_kinds}"
     )
@@ -221,11 +170,6 @@ async def test_piece_a_lifecycle_events_cover_each_producer(tmp_path: Path) -> N
 
 @pytest.mark.asyncio
 async def test_piece_a_ci_wrapper_termination_is_finalise_run(tmp_path: Path) -> None:
-    """The CI wrapper never pauses. Exactly one TerminationMatched, decision
-    `finalise-run`; the last envelope is `substrate.RunFinalised`. The CI wrapper's
-    advance-on-park chain bypasses production's pause_await_input path — that path
-    lives in `test_piece_a_pauses_between_turns_and_finalises_on_exit` below.
-    """
     record_root = tmp_path / "test-piece-a-termination"
     await Runtime(record_root).run(
         calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-termination")
@@ -239,8 +183,6 @@ async def test_piece_a_ci_wrapper_termination_is_finalise_run(tmp_path: Path) ->
 
 @pytest.mark.asyncio
 async def test_piece_a_ci_wrapper_is_replayable(tmp_path: Path) -> None:
-    """The whole scripted CI wrapper run is Level-3(a) byte-identical on replay —
-    scripted driver_stepper + DeterministicResponder + deterministic CALCULATOR."""
     record_root = tmp_path / "test-piece-a-replay"
     await Runtime(record_root).run(
         calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-replay")
@@ -263,17 +205,6 @@ def _production_session_factory(*, session_id: str) -> Topology:
 
 @pytest.mark.asyncio
 async def test_piece_a_pauses_between_turns_and_finalises_on_exit(tmp_path: Path) -> None:
-    """Discharge path 2: production `session_topology` shape via three `.resume()`
-    calls. Two pauses on Returned (turns 0 and 1), one finalise-run on the `/exit`
-    UserMessage's SessionEnded.
-
-    Sprint 209a surfaced a substrate primitive gap: `.resume()` on a FRESH
-    persistent root does not write `substrate.RunStarted` (kernel/runtime.py:409).
-    Level-3(a) replay reads the deterministic-producer manifest off RunStarted, so
-    `assert_replayable` refuses. This test therefore verifies the termination
-    decisions on the record and defers the replay check to the CI-wrapper test
-    above. Sprint 214 (daemon session API core) owns the fix.
-    """
     turns = _load_turns()
     record_root = tmp_path / "test-piece-a-pauses"
     for turn_index, text in enumerate(turns):
@@ -300,34 +231,23 @@ async def test_piece_a_pauses_between_turns_and_finalises_on_exit(tmp_path: Path
     assert decisions == ["pause-await-input", "pause-await-input", "finalise-run"], (
         f"unexpected TerminationMatched decisions: {decisions}"
     )
-    # Every pause names UserMessage as the resume_condition.
     pause_conditions = [
         e["payload"].get("resume_condition")
         for e in term_events
         if e["payload"].get("decision") == "pause-await-input"
     ]
     assert pause_conditions == ["UserMessage", "UserMessage"]
-    # SessionEnded lands exactly once, on the /exit turn.
     assert_event(record_root, "SessionEnded", reason="user_exit")
-    # Both Returned events land (no threshold_count race on the production shape).
     parks = [e for e in envelopes if e["kind"] == "Returned"]
     park_turns = [e["payload"]["turn_index"] for e in parks]
     assert park_turns == [0, 1]
 
 
 def test_fixture_shape() -> None:
-    """A brittle-fixture guard. Sprint 221 will pick up the JSON verbatim; drift
-    surfaces here before sprint 221 finds it. Also exercises `assert_sequence` as
-    a real integration point (loads the fixture's three-entry sub-sequence and
-    checks the fixture's own text list under the primitive's shape).
-    """
     entries = json.loads(_FIXTURE_FILE.read_text(encoding="utf-8"))
     assert isinstance(entries, list) and len(entries) == 3
     assert all(isinstance(e, dict) and "text" in e for e in entries)
     assert entries[-1]["text"] == "/exit"
-    # `assert_sequence` operates on a record OR an iterable of envelopes; feed it
-    # a synthetic envelope stream shaped from the fixture and verify the exact
-    # UserMessage sequence it would produce.
     synthetic = [
         {"seq": i, "kind": "UserMessage", "payload": {"text": e["text"]}, "schema": "UserMessage"}
         for i, e in enumerate(entries)

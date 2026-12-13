@@ -45,8 +45,6 @@ SUITE = file_and_shell_suite(
 @pytest.mark.timeout(30)
 async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
     root = tmp_path / "rec"
-    # Three lines, small delay between each so the read loop reliably
-    # sees them as separate reads. The delay is inside bash, not Python.
     cmd = "echo one; sleep 0.05; echo two; sleep 0.05; echo three"
     await Runtime(root).run(
         scripted_loop(
@@ -59,18 +57,14 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
     envs = list(read_record(root))
     progress = [e for e in envs if e.get("kind") == "ToolProgress"]
 
-    # Every ToolProgress lands with producer=null (external injection).
     for e in progress:
         assert e.get("producer") is None
 
-    # The three lines produce three chunk emits + one eof emit.
     chunks = [e for e in progress if not e["payload"]["eof"]]
     eofs = [e for e in progress if e["payload"]["eof"]]
     assert len(eofs) == 1, f"expected exactly one eof ToolProgress, got {len(eofs)}"
     assert len(chunks) >= 3, f"expected >=3 chunk emits (one per line), got {len(chunks)}"
 
-    # Offsets are monotonic; each chunk's payload starts at the previous
-    # offset + previous chunk length.
     offset = 0
     for e in chunks:
         assert e["payload"]["offset"] == offset, (
@@ -78,7 +72,6 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
         )
         offset += len(e["payload"]["chunk"])
 
-    # The chunks concatenate to the same stdout the ToolResult carries.
     tool_result = next(e for e in envs if e.get("kind") == "ToolResult")
     full_stdout = "".join(e["payload"]["chunk"] for e in chunks)
     assert tool_result["payload"]["output"]["stdout"] == full_stdout
@@ -87,9 +80,6 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
 
 @pytest.mark.timeout(30)
 async def test_bash_progress_stream_is_byte_identical_to_the_contextvar_era(tmp_path: Path) -> None:
-    """Sprint 439: bash reports through `ctx.report_progress`. The exact envelope sequence
-    (captured at the commit before the move) is pinned: the caller owns the offset, the final
-    unterminated text rides the `eof=True` chunk."""
     root = tmp_path / "rec"
     cmd = "echo one; sleep 0.2; echo two; sleep 0.2; printf 'tail-no-newline'"
     await Runtime(root).run(
@@ -108,9 +98,6 @@ async def test_bash_progress_stream_is_byte_identical_to_the_contextvar_era(tmp_
 def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_result(
     tmp_path: Path,
 ) -> None:
-    """One raise in `report_progress` ends progress for that run (no further call, not even the
-    eof), and the tool still returns its full result. No ctx at all (a direct call) emits
-    nothing."""
     from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import ToolContext
     from substrate.agents.tools.shell_tool import Bash, bash
@@ -133,15 +120,12 @@ def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_resul
     args = Bash(cmd="echo a; echo b; echo c")
     out = bash(tmp_path, "owner-439", tasks, args, ctx)
     assert out["stdout"] == "a\nb\nc\n" and out["exit"] == 0
-    assert len(calls) == 1 and calls[0][2] is False  # one raise, then silence (no eof either)
+    assert len(calls) == 1 and calls[0][2] is False
 
-    assert (
-        bash(tmp_path, "owner-439", tasks, args)["stdout"] == "a\nb\nc\n"
-    )  # ctx None: no progress
+    assert bash(tmp_path, "owner-439", tasks, args)["stdout"] == "a\nb\nc\n"
 
 
 def test_tool_progress_struct_shape() -> None:
-    """The Struct carries the six documented fields; eof defaults to False."""
     p = ToolProgress(call_id="c0", tool="bash", step=0, chunk="hello\n", offset=0)
     assert p.call_id == "c0"
     assert p.tool == "bash"

@@ -30,13 +30,10 @@ from .vocabulary import (
 )
 from .structs import ModelReply, PromptComposed, SessionChanged, SessionStarted, UserMessage
 
-# The trailing window: back to the largest one-text minimum ("Windows").
 WINDOW_WORDS = MIN_WORDS_ENTROPY
 
 
 class _Window:
-    """One stream's latest texts, back to WINDOW_WORDS words."""
-
     def __init__(self) -> None:
         self.texts: list[tuple[str, int]] = []
 
@@ -57,7 +54,6 @@ class _Window:
 
 
 def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[str, Any]]:
-    """One measured line per text of a session record, in record order."""
     events: Iterable[Mapping[str, Any]] = (
         read_record(record, resolve_blobs=True) if isinstance(record, Path) else record
     )
@@ -65,9 +61,6 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
     settings: dict[str, Any] = {}
     guidance: str | None = None
     windows = {Stream.USER: _Window(), Stream.MODEL: _Window()}
-    # The turn a reply belongs to is the latest UserMessage before it, by record order: the
-    # session topology pairs them so, and the turn_index fields of records written before the
-    # registry counted live messages can disagree between a message and its replies.
     current: dict[str, Any] | None = None
 
     def base(e: Mapping[str, Any], stream: Stream) -> dict[str, Any]:
@@ -103,7 +96,7 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
                 "values": values,
             }
 
-    pending: dict[str, Any] | None = None  # the turn whose relation lines are due
+    pending: dict[str, Any] | None = None
     for e in events:
         kind, p = e["kind"], e["payload"]
         if pending is not None and kind == UserMessage.__name__:
@@ -149,14 +142,12 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
                 current = {"turn": p["turn_index"], "text": "", "replies": []}
             turn = current
             turn["replies"].append(p)
-            # The relation lines carry the keys as they stand at the turn's last reply.
             turn["base"] = base(e, Stream.RELATION)
             pending = turn
             yield _text_line(e, base(e, Stream.MODEL), p["text"], windows[Stream.MODEL]) | {
                 "turn": p["turn_index"],
                 "step": p.get("step"),
                 "stop_reason": p.get("stop_reason"),
-                # `usage` since ModelReply gained it; `model_usage` in older records.
                 "reply_model": (p.get("usage") or p.get("model_usage") or {}).get("model"),
             }
     if pending is not None:
@@ -164,7 +155,6 @@ def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[
 
 
 def relation_values(user_text: str, reply_text: str) -> dict[str, Any]:
-    """The relation measures of one user text and one reply text ()."""
     user, reply = parse(user_text), parse(reply_text)
     return {
         "length_ratio": rel.length_ratio(user, reply),
@@ -186,7 +176,6 @@ def _text_line(
 
 
 def line_json(line: Mapping[str, Any]) -> str:
-    """One line as canonical JSON: sorted keys, no NaN, UTF-8 as written."""
     return json.dumps(
         line, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     )

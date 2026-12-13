@@ -90,7 +90,6 @@ def test_shifts_and_changes_carry_their_turns(tmp_path: Path) -> None:
 
 def test_a_count_window_reads_per_text(tmp_path: Path) -> None:
     lane = language_view(_record(tmp_path))["lanes"]["model"]["words"]
-    # Every reply before the jump is 4-6 words, so the window average stays in that range.
     assert all(4 <= p["window"] <= 6 for p in lane["points"][:22])
 
 

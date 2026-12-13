@@ -81,10 +81,6 @@ def test_missing_required_keys_raise_policy(tmp_path: Path) -> None:
 
 
 def test_bad_runs_value_raises(tmp_path: Path) -> None:
-    """Drift-grooming 2026-09-02: the parse-time validator resolves `runs`
-    through ApplicationRuns(raw); an unknown value raises ManifestError
-    naming the valid enum members. The daemon's _topology_run dispatches
-    on ApplicationRuns members, so a bad value never reaches the runner."""
     (tmp_path / "bad.manifest.toml").write_text(
         'name = "x"\ndescription = "d"\nruns = "forever"\n', encoding="utf-8"
     )
@@ -97,9 +93,6 @@ def test_bad_runs_value_raises(tmp_path: Path) -> None:
 
 
 def test_spec_to_wire_shape_matches_spec(tmp_path: Path) -> None:
-    """TECH-SPEC §7.6 line 1044: wire response is
-    `{name, description, inputs_schema, output_kind, runs}` — slots and
-    default_bundle are internal to the binding step and NOT on the wire."""
     (tmp_path / "code_review.manifest.toml").write_text(_VALID_MANIFEST, encoding="utf-8")
     spec = load_manifests(root=tmp_path)["code_review"]
     wire = spec_to_wire(spec)
@@ -107,9 +100,5 @@ def test_spec_to_wire_shape_matches_spec(tmp_path: Path) -> None:
 
 
 def test_shipped_applications_directory_is_readable() -> None:
-    """The default root path (installed package) is readable; today it
-    contains zero manifests (sprint 224 writes the first four). The
-    invariant we're locking here is: the boot-time call NEVER raises
-    even when the applications directory is empty of manifests."""
     specs = load_manifests()
     assert isinstance(specs, dict)

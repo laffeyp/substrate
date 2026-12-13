@@ -27,7 +27,7 @@ from substrate.kernel.encoding import canonical_bytes
 from substrate.kernel.errors import describe_error
 from substrate.kernel.run_result import CURRENT_RUNTIME, current_record_root
 
-_MAX_RESULT_BYTES = 48_000  # cap a tool output under the 64 KiB blob-offload threshold
+_MAX_RESULT_BYTES = 48_000
 
 
 def emit_tool_progress(
@@ -39,10 +39,6 @@ def emit_tool_progress(
     offset: int,
     eof: bool = False,
 ) -> None:
-    """From inside a tool body (running in `asyncio.to_thread`), post a `ToolProgress` envelope to
-    the current runtime's inbox. Outside a runtime (a direct unit-test call to `entry.run`) this is
-    a silent no-op and the tool's output still returns normally. Cross-thread safe: the post goes
-    through `loop.call_soon_threadsafe(runtime.inject_event, ...)`."""
     runtime = CURRENT_RUNTIME.get()
     if runtime is None:
         return
@@ -56,9 +52,6 @@ def emit_tool_progress(
 def build_tool_context(
     call_id: str, tool: str, step: int, cancel_hooks: list[Callable[[], None]]
 ) -> ToolContext:
-    """The `ToolContext` for one tool call. `report_progress` posts a chunk attributed to this call
-    (the caller owns the offset and the eof flag); `on_cancel` appends to the call's own
-    `cancel_hooks` list, which the runner runs when the call is cancelled."""
 
     def report_progress(chunk: str, *, offset: int, eof: bool) -> None:
         emit_tool_progress(
@@ -82,12 +75,6 @@ def _refusal(origin: str, call_id: str, tool: str, step: int, error: str) -> Too
 
 
 def _capped_output(tool: str, output: Any, size: int, arguments: list[Any]) -> Any:
-    """An output past `_MAX_RESULT_BYTES` kept inline, under the blob-offload threshold: an
-    offloaded payload loses the loop-control fields (step) and hands the model a blob ref instead
-    of the output, which wedges the loop. `read_file` has a continuation call, so it is truncated
-    to what fits with the pagination marker it emits when its own line window stops short of the
-    end; every other tool gets a notice to narrow the request. A line costs the bytes its JSON
-    string takes on the record: the two for its quotes stand for the escaped newline."""
     if tool == TOOL_NAME_READ_FILE and isinstance(output, str) and arguments:
         lines = output.split("\n")
         kept: list[str] = []
@@ -113,20 +100,10 @@ def _capped_output(tool: str, output: Any, size: int, arguments: list[Any]) -> A
 
 
 def _written_file(entry: Tool, path_argument: Any) -> Path:
-    """The file a `write_file` call lands on: its path resolved against the tool's workspace, so
-    `a/main.py` and `b/main.py` differ and two spellings of one file agree. Lexical, so a path the
-    filesystem would refuse still compares and the write itself reports the error."""
     return Path(os.path.abspath(resolve_path(entry.workspace or Path(), path_argument)))
 
 
 def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
-    """A zero-argument factory for the loop's `tool` Producer: each call returns a fresh body whose
-    `previous_write` marker lives for one run (the Producer's `state=` form).
-
-    Anti-spin guard (arena finding, 2026-07-02): a strong model, told in-prompt not to, re-wrote
-    the same file 16 times in a row without running it. A second consecutive `write_file` to the
-    same file, with no run or read between, becomes a ToolResult with ok=False that tells the model
-    to verify first. A prompt is a request; the loop can enforce."""
     state: dict[str, tuple[Path, str] | None] = {"previous_write": None}
 
     async def run_tool(inp: Any) -> AsyncIterator[ToolResult]:
@@ -179,10 +156,6 @@ def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
             state["previous_write"] = previous_write
             return
         try:
-            # The body runs in a worker thread so a blocking tool (a subprocess, a filesystem walk)
-            # does not pin the loop and block an interrupt. Cancelling this await does not stop the
-            # thread; the tool registered what does (kill its process group), and the thread then
-            # returns on its own.
             cancel_hooks: list[Callable[[], None]] = []
             tool_context = build_tool_context(call_id, tool, step, cancel_hooks)
             try:
@@ -196,7 +169,6 @@ def tool_runner(tools: dict[str, Tool]) -> Callable[[], Any]:
                     except Exception:  # noqa: BLE001, S110 — a failed stop must not skip the rest
                         pass
                 raise
-            # a non-encodable output fails here as a ToolResult, not at emit time in the runtime
             raw = canonical_bytes(output)
         except Exception as exc:  # noqa: BLE001 — bad arguments, IO or non-encodable output
             yield _refusal(origin, call_id, tool, step, f"{describe_error(exc)}")

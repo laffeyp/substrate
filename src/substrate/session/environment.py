@@ -27,7 +27,6 @@ _GIT_TIMEOUT_S = 5.0
 
 
 def _git(workspace: Path, *args: str) -> str | None:
-    """One git command's stdout, stripped; None when git fails, times out or is missing."""
     try:
         proc = subprocess.run(  # noqa: S603 — fixed git arguments, no shell
             ["git", *args],
@@ -58,8 +57,6 @@ def _read_capped(path: Path, limit: int) -> str | None:
 
 
 def model_id(driver_name: str, driver_command: tuple[str, ...]) -> str:
-    """The model a driver runs: the value after `--model` in a CLI command, else the driver's
-    name (an Ollama tag names its model)."""
     if "--model" in driver_command:
         i = driver_command.index("--model")
         if i + 1 < len(driver_command):
@@ -74,8 +71,6 @@ def session_baseline(
     *,
     today: _dt.date | None = None,
 ) -> dict[str, Any]:
-    """The environment facts for a session opening in `workspace`. A fact that cannot be read is
-    left out; reading never raises. `today` is injectable for tests."""
     ws = Path(workspace)
     out: dict[str, Any] = {"workspace": str(ws)}
     root = _git(ws, "rev-parse", "--show-toplevel")
@@ -123,8 +118,6 @@ _LABELS = (
 
 
 def render_baseline(baseline: dict[str, Any]) -> str:
-    """The text the model reads: one line per fact, then the README head, the diff and the
-    project context, each under its own heading."""
     lines = ["# Environment"]
     lines += [f"- {label}: {baseline[key]}" for key, label in _LABELS if baseline.get(key)]
     for key, heading in (

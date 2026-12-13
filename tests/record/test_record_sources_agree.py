@@ -55,8 +55,6 @@ def test_every_projection_agrees_across_record_path_and_envelope_list(path: Path
 
 @pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.name)
 def test_replay_verdict_is_the_same_through_assert_replayable(path: Path) -> None:
-    # replay reads the frames as written: Level 2 re-hashes every recorded input and finds no
-    # mismatch on a committed record, and assert_replayable returns the same ReplayResult.
     r2 = replay(Record.open(path), "2")
     assert r2.mismatches == () and r2.decisions_verified > 0
     assert assert_replayable(Record.open(path), "2") == r2

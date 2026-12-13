@@ -48,7 +48,6 @@ def _verdict(rnd: int, slot: int) -> dict[str, Any]:
 
 
 def _raw(items: list[dict[str, Any]], current: dict[str, Any]) -> Any:
-    """A stand-in `TriggerContext`: the `verdicts` View's value and the current event's payload."""
     return SimpleNamespace(
         views={"verdicts": SimpleNamespace(value=lambda: items)},
         event=SimpleNamespace(payload=current),
@@ -83,11 +82,9 @@ def test_ready_is_false_at_count_minus_one_and_true_at_count_typed_api() -> None
 def test_groups_by_key_and_keeps_view_order() -> None:
     j = _join(2)
     items = [_verdict(1, 0), _verdict(2, 0), _verdict(1, 1), _verdict(2, 1), _verdict(1, 2)]
-    # the current event is round 2's first verdict: round 1's three do not count toward it
     current = items[1]
     assert j.group(_raw(items[:2], current)) == [items[1]]
     assert not j.ready(_raw(items[:2], current))
-    # round 1 has 3 (>= 2); its group is the round's verdicts in arrival order
     assert j.group(_raw(items, items[4])) == [items[0], items[2], items[4]]
     assert j.group_in(Ctx(_raw(items, items[4]), Verdict)) == [items[0], items[2], items[4]]
 

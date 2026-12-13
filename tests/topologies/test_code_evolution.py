@@ -22,8 +22,6 @@ from substrate.topologies.code_evolution import (
 from substrate.agents.patterns.coding_flow.gate import parse_artifacts, sanitize_candidate_artifacts
 from substrate.agents.patterns.coding_flow.task import CodingTask
 
-# ── the pure evolutionary decision ──
-
 
 def test_decide_selects_lowest_cost_and_evolves_at_max_gens():
     pop = [
@@ -46,11 +44,11 @@ def test_decide_spawns_elite_parents_lowest_cost_first():
     assert kind == "spawn" and [g["code"] for g in elite] == [
         "b",
         "a",
-    ]  # correct ones, lowest cost first
+    ]
     assert [(g["gen"], g["slot"]) for g in elite] == [
         (1, 1),
         (1, 0),
-    ]  # explicit ids carried for lineage
+    ]
 
 
 def test_decide_exhausts_when_no_correct_genome_within_budget():
@@ -63,16 +61,14 @@ def test_decide_exhausts_when_no_correct_genome_within_budget():
 
 
 def test_decide_stagnation_terminates_before_max_gens():
-    # a correct genome at gen 1, NO cost improvement through gen 4; patience 2 -> stagnant by gen 4.
     pop = [
         {"gen": g, "slot": 0, "code": chr(96 + g), "correct": True, "cost": 30} for g in range(1, 5)
     ]
     kind, best = _decide(pop, 4, max_gens=10, select_k=1, patience=2)
-    assert kind == "evolve" and best["cost"] == 30  # stopped early, not at max_gens=10
+    assert kind == "evolve" and best["cost"] == 30
 
 
 def test_decide_continues_while_cost_is_improving():
-    # improving every generation -> NOT stagnant -> keep evolving (budget remains).
     pop = [
         {"gen": g, "slot": 0, "code": chr(96 + g), "correct": True, "cost": 60 - 10 * g}
         for g in range(1, 4)
@@ -91,10 +87,8 @@ def test_ast_cost_rewards_smaller_programs():
         )
     )
     assert 0 < terse < verbose < 10**9
-    assert _ast_cost(parse_artifacts("not a fenced block")) == 10**9  # no parseable module
+    assert _ast_cost(parse_artifacts("not a fenced block")) == 10**9
 
-
-# ── the topology wiring (outcome-deterministic) ──
 
 _GENOME = "# path: inc.py\n```python\ndef f(x: int) -> int:\n    return x + 1\n```\n"
 _TASK = CodingTask(
@@ -116,13 +110,11 @@ def test_topology_runs_generations_and_reaches_evolved(tmp_path):
     asyncio.run(Runtime(tmp_path).run(topo))
     rec = list(read_record(tmp_path))
     evolved = [e for e in rec if e["kind"] == "Evolved"]
-    assert len(evolved) == 1  # reached the success terminal
+    assert len(evolved) == 1
     expected = _ast_cost(sanitize_candidate_artifacts(parse_artifacts(_GENOME)))
-    assert evolved[0]["payload"]["cost"] == expected  # selected the genome and scored its real cost
-    # the loop actually advanced TWO generations (mutation is the model work; it metered).
+    assert evolved[0]["payload"]["cost"] == expected
     assert {int(e["payload"]["gen"]) for e in rec if e["kind"] == "Genome"} == {1, 2}
-    assert any(e["kind"] == "ModelUsage" for e in rec)  # mutation metered onto the record
-    # EXPLICIT phylogeny edges: seed-gen genomes have no parents; gen-2 genomes carry ids to gen-1.
+    assert any(e["kind"] == "ModelUsage" for e in rec)
     by_gen: dict[int, list[object]] = {}
     for e in rec:
         if e["kind"] == "Genome":

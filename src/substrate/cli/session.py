@@ -16,16 +16,10 @@ from ._common import (
     _err,
 )
 
-_RECENT_ACTIVE_SECONDS = 24 * 60 * 60  # `session rm` --force threshold
+_RECENT_ACTIVE_SECONDS = 24 * 60 * 60
 
 
 def _resolve_session(name_or_id: str) -> dict[str, Any]:
-    """Resolve a `<name>` or `<session_id>` to a session dict from the daemon.
-
-    Session ids start with `s_`; anything else routes through the by-name
-    index. Raises SystemExit(EXIT_CONFIG) with a message if the name misses
-    or the daemon is unreachable.
-    """
 
     try:
         if name_or_id.startswith("s_"):

@@ -35,15 +35,6 @@ from research.swebench.solver.select_regression import discover_test_modules
 
 
 class PreparedPayload(TypedDict):
-    """Sprint 143 — typed shape of a SWE-bench `Case.payload` produced by `prepare_swebench_case`.
-
-    The generic assay `Case.payload` is `dict[str, Any]` by the harness contract; this TypedDict
-    types the SWE-bench-specific fields so a caller hand-rolling a payload for
-    `solver_topology_from_payload` fails mypy unless every required key is present with the right
-    type. No runtime cost — the object at runtime is still a `dict`. The type is the wall that
-    keeps future code from opening a second door around `prepare_swebench_case`.
-    """
-
     base_checkout: str
     repo_skeleton: str
     known_files: list[str]
@@ -53,18 +44,10 @@ class PreparedPayload(TypedDict):
     passed_at_base: list[str]
     image: str
     issue: str
-    # True when `prepare_swebench_case(skip_base_pytest=True)` skipped the base-repo pytest
-    # run; `passed_at_base` is then `[]`. The confirmatory runner sets it with
-    # `SWEBENCH_SKIP_BASE_PYTEST=1`.
     skip_base_pytest: NotRequired[bool]
 
 
 def safe_case_id(instance_id: str) -> str:
-    """A filesystem-safe Case.case_id from a SWE-bench instance_id. The harness forbids `__` in a
-    case_id (it is the `{arm}__{case}__t{trial}` run-root separator), but SWE-bench ids contain it
-    (`pallets__flask-4045`). Map `__`->`_1776_` (swebench's own TestSpec convention). The REAL
-    instance_id stays in `Case.ground_truth` — this is only the path-safe label, never the grade
-    key."""
     return instance_id.replace("__", "_1776_")
 
 
@@ -72,28 +55,10 @@ def _added_files(diff: str) -> set[str]:
     return {ln[6:] for ln in diff.splitlines() if ln.startswith("+++ b/") and ln[6:] != "dev/null"}
 
 
-# 2026-08-09 wall-clock reshape (item 3 of the review at
-# docs/review/REVIEW-2026-08-09-swebench-runner-shape-and-walltime.md and the mother-clone
-# rescue that hit right after re-firing pass 1 with skip_base_pytest ON): the pre-fix `_clone_at`
-# ran `git clone https://github.com/{repo}` per instance. Verified spans 500 instances across
-# ~12 unique repos; at CONCURRENCY=8 the prep runner regularly grabbed 8 astropy instances
-# simultaneously and cloned astropy (~700 MB) 8 times in parallel over one pipe — GitHub throttled
-# and the clones fought for bandwidth, so 10 min in the runner had prepped zero cases.
-#
-# Fix: one bare "mother" clone per repo under `~/.cache/substrate/swe-mothers/<owner__repo>.git`,
-# then `git clone --local` per instance (hardlinked objects, essentially instant). Two concurrent
-# workers hitting the same missing repo serialize on `fcntl.flock` of a per-repo `.lock` file, so
-# a fresh cache never triggers two parallel bare-clones of the same repo. On subsequent runs the
-# mother is reused as-is — SWE-bench base_commits are years old, so no `git fetch` is needed for
-# cache hits. Cross-process safe (the flock survives a runner restart mid-clone).
 _MOTHER_CACHE_ROOT = Path.home() / ".cache" / "substrate" / "swe-mothers"
 
 
 def _emit_repo_clone_event(kind: str, payload: dict[str, Any]) -> None:
-    """Sprint 190 (S5.5): typed events for the B5 GitHub-clone boundary. Prep runs outside
-    any substrate topology so the events land on stderr as canonical JSON lines rather than
-    on a run's bus. Consumers that grep stderr counts see typed cache-hit vs fetch vs failure
-    rates without a log-line-parsing convention. Kind names match vocab v0.3 § G.4."""
     import json
     import sys
     import time
@@ -107,14 +72,6 @@ def _emit_repo_clone_event(kind: str, payload: dict[str, Any]) -> None:
 
 
 def _mother_clone(repo: str) -> Path:
-    """Bare mother clone for `repo` under `~/.cache/substrate/swe-mothers/`, created on first miss
-    under a per-repo `fcntl.flock` so two concurrent workers can't both bare-clone the same missing
-    repo. Returns the mother path. Idempotent.
-
-    Sprint 190 (S5.5): emits typed `RepoCloneRequested` / `RepoCloneCached` / `RepoCloned` /
-    `RepoCloneFailed` events to stderr per vocab v0.3 § G.4. Runs in the prep phase before any
-    substrate topology starts; stderr is the honest emit surface. When the prep phase itself
-    becomes a substrate topology later, the same event kinds ride the bus directly."""
     import fcntl
     import time
 
@@ -140,7 +97,6 @@ def _mother_clone(repo: str) -> Path:
         fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
         try:
             if mother.exists():
-                # A peer worker fetched under the lock while we waited; treat as cache hit.
                 _emit_repo_clone_event(
                     "RepoCloneCached",
                     {
@@ -188,14 +144,6 @@ def _mother_clone(repo: str) -> Path:
 
 
 def _clone_at(repo: str, base_commit: str) -> str:
-    """A per-instance checkout at `base_commit`, cheaply produced from the on-disk mother clone.
-    `git clone --local` hardlinks objects — essentially instant even for a 700 MB repo like
-    astropy. Origin is removed so the solver's derived clones (`repair_validate_factory` at
-    topologies/swebench_solver/repair.py:98 clones this dir again) can't `git fetch` a fix from
-    GitHub via origin — the pre-mother `_clone_at` left origin pointing at github.com, a
-    pre-existing contamination hole closed here as a side benefit. (The solver still has the
-    mother's objects available through the local-clone hardlinks; the container backend at
-    swebench_container.py:78-87 does the fuller ref/reflog neuter for the executing-agent path.)"""
     mother = _mother_clone(repo)
     d = tempfile.mkdtemp(prefix="assay-swe-")
     subprocess.run(["git", "clone", "--quiet", "--local", str(mother), d], check=True)
@@ -211,30 +159,12 @@ def prepare_swebench_case(
     timeout: int = 1800,
     skip_base_pytest: bool = False,
 ) -> Case:
-    """ENV-GATED (git + Docker). The Adapter's per-case setup: clone at base_commit, discover
-    canonical test modules, build the regression command, and optionally run it once at base for
-    the passed-at-base set. Returns a `Case` whose `payload` holds PRIMITIVES every Arm
-    reconstructs from; `ground_truth` is the instance (the Oracle reads its instance_id).
-
-    2026-08-09 halt-on-error rewrite: no firewall pre-filter. SWE-bench Verified is human-audited
-    clean, so a firewall violation on Verified is a data bug in the benchmark and deserves to
-    halt the sweep, not silently exclude. Callers using Lite (which does carry leaky instances)
-    can call `firewall_check` themselves and skip the leaky ones upstream — that's a benchmark
-    choice, not a substrate design.
-
-    `skip_base_pytest=True` skips the base-repo pytest run, the slowest prep step (15-40 min an
-    instance on astropy, django and sympy), and leaves `passed_at_base` empty. The choice is
-    stamped in the payload (`skip_base_pytest: True`) and hashed into the confirmatory runner's
-    config fingerprint, so the record describes itself.
-    """
     base = _clone_at(instance["repo"], instance["base_commit"])
     repo_files = subprocess.run(
         ["git", "-C", base, "ls-files"], capture_output=True, text=True
     ).stdout.split()
     repo_tests = discover_test_modules(repo_files)
-    exclude = _added_files(
-        instance["test_patch"]
-    )  # held-out test_patch file PATHS (firewall-disclosed)
+    exclude = _added_files(instance["test_patch"])
     spec = dict(repo_test_spec(instance["repo"], instance["version"]))
 
     image = instance_image(instance["instance_id"], namespace=namespace)
@@ -243,7 +173,7 @@ def prepare_swebench_case(
     else:
         runner = DockerTestRunner(image, timeout=timeout)
         full_reg = build_regression_command(spec, [t for t in repo_tests if t not in exclude])
-        _, base_out = runner.run("", full_reg)  # empty patch -> run on base_commit
+        _, base_out = runner.run("", full_reg)
         passed_at_base = sorted(passed_tests(base_out))
 
     payload: PreparedPayload = {
@@ -281,12 +211,6 @@ def swebench_suite(
     equivalence_margin: float = 0.1,
     pass_k: int = 1,
 ) -> Suite:
-    """Assemble a SWE-bench Suite: the prepared Cases, the Arm(s), and the record-grading Docker
-    Oracle. `report_root` is where the harness writes per-instance grade reports.
-
-    Sprint 201 (best-practice fold): `control_arm` defaulted to `None`. A single-arm Suite (the
-    topology-attachment test-drive shape) skips paired-delta framing at the report layer.
-    Multi-arm comparative Suites still pass `control_arm` explicitly."""
     return Suite(
         name=name,
         version=version,
@@ -317,12 +241,6 @@ def swebench_solve_and_grade_suite(
     equivalence_margin: float = 0.1,
     pass_k: int = 1,
 ) -> Suite:
-    """Sprint 197 (roadmap v2 S6 consumer): assemble a Suite that grades via
-    `SwebenchLogProjectionOracle` — reads `GradeResult` off each cell's record instead of
-    calling `run_swebench` externally. The arms must build topologies that emit `GradeResult`
-    (use `swebench_solve_and_grade_arm` or a hand-wired topology using
-    `swebench_solve_and_grade_topology`). No `report_root` param — reports live inside the
-    grade producer's run scope; the oracle needs only the record."""
     from research.swebench.oracles import swebench_log_projection_oracle
 
     return Suite(

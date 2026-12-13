@@ -35,7 +35,6 @@ def _tokenizer() -> Tokenizer:
 
 @lru_cache(maxsize=512)
 def count_tokens(text: str) -> int:
-    """The tokenizer's count of `text`; 0 for empty text."""
     if not text:
         return 0
     return len(_tokenizer().encode(text, add_special_tokens=False).ids)

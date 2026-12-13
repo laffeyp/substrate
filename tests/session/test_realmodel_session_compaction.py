@@ -41,8 +41,8 @@ from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.realmodel
 
-_MODEL = "qwen2.5:7b-instruct"  # K352: a model that holds a 2,048-token window coherently
-_WINDOW = 2048  # Ollama's default num_ctx; the session is told the same window
+_MODEL = "qwen2.5:7b-instruct"
+_WINDOW = 2048
 _MAX_TURNS = 30
 _TOPICS = [
     "how bread rises",
@@ -79,8 +79,6 @@ OBSERVED: list[dict[str, Any]] = []
 
 
 class _Observed(OllamaResponder):
-    """The real OllamaResponder, recording what Ollama received and reported on every call."""
-
     async def _async_chat(
         self,
         prompt: str,
@@ -176,14 +174,12 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
     compactions = [e for e in envelopes if e["kind"] == "TranscriptCompacted"]
     assert compactions, f"no TranscriptCompacted in {_MAX_TURNS} turns at a {_WINDOW}-token window"
 
-    # (1) each compaction is well formed
     for env in compactions:
         p = env["payload"]
         lo, hi = p["dropped_seq_range"]
         assert lo <= hi < p["kept_seq_start"], p
         assert p["tokens_after"] < p["tokens_before"], p
 
-    # (2) the model keeps answering after the history was trimmed
     first_seq = compactions[0]["seq"]
     later_replies = [
         e["payload"]["text"]
@@ -192,7 +188,6 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
     ]
     assert later_replies and all(t.strip() for t in later_replies), later_replies
 
-    # (3) the model never failed
     failures = [
         e
         for e in envelopes
@@ -201,11 +196,9 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
     ]
     assert not failures, failures
 
-    # (4) every prompt the model was sent fits the real window
     sizes = [e["payload"]["total_tokens"] for e in envelopes if e["kind"] == "PromptComposed"]
     assert sizes and max(sizes) <= _WINDOW, sizes
 
-    # (5) what Ollama actually received and read
     assert OBSERVED, "no Ollama call was observed"
     assert all(c["num_ctx"] == _WINDOW for c in OBSERVED), OBSERVED
     assert all(int(c["prompt_eval_count"] or 0) < _WINDOW for c in OBSERVED), OBSERVED
@@ -219,8 +212,6 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
         [(c["prompt_eval_count"], c["eval_count"]) for c in OBSERVED],
     )
 
-    # (6) K268: each model step's recorded input is a ticket, and the prompt it built from the
-    # ticket equals the one built from the full record over the same range
     import json
 
     fires = [

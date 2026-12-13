@@ -28,9 +28,6 @@ from research.swebench.matrix import _backend_topology_with_grade
 
 
 def _docker_up() -> bool:
-    """Cheap check — `docker version` returns fast even under load; `docker info`
-    queries the daemon and can take seconds when the daemon is under Sprint-200
-    concurrency. Use `docker version` for the availability probe."""
     try:
         p = subprocess.run(
             ["docker", "version", "--format", "{{.Client.Version}}"],
@@ -53,25 +50,17 @@ def _flask_image_cached() -> bool:
         )
         return bool(p.stdout.strip())
     except (subprocess.TimeoutExpired, FileNotFoundError):
-        # UI sprint 106: no `docker` binary is a skip, as in _docker_up(). Catching only the
-        # timeout made collection crash on every machine without Docker (all macOS CI jobs).
         return False
 
 
-# UI sprint 107 marked this test for the opt-in Docker tier, but the marker gated nothing and its
-# probes ran at import, so it ran in the default suite when Docker answered in time (K266).
 @pytest.mark.swebench_harness
 @pytest.mark.timeout(300)
 async def test_backend_topology_with_grade_fires_end_to_end(tmp_path):
-    """A stub-solve topology with a real grader lands `SelectedPatch` and `GradeResult`
-    on the record. The grade verdict is `fail` because the stub patch does nothing; the
-    OBSERVATION is that the grader wired correctly and the harness returned a typed
-    verdict — not the patch quality."""
     if not _docker_up():
         pytest.skip("Docker daemon did not answer `docker version` within 15 s")
     if not _flask_image_cached():
         pytest.skip("swebench flask-4045 eval image not cached, or `docker images` timed out")
-    stub_patch = "diff --git a/x b/x\n"  # empty diff — harness returns fail cleanly
+    stub_patch = "diff --git a/x b/x\n"
 
     topo = _backend_topology_with_grade(
         lambda: stub_patch,
@@ -98,8 +87,6 @@ async def test_backend_topology_with_grade_fires_end_to_end(tmp_path):
     )
     grade_payload = grades[0]["payload"]
     assert grade_payload["instance_id"] == "pallets__flask-4045"
-    # The verdict is either "fail" (empty patch grades fail cleanly) or "no_verdict"
-    # (harness timed out / errored). Either is honest evidence the grade wired through.
     assert grade_payload["verdict"] in ("fail", "no_verdict"), (
         f"unexpected verdict {grade_payload['verdict']!r}; expected fail or no_verdict"
     )

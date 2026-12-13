@@ -47,7 +47,7 @@ def test_schema_declares_all_six_properties(tmp_path: Path) -> None:
         "child_session_name",
         "context",
         "timeout_seconds",
-        "children",  # sprint 245 fan-out (the test predates it; updated in UI sprint 097)
+        "children",
     }
 
 
@@ -62,10 +62,6 @@ def test_x_args_passthrough_marker_set(tmp_path: Path) -> None:
 
 
 def test_ollama_tools_exposes_all_six_fields_to_native_calling(tmp_path: Path) -> None:
-    """`ollama_tools` returns the wire shape a native-tool-calling model sees. Every
-    delegate property must land in the exposed function parameters so the model
-    can set any subset.
-    """
     suite = _suite(tmp_path)
     tools_wire = ollama_tools(suite)
     delegate_wire = next(t for t in tools_wire if t["function"]["name"] == "delegate")
@@ -76,15 +72,11 @@ def test_ollama_tools_exposes_all_six_fields_to_native_calling(tmp_path: Path) -
         "child_session_name",
         "context",
         "timeout_seconds",
-        "children",  # sprint 245 fan-out (the test predates it; updated in UI sprint 097)
+        "children",
     }
 
 
 def test_named_to_positional_hands_delegate_a_single_dict(tmp_path: Path) -> None:
-    """The `x-args-passthrough` marker turns delegate's args parse into a single
-    positional dict. Every arg the model set is preserved, even with gaps in
-    the middle (task + timeout_seconds, no model).
-    """
     suite = _suite(tmp_path)
     positional = named_to_positional(
         "delegate",
@@ -103,22 +95,12 @@ def test_named_to_positional_hands_delegate_a_single_dict(tmp_path: Path) -> Non
 def test_named_to_positional_preserves_optional_gap_that_would_otherwise_drop(
     tmp_path: Path,
 ) -> None:
-    """Prior to the passthrough marker, `named_to_positional` iterated schema
-    properties and stopped at the first missing one — a model that skipped a
-    middle-schema optional would lose every arg after it. This test locks the
-    fix: with the passthrough marker, every set arg reaches the tool regardless
-    of intermediate gaps.
-    """
     suite = _suite(tmp_path)
-    # task set, model absent, child_session_name absent, context absent,
-    # timeout_seconds set. Without the marker, positional would be [task] and timeout_seconds
-    # would drop. With the marker, positional is [{task, timeout_seconds}] and both survive.
     positional = named_to_positional("delegate", {"task": "hi", "timeout_seconds": 45}, suite)
     assert positional == [{"task": "hi", "timeout_seconds": 45}]
 
 
 def test_a_call_with_baseline_is_refused(tmp_path: Path) -> None:
-    """K323: a child session records its own environment; a baseline override has no target."""
     suite = _suite(tmp_path)
     with pytest.raises(ValueError, match="baseline"):
         run_decoded(suite["delegate"], [{"task": "hi", "baseline": {"foo": "bar"}}])

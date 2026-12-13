@@ -40,21 +40,11 @@ from ..r3_codesynth import _complete_defs, codesynth_composed_topology
 
 _WEAK = "llama3.2:1b"
 _STRONG = "huihui_ai/qwen2.5-coder-abliterate:7b"
-# Token caps bound a demo's cost; the system prompts ask for the short answer. A reply that
-# reaches its cap fails the producer (OllamaResponder raises on done_reason "length" since UI
-# ), so each cap sits well above the answer asked for. The old 12/16/24-token caps
-# left no room for a model that adds one word; 160 could cut R-3's code mid-function.
 _SHORT_CAP = 64
 _CODE_CAP = 1024
 
 
 async def _run_r1(root: Path) -> None:
-    # The R-1 demonstration needs the two things CI cannot fake: (1) weak models that genuinely
-    # DISAGREE (an open, judgment question — not "2+2", where every model says "4" and the
-    # ensemble is pointless), and (2) cancel-all-others firing on R-1's OWN record. For (2) we
-    # add LINGERING members (`slowA`/`slowB`) that are still running when the quorum of fast
-    # members fires the adjudicator; on the adjudicator's completion they are cancelled. A
-    # non-zero temperature widens the disagreement across the weak members.
     fast = {
         f"m{i}": OllamaResponder(
             _WEAK,
@@ -85,8 +75,8 @@ async def _run_r1(root: Path) -> None:
         adjudicator=adj,
         quorum=3,
         slow_members=frozenset(slow),
-        linger_seconds=8.0,  # still running when the 3 fast members fire the adjudicator
-        deterministic=False,  # a real LLM is not author-deterministic
+        linger_seconds=8.0,
+        deterministic=False,
     )
     result = await Runtime(root).run(topo)
     envs = list(read_record(root))
@@ -105,11 +95,6 @@ async def _run_r1(root: Path) -> None:
 
 
 async def _run_r2(root: Path) -> None:
-    # R-2 runs on a PERSISTENT bus so the pause survives to a fresh Runtime — the walkthrough
-    # demonstrates the full structured-error cascade AND halt-with-resume end to end: a real
-    # model does the transform; seeded faults drive invalid-emission -> retry-with-enrichment,
-    # an unrecoverable fault -> RetryExhausted -> pause; then a resume injects the operator
-    # override and the run finalises.
     tx = OllamaResponder(
         _WEAK,
         max_tokens=_SHORT_CAP,
@@ -118,10 +103,10 @@ async def _run_r2(root: Path) -> None:
     topo = pipeline_topology(
         ["alpha", "beta", "gamma", "delta"],
         transform_model=tx,
-        fault_row=1,  # recoverable: retry-with-enrichment succeeds
-        hard_fault_row=2,  # unrecoverable: escalates to RetryExhausted -> pause
-        malformed_row=3,  # input_builder raises -> InputBuildFailed
-        deterministic=False,  # a real LLM is not author-deterministic
+        fault_row=1,
+        hard_fault_row=2,
+        malformed_row=3,
+        deterministic=False,
     )
 
     paused = await Runtime(root, persistent=True).run(topo)
@@ -149,8 +134,6 @@ async def _run_r2(root: Path) -> None:
                 f"  TERMINATION: {e['payload']['decision']} (resume_condition={e['payload'].get('resume_condition')})"
             )
 
-    # Resume in a FRESH Runtime — the F-PERS-2 cross-process promise — injecting the operator
-    # override; the recovery Producer runs and the run finalises on the SAME seq sequence.
     resumed = await Runtime(root, persistent=True).resume(
         topo, resume_event=operator_override(row=2)
     )
@@ -178,7 +161,7 @@ async def _run_r3(root: Path, inner_root: Path) -> None:
             )
         )
     ).text
-    chunks = [code[i : i + 30] for i in range(0, len(code), 30)]  # ~30-char chunks => overlap
+    chunks = [code[i : i + 30] for i in range(0, len(code), 30)]
     topo = codesynth_composed_topology(chunks, str(inner_root), deterministic=False)
     result = await Runtime(root).run(topo)
     inner = list(read_record(inner_root))

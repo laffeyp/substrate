@@ -27,9 +27,6 @@ REPAIR_CONTRADICTION = "contradiction"
 
 
 class Repair(Struct, frozen=True):
-    """A misalignment verdict on the just-landed turn. status: ok | misaligned | contradiction;
-    note is one line when non-ok, empty when ok."""
-
     status: str
     note: str
     round: int
@@ -41,9 +38,6 @@ def repair_factory(
     async def detect(inp: Any) -> AsyncIterator[Repair]:
         rnd = int(inp.get("round", 0)) if hasattr(inp, "get") else 0
         _ = await responder.respond(ModelRequest(prompt="scan the latest turn for misalignment"))
-        # walkthrough: the LLM judges. CI: a deterministic status — `alternate` discriminates by
-        # round parity so the record shows the detector both FIRING and staying quiet (not firing
-        # every turn, which reads as "is it doing anything?"); else the fixed `ci_status`.
         status = (REPAIR_MISALIGNED if rnd % 2 == 0 else REPAIR_OK) if alternate else ci_status
         note = "" if status == REPAIR_OK else "deterministic misalignment cue (round parity)"
         yield Repair(status=status, note=note, round=rnd)

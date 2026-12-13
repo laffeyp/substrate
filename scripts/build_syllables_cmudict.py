@@ -34,7 +34,6 @@ def main(argv: list[str]) -> int:
         "# vowels of the first pronunciation. Built by scripts/build_syllables_cmudict.py.",
     ]
     body = "\n".join(head + [f"{w}\t{n}" for w, n in rows]) + "\n"
-    # mtime=0 keeps the file byte-identical across builds.
     with open(out, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as f:
         f.write(body.encode("utf-8"))
     print(f"syllables: {len(rows)} words, cmudict {version}")

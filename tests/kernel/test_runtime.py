@@ -47,7 +47,6 @@ _count_to_three = Topology(
 
 
 async def test_count_to_three_exact_sequence(tmp_path):
-    # design spec §3.2 — the canonical oracle.
     result = await Runtime(tmp_path / "run").run(_count_to_three)
     assert result.status == "finalised"
     assert_sequence(
@@ -64,10 +63,8 @@ async def test_count_to_three_exact_sequence(tmp_path):
             "substrate.RunFinalised",
         ],
     )
-    # seq density: 0..8, dense, no gaps
     seqs = [e["seq"] for e in read_record(tmp_path / "run")]
     assert seqs == list(range(9))
-    # the spawned Producer is identified in the lifecycle payload (P-SUBJECT-ID)
     started = assert_event(tmp_path / "run", "substrate.ProducerStarted")
     assert started["payload"]["producer"]["kind"] == "counter"
 
@@ -88,15 +85,12 @@ _doubler_topo = Topology(
 
 
 async def test_trigger_fires_a_producer_per_event(tmp_path):
-    # design spec §3.3 — a Trigger spawns a doubler per CountReached. Concurrent, so
-    # assert by event/count rather than exact order.
     result = await Runtime(tmp_path / "run").run(_doubler_topo)
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     doubled = [e for e in envs if e["kind"] == "Doubled"]
     assert sorted(d["payload"]["doubled"] for d in doubled) == [2, 4, 6]
     assert_event(tmp_path / "run", "Doubled", original=3, doubled=6)
-    # provenance: every doubler ProducerStarted has the counter as parent
     starts = [e for e in envs if e["kind"] == "substrate.ProducerStarted"]
     doubler_starts = [e for e in starts if e["payload"]["producer"]["kind"] == "doubler"]
     assert len(doubler_starts) == 3
@@ -108,7 +102,7 @@ class Undeclared(Struct, frozen=True):
 
 
 async def emits_undeclared(_input):
-    yield Undeclared(x=1)  # the producer only declared CountReached
+    yield Undeclared(x=1)
 
 
 _invalid_producer = Producer(emits_undeclared, (CountReached,))
@@ -121,8 +115,6 @@ _invalid_topo = Topology(
 
 
 async def test_invalid_emission_becomes_logged_event(tmp_path):
-    # conformance check 4 core: an undeclared kind becomes a sequenced
-    # substrate.ProducerEmittedInvalidEvent with raw payload preserved.
     await Runtime(tmp_path / "run").run(_invalid_topo)
     inv = assert_event(
         tmp_path / "run", "substrate.ProducerEmittedInvalidEvent", reason="unknown_kind"
@@ -132,7 +124,6 @@ async def test_invalid_emission_becomes_logged_event(tmp_path):
 
 
 async def test_backpressure_liveness_with_bound_one(tmp_path):
-    # conformance check 3 core: emissions through a bound-1 admission queue all land.
     result = await Runtime(tmp_path / "run", admission=1).run(_count_to_three)
     assert result.status == "finalised"
     counted = [e for e in read_record(tmp_path / "run") if e["kind"] == "CountReached"]

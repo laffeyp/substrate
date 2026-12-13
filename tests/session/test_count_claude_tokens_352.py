@@ -23,7 +23,6 @@ from substrate.session.registry import SessionManifest, SessionRegistry
 from tests.support.claude_token_texts import CODE, PROSE, SEED
 from tests.support.session_build import session_config
 
-# A stand-in for Claude Code: reads the prompt on stdin and answers in its stream's shape.
 FAKE_CLAUDE = """
 import json, sys
 data = sys.stdin.read()
@@ -83,22 +82,18 @@ def _claude_session(
 
 
 def test_a_claude_session_compacts_at_the_measured_factor(tmp_path: Path) -> None:
-    # Budget 1,200. Two turns of 440-token code are about 895 by the tokenizer, under it; at 1.50
-    # they are about 1,340, over it, so the second turn's prompt drops the first.
     events = _claude_session(tmp_path, "s_00000000000000f1", 2000, "", (CODE, CODE))
     (cut,) = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
     assert cut["token_scale"] == CLAUDE_FACTOR and cut["dropped_seq_range"] is not None
     assert cut["tokens_after"] <= 1200 < cut["tokens_before"]
     prompts = [e["payload"] for e in events if e["kind"] == "PromptComposed"]
-    assert prompts[-1]["text"].count("return x + 1") == 40  # the second message alone
+    assert prompts[-1]["text"].count("return x + 1") == 40
     assert prompts[-1]["total_tokens"] == count_tokens(prompts[-1]["system"]) + count_tokens(
         prompts[-1]["text"]
     )
 
 
 def test_the_head_is_counted_at_the_same_scale(tmp_path: Path) -> None:
-    # Budget 1,260. An 800-token seed is 1,200 at 1.50 and leaves 60 for history, so the second
-    # turn's prompt drops the first. Counted unscaled, the seed would leave 460 and keep it.
     events = _claude_session(tmp_path, "s_00000000000000f2", 2100, SEED, (PROSE, "hi"))
     (cut,) = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
     assert cut["dropped_seq_range"] is not None

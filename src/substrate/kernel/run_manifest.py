@@ -36,13 +36,6 @@ def run_manifest(
     previous_run_id: str | None = None,
 ) -> dict[str, Any]:
     def _no_desc(value: Any) -> Any:
-        # Drop `description` from the embedded JSON schemas. It carries the Struct's docstring,
-        # which is prose, not part of the structural contract the manifest pins (types / required
-        # / schema_version). It is also NON-DETERMINISTIC ACROSS PYTHON VERSIONS: CPython 3.13+
-        # dedents docstrings at compile time, so a multi-line Struct docstring serializes to
-        # different bytes on 3.13/3.14 vs 3.12 — which stranded three bundled topologies' committed
-        # records cross-version (RunStarted divergence, CI red on the py3.13/3.14 matrix cells).
-        # Stripping it makes the manifest depend only on structure, byte-identical across versions.
         if isinstance(value, dict):
             return {k: _no_desc(v) for k, v in value.items() if k != "description"}
         if isinstance(value, list):
@@ -58,19 +51,11 @@ def run_manifest(
                 kind=pk.kind,
                 schema_version=version,
                 schemas=schemas,
-                # the author's determinism flag — load-bearing for the Level-3(a) replay
-                # precondition (F-RPLY-1; replay._producer_kinds_deterministic).
                 deterministic=pk.deterministic,
                 fingerprint=Fingerprint(
                     qualname=getattr(pk.factory, "__qualname__", repr(pk.factory)),
                     author_version=pk.author_version,
                 ),
-                # composition export map (F-COMP-1 / §20): for an EMBEDDED-substrate kind,
-                # record the {inner_kind -> outer_schema} map — DERIVED from the embedded
-                # substrate's OWN map (the single source of truth), so the recorded boundary
-                # can never drift from the map the translator uses. None (omitted from the
-                # wire) for a non-embedded kind. Makes the boundary observable in RunStarted
-                # (conformance check 7).
                 export_map=dict(pk.export_map) if pk.export_map is not None else None,
             )
         )
@@ -92,18 +77,12 @@ def run_manifest(
             routes=[RouteManifest(id=r.id, slot=r.slot) for r in reg.routes],
             views=sorted(reg.views),
             policies=[termination_name],
-            # topology-level union of every embedded kind's export map — a convenience
-            # aggregate DERIVED from the per-kind producer_kinds[].export_map (the single
-            # source); empty when the topology embeds no substrate. (Observability per
-            # check 7; the authoritative per-kind maps are on the producer_kinds entries.)
             exports={
                 inner: outer
                 for pk in reg.producer_kinds.values()
                 if pk.export_map
                 for inner, outer in pk.export_map.items()
             },
-            # the initial Producer kinds, from the same registration the `__initial__`
-            # firings in `_bootstrap` come from (vocabulary v0.7).
             initial_producers=[init.kind for init in reg.initials],
         ),
         baseline=reg.baseline,
@@ -113,9 +92,6 @@ def run_manifest(
             "budget_us": budget_us,
             "hysteresis_k": hysteresis_k,
             "replay_ceiling": replay_ceiling,
-            # the signal-vocabulary version this record was written against — distinct
-            # from a per-kind wire schema; lets replay/inspection self-describe (v0.2
-            # added TriggerFired.instance/factory + input_blob).
             "vocab_version": VOCAB_VERSION,
         },
     )

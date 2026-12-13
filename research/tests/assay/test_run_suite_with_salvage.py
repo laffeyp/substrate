@@ -46,8 +46,6 @@ class _Answer(Struct, frozen=True):
 
 
 async def _echo_producer_factory():
-    """A producer that emits one Answer(text=payload['text']). The payload lands via the
-    initial() input the Arm's build sets."""
 
     async def _echo(inp):
         yield _Answer(text=str(inp["text"]))
@@ -102,8 +100,6 @@ def _suite(cases_texts: list[tuple[str, str]], arm_names: list[str]) -> Suite:
 
 
 async def test_every_triple_runs_and_grades(tmp_path: Path):
-    """Baseline: two arms × two cases × one trial = four outcomes, all source='run',
-    all pass on the echo oracle."""
     suite = _suite([("c1", "alpha"), ("c2", "beta")], ["a1", "a2"])
     outcomes = await run_suite_with_salvage(suite, tmp_path, trials=1)
     assert len(outcomes) == 4
@@ -114,17 +110,10 @@ async def test_every_triple_runs_and_grades(tmp_path: Path):
 
 
 async def test_salvage_short_circuits_the_topology(tmp_path: Path):
-    """A pre-existing record under `salvage_dir` regrades via the oracle without calling
-    the topology. The outcome carries source='salvage' + usage=_ZERO + elapsed=0. Prove
-    the topology never runs by making the salvage record's Answer disagree with the case
-    ground_truth — the salvage grade FAILS while a fresh run would have PASSED."""
-    # Case ground truth is "true" but the salvage record says "false" — a fresh run would
-    # pass; salvage returns fail.
     suite = _suite([("c1", "true")], ["a1"])
     salvage_dir = tmp_path / "salv"
     salv_cell = salvage_dir / "a1__c1__t0"
     salv_cell.mkdir(parents=True)
-    # Minimal record: one Answer event with text="false" so the oracle grades fail.
     wrong = Producer(_echo_producer_factory_wrong(), (_Answer,))
     await Runtime(salv_cell).run(
         Topology(
@@ -156,9 +145,6 @@ def _echo_producer_factory_wrong():
 
 
 async def test_classified_halt_re_raises_original_exception(tmp_path: Path):
-    """A cell that raises past a classifier's halt gate stops the sweep with the ORIGINAL
-    exception — not a synthetic wrapper. The runner-side classifier owns the taxonomy;
-    the loop owns the control flow."""
 
     class _Boom(RuntimeError):
         pass
@@ -167,7 +153,7 @@ async def test_classified_halt_re_raises_original_exception(tmp_path: Path):
         def _build(case: Case) -> Topology:
             async def _raiser(_inp):
                 raise _Boom("data-bug")
-                yield  # unreachable
+                yield
 
             raiser = Producer(_raiser, (_Answer,))
             return Topology(
@@ -181,10 +167,6 @@ async def test_classified_halt_re_raises_original_exception(tmp_path: Path):
     cases = (Case(case_id="c1", payload={"text": "x"}, ground_truth="x"),)
     arms = (_arm_that_raises("halt_arm"),)
 
-    # A Producer raise becomes ProducerFailed inside Runtime, so `run_arm_on_case` returns
-    # a graded Result rather than raising. To exercise the cell-loop's halt path we make the
-    # ORACLE raise: it runs on the record after the run completes, and its exception
-    # propagates through `asyncio.to_thread(oracle.grade, ...)` into the cell try/except.
     class _RaisingOracle:
         def grade(self, record, ground_truth):
             raise _Boom("oracle-crashed")
@@ -216,9 +198,6 @@ async def test_classified_halt_re_raises_original_exception(tmp_path: Path):
 
 
 async def test_classified_flake_continues_sweep(tmp_path: Path):
-    """A cell that raises but the classifier tags as (`flake`, halt=False) becomes an ERROR
-    outcome; sibling cells still run to completion. The sweep does not throw away hours of
-    completed work on one flake."""
 
     class _Boom(RuntimeError):
         pass
@@ -239,8 +218,6 @@ async def test_classified_flake_continues_sweep(tmp_path: Path):
 
         return Arm(name=name, role="full", build=_build)
 
-    # Even a raise inside the Producer becomes ProducerFailed inside Runtime (Runtime catches
-    # Exception at the task boundary). So we drive the flake path via a raising oracle.
     class _RaisingOracle:
         def grade(self, record, ground_truth):
             if any(e["kind"] == "_Answer" and e["payload"]["text"] == "raise" for e in record):
@@ -249,7 +226,6 @@ async def test_classified_flake_continues_sweep(tmp_path: Path):
                 record, ground_truth
             )
 
-    # c2 payload asks the oracle to raise; c1 grades cleanly.
     cases = (
         Case(case_id="c1", payload={"text": "ok"}, ground_truth="ok"),
         Case(case_id="c2", payload={"text": "raise"}, ground_truth="ok"),
@@ -280,9 +256,6 @@ async def test_classified_flake_continues_sweep(tmp_path: Path):
 
 
 async def test_per_cell_budget_timeout_becomes_error_outcome(tmp_path: Path):
-    """A cell wrapped in a 0.05s PerCellBudget on a producer that sleeps 1s trips
-    `asyncio.wait_for`, the classifier maps TimeoutError to (`timed_out`, False), and
-    the outcome is ERROR with a real elapsed exception."""
 
     async def _slow_producer():
         async def _s(_inp):
@@ -344,8 +317,6 @@ async def test_per_cell_budget_timeout_becomes_error_outcome(tmp_path: Path):
 
 
 async def test_on_outcome_hook_fires_exactly_once_per_cell(tmp_path: Path):
-    """`on_outcome` is awaited once per completed cell (RUN + SALVAGE + ERROR alike) under
-    the loop's lock so a runner can append a JSONL row atomically."""
     suite = _suite([("c1", "a"), ("c2", "b"), ("c3", "c")], ["a1"])
     seen: list[CellOutcome] = []
 
@@ -359,8 +330,6 @@ async def test_on_outcome_hook_fires_exactly_once_per_cell(tmp_path: Path):
 
 
 async def test_skip_bypasses_triple(tmp_path: Path):
-    """`skip(arm, case, trial)=True` means the triple never enters the sweep. Returned
-    outcomes contain only the non-skipped triples."""
     suite = _suite([("c1", "a"), ("c2", "b"), ("c3", "c")], ["a1"])
 
     def _skip(_a: Arm, case: Case, _t: int) -> bool:
@@ -372,9 +341,6 @@ async def test_skip_bypasses_triple(tmp_path: Path):
 
 
 async def test_concurrency_caps_parallel_cells(tmp_path: Path):
-    """The semaphore caps at `concurrency`; observing >2 concurrent cells with a limit of 2
-    would violate the contract. A slow producer that reports its own concurrent count via a
-    shared list proves the cap holds."""
     counter = {"live": 0, "max": 0}
 
     async def _observer():
@@ -423,9 +389,6 @@ async def test_concurrency_caps_parallel_cells(tmp_path: Path):
 
 
 async def test_default_classifier_halts_on_any_exception(tmp_path: Path):
-    """No classifier passed = every exception halts (the conservative default). A
-    runner opts into flake-continue by supplying a classifier; the library never
-    silently paper-overs an exception."""
 
     class _Boom(RuntimeError):
         pass

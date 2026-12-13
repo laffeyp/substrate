@@ -40,7 +40,6 @@ from substrate.session.registry import (
 
 
 def scratch_ws(name: str) -> str:
-    """A workspace label inside this run's temp state root (tests/conftest.py)."""
     return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
 
 
@@ -71,10 +70,6 @@ def _mk_manifest(
 
 @pytest.mark.asyncio
 async def test_boot_scan_marks_ended_from_finalised_record(tmp_path: Path) -> None:
-    """A session whose record has `substrate.RunFinalised` reads as `ended` on
-    the boot scan, even if the on-disk manifest says `running` (stale — the
-    daemon died between the finalisation and the manifest rewrite).
-    """
     session_id = "s_ended"
     session_dir = tmp_path / session_id
     session_dir.mkdir()
@@ -82,7 +77,6 @@ async def test_boot_scan_marks_ended_from_finalised_record(tmp_path: Path) -> No
     await Runtime(record_root).run(
         calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_run")
     )
-    # Manifest lies about the status — the boot scan corrects it.
     stale = _mk_manifest(session_id, "ended-fixture", "running", str(record_root))
     _write_manifest(tmp_path, stale)
 
@@ -91,15 +85,11 @@ async def test_boot_scan_marks_ended_from_finalised_record(tmp_path: Path) -> No
     got = fresh.get(session_id)
     assert got is not None
     assert got.status == "ended"
-    # Rewrite is on disk.
     on_disk = json.loads((tmp_path / session_id / "manifest.json").read_text(encoding="utf-8"))
     assert on_disk["status"] == "ended"
 
 
 def test_boot_scan_marks_parked_when_record_root_is_absent(tmp_path: Path) -> None:
-    """A manifest whose `record_root` does not exist is treated as `parked` (a
-    fresh session that has not written anything yet). No crash on missing dir.
-    """
     session_id = "s_parked"
     stale = _mk_manifest(session_id, "parked-fixture", "running", str(tmp_path / "nonexistent"))
     _write_manifest(tmp_path, stale)
@@ -117,7 +107,6 @@ def hot_segment(record_root: Path, data: bytes) -> None:
 
 
 def _parked_record_bytes() -> bytes:
-    """RunStarted, then the clean pause a session writes at the end of a turn."""
     from substrate.kernel.log import framing
 
     def frame(seq: int, kind: str, payload: dict) -> bytes:
@@ -144,12 +133,6 @@ def test_a_cleanly_parked_record_reads_parked(tmp_path: Path) -> None:
 
 
 def test_boot_scan_marks_interrupted_from_torn_hot_segment(tmp_path: Path) -> None:
-    """The same parked record with a frame cut mid-write after it: the daemon died while writing
-    the next turn's first envelope. `read_record` skips the cut frame, so without the torn-tail
-    check the boot scan read the last whole envelope, a clean pause, and called the session
-    parked; the cut message was gone (UI sprint 109, N002). The fixture's whole frames carry
-    valid CRCs, so the torn tail is the only thing that differs from the parked case above (lens
-    audit F430: the old fixture's fake CRC also produced "interrupted")."""
     session_id = "s_interrupted"
     record_root = tmp_path / session_id / "record"
     hot_segment(
@@ -168,7 +151,6 @@ def test_boot_scan_marks_interrupted_from_torn_hot_segment(tmp_path: Path) -> No
 
 
 def test_a_complete_frame_with_a_bad_crc_is_interrupted(tmp_path: Path) -> None:
-    """A complete frame whose CRC does not match is corruption; boot scan does not resume it."""
     record_root = tmp_path / "s_corrupt" / "record"
     hot_segment(
         record_root,
@@ -180,10 +162,6 @@ def test_a_complete_frame_with_a_bad_crc_is_interrupted(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Path) -> None:
-    """One `SessionRegistry` creates three sessions and finalises one; a second
-    `SessionRegistry` on the same base reads them all back and returns the right
-    status per session. This is the piece-C recovery promise end-to-end.
-    """
     first = SessionRegistry(base=tmp_path)
     first.create(
         session_id="s_alive",
@@ -203,7 +181,6 @@ async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Pat
         bundle=None,
         seed="hi",
     )
-    # Give s_ended_alt a real finalised record so the boot scan reclassifies it.
     ended_record = tmp_path / "s_ended_alt" / "record"
     await Runtime(ended_record).run(
         calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_alt_run")
@@ -214,22 +191,16 @@ async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Pat
     ids = {m.session_id: m.status for m in fresh.list_all()}
     assert ids["s_alive"] == "parked"
     assert ids["s_ended_alt"] == "ended"
-    # by-name index survived.
     assert fresh.by_name("alive") == "s_alive"
     assert fresh.by_name("ended-alt") == "s_ended_alt"
 
 
 def test_boot_scan_skips_the_wt_worktree_subdir(tmp_path: Path) -> None:
-    """The daemon's git-worktree pattern parks per-session worktrees under
-    `~/.substrate/sessions/wt/`. Those are not sessions; the boot scan must
-    not treat the wt/ subtree as one. A crash there would prevent daemon
-    boot even when the actual session directories are all fine.
-    """
     (tmp_path / "wt").mkdir()
-    (tmp_path / "wt" / "some-repo-s_xyz").mkdir()  # a worktree
+    (tmp_path / "wt" / "some-repo-s_xyz").mkdir()
     m = _mk_manifest("s_real", "real-fixture", "running", str(tmp_path / "s_real" / "record"))
     _write_manifest(tmp_path, m)
 
     fresh = SessionRegistry(base=tmp_path)
-    fresh.boot_scan()  # must not raise
+    fresh.boot_scan()
     assert {m.session_id for m in fresh.list_all()} == {"s_real"}

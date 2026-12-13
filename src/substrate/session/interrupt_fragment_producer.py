@@ -37,10 +37,6 @@ _DIRECTIVE = (
 
 
 def interrupt_fragment_producer_factory() -> Callable[[], Any]:
-    """Return the interrupt fragment producer body factory. The trigger's
-    `input_builder` reads the `InterruptRequested` payload and passes
-    `tier` + `source` through as fragment provenance so a reader can
-    trace which press produced the directive."""
 
     async def _interrupt(inp: Any) -> AsyncIterator[PromptFragment]:
         tier = str(inp.get("tier", "")) if hasattr(inp, "get") else ""

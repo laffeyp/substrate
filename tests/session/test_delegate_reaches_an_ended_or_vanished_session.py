@@ -29,12 +29,11 @@ from substrate.agents.testing.tool_arguments import run_decoded
 
 
 def scratch_ws(name: str) -> str:
-    """A workspace label inside this run's temp state root (tests/conftest.py)."""
     return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
 
 
 def _factory(manifest: SessionManifest, first_turn_user_message: object = None) -> Topology:
-    del first_turn_user_message  # delegate path uses .resume(); no first-turn opener needed
+    del first_turn_user_message
     return session_topology(
         config=session_config(
             driver=DeterministicResponder(seed=7),
@@ -47,9 +46,6 @@ def _factory(manifest: SessionManifest, first_turn_user_message: object = None) 
 
 
 def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
-    """The typed failure is for a session that VANISHED (manifest deleted). An ENDED session
-    resumes instead (Architect ruling 2026-09-25, session_registry.turn_sync); this test
-    asserted the pre-ruling contract until Sprint 097."""
     base = tmp_path / "sessions"
     base.mkdir()
     registry = SessionRegistry(base=base, session_topology_factory=_factory)
@@ -73,8 +69,6 @@ def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
 
 
 def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
-    """Architect ruling 2026-09-25: an ended session accepts another turn. turn_sync flips the
-    manifest from ended to parked and runs the turn; no SessionEndedMidTurn."""
     base = tmp_path / "sessions"
     base.mkdir()
     registry = SessionRegistry(base=base, session_topology_factory=_factory)
@@ -142,8 +136,6 @@ def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_rec
 
 
 def test_unknown_session_name_raises_typed_failure(tmp_path: Path) -> None:
-    """A delegate call naming a session that never was registered raises
-    ValueError with `unknown session name`, not a KeyError."""
     base = tmp_path / "sessions"
     base.mkdir()
     registry = SessionRegistry(base=base, session_topology_factory=_factory)
@@ -157,12 +149,9 @@ def test_unknown_session_name_raises_typed_failure(tmp_path: Path) -> None:
 
 
 def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:
-    """A registry constructed without a `session_topology_factory` cannot fire
-    turn_sync — raises RuntimeError naming the omitted seam.
-    """
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base)  # no factory
+    registry = SessionRegistry(base=base)
     registry.create(
         session_id="s_orphan",
         name="orphan",

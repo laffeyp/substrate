@@ -13,36 +13,17 @@ from enum import StrEnum
 
 
 class DriverFamily(StrEnum):
-    """The two driver families the daemon dispatches on. raw `"deterministic"` / `"ollama"` string
-    comparisons across the daemon become typed enum members. Specific model tags (e.g.
-    `"kimi-k2.6:cloud"`) stay as free-form strings — those are external
-    configuration values, not internal enum-shaped identifiers.
-    Boundary handlers validate via `DriverFamily(raw_value)`."""
-
     DETERMINISTIC = "deterministic"
     OLLAMA = "ollama"
 
 
 class DriverParamKey(StrEnum):
-    """The `driver_params` keys the SessionRegistry validator accepts.
-    raw-string keys become typed enum members. Adding a new
-        key means adding a member — pre-070 required editing both the
-        validator and every caller.
-    """
-
     THINK = "think"
     MAX_TOKENS = "max_tokens"
     NUM_CTX = "num_ctx"
     TIMEOUT = "timeout"
-    # UI Sprint 087c: the CLI model the version picker chose; the daemon's
-    # driver resolver turns it into the CLI's model flag.
     DRIVER_VERSION = "driver_version"
-    # (session vocabulary § P.3): opt in to the layout that puts every
-    # session-stable text on the system channel. Off unless the operator sets it; the daemon
-    # accepts it only for a driver whose profile names a system flag.
     CACHE_LAYOUT = "cache_layout"
-    # a `deterministic` session's tool calls, each [tool, args], made in order every
-    # turn (the session topology's `script`). Other drivers ignore it.
     SCRIPT = "script"
     REASONING_EFFORT = "reasoning_effort"
 

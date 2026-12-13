@@ -75,25 +75,19 @@ def test_code_review_reads_harness_then_standard_then_its_own() -> None:
     head = _head("code_review")
     system, rest = head.split("=== HEAD ===")
     body, reminder = rest.split("=== AFTER EACH MESSAGE ===")
-    # The system part: standard's writing style, then code_review's one line.
     assert system.index("Every output is writing") < system.index("Blunt. Specific.")
-    # The head: the role, then harness's loop rules, standard's working rules, code_review's own.
     assert (
         body.index("You are a working companion")
         < body.index("Work through the request.")
         < body.index("OVERRIDE any default behavior")
         < body.index("Review the diff for the role assigned.")
     )
-    # The reminder line: standard's hook line, then code_review's own.
     assert reminder.index("STYLE: Write like E. B. White") < reminder.index(
         "Flag any unsafe pattern"
     )
 
 
 def test_standard_keeps_the_operators_wording_with_names_voice_and_tools_removed() -> None:
-    """K287, redone: the high level is the operator's own text with the least edits that make it
-    generic: no model or vendor named, the user in the third person, no tool named, and the memory
-    entries that describe one operator or this project left out. Every other line is as written."""
     standard = resolve_extends("standard")[-1]
     assert standard.style.startswith("# Every output is writing")
     assert standard.style.rstrip().endswith("use the `dellm` skill.")
@@ -114,5 +108,5 @@ def test_standard_keeps_the_operators_wording_with_names_voice_and_tools_removed
         assert heading in method, heading
     for gone in ("Who the user is", "No forks, no subagents", "Never pkill", "No artifacts"):
         assert gone not in method, gone
-    assert "Be your own skeptic — green is not proven" in method  # a general rule, kept as written
+    assert "Be your own skeptic — green is not proven" in method
     assert standard.per_turn.startswith("STYLE: Write like E. B. White and George Orwell.")

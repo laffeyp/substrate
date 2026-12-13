@@ -19,12 +19,9 @@ import pytest
 
 from tests.support._ui_daemon import ui_daemon
 
-# ── real-daemon fixture (imported once per module) ───────────────────────
-
 
 @pytest.fixture(scope="module")
 def daemon_app(tmp_path_factory: pytest.TempPathFactory) -> object:
-    """The daemon's App, served for the whole module by `daemon_base`."""
     app, srv = ui_daemon(tmp_path_factory.mktemp("daemon-base"))
     yield app, srv
     srv.shutdown()
@@ -33,16 +30,8 @@ def daemon_app(tmp_path_factory: pytest.TempPathFactory) -> object:
 
 @pytest.fixture(scope="module")
 def daemon_base(daemon_app: tuple[object, object]) -> str:
-    """Boot substrate-ui's daemon in-process on a random TCP port.
-
-    The daemon shares this test's Python process; the CLI's `_daemon`
-    client talks to it over TCP just like a real deployment. Every test
-    that mutates state creates its own session and asserts on the
-    daemon-side registry after — a real dual contract, no mocks.
-    """
     app, srv = daemon_app
     tcp_port = srv.server_address[1]
-    # Point the CLI's daemon client at this port; disable UDS.
     from substrate.cli import _daemon
 
     _daemon.os.environ["SUBSTRATE_DAEMON_HOST"] = "127.0.0.1"
@@ -53,8 +42,6 @@ def daemon_base(daemon_app: tuple[object, object]) -> str:
 
 @pytest.fixture
 def session(daemon_base: str) -> dict[str, Any]:
-    """A fresh session per test. Each test owns a distinct session_id so
-    parallel or ordering failures cannot cross-contaminate assertions."""
     from substrate.cli import _daemon
 
     created = _daemon.create_session(driver="deterministic")
@@ -63,9 +50,6 @@ def session(daemon_base: str) -> dict[str, Any]:
 
 @pytest.fixture(autouse=True)
 def _capture_err(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Capture the router's stderr `_err.print` output. Not a mock of a
-    boundary — this captures a UI channel so we can inspect the human
-    output on unit-only slashes (/help, /run deferral, etc.)."""
     from substrate.cli import _common as cli_common
 
     lines: list[str] = []
@@ -83,16 +67,9 @@ def _route(
     return handled, p
 
 
-# ── unit-only slashes (no daemon round-trip) ──────────────────────────────
-
-
 def test_help_prints_slash_list_and_returns_true(
     session: dict[str, Any], _capture_err: list[str]
 ) -> None:
-    """Every SlashCommand member appears in the /help body. Iterating the
-    enum instead of a hardcoded tuple means a new slash added to
-    SlashCommand without updating _SLASH_HELP trips this test — no drift
-    between the router's dispatch set and the help text."""
     from substrate.cli.chat import SlashCommand
 
     handled, _ = _route("/help", session)
@@ -108,12 +85,6 @@ def test_exit_returns_false_so_repl_sends_as_user_message(session: dict[str, Any
 
 
 def test_slash_command_exit_matches_session_end_on_exit_sentinel() -> None:
-    """Drift-grooming 2026-09-02: SlashCommand.EXIT (the CLI enum) and
-    END_ON_EXIT_SENTINEL (the session topology's end-on-exit trigger
-    predicate) name the same wire value. F-API-6 keeps substrate.cli
-    off substrate.topologies, so the literal lives in both files; this
-    test pins them equal at CI. A rename on one side without the other
-    trips this test, before users notice /exit stops ending sessions."""
     from substrate.cli.chat import SlashCommand
     from substrate.session.vocabulary import END_ON_EXIT_SENTINEL
 
@@ -155,13 +126,6 @@ def test_model_missing_arg_prints_error(session: dict[str, Any], _capture_err: l
 def test_run_prints_hint_and_does_not_pollute_pending_context(
     session: dict[str, Any], _capture_err: list[str]
 ) -> None:
-    """Drift-grooming 2026-09-02 regression: the earlier "typed marker"
-    pattern set pending_context["_deferred"] = "run"; no consumer read
-    it, but the marker rode into the next real turn's context body,
-    which the daemon refused with HTTP 400 for the missing
-    parent_seq_range. `/run` now returns True (handled), pending stays
-    empty, and the stderr hint names the endpoint that will ship it.
-    """
     handled, pending = _route("/run coding_flow", session)
     assert handled is True
     assert pending == {}, (
@@ -174,7 +138,6 @@ def test_run_prints_hint_and_does_not_pollute_pending_context(
 def test_list_applications_prints_hint_and_does_not_pollute_pending_context(
     session: dict[str, Any], _capture_err: list[str]
 ) -> None:
-    """Same class as test_run_prints_hint_and_does_not_pollute_pending_context."""
     handled, pending = _route("/list applications", session)
     assert handled is True
     assert pending == {}, (
@@ -184,13 +147,9 @@ def test_list_applications_prints_hint_and_does_not_pollute_pending_context(
     assert "/list applications" in body and "not yet shipped" in body
 
 
-# ── daemon round-trip slashes (dual contract) ─────────────────────────────
-
-
 def test_model_slash_updates_manifest_driver_on_the_daemon(
     session: dict[str, Any], daemon_base: str, daemon_app: tuple[object, object]
 ) -> None:
-    """/model X → PATCH /api/session/<id> {driver: X} → registry sees X."""
     sid = session["session_id"]
     handled, _ = _route("/model deterministic", session)
     assert handled is True
@@ -201,7 +160,6 @@ def test_model_slash_updates_manifest_driver_on_the_daemon(
 def test_tools_slash_updates_manifest_tools_on_the_daemon(
     session: dict[str, Any], daemon_base: str, daemon_app: tuple[object, object]
 ) -> None:
-    """/tools a,b,c → PATCH /api/session/<id> {tools: [a,b,c]} → registry sees them."""
     sid = session["session_id"]
     handled, _ = _route("/tools read_file,grep", session)
     assert handled is True
@@ -212,7 +170,6 @@ def test_tools_slash_updates_manifest_tools_on_the_daemon(
 def test_list_sessions_slash_hits_real_daemon_and_shows_this_session(
     session: dict[str, Any], daemon_base: str, _capture_err: list[str]
 ) -> None:
-    """/list sessions → GET /api/session → stderr shows the sid returned."""
     handled, _ = _route("/list sessions", session)
     assert handled is True
     body = "\n".join(_capture_err)
@@ -224,12 +181,6 @@ def test_list_sessions_slash_hits_real_daemon_and_shows_this_session(
 def test_list_rejects_unknown_target_by_name(
     session: dict[str, Any], _capture_err: list[str]
 ) -> None:
-    """Sprint 073 boundary contract: `/list <target>` validates argv via
-    `ListTarget(raw)` at the top of the handler. An unknown target
-    returns True (handled), never routes to the four dispatch branches,
-    and the stderr error names both the offending value and the four
-    valid targets. Regression against silent-typo drift (antipattern
-    #4) and boundary-crossing untyped (antipattern #8)."""
     handled, pending = _route("/list bogus", session)
     assert handled is True
     assert pending == {}, "the invalid-target path must not set a deferred marker"

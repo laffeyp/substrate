@@ -21,16 +21,10 @@ from msgspec import Struct
 from substrate import Topology as Topology
 from research.assay.oracle import Oracle
 
-# Arm names and Case ids become path segments when the control plane mints a run root
-# (`{arm}__{case}__t{trial}`), so they must be filesystem-safe AND free of the `__` / `/` that would
-# let two different (arm, case) pairs collide on one root or escape the run dir. Restrict to a safe
-# token charset at construction — the enforce-in-data discipline, not a runtime surprise.
 _SAFE_TOKEN = re.compile(r"^[A-Za-z0-9._+-]+$")
 
 
 def _check_token(value: str, what: str) -> None:
-    # forbid '/' (path traversal) via the charset, and '__' (the run-root segment separator) so two
-    # different (arm, case) pairs can never collide on one root.
     if not _SAFE_TOKEN.match(value) or "__" in value:
         raise ValueError(
             f"{what} must match [A-Za-z0-9._+-]+ and contain no '__' "
@@ -38,15 +32,6 @@ def _check_token(value: str, what: str) -> None:
         )
 
 
-# An Arm builds one `Topology` per Case. `Topology` is the frozen typed declaration
-# (`declaration.Topology`, re-exported above), whose `__call__(self, builder)` the runtime invokes
-# once at run start — so an Arm's built value is the real declaration a run accepts directly, not a
-# bare builder function (refactor stage 5, group 6). Every assay module names an Arm's product
-# through `assay.suite.Topology`, so the name stays here as the one import site.
-
-# Arm roles — the control matrix (design §2): the full topology, an ablation rung, the single-model
-# baseline (exactly one Arm is the control), and a placebo (a no-op variant that should NOT move the
-# metric). The role is documentation + lets a reader read the matrix; the comparison is by name.
 FULL = "full"
 ABLATION = "ablation"
 BASELINE = "baseline"
@@ -55,9 +40,6 @@ _ROLES = frozenset({FULL, ABLATION, BASELINE, PLACEBO})
 
 
 class Case(Struct, frozen=True):
-    """One benchmark problem: an id, the opaque `payload` an Arm's `build` uses to configure its
-    topology for this problem, and the `ground_truth` the Oracle grades the run against."""
-
     case_id: str
     payload: dict[str, Any]
     ground_truth: Any
@@ -65,15 +47,6 @@ class Case(Struct, frozen=True):
 
 @dataclass(frozen=True)
 class Arm:
-    """A configured topology for one benchmark slot. `build(case)` returns the topology to run
-    for that Case. `role` (default `"full"`) places the Arm in a comparative control matrix when
-    a Suite carries more than one Arm; a solo topology run leaves the default alone.
-
-    Sprint 201 (best-practice fold): `role` defaulted to `"full"` so a topology author firing a
-    solo test-drive against SWE-bench does not have to invent a comparative-experiment label.
-    Comparative runs still set `role` explicitly; the `_ROLES` closed set still constrains
-    values other than the default."""
-
     name: str
     build: Callable[[Case], Topology]
     role: str = FULL
@@ -86,14 +59,6 @@ class Arm:
 
 @dataclass(frozen=True)
 class Suite:
-    """A named benchmark: cases, arms, oracle. `control_arm` (default `None`) designates the
-    baseline for a paired comparison; a solo-arm Suite leaves it as `None` and the report layer
-    skips paired-delta framing.
-
-    Sprint 201 (best-practice fold): `control_arm` defaulted to `None` so a topology author
-    firing a single-arm run does not have to name their arm as its own control. Multi-arm
-    Suites still set `control_arm` explicitly; when set, it must name one of the arms."""
-
     name: str
     version: str
     cases: tuple[Case, ...]
@@ -102,10 +67,7 @@ class Suite:
     primary_metric: str
     null_rule: str
     control_arm: str | None = None
-    # the TOST equivalence margin: |Δ-pass^k| inside ±margin reads as "no meaningful difference" (a
-    # REAL null, not mere non-significance). Pre-registered like everything else.
     equivalence_margin: float = 0.1
-    # the pass^k reliability level (1 = pass@1; k>1 needs trials >= k — the consistency estimand).
     pass_k: int = 1
 
     def __post_init__(self) -> None:

@@ -8,18 +8,6 @@ from .connection import show_model
 
 
 def context_tokens(endpoint: str, model: str) -> int:
-    """Return the driver's advertised context window in tokens.
-
-    Reads `/api/show` for the responder's own model tag, then
-    iterates `model_info` for the first key ending in `.context_length`.
-    Bridge mapping: `substrate/process/WORKING_AGREEMENT.md` §"Ollama /api/show"
-    (verified 2026-08-25). Family names — `llama.context_length`,
-    `qwen2.context_length`, `deepseek4.context_length` — differ per model
-    family, so the read never hardcodes a prefix. Raises `ContextLengthUnknown`
-    when the response carries no matching key; raises `IntrospectionUnavailable`
-    when the Ollama server is unreachable, the body is malformed, or the request
-    times out.
-    """
     model_info = show_model(endpoint, model).get("model_info")
     if not isinstance(model_info, dict):
         raise ContextLengthUnknown(
@@ -34,14 +22,6 @@ def context_tokens(endpoint: str, model: str) -> int:
 
 
 def vision_capable(endpoint: str, model: str) -> bool:
-    """Return whether the driver can read base64 image payloads (vision-tools).
-
-    Reads `/api/show` for the responder's own model tag, then reads the
-    `capabilities` list. Returns True when the list contains the string `"vision"`, False
-    when it is present without `"vision"`, and raises `ContextLengthUnknown` when the
-    response carries no `capabilities` field. Same posture as `context_tokens`: probe each
-    call, cache nothing.
-    """
     capabilities = show_model(endpoint, model).get("capabilities")
     if not isinstance(capabilities, list):
         raise ContextLengthUnknown(

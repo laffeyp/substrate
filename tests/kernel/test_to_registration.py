@@ -52,7 +52,6 @@ def test_stateful_factory_hands_back_one_body_per_run() -> None:
     (kind,) = reg.producer_kinds
     factory = reg.producer_kinds[kind].factory
     assert factory() is factory()
-    # a second run mints its own body
     again = topo.to_registration().producer_kinds[kind].factory
     assert again() is not factory()
 

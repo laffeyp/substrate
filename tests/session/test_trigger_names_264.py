@@ -52,10 +52,9 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
             first_turn_user_message=UserMessage(
                 text="hi", turn_index=0, assembled_prompt="", slash_source="chat"
             ),
-            language=True,  # v0.11 (§ W.4): registers language-on-reply and return-on-language
+            language=True,
         )
     )
-    # v0.14 (§ Z.2): a run session registers its report trigger as well (kernel sprint 329).
     from substrate.session.run import RunSpec
 
     run = session_topology(
@@ -72,7 +71,6 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
     ids = set(_trigger_ids(session)) | set(_trigger_ids(calculator_ci_session()))
     assert set(_trigger_ids(run)) - ids == set(RUN_SESSION_TRIGGER_IDS)
     ids |= set(_trigger_ids(run))
-    # The SessionStarted instrument's trigger is the kernel's, named after its producer.
     ids.discard("session_started")
     assert ids == set(SESSION_TRIGGER_IDS)
 
@@ -89,8 +87,6 @@ def test_the_scanned_session_package_exists_and_has_files() -> None:
 
 
 def test_no_raw_kind_literal_in_the_session_package() -> None:
-    """Kind names come from constants. Docstrings, comments, `__all__` and the forward reference
-    `"UserMessage"` in a type annotation are text, not kind names, and are skipped."""
     kinds = (
         "ToolResult|ToolCall|FinalAnswer|PromptComposed|PromptFragment|InterruptRequested|Park"
         "|Returned|ModelReply|SessionEnded|SessionWarning|SessionStarted|TranscriptCompacted"

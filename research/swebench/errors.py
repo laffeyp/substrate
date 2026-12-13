@@ -26,10 +26,6 @@ from substrate.assay_format import (
 
 
 class SwebenchRunnerError(RuntimeError):
-    """Base class for every typed boundary error the SWE-bench runner catches. `reason` is
-    the wire form from the shared `_HARNESS_REASONS` closed set — a caller writing a cell
-    row reads `.reason` directly instead of string-matching `repr(exc)`."""
-
     reason: str = ""
 
     def __init__(self, detail: str = "") -> None:
@@ -38,47 +34,23 @@ class SwebenchRunnerError(RuntimeError):
 
 
 class DockerDaemonError(SwebenchRunnerError):
-    """Docker CLI or daemon failure — pull failed, daemon down, OOM eviction, container
-    start refused. Maps to `REASON_DOCKER_ERROR` on the wire."""
-
     reason = REASON_DOCKER_ERROR
 
 
 class ContainerCrashed(SwebenchRunnerError):
-    """A grade container exited non-zero before `report.json` landed. Maps to
-    `REASON_CONTAINER_CRASHED`."""
-
     reason = REASON_CONTAINER_CRASHED
 
 
 class GitOperationFailed(SwebenchRunnerError):
-    """`git clone`, `git apply`, or `git checkout` failed at the runner boundary (before
-    the topology ran) or during prep. Maps to `REASON_GIT_ERROR`."""
-
     reason = REASON_GIT_ERROR
 
 
 class HarnessTimeout(SwebenchRunnerError):
-    """Cell exhausted its wall-clock budget — the harness or the topology took longer than
-    the per-cell timeout allowed. Maps to `REASON_TIMED_OUT`."""
-
     reason = REASON_TIMED_OUT
 
 
 class HarnessError(SwebenchRunnerError):
-    """Harness raised (import failure, missing image, unexpected exception inside
-    `run_evaluation`). Maps to `REASON_HARNESS_ERROR`."""
-
     reason = REASON_HARNESS_ERROR
-
-
-# NOTE: `ProviderRateLimited` lives at `substrate.agents.rate_limit` — it is a
-# provider-agnostic exception raised by `RateLimitedResponder` when the wrapper
-# exhausts its retry budget on 429/503. It is NOT a SwebenchRunnerError subclass
-# because the wrapper is assay-independent; the runner catches the adapter's class
-# explicitly in `_classify_cell_error` and maps to REASON_RATE_LIMITED. Adding a
-# duplicate class here would just re-hide the coupling in a wrapper class no
-# raise-site uses.
 
 
 __all__ = [

@@ -30,8 +30,6 @@ from ...kernel.topology import Initial, Topology
 from ...failure import on_failure
 from ...agents.patterns.best_of_n import Candidate, Verdict, best_of_n_fragment
 
-# A deterministic verify: given the candidate text, return (passed, reason). The substrate-preferred
-# verifier when the answer is mechanically checkable — no model in the validator slot.
 Check = Callable[[str], tuple[bool, str]]
 
 _PASS = "PASS"  # noqa: S105 — a verdict word, not a credential
@@ -40,11 +38,6 @@ _FAIL_RE = re.compile(r"\bFAIL\b", re.IGNORECASE)
 
 
 def _verdict_passed(text: str) -> tuple[bool, str]:
-    """Read PASS/FAIL from a judge reply ROBUSTLY (F-9). `startswith("PASS")` failed a correct
-    candidate whenever the model preambled ("Sure! PASS — …"), which kimi and glm both do (KIT_DIARY
-    #32: prefer enforcement over a prompt rule). Take whichever token appears FIRST; on neither
-    token, FAIL CLOSED — a verifier must not pass what it cannot confirm — carrying the raw reply so
-    the record stays legible."""
     p, f = _PASS_RE.search(text), _FAIL_RE.search(text)
     reason = text.strip()
     if p and (f is None or p.start() < f.start()):
@@ -55,7 +48,6 @@ def _verdict_passed(text: str) -> tuple[bool, str]:
 
 
 def _slot_of(inp: Any) -> tuple[int, int]:
-    """The (round, slot) a Draft or Candidate input carries; (1, 0) for an input with no `get`."""
     rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
     slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
     return rnd, slot
@@ -74,13 +66,9 @@ def _drafter_body(task: str, drafter: Responder) -> Callable[[Any], AsyncIterato
         if context:
             prompt += f"\n\nA PRIOR attempt was REJECTED. Address the feedback and answer again:\n{context}"
         reply = await drafter.respond(ModelRequest(prompt=prompt))
-        yield reply.usage  # metered onto the record (inert) — only on a real call
+        yield reply.usage
         yield Candidate(round=rnd, slot=slot, response=reply.text)
 
-    # death-resilience as a SET (F-4 / KIT_DIARY #16): a failed drafter call must still emit a
-    # Candidate — otherwise this slot produces no Verdict, the judge never sees n verdicts, and the
-    # round stalls to the silent-no-answer terminal. A failed draft becomes a failing candidate.
-    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
     return on_failure(draft, emit=_draft_failed)
 
 
@@ -96,9 +84,6 @@ def _verify_prompt(task: str, response: str) -> str:
 def _validator_body(
     task: str, verify: Check | Responder
 ) -> Callable[[Any], AsyncIterator[Verdict | ModelUsage]]:
-    # a deterministic check (no model, no usage) or an INDEPENDENT judge model (finding #42:
-    # judge-family disjoint from the drafter). C-5: the verdict's `source` marks which, so
-    # returncode reads as a proxy, not an exit code.
     is_check = callable(verify) and not isinstance(verify, Responder)
     source = "check" if is_check else "model"
 
@@ -108,9 +93,6 @@ def _validator_body(
         if is_check:
             passed, reason = verify(response)  # type: ignore[operator]  # deterministic check
         else:
-            # metered onto the record (F-18) so BOTH the draft and the verify model calls are
-            # assayable — the "verified with an independent judge" claim is then checkable from the
-            # record itself.
             reply = await verify.respond(  # type: ignore[union-attr]
                 ModelRequest(prompt=_verify_prompt(task, response))
             )
@@ -136,9 +118,6 @@ def _validator_body(
             source=source,
         )
 
-    # the verify seam gets the SET guard too: a raising check or a failed judge call still emits a
-    # Verdict (a failed one), so the judge always sees n verdicts and the round never stalls.
-    # K254 retires this (ledger F127).
     return on_failure(validate, emit=verify_failed)
 
 
@@ -151,16 +130,6 @@ def best_of_n_verified_topology(
     max_rounds: int = 2,
     deterministic: bool = False,
 ) -> Topology:
-    """Best-of-N with verification over `task`, as a frozen `Topology` declaration (stage 5).
-    `drafter` generates candidates; `verify` is either a deterministic `check(response) -> (passed,
-    reason)` or an independent judge Responder. Composes `best_of_n_fragment` — the shared loop —
-    adding only the run-start Initial on the seeder and the loop's termination; this supplies the
-    drafter + verifier BODIES (the work), and the loop, correction, and record stay best_of_n's.
-
-    Raises ValueError on `n < 1`: with no candidates the seeder emits nothing, nothing is drafted or
-    verified, and the run finalises via `all_completed` with NO terminal application event — the
-    same silent-no-answer class as research_sweep's empty-corpus hole (the empty-input guard is a
-    CLASS, applied to every application, not just the one the first fix touched — KIT_DIARY #16)."""
     if n < 1:
         raise ValueError(f"best_of_n_verified_topology: n must be >= 1, got {n}")
 
@@ -169,12 +138,9 @@ def best_of_n_verified_topology(
         max_rounds=max_rounds,
         draft_body=_drafter_body(task, drafter),
         validate_body=_validator_body(task, verify),
-        # the judge branch meters its call — declare ModelUsage so the emission validates (F-18)
         validator_emits=(Verdict, ModelUsage),
         deterministic=deterministic,
     )
-    # the seeder (Producer kind `seeder`, built first by the Fragment) is the run-start Initial; the
-    # Fragment carries no initial or termination, so the composing Topology sets both.
     seeder = frag.producers[0]
     return Topology(
         producers=frag.producers,

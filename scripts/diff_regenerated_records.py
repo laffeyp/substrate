@@ -42,7 +42,6 @@ NEW_STAMP = "0.8"
 
 
 def _base_copy(record: Path, base: str, into: Path) -> Path:
-    """The record's files as committed at `base`, written under `into`."""
     rel = record.relative_to(REPO)
     listing = subprocess.run(
         ["git", "ls-tree", "-r", "--name-only", base, "--", str(rel)],

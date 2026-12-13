@@ -45,14 +45,10 @@ ReplayLevel = Literal["1", "2", "3a", "3b"]
 
 
 class ReplayError(SubstrateError):
-    """A replay precondition failed or the requested level is unsupported for this
-    record (technical §12). Carries a typed reason; the run record path is the evidence."""
+    pass
 
 
 class HashMismatch(Struct, frozen=True):
-    """A Level-2 verification failure: a TriggerFired's recorded input hash does not match
-    the recomputed canonical hash of its recorded resolved input (D-5 broken)."""
-
     seq: int
     trigger_id: str | None
     recorded: str
@@ -60,11 +56,6 @@ class HashMismatch(Struct, frozen=True):
 
 
 class ReplayResult(Struct, frozen=True):
-    """The typed outcome of a replay (technical §12). `level` is the tier actually run.
-    `counts` is the per-kind frame count (Level 1+). `decisions_verified` is the number of
-    TriggerFired input hashes checked (Level 2). `mismatches` is empty on success.
-    `preconditions_ok` / `refusal_reason` carry the Level-3(a) gate result."""
-
     level: str
     frame_count: int
     counts: dict[str, int]
@@ -78,8 +69,6 @@ class ReplayResult(Struct, frozen=True):
 def _load(
     record: Record | Path | str | Iterable[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], Path | None]:
-    """The frames as written (`events_raw`: the hashes compare recorded builtins and a blob stub
-    stays a stub), and the root when there is one (None for an envelope iterable)."""
     rec = Record.of(record)
     return list(rec.events_raw()), rec.root
 
@@ -97,25 +86,14 @@ def _level1(envelopes: list[dict[str, Any]]) -> tuple[dict[str, int], bool]:
     return counts, complete
 
 
-# Sentinel: the input hash could not be recomputed but this is NOT a verification failure
-# (a blob can't be resolved from a bare envelope iterable — no record root / no store).
 _UNRESOLVABLE = "<unresolvable>"
 
 
 def _resolved_input_hash(payload: dict[str, Any], root: Path | None) -> str | None:
-    """The canonical hash of a TriggerFired's recorded resolved input. Inline →
-    content_hash over the recorded builtins. input_blob → the blob's stored bytes are
-    content, so sha256 over them (the blob id IS that hash); requires the record root.
-    Returns _UNRESOLVABLE when a blob can't be read from a bare iterable (skip, not a
-    failure); returns None when NEITHER input field is present (a D-5-malformed firing →
-    the caller records a mismatch, not a silent skip)."""
     if "input_blob" in payload:
         blob = payload["input_blob"]
         if root is None:
-            return _UNRESOLVABLE  # can't resolve a blob from a bare envelope iterable
-        # Read through the BlobStore, the one blob reader: it refuses a non-hex digest before it
-        # becomes a path (review #20), does not follow symlinks, and verifies the content hash
-        # (this rebuilt the blob path by hand and read the file directly).
+            return _UNRESOLVABLE
         try:
             data = BlobStore(root).get(
                 BlobRef(sha256=str(blob.get("$blob", "")), bytes=int(blob.get("bytes", 0)))
@@ -125,17 +103,12 @@ def _resolved_input_hash(payload: dict[str, Any], root: Path | None) -> str | No
         return sha256_hex(data)
     if "resolved_input" in payload:
         return content_hash(payload["resolved_input"])
-    return None  # D-5 violated: exactly one of resolved_input | input_blob MUST be present
+    return None
 
 
 def _level2(
     envelopes: list[dict[str, Any]], root: Path | None
 ) -> tuple[int, tuple[HashMismatch, ...]]:
-    """Verify each TriggerFired's input_sha256 against the recomputed canonical hash of
-    its recorded resolved input (D-5). Returns (count verified, mismatches). A firing
-    carrying input_sha256 but NEITHER input field is malformed (D-5) and is flagged as a
-    mismatch; a blob unresolvable from a bare iterable is skipped (not counted, not a
-    failure)."""
     verified = 0
     mismatches: list[HashMismatch] = []
     for env in envelopes:
@@ -147,7 +120,7 @@ def _level2(
             continue
         recomputed = _resolved_input_hash(payload, root)
         if recomputed == _UNRESOLVABLE:
-            continue  # honest skip: a blob we cannot read from a bare iterable
+            continue
         verified += 1
         if recomputed is None or recomputed != recorded:
             mismatches.append(
@@ -162,8 +135,6 @@ def _level2(
 
 
 def _replay_ceiling(envelopes: list[dict[str, Any]], root: Path | None) -> str | None:
-    """The record's replay_ceiling: from the latest RunStarted's config (authoritative for the
-    run) or the manifest. None if neither carries it."""
     for env in reversed(envelopes):
         if env.get("kind") == RUN_STARTED:
             config = (env.get("payload") or {}).get("config") or {}
@@ -184,11 +155,6 @@ def _replay_ceiling(envelopes: list[dict[str, Any]], root: Path | None) -> str |
 
 
 def _producer_kinds_deterministic(envelopes: list[dict[str, Any]]) -> tuple[bool, list[str]]:
-    """From the latest RunStarted's topology.producer_kinds: are ALL kinds author-flagged
-    deterministic?
-    Returns (all_deterministic, list of non-deterministic kind names). The manifest records
-    a `deterministic` flag per kind when the topology declared it; absence is treated as
-    NOT deterministic (honest refusal — F-RPLY-1)."""
     for env in reversed(envelopes):
         if env.get("kind") == RUN_STARTED:
             topo = (env.get("payload") or {}).get("topology") or {}
@@ -201,18 +167,6 @@ def _producer_kinds_deterministic(envelopes: list[dict[str, Any]]) -> tuple[bool
 def replay(
     record: Record | Path | str | Iterable[dict[str, Any]], level: ReplayLevel = "1"
 ) -> ReplayResult:
-    """Replay a record at the given honesty tier (technical §12).
-
-    Level 1: stream + counts. Level 2: + verify every TriggerFired input hash (D-5).
-    Level 3a: + the native-re-execution PRECONDITION gate (all kinds deterministic AND
-    replay_ceiling=="3a"); this returns the gate result (preconditions_ok / refusal_reason)
-    rather than re-running — re-execution is the Runtime's job. Level 3b: DEFERRED, raises
-    NotImplementedError (needs a t-replay decision; not faked).
-
-    SIZE NOTE: this MATERIALIZES the whole record into memory (unlike `read_record`, which
-    streams). Fine for normal records (a few-thousand-frame record replays in tens of ms); for a
-    very large (multi-GB) record, stream over `read_record` / `LiveRecord.follow` instead, or
-    treat the record size as bounded for the analysis tools."""
     envelopes, root = _load(record)
     counts, complete = _level1(envelopes)
     frame_count = len(envelopes)
@@ -232,7 +186,6 @@ def replay(
         )
 
     if level == "3a":
-        # Level 2 still runs (3a builds on verified decisions), then the precondition gate.
         verified, mismatches = _level2(envelopes, root)
         ceiling = _replay_ceiling(envelopes, root)
         all_det, non_det = _producer_kinds_deterministic(envelopes)
@@ -259,14 +212,6 @@ def replay(
         )
 
     if level == "3b":
-        # DEFERRED (spec-amended) — not faked. Level 3(b) substitution re-execution replays
-        # the kernel with log-backed deterministic emitters in recorded admission order to a
-        # BYTE-IDENTICAL log; byte-identity includes the envelope `t`, so it needs a t-replay
-        # (replay-mode writer that replays recorded `t` instead of re-sampling the clock) —
-        # a mechanism the specs leave open. Deferred to a later wave by product amendment
-        # A1.1 (docs/specs/product_spec/draft7_amendment_A1_replay_3b.md): F-RPLY-1 3(b) relaxed to
-        # SHOULD for the v1.0 milestone, conformance check 6 marked "deferred (spec-amended)"
-        # (NOT silently failing). Levels 1/2/3a are complete. See BLACKBOARD ## Deferred.
         raise NotImplementedError(
             "replay Level 3(b) (byte-identical substitution re-execution) is deferred "
             "(spec-amended: product DRAFT 7 amendment A1.1) pending a t-replay/replay-mode-"
@@ -279,9 +224,6 @@ def replay(
 def assert_replayable(
     record: Record | Path | str | Iterable[dict[str, Any]], level: ReplayLevel
 ) -> ReplayResult:
-    """Run the replay and raise if it is not honestly supported at `level`: a Level-2
-    hash mismatch or a failed Level-3(a) precondition raises ReplayError (honest refusal,
-    F-RPLY-1). Returns the ReplayResult on success."""
     result = replay(record, level)
     if level == "1" and not result.complete:
         raise RecordIncompleteError(

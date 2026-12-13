@@ -108,12 +108,12 @@ def test_one_reviewer_per_style_each_ends_done_with_its_review(tmp_path: Path) -
     for rid, style in zip(run_ids, ["defects", "security"]):
         e = ended[rid]
         assert e.outcome is RunOutcome.DONE and e.report is not None
-        assert e.report.reply.strip()  # the review
-        assert e.report.files == []  # a reviewer changes nothing
-        assert e.report.branch is None  # a detached worktree is on no branch
+        assert e.report.reply.strip()
+        assert e.report.files == []
+        assert e.report.branch is None
         wt = tmp_path / "wt" / rid
-        assert (wt / "b.py").read_text() == "y = x / 0\n"  # checked out at the target
-        assert _git(wt, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"  # detached
+        assert (wt / "b.py").read_text() == "y = x / 0\n"
+        assert _git(wt, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"
         events = read_record(tmp_path / "records" / rid)
         suite = next(ev for ev in events if ev["kind"] == "PromptFragment")
         assert suite["payload"]["provenance"]["tool_names"] == sorted(REVIEW_TOOLS)
@@ -121,7 +121,7 @@ def test_one_reviewer_per_style_each_ends_done_with_its_review(tmp_path: Path) -
         text = first["payload"]["text"]
         assert style_text(style).strip()[:80] in text
         assert "the division" in text and "+y = x / 0" in text
-    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") != "feature"  # the repo did not move
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") != "feature"
 
 
 def test_an_unknown_style_starts_nothing(tmp_path: Path) -> None:
@@ -235,8 +235,6 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 
 
 def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) -> None:
-    """A model calls tools by name (`run(run_id=..., action=...)`); the loop maps the names to the
-    list `Tool.run` takes. Both tools read that list's first item as the whole form."""
     from substrate.session.runs.hold import make_run_tool
     from substrate.agents.tools.tool_arguments import named_to_positional
 
@@ -246,7 +244,5 @@ def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) 
     suite = {"review": review, "run": run}
     run_decoded(review, named_to_positional("review", {"target": "feature", "focus": "x"}, suite))
     assert seen == [("feature", ["defects"], "x")]
-    with pytest.raises(
-        ValueError, match="no run 'r_none'; this session has no runs"
-    ):  # read, then refused
+    with pytest.raises(ValueError, match="no run 'r_none'; this session has no runs"):
         run_decoded(run, named_to_positional("run", {"run_id": "r_none", "action": "stop"}, suite))

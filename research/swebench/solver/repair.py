@@ -34,9 +34,6 @@ _Factory = Callable[[], Any]
 
 
 def build_repair_prompt(spec: str, edit_context: str, failures: str) -> str:
-    """The drafter's prompt: the issue + the localized files/edit targets, asking for SEARCH/REPLACE
-    edits in the exact format the applier parses; on a correction round, the prior apply
-    failures."""
     parts = [
         "Fix the issue below by emitting SEARCH/REPLACE edits against the given files.",
         "",
@@ -63,11 +60,6 @@ def build_repair_prompt(spec: str, edit_context: str, failures: str) -> str:
 def repair_drafter_factory(
     responders: list[Responder], spec: str, edit_context: str = ""
 ) -> _Factory:
-    """The model drafter — one responder per slot (the best-of-N ensemble). Emits the metered usage
-    then the Candidate (the raw SEARCH/REPLACE text). `edit_context` (the localized files' content)
-    is read from the trigger INPUT when present (the full topology builds it at runtime from
-    LOCALIZE's targets); the constructor arg is the standalone-test fallback. `Draft.context`
-    carries correction failures only."""
 
     async def draft(inp: Any) -> AsyncIterator[Any]:
         rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
@@ -75,8 +67,6 @@ def repair_drafter_factory(
         failures = str(inp.get("context", "")) if hasattr(inp, "get") else ""
         ctx = (str(inp.get("edit_context", "")) if hasattr(inp, "get") else "") or edit_context
         prompt = build_repair_prompt(spec, ctx, failures)
-        # 2026-08-09 halt-on-error rewrite: no exception swallow. A model error propagates,
-        # the producer dies, ProducerFailed lands on the record, the runner halts.
         reply = await responders[slot % len(responders)].respond(ModelRequest(prompt=prompt))
         response, usage = reply.text, reply.usage
         yield usage
@@ -86,27 +76,6 @@ def repair_drafter_factory(
 
 
 def repair_validate_factory(base_checkout: str) -> _Factory:
-    """The deterministic validator: a PRISTINE local clone at base_commit per candidate (the
-    applier's precondition), apply the edits, emit Verdict + (on success) AppliedPatch. The clone is
-    local (hardlinked objects) and torn down once the model_patch string is captured.
-
-    DETERMINISTIC ADMISSION. The N candidates of a round validate CONCURRENTLY — each clones
-    and applies in its own worker thread — and the git-apply I/O finishes in a wall-clock order the
-    event loop does not fix, so the two `Verdict` frames entered the bus in completion order and the
-    committed `ci_mode.record` was not reproducible (~40% of runs flipped at the Verdict frames; the
-    Architect's 2026-11-24 ruling: admit them in canonical order by candidate index, not completion
-    order). The slot-ordering gate below serialises only the EMISSION: a validator for slot `k` does
-    its clone+apply concurrently with every other slot, then waits for slot `k-1` of the same round
-    to finish emitting before it yields. Verdict (and AppliedPatch) frames thus enter the record in
-    slot order every run — slot 0 before slot 1 — while the expensive clone+apply stays parallel. It
-    does NOT change which candidate the judge selects: selection keys off verdict content
-    (`passed`), never admission order.
-
-    The gate is shared across this factory's validator instances by closure. Every slot sets its own
-    gate in a `finally`, including the git-clone-failure path, so a failing lower slot cannot strand
-    a higher one. Keyed by (round, slot): a correction round's slots run only after the prior
-    round's judge fires, so no cross-round gate is needed. All gate access is on the event-loop
-    thread (after the to_thread work returns), so the dict needs no lock."""
     emit_gate: dict[tuple[int, int], asyncio.Event] = {}
 
     def _gate(rnd: int, slot: int) -> asyncio.Event:
@@ -123,10 +92,6 @@ def repair_validate_factory(base_checkout: str) -> _Factory:
         try:
             clone = tempfile.mkdtemp(prefix=f"swebench-r{rnd}s{slot}-")
             try:
-                # 2026-08-09 halt-on-error: git clone infrastructural failure raises out. Apply
-                # is deterministic and returns ApplyResult(applied=False, error=...) on expected
-                # failure modes (parse, path-escape, missing file) — those are legitimate Verdicts,
-                # NOT errors.
                 await asyncio.to_thread(
                     subprocess.run,
                     ["git", "clone", "--quiet", "--local", base_checkout, clone],
@@ -136,10 +101,6 @@ def repair_validate_factory(base_checkout: str) -> _Factory:
                 result = await asyncio.to_thread(apply_candidate, response, clone)
             finally:
                 shutil.rmtree(clone, ignore_errors=True)
-            # Slot-ordering gate: emit only after the previous slot of this round has emitted, so
-            # the concurrent candidates' frames enter the record in candidate-index order, not
-            # completion order. The clone+apply above already ran in parallel; only emission is
-            # ordered.
             if slot > 0:
                 await _gate(rnd, slot - 1).wait()
             yield Verdict(
@@ -157,8 +118,6 @@ def repair_validate_factory(base_checkout: str) -> _Factory:
                     creates_file=result.creates_file,
                 )
         finally:
-            # Release the next slot even if this one raised before emitting (git-clone failure), so
-            # a failing lower slot never deadlocks a higher one.
             _gate(rnd, slot).set()
 
     return lambda: validate

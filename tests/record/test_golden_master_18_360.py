@@ -30,10 +30,6 @@ from substrate import topologies as bundled
 from tests.support.ci_session import calculator_ci_session
 from tests.support.time_budget import run_as_recorded
 
-# The sixteen topologies named in the card (swebench_repair is research and left the registry). Used
-# only as a fixed cross-check against what is discovered on disk and registered in BUNDLED; the
-# parametrization itself runs off the discovered directories, so this list never silently drops or
-# adds a topology without a test failure.
 _EXPECTED_16 = frozenset(
     {
         "adversarial_pair",
@@ -62,22 +58,16 @@ _SESSION_ROOT = _SUBSTRATE_ROOT / "session"
 
 
 def _record_directories() -> list[str]:
-    """The topology directory names that ship a committed `records/ci_mode.record/`, read off
-    disk."""
     dirs = [
         p.parent.parent.name
         for root in (_TOPOLOGIES_ROOT, _PATTERNS_ROOT)
         for p in root.glob("*/records/ci_mode.record")
     ]
-    # Session's records live at substrate/session/records/ (r4:932-933 unified package).
     if (_SESSION_ROOT / "records" / "ci_mode.record").exists():
         dirs.append("session")
     return sorted(dirs)
 
 
-# directory name (what the card lists) -> the BUNDLED factory key (what runs the fresh ci_mode).
-# `record_path(key)` resolves a key to `.../<directory>/records/ci_mode.record`, so inverting it
-# over every registered key gives the directory->key map, rename included.
 _DIR_TO_KEY: dict[str, str] = {
     bundled.record_path(key).parent.parent.name: key for key in bundled.names()
 }
@@ -89,8 +79,6 @@ _RECORD_DIRS: list[str] = _record_directories()
 
 
 def test_exactly_eighteen_topologies_with_committed_records() -> None:
-    """A dropped topology is caught here: the count must be 16, and every committed record
-    directory must have a live BUNDLED factory (and vice versa)."""
     assert len(_RECORD_DIRS) == 16, (
         f"expected 16 committed ci_mode.record directories under {_TOPOLOGIES_ROOT}, "
         f"found {len(_RECORD_DIRS)}: {_RECORD_DIRS}"
@@ -99,8 +87,6 @@ def test_exactly_eighteen_topologies_with_committed_records() -> None:
         f"committed record directories differ from the card's 16 names; "
         f"missing {_EXPECTED_16 - set(_RECORD_DIRS)}, extra {set(_RECORD_DIRS) - _EXPECTED_16}"
     )
-    # Every record directory maps to a registered factory, and every registered factory has a
-    # record directory — a topology removed from BUNDLED or from disk fails this.
     assert set(_RECORD_DIRS) == _FACTORIES, (
         f"record directories and BUNDLED factories disagree; "
         f"directories without a factory {set(_RECORD_DIRS) - _FACTORIES}, "
@@ -111,10 +97,6 @@ def test_exactly_eighteen_topologies_with_committed_records() -> None:
 
 @pytest.mark.parametrize("topology", _RECORD_DIRS)
 async def test_fresh_ci_run_matches_committed_record(topology: str, tmp_path: Path) -> None:
-    """For each of the 16 topologies: a fresh `ci_mode` run is `first_divergence`-equivalent to
-    its committed `records/ci_mode.record/`. The comparator (empty map) must agree with
-    `first_divergence`, and when it does not match it names the topology and every diverging
-    frame."""
     key = _DIR_TO_KEY.get(topology, topology)
     committed = bundled.record_path(key)
     assert committed.exists(), f"{topology}: committed record missing at {committed}"
@@ -125,7 +107,6 @@ async def test_fresh_ci_run_matches_committed_record(topology: str, tmp_path: Pa
 
     diffs = all_divergences(envelopes, committed, {})
     first = first_divergence(envelopes, committed)
-    # 359's invariant: the empty-map comparator agrees with first_divergence in both directions.
     assert (diffs == []) == (first is None), (
         f"{topology}: comparator and first_divergence disagree — "
         f"all_divergences={[(d.seq, d.field) for d in diffs]}, first_divergence={first}"

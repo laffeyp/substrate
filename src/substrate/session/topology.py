@@ -111,10 +111,6 @@ if TYPE_CHECKING:
 
 
 def _refuse_all_completed(policy: TerminationPolicy) -> None:
-    """Reject a policy that cannot decide across a pause and resume (`all_completed`), at any
-    nesting depth. Walks the composed policy's members (lens F097: it used to match the name
-    string). See `policies.py::all_completed` for why a pausable topology on it hangs on resume.
-    """
     if any(not leaf.resumable for leaf in policy.leaves()):
         raise RegistrationError(
             "session_topology termination policy contains `all_completed` "
@@ -126,10 +122,6 @@ def _refuse_all_completed(policy: TerminationPolicy) -> None:
 
 
 def thinking_frames(thinking: str, turn_index: int, step: int) -> list[ModelThinking]:
-    """Split the provider's thinking text into `ModelThinking` frames (§ AI). The text arrives whole
-    on a single-shot response: one frame under `BLOB_THRESHOLD_BYTES`, larger text split into
-    ≤64 KiB chunks, each carrying its running byte `offset`; the last frame has `eof: true`. An
-    empty string yields no frames, so a driver that produced no thinking writes nothing."""
     frames: list[ModelThinking] = []
     offset = 0
     while offset < len(thinking):
@@ -192,27 +184,15 @@ async def _native_stream(
         )
 
 
-# The core producer bodies. The model producer reads the just-appended UserMessage /
-# ToolResult and yields ModelReply (and a ToolCall after a `tool_use` reply). The tool producer
-# is verbatim from `tool_loop` — same tool seam, same error-as-observation discipline.
-# return and session_end each yield one Struct and complete; both declared
-# `deterministic=True` because the emission depends only on the trigger input.
-
-
 _MAX_CONSECUTIVE_FAILS = 3
 
-# the sources a SessionChanged of each field writes again.
 _REWRITTEN_ON_CHANGE: dict[str, tuple[str, ...]] = {
     "bundle": ("bundle_style", "bundle_methodology", "per_turn"),
     "per_turn": ("per_turn",),
-    # § T (K296), § Y (K334): any control changed writes the `control` source again.
     **{control: (PromptSource.CONTROL,) for control in Control},
 }
 
 
-# The model step's two directives. Wrap-up is decided inside the model step (`final=True` from
-# `model-wrap-up-on-tool-result`, or _MAX_CONSECUTIVE_FAILS trailing tool failures), where no
-# fragment producer can see it, so the text lives here rather than in a fragment.
 _WRAP_UP_DIRECTIVE = (
     "You cannot call more tools this turn ({reason}). "
     "Answer the user in plain text with what you have. If the tool "
@@ -268,18 +248,6 @@ def _session_started_factory(
     tone: str = "",
     handoff: str = "",
 ) -> Callable[[], Any]:
-    """Sprint 240 — the SessionStarted instrument's producer body.
-
-    Fires exactly once on `substrate.RunStarted`, yields one SessionStarted
-    envelope with every field the topology's caller passed in (the daemon
-    at `substrate/session_registry.py::SessionRegistry.turn_sync`, or a
-    delegate-side callable). The `session_id`, `seed`, and driver identity
-    are all present at topology build time — the closure captures them.
-
-    Closes the gap REVIEW-2026-08-28-piece-g-full SDD-1 named: the SessionStarted Struct existed
-    for two months without an emit site. The UI's session controller reads it off the record
-    like every other session kind.
-    """
 
     async def _session_started(_inp: Any) -> AsyncIterator[SessionStarted]:
         yield SessionStarted(
@@ -306,14 +274,6 @@ def _session_started_factory(
 
 
 def _first_message_factory(user_message: "UserMessage") -> Callable[[], Any]:
-    """The `first_message` producer (`session_open` before K263): writes the first
-    turn's UserMessage on a fresh record, so `model-on-user-message` starts the first model call
-    from `Runtime.run`. (A `Runtime.resume` on an empty record would skip `substrate.RunStarted`:
-    `_resume_bootstrap` sees `max_seq == -1` and opens no run.)
-
-    Registered when `session_topology(first_turn_user_message=...)` is set (the daemon path);
-    absent on the delegate and CI paths, whose first UserMessage arrives as a resume event.
-    """
 
     async def _first_message(_inp: Any) -> AsyncIterator["UserMessage"]:
         yield user_message
@@ -322,10 +282,6 @@ def _first_message_factory(user_message: "UserMessage") -> Callable[[], Any]:
 
 
 def _continued_turns(continued: dict[str, Any] | None) -> list[list[dict[str, Any]]]:
-    """§ AH (K353): a continued conversation's turns as the history groups them, for a record
-    written under v0.19-v0.20, which holds the conversation as one `continued_session` fragment.
-    The events are those § AF writes; the window numbers them from -M (the oldest) to -1 in seq,
-    below every seq of the record, as their turns run from -N to -1 in `turn_index`."""
     if not continued:
         return []
     from msgspec.structs import asdict
@@ -357,33 +313,12 @@ def _model_factory(
     runs: RunTable | None = None,
     continued_turns: list[list[dict[str, Any]]] | None = None,
 ) -> Callable[[], Any]:
-    """Model Producer body: build the prompt, record it, send it, record the reply (K261).
-
-    Each firing builds the whole prompt with `transcript.compose_model_prompt` from the turn
-    history view, the session's prompt fragments (the reminder line among them) and this step's
-    state, writes it as
-    `PromptComposed`, and sends exactly that text. Recording where the call happens is what keeps
-    the record and the call equal. Then:
-
-      - **wrap-up**: the step budget is spent (`final=True`) or the last `_MAX_CONSECUTIVE_FAILS`
-        tool calls failed; the prompt ends with the plain-answer directive and the driver gets no
-        tools.
-      - **script** (CI): `script[step]` yields a `ToolCall`; on exhaustion, an answer built from
-        the tool results. No model is called, so `usage` holds zero counts, `estimated: true`.
-      - **native tools** (`achat_tools_metered`), **text-only tools** (the tool list and the
-        JSON directive are in the prompt) or **no tools**.
-
-    Every call yields one `ModelReply` (vocabulary § K.1): `stop_reason=tool_use` followed by
-    its `ToolCall`, or `end_turn` / `wrap_up` carrying the answer. The session writes no
-    FinalAnswer; `return-on-reply` ends the turn.
-    """
     native = isinstance(driver, ToolCallingResponder)
     if not tools:
         tool_mode = ToolMode.NONE
     elif native:
         tool_mode = ToolMode.NATIVE
     elif mcp and _streams(driver):
-        # a harness driver takes the session's tools as registered MCP tools.
         tool_mode = ToolMode.MCP
     else:
         tool_mode = ToolMode.TEXT
@@ -410,8 +345,6 @@ def _model_factory(
         fragments = list(inp.get("fragments", [])) if hasattr(inp, "get") else []
         driver_text = inp.get("driver_command") if hasattr(inp, "get") else None
         if driver_text:
-            # (§ P.11): the operator's `//` line goes to the driver as written, with
-            # no prompt around it; the record holds exactly that, and the history leaves it out.
             yield PromptComposed(
                 text=str(driver_text),
                 fragment_seqs=(),
@@ -430,14 +363,9 @@ def _model_factory(
             )
             return
         ticket = inp.get("history_ref") if hasattr(inp, "get") else None
-        # the history is read from the record by the ticket the trigger issued (claim
-        # check). The kept seqs were written before this step started, so the read is the same
-        # live and on replay.
         history: list[dict[str, Any]] = []
         if ticket:
             from_seq = int(ticket["from_seq"])
-            # § AH (K353): a cut inside the imported turns (negative seqs) keeps the rest of them,
-            # then reads the record from its first turn.
             imported: list[dict[str, Any]] = []
             if from_seq < 0:
                 imported = [
@@ -450,9 +378,6 @@ def _model_factory(
                 if env.get("kind") in TURN_EVENT_KINDS
             ]
 
-        # background tasks of this session that ended since the last step. Each is
-        # recorded, then told to the model in this step's prompt; later steps read it from the
-        # history. (Claude Code notifies its agent when a background command finishes.)
         notices: list[str] = []
         if session_id:
             for n in tasks.drain_ended(session_id) if tasks is not None else ():
@@ -468,13 +393,9 @@ def _model_factory(
                 )
                 yield ended
                 notices.append(background_notice(ended))
-            # v0.14 (§ Z.1, K330): this session's runs that ended since the last step, each once.
             for run_ended in runs.drain_ended(session_id) if runs is not None else ():
                 yield run_ended
                 notices.append(run_notice(run_ended))
-
-        # K299 (§ V): a change is recorded, and its text written, by session_prompt before this
-        # step starts; the history draws its line beside the message.
 
         trailing_fails = 0
         for r in reversed(results):
@@ -496,8 +417,6 @@ def _model_factory(
             system_sources=system_sources,
             cleared_through=cleared_through,
         )
-        # § S.4: one event per change of cut. A ticket from before v0.7 has no `changed`; it
-        # recorded a cut whenever turns dropped.
         if ticket and ticket.get("changed", bool(ticket.get("dropped"))):
             dropped = ticket.get("dropped")
             yield TranscriptCompacted(
@@ -514,8 +433,6 @@ def _model_factory(
                 ),
                 token_scale=float(ticket.get("scale", 1.0)),
             )
-        # this turn's tool results are in the history already, as its TOOL and RESULT lines
-        # (the ticket runs to the triggering ToolResult), so the endings no longer repeat them.
         if wrap_up_reason is not None:
             last_err = str(results[-1].get("error", "")) if results else ""
             prompt = (
@@ -539,8 +456,6 @@ def _model_factory(
             system=system_text,
         )
         if script is not None and wrap_up_reason is None:
-            # CI: the script stands in for the model's choice; the prompt above is what a model
-            # would have read on this step.
             scripted = _usage_of(
                 ModelUsage(
                     model="script", prompt_tokens=0, completion_tokens=0, wall_ms=0, estimated=True
@@ -566,10 +481,10 @@ def _model_factory(
                     step=step,
                 )
             return
-        beside_call = ""  # what the model said beside a native tool call
-        thinking_text = ""  # § AI: the model's separate thinking, read off the one-shot response
-        reported_window: int | None = None  # § S.9: a harness's own report of its window
-        first_call: int | None = None  # § S.5 (K350): a harness's first call's whole input
+        beside_call = ""
+        thinking_text = ""
+        reported_window: int | None = None
+        first_call: int | None = None
         streamed: dict[str, Any] = {}
         if wrap_up_reason is None and tool_mode == ToolMode.NATIVE:
             if callable(getattr(driver, "astream_tools", None)):
@@ -605,7 +520,6 @@ def _model_factory(
                 thinking_text = str(message.get("thinking", "") or "")
         else:
             if _streams(driver):
-                # a harness driver's own tool calls go on the record as they happen.
                 box: dict[str, Any] = {}
                 async for harness_event in _harness_stream(
                     driver,
@@ -678,16 +592,12 @@ def _model_factory(
 
 
 def _answers_reply(ctx: Any) -> bool:
-    """Whether a ToolResult answers a model step's reply, so the next model step reads it (K286).
-    One answering a harness's MCP call goes back over MCP instead."""
     return bool(ctx.event.payload.get("origin", ToolCallOrigin.REPLY) != ToolCallOrigin.MCP)
 
 
 def _session_tool_factory(
     tools: dict[str, Tool], session_id: str, channels: McpChannels | None
 ) -> Callable[[], Any]:
-    """The tool loop's tool producer, plus one step for an MCP call (K286): once it has written
-    the call's ToolResult, the result goes to the harness's waiting MCP request."""
     inner = tool_runner(tools)
 
     def factory() -> Any:
@@ -722,8 +632,6 @@ def _json_text(value: Any) -> str:
 
 
 def _streams(driver: object) -> TypeGuard[StreamingResponder]:
-    """Whether the driver is a harness CLI that prints its event stream (K283). A `TypeGuard`, so
-    `if _streams(driver):` narrows `driver` to `StreamingResponder` at the call sites."""
     return isinstance(driver, StreamingResponder) and bool(driver.stream_format)
 
 
@@ -741,13 +649,6 @@ async def _harness_stream(
 ) -> AsyncIterator[
     HarnessToolCall | HarnessToolResult | ToolCall | ModelThinking | ModelReplyFragment
 ]:
-    """One call of a harness driver (session vocabulary § Q). Yields what happens as it happens:
-    each of the driver's own tool calls and results, read from its stream, as `HarnessToolCall` /
-    `HarnessToolResult` (K283); and, with `mcp_tools`, each call it makes to the session's tools
-    over MCP as Substrate's own `ToolCall(origin=mcp)`, which the tool producer runs (K286). Both
-    arrive on one queue. Leaves the reply text and the call's usage in `out`. Token counts come from
-    the stream (`estimated=False`); with none reported, the counts are the word-count stand-in
-    `respond` uses."""
     import asyncio
     import contextlib
     import time
@@ -803,7 +704,7 @@ async def _harness_stream(
             forward = asyncio.ensure_future(forward_calls())
         reader = asyncio.ensure_future(pump())
         mcp_n = 0
-        echoed: set[str] = set()  # stream ids of calls the channel already recorded
+        echoed: set[str] = set()
         try:
             while True:
                 item = await merged.get()
@@ -812,9 +713,6 @@ async def _harness_stream(
                 if isinstance(item, BaseException):
                     raise item
                 if isinstance(item, McpCall):
-                    # the call is Substrate's own. Record it as a ToolCall; the tool
-                    # producer runs it and writes the ToolResult, which `deliver` hands back to
-                    # the waiting MCP request.
                     call_id = f"mcp{step}.{mcp_n}"
                     mcp_n += 1
                     if channel is not None:
@@ -903,17 +801,12 @@ async def _harness_stream(
 
 
 def _system_kw(system_text: str) -> dict[str, str]:
-    """`system=` for the native tool call: the native path runs only on a responder with
-    `achat_tools`, which takes the system text on its own channel (§ P.3)."""
     return {"system": system_text} if system_text else {}
 
 
 def _usage_of(
     usage: ModelUsage, context_window: int | None = None, first_call: int | None = None
 ) -> dict[str, Any]:
-    """ModelReply.usage: the call's ModelUsage as a plain dict, plus the model's context window
-    when the harness reported it (§ S.9) and its first call's whole input (§ S.5, K350); each absent
-    otherwise, so earlier records read the same."""
     out: dict[str, Any] = {
         "model": usage.model,
         "prompt_tokens": usage.prompt_tokens,
@@ -929,8 +822,6 @@ def _usage_of(
 
 
 def _own_record() -> Path:
-    """The record of the run this model step belongs to (K268: the history ticket is a range of
-    it)."""
     root = current_record_root()
     if root is None:
         raise RuntimeError("a session model step ran outside a run; it has no record to read")
@@ -938,10 +829,6 @@ def _own_record() -> Path:
 
 
 def _image_payloads(results: list[dict[str, Any]], record_root: Path) -> tuple[str, ...]:
-    """The base64 image payloads for a turn's image-bearing tool results (vision-tools, sprint
-    548). A read_image/fetch_url_image result carries {"$blob", "bytes", "width", "height"};
-    its bytes live in the record's blob store. Resolve each and base64-encode, so the tuple fits
-    ModelRequest.images (V1)."""
     import base64
 
     from ..kernel.log.blobstore import BlobStore
@@ -969,13 +856,6 @@ def _answer_text_from_results(results: list[dict[str, Any]]) -> str:
 
 
 class _Vocab(StrEnum):
-    """The session's View names, pinned to the committed record's manifest: string literals the
-    daemon and tests read by name. The Producer kinds and Trigger ids pin to
-    `SessionProducerKind` / `SessionTriggerId` in `vocabulary.py` (the report Producer and its
-    `report-on-returned` Trigger, built in `session/run.py`, derive their names — kebab-casing their
-    body and event names gives exactly the committed strings, so no pin is needed there)."""
-
-    # View names (string literals on the record's manifest; the daemon and tests read them by name).
     V_RESULTS = "results"
     V_USER_TURNS = "user_turns"
     V_USER_MESSAGES = "user_messages"
@@ -986,12 +866,6 @@ class _Vocab(StrEnum):
     V_TURN_STATE = "turn_state"
 
 
-# The seven session Views as typed declaration handles. `make` mints the runtime View per run;
-# `decode` is identity — a predicate reads the same value `ctx.views[name].value()` gave the
-# builder form (a KindBuffer's payload list, a count, a HistoryState, the cohort's (seq, dict)
-# list, the settings dict). The bodies (LiveUserTurns / FragmentCohort / SessionSettings /
-# TurnHistory) resolve lazily inside the `make` lambda, so they bind at run time though they are
-# imported at the foot of this module.
 _RESULTS: View[list[dict[str, Any]]] = View(
     ViewName(_Vocab.V_RESULTS.value),
     lambda: KindBuffer(ToolResult.__name__),
@@ -1019,11 +893,6 @@ _SESSION_SETTINGS: View[dict[str, str]] = View(
 _TURN_HISTORY: View[Any] = View(
     ViewName(_Vocab.V_TURN_HISTORY.value), lambda: TurnHistory(TURN_EVENT_KINDS), lambda raw: raw
 )
-# The eighth View (stage 7 wave B, ): the turn machine as a reducer, folding `advance`
-# (turn.py) from INITIAL_TURN_STATE over the session's events and exposing the current TurnState.
-# `decode` is identity, as for _TURN_HISTORY — a predicate reads the same TurnState `value()`
-# returns. No Trigger reads it yet (); registering it adds `turn_state` to the manifest's
-# `views` list, the one record change this card lands.
 _TURN_STATE: View[Any] = View(
     ViewName(_Vocab.V_TURN_STATE.value), lambda: TurnStateView(), lambda raw: raw
 )
@@ -1041,20 +910,9 @@ _SESSION_VIEWS: tuple[View[Any], ...] = (
 
 
 def phase_is(phase: Phase) -> Callable[[Ctx[Any]], bool]:
-    """A pure predicate: the `turn_state` View's current phase is `phase` ().
-
-    `advance` (turn.py) folds the phase the Trigger predicates used to reconstruct by hand from the
-    just-started/completed Producer and the turn-open count; this reads it back off the View, so a
-    Trigger gates on `phase_is(Phase.X)` where it used to carry a `_producer_kind_from_ref` or
-    `_turn_open` conjunct. The returned predicate reads `c[_TURN_STATE].phase` — the same TurnState
-    `TurnStateView.value()` exposes — and compares by identity, so it is pure (no I/O, no state)."""
     return lambda c: c[_TURN_STATE].phase is phase
 
 
-# The lifecycle and daemon-written kinds the session's Triggers subscribe to but no Producer
-# emits — declared `external` so the frozen Topology validates (a RunStarted opens the run;
-# ProducerCompleted/Failed/Cancelled are the kernel's; SessionEndRequested and InterruptRequested
-# the daemon injects).
 _SESSION_EXTERNAL: tuple[type[Any], ...] = (
     RunStarted,
     ProducerCompleted,
@@ -1066,19 +924,6 @@ _SESSION_EXTERNAL: tuple[type[Any], ...] = (
 
 
 def session_topology(config: SessionConfig) -> Topology:
-    """Build the session topology.
-
-    The seed is the assembled string from the tech spec, composed by the daemon before this
-    call. Producers: `model`, `tool`, `return`, `session_end`, `interrupt_fragment`, the
-    `session_started` instrument, `session_prompt` when the session names a prompt source or its
-    seed alone passes the driver's headroom, and `first_message` when
-    `first_turn_user_message` is set. The `script` kwarg is the CI dispatch hook: a list of
-    `(tool_name, args)` the model fires in order, matching `tool_loop`'s script convention;
-    omit for the driver-parse path.
-    """
-    # Stage 7 wave A (contract phase): the builder takes one SessionConfig. The body
-    # below reads its 32 locals from `config`, so there is one source for every field; the
-    # keyword-argument path and its TypeError guard are gone now every caller passes `config`.
     driver = config.driver
     driver_name = config.driver_name
     driver_context_tokens = config.driver_context_tokens
@@ -1116,37 +961,25 @@ def session_topology(config: SessionConfig) -> Topology:
     continued_session = config.continued_session
 
     if run is not None:
-        # v0.14 (§ Z.2): a run session's first message is the topology's, marked `run`.
         if first_turn_user_message is not None:
             raise ValueError("a run session's first message comes from its topology")
         from .run import first_message as _run_first_message
 
         first_turn_user_message = _run_first_message(run)
-    # `driver_name`, `workspace_path`, `parent_session_id`, `parent_seq_at_call` are
-    # placeholders on the daemon's call-site contract; /217/225 bind them.
-    # They ride the signature so the outer daemon does not shift when they wire up.
 
     harness_driver = _streams(driver)
-    # § AG (K352): a driver that speaks Claude Code's stream is a Claude model.
     claude_driver = (
         isinstance(driver, StreamingResponder) and driver.stream_format == CLAUDE_STREAM_JSON
     )
-    # § AH (K353): the imported turns of a v0.19-v0.20 record, priced once.
     continued_turns = _continued_turns(continued_session)
     continued_plan = [(t[0]["seq"], turn_cost(t), output_savings(t)) for t in continued_turns]
 
-    # DeterministicResponder is deterministic on (prompt, seed) by construction; both
-    # the scripted path and the driver-parse path are byte-stable when the driver is
-    # deterministic. A real OllamaResponder or CommandLineResponder is not — the model producer
-    # stays `deterministic=False` on those paths.
     model_is_deterministic = isinstance(driver, DeterministicResponder)
 
-    # § P.3, the opt-in layout; None keeps the default (SYSTEM_SOURCES).
     system_sources: frozenset[str] | None = (
         frozenset(SYSTEM_SOURCES | CACHE_LAYOUT_SOURCES) if cache_layout else None
     )
 
-    # K274, K299: what the session runs with now; _pending_changes compares it with the record.
     try:
         resolved_per_turn = resolve_per_turn(per_turn, bundle)[0]
     except Exception:  # noqa: BLE001 — a bad bundle is reported by session_prompt, not here
@@ -1158,8 +991,6 @@ def session_topology(config: SessionConfig) -> Topology:
     }
     if baseline and baseline.get("date"):
         current_settings["date"] = str(baseline["date"])
-    # § T (K296): compared with the record like the bundle; a session that names neither control
-    # compares neither.
     if length is not None:
         current_settings[Control.LENGTH] = length
     if tone is not None:
@@ -1167,19 +998,11 @@ def session_topology(config: SessionConfig) -> Topology:
     if handoff is not None:
         current_settings[Control.HANDOFF] = handoff
 
-    # freeze the tool_names tuple at build time so the SessionStarted instrument's
-    # closure captures a snapshot even if the `tools` dict is mutated later.
     _tool_names_frozen: tuple[str, ...] = tuple(sorted(tools.keys()))
 
     tool_is_deterministic = all(t.deterministic for t in tools.values()) if tools else True
 
-    # ── typed-context helpers ───────────────────────────────────────────────────
-    # Each reads the typed Trigger context: `c.event` is the decoded event payload, `c.seq` its
-    # envelope seq, and `c[view]` a View's typed value — the same reads the builder form made
-    # against the raw `ctx.event.payload` / `ctx.views[name].value()`.
     def _field_of(message: Any, field: str, default: Any) -> Any:
-        """A field off a UserMessage, whether it arrives as the typed event (`c.event`) or as a
-        payload dict from the user_messages view (`_turn_message`)."""
         if isinstance(message, dict):
             return message.get(field, default)
         value = getattr(message, field, default)
@@ -1189,37 +1012,24 @@ def session_topology(config: SessionConfig) -> Topology:
         return str(_field_of(message, "slash_source", "") or "")
 
     def _step_of(c: Ctx[Any]) -> int:
-        # `step` rides ToolResult; this is read only on the ToolResult triggers. Absent means the
-        # first model call of a turn (step 0).
         return int(getattr(c.event, "step", 0) or 0)
 
     def _continued(message: Any) -> bool:
-        """Whether a UserMessage is a continued session's imported one (§ AF, K351). Takes the
-        typed UserMessage event or a payload dict from the user_messages view."""
         return _slash_source_of(message) == CONTINUED_SLASH_SOURCE
 
     def _turn_index(c: Ctx[Any]) -> int:
-        # UserMessage KindCount rides `user_turns`; the count is 1-based right after the
-        # just-appended UserMessage lands, so the current turn is count-1.
         return max(int(c[_USER_TURNS]) - 1, 0)
 
     def _skill_of(message: Any) -> str | None:
-        """The skill a UserMessage asks for: `slash_source` "skill:<name>", else None. Takes the
-        typed event or its payload dict."""
         source = _slash_source_of(message)
         return source[len(SKILL_SLASH_PREFIX) :] if source.startswith(SKILL_SLASH_PREFIX) else None
 
     def _driver_command_of(message: Any) -> dict[str, str]:
-        """`{"driver_command": text}` for a `//` turn (§ P.11), else nothing. Takes the typed
-        UserMessage event or its payload dict (K299: the model can start after a change run)."""
         if _slash_source_of(message) == DRIVER_SLASH_SOURCE:
             return {"driver_command": str(_field_of(message, "text", ""))}
         return {}
 
     def _pending_changes(c: Ctx[Any]) -> list[dict[str, str]]:
-        """K299 (§ V): each setting the turn runs with (`current_settings`) that differs from what
-        the record last said (the session_settings view), in SESSION_CHANGE_FIELDS order. A field
-        the record never held is not compared."""
         recorded = c[_SESSION_SETTINGS]
         return [
             {"field": str(f), "old": recorded[f], "new": current_settings[f]}
@@ -1228,8 +1038,6 @@ def session_topology(config: SessionConfig) -> Topology:
         ]
 
     def _turn_message(c: Ctx[Any]) -> dict[str, Any]:
-        """The payload of the turn's UserMessage (K299: read when the model starts after a
-        change run, which is not the message itself)."""
         messages = c[_USER_MESSAGES]
         return dict(messages[-1]) if messages else {}
 
@@ -1238,18 +1046,11 @@ def session_topology(config: SessionConfig) -> Topology:
         return ref.kind if ref is not None else None
 
     def _prompt_input(c: Ctx[Any]) -> dict[str, Any]:
-        """What the model step builds a prompt from (K268): the session's prompt fragments, and a
-        ticket to the history it keeps — the seq range of this record's newest turns that fit,
-        chosen here from the turn sizes the history view keeps — plus the dropped range, for the
-        TranscriptCompacted the model step records. The ticket names no path: it is recorded, and
-        a recorded path would tie the record's bytes to where it sits."""
         fragments = list(c[_FRAGMENT_COHORT])
         state = c[_TURN_HISTORY]
         turns = state.turns
         if not turns:
             return {"fragments": fragments, "history_ref": None}
-        # § AH (K353): in a record that holds a v0.19 `continued_session` fragment, its turns are
-        # the session's oldest history, not head: they clear and drop first, as § S has it.
         imported = (
             continued_plan
             if continued_turns
@@ -1264,16 +1065,12 @@ def session_topology(config: SessionConfig) -> Topology:
                 (q, f) for q, f in fragments if f.get("source") != PromptSource.CONTINUED_SESSION
             ]
         system_text, head_text, reminder, _seqs = head_block(seed, fragments, system_sources)
-        # § AG (K352): a Claude model's count is the tokenizer's times the measured factor. Another
-        # harness's comes from its first call's whole input when it reports one (K350), else 1.0,
-        # since its reported totals add every call of its tool loop; any other driver's is § S.5's.
         if claude_driver:
             scale = CLAUDE_FACTOR
         elif harness_driver:
             scale = state.first_call_scale or 1.0
         else:
             scale = state.scale
-        # § AG: the head is counted at the same scale as the history.
         head_tokens = int(
             (count_tokens(system_text) + count_tokens(head_text) + count_tokens(reminder)) * scale
         )
@@ -1281,7 +1078,7 @@ def session_topology(config: SessionConfig) -> Topology:
         plan = plan_history(
             planned,
             head_tokens,
-            state.window or driver_context_tokens,  # § S.9: the harness's live report wins
+            state.window or driver_context_tokens,
             driver_headroom_frac,
             state.cleared_through,
             scale,
@@ -1299,18 +1096,12 @@ def session_topology(config: SessionConfig) -> Topology:
                 "tokens_before": plan.tokens_before,
                 "tokens_after": plan.tokens_after,
                 "scale": scale,
-                # § S.4: a cut is recorded only when it differs from the record's last one.
                 "changed": (plan.cleared_through, dropped)
                 != (state.cleared_through, state.dropped),
             },
         }
 
     def _continue_input(c: Ctx[Any], *, final: bool) -> dict[str, Any]:
-        # pass this turn's ToolResults only, not the session-wide buffer. The `results`
-        # view (KindBuffer of ToolResult) accumulates every result for the life of the session;
-        # slice its tail to this turn's count (`_step_of + 1`) so a prior turn's failures do not
-        # carry into this turn's anti-spin counter. The buffer is append-order, so the last N are
-        # this turn's N.
         this_turn_count = _step_of(c) + 1
         session_results = list(c[_RESULTS])
         return {
@@ -1322,32 +1113,14 @@ def session_topology(config: SessionConfig) -> Topology:
         }
 
     def _answers_reply(c: Ctx[Any]) -> bool:
-        """Whether a ToolResult answers a model step's reply, so the next model step reads it
-        (K286). One answering a harness's MCP call goes back over MCP instead."""
         return getattr(c.event, "origin", ToolCallOrigin.REPLY) != ToolCallOrigin.MCP
 
     def _turn_open(c: Ctx[Any]) -> bool:
-        # one Returned per turn. A hard interrupt can cancel the model and a tool at once,
-        # and a failure can race a reply; each return trigger fires only while the turn has none.
         return int(c[_RETURNED_TURNS]) < int(c[_USER_TURNS])
 
     def _final_reply(c: Ctx[Any]) -> bool:
-        # `_turn_open`, not `phase_is(MODEL_STEP)` (): the phase at this ModelReply is not
-        # always MODEL_STEP. On the harness MCP path the model runs one long step, and each MCP
-        # ToolCall inside it starts the tool producer, so `advance` has moved the phase to TOOL by
-        # the harness's final reply. `_turn_open` reads the live-turn count, which the phase does
-        # not encode, so the two are not equivalent here and the conjunct stays.
         return getattr(c.event, "stop_reason", "") != StopReason.TOOL_USE and _turn_open(c)
 
-    # ── Producers ───────────────────────────────────────────────────────────────
-    # Every Producer body is stateless across its firings EXCEPT `tool`: its `prev_write`
-    # anti-spin marker (borrowed with the tool seam from `tool_loop`) persists across the firings
-    # of one run, so it uses the `state=` form (— the state factory runs once per run and
-    # its body is shared across that run's firings). All others use `start=body`.
-
-    # SessionStarted emit on RunStarted (was `b.instrument`). The instrument is a
-    # Producer started once per RunStarted; here that is a stateless Producer plus a Trigger on
-    # the RunStarted lifecycle kind (declared `external`), the id pinned to the producer kind.
     session_started_producer: Producer[Any, Any] = Producer(
         _session_started_factory(
             session_id=session_id,
@@ -1406,10 +1179,6 @@ def session_topology(config: SessionConfig) -> Topology:
         deterministic=model_is_deterministic,
     )
 
-    # the `tool` Producer keeps `prev_write` across its firings — the `state=` form.
-    # `_session_tool_factory` mints a fresh (inner state + body) pair per call; calling it once
-    # per run and sharing that body across the run's firings reproduces the builder form, where
-    # the kernel reused the single factory's inner state on every firing.
     def _tool_state() -> Any:
         return _session_tool_factory(tools, session_id, channels)()
 
@@ -1430,9 +1199,6 @@ def session_topology(config: SessionConfig) -> Topology:
         deterministic=True,
     )
 
-    # one `session_prompt` producer runs every session-open prompt source and the seed-size
-    # check. K299: always present, even with no sources, because it records every mid-session
-    # change.
     seed_tokens = count_tokens(seed) + count_tokens(resolved_per_turn)
     seed_warning = (
         SessionWarning(
@@ -1464,7 +1230,6 @@ def session_topology(config: SessionConfig) -> Topology:
             seed_warning=seed_warning,
             continued_session=continued_session,
         )(),
-        # § AF (K351): a continued session's earliest turns are written here too.
         (
             PromptFragment,
             SessionWarning,
@@ -1511,11 +1276,8 @@ def session_topology(config: SessionConfig) -> Topology:
             deterministic=True,
         )
 
-    # ── Triggers (same registration order as the builder form, so the manifest's producer_kinds
-    # and triggers lists — and the runtime firing order — stay byte-identical) ──────────────────
     triggers: list[Trigger[Any, Any]] = []
 
-    # the instrument's Trigger: start session_started once on RunStarted (seq 0).
     triggers.append(
         Trigger(
             on=RunStarted,
@@ -1525,9 +1287,6 @@ def session_topology(config: SessionConfig) -> Topology:
             policy=PerEvent(),
         )
     )
-    # K299 (§ V): a message that arrives while a setting differs from the record starts
-    # session_prompt to record each change and write the text it changes; the model, or a skill's
-    # fragment, starts on its completion.
     triggers.append(
         Trigger(
             on=UserMessage,
@@ -1549,9 +1308,6 @@ def session_topology(config: SessionConfig) -> Topology:
         )
     )
     if first_message_producer is not None:
-        # The first message waits for the session prompt, so the first model call's prompt has its
-        # fragments (K261). A failed session_prompt counts as ended. Only on a fresh record: on a
-        # resume this must not fire again, or a second UserMessage would split the turn.
         triggers.append(
             Trigger(
                 on=(ProducerCompleted, ProducerFailed),
@@ -1565,20 +1321,16 @@ def session_topology(config: SessionConfig) -> Topology:
                 policy=Once(),
             )
         )
-    # K277 (§ P.10): a `/dellm` UserMessage loads the skill's body as a session-open fragment.
     triggers.append(
         Trigger(
             on=UserMessage,
             start=skill_fragment_producer,
-            # after a change, the skill waits for the change run (skill-fragment-on-...).
             when=lambda c: _skill_of(c.event) is not None and not _pending_changes(c),
             input=lambda c: {"name": _skill_of(c.event)},
             name=SessionTriggerId.SKILL_FRAGMENT_ON_USER_MESSAGE,
             policy=PerEvent(),
         )
     )
-    # K299 (§ V): a change run's completion starts the turn's next step: the skill's fragment for a
-    # `/dellm` message, else the model. Only while the turn is open and before its first model step.
     triggers.append(
         Trigger(
             on=(ProducerCompleted, ProducerFailed),
@@ -1645,8 +1397,6 @@ def session_topology(config: SessionConfig) -> Topology:
             policy=PerEvent(),
         )
     )
-    # within budget: each ToolResult re-fires the model with the result appended. K286: an MCP
-    # call's result goes back to the harness that is still running; it starts no model step.
     triggers.append(
         Trigger(
             on=ToolResult,
@@ -1657,7 +1407,6 @@ def session_topology(config: SessionConfig) -> Topology:
             policy=PerEvent(),
         )
     )
-    # at the budget: fire the model once more with tools disabled so the run ends on a reply.
     triggers.append(
         Trigger(
             on=ToolResult,
@@ -1669,9 +1418,6 @@ def session_topology(config: SessionConfig) -> Topology:
         )
     )
     if language and language_producer is not None:
-        # v0.11 (§ W.3-W.4): the final reply starts the measurement; its end starts return. The
-        # measurement sits in the turn's chain because the session pauses on Returned and a pause
-        # cancels every producer still running.
         triggers.append(
             Trigger(
                 on=ModelReply,
@@ -1703,7 +1449,6 @@ def session_topology(config: SessionConfig) -> Topology:
         Trigger(
             on=ModelReply,
             start=return_producer,
-            # § W.4: with `language` on, return-on-language returns the turn instead.
             when=lambda c: not language and _final_reply(c),
             input=lambda c: {
                 "turn_index": _turn_index(c),
@@ -1717,16 +1462,12 @@ def session_topology(config: SessionConfig) -> Topology:
         Trigger(
             on=ProducerFailed,
             start=return_producer,
-            # `_producer_kind_from_ref==MODEL`, not `phase_is(MODEL_STEP)` (): on the harness
-            # MCP path a nested tool producer has moved the phase to TOOL by the time the model
-            # fails, so the phase no longer names the model — not equivalent; the conjunct stays.
             when=lambda c: (
                 _producer_kind_from_ref(c) == SessionProducerKind.MODEL and _turn_open(c)
             ),
             input=lambda c: {
                 "turn_index": _turn_index(c),
                 "reason": ReturnReason.MODEL_ERROR,
-                # ProducerFailed carries the exception text under `error`; it names the cause.
                 "detail": str(getattr(c.event, "error", "") or ""),
             },
             name=SessionTriggerId.RETURN_ON_MODEL_ERROR,
@@ -1737,12 +1478,6 @@ def session_topology(config: SessionConfig) -> Topology:
         Trigger(
             on=ProducerCancelled,
             start=return_producer,
-            # A hard interrupt during a tool call cancels the tool, not the model; the turn ends
-            # either way (lens F093: it used to end only when the model was cancelled).
-            # `_producer_kind_from_ref in (MODEL, TOOL)`, not `phase_is` (): the phase cannot
-            # tell which producer was cancelled — on the harness MCP path it sits at TOOL while the
-            # model runs, and an off-path producer cancelled there would read TOOL too; the conjunct
-            # stays so a cancel of exactly the model or the tool returns the turn.
             when=lambda c: (
                 _producer_kind_from_ref(c) in (SessionProducerKind.MODEL, SessionProducerKind.TOOL)
                 and _turn_open(c)
@@ -1755,13 +1490,10 @@ def session_topology(config: SessionConfig) -> Topology:
             policy=PerEvent(),
         )
     )
-    # a UserMessage starts the model, which builds and records its own prompt.
     triggers.append(
         Trigger(
             on=UserMessage,
             start=model_producer,
-            # A `/dellm` message waits for its skill (model-on-skill-fragment); a message that
-            # follows a change waits for the change run (model-on-session-prompt-change, K299).
             when=lambda c: (
                 not _continued(c.event) and _skill_of(c.event) is None and not _pending_changes(c)
             ),
@@ -1777,8 +1509,6 @@ def session_topology(config: SessionConfig) -> Topology:
             policy=PerEvent(),
         )
     )
-    # Phase 8 item 7: an InterruptRequested the daemon wrote (Runtime.inject_event) starts the
-    # interrupt fragment producer; the model reads the fragment on its next step.
     triggers.append(
         Trigger(
             on=InterruptRequested,
@@ -1808,9 +1538,6 @@ def session_topology(config: SessionConfig) -> Topology:
     )
     triggers.append(
         Trigger(
-            # end-on-turn-cap fires when the (max_turns + 1)th UserMessage arrives: max_turns turns
-            # complete, and the next attempt ends the session (tech spec §3). `>= max_turns` would
-            # end it before the last allowed turn ran.
             on=UserMessage,
             start=session_end_producer,
             when=lambda c: not _continued(c.event) and int(c[_USER_TURNS]) > max_turns,
@@ -1824,8 +1551,6 @@ def session_topology(config: SessionConfig) -> Topology:
     )
     triggers.append(
         Trigger(
-            # Sprint 215d: the SessionEnded reason mirrors the requester's source when it names a
-            # distinguishable path (daemon_shutdown / caller_stop); every other maps to user_end.
             on=SessionEndRequested,
             start=session_end_producer,
             input=lambda c: {
@@ -1842,7 +1567,6 @@ def session_topology(config: SessionConfig) -> Topology:
         )
     )
 
-    # ── assemble the Producer and Trigger tuples in the builder's registration order ────────────
     producers: list[Producer[Any, Any]] = [
         session_started_producer,
         model_producer,
@@ -1858,11 +1582,8 @@ def session_topology(config: SessionConfig) -> Topology:
     if language_producer is not None:
         producers.append(language_producer)
 
-    termination = config.termination  # the caller's choice is the one set
+    termination = config.termination
     if run is not None:
-        # v0.14 (§ Z.2): a run session reports when its turn ends, and finalises on the report
-        # instead of pausing for a person. `compose_run` returns the report Producer and its
-        # `report-on-returned` Trigger as a Fragment (both names derive to the committed strings).
         from .run import compose_run
 
         run_fragment = compose_run(run, own_record=_own_record)
@@ -1878,8 +1599,6 @@ def session_topology(config: SessionConfig) -> Topology:
                 when=lambda tctx: tctx.event is not None and tctx.event.kind == Returned.__name__,
                 resume_condition=UserMessage.__name__,
             ),
-            # Not threshold_count(SessionEnded.__name__, 1): a resume restores counts from the whole
-            # record, so an ended-then-resumed session would finalise on its next event.
             finalise_on(SessionEnded.__name__),
         )
     _refuse_all_completed(termination)
@@ -1895,15 +1614,6 @@ def session_topology(config: SessionConfig) -> Topology:
     )
 
 
-# `SessionEndRequested` and `InterruptRequested` appear in no `producer_kind(schemas=[...])`
-# above: the daemon writes them to the record. A `UserMessage` arrives as a resume event, or
-# from `first_message` on a fresh record.
-
-# ToolCall / ToolResult are borrowed from `tool_loop` so the session reuses tool_loop's tool seam
-# verbatim (product spec §4). FinalAnswer is re-exported for readers of records written before
-# v0.3; the session no longer writes it. The imports live below the
-# session Structs so the file reads top-down: session's own vocabulary first, then
-# the tool_loop borrow. tool_loop's schemas are already frozen msgspec Structs.
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult  # noqa: E402
 from .language_producer import language_input, language_producer_factory  # noqa: E402  # K310
 from .interrupt_fragment_producer import (  # noqa: E402  # phase 8 item 7
@@ -1968,5 +1678,3 @@ __all__ = [
     "resolve_driver_context_tokens",
     "session_topology",
 ]
-
-# spec-audit: 2026-09-01

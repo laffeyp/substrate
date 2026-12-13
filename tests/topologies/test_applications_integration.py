@@ -47,7 +47,6 @@ def _run(topo, root: Path):
 
 
 def test_w1_library_mounts_end_to_end(tmp_path: Path) -> None:
-    # fanout_review — the review panel on a real diff (composes code_review)
     repo = _repo_with_change(tmp_path)
     fr_result, fr_kinds = _run(
         fanout_review_topology(
@@ -61,7 +60,6 @@ def test_w1_library_mounts_end_to_end(tmp_path: Path) -> None:
     )
     assert fr_result.status == "finalised" and "VerdictRendered" in fr_kinds
 
-    # best_of_n_verified — generate N, verify, select (composes best_of_n)
     bon_result, bon_kinds = _run(
         best_of_n_verified_topology(
             "name a prime",
@@ -74,7 +72,6 @@ def test_w1_library_mounts_end_to_end(tmp_path: Path) -> None:
     )
     assert bon_result.status == "finalised" and "Solved" in bon_kinds
 
-    # research_sweep — map readers over docs, critique, synthesize (authored from primitives)
     rs_result, rs_kinds = _run(
         research_sweep_topology(
             "what colors?",

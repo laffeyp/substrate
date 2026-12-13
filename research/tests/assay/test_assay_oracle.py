@@ -24,14 +24,11 @@ from tests.support.tool_loop import scripted_loop
 
 
 def _final_answer_text(envelopes):
-    """Project the topology's terminal state off the record: the last FinalAnswer's text."""
     finals = [e for e in envelopes if e["kind"] == "FinalAnswer"]
     return finals[-1]["payload"]["text"] if finals else None
 
 
 async def test_log_projection_oracle_grades_off_the_record(tmp_path):
-    # the tool_loop calculator deterministically answers "20"; grade that record against ground
-    # truth.
     await Runtime(tmp_path / "run").run(scripted_loop())
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text, metric="exact_match")
@@ -45,8 +42,6 @@ async def test_log_projection_oracle_grades_off_the_record(tmp_path):
 
 
 async def test_log_projection_oracle_is_a_pure_function_of_the_record(tmp_path):
-    # same record + same ground truth -> identical Result. "Replayable" means the grade is
-    # deterministic: nothing external, so it re-derives off the log every time.
     await Runtime(tmp_path / "run").run(scripted_loop())
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text)
@@ -54,9 +49,6 @@ async def test_log_projection_oracle_is_a_pure_function_of_the_record(tmp_path):
 
 
 def test_external_grader_oracle_is_labeled_run_and_observe():
-    # a stub external grader stands in for a Docker / test-harness run: it actually "runs" (we count
-    # the call) and returns a verdict + detail. The Result is stamped replayable=False so a reader
-    # never mistakes a run-and-observe grade for a reproducible log-projection one.
     calls = {"n": 0}
 
     def grader(envelopes, ground_truth):
@@ -68,15 +60,13 @@ def test_external_grader_oracle_is_labeled_run_and_observe():
     assert res.passed is True and res.score == 1.0 and res.metric == "resolved"
     assert res.oracle_class == EXTERNAL_GRADER and res.replayable is False
     assert res.detail == "ran the external harness"
-    assert calls["n"] == 1  # the external system actually ran (it is not a pure projection)
+    assert calls["n"] == 1
 
     miss = oracle.grade([{"kind": "X", "payload": {}}], "other")
     assert miss.passed is False and miss.replayable is False
 
 
 def test_log_projection_oracle_supports_a_custom_compare():
-    # ground truth need not be exact equality — e.g. substring / tolerance. The compare hook
-    # decides.
     oracle = LogProjectionOracle(
         extract=lambda envs: "the answer is 20",
         metric="contains",
@@ -87,14 +77,13 @@ def test_log_projection_oracle_supports_a_custom_compare():
 
 
 def test_result_is_a_frozen_verdict():
-    # the verdict is immutable data; the honesty flags ride on it, not in a comment.
     r = Result(
         verdict=Verdict.PASS, score=1.0, metric="m", oracle_class=LOG_PROJECTION, replayable=True
     )
-    assert r.passed is True  # H-2: passed is a derived property of verdict
+    assert r.passed is True
     try:
         setattr(r, "verdict", Verdict.FAIL)
         raised = False
     except (AttributeError, TypeError):
         raised = True
-    assert raised  # frozen
+    assert raised

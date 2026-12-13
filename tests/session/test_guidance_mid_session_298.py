@@ -76,12 +76,9 @@ def test_a_guidance_change_reaches_the_next_prompt_at_its_place(tmp_path: Path) 
     _turn(root, "FIRST", 0, bundle="standard")
     _turn(root, "SECOND", 1, bundle="standard-low")
     events = _events(root)
-    # A level's bundle carries its own reminder line, so `per_turn` changes with it.
     changes = [e["payload"] for e in events if e["kind"] == "SessionChanged"]
     assert {"field": "bundle", "old": "standard", "new": "standard-low"} in changes
     text = [e["payload"]["text"] for e in events if e["kind"] == "PromptComposed"][-1]
     line = "Environment update: guidance changed from high to low."
     assert line in text
-    # § P.4: the change is recorded at the first step of the turn it governs, so its line sits
-    # beside that turn's message, after the earlier turns.
     assert text.index("FIRST") < text.index("SECOND") < text.index(line)

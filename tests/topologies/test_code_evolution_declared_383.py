@@ -20,15 +20,10 @@ from tests.support.code_evolution_task import GENOME, TASK
 
 
 def _cfg() -> dict[str, object]:
-    # n=1: one slot per generation, so the evaluator subprocess gates never race — the Fitness
-    # emission order is fully determined. The loop still runs mutate -> evaluate -> breed -> spawn
-    # -> evaluate -> breed -> evolve across two generations, exercising all four Producers.
     return dict(n=1, max_gens=2, patience=5, deterministic=True)
 
 
 def test_code_evolution_is_a_topology() -> None:
-    """The converted application returns a frozen ``Topology`` (not a builder callback), with the
-    seeder as its run-start Initial and no author-typed part names."""
     topo = code_evolution_topology(TASK, responders=ci_responders(GENOME, 2), **_cfg())
     assert isinstance(topo, Topology)
     assert len(topo.initial) == 1 and topo.initial[0].producer.kind == "seed"
@@ -42,8 +37,6 @@ def test_code_evolution_is_a_topology() -> None:
 
 
 async def test_declaration_run_reaches_evolved_at_the_genomes_cost(tmp_path: Path) -> None:
-    """A fresh CI run of the declaration ends in one `Evolved` whose cost is the genome's real AST
-    cost, and the four Producer kinds name the record."""
     root = tmp_path / "new"
     await Runtime(root).run(
         code_evolution_topology(TASK, responders=ci_responders(GENOME, 2), **_cfg())

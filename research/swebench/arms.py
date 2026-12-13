@@ -25,23 +25,9 @@ def solver_topology_from_payload(
     max_rounds: int,
     repro_k: int = 1,
 ) -> Topology:
-    """Sprint 199c (roadmap v2 S7b close): reconstruct the light `swebench_repair_topology`
-    for a prepared Case payload — localize + best-of-N repair + emit the first patch that
-    applied. The harness grades.
-
-    Pre-Sprint-199c this function built the heavy retired solver topology (in-topology
-    `select_exec` + reproduction planner), since removed. That path duplicated
-    the grader's work in-topology, doubled per-cell Docker minutes, and produced the 517-silent-
-    fails shape the 2026-08-10 postmortem records. Sprint 199b retired the matrix-arm opt-in
-    (`include_test_selection=True`); Sprint 199c migrates the last live callers
-    (`swebench_solver_arm` and `research/scripts/assay_swebench_run.py`) to the light topology.
-    `repro_k` is preserved in the signature for source-compat with pre-migration callers but is
-    ignored — the light topology does not run reproductions in-topology; the harness re-runs
-    FAIL_TO_PASS + PASS_TO_PASS.
-    """
     from research.swebench.solver.assemble import swebench_repair_topology
 
-    _ = repro_k  # accepted but unused; the light topology does not run reproductions in-topology
+    _ = repro_k
     return swebench_repair_topology(
         responders=responders,
         base_checkout=str(payload["base_checkout"]),
@@ -63,17 +49,7 @@ def swebench_solver_arm(
     max_tokens: int = 2048,
     gates: SemaphorePool | None = None,
 ) -> Arm:
-    """A repair Arm over the given producer models. `build(case)` wires the light
-    `swebench_repair_topology` from the prepared payload with one rate-limit-wrapped
-    Ollama responder per slot. `n` defaults to len(models).
-
-    Sprint 199c (roadmap v2 S7b close): migrated off the heavy
-    retired solver topology — the topology's job is producing a
-    candidate patch, not grading it. Same wire-shape and Arm contract as Sprint 199b's
-    matrix-mode arms; the harness grades.
-    """
     slots = n if n is not None else len(models)
-    # One pool per arm factory unless the caller passes one `gates` for every arm in the run.
     pool = gates if gates is not None else SemaphorePool()
 
     def build(case: Case) -> Topology:
@@ -105,16 +81,7 @@ def swebench_solve_and_grade_arm(
     namespace: str = "swebench",
     gates: SemaphorePool | None = None,
 ) -> Arm:
-    """Sprint 197 (roadmap v2 S6 consumer): an Arm whose `build(case)` returns
-    `swebench_solve_and_grade_topology`. Grade emits `GradeResult` on the cell's record;
-    paired with `swebench_log_projection_oracle` in `swebench_solve_and_grade_suite`.
-
-    Same responder + rate-limit wiring as `swebench_solver_arm`. `run_id` derives
-    from the case's instance_id (via ground_truth) so the harness call inside the grade
-    producer uses a deterministic run_id per (arm, case).
-    """
     slots = n if n is not None else len(models)
-    # One pool per arm factory unless the caller passes one `gates` for every arm in the run.
     pool = gates if gates is not None else SemaphorePool()
 
     def build(case: Case) -> Topology:
@@ -125,8 +92,6 @@ def swebench_solve_and_grade_arm(
             wrap_ollama(models[i % len(models)], quota, max_tokens, pool) for i in range(slots)
         ]
         payload = cast(PreparedPayload, case.payload)
-        # instance_id comes from ground_truth (the raw swebench instance dict); the run_id
-        # binds (arm, instance) so parallel grades don't collide on the same report_dir path.
         instance_id = (
             str(case.ground_truth["instance_id"])
             if isinstance(case.ground_truth, Mapping)

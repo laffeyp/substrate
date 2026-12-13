@@ -27,8 +27,6 @@ GOLDEN_SCHEMAS = Path(__file__).resolve().parent.parent / "fixtures" / "tool_sch
 
 
 def at_root(value: Any, root: Path) -> Any:
-    """`value` with every `<root>` in a string replaced by `root`, through lists, tuples and
-    dicts."""
     if isinstance(value, str):
         return value.replace("<root>", str(root))
     if isinstance(value, list):
@@ -41,8 +39,6 @@ def at_root(value: Any, root: Path) -> Any:
 
 
 def mask_root(value: Any, root: Path) -> Any:
-    """`value` with `root` (and its resolved form) in a string replaced by `<root>`, through lists,
-    tuples and dicts."""
     if isinstance(value, str):
         return value.replace(str(root.resolve()), "<root>").replace(str(root), "<root>")
     if isinstance(value, list):
@@ -57,13 +53,6 @@ def mask_root(value: Any, root: Path) -> Any:
 def observe(
     suite: dict[str, Tool], name: str, named: dict[str, Any], ctx: ToolContext | None = None
 ) -> tuple[list[Any], tuple[str, Any] | None]:
-    """What the loop does for one model call: `parse_tool_call` records the positional list, then
-    `tool.run(decode_arguments(tool, args), ctx)` gives the result.
-    Returns the recorded list and either
-    `("ok", the result as the ToolResult payload decodes)` or `(exception type name,
-    str(exception))`. A `[{ARGUMENT_ERROR_KEY}]` sentinel never reaches a body: it is checked as
-    left a list by the decode
-    and returns `None` for the result."""
     tool = suite[name]
     assert tool.args_type is not None, f"{name} is not migrated"
     kind, (called, args) = parse_tool_call(

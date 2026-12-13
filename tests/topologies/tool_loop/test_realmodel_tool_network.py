@@ -84,8 +84,6 @@ def _last_answer(envs: list[dict]) -> str:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> None:
-    """Model calls web_fetch on a URL; the stub returns a controlled
-    body; the model's final answer quotes something from that body."""
     _require_model()
     calls_seen: list[str] = []
 
@@ -119,5 +117,4 @@ async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> Non
     assert ok, f"no successful web_fetch: {[r['payload'] for r in tr]}"
     assert calls_seen, "the stub was never invoked — real network may have leaked through"
     assert calls_seen[0].startswith("https://example.invalid/"), calls_seen
-    # (c) Comprehension: the model's answer quotes the magic token.
     assert "MAGIC_TOKEN_42" in _last_answer(envs), _last_answer(envs)

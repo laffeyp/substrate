@@ -63,8 +63,6 @@ def test_the_imported_turns_are_numbered_below_every_record_seq() -> None:
 def _old_form_session(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, window: int, n: int
 ) -> list[dict[str, Any]]:
-    """A session whose first run writes the conversation as the v0.19 fragment, as the build before
-    v0.21 did; its later turns run on this build."""
     continued = {"turns": _turns(n), "provenance": {"tool": "claude_code"}}
     turns_file = tmp_path / "continued_session.json"
     turns_file.write_text(json.dumps(continued), encoding="utf-8")
@@ -93,7 +91,6 @@ def _old_form_session(
                 session_id=manifest.session_id,
                 workspace_path=manifest.workspace,
                 first_turn_user_message=first_turn_user_message,
-                # The old build gave the topology no turns; the fragment carried them.
                 continued_session=None if first else continued,
             )
         )
@@ -139,7 +136,7 @@ def test_the_old_fragment_leaves_the_head_and_its_turns_are_history(
         if e["kind"] == "PromptFragment" and e["payload"]["source"] == "continued_session"
     ]
     first, second = [e["payload"] for e in events if e["kind"] == "PromptComposed"]
-    assert frag_seq in first["fragment_seqs"]  # the old build's prompt, as it was
+    assert frag_seq in first["fragment_seqs"]
     assert frag_seq not in second["fragment_seqs"]
     assert "This session continues a conversation" not in second["text"]
     assert "[transcript: turns -3..1]" in second["text"]
@@ -152,7 +149,7 @@ def test_a_small_window_clears_and_drops_the_imported_turns_first(
 ) -> None:
     events = _old_form_session(tmp_path, monkeypatch, window=6_000, n=30)
     cut = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"][-1]
-    assert cut["dropped_seq_range"][0] == -120  # the oldest imported event
+    assert cut["dropped_seq_range"][0] == -120
     assert cut["cleared_through_seq"] is not None
     second = [e["payload"]["text"] for e in events if e["kind"] == "PromptComposed"][-1]
     assert "imported message 0 " not in second and "imported message 29 " in second

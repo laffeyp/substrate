@@ -26,12 +26,6 @@ def on_failure(
     *,
     emit: Callable[[Any, Exception], Any],
 ) -> Callable[[Any], AsyncIterator[Any]]:
-    """Wrap `body` so that an exception it raises becomes one event, `emit(input, exc)`.
-
-    Events the body yielded before raising pass through unchanged and in order; the `emit` event
-    follows them, and the wrapped body then ends normally. A body that does not raise is passed
-    through event for event. `emit` receives the same input the body received and the exception, and
-    returns the single event to record in place of the failure."""
 
     @functools.wraps(body)
     async def wrapped(inp: Any) -> AsyncIterator[Any]:

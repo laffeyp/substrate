@@ -58,12 +58,6 @@ def file_and_shell_suite(
     tasks: TaskTable,
     environment_exclusions: frozenset[str],
 ) -> dict[str, Tool]:
-    """The file, image, web and shell tools rooted at a WORKSPACE directory. Relative paths and
-    `bash` resolve against `root`; absolute paths still go where named.
-
-    `owner` names who the bash tool's background tasks belong to; `tasks` is the table those tasks
-    live in, so the tools that start a task and whatever ends it hold the same one.
-    `environment_exclusions` names the environment variables a `bash` command does not inherit."""
     return {
         TOOL_NAME_READ_FILE: Tool(
             TOOL_NAME_READ_FILE,

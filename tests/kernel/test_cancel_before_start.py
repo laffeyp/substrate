@@ -60,7 +60,7 @@ def test_a_run_whose_producer_is_cancelled_before_it_starts_ends(
     assert result.status == "finalised"
     events = list(read_record(tmp_path / "rec"))
     kinds = [e["kind"] for e in events]
-    assert "Tick" not in kinds  # the body never ran
+    assert "Tick" not in kinds
     (started,) = [e for e in events if e["kind"] == PRODUCER_STARTED]
     (cancelled,) = [e for e in events if e["kind"] == PRODUCER_CANCELLED]
     assert started["seq"] < cancelled["seq"]

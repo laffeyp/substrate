@@ -18,28 +18,13 @@ if TYPE_CHECKING:
 
 
 class RunResult(Struct, frozen=True):
-    """What `Runtime.run()` / `.resume()` returns: the run's outcome and where its record lives.
-
-    `status` is "finalised" (reached a terminal), "paused" (halted on pause-await-input,
-    resumable), or "failed". `record_root` is the on-disk run record — the canonical account;
-    `final_event` is the last bus event (or None); `finalisation_payload` is the optional output
-    a TerminationPolicy attached at finalise. `run_id` survives across a resume."""
-
     run_id: str
     record_root: str
-    status: RunStatus  # FINALISED, PAUSED or FAILED
+    status: RunStatus
     final_event: Event | None
     elapsed_seconds: float
     finalisation_payload: Any | None
 
-
-# ContextVar set at _drive entry; readable from any coroutine or worker
-# thread the runtime spawns. Phase 8 item 8 uses this so a tool body
-# running in `asyncio.to_thread` can emit `ToolProgress` mid-execution
-# without threading a runtime handle through every producer-body layer.
-# asyncio.to_thread copies the caller's context, so a body called via
-# `await asyncio.to_thread(entry.run, args)` reads the same value set
-# on the coroutine that started the thread.
 
 CURRENT_RUNTIME: contextvars.ContextVar["Runtime | None"] = contextvars.ContextVar(
     "substrate.CURRENT_RUNTIME", default=None
@@ -47,12 +32,5 @@ CURRENT_RUNTIME: contextvars.ContextVar["Runtime | None"] = contextvars.ContextV
 
 
 def current_record_root() -> Path | None:
-    """The record of the run the calling code executes in, or None outside a run (K268).
-
-    A Producer reads seqs of its own record by a ticket that names only the range
-    (`api.read_range`): the ticket is recorded, and a recorded path would make the record's bytes
-    depend on where the record sits. Set for every coroutine and worker thread of the run, like
-    `CURRENT_RUNTIME`.
-    """
     runtime = CURRENT_RUNTIME.get()
     return runtime._record_root if runtime is not None else None

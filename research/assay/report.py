@@ -40,9 +40,6 @@ from substrate.assay_format import REASON_HARNESS_ERROR
 
 
 def exact_mcnemar_p(b: int, c: int) -> float:
-    """Two-sided exact McNemar p-value over discordant pairs (binomial on min(b, c), p=0.5). b =
-    control passed & arm failed; c = control failed & arm passed. n = b + c = 0 -> 1.0 (no
-    evidence)."""
     n = b + c
     if n == 0:
         return 1.0
@@ -53,123 +50,45 @@ def exact_mcnemar_p(b: int, c: int) -> float:
 
 @dataclass(frozen=True)
 class ArmReport:
-    """One Arm's line in the Report. `delta_vs_control` / `discordant_*` / `p_value` are None for
-    the control Arm itself AND whenever the control did not run (gated by the conformance check).
-    `p_value` is RAW (uncorrected — see module docstring). `elapsed_ms` is the real wall-clock
-    (latency, where concurrency shows up); `inference_ms` is summed per-call latency (work,
-    overcounts under concurrency). Token/time totals are separate fields; `estimated_usage` flags
-    them as estimates.
-
-    `model_ensemble_id` + `split_id` (ratified 2026-08-08) qualify the delta so a reader
-    knows which (models, dataset split) the number belongs to — a delta is a property of
-    (topology, model, split), not the topology alone (Tran & Kiela;
-    docs/benchmarking/benchmarking-design-round2.md). Stable strings the run entrypoint reads from
-    the pre-registration file; default empty strings so existing callers are unchanged and coding
-    reports without an ensemble/split still print.
-
-    `repro_2x2` + `repro_kappa` + `repro_agreement_rate` aggregate the SWE-bench
-    solver's reproduction verdict for the winning slot vs. the oracle's held-out grade — the number
-    that decides whether the model-generated repro is a trustworthy tiebreak, per
-    docs/swebench/swebench-solver-design.md §5. The 2x2 keys `resolved_and_passed` /
-    `resolved_and_failed` / `reproduced_and_passed` / `reproduced_and_failed` name the intersection
-    of (repro verdict, oracle grade); `other`-verdict cells are EXCLUDED (they carry no signal for
-    the tiebreak question). `repro_kappa` is Cohen's κ over the 2x2 (chance-corrected agreement —
-    the honest number, distinct from raw agreement which COLLAPSES TO THE ORACLE'S PASS RATE
-    whenever the repro is constant, giving a repro that always says RESOLVED a spuriously-high
-    agreement score anchored to how often the oracle happened to pass). `repro_agreement_rate`
-    is the raw diagonal share for continuity. All three are `None` on rows with no repro data
-    (coding assays, the pre-158 no-column shape, or SWE-bench cells with all-`other` verdicts)."""
-
     arm: str
     role: str
     n_cases: int
     passes: int
-    pass_rate: (
-        float  # pass^k-COLLAPSED reliable-solve rate (a cell counts only if ALL trials passed)
-    )
-    pass_at_1: float  # per-trial (pass@1) success rate — the OTHER currency; the gap to pass_rate is flakiness
-    complete: (
-        bool  # graded EVERY suite Case — a verdict is gated on this (no claim off a partial run)
-    )
-    delta_vs_control: (
-        float | None
-    )  # pass^k-collapsed Δ (same currency as `passes`) — the harsher, honest one
-    discordant_control_only: int | None  # b: control passed, arm failed
-    discordant_arm_only: int | None  # c: control failed, arm passed
-    p_value: float | None  # exact McNemar (binary) — SECONDARY cross-check
-    # PRIMARY surface: paired two-level bootstrap on Δ-pass^k + TOST verdict + BH-FDR. None for the
-    # control Arm itself and whenever the control did not run.
-    delta_pass_k: float | None  # arm pass^k minus control pass^k (bootstrap point estimate)
+    pass_rate: float
+    pass_at_1: float
+    complete: bool
+    delta_vs_control: float | None
+    discordant_control_only: int | None
+    discordant_arm_only: int | None
+    p_value: float | None
+    delta_pass_k: float | None
     ci_low: float | None
     ci_high: float | None
-    bootstrap_p: float | None  # RAW two-sided; `fdr_significant` applies BH across the arm matrix
-    equivalence: str | None  # superior | equivalent | inferior | inconclusive (vs the margin)
-    fdr_significant: bool | None  # BH-FDR reject across the non-control arms
+    bootstrap_p: float | None
+    equivalence: str | None
+    fdr_significant: bool | None
     completion_tokens: int
-    elapsed_ms: int  # real wall-clock summed over the arm's runs — the latency axis
-    inference_ms: int  # summed per-call inference time — work, NOT latency
+    elapsed_ms: int
+    inference_ms: int
     model_calls: int
     estimated_usage: bool
-    model_ensemble_id: str = ""  # names the model set the delta belongs to
-    split_id: str = ""  # names the dataset split the delta was measured on
-    # SWE-bench repro-vs-oracle 2x2 + Cohen's kappa. All None for rows with no repro
-    # data. Defaults keep coding assays and pre-158 callers unchanged.
+    model_ensemble_id: str = ""
+    split_id: str = ""
     repro_2x2: dict[str, int] | None = None
     repro_kappa: float | None = None
     repro_agreement_rate: float | None = None
-    # resolve-per-call efficiency (Kapoor & Narayanan 2024, "AI Agents That
-    # Matter"). Secondary endpoint alongside the primary pass_rate — an ensemble that beats a
-    # baseline while spending 3x the model calls is a compute win, not a mechanism win. The
-    # writeup plots this as an efficiency frontier so a caller can distinguish
-    # mechanism-driven gains from compute-driven ones. `None` when `model_calls == 0` (no
-    # metered calls this run — a salvage/fail cell would set this state per bench_coding
-    # semantics); otherwise `passes / model_calls`, the honest denominator.
     resolve_per_call: float | None = None
-    # localization diagnostics banked per arm — mean fractional
-    # recall over the arm's graded cells + the boolean "full-recall" rate (fraction of cells
-    # where the suspect set contained EVERY gold file). Sprint 160-pass2's writeup needs these
-    # to attribute a low resolve rate to localization vs repair. `None` on arms whose Results
-    # never carried the fields (a coding assay, an arm with no SuspectFiles emit).
     mean_recall_at_k: float | None = None
     full_recall_at_k_rate: float | None = None
-    # Design v3 §"The report contract" (ratified 2026-08-10): the three-number headline —
-    # N attempted, K resolved (`passes` above), M graded. Resolve rate is K/M; K/N gets a
-    # `(M/N graded)` qualifier so a reader sees the gap between attempted and graded before
-    # dividing. `n_attempted` is len(suite.cases) — every Case in the pre-registered set,
-    # trials collapsed to one cell. `n_no_verdict` counts cells where any trial carried
-    # NO_VERDICT (silence at the grader); those cells drop out of the resolve-rate
-    # denominator instead of into it. `graded_rate` is (n_attempted - n_no_verdict)/n_attempted.
     n_attempted: int = 0
     n_no_verdict: int = 0
     graded_rate: float = 0.0
-    # verdict counts across CELLS (not trials): {"pass", "fail", "no_verdict"}. A cell that is
-    # not-yet-run (Arm didn't grade this case) counts under `not_run`. reason_counts is a
-    # map from every reason string that appeared on any cell to its count — the shared
-    # closed set at assay/swebench._HARNESS_REASONS names the wire form; a reader can count
-    # timed_out / container_crashed / harness_error / docker_error / git_error /
-    # firewall_violation directly from the report.
     verdict_counts: dict[str, int] = field(default_factory=dict)
     reason_counts: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
 class RunUnpublishable:
-    """One arm's below-floor entry in `Report.unpublishable` (Sprint 170, F3 fold; design v3
-    § "The report contract"). A confirmatory run whose graded rate on any arm falls below the
-    pre-registered floor refuses to publish the delta; this entry names WHICH arm and WHY,
-    so a reader sees the completion gap on the report's face instead of inferring it from
-    `reason_counts={rate_limited: N}` or similar.
-
-    `arm` — the arm name whose graded rate fell short.
-    `graded_rate` — the observed fraction of attempted cells that produced a definitive
-        (PASS or FAIL) verdict. Matches `ArmReport.graded_rate`.
-    `threshold` — the pre-registered floor the run declared it would meet. From
-        `Preregistration.graded_rate_floor` (default 1.0 when no pre-reg is passed, matching
-        the pre-Sprint-170 arm-completeness gate).
-    `reason` — human-readable naming the gap: e.g. "graded 210 of 300 attempted cells (0.70)
-        below pre-registered floor 0.80 — 90 cells carried NO_VERDICT; run is not confirmatory."
-    """
-
     arm: str
     graded_rate: float
     threshold: float
@@ -178,16 +97,6 @@ class RunUnpublishable:
 
 @dataclass(frozen=True)
 class Report:
-    """The whole comparison. `control_check` is the three-state guard; if it is not `pass`, every
-    Arm's delta is None — there is no delta number without a control that ran.
-
-    `unpublishable` (Sprint 170, F3 fold): non-empty when any arm's graded rate fell below the
-    pre-registered floor. Every entry names an arm + the gap; the corresponding `ArmReport`'s
-    delta / CI / equivalence / fdr fields collapse to None so a downstream reader cannot
-    accidentally cite a below-threshold delta as a confirmatory number. A pass-through when
-    every arm meets the floor (empty tuple).
-    """
-
     suite: str
     version: str
     primary_metric: str
@@ -206,17 +115,6 @@ def build_report(
     split_id: str = "",
     graded_rate_floor: float | None = None,
 ) -> Report:
-    """Build the paired comparison Report. `model_ensemble_id` and `split_id` are stamped
-    on every ArmReport so a reader can qualify the delta by (topology, model, split). Empty strings
-    are the honest default — coding assays without a formal ensemble/split id still print.
-
-    `graded_rate_floor` (Sprint 170, F3 fold; design v3 § "The report contract"): the minimum
-    per-arm graded rate for the report to publish a delta. When set, every arm whose
-    `graded_rate < floor` produces a `RunUnpublishable` entry in `Report.unpublishable` AND
-    has its delta / CI / equivalence / fdr fields collapsed to None. Default `None` preserves
-    the pre-Sprint-170 arm-completeness gate exactly (an arm graded on every case is required
-    for a delta; anything short → None). Callers with a pre-registration pass the pre-reg's
-    `graded_rate_floor` here so the report enforces the pre-declared discipline."""
     check = check_control_ran(results, suite)
     case_ids = [c.case_id for c in suite.cases]
 
@@ -226,10 +124,6 @@ def build_report(
             for cid in case_ids
         }
 
-    # a solo-arm suite (control_arm is None) skips paired-delta framing entirely.
-    # REVIEW-2026-08-28 Q1: the `_has_control` boolean did not narrow `suite.control_arm`
-    # from `str | None` to `str` for mypy across the boolean-and-attribute test. Split
-    # into an explicit-narrow branch so both accesses see `str`.
     control_arm_name = suite.control_arm
     _has_control = check.state == PASS and control_arm_name is not None
     if _has_control and control_arm_name is not None:
@@ -238,17 +132,10 @@ def build_report(
     else:
         control_map = {}
         control_bools = {}
-    # ARM-COMPLETENESS gate: a verdict needs every Case graded in BOTH the arm AND the control
-    # — a half-finished run (the live sweep) must not yield a confirmatory delta/CI/verdict.
-    # Sprint 170 (F3): the caller may relax "every Case" to "graded_rate >= floor" by passing
-    # `graded_rate_floor`. Default `None` preserves the strict gate (floor = 1.0). The
-    # `_meets_floor` helper below encodes both regimes in one predicate.
     effective_floor = 1.0 if graded_rate_floor is None else float(graded_rate_floor)
     n_cases_total = len(case_ids)
 
     def _meets_floor(cells: dict[str, bool | None]) -> bool:
-        """True iff the fraction of graded (PASS or FAIL) cells across `case_ids` meets or
-        exceeds `effective_floor`. Empty suite trivially meets any floor."""
         if n_cases_total == 0:
             return True
         n_graded = sum(1 for cid in case_ids if cells.get(cid) is not None)
@@ -262,11 +149,7 @@ def build_report(
         graded = [cid for cid in case_ids if cells[cid] is not None]
         passes = sum(1 for cid in graded if cells[cid])
         n = len(graded)
-        arm_complete = n == len(case_ids)  # this arm graded every Case in the suite
-        # Sprint 170 (F3): arm meets the pre-registered floor (or 1.0 by default). This
-        # generalizes the pre-Sprint-170 arm_complete gate — at floor=1.0 the two are
-        # equivalent; at any looser floor, arm_meets_floor admits arms with some NO_VERDICT
-        # cells while still refusing to publish a delta below the pre-declared discipline.
+        arm_complete = n == len(case_ids)
         arm_meets_floor = _meets_floor(cells)
         arm_results = [r for r in results if r.arm == arm.name]
 
@@ -275,17 +158,12 @@ def build_report(
         c_val: int | None = None
         p_val: float | None = None
         dci: DeltaCI | None = None
-        # GATE: a delta/verdict exists only if the control ran on every Case (check PASS), this is
-        # not the control, AND both this arm and the control meet the pre-registered graded-rate
-        # floor (default 1.0 = every Case graded, matching the pre-Sprint-170 completeness gate).
-        # Any arm below the floor lands in Report.unpublishable and its delta stays None.
         if (
             _has_control
             and arm.name != suite.control_arm
             and arm_meets_floor
             and control_meets_floor
         ):
-            # McNemar on the pass^k-collapsed cells — PAIRED over the Cases both arms graded.
             b = c = control_passes = arm_passes = paired = 0
             for cid in case_ids:
                 cm = control_map.get(cid)
@@ -302,8 +180,6 @@ def build_report(
             if paired:
                 delta_vs_control = (arm_passes - control_passes) / paired
                 b_val, c_val, p_val = b, c, exact_mcnemar_p(b, c)
-            # PRIMARY: paired two-level bootstrap on Δ-pass^k + TOST verdict (carries trial
-            # variance).
             dci = bootstrap_delta_pass_k(
                 arm_trial_bools(results, arm.name, case_ids),
                 control_bools,
@@ -312,13 +188,7 @@ def build_report(
                 seed=0,
             )
 
-        # repro-vs-oracle 2x2 + kappa across this arm's cells. `repro_aggregate`
-        # returns (None, None, None) when the arm has no repro-signalling cells (coding assays,
-        # pre-158 rows, all-`other` verdicts) — the ArmReport fields stay None accordingly.
         twox2, kappa, agree = repro_aggregate(arm_results)
-        # mean recall + full-recall rate across the arm's graded
-        # cells. Cells whose Result carries no recall (coding assays, an arm with no
-        # SuspectFiles emit) are excluded from the mean; if NO cell carries recall, both stay None.
         recall_vals = [
             r.result.recall_at_k for r in arm_results if r.result.recall_at_k is not None
         ]
@@ -328,10 +198,6 @@ def build_report(
         mean_recall = sum(recall_vals) / len(recall_vals) if recall_vals else None
         full_recall_rate = sum(1 for x in full_vals if x) / len(full_vals) if full_vals else None
 
-        # Design v3 §"The report contract": count verdicts + reasons across this arm's cells.
-        # A cell is (arm, case); its verdict is the collapse of its per-trial verdicts:
-        # PASS iff every trial PASSed; NO_VERDICT iff any trial is NO_VERDICT; else FAIL.
-        # not_run counts cases the arm never ran (topology never started, salvage-only mode).
         from substrate.assay_format import Verdict as _V
 
         cell_verdicts: list[str] = []
@@ -343,15 +209,8 @@ def build_report(
                 continue
             if any(r.result.verdict is _V.NO_VERDICT for r in trials):
                 cell_verdicts.append(_V.NO_VERDICT.value)
-                # Reasons are per-trial; collect every NO_VERDICT trial's reason so the
-                # count reads the honest distribution (a cell with two trials, one timed_out
-                # one container_crashed, contributes to both reason counts).
                 for r in trials:
                     if r.result.verdict is _V.NO_VERDICT:
-                        # Reason lives as a first-class field on Result (fold-2026-08-10);
-                        # legacy rows without one fall back to the detail-string marker.
-                        # Sprint 171 (F4): the final fallback is REASON_HARNESS_ERROR, the
-                        # named constant from the shared closed set — never the raw literal.
                         cell_reasons.append(
                             r.result.reason
                             or extract_reason(r.result.detail)
@@ -403,7 +262,6 @@ def build_report(
             )
         )
 
-    # BH-FDR across the non-control arms' bootstrap p-values (the multiplicity correction).
     nonctrl = [(i, m.dci) for i, m in enumerate(mids) if m.dci is not None]
     rejects = benjamini_hochberg([dci.p_two_sided for _, dci in nonctrl], alpha=0.05)
     fdr = {nonctrl[j][0]: rejects[j] for j in range(len(nonctrl))}
@@ -437,10 +295,6 @@ def build_report(
             repro_2x2=m.repro_2x2,
             repro_kappa=m.repro_kappa,
             repro_agreement_rate=m.repro_agreement_rate,
-            # passes / model_calls. Zero calls (a salvage/fail cell chain) -> None
-            # rather than 0/0 -> ZeroDivisionError; the efficiency-frontier plot in
-            # then simply omits the point rather than treating "no compute" as "infinite
-            # efficiency".
             resolve_per_call=(m.passes / m.calls) if m.calls > 0 else None,
             mean_recall_at_k=m.mean_recall_at_k,
             full_recall_at_k_rate=m.full_recall_at_k_rate,
@@ -453,10 +307,6 @@ def build_report(
         for i, m in enumerate(mids)
     )
 
-    # Sprint 170 (F3): build the RunUnpublishable tuple naming every arm below the
-    # graded_rate_floor. Only fires when the caller explicitly passed a floor — the default
-    # (None → floor=1.0) matches the historical arm-completeness gate exactly, and callers
-    # that don't opt into the publish-refusal branch see an empty tuple like before.
     unpublishable_entries: tuple[RunUnpublishable, ...] = ()
     if graded_rate_floor is not None:
         entries: list[RunUnpublishable] = []
@@ -464,8 +314,6 @@ def build_report(
         for m in mids:
             if m.graded_rate < floor:
                 n_missing = m.n_attempted - (m.n_attempted - m.n_no_verdict)
-                # n_missing == m.n_no_verdict; naming both keeps the arithmetic legible in the
-                # reason string for a reader without the ArmReport in front of them.
                 entries.append(
                     RunUnpublishable(
                         arm=m.arm,

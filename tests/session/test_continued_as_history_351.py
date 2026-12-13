@@ -137,11 +137,9 @@ def test_a_continued_session_opens_with_its_history_and_compacts_it(tmp_path: Pa
     assert len(imported) == 30 and len(live) == 1
     assert live[0]["payload"]["turn_index"] == 0
     assert max(e["seq"] for e in imported) < live[0]["seq"]
-    # No model call ran on an imported message: the first PromptComposed follows the live message.
     first_prompt = kinds.index("PromptComposed")
     assert events[first_prompt]["seq"] > live[0]["seq"]
     assert kinds.count("PromptComposed") == 1
-    # An imported reply is no turn's end: the one Returned answers the live message.
     (returned,) = [e for e in events if e["kind"] == "Returned"]
     assert returned["seq"] > live[0]["seq"] and returned["payload"]["turn_index"] == 0
     assert not [
@@ -149,13 +147,11 @@ def test_a_continued_session_opens_with_its_history_and_compacts_it(tmp_path: Pa
         for e in events
         if e["kind"] == "PromptFragment" and e["payload"]["source"] == "continued_session"
     ]
-    # The history window keeps the newest imported turns that fit and records the cut.
     prompt = events[first_prompt]["payload"]["text"]
     assert "imported message 29" in prompt and "imported message 0 " not in prompt
     compacted = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
     assert compacted and compacted[-1]["dropped_seq_range"] is not None
     assert reg.next_turn_index(sid) == 1
-    # A restarted daemon numbers from the record: the imported turns, all below 0, count for none.
     reloaded = SessionRegistry(
         base=tmp_path / "sessions", session_topology_factory=lambda *_a, **_k: None
     )
@@ -170,7 +166,6 @@ def test_a_small_continuation_is_all_in_the_first_prompt(tmp_path: Path) -> None
     assert "USER: imported message 0" in prompt and "MODEL: imported reply 1" in prompt
     assert "USER: What next?" in prompt
 
-    # A second turn resumes the run from its record; the conversation is not imported again.
     def again(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text="And then?",

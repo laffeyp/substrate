@@ -74,7 +74,6 @@ def test_every_link_of_a_bundle_chain_reaches_the_prompt_across_a_resume(
     )
     envs = list(read_record(root))
     fragments = [e for e in envs if e["kind"] == "PromptFragment"]
-    # Written once, in the first run; the resumed turn writes none.
     assert [f["payload"]["precedence"] for f in fragments] == [5, 5]
     first_um_of_turn_two = next(
         e["seq"] for e in envs if e["kind"] == "UserMessage" and e["payload"]["text"] == "two"

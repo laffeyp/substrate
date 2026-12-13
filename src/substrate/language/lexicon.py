@@ -21,7 +21,6 @@ from typing import Any
 from substrate.language.text import Parsed, Token, TokenKind
 
 
-# Lexicons read by name in more than one module.
 LIWC2007 = "liwc2007"
 CONTRACTIONS = "contractions"
 
@@ -40,13 +39,11 @@ class Lexicon:
         return str(value) if value else None
 
     def matcher(self, *keys: str) -> Matcher:
-        """One matcher over the union of the named lists."""
         return Matcher((t for k in keys for t in self.lists[k]), self.wildcard)
 
 
 @cache
 def load(name: str) -> Lexicon:
-    """A lexicon by file stem, read once per process."""
     path = resources.files("substrate.language").joinpath("lexicons", f"{name}.toml")
     doc = tomllib.loads(path.read_text(encoding="utf-8"))
     lists: dict[str, tuple[str, ...]] = {}
@@ -59,7 +56,6 @@ def load(name: str) -> Lexicon:
 
 
 def provenance(names: Iterable[str]) -> dict[str, str]:
-    """`name -> "name@version"` for the lexicons a stored value used."""
     return {n: f"{load(n).name}@{load(n).version}" for n in names}
 
 
@@ -81,13 +77,11 @@ class Matcher:
         self.stem_lengths = sorted({len(s) for s in self.stems})
 
     def single(self, word: str) -> bool:
-        """Whether one token matches a one-token term."""
         if word in self.exact:
             return True
         return any(word[:n] in self.stems for n in self.stem_lengths if len(word) >= n)
 
     def matches(self, run: Sequence[str]) -> list[tuple[int, int]]:
-        """(start, length) of each match in one run of word tokens, longest first, no overlaps."""
         out: list[tuple[int, int]] = []
         i = 0
         while i < len(run):
@@ -110,7 +104,6 @@ class Matcher:
 
 
 def word_runs(units: Iterable[Sequence[Token]]) -> list[list[str]]:
-    """Each unit's word tokens, cut wherever a code, URL or email token sits."""
     runs: list[list[str]] = []
     for unit in units:
         run: list[str] = []
@@ -137,9 +130,6 @@ def is_contraction(word: str) -> bool:
 
 
 class LexiconIndex:
-    """Counts many matchers in one pass over each run. Each matcher still matches greedily,
-    longest first, without overlaps; the index only shares the per-word lookups between them."""
-
     def __init__(self, matchers: dict[str, Matcher]) -> None:
         self.names = list(matchers)
         self.matchers = [matchers[n] for n in self.names]
@@ -159,7 +149,7 @@ class LexiconIndex:
     def count(self, runs: Iterable[Sequence[str]]) -> dict[str, int]:
         counts = [0] * len(self.matchers)
         for run in runs:
-            free = [0] * len(self.matchers)  # the next position each matcher may match at
+            free = [0] * len(self.matchers)
             for i, word in enumerate(run):
                 for idx in self.phrase_starts.get(word, ()):
                     if free[idx] > i:

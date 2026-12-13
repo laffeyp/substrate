@@ -39,8 +39,6 @@ def _fixture_ws(ws: Path) -> None:
 
 
 def _stateful(ws: Path, call: Callable[[Any], Any]) -> Callable[[Any], Any]:
-    """Each call starts from the same file tree and reports the tree it left, with the return
-    value."""
 
     def run(a: Any) -> Any:
         _fixture_ws(ws)

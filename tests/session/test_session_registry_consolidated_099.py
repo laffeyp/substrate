@@ -84,7 +84,6 @@ def test_driver_version_is_an_accepted_driver_param(tmp_path: Path) -> None:
 
 
 def test_script_is_a_list_of_tool_and_args_pairs(tmp_path: Path) -> None:
-    """UI sprint 182: a deterministic session's tool calls ride its driver params."""
     reg = build_registry(tmp_path, _RecordingResponder())
     sid = _create(reg, tmp_path)
     script = [["build", [{"task": "x"}]], ["read_file", ["a.txt"]]]
@@ -110,7 +109,6 @@ def test_reasoning_effort_accepts_shape_valid_levels_and_rejects_malformed(tmp_p
 
 
 def test_registry_public_names_are_importable_from_their_module() -> None:
-    """The registry's public names are importable from `substrate.session.registry` itself."""
     from substrate.session import registry as sr
 
     for name in sr.__all__:

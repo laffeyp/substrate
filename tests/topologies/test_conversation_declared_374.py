@@ -14,12 +14,8 @@ from substrate.topologies.natural_conversation import natural_conversation_topol
 
 
 def test_instrument_trigger_id_equals_its_producer_kind() -> None:
-    """HARD CONSTRAINT 1: `web/app/derive/structure.ts` tags an instrument by `t.id === t.starts`,
-    so each instrument's Producer kind and its PerEvent Trigger's derived id must stay equal. Shown
-    for the common-ground instrument of the converted natural_conversation topology."""
     topo = natural_conversation_topology(instruments=True)
     instrument_triggers = [t for t in topo.triggers if t.id == "common-ground"]
     assert len(instrument_triggers) == 1, "the common-ground instrument Trigger is present"
     t = instrument_triggers[0]
-    # the Trigger id equals the Producer kind it starts — the instrument tag the UI reads.
     assert t.id == t.start.kind == "common-ground"

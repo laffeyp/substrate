@@ -37,9 +37,7 @@ async def _marker(inp):
     yield Mark(saw=inp["n"])
 
 
-# ── Producer(body) declaration + ProducerFactory ──────────────────────────────────────
 def test_producer_factory_alias_is_public() -> None:
-    # the public alias exists so authors stop redeclaring `_Factory = Callable[[], Any]`.
     fac: ProducerFactory = lambda: _ticker  # noqa: E731 - exercising the alias as an annotation
     assert callable(fac) and fac() is _ticker
 
@@ -61,8 +59,6 @@ def test_start_sugar_runs_and_produces_the_events(tmp_path: pathlib.Path) -> Non
 
 
 def test_start_sugar_records_the_real_producer_in_the_manifest(tmp_path: pathlib.Path) -> None:
-    # the manifest names the actual producer body (_ticker), not the opaque wrapper or a bare
-    # <lambda>.
     import asyncio
     import json
 

@@ -31,15 +31,10 @@ from research.swebench.arms import swebench_solve_and_grade_arm, swebench_solver
 from substrate.agents.rate_limit import ProviderRateLimited, SemaphorePool
 from research.swebench.solver.firewall import FirewallViolation
 
-# ── SWE-bench cell-error taxonomy ─────────────────────────────────────────────
-# H-3 (ratified 2026-08-10): runner-side error reasons flow from the shared
-# _HARNESS_REASONS closed set at assay/swebench.py. Typed exceptions carry .reason
-# directly; the string-repr fallback covers untyped library exceptions.
 _ERROR_UNCLASSIFIED = "unclassified_error"
 
 
 def _reason_from_detail(detail: str) -> str:
-    """Pull `reason=<name>` out of a Result.detail line (legacy oracle path)."""
     marker = " reason="
     if marker in detail:
         return detail.rsplit(marker, 1)[1].strip()
@@ -47,13 +42,6 @@ def _reason_from_detail(detail: str) -> str:
 
 
 def classify_cell_error(exc: BaseException) -> tuple[str, bool]:
-    """Classify one cell's exception into (typed_reason, halt_bool). Halt=True halts the
-    sweep with the traceback; Halt=False writes an ERROR outcome and continues.
-
-    Design v3 (ratified 2026-08-10) + F4: typed exceptions FIRST — `SwebenchRunnerError`
-    subclasses carry `.reason` from the shared `_HARNESS_REASONS` closed set. String-repr
-    fallback catches the untyped-exception legacy path (subprocess.CalledProcessError,
-    generic OSError, third-party libraries raising RuntimeError)."""
     if isinstance(exc, SwebenchRunnerError):
         return (exc.reason, False)
     if isinstance(exc, ProviderRateLimited):
@@ -62,17 +50,8 @@ def classify_cell_error(exc: BaseException) -> tuple[str, bool]:
         return (f"{REASON_FIREWALL_VIOLATION}:{exc.reason}", False)
     if isinstance(exc, TimeoutError | asyncio.TimeoutError):
         return (REASON_TIMED_OUT, False)
-    # Sprint 200a: route the string-repr fallback through `classify_reason_string` at
-    # `assay/swebench.py` — one source of truth shared with `SwebenchLogProjectionOracle`.
-    # `classify_reason_string` returns a `_HARNESS_REASONS` value for docker/git/rate-limit
-    # substrings; anything else falls through to REASON_HARNESS_ERROR at the string level.
-    # Runner-side we UPGRADE the harness_error fallback to unclassified_error (halt) so an
-    # unexpected exception class doesn't get silently absorbed as a flake.
-    # subprocess.CalledProcessError (git subprocess errors) always routes as git_error even if its
-    # repr doesn't say "git".
     message = repr(exc).lower()
     if isinstance(exc, subprocess.CalledProcessError):
-        # subprocess errors always classify (docker/git present in argv), don't halt.
         return (classify_reason_string(message), False)
     reason = classify_reason_string(message)
     if (
@@ -81,7 +60,6 @@ def classify_cell_error(exc: BaseException) -> tuple[str, bool]:
         and "container" not in message
         and "git" not in message
     ):
-        # Genuine unknown — halt so an unfamiliar exception class doesn't get papered over.
         return (_ERROR_UNCLASSIFIED, True)
     return (reason, False)
 
@@ -136,15 +114,11 @@ def _row(
 def shape_row(
     outcome: CellOutcome, config_fingerprint: str, run_identifier: str
 ) -> dict[str, object]:
-    """Translate a CellOutcome into the SWE-bench cells-JSONL row shape. Sprint 199b
-    replaces the pre-fold inline row-write inside `cell()`."""
     arm_name = outcome.arm.name
     role = outcome.arm.role
     case_id = outcome.case.case_id
     trial = outcome.trial
     if outcome.source is CellSource.ERROR:
-        # `firewall_violation:<detail>` collapses to REASON_FIREWALL_VIOLATION on the wire;
-        # detail carries the specifics.
         exc = outcome.exception
         assert exc is not None
         raw_reason = outcome.exception_reason
@@ -229,15 +203,7 @@ def build_arms_for_mode(
     dataset: str,
     control_arm: str,
 ) -> tuple[list[Arm], dict[str, dict[str, object]], str]:
-    """Build the arm set + per-arm parameters (fed into pre-reg gate) + control arm name.
-
-    Modes: `solver` (single arm), `pass1` (ensemble only), `matrix` (5 arms via
-    swebench_repair_arm + container_arm), `solve_and_grade` (Sprint 197's log-projection
-    path — the 4 repair arms only; container_arm excluded because it needs a grade-producer
-    fold that hasn't landed).
-    """
     strong = models[0]
-    # ONE pool for every arm in the run: wrappers for one model share one gate across arms.
     gates = SemaphorePool()
 
     if arms_mode == "solver":
@@ -312,9 +278,6 @@ def build_arms_for_mode(
                 "max_rounds": 1,
             },
         ]
-        # Sprint 199d: `container_solve_and_grade_arm` lets the container arm join
-        # `solve_and_grade` mode under the log-projection oracle. Pre-Sprint-199d only the
-        # record-oracle `matrix` mode carried it.
         matrix_spec.append(
             {
                 "name": "tool_loop_container",
@@ -389,8 +352,6 @@ def build_arms_for_mode(
 
 
 def preflight_models(models: list[str]) -> None:
-    """Ping every declared model; halt at startup if any doesn't respond. A dead model
-    produces silent zero-patch rows across every arm — fail loud, not with 1800 fake fails."""
     if not models or os.environ.get("SWEBENCH_SKIP_MODEL_PREFLIGHT", "0") == "1":
         return
     import httpx
@@ -420,8 +381,6 @@ def preflight_models(models: list[str]) -> None:
 
 
 def interleave_by_repo(ds: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Deterministic round-robin across repos so 8 concurrent workers pick 8 different
-    repos rather than 8 astropy instances back-to-back."""
     from collections import defaultdict
 
     by_repo: dict[str, list[dict[str, Any]]] = defaultdict(list)

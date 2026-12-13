@@ -18,7 +18,7 @@ from substrate.kernel.log.record_writer import RecordWriter
 
 
 def _write(root: Path, n: int, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(record_mod, "SEGMENT_MAX_BYTES", 600)  # roll every few frames
+    monkeypatch.setattr(record_mod, "SEGMENT_MAX_BYTES", 600)
     rec = RecordWriter(root)
     for seq in range(n):
         rec.append(
@@ -39,7 +39,7 @@ def test_a_range_returns_exactly_those_seqs(
 ) -> None:
     root = tmp_path / "rec"
     _write(root, 60, monkeypatch)
-    assert len(sealed_segments(root)) >= 5  # the test spans several sealed segments
+    assert len(sealed_segments(root)) >= 5
     got = list(read_range(root, 20, 33))
     assert [e["seq"] for e in got] == list(range(20, 34))
     full = {e["seq"]: e for e in read_record(root)}
@@ -75,8 +75,6 @@ def test_a_range_past_the_end_raises(tmp_path: Path, monkeypatch: pytest.MonkeyP
 def test_a_range_in_one_large_hot_segment_reads_from_the_end(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A session record lives in one hot segment (segments roll at 64 MiB). Reading its newest
-    turns must not read the whole file."""
     root = tmp_path / "rec"
     rec = RecordWriter(root)
     for seq in range(20_000):

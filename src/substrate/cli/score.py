@@ -36,8 +36,6 @@ def score(root: str, rule_name: str) -> None:
         _err.print(f"[config] {exc}")
         sys.exit(EXIT_CONFIG)
     try:
-        # record payload fields are attacker-controllable; a malformed Grade (non-numeric /
-        # out-of-range confidence) is a clean config error, not an uncaught traceback (review #20).
         losses = score_grades(grades, rule)
     except Exception as exc:  # noqa: BLE001 - any malformed Grade payload -> clean [config]
         _err.print(f"[config] malformed Grade payload in record: {exc}")

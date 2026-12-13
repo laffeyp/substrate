@@ -36,14 +36,12 @@ def _experiment(scenario: str, n: int, trials: int, margin: float, rng: random.R
     arm: dict[str, list[bool]] = {}
     control: dict[str, list[bool]] = {}
     for i in range(n):
-        c = rng.uniform(0.1, 0.9)  # control's per-problem solve probability
+        c = rng.uniform(0.1, 0.9)
         if scenario == "het_null":
-            a = min(
-                1.0, max(0.0, c + rng.gauss(0.0, 0.2))
-            )  # arm differs per problem; mean effect ~0
+            a = min(1.0, max(0.0, c + rng.gauss(0.0, 0.2)))
         elif scenario == "hom_null":
-            a = c  # identical difficulty -> difference is pure sampling noise
-        else:  # "diff": a real +0.15 effect
+            a = c
+        else:
             a = min(1.0, c + 0.15)
         cid = f"p{i}"
         control[cid] = [rng.random() < c for _ in range(trials)]

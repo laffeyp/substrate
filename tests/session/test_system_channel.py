@@ -30,10 +30,6 @@ METHOD = "METHOD-TEXT"
 
 
 class Plain:
-    """No system channel: records every prompt. The scripting method is private (`_reply`) so the
-    merged `respond(request)` seam, supplied by the shared `plain_respond_to`, does not collide with
-    it; `plain_respond_to` folds the system text into the prompt and calls `_reply`."""
-
     name = "plain"
     respond = plain_respond_to
 
@@ -46,8 +42,6 @@ class Plain:
 
 
 class Channel:
-    """A system channel: records every (system, prompt) pair."""
-
     name = "channel"
     system_channel = True
     respond = channel_respond_to
@@ -129,8 +123,6 @@ def test_no_system_text_leaves_the_prompt_alone() -> None:
 
 
 def test_cache_layout_moves_the_session_stable_texts_to_system() -> None:
-    """UI sprint 121 (§ P.3): the opt-in layout puts role, methodology and the tool list on the
-    system channel too; the default leaves them in the user turn."""
     from substrate.session.vocabulary import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
 
     fragments = [

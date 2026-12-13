@@ -34,41 +34,17 @@ from .record_reader import hot_segment, resolve_blob_payload, sealed_segments, s
 
 
 class LiveRecord:
-    """A read-only follower over a (possibly still-growing) run record (technical §13).
-
-    Hold one per reader. `read_new()` returns every complete, CRC-valid frame appended
-    since the last call (sealed segments first, then the recoverable prefix of the hot
-    segment); the trailing partial line is ignored until it completes. `follow()` is a
-    blocking generator that polls for growth. The follower opens files read-only, takes
-    no lock, and never writes — F-PERS-4 by construction.
-    """
-
     def __init__(
         self, root: Path | str, *, poll_ms: int = POLL_INTERVAL_MS, resolve_blobs: bool = False
     ) -> None:
         self.root = Path(root)
         self._poll_s = poll_ms / 1000.0
-        # True redeems blob Claim Checks (`resolve_blob_payload`) for readers
-        # that consume payload contents; False yields frames exactly as stored.
         self._resolve_blobs = resolve_blobs
-        # per-segment byte cursor, keyed by ROLL-STABLE segment INDEX (not basename): the
-        # bytes of each segment we have already yielded. Keying on the index means a segment
-        # tailed while hot keeps its cursor when it seals (`.open` dropped, index unchanged),
-        # so frames are never re-yielded across a roll.
         self._cursors: dict[int, int] = {}
         self.runs_seen = 0
         self.last_kind: str | None = None
 
     def _read_segment_new(self, path: Path) -> Iterator[dict[str, Any]]:
-        """Yield complete CRC-valid frames in `path` past our cursor. INCREMENTAL: seek to
-        the cursor and read only the NEW tail bytes (O(new), not O(filesize) per poll — the
-        hot segment can reach SEGMENT_MAX_BYTES). A single \\n-scan via framing.recover is the
-        one source of truth for both hot and sealed segments: it yields complete CRC-valid
-        frames and returns how many bytes they consumed, leaving any partial trailing line
-        (only possible on the hot segment) for a later poll. The cursor is keyed by the
-        roll-stable segment INDEX, so a segment tailed while hot keeps its cursor when it
-        seals."""
-        # Read-only. O_NOFOLLOW where available; never O_WRONLY/O_RDWR/O_APPEND.
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
         try:
             fd = os.open(path, flags)
@@ -79,13 +55,11 @@ class LiveRecord:
         try:
             size = os.fstat(fd).st_size
             if start >= size:
-                return  # no growth since last poll (the st_size-growth signal, §13)
-            os.lseek(fd, start, os.SEEK_SET)  # read only the new tail, not the whole file
+                return
+            os.lseek(fd, start, os.SEEK_SET)
             window = _read_all(fd)
         finally:
             os.close(fd)
-        # framing.recover stops at the first unterminated/torn line and returns the bytes of
-        # the complete frames; on a sealed segment there is no partial tail so it consumes all.
         frames, consumed = framing.recover(window)
         self._cursors[idx] = start + consumed
         yield from frames
@@ -96,9 +70,6 @@ class LiveRecord:
         return env if resolved is payload else {**env, "payload": resolved}
 
     def read_new(self) -> list[dict[str, Any]]:
-        """Every complete frame appended since the last call, in seq order: all sealed
-        segments (newly-appearing ones are picked up), then the recoverable prefix of the
-        hot segment. A sealed segment is read once and not re-read (its cursor saturates)."""
         out: list[dict[str, Any]] = []
         for seg in sealed_segments(self.root):
             out.extend(self._read_segment_new(seg))
@@ -116,14 +87,6 @@ class LiveRecord:
     def follow(
         self, *, until: Callable[[dict[str, Any]], bool] | None = None
     ) -> Iterator[dict[str, Any]]:
-        """Blocking generator: yield frames as they appear, polling for growth. Never stops
-        on a frame kind by itself: a record carries no signal that no further run will
-        start, so the end of following is the caller's decision. With `until`, stops after
-        yielding the first frame for which `until(frame)` is true; otherwise runs until the
-        caller stops iterating. `runs_seen` counts the `substrate.RunFinalised` frames read
-        so far and `last_kind` is the kind of the last frame read. Polls `st_size` growth —
-        the hot segment is append-only, so a size increase is a complete more-to-read
-        signal."""
         while True:
             new = self.read_new()
             for env in new:
@@ -136,9 +99,6 @@ class LiveRecord:
 def attach(
     root: Path | str, *, poll_ms: int = POLL_INTERVAL_MS, resolve_blobs: bool = False
 ) -> LiveRecord:
-    """Open a read-only follower over a run record that may still be growing (technical
-    §13, F-PERS-4). Read-only, lock-free, signal-free by construction. `resolve_blobs=True`
-    redeems blob Claim Checks for readers that consume payload contents (Sprint 095)."""
     return LiveRecord(root, poll_ms=poll_ms, resolve_blobs=resolve_blobs)
 
 

@@ -78,7 +78,6 @@ def test_backend_topology_with_grade_terminates_on_grade_result():
     )
     termination = topo.to_registration().termination
     termination_str = getattr(termination, "name", repr(termination))
-    # Termination is `any_of(threshold_count("GradeResult", 1), quiescence(...))`.
     assert "GradeResult" in termination_str, (
         f"termination policy must wait for GradeResult, not just SelectedPatch; "
         f"got: {termination_str}"

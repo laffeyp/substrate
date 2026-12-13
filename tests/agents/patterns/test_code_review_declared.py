@@ -36,13 +36,10 @@ def _name_map(stem: str) -> dict[str, str]:
 
 
 async def test_code_review_declaration_equals_committed_record(tmp_path: Path) -> None:
-    """A fresh CI run of the converted ``code_review`` declaration equals the committed ci_mode
-    record under the code_review name map — zero divergences."""
     committed = bundled.record_path("code_review")
     new_root = tmp_path / "code_review"
     await Runtime(new_root).run(_code_review())
 
-    # the five reviewer kinds are a contract and must still name the record
     kinds = {
         e["payload"]["producer"]["kind"]
         for e in read_record(str(new_root))

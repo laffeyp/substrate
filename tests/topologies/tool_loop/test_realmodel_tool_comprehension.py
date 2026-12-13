@@ -64,9 +64,6 @@ def _open_session(
     first_text: str,
     system: str = "You have access to tools. Call the RIGHT one when the user asks.",
 ) -> tuple[Path, Path, Any]:
-    """Build a session pointed at `tmp_path`, constrained to `tools`, opened
-    with `first_text`. Returns (record_root, workspace, factory) so the
-    caller drives via `Runtime(record_root, ...).run(factory)`."""
     record_root = tmp_path / "record"
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
@@ -106,14 +103,9 @@ def _last_answer(envs: list[dict[str, Any]]) -> str:
     return finals[-1][1]
 
 
-# ── list_topologies ────────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
-    """Model calls list_topologies; result carries the bundled registry;
-    model's answer names at least one of the bundled topologies."""
     _require_model()
     from substrate.topologies.tool_loop.substrate_tools import make_list_topologies
 
@@ -141,25 +133,16 @@ async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
     assert isinstance(topologies, list) and topologies, (
         f"list_topologies output should carry a non-empty topologies list; got {output}"
     )
-    # (c) comprehension — the model's final answer names at least one of the topologies.
     answer = _last_answer(envs).lower()
     assert any(t.lower() in answer for t in topologies), (
         f"final answer must name at least one topology from {topologies}; got {answer!r}"
     )
 
 
-# ── list_applications ─────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
-    """Model calls list_applications; the result carries the app registry
-    passed in; model's answer names at least one application."""
     _require_model()
-    # `_make_list_applications_impl` reads `.name/.description/.runs/.
-    # output_kind` off the values — msgspec Structs in production. A
-    # lightweight namespace stand-in has the same duck type.
     from types import SimpleNamespace
 
     from substrate.topologies.tool_loop.substrate_tools import make_list_applications
@@ -203,22 +186,14 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
     )
 
 
-# ── list_records ─────────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
-    """Seed a fake records directory with two entries, model calls
-    list_records, result shape matches, model's answer references the
-    count."""
     _require_model()
     import msgspec
 
     from substrate.topologies.tool_loop.substrate_tools import make_list_records
 
-    # Two fake session records under `records_root/`. list_records walks
-    # `<records_root>/<sid>/manifest.json` (server layout).
     records_root = tmp_path / "records"
     for sid in ("s_aaaa", "s_bbbb"):
         d = records_root / sid
@@ -250,8 +225,6 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
     calls = _by_kind(envs, "ToolCall")
     results = _by_kind(envs, "ToolResult")
     assert any(c["payload"].get("tool") == "list_records" for c in calls)
-    # An invalid argument (a model sent limit=0 on 2026-10-01) is now an error observation the
-    # model corrects (UI sprint 097); grade the first SUCCESSFUL list_records result.
     ok = [
         r
         for r in results
@@ -266,13 +239,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
     )
 
 
-# ── list_sessions ────────────────────────────────────────────────────────
-
-
 class _FakeRegistry:
-    """Duck-type of substrate.session.registry.SessionRegistry.list_all,
-    kept in-file so the test does not import the daemon."""
-
     def __init__(self, rows: list[Any]) -> None:
         self._rows = rows
 
@@ -283,17 +250,11 @@ class _FakeRegistry:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
-    """Fake session-registry with two rows (one running, one parked),
-    model calls list_sessions, result shape matches spec bucket
-    layout, model's answer references both."""
     _require_model()
     from types import SimpleNamespace
 
     from substrate.topologies.tool_loop.substrate_tools import make_list_sessions
 
-    # `_make_list_sessions_impl` reads `.session_id/.name/.driver/.
-    # workspace/.status` off each manifest — msgspec Structs in
-    # production. SimpleNamespace has the same duck type.
     registry = _FakeRegistry(
         [
             SimpleNamespace(
@@ -329,19 +290,14 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
     assert any(c["payload"].get("tool") == "list_sessions" for c in calls)
     assert results and results[0]["payload"].get("ok") is True
     output = results[0]["payload"].get("output") or {}
-    # `_make_list_sessions_impl` returns {live: [...], parked: [...]}.
     live = output.get("live") or []
     parked = output.get("parked") or []
     assert len(live) == 1 and len(parked) == 1, (
         f"list_sessions should split one live + one parked; got live={live} parked={parked}"
     )
     answer = _last_answer(envs).lower()
-    # Comprehension: mentions both buckets by count OR by name.
     assert "1 live" in answer or "one live" in answer or "alpha" in answer
     assert "1 park" in answer or "one park" in answer or "beta" in answer
-
-
-# ── inspect_record ───────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -349,30 +305,17 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
 async def test_inspect_record_summary_read_back_by_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Seed a real substrate record (a tiny scripted session ends at
-    /exit), then in a NEW session ask the model to inspect_record on it.
-    The tool's summary output should carry `finalised: True` and
-    `total_events` > 0; the model's final answer should reference the
-    record's finalised state."""
     _require_model()
     from tests.support.ci_session import calculator_ci_session
     from substrate.agents.tools.record_tools import make_inspect_record
 
-    # Seed record: two scripted turns + /exit, one clean SessionEnded.
     seeded_root = tmp_path / "seeded"
     await Runtime(seeded_root, persistent=True).run(
         calculator_ci_session(turns=("hi", "/exit"), session_id="s_seed")
     )
 
     tools = {"inspect_record": make_inspect_record(driver_context_tokens=8192)}
-    # The prompt names the record by a path relative to the test's own folder: the model runs at
-    # temperature 0, so its reply is a function of the prompt, and pytest's absolute tmp path
-    # (`pytest-NNNN`) changed the prompt, and with it the reply, on every run.
     monkeypatch.chdir(tmp_path)
-    # The session's own record goes in its own folder, not beside the seeded one: a mistyped path
-    # (the model drops `/seeded` from pytest's long tmp path, K340-Q-1) then gets an error naming
-    # one record, the seeded one (K341), where beside it the error named the session's own live
-    # record too and the model read that one.
     record_root, _ws, factory = _open_session(
         tmp_path=tmp_path / "session",
         tools=tools,
@@ -391,8 +334,6 @@ async def test_inspect_record_summary_read_back_by_model(
     assert inspect_calls, (
         f"model did not call inspect_record; tools={[c['payload'].get('tool') for c in calls]}"
     )
-    # A model can mistype the long tmp path; the tool now answers that with an error
-    # (UI sprint 099) and the model retries. Judge the first successful read.
     ok_results = [
         r
         for r in results
@@ -405,13 +346,11 @@ async def test_inspect_record_summary_read_back_by_model(
     assert output.get("format") == "summary"
     assert output.get("finalised") is True, f"seeded record should be finalised; got {output}"
     assert output.get("total_events", 0) > 0
-    # Comprehension: the model's answer must state that the record IS finalised.
     answer = _last_answer(envs).lower()
     finalised_words = ("finalised", "finalized", "final", "completed")
     assert any(w in answer for w in finalised_words), (
         f"final answer must state the record finalised; got {answer!r}"
     )
-    # Bonus safety: the model must NOT claim the record did NOT finalise.
     negative = (
         "did not finalise",
         "did not finalize",

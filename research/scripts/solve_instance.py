@@ -75,7 +75,6 @@ def main() -> None:
         flush=True,
     )
 
-    # a real coder model for every seam (the localizer uses responders[0]; drafters per slot).
     responders = [OllamaResponder(MODEL, max_tokens=2048, num_ctx=32768) for _ in range(N)]
 
     topo = swebench_repair_topology(
@@ -95,7 +94,6 @@ def main() -> None:
     asyncio.run(Runtime(rundir).run(topo))
     events = list(read_record(rundir))
 
-    # what each phase produced (the record is the observable).
     suspect: list[str] = next(
         (e["payload"]["files"] for e in events if e["kind"] == "SuspectFiles"), []
     )
@@ -121,11 +119,6 @@ def main() -> None:
 
     print("\ngrading the chosen patch with the swebench oracle (Docker)...", flush=True)
     pred = make_prediction(IID, selected[0]["model_patch"], model_name="substrate-solver")
-    # run_id MUST be unique per (model, patch): the swebench harness caches by run_id+model+instance
-    # and SKIPS re-evaluation if that dir exists ("1 instances already run, skipping") -> a constant
-    # run_id makes a second run silently REUSE the first run's verdict (caught reading the harness
-    # log #154). Hash the patch so distinct patches grade fresh and an identical re-run still caches
-    # correctly.
     patch_hash = hashlib.sha1(
         selected[0]["model_patch"].encode(), usedforsecurity=False
     ).hexdigest()[:8]

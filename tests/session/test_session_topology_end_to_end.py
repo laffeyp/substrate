@@ -30,8 +30,6 @@ from substrate.session import UserMessage, session_topology
 from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
-# A short scripted run inside one K-window: the documented exception to session_topology's
-# record_root warning (UI sprint 107 states it here instead of letting it print on every run).
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
 
@@ -72,7 +70,6 @@ async def test_one_turn_scripted_pauses_on_returned(tmp_path: Path) -> None:
         ),
     )
     assert result.status == "paused"
-    # Every expected kind lands with the right payload; scripted math produces 20.
     assert_event(record_root, "UserMessage", turn_index=0)
     assert_event(record_root, "ToolCall", tool="add", step=0)
     assert_event(record_root, "ToolResult", tool="add", output=5, ok=True)
@@ -81,14 +78,7 @@ async def test_one_turn_scripted_pauses_on_returned(tmp_path: Path) -> None:
     assert_event(record_root, "ModelReply", text="20", stop_reason="end_turn", step=2)
     assert_no_event(record_root, "FinalAnswer")
     assert_event(record_root, "Returned", reason="replied", turn_index=0)
-    # No SessionEnded on the first turn — the pause holds the run.
     assert_no_event(record_root, "SessionEnded")
-    # `assert_replayable(root, "3a")` is not called here — a fresh `.resume()` skips
-    # RunStarted, so Level-3(a) refuses. Sprint 214 (daemon session API core) owns the
-    # session-open dance fix. Full explanation on the BLACKBOARD; sprint 209a card
-    # halt-conditions section names the same gap. Sprint 209b's `test_session_topology_bundled`
-    # exercises replay via the CI wrapper, which drives everything through one `.run()`
-    # and writes RunStarted normally.
 
 
 @pytest.mark.asyncio
@@ -115,12 +105,10 @@ async def test_second_turn_appends_to_the_same_record(tmp_path: Path) -> None:
         ),
     )
     assert result.status == "paused"
-    # Turn 0's Returned and turn 1's Returned both land — one per turn.
     parks = [e for e in read_record(record_root) if e["kind"] == "Returned"]
     assert len(parks) == 2
     assert parks[0]["payload"]["turn_index"] == 0
     assert parks[1]["payload"]["turn_index"] == 1
-    # Seqs are strictly monotonic across the pause boundary.
     assert parks[1]["seq"] > parks[0]["seq"]
 
 

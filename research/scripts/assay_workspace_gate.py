@@ -32,8 +32,6 @@ def main() -> None:
     print("cloning at base_commit (host_clone)...", flush=True)
     clone = host_clone(f"https://github.com/{inst['repo']}", inst["base_commit"])
 
-    # apply the GOLD source fix into the checkout (stands in for what a topology would do: change
-    # the repo).
     p = subprocess.run(
         ["git", "-C", clone, "apply"], input=inst["patch"], text=True, capture_output=True
     )

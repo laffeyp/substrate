@@ -33,16 +33,11 @@ WALKTHROUGH_TASK: Final[str] = "Use the available tools to help."
 
 
 class Add(Struct, frozen=True):
-    """add's arguments, in the order of the recorded positional list. The `float` type states the
-    schema's `number`; the body keeps `int()`, which owns the coercion."""
-
     a: float
     b: float
 
 
 class Mul(Struct, frozen=True):
-    """mul's arguments, in the order of the recorded positional list (see `Add`)."""
-
     a: float
     b: float
 
@@ -62,8 +57,6 @@ CALCULATOR: dict[str, Tool] = {
 
 
 def model_step(script: list[tuple[str, list[Any]]] | None = None) -> ModelStep:
-    """The deterministic model step: the `script` call by call, or the calculator's add then mul.
-    The first failed tool call ends the run."""
 
     async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
         step, results, final = step_input(inp)
@@ -93,6 +86,4 @@ def model_step(script: list[tuple[str, list[Any]]] | None = None) -> ModelStep:
 def walkthrough_model_step(
     task: str = WALKTHROUGH_TASK, responder: Responder | None = None
 ) -> ModelStep:
-    """The calculator tools handed to a real model: `responder`, or Ollama's `llama3.2:1b`. A run
-    built on it passes `deterministic=False`."""
     return responder_model_step(responder or OllamaResponder(WALKTHROUGH_MODEL), CALCULATOR, task)

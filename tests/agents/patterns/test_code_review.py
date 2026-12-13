@@ -36,7 +36,6 @@ async def test_judge_fires_once_at_quorum(tmp_path):
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
 
-    # the Bus-view predicate fired the judge exactly once (Once) after >= quorum critiques
     fired = [
         e
         for e in envs
@@ -45,11 +44,10 @@ async def test_judge_fires_once_at_quorum(tmp_path):
     assert len(fired) == 1
     adj_seq = fired[0]["seq"]
     critiques_before = sum(1 for e in envs if e["kind"] == "CritiquePosted" and e["seq"] < adj_seq)
-    assert critiques_before >= 3  # quorum honored
+    assert critiques_before >= 3
     verdict = [e for e in envs if e["kind"] == "VerdictRendered"]
     assert len(verdict) == 1
     assert envs[-1]["kind"] == "substrate.RunFinalised"
-    # deterministic CI -> replay ceiling stays 3a (every kind author-flagged deterministic)
     rs = next(e for e in envs if e["kind"] == "substrate.RunStarted")
     assert rs["payload"]["config"]["replay_ceiling"] == "3a"
 
@@ -62,8 +60,6 @@ async def test_verdict_grounded_in_critiques(tmp_path):
     await Runtime(tmp_path / "run").run(topo)
     envs = list(read_record(tmp_path / "run"))
     verdict = next(e for e in envs if e["kind"] == "VerdictRendered")
-    # the verdict names the critiques it adjudicated, by role, and counts them — grounded, not
-    # free-floating (the testable form of "the verdict cites the critiques it saw").
     assert verdict["payload"]["n_critiques"] >= 3
     assert len(verdict["payload"]["cited_roles"]) >= 1
     assert set(verdict["payload"]["cited_roles"]) <= set(DEFAULT_ROLES)
@@ -72,10 +68,6 @@ async def test_verdict_grounded_in_critiques(tmp_path):
 
 @pytest.mark.timeout(15)
 async def test_cancel_others_records_cancellation(tmp_path):
-    # 3 fast reviewers meet quorum and fire the (instant) judge; it completes while the 2
-    # lingering reviewers still sleep, so cancel-all-others has real victims -> two
-    # substrate.ProducerCancelled land on the log. The cancellation is REAL (not "maybe nothing
-    # to cancel"), verified by reading the record — reviewer #9's Phase-1 finding pattern.
     topo = code_review_topology(
         CODE,
         responders=_responders(),
@@ -86,14 +78,13 @@ async def test_cancel_others_records_cancellation(tmp_path):
         linger_seconds=5.0,
     )
     result = await Runtime(tmp_path / "run").run(topo)
-    assert result.status == "finalised"  # did not hang on the lingering reviewers
+    assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
 
     cancelled = sorted(
         e["payload"]["producer"]["kind"] for e in envs if e["kind"] == "substrate.ProducerCancelled"
     )
     assert cancelled == ["reviewer-clarity", "reviewer-correctness"]
-    # the judge (the subject of cancel-others) was spared and completed
     assert not any(
         e["kind"] == "substrate.ProducerCancelled" and e["payload"]["producer"]["kind"] == "judge"
         for e in envs
@@ -104,8 +95,6 @@ async def test_cancel_others_records_cancellation(tmp_path):
 
 
 class _VerdictJudge(DeterministicResponder):
-    """A judge whose reply names a verdict, as the walkthrough prompt asks a real model to."""
-
     def __init__(self, reply: str) -> None:
         super().__init__(seed=0)
         self._reply = reply
@@ -127,8 +116,6 @@ class _VerdictJudge(DeterministicResponder):
     ],
 )
 async def test_judge_decision_comes_from_the_model_reply(tmp_path, reply, decision):
-    # UI sprint 099: the judge discarded the model's reply and decided from a hash of the
-    # critique text. The reply's last verdict word now decides.
     topo = code_review_topology(
         CODE, responders=_responders(), judge=_VerdictJudge(reply), quorum=3
     )

@@ -20,12 +20,8 @@ import pytest
 
 from tests.support._ui_daemon import ui_daemon
 
-# ── unit test for the formatter ───────────────────────────────────────────────
-
 
 def _capture_stdout_stderr(fn):
-    """Run `fn` while capturing stdout + stderr via monkeypatched click.echo /
-    _err.print. Returns (stdout_lines, stderr_lines)."""
     import click
 
     from substrate.cli import _common as cli_common
@@ -71,15 +67,11 @@ def test_render_stream_line_shapes() -> None:
         )
 
     stdout, stderr = _capture_stdout_stderr(_run)
-    # ModelReply → stdout
     assert stdout == ["hello"]
-    # ToolCall → stderr
     assert any("→ read_file" in line for line in stderr)
     assert any("'app.py'" in line for line in stderr)
-    # ToolResult success + failure → stderr
     assert any("← ok (" in line and "bytes)" in line for line in stderr)
     assert any("← FAIL: boom" in line for line in stderr)
-    # FinalAnswer skipped; substrate.* suppressed without verbose
     joined = " ".join(stdout + stderr)
     assert "FinalAnswer" not in joined
     assert "substrate.ProducerStarted" not in joined
@@ -97,34 +89,24 @@ def test_render_stream_line_verbose_shows_substrate_events() -> None:
     assert any("substrate.ProducerStarted" in line for line in stderr)
 
 
-# ── integration: SSE reader sees a real turn's ModelReply ─────────────────────
-
-
 @pytest.mark.timeout(30)
 def test_sse_stream_reads_turn_events_from_running_daemon(tmp_path: Path) -> None:
-    """Spin the real daemon in-process. Create a session. Fire a turn from
-    the main thread. The SSE reader thread should see the turn's ModelReply
-    and format it before the loop ends."""
 
     from substrate.cli import _daemon
     from substrate.cli import chat as cli_chat
 
-    # Boot registry + TCP daemon.
     _app, srv = ui_daemon(tmp_path)
     tcp_port = srv.server_address[1]
 
-    # Point the CLI's daemon client at this TCP port; disable UDS lookup.
     orig_env = dict(_daemon.os.environ)
     _daemon.os.environ["SUBSTRATE_DAEMON_HOST"] = "127.0.0.1"
     _daemon.os.environ["SUBSTRATE_DAEMON_PORT"] = str(tcp_port)
     _daemon.os.environ["SUBSTRATE_DAEMON_SOCK"] = "/nonexistent/socket"
 
     try:
-        # Create the session.
         session = _daemon.create_session(driver="deterministic", workspace=str(tmp_path))
         sid = session["session_id"]
 
-        # Start the SSE reader; capture the frames it renders.
         captured: list[str] = []
         import click as _click
 
@@ -141,14 +123,11 @@ def test_sse_stream_reads_turn_events_from_running_daemon(tmp_path: Path) -> Non
         )
         stream_thread.start()
 
-        # Small settle so the reader hits the poll loop before the turn fires.
         time.sleep(0.3)
 
-        # Fire one turn — deterministic driver returns quickly.
         result = _daemon.turn(sid, "hello", timeout=30.0)
         assert result.get("status") in ("parked", "ended")
 
-        # Wait briefly for the SSE reader to drain the new envelopes.
         for _ in range(50):
             if any(len(m) > 0 for m in captured):
                 break
@@ -158,9 +137,6 @@ def test_sse_stream_reads_turn_events_from_running_daemon(tmp_path: Path) -> Non
         stream_thread.join(timeout=3)
         _click.echo = orig_echo  # type: ignore[assignment]
 
-        # The deterministic driver emits a ModelReply text on turn 1. The
-        # captured stdout list should include at least one non-empty line
-        # from the assistant.
         assert captured, "SSE reader captured no ModelReply text"
     finally:
         _daemon.os.environ.clear()

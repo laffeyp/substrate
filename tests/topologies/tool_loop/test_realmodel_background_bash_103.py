@@ -27,7 +27,7 @@ from tests.support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel]
 
-_DRIVER = "kimi-k2.7-code:cloud"  # the app's default driver; qwen2.5:7b skipped step 4 (bash_stop)
+_DRIVER = "kimi-k2.7-code:cloud"
 
 
 def _free_port() -> int:

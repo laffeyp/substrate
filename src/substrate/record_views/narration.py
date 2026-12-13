@@ -46,7 +46,6 @@ from ..kernel.log.read_model import Record
 from ..kernel.termination import Decision
 
 
-# Lifecycle bracketing suppressed by default — implied by the trigger beat + the work event.
 _LIFECYCLE_NOISE = frozenset(
     {
         PRODUCER_STARTED,
@@ -55,28 +54,16 @@ _LIFECYCLE_NOISE = frozenset(
     }
 )
 
-# Large / structural payload fields elided from the one-line field summary.
 _ELIDE = frozenset({"topology", "schemas", "baseline", "config", "raw_payload", "producer"})
 
 
 class NarrationLine(Struct, frozen=True):
-    """One narrated beat. `seq` cites the event, `kind` is its raw event kind (so a consumer
-    can filter or style by kind), `text` is the rendered prose."""
-
     seq: int
     kind: str
     text: str
 
 
 class NarrationSummary(Struct, frozen=True):
-    """A one-glance digest of a run record. `finalised` is whether the run reached a terminal
-    substrate.RunFinalised, and on a record of several runs it is the latest run's; `final_reason`
-    is its reason (None for an ordinary finalise, e.g. "view_failure" for a failed one). The
-    failure counts are the authoring-failure tally a finalised-but-broken run hides behind a clean
-    status line. The counts, `total_events` and `application_events` cover every run on the record.
-    `application_events` maps each non-substrate.* kind to its count — the work the topology
-    actually produced."""
-
     finalised: bool
     final_reason: str | None
     total_events: int
@@ -91,12 +78,7 @@ class NarrationSummary(Struct, frozen=True):
 
 
 def _short(value: Any, *, limit: int = 50) -> str:
-    """A compact ONE-LINE rendering of a payload value — embedded newlines/tabs escaped (a
-    free-text field like a code chunk must not break the one-beat-per-line contract, which
-    legibility AND grep-ability both rest on), long strings truncated, long lists shown as a
-    count, so a single field never blows out or wraps the line."""
     if isinstance(value, (list, tuple)):
-        # repr already escapes newlines inside contained strings, so the line stays single.
         return repr(list(value)) if len(value) <= 4 else f"[{len(value)} items]"
     text = value if isinstance(value, str) else str(value)
     text = text.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
@@ -104,21 +86,16 @@ def _short(value: Any, *, limit: int = 50) -> str:
 
 
 def _producer_kind(reference: ProducerRef | None) -> str:
-    """The legible producer identity for narration — the kind (the role), not the instance id
-    (instance ids are ULIDs; the seq citation already disambiguates two beats of one kind)."""
     return "?" if reference is None else reference.kind
 
 
 def _fields(payload: Any, *, drop: frozenset[str] = frozenset()) -> str:
-    """The salient `k=v` fields of an application (or unknown substrate.*) payload. Such a payload
-    is arbitrary decoded JSON, so a value that is not an object has no fields to list."""
     if not isinstance(payload, dict):
         return ""
     bits = [f"{k}={_short(v)}" for k, v in payload.items() if k not in _ELIDE and k not in drop]
     return ", ".join(bits)
 
 
-# ── per-kind beat renderers (typed lifecycle payload) -> prose ──────────────────────────────
 def _run_started(p: RunStarted) -> str:
     if not p.run_id:
         return "Run started."
@@ -158,8 +135,6 @@ def _invalid_emission(p: ProducerEmittedInvalidEvent) -> str:
 
 def _termination_matched(p: TerminationMatched) -> str:
     if p.decision == Decision.PAUSE_AWAIT_INPUT.value:
-        # the load-bearing fact about a pause is WHAT input it awaits (review #26) — render the
-        # typed resume_condition, not a bare "pause-await-input".
         cond = p.resume_condition
         return f"Run paused -- awaiting: {cond}." if cond else "Run paused -- awaiting input."
     return f"Termination matched: {p.decision}."
@@ -181,8 +156,6 @@ def _injection_applied(p: InjectionApplied) -> str:
     return f"injection -> slot {p.target_input_slot} (route {p.route_id})."
 
 
-# kind -> its renderer; each takes the lifecycle Struct `Record.events()` decodes that kind to
-# (`Any` here because the table mixes twelve parameter types).
 _BEATS: dict[str, Callable[[Any], str]] = {
     RUN_STARTED: _run_started,
     TRIGGER_FIRED: _trigger_fired,
@@ -204,12 +177,9 @@ def _render(event: Event) -> str:
     if beat is not None:
         return beat(event.payload)
     if event.kind.startswith("substrate."):
-        # An unknown substrate.* kind (forward-compat): name it, summarise its payload, never
-        # drop it silently.
         fields = _fields(event.payload)
         short = event.kind.removeprefix("substrate.")
         return f"{short} ({fields})" if fields else short
-    # An application event — the work. "<producer> -> <Kind> (<salient fields>)".
     fields = _fields(event.payload)
     head = f"{_producer_kind(event.producer)} -> {event.kind}"
     return f"{head} ({fields})" if fields else head
@@ -218,9 +188,6 @@ def _render(event: Event) -> str:
 def narrate(
     record: Record | Path | str | Iterable[dict[str, Any]], *, lifecycle: bool = False
 ) -> Iterator[NarrationLine]:
-    """Narrate a run record beat by beat. By default suppresses the lifecycle bracketing
-    (ProducerStarted / ProducerCompleted / InjectionApplied); `lifecycle=True` includes it.
-    Yields a NarrationLine per narrated event, in seq order (the log's total order)."""
     for event in Record.of(record).events():
         if not lifecycle and event.kind in _LIFECYCLE_NOISE:
             continue
@@ -228,9 +195,6 @@ def narrate(
 
 
 def narration_summary(record: Record | Path | str | Iterable[dict[str, Any]]) -> NarrationSummary:
-    """A one-glance digest of a run record: did it finalise, how many producers ran, how many
-    failed, and what application events it produced. A finalised run with a nonzero failure
-    tally is a finalised-but-broken run — the count makes that legible."""
     counts = dict.fromkeys(
         (
             PRODUCER_STARTED,

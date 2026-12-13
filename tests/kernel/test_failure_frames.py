@@ -51,8 +51,6 @@ async def _count_three(_input: object) -> object:
 
 
 def _pinned_body(qualname: str) -> Callable[[object], AsyncIterator[Ok]]:
-    """`_count_three` under the body `__qualname__` the committed fixture's manifest records as
-    the producer fingerprint (the pre-declaration topologies registered a lambda factory)."""
 
     async def body(_input: object) -> AsyncIterator[Ok]:
         async for ok in _count_three(_input):
@@ -63,12 +61,9 @@ def _pinned_body(qualname: str) -> Callable[[object], AsyncIterator[Ok]]:
 
 
 class _Kind(StrEnum):
-    """The producer kind the committed fixtures record (a contract on the frame stream)."""
-
     P = "p"
 
 
-# ── view_failure: a View that raises in update() finalises the run (sequencer._view_failure) ──
 class _BoomView:
     deterministic = True
 
@@ -92,7 +87,6 @@ def _view_failure_topo() -> Topology:
     )
 
 
-# ── kernel_error: a TerminationPolicy whose decide() raises (RunTerminator.record_kernel_error) ──
 class _RaisingPolicy(TerminationPolicy):
     def __init__(self) -> None:
         super().__init__("raising", lambda c: Decision.CONTINUE)
@@ -106,9 +100,6 @@ def _kernel_error_topo() -> Topology:
     return Topology(producers=(p,), initial=(Initial(p, None),), termination=_RaisingPolicy())
 
 
-# ── stuck_quiescent: a policy that never finalises leaves the run quiescent forever ──
-#    (RunTerminator.fail_stuck_quiescent). The policy name rides the RunFinalised payload, so it is
-#    fixed here ("never-finalises") to keep the pinned frame deterministic.
 def _never_finalises_topo() -> Topology:
     p = Producer(_pinned_body("_never_finalises_topo.<locals>.<lambda>"), (Ok,), name=_Kind.P)
     return Topology(
@@ -155,13 +146,6 @@ async def test_stuck_quiescent_frame_stream_is_pinned(tmp_path: Path) -> None:
 
 
 async def test_planted_change_to_a_failure_frame_is_caught(tmp_path: Path) -> None:
-    """The pin is sensitive to a payload change on a failure frame: mutate the view_failure
-    RunFinalised's `view` field in a fresh run and the comparator reports the divergence at that
-    frame. This is the proof that routing the failure terminals through the one append path cannot
-    silently alter a recorded frame without a pin turning red.
-
-    Compares the tampered run against the committed fixture directly (not through `pin_frames`),
-    so this assertion never writes the fixture — even under `SUBSTRATE_REGENERATE_FIXTURES`."""
     import json
 
     root = tmp_path / "planted"
@@ -169,7 +153,7 @@ async def test_planted_change_to_a_failure_frame_is_caught(tmp_path: Path) -> No
     envs = normalize(list(read_record(root)))
     for env in envs:
         if env["kind"] == "substrate.RunFinalised":
-            env["payload"]["view"] = "tampered"  # a planted change the committed fixture lacks
+            env["payload"]["view"] = "tampered"
     committed = json.loads((_FIXTURE_DIR / "view_failure.frames.json").read_text(encoding="utf-8"))
     diffs = all_divergences(envs, committed, {})
     assert [(d.seq, d.field) for d in diffs] == [(4, "view")], (

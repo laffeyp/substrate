@@ -36,15 +36,10 @@ from substrate.agents.rate_limit import (
 
 @pytest.fixture
 def gates() -> SemaphorePool:
-    """A fresh pool per test: no cross-test bleed, nothing module-global to reset."""
     return SemaphorePool()
 
 
 class _CountingResponder:
-    """A metered backend double whose respond_to blocks on an event so a test can hold
-    requests open long enough to prove the semaphore counter matters. Returns a word-count
-    stand-in ModelResponse once released — the shape the wrapper forwards unchanged."""
-
     def __init__(self):
         self.in_flight = 0
         self.peak_in_flight = 0
@@ -73,9 +68,6 @@ class _CountingResponder:
 
 
 class _Failing429Responder:
-    """A metered backend double whose respond_to always raises ProviderStatusError with a
-    Retry-After value, so the wrapper exercises its 429 retry loop."""
-
     def __init__(self, retry_after: str | None = "3", status: int = 429):
         self.attempts = 0
         self._retry_after = None if retry_after is None else float(retry_after)
@@ -110,15 +102,13 @@ def test_two_wrappers_share_semaphore_for_same_key(gates):
     b = RateLimitedResponder(inner, key="ollama:test-model", quota=quota, gates=gates)
 
     async def _run():
-        # Fire four concurrent requests split across the two wrappers. Cap is 2,
-        # so peak_in_flight must never exceed 2.
         tasks = [
             asyncio.create_task(a.respond(ModelRequest(prompt="x"))),
             asyncio.create_task(a.respond(ModelRequest(prompt="y"))),
             asyncio.create_task(b.respond(ModelRequest(prompt="z"))),
             asyncio.create_task(b.respond(ModelRequest(prompt="w"))),
         ]
-        await asyncio.sleep(0.05)  # let scheduling settle
+        await asyncio.sleep(0.05)
         assert inner.in_flight <= 2, "gate should cap at 2 across both wrappers"
         assert inner.peak_in_flight == 2
         inner.release()
@@ -149,7 +139,6 @@ def test_wrapper_honours_retry_after_header(gates):
             rl_module.asyncio.sleep = real_sleep  # type: ignore[assignment]
 
     asyncio.run(_run())
-    # Three attempts fail, so three sleep calls — all should honour the header (2.0s).
     assert sleeps == [2.0, 2.0, 2.0], f"expected Retry-After=2 honoured, got {sleeps}"
     assert inner.attempts == 3
 
@@ -169,17 +158,6 @@ def test_wrapper_raises_typed_after_exhaustion(gates):
 
 
 def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
-    """F1 regression pin (Sprint 168, external review F1). The pre-fix shim wrapped the
-    entire retry loop in `async with sem:`; a 429 sleep pinned the slot while nothing
-    was in flight. Under sustained 429 the 2026-08-10 N=300 Pro run collapsed to 82%
-    throttled because three workers sleeping on 429 pinned all three Pro-tier slots
-    simultaneously.
-
-    This test proves the fix: with a per-key cap of 1, a first worker gets 429 and
-    starts sleeping. A second worker (a healthy peer) should be able to acquire the
-    slot during the first's sleep — proving the slot is released during retry-sleep.
-    A pre-fix implementation would deadlock this test because the first worker's
-    sleep would pin the only slot until the retry budget exhausted."""
     quota = ProviderQuota(max_concurrent_per_model=1, max_retries=3)
     failing = _Failing429Responder(retry_after="1")
     healthy = _CountingResponder()
@@ -187,19 +165,13 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
     a = RateLimitedResponder(failing, key="ollama:shared-slot", quota=quota, gates=gates)
     b = RateLimitedResponder(healthy, key="ollama:shared-slot", quota=quota, gates=gates)
 
-    # Track when the healthy peer entered its inner call vs when the failing worker
-    # exited (raised). If the fix is in place, the healthy peer enters DURING the
-    # failing worker's retry-sleep — before the failing worker finishes exhausting.
     healthy_entered_at: list[float] = []
     failing_exited_at: list[float] = []
     fake_time = [0.0]
 
-    real_sleep_ref = asyncio.sleep  # capture before we monkey-patch
+    real_sleep_ref = asyncio.sleep
 
     async def _fake_sleep(delay: float):
-        # Advance a fake clock, but yield to the event loop so peer tasks can run
-        # during the "sleep." A pure return would monopolize the loop and hide the
-        # slot-hold behavior this test is designed to expose.
         fake_time[0] += delay
         await real_sleep_ref(0.01)
 
@@ -207,7 +179,6 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
 
     async def _tracked_respond(request: ModelRequest) -> ModelResponse:
         healthy_entered_at.append(fake_time[0])
-        # Immediately release so the test finishes fast.
         healthy.release()
         return await orig_respond(request)
 
@@ -220,7 +191,6 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
         rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
         try:
             ta = asyncio.create_task(a.respond(ModelRequest(prompt="failing")))
-            # Give the failing worker a scheduling tick to acquire the slot first.
             await real_sleep(0.01)
             tb = asyncio.create_task(b.respond(ModelRequest(prompt="healthy")))
             try:
@@ -233,7 +203,6 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
 
     asyncio.run(_run())
 
-    # Healthy peer entered before the failing worker exhausted retries.
     assert healthy_entered_at, "healthy peer should have entered the inner call"
     assert failing_exited_at, "failing worker should have raised ProviderRateLimited"
     assert healthy_entered_at[0] < failing_exited_at[0], (
@@ -251,8 +220,6 @@ def test_semaphore_key_isolation(gates):
     b = RateLimitedResponder(inner_b, key="ollama:model-b", quota=quota, gates=gates)
 
     async def _run():
-        # Different keys => independent semaphores. Both should be in-flight at once
-        # even though each key's cap is 1.
         ta = asyncio.create_task(a.respond(ModelRequest(prompt="x")))
         tb = asyncio.create_task(b.respond(ModelRequest(prompt="y")))
         await asyncio.sleep(0.05)
@@ -263,14 +230,11 @@ def test_semaphore_key_isolation(gates):
         await asyncio.gather(ta, tb)
 
     asyncio.run(_run())
-    # Two distinct semaphores registered.
     assert gates._semaphores.keys() == {"ollama:model-a", "ollama:model-b"}
     assert gates._semaphores["ollama:model-a"] is not gates._semaphores["ollama:model-b"]
 
 
 def test_one_pool_two_wrappers_never_exceed_the_cap(gates):
-    """The shared-gate invariant: two wrappers for one key built through ONE pool hold ONE
-    semaphore, so 6 concurrent calls across both never put more than the cap in flight."""
     cap = 2
     quota = ProviderQuota(max_concurrent_per_model=cap)
     inner = _CountingResponder()
@@ -293,15 +257,13 @@ def test_one_pool_two_wrappers_never_exceed_the_cap(gates):
 
 
 def test_two_pools_are_independent():
-    """No cross-test bleed: a fresh pool holds none of another pool's gates, and the same key in
-    two pools gets two semaphores (what `_reset_semaphores_for_tests` used to guarantee)."""
     pool_a, pool_b = SemaphorePool(), SemaphorePool()
 
     async def _run():
         sem_a = pool_a.semaphore_for("ollama:m", 1)
         sem_b = pool_b.semaphore_for("ollama:m", 1)
         assert sem_a is not sem_b
-        assert pool_a.semaphore_for("ollama:m", 5) is sem_a  # capacity-wins-first, same pool
+        assert pool_a.semaphore_for("ollama:m", 5) is sem_a
 
     asyncio.run(_run())
     assert SemaphorePool()._semaphores == {}

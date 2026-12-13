@@ -60,7 +60,6 @@ async def _note(inp: object) -> AsyncIterator[Note]:
 
 _note_producer = Producer(_note, (Note,), deterministic=True)
 
-# One Note at start, then a pause awaiting Ask; an Ask starts another Note.
 _paused_topology = Topology(
     producers=(_note_producer,),
     initial=(Initial(_note_producer, input={"text": "first"}),),
@@ -83,9 +82,9 @@ _paused_topology = Topology(
 async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_path: Path) -> None:
     root = tmp_path / "run"
     await Runtime(root, persistent=True).run(_paused_topology)
-    big = "y" * (2 * 1024 * 1024)  # over FRAME_MAX_BYTES (1 MiB): failed the frame before
+    big = "y" * (2 * 1024 * 1024)
     await Runtime(root, persistent=True).resume(_paused_topology, resume_event=Ask(text=big))
-    envs = list(read_record(root))  # raised RecordGapError before (F020)
+    envs = list(read_record(root))
     raw_ask = [e for e in envs if e["kind"] == "Ask"][0]
     assert "$blob" in raw_ask["payload"], "the injected payload went inline"
     resolved = [e for e in read_record(root, resolve_blobs=True) if e["kind"] == "Ask"][0]
@@ -158,9 +157,9 @@ def test_a_resumed_session_mid_turn_is_not_paused() -> None:
         _env(5, PRODUCER_STARTED, {"producer": b}),
     ]
     g = run_graph(envs)
-    assert g.status == RunStatus.INCOMPLETE  # was PAUSED (F029)
+    assert g.status == RunStatus.INCOMPLETE
     running = [i for i in g.instances if i.instance == "b"][0]
-    assert running.status == "running"  # was "interrupted"
+    assert running.status == "running"
 
 
 def test_a_frame_holding_nan_is_cut_not_a_crash() -> None:
@@ -181,7 +180,7 @@ def test_a_torn_last_sidecar_line_is_skipped(tmp_path: Path) -> None:
 
 async def test_narration_reads_an_offloaded_payloads_fields(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    big = "z" * (BLOB_THRESHOLD_BYTES + 1)  # over BLOB_THRESHOLD_BYTES (64 KiB)
+    big = "z" * (BLOB_THRESHOLD_BYTES + 1)
 
     async def _big(inp: object) -> AsyncIterator[Note]:
         yield Note(text=big)

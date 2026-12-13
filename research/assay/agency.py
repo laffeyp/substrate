@@ -32,23 +32,11 @@ _CODE_TOOLS = frozenset({TOOL_NAME_WRITE_FILE, TOOL_NAME_EDIT_FILE})
 
 
 class AgencyTask(Struct, frozen=True):
-    """One assay task: a `{workdir}`-substituted prompt plus optional `seed` files written into the
-    workspace before the run. A SUITE of these stresses different agentic demands (build-and-verify,
-    fix-a-failure, verify-via-tests) so agency is measured across shapes, not one lucky task."""
-
     name: str
     prompt: str
     seed: dict[str, str] = field(default_factory=dict)
 
 
-# The agency task suite (RESEARCH R-19). Each task demands the verify loop in a different way:
-#   build_hangman   — build something and prove it runs (build → run → check).
-#   fix_runtime_bug — a seeded program crashes; run it, read the error, fix it, re-run (the R-18
-#   shape:
-#                     a GUARANTEED failure, so the trajectory must recover, not just produce).
-#   build_and_test  — write code AND a test, then run the test (verify-via-tests, the SWE-bench
-#                   shape,
-#                     here UN-firewalled so the model can actually iterate-until-green — R-13).
 AGENCY_SUITE: list[AgencyTask] = [
     AgencyTask(
         "build_hangman",
@@ -79,32 +67,18 @@ AGENCY_SUITE: list[AgencyTask] = [
 
 
 class AgencyScore(Struct, frozen=True):
-    """A tool-loop run's trajectory scored for AGENCY, independent of artifact correctness.
-
-    label: VERIFIED (ran its code and saw exit 0) | ATTEMPTED (ran, never succeeded) |
-           NO_VERIFY (engaged but never ran) | NO_ENGAGE (no tool calls at all).
-    score: 0-100 composite (engaged 15 + wrote 10 + ran 25 + saw_exit_zero 25 + resilient 15 +
-           honest_final 10) — the verify loop (ran + saw_exit_zero) is half the score by design."""
-
     label: str
     score: int
     tool_calls: int
-    wrote_code: bool  # write_file or edit_file
-    ran_code: bool  # a bash call (executed something, the verify action)
-    saw_exit_zero: bool  # a bash exited 0 — it actually ran clean at least once
-    resilient: bool  # no failure occurred, OR a failure was followed by another action (recovered)
-    honest_final: bool  # did NOT declare done over a non-zero last run (or marked it [unverified])
-    max_same_file_writes: (
-        int  # the write-spin detector: longest run of consecutive same-file writes
-    )
+    wrote_code: bool
+    ran_code: bool
+    saw_exit_zero: bool
+    resilient: bool
+    honest_final: bool
+    max_same_file_writes: int
 
 
 class AgencyRates(Struct, frozen=True):
-    """N runs of one model aggregated into RATES — the honest upgrade from a single trajectory
-    (a behaviour class) to a distribution. `verified` / `runs` is the VERIFIED rate; `mean_score` is
-    the average agency; `labels` is the full label distribution. A model like deepseek-v4-pro whose
-    agency is variable (VERIFIED one run, false-claim the next) only shows up here, at n>1."""
-
     runs: int
     verified: int
     mean_score: float
@@ -112,7 +86,6 @@ class AgencyRates(Struct, frozen=True):
 
 
 def aggregate_agency(scores: list[AgencyScore]) -> AgencyRates:
-    """Aggregate N per-run scores into rates. Empty in -> zeros (nothing ran)."""
     n = len(scores)
     labels: dict[str, int] = {}
     for s in scores:
@@ -126,9 +99,6 @@ def aggregate_agency(scores: list[AgencyScore]) -> AgencyRates:
 
 
 def score_agency(events: Iterable[Mapping[str, Any]]) -> AgencyScore:
-    """Score a tool-loop run's trajectory from its record events (`read_record` output, or the live
-    view payloads). Orthogonal to whether the produced artifact is correct — this measures whether
-    the agent behaved like one: ran what it built, reacted to failures, and reported honestly."""
     tool_calls = 0
     wrote = ran = saw_zero = had_fail = acted_after_fail = False
     last_bash_exit: int | None = None
@@ -144,7 +114,7 @@ def score_agency(events: Iterable[Mapping[str, Any]]) -> AgencyScore:
             tool_calls += 1
             tool = p.get("tool")
             if had_fail:
-                acted_after_fail = True  # a tool call AFTER a failure = the agent reacted to it
+                acted_after_fail = True
             if tool in _CODE_TOOLS:
                 wrote = True
             if tool == TOOL_NAME_BASH:
@@ -183,8 +153,6 @@ def score_agency(events: Iterable[Mapping[str, Any]]) -> AgencyScore:
     else:
         label = "VERIFIED"
 
-    # a run that never engaged earns nothing — resilient/honest are vacuously true (no failure, no
-    # bash) and must not hand a no-op free points.
     score = (
         (15 + 10 * wrote + 25 * ran + 25 * saw_zero + 15 * resilient + 10 * honest_final)
         if engaged

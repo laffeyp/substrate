@@ -29,25 +29,19 @@ from .vocabulary import (
     LanguageStream,
 )
 
-# The producer's input keys, written by `language_input` and read here only.
 _TURN_INDEX = "turn_index"
 _FROM_SEQ = "from_seq"
 _TO_SEQ = "to_seq"
 
 
 def language_input(turn_index: int, from_seq: int, to_seq: int) -> dict[str, int]:
-    """The `language-on-reply` trigger's input: the turn, from its UserMessage to its final
-    reply."""
     return {_TURN_INDEX: turn_index, _FROM_SEQ: from_seq, _TO_SEQ: to_seq}
 
 
 def language_producer_factory(own_record: Callable[[], Path]) -> Callable[[], Any]:
-    """The producer body factory; `own_record` names the run's record (the model step's)."""
     from . import LanguageDrift, LanguageProfile, ModelReply, UserMessage
 
     def _series(earlier: list[LanguageProfile], stream: LanguageStream) -> list[LanguageProfile]:
-        """A stream's earlier profiles in record order: user messages, or final replies (the
-        replies a relation `final` profile names)."""
         if stream is not LanguageStream.MODEL:
             return [p for p in earlier if p.stream is stream]
         finals = {
@@ -112,7 +106,6 @@ def language_producer_factory(own_record: Callable[[], Path]) -> Callable[[], An
             for e in read_range(root, 0, first - 1)
             if e["kind"] == LanguageProfile.__name__
         ]
-        # The final reply is the turn's last: `language-on-reply` fires on it.
         newest = {LanguageStream.MODEL: reply_profiles[-1]}
         if not delegate:
             newest[LanguageStream.USER] = user_profile

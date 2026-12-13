@@ -66,14 +66,6 @@ def pair_coding_application(
     reviewer_driver_model: str,
     workspace: str,
 ) -> tuple["SessionManifest", "SessionManifest"]:
-    """Register the builder + reviewer pair. Returns both manifests.
-
-    The reviewer's `composite_of` points at the builder's session_id so
-    's cascade end/rm ties the lifecycle. Neither session
-    fires a turn here — this call only registers manifests; the daemon
-    returns both session_ids to the caller, who drives turns via
-    `POST /api/session/<id>/turn`.
-    """
     workspace_path = Path(workspace).expanduser().resolve()
     workspace_path.mkdir(parents=True, exist_ok=True)
 
@@ -113,5 +105,3 @@ def pair_coding_application(
 
 
 __all__ = ["pair_coding_application"]
-
-# spec-audit: 2026-09-01

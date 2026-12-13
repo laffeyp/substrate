@@ -63,7 +63,7 @@ def test_the_history_view_scales_by_the_first_call() -> None:
     )
     state = view.value()
     assert state.first_call_scale == 2.0
-    assert state.scale == 4.0  # the totals' ratio, clamped, as before; a harness no longer uses it
+    assert state.scale == 4.0
 
 
 FAKE_HARNESS = """
@@ -113,9 +113,7 @@ def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) 
         make_repository=False,
     )
     for word in ("alpha", "bravo"):
-        text = (
-            word + " "
-        ) * 170  # ~1,000 characters: ~250 tokens by Substrate's count, ~500 by the harness's
+        text = (word + " ") * 170
 
         def build(_m: SessionManifest, _root: Path, text: str = text) -> UserMessage:
             return UserMessage(
@@ -131,6 +129,4 @@ def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) 
     assert all(isinstance(u.get("first_call_prompt_tokens"), int) for u in replies)
     compacted = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
     assert compacted, "the second turn did not compact"
-    # v0.22 (§ AG, K352): a Claude Code session counts with the tokenizer times 1.5; the first
-    # call's figure stays on the reply beside it.
     assert compacted[-1]["token_scale"] == 1.5

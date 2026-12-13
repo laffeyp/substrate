@@ -30,7 +30,6 @@ _SYSTEM = "you are a terse incident analyst; name the sequence number"
 @pytest.mark.asyncio
 @pytest.mark.parametrize("system", ["", _SYSTEM], ids=["empty-system", "non-empty-system"])
 async def test_respond_is_byte_identical_to_call_responder_metered(system: str) -> None:
-    """respond == call_responder_metered on a seeded DeterministicResponder, both system cases."""
     responder = DeterministicResponder(seed=395)
 
     old_text, old_usage = await call_responder_metered(responder, _PROMPT, system=system)
@@ -39,10 +38,8 @@ async def test_respond_is_byte_identical_to_call_responder_metered(system: str) 
     assert isinstance(new, ModelResponse)
     assert isinstance(new.usage, ModelUsage)
 
-    # text byte-identical
     assert new.text == old_text
 
-    # usage byte-identical, field by field (named so a divergence points at the field)
     assert new.usage == old_usage
     assert new.usage.model == old_usage.model == "DeterministicResponder"
     assert new.usage.prompt_tokens == old_usage.prompt_tokens
@@ -53,9 +50,6 @@ async def test_respond_is_byte_identical_to_call_responder_metered(system: str) 
 
 @pytest.mark.asyncio
 async def test_respond_system_changes_the_prompt() -> None:
-    """A non-empty system is not inert: it folds into the deterministic prompt (joined_prompt), so a
-    system-bearing request yields different text and a larger prompt-token count than a bare one.
-    This guards against a respond that silently drops request.system."""
     responder = DeterministicResponder(seed=395)
 
     bare = await responder.respond(ModelRequest(prompt=_PROMPT))

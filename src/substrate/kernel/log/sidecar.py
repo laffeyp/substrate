@@ -29,13 +29,6 @@ from typing import Any
 
 
 class Sidecar:
-    """A buffered off-bus JSONL sink under `<root>/sidecar/<name>.jsonl`.
-
-    `record()` appends a dict to the in-memory buffer (never touches disk on the hot path);
-    `flush()` writes the buffered records and clears the buffer. The runtime flushes off the
-    cycle (between cycles / at fsync boundaries / at close). Records are plain JSON objects;
-    they carry the observed `seq` but are never themselves sequence-numbered."""
-
     def __init__(self, root: Path | str, name: str) -> None:
         self._dir = Path(root) / "sidecar"
         self._dir.mkdir(parents=True, exist_ok=True)
@@ -47,12 +40,9 @@ class Sidecar:
         return self._path
 
     def record(self, entry: dict[str, Any]) -> None:
-        """Buffer one off-bus record. Off the hot path: no I/O here."""
         self._buf.append(entry)
 
     def flush(self) -> None:
-        """Append the buffered records to the JSONL file and clear the buffer. Plain text
-        append; no fsync coupling to the bus writer (the sidecar is not the record)."""
         if not self._buf:
             return
         lines = b"".join(
@@ -65,11 +55,6 @@ class Sidecar:
 
 
 class DiagnosticSidecar:
-    """The §3.8 diagnostic sidecar: non-firing predicate evals + budget-violation
-    observations, keyed by observed seq, never sequence-numbered. Off-hot-path (buffered).
-    A disabled run holds no instance and never calls these methods, so the bus log is
-    bit-identical with diagnostics on or off (conformance check 14)."""
-
     def __init__(self, root: Path | str) -> None:
         self._sink = Sidecar(root, "diagnostics")
 
@@ -80,7 +65,6 @@ class DiagnosticSidecar:
     def predicate_evaluated(
         self, *, seq: int, predicate_id: str, result: bool, elapsed_us: float
     ) -> None:
-        """Record a (typically non-firing) predicate evaluation observed at `seq`."""
         self._sink.record(
             {
                 "observed_seq": seq,
@@ -93,7 +77,6 @@ class DiagnosticSidecar:
     def budget_violation(
         self, *, seq: int, predicate_id: str, measured_us: float, count: int
     ) -> None:
-        """Record an over-budget predicate observation at `seq` (the kth consecutive)."""
         self._sink.record(
             {
                 "observed_seq": seq,
@@ -109,9 +92,6 @@ class DiagnosticSidecar:
 
 
 class WriterStatsSidecar:
-    """The §6.4 writer-stats sidecar: operator metrics sampled periodically when
-    `--writer-stats` is enabled. Off-bus; never sequence-numbered."""
-
     def __init__(self, root: Path | str) -> None:
         self._sink = Sidecar(root, "writer_stats")
 
@@ -120,7 +100,6 @@ class WriterStatsSidecar:
         return self._sink.path
 
     def sample(self, metrics: dict[str, Any]) -> None:
-        """Record one metrics sample (cycles_per_sec, admission_depth, …, §6.4)."""
         self._sink.record(dict(metrics))
 
     def flush(self) -> None:
@@ -128,8 +107,6 @@ class WriterStatsSidecar:
 
 
 def read_sidecar(path: Path | str) -> list[dict[str, Any]]:
-    """Read an off-bus sidecar JSONL file into a list of records (read-only). Used by
-    `substrate stats` and dashboards; returns [] if the file does not exist."""
     p = Path(path)
     if not p.exists():
         return []
@@ -140,6 +117,6 @@ def read_sidecar(path: Path | str) -> list[dict[str, Any]]:
             out.append(json.loads(line))
         except json.JSONDecodeError:
             if i == len(lines) - 1:
-                break  # the flush is a plain append; a crash mid-write leaves a cut last line
+                break
             raise
     return out

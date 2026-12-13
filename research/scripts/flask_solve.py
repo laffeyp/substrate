@@ -25,9 +25,6 @@ REPO_URL = "https://github.com/pallets/flask"
 
 
 def diff_to_search_replace(diff: str) -> str:
-    """Convert a unified git diff into the solver's SEARCH/REPLACE block format — one block per
-    hunk. SEARCH = the hunk's context + removed lines (the original); REPLACE = context + added
-    lines (the new)."""
     lines = diff.splitlines()
     out: list[str] = []
     path: str | None = None
@@ -51,7 +48,6 @@ def diff_to_search_replace(diff: str) -> str:
                 elif h.startswith(" "):
                     search.append(h[1:])
                     replace.append(h[1:])
-                # "\ No newline at end of file" and blank separators are ignored
                 i += 1
             if path and (search or replace):
                 out.append(
@@ -94,10 +90,6 @@ def main() -> None:
         sys.exit(2)
     gold_files = {ln[6:] for ln in inst["patch"].splitlines() if ln.startswith("+++ b/")}
 
-    # normalized-CONTENT equivalence (review #64): file-set match is too weak — it would pass a
-    # patch that touches the right file with WRONG/partial content. Compare the actual +/- change
-    # bodies (as a set, so git's hunk regrouping doesn't matter) and HALT loudly on any converter
-    # mangle BEFORE grading, so a gold-fed run is self-verifying across instances.
     def _changes(d: str) -> list[str]:
         return sorted(
             ln.rstrip()
@@ -112,7 +104,6 @@ def main() -> None:
         sys.exit(2)
     print("produced patch is content-equivalent to the gold fix (self-verified)")
 
-    # === STAGE 2: run the full pipeline with the known fix, then grade with the oracle ===
     import asyncio
 
     from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage

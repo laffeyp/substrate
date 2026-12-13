@@ -11,10 +11,6 @@ from __future__ import annotations
 
 
 def describe_error(exc: BaseException, *, _depth: int = 0) -> str:
-    """An exception as the text a record or a message carries (design spec §6.2:
-    the detail names the place, the value and the rule). `TypeName: str(exc)`, the class alone when
-    `str` is empty, then `; caused by ...` for an explicit `__cause__`, three levels at most.
-    `repr()` is not used: for an `OSError` it keeps errno and the OS text and drops the path."""
     text = str(exc)
     head = f"{type(exc).__name__}: {text}" if text else type(exc).__name__
     cause = exc.__cause__
@@ -24,36 +20,30 @@ def describe_error(exc: BaseException, *, _depth: int = 0) -> str:
 
 
 class SubstrateError(Exception):
-    """Base for all substrate-raised exceptions."""
+    pass
 
 
 class FrameTooLargeError(SubstrateError):
-    """A framed event exceeds FRAME_MAX_BYTES; the payload belongs in the blob
-    store (technical §3.3)."""
+    pass
 
 
 class TornFrameError(SubstrateError):
-    """A frame line is unparseable or missing its crc (recovery cut point, §3.3)."""
+    pass
 
 
 class CRCMismatchError(SubstrateError):
-    """A frame's recomputed crc32 does not match its stored crc (torn write, §3.3)."""
+    pass
 
 
 class RecordIncompleteError(SubstrateError):
-    """A record has no terminal substrate.RunFinalised (e.g. torn at seq N, §5.2)."""
+    pass
 
 
 class RecordGapError(SubstrateError):
-    """The read path found a hole in the seq sequence — a sealed segment lost (deleted, truncated
-    mid-frame, or corrupted) so the yielded stream is non-contiguous. Per technical §3.5/§3.6 a gap
-    proves data loss and the reader MUST report it rather than silently fold it away."""
+    pass
 
 
 class UnsupportedFrameVersion(SubstrateError):
-    """A frame's schema version is newer than this reader supports (product spec F-SCHEMA-3: honest
-    refusal, not reinterpretation). Names the kind and the version the frame carries."""
-
     def __init__(self, kind: str, version: int, supported: int) -> None:
         self.kind = kind
         self.version = version
@@ -65,40 +55,30 @@ class UnsupportedFrameVersion(SubstrateError):
 
 
 class FsyncError(SubstrateError):
-    """fsync failed; the medium is untrustworthy. The writer must NOT write
-    RunFinalised on it — close, crash, let recovery report the truncated tail
-    (technical §5.2, the fsyncgate lesson)."""
+    pass
 
 
 class BusLockedError(SubstrateError):
-    """A persistent-bus root is already locked by another runtime (technical §11).
-    Carries the advisory lock contents (pid, hostname, start time)."""
-
     def __init__(self, message: str, advisory: dict[str, object] | None = None) -> None:
         super().__init__(message)
         self.advisory = advisory or {}
 
 
 class UnsupportedPlatformError(SubstrateError):
-    """A correctness primitive is unavailable on this platform — e.g. persistent
-    buses on Windows (technical §11; N-PORT-1). Raised at configuration time."""
+    pass
 
 
 class ReentrantAppendError(SubstrateError):
-    """A submit() was reached synchronously from inside the append cycle
-    (View/Predicate/input_builder/transform) — a programming bug (technical §6.2)."""
+    pass
 
 
 class InputTypeError(SubstrateError):
-    """A resolved Producer input contains a type outside the accepted set (technical §8.3 /
-    F-PROD-3, amended 2026-10-09): raw bytes, handles, datetimes, arbitrary objects, mutable
-    Structs or non-string mapping keys. Each Producer receives its own copy of the recorded
-    input, decoded from the canonical bytes the record holds."""
+    pass
 
 
 class ProducerNotFound(SubstrateError):
-    """A provenance/inspection query named a Producer instance not in the record."""
+    pass
 
 
 class SequenceOutOfRange(SubstrateError):
-    """A view_at / inspection query named a sequence number outside the record."""
+    pass

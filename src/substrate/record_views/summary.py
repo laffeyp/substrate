@@ -13,9 +13,6 @@ from ..kernel.log.record_reader import read_first_envelope, read_record
 
 
 def run_name(record_root: str) -> str | None:
-    """The name the run was started under: `RunStarted.payload.name`, which the caller of
-    `Runtime.run(..., name=...)` writes. None when the record is unreadable, empty, does not open
-    with `RunStarted`, or carries no string name. Reads only the record's first line."""
     try:
         envelope = read_first_envelope(Path(record_root))
     except Exception:  # noqa: BLE001 — unreadable record: the filter treats it as no-match.
@@ -28,8 +25,6 @@ def run_name(record_root: str) -> str | None:
 
 
 def terminal_output(record_root: str) -> Any:
-    """The payload of the record's last envelope whose kind is not `substrate.*`: the
-    application's terminal (Verdict, Solved, Synthesis). None on an empty or unreadable record."""
     try:
         envelopes = list(read_record(Path(record_root)))
     except Exception:  # noqa: BLE001 — a torn record is a real state; no output

@@ -19,8 +19,6 @@ from .vocabulary import (
 
 
 def handoff_calls(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """One row per turn: `turn` (its index), `position` (the handoff position the turn ran
-    under), `model`, `calls` (topology calls in the turn) and `tools` (their names, in order)."""
     position = str(HANDOFF_DEFAULT)
     model = ""
     rows: list[dict[str, Any]] = []
@@ -34,8 +32,6 @@ def handoff_calls(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
             Control.HANDOFF,
             "driver",
         ):
-            # A change is recorded at its turn's first model step, after the turn's message: it
-            # applies to the turn already open (§ P.4).
             key = "position" if payload.get("field") == Control.HANDOFF else "model"
             value = str(payload.get("new") or (HANDOFF_DEFAULT if key == "position" else model))
             if key == "position":

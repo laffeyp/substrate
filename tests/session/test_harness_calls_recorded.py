@@ -39,6 +39,5 @@ def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
     reply = next(e["payload"] for e in events if e["kind"] == "ModelReply")
     assert reply["text"].endswith("done") and reply["stop_reason"] == "end_turn"
     assert reply["usage"]["estimated"] is False
-    # The calls come before the reply, and nothing ran Substrate's own tool producer.
     assert kinds.index("HarnessToolCall") < kinds.index("ModelReply")
     assert "ToolCall" not in kinds and "ToolResult" not in kinds

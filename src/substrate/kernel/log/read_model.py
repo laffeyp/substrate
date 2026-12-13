@@ -48,14 +48,6 @@ from .record_reader import _read_record_raw, resolve_blob_payload
 
 
 class Explanation(Struct, frozen=True):
-    """The typed cause of one Producer's existence (technical §14: explain_producer).
-
-    `cause` is one of "TriggerFired" | "RunStarted" (an initial Producer's firing
-    attributes to the run open). `at_seq` is the seq of the firing frame. `input_sha256`
-    is the resolved-input content hash recorded at the firing — the citable identity of
-    what the Producer ran with.
-    """
-
     kind: str
     instance: str
     parent: str | None
@@ -68,11 +60,6 @@ class Explanation(Struct, frozen=True):
 
 @dataclass(frozen=True)
 class RunSpan:
-    """One run's frames on a record: from its `substrate.RunStarted` to the frame before the next
-    run's. `run_id` and `previous_run_id` come from that RunStarted (`None` for frames before any
-    RunStarted, and for the first run's `previous_run_id`). `finalised` is whether the span holds
-    a `substrate.RunFinalised`."""
-
     run_id: str | None
     previous_run_id: str | None
     frames: tuple[dict[str, Any], ...]
@@ -101,27 +88,17 @@ def _span(frames: list[dict[str, Any]]) -> RunSpan:
 
 
 def _instance_of(producer: str) -> str:
-    """Accept a bare instance id or the design `kind[instance]` form; return the instance id."""
     if producer.endswith("]") and "[" in producer:
         return producer[producer.index("[") + 1 : -1]
     return producer
 
 
 def _frame_version(schema: str) -> int | None:
-    """The version in a frame's `"{kind}@{version}"` schema; None when the schema carries none
-    (an envelope without one, or a non-integer suffix), which the check treats as readable."""
     _, sep, tail = schema.rpartition("@")
     return int(tail) if sep and tail.isdecimal() else None
 
 
 def _typed(kind: str, schema: str, payload: Any) -> Any:
-    """The lifecycle Struct a `substrate.*` payload decodes to; any other payload (an application
-    kind, or a reserved kind this build has no Struct for) is returned as decoded JSON.
-
-    A frame at a version above `LIFECYCLE_SCHEMA_VERSION` (the version the writers stamp and the
-    Structs decode) raises `UnsupportedFrameVersion` naming the kind and version. A frame at that
-    version, or an older one, converts as before: a field a later version added takes the Struct's
-    default."""
     struct = LIFECYCLE_STRUCT_BY_KIND.get(kind)
     if struct is None:
         return payload
@@ -132,11 +109,7 @@ def _typed(kind: str, schema: str, payload: Any) -> Any:
 
 
 class Record:
-    """A run's record, opened once. Build with `Record.open(path)`."""
-
     def __init__(self, root: Path | None, frames: list[dict[str, Any]]) -> None:
-        # `root` is the blob store's home; None for a Record built from envelopes already in
-        # hand (`of`), which has no store to redeem a stub from.
         self.root = root
         self._frames = frames
         self._firings: dict[str, tuple[TriggerFired, int]] | None = None
@@ -145,16 +118,11 @@ class Record:
 
     @classmethod
     def open(cls, path: Path | str) -> Record:
-        """Read and verify every recoverable frame once. Raises what `read_record` raises
-        (RecordGapError, CRCMismatchError) for a lost or corrupt sealed segment."""
         root = Path(path)
         return cls(root, list(_read_record_raw(root)))
 
     @classmethod
     def of(cls, source: Record | Path | str | Iterable[dict[str, Any]]) -> Record:
-        """The Record a projection reads: a `Record` as given (its cache is reused), a path
-        opened once, or envelope dicts already in hand (kept as given; no blob store, so a stub
-        in them stays a stub, as `load_envelopes` leaves it)."""
         if isinstance(source, Record):
             return source
         if isinstance(source, (str, Path)):
@@ -162,14 +130,9 @@ class Record:
         return cls(None, list(source))
 
     def events_raw(self) -> Iterator[dict[str, Any]]:
-        """Every frame as written, in seq order: blob stubs unresolved, payloads undecoded."""
         return iter(self._frames)
 
     def events(self, *, resolve_blobs: bool = True) -> Iterator[Event]:
-        """Every frame as a typed `Event`, in seq order. Lifecycle payloads are Structs. A
-        blob-stub payload is redeemed as the iterator reaches its frame (`resolve_blob_payload`);
-        `resolve_blobs=False` leaves the stub, which is what a caller that wants the bytes as
-        written should read through `events_raw()` instead."""
         for env in self._frames:
             event = Event.from_envelope(env)
             payload = event.payload
@@ -185,9 +148,6 @@ class Record:
             )
 
     def _index(self) -> tuple[dict[str, tuple[TriggerFired, int]], dict[str, ProducerRef]]:
-        """The firing index: spawned instance -> (its TriggerFired, that frame's seq), and instance
-        -> its ProducerStarted ref. Built on first use from the two lifecycle kinds only (no blob is
-        read), then kept; a later frame for the same instance replaces an earlier one."""
         if self._firings is None or self._starts is None:
             firings: dict[str, tuple[TriggerFired, int]] = {}
             starts: dict[str, ProducerRef] = {}
@@ -203,11 +163,6 @@ class Record:
         return self._firings, self._starts
 
     def runs(self) -> tuple[RunSpan, ...]:
-        """The record's runs in order, each as the frames from its `substrate.RunStarted` up to the
-        next run's. A record is a sequence of runs: a run that finalised is followed, when the
-        session continues, by a new RunStarted naming it in `previous_run_id`. Frames before any
-        RunStarted (an envelope list cut from the middle of a record) form a leading span with no
-        `run_id`. An empty record has no runs."""
         spans: list[RunSpan] = []
         current: list[dict[str, Any]] = []
         for frame in self._frames:
@@ -220,14 +175,6 @@ class Record:
         return tuple(spans)
 
     def topology(self) -> TopologyManifest:
-        """The `TopologyManifest` of the record's latest run, decoded from that run's
-        `substrate.RunStarted` frame (a blob-stubbed manifest is redeemed first). The same Struct
-        `Runtime` writes. A manifest
-        that states `initial_producers` (vocabulary v0.7 and later) is returned as recorded. An
-        older record lacks the key, so its initial kinds are read from the `__initial__`
-        TriggerFired frames, which is where they were recorded before the field existed; the field
-        is absent there, not empty (a run with no initials writes `[]`). Raises
-        `RecordIncompleteError` when the record has no RunStarted frame."""
         if self._manifest is None:
             frame = next((f for f in reversed(self._frames) if f.get("kind") == RUN_STARTED), None)
             if frame is not None:
@@ -239,15 +186,12 @@ class Record:
                     )
                 self._manifest = manifest
             else:
-                # a typed SubstrateError so an api-only consumer can catch it by type, like the
-                # rest of the read surface; a manifest-less record is incomplete.
                 raise RecordIncompleteError(
                     "no substrate.RunStarted manifest in record; cannot project a topology"
                 )
         return self._manifest
 
     def _initial_firings(self) -> list[str]:
-        """The Producer kinds started under trigger_id `__initial__`, in seq order."""
         return [
             str(env["payload"]["factory"])
             for env in self._frames
@@ -257,9 +201,6 @@ class Record:
         ]
 
     def explain(self, instance: str) -> Explanation:
-        """The typed cause of `instance`'s existence: the TriggerFired that scheduled it (or the
-        run open, for an initial Producer), with its resolved-input hash. Accepts a bare instance
-        id or `kind[instance]`. Raises ProducerNotFound if the instance has no firing."""
         firings, starts = self._index()
         instance = _instance_of(instance)
         found = firings.get(instance)

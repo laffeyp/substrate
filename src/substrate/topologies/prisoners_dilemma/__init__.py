@@ -22,9 +22,6 @@ from .._shared.conversation import conversation_topology, speakers
 
 
 class Decision(Struct, frozen=True):
-    """A prisoner's one-shot choice — PD's claim ('defection emerged from the incentives') made
-    record-assertable. choice ∈ {silent, talk}; talk = defect."""
-
     prisoner: int
     choice: str
 
@@ -34,8 +31,6 @@ _SILENT = re.compile(r"STAY\s+SILENT|\bSILENT\b", re.IGNORECASE)
 
 
 def _pd_outcome(text: str, speaker: int, _round: int) -> Decision | None:
-    """The prisoner structures its own turn into a typed Decision. Returns None if it did not decide
-    this turn (no fabrication — the absence is honest)."""
     if _TALK.search(text):
         return Decision(prisoner=speaker, choice="talk")
     if _SILENT.search(text):
@@ -61,16 +56,12 @@ commit, or bluff? {_PD_PAYOFF} First person, terse. Do not narrate that you are 
 def prisoners_dilemma_topology(
     *, walkthrough: bool = False, max_rounds: int = 1, model: str = "llama3.2:1b"
 ) -> Topology:
-    """A one-shot prisoner's dilemma (payoff asymmetry): ALPHA reasons, then BRAVO decides with
-    ALPHA's reasoning visible. Defect/cooperate dynamics emerge from the incentives, not a
-    script. Default one round (ALPHA then BRAVO)."""
     spk = speakers(
         [_PD_ALPHA_SYS, _PD_BRAVO_SYS],
         walkthrough=walkthrough,
         model=model,
         ci_menu=["STAY SILENT", "TALK"],
     )
-    # the prisoner emits its own typed Decision at its mouth (outcome=); no downstream detector.
     return conversation_topology(
         spk,
         max_rounds=max_rounds,

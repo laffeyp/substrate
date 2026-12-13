@@ -62,9 +62,6 @@ def test_events_are_typed_in_seq_order_and_match_the_dicts():
 
 
 def test_every_lifecycle_kind_has_a_struct():
-    # The projections read RunStarted, TriggerFired, ProducerStarted, RunFinalised and (narrate) the
-    # rest of the twelve; events() covers all twelve, so none is left as a bare dict. The committed
-    # record that writes all twelve kinds decodes each one to its Struct.
     assert set(LIFECYCLE_STRUCT_BY_KIND) == set(LIFECYCLE_KINDS)
     events = list(Record.open(committed_record("every_lifecycle_kind")).events())
     assert {e.kind for e in events if e.kind in LIFECYCLE_STRUCT_BY_KIND} == set(LIFECYCLE_KINDS)
@@ -105,7 +102,6 @@ def test_opening_once_reads_the_file_once(monkeypatch):
     assert len(calls) == 1
 
 
-# ── blob Claim Check ─────────────────────────────────────────────────────────────────────────
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1
 
 
@@ -153,7 +149,6 @@ async def test_blob_stub_resolves_by_default_and_is_raw_through_the_raw_path(tmp
 
     raw = next(e for e in record.events_raw() if e["kind"] == "Big")
     assert set(raw["payload"]) == {"$blob", "bytes"}
-    # read_record keeps its flag and default: the stub, unless asked.
     assert set(next(e for e in read_record(root) if e["kind"] == "Big")["payload"]) == {
         "$blob",
         "bytes",
@@ -163,12 +158,10 @@ async def test_blob_stub_resolves_by_default_and_is_raw_through_the_raw_path(tmp
     assert resolved.payload == {"blob": "x" * BLOB_LEN}
     stub = next(e for e in record.events(resolve_blobs=False) if e.kind == "Big")
     assert set(stub.payload) == {"$blob", "bytes"}
-    # the cache was not rewritten by resolving
     assert set(next(e for e in record.events_raw() if e["kind"] == "Big")["payload"]) == {
         "$blob",
         "bytes",
     }
-    # the firing index survives an offloaded application frame (the index reads lifecycle only)
     saw_instance = next(
         e.payload.instance
         for e in record.events()

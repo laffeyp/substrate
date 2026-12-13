@@ -23,14 +23,10 @@ import tempfile
 import threading
 from pathlib import Path
 
-# The identity of the first commit when the user has none configured; their own is used otherwise.
 _FALLBACK_NAME = "Substrate"
 _FALLBACK_EMAIL = "substrate@localhost"
 _FIRST_COMMIT_MESSAGE = "Substrate: the workspace as it was when the session opened"
 
-# One lock per workspace path: two sessions opening on one folder at once would both `git init`, and
-# the second commit would hit the first's index.lock. Substrate is one app per machine, so a
-# process-wide lock covers it.
 _LOCKS: dict[Path, threading.Lock] = {}
 _LOCKS_GUARD = threading.Lock()
 
@@ -49,7 +45,6 @@ def _git(
 
 
 def is_inside_repository(path: Path) -> bool:
-    """Whether `path` is inside a git working tree."""
     result = _git(path, "rev-parse", "--is-inside-work-tree")
     return result.returncode == 0 and result.stdout.strip() == "true"
 
@@ -67,10 +62,6 @@ def _commit_env(path: Path) -> dict[str, str]:
 
 
 def ensure_repository(path: Path) -> bool:
-    """Make `path` a git repository with one commit of what it holds, unless it is already inside
-    one. Returns whether it made one: False also when git is not installed, so a machine without git
-    still opens sessions, on a plain folder. Raises `RuntimeError` naming git's error when git
-    fails."""
     path = Path(path).expanduser().resolve()
     path.mkdir(parents=True, exist_ok=True)
     if shutil.which("git") is None:
@@ -95,8 +86,6 @@ def _init_with_first_commit(path: Path) -> bool:
 
 
 def make_worktree(repo: Path, branch: str, dest: Path) -> Path:
-    """A worktree of `repo` at `dest` on `branch`, made from the repository's HEAD. Reuses `dest`
-    when it exists. Raises `ValueError` when `repo` is not a git repository."""
     repo = Path(repo).expanduser().resolve()
     dest = Path(dest).expanduser().resolve()
     if not repo.is_dir() or not is_inside_repository(repo):
@@ -111,9 +100,6 @@ def make_worktree(repo: Path, branch: str, dest: Path) -> Path:
 
 
 def worktree_diff(wt: Path) -> dict[str, object]:
-    """What changed in a worktree: `git diff` including new files, and the changed-file list.
-    Read-only: new files are marked intent-to-add in a scratch copy of the index
-    (`GIT_INDEX_FILE`), so the worktree's own index is never written."""
     wt = Path(wt).expanduser().resolve()
     if not (wt / ".git").exists():
         raise ValueError(f"{wt} is not a git worktree")
@@ -131,9 +117,6 @@ def worktree_diff(wt: Path) -> dict[str, object]:
 
 
 def make_detached_worktree(repo: Path, ref: str, dest: Path) -> Path:
-    """A worktree of `repo` at `dest`, checked out at `ref` with no branch, so reading it moves no
-    branch (a review's view of its target, K331). Reuses `dest` when it exists. Raises
-    `ValueError` when `repo` is not a git repository."""
     repo = Path(repo).expanduser().resolve()
     dest = Path(dest).expanduser().resolve()
     if not repo.is_dir() or not is_inside_repository(repo):

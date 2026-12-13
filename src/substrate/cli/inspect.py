@@ -52,7 +52,7 @@ def inspect(
         try:
             chain = list(trace_ancestry(root, producer))
         except (ProducerNotFound, SequenceOutOfRange) as exc:
-            _err.print(f"[config] {exc}")  # a bad producer ref is a config error, not a traceback
+            _err.print(f"[config] {exc}")
             sys.exit(EXIT_CONFIG)
         for exp in chain:
             click.echo(
@@ -64,7 +64,7 @@ def inspect(
         try:
             exp = explain_producer(root, producer)
         except (ProducerNotFound, SequenceOutOfRange) as exc:
-            _err.print(f"[config] {exc}")  # clean error, consistent with run's [config] shape
+            _err.print(f"[config] {exc}")
             sys.exit(EXIT_CONFIG)
         click.echo(f"producer={exp.kind}[{exp.instance}]")
         click.echo(f"parent={exp.parent}")

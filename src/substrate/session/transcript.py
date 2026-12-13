@@ -55,19 +55,10 @@ _DETERMINISTIC_CONTEXT_TOKENS = 4096
 
 
 class DriverContextCache:
-    """A driver's advertised context-token count, keyed by (driver_class, model_tag).
-
-    Ollama's /api/show result is stable across a session's lifetime; a 60-second TTL lets a model
-    reload after a config change without a session restart, and keeps a cluster of session opens
-    on the same tag to a single HTTP call. The daemon's `App` holds one and passes it to
-    `resolve_driver_context`; a test builds its own.
-    """
-
     def __init__(self) -> None:
         self._entries: dict[tuple[str, str], tuple[float, int]] = {}
 
     def get(self, key: tuple[str, str], clock: float) -> int | None:
-        """The cached count for `key`, or None when absent or expired at `clock`."""
         cached = self._entries.get(key)
         if cached is None:
             return None
@@ -75,11 +66,9 @@ class DriverContextCache:
         return value if clock < expires_at else None
 
     def put(self, key: tuple[str, str], clock: float, value: int) -> None:
-        """Cache `value` for `key` for `_CONTEXT_CACHE_TTL_SECONDS` from `clock`."""
         self._entries[key] = (clock + _CONTEXT_CACHE_TTL_SECONDS, value)
 
 
-# § S.1: the newest tool results always render whole; § S.5: the estimate's scale is clamped.
 KEEP_WHOLE_TOOL_OUTPUTS = 3
 _SCALE_MIN, _SCALE_MAX = 1.0, 4.0
 
@@ -96,9 +85,6 @@ _KIND_TOPOLOGY_RUN_ENDED = TopologyRunEnded.__name__
 _KIND_SESSION_CHANGED = SessionChanged.__name__
 _KIND_HARNESS_TOOL_CALL = HarnessToolCall.__name__
 _KIND_HARNESS_TOOL_RESULT = HarnessToolResult.__name__
-# `TranscriptCompacted` rides a turn because the `model` producer yields it at the start
-# of a firing (session/__init__.py::_model_factory). `SessionWarning` is written at session
-# open by `session_prompt` and never rides a turn, so it stays out of this set.
 TURN_EVENT_KINDS = frozenset(
     {
         _KIND_BACKGROUND_TASK_ENDED,
@@ -126,19 +112,6 @@ def resolve_driver_context(
     now: float | None = None,
     cache: DriverContextCache,
 ) -> tuple[int, str]:
-    """The driver's context window in tokens, and where it came from (§ S.9).
-
-    | Driver class                         | Source                                                |
-    |--------------------------------------|-------------------------------------------------------|
-    | Adapter with `context_tokens()`      | live call, cached 60 s per (class, tag): `probed`     |
-    | `DeterministicResponder`             | 4096 constant: `fixed`                                |
-    | Any CLI-shaped adapter               | `context_windows.resolve_cli_context`: the CLI's own  |
-    |                                      | settings, the documented window, the config, 100,000  |
-
-    A CLI's live window, reported on a call, overrides this from the next step (`TurnHistory`).
-    On a failed live probe, an adapter falls back to the CLI chain. `now` is injectable for tests;
-    `cache` is the caller's `DriverContextCache` (the daemon's `App` holds one).
-    """
     from substrate.home import substrate_home
 
     from .context_windows import (
@@ -178,21 +151,12 @@ def resolve_driver_context_tokens(
     now: float | None = None,
     cache: DriverContextCache,
 ) -> int:
-    """`resolve_driver_context`'s window alone."""
     return resolve_driver_context(
         driver_name, responder, config_path=config_path, now=now, cache=cache
     )[0]
 
 
 def _group_by_turn(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
-    """Group the envelope stream into turns.
-
-    A turn opens on `UserMessage` and closes at the next `UserMessage` or at the
-    stream's end. Events before the first `UserMessage` (RunStarted, SessionStarted,
-    early lifecycle) do not belong to any turn and drop out here — the seed carries
-    their content when the prompt renders. Every event kept in a turn is one of
-    `_TURN_EVENT_KINDS`; lifecycle events (`substrate.*`) drop for prompt purposes.
-    """
     turns: list[list[dict[str, Any]]] = []
     current: list[dict[str, Any]] | None = None
     for env in events:
@@ -212,13 +176,9 @@ def _group_by_turn(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 
 
 def session_changed_line(field: str, old: str, new: str) -> str:
-    """The line a SessionChanged puts beside the message (§ P.4). The reminder line's own text
-    is not repeated: the new one sits beside the message from the next step, and the record keeps
-    both."""
     if field == "per_turn":
         return "Environment update: the reminder line beside each message changed."
     if field == "bundle":
-        # § U.2 (K298): a guidance level is its bundle; a change between two levels names them.
         old_level, new_level = _LEVEL_OF.get(_canonical(old)), _LEVEL_OF.get(_canonical(new))
         if old_level and new_level:
             return f"Environment update: guidance changed from {old_level} to {new_level}."
@@ -233,8 +193,6 @@ def _canonical(bundle: str) -> str:
 
 
 def result_lines(kind: str, payload: Mapping[str, Any], tool: str, seq: int) -> tuple[str, str]:
-    """A tool result's history line whole, and the placeholder that replaces it once cleared
-    (§ S.3). `kind` is `ToolResult` or `HarnessToolResult`; `tool` is its call's tool."""
     ok = payload.get("ok", True)
     if kind == _KIND_HARNESS_TOOL_RESULT:
         marker = "HARNESS RESULT"
@@ -248,8 +206,6 @@ def result_lines(kind: str, payload: Mapping[str, Any], tool: str, seq: int) -> 
 
 
 def event_saving(env: Mapping[str, Any], tools: dict[str, str]) -> tuple[int, int] | None:
-    """For a tool result, its seq and the tokens clearing it saves; None for any other event.
-    `tools` maps a harness call's id to its tool, filled as the turn's calls arrive (K357)."""
     kind = env.get("kind", "")
     payload = env.get("payload") or {}
     if not isinstance(payload, Mapping):
@@ -269,15 +225,11 @@ def event_saving(env: Mapping[str, Any], tools: dict[str, str]) -> tuple[int, in
 
 
 def output_savings(turn: list[dict[str, Any]]) -> list[tuple[int, int]]:
-    """For each tool result in `turn`, its seq and the tokens clearing it saves."""
     tools: dict[str, str] = {}
     return [saving for saving in (event_saving(env, tools) for env in turn) if saving]
 
 
 def attachment_lines(attachments: Any) -> list[str]:
-    """The prompt lines for a message's attachments (§ AC, K344): each as `[attached <kind>
-    <label>]`, its text, then `[end attached]`. One with no text (an image before a responder takes
-    images, a folder) is its header line alone."""
     out: list[str] = []
     for a in attachments or ():
         if not isinstance(a, Mapping):
@@ -294,10 +246,6 @@ def _render_turns(
     after_current_user: list[str] | None = None,
     cleared_through: int | None = None,
 ) -> list[str]:
-    """The history lines for `kept_turns`: a range header, then each turn's events.
-    `after_current_user` goes on the lines right after the last turn's `USER:` line: the
-    session's reminder line and this step's environment updates (§ P.2, § P.4). A tool result at
-    or below `cleared_through` renders as its placeholder (§ S.3)."""
     lines: list[str] = []
     state = TurnRender()
     if kept_turns:
@@ -311,10 +259,6 @@ def _render_turns(
 
 
 class TurnRender:
-    """What a rendering carries from event to event (K357): each harness call's tool, for its
-    result's placeholder, and the turn's last reply, which a FinalAnswer of the same text
-    repeats."""
-
     __slots__ = ("harness_tools", "last_reply")
 
     def __init__(self) -> None:
@@ -336,9 +280,6 @@ def _event_lines(
     after_user: list[str] | None = None,
     cleared_through: int | None = None,
 ) -> list[str]:
-    """One event's history lines (K357: `_render_turns` and the turn's count both use it).
-    `after_user` goes right after a `USER:` line: the reminder line and this step's environment
-    updates, for the current turn only."""
     payload = env.get("payload") or {}
     kind = env.get("kind", "")
     if not isinstance(payload, Mapping):
@@ -355,9 +296,6 @@ def _event_lines(
             )
         ]
     if kind == _KIND_MODEL_REPLY:
-        # v0.3 writes a ModelReply for every call. One that requests a tool is rendered by its
-        # ToolCall line; any prose the model wrote beside the call stays on the record only, as
-        # the history rendered it before v0.3.
         if payload.get("stop_reason") == StopReason.TOOL_USE:
             return []
         state.last_reply = str(payload.get("text", ""))
@@ -375,7 +313,6 @@ def _event_lines(
         cleared = cleared_through is not None and seq <= cleared_through
         return [placeholder if cleared else whole]
     if kind == _KIND_HARNESS_TOOL_CALL:
-        # § Q.4, § Q.6: what a harness driver did with its own tools, in record order.
         state.harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
         return [f"HARNESS TOOL {payload.get('tool', '?')}: args={payload.get('args', {})}"]
     if kind == _KIND_BACKGROUND_TASK_ENDED:
@@ -383,35 +320,26 @@ def _event_lines(
     if kind == _KIND_TOPOLOGY_RUN_ENDED:
         return [ended_run_line(payload)]
     if kind == _KIND_FINAL_ANSWER:
-        # Records before v0.3 (vocabulary § K.3): a plain reply wrote a ModelReply and a
-        # FinalAnswer with the same text; the driver read every answer twice (). A
-        # FinalAnswer with its own text (a bail-out) still renders.
         final = str(payload.get("text", ""))
         return [f"FINAL: {final}"] if final != state.last_reply else []
     return []
 
 
 def is_driver_turn(turn: list[dict[str, Any]]) -> bool:
-    """Whether a turn is a driver pass-through (`//`, § P.11): the model never sees it."""
     payload = (turn[0].get("payload") or {}) if turn else {}
     return isinstance(payload, Mapping) and payload.get("slash_source") == DRIVER_SLASH_SOURCE
 
 
 def event_cost(env: Mapping[str, Any], state: TurnRender) -> int:
-    """One event's rendered lines in tokens, with the line break before them (K357)."""
     lines = _event_lines(env, state)
     return count_tokens("\n" + "\n".join(lines)) if lines else 0
 
 
 def turn_header_cost(turn: list[dict[str, Any]]) -> int:
-    """The tokens of the header a turn rendered alone carries (K357)."""
     return count_tokens(_header(turn, turn))
 
 
 def turn_cost(turn: list[dict[str, Any]]) -> int:
-    """One turn's rendered size in tokens, as the history window prices it: its header, then each
-    event's lines counted one event at a time (K357), so the history view adds them as the events
-    arrive and reaches the same sum."""
     if not turn or is_driver_turn(turn):
         return 0
     state = TurnRender()
@@ -421,10 +349,6 @@ def turn_cost(turn: list[dict[str, Any]]) -> int:
 def plan_window(
     costs: list[int], head_tokens: int, driver_context_tokens: int, driver_headroom_frac: float
 ) -> int:
-    """Index of the oldest turn the prompt keeps: the newest turns whose estimated sizes fit the
-    history budget (driver context x headroom, minus the head), oldest dropped first. Sized from
-    each turn's rendered estimate, not a fixed 800 tokens a turn (lens F098). The current turn
-    (the last) is always kept."""
     budget = int(driver_context_tokens * driver_headroom_frac) - head_tokens
     used = 0
     keep_from = len(costs)
@@ -437,9 +361,6 @@ def plan_window(
 
 
 class HistoryPlan(NamedTuple):
-    """What the history window keeps (§ S): the index of the oldest kept turn, the clearing
-    boundary, and the estimated tokens of head plus history before and after the cut."""
-
     keep_from: int
     cleared_through: int | None
     tokens_before: int
@@ -455,19 +376,7 @@ def plan_history(
     scale: float = 1.0,
     keep_whole: int = KEEP_WHOLE_TOOL_OUTPUTS,
 ) -> HistoryPlan:
-    """§ S.1, S.2: clear old tool outputs first, then drop whole turns.
-
-    `turns` is each turn's `(from_seq, cost, savings)`, `savings` the `(seq, tokens)` that clearing
-    each tool result saves. The current turn's newest `keep_whole` results clear last, and its
-    latest result never does. The boundary starts at
-    `prev_cleared` (the record's last cut) and moves forward only while the history passes the
-    budget, until it fits within half the budget, so the prompt's start holds still between passes.
-    Whole turns drop, oldest first, only once every clearable result is cleared. Pure: every input
-    comes from the record."""
     budget = int(driver_context_tokens * driver_headroom_frac) - head_tokens
-    # § S.7: a finished turn ended with the model's reply, so all its outputs can clear; the
-    # current turn (the last) keeps its newest `keep_whole` whole. § S.8: under pressure that
-    # protected set shrinks to the latest result alone before any whole turn drops.
     earlier = [s for _f, _c, savings in turns[:-1] for s in savings]
     current = sorted(turns[-1][2]) if turns else []
 
@@ -504,7 +413,6 @@ def plan_history(
 
 
 def measured_scale(reported_prompt_tokens: int, estimated_tokens: int) -> float:
-    """§ S.5: reported over estimated prompt tokens, clamped to 1.0-4.0."""
     if reported_prompt_tokens <= 0 or estimated_tokens <= 0:
         return 1.0
     return min(max(reported_prompt_tokens / estimated_tokens, _SCALE_MIN), _SCALE_MAX)
@@ -515,28 +423,20 @@ def head_block(
     fragments: list[tuple[int, dict[str, Any]]],
     system_sources: frozenset[str] | None = None,
 ) -> tuple[str, str, str, tuple[int, ...]]:
-    """The prompt's system part, its head, the reminder line, and the seqs of the fragments used.
-
-    Fragments whose source is in `SYSTEM_SOURCES` (session vocabulary § P.2) form the system
-    part, by precedence. The head is the seed, then the other fragments by precedence (the
-    interrupt fragment among them, at 95). The reminder line is the newest `per_turn`
-    fragment's text; the composer places it after the current message. `system_sources`
-    replaces `SYSTEM_SOURCES` for a session that opted into `cache_layout` (§ P.3)."""
     from .vocabulary import SYSTEM_SOURCES, PromptSource, parse_prompt_source
 
-    system_parts: list[tuple[int, int, str]] = []  # (precedence, seq, text)
+    system_parts: list[tuple[int, int, str]] = []
     parts: list[tuple[int, int, str]] = []
     used: list[int] = []
-    per_turn: tuple[int, str] | None = None  # (seq, text) of the newest
+    per_turn: tuple[int, str] | None = None
     for seq, frag in fragments:
         text = str(frag.get("text", ""))
         if not text:
             continue
         source = parse_prompt_source(str(frag.get("source", "")))
         if source == PromptSource.USER_MESSAGE:
-            continue  # records before K261; the message comes from the history
+            continue
         if source == PromptSource.PER_TURN:
-            # Records before K261 wrote one per turn; v0.4 writes one per session or change.
             if per_turn is None or seq > per_turn[0]:
                 per_turn = (seq, text)
             continue
@@ -565,15 +465,6 @@ def compose_model_prompt(
     system_sources: frozenset[str] | None = None,
     cleared_through: int | None = None,
 ) -> tuple[str, str, tuple[int, ...]]:
-    """The system part and base prompt for one model call, and the seqs of the fragments used.
-
-    `history` is the kept window's events (the trigger chose it with `plan_window`). Order: the
-    head (`head_block`); the kept turns, the current one last, with the reminder line and
-    `after_message` (this step's environment updates) right after its `USER:` line;
-    background-task notices. The model
-    step appends its pre-K261 endings (tool results, the tool list, the directives) and records the
-    final text as `PromptComposed`.
-    """
     system, head_text, reminder, used_seqs = head_block(seed, fragments, system_sources)
     beside = ([reminder] if reminder else []) + list(after_message or [])
     turns = [t for t in _group_by_turn(history) if not is_driver_turn(t)]
@@ -584,6 +475,3 @@ def compose_model_prompt(
         blocks += beside
     blocks += notices or []
     return system, "\n\n".join(blocks), used_seqs
-
-
-# spec-audit: 2026-09-01

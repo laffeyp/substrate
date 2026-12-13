@@ -49,41 +49,25 @@ from ..kernel.view import View
 from ..kernel.names import ViewName
 from ..kernel.log.record_writer import NoFsync
 
-# the burst size: enough events to amortize startup, bounded so the probe stays well under
-# the test timeout even on slow hardware.
 _BURST = 20_000
 
 
-# 10 distinct event kinds (Beat0..Beat9). N-PERF-1's shape is 50 registered Predicates but
-# subscription filtering (F-PRED-1) reduces SUBSTANTIVE evaluations to <=5 per append — so we
-# register 50 Triggers spread 5-per-kind across 10 kinds, and the Producer round-robins the
-# kinds. Each append is of ONE kind, so the subscription index consults exactly the 5 Triggers
-# (and the 1 View) for that kind — NOT all 50. Measuring all-50-per-append would be a harsher
-# shape than the floor is defined against and would understate the rate.
 _KINDS = 10
-_TRIGGERS_PER_KIND = 5  # 10 * 5 = 50 registered Triggers; <=5 substantive per append (F-PRED-1)
+_TRIGGERS_PER_KIND = 5
 _BEAT_TYPES: tuple[type, ...] = tuple(
     type(f"Beat{i}", (Struct,), {"__annotations__": {"n": int}}, frozen=True) for i in range(_KINDS)
 )
 
 
 def _kind_count(kind: str) -> Callable[[], ViewShape]:
-    """A zero-arg factory that mints a fresh KindCount View over one kind (a View accumulates run
-    state, so the declaration holds a factory, not a View)."""
     return lambda: KindCount(kind)
 
 
 def _identity(raw: Any) -> Any:
-    """The perf Views are never read (the probe measures append throughput, not View values), so
-    each decodes to its raw projection value unchanged."""
     return raw
 
 
 def _never(j: int) -> Callable[[Any], bool]:
-    """One of the five distinct always-False predicates per kind. Each carries its own name so the
-    five Triggers on one kind derive five distinct ids (`beater-never{j}-on-beat{i}`) — the
-    declaration refuses two Triggers that derive one id, and a per-kind suffix is what tells them
-    apart. The predicate stays False so the measurement is pure cycle cost (no Producer spawn)."""
 
     def never(_c: Any) -> bool:
         return False
@@ -93,26 +77,18 @@ def _never(j: int) -> Callable[[Any], bool]:
 
 
 def _reference_topology(burst: int) -> Topology:
-    """The N-PERF-1 shape as a frozen declaration: 10 Views + 50 Triggers across 10 event kinds
-    (5 Triggers + 1 View per kind), one Producer round-robining the 10 kinds so subscription
-    filtering yields <=5 substantive Predicate evaluations per append (F-PRED-1). The beater kind
-    derives from its body; the Trigger ids derive as `beater-never{j}-on-beat{i}` and the View
-    names are `v{i}`; no author string names a part on the record."""
 
     async def beater(_input: Any) -> AsyncIterator[Any]:
         types = _BEAT_TYPES
         for n in range(burst):
-            yield types[n % _KINDS](n=n)  # round-robin the 10 kinds
+            yield types[n % _KINDS](n=n)
 
     beater_p: Producer[Any, Any] = Producer(beater, tuple(_BEAT_TYPES), deterministic=True)
     views: list[View[Any]] = []
     triggers: list[Trigger[Any, Any]] = []
     for i, bt in enumerate(_BEAT_TYPES):
         kind = bt.__name__
-        # one View per kind (10 total), subscription-filtered to that kind
         views.append(View(ViewName(f"v{i}"), _kind_count(kind), _identity))
-        # 5 Triggers per kind (50 total), each subscribed ONLY to that kind (via `on=bt`) so the
-        # subscription index consults exactly 5 per append; predicate stays False (pure cycle cost).
         for j in range(_TRIGGERS_PER_KIND):
             triggers.append(
                 Trigger(
@@ -133,8 +109,6 @@ def _reference_topology(burst: int) -> Topology:
 
 
 async def measure_append_rate(root: Path, *, burst: int = _BURST) -> tuple[float, int]:
-    """Run the reference-shape topology and return (appends_per_second, n_appends). NoFsync so
-    the disk does not dominate the kernel-cycle measurement the N-PERF-1 floor is about."""
     topo = _reference_topology(burst)
     started = time.perf_counter()
     await Runtime(root, fsync=NoFsync(), admission=4096).run(topo)

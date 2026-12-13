@@ -13,11 +13,8 @@ from .names import ViewName
 
 @dataclass(frozen=True)
 class View[T]:
-    """A declaration-side View handle: its derived name, a factory that mints the runtime View
-    (a fresh projection per run), and a ``decode`` that types what ``value()`` returns."""
-
     name: ViewName
-    make: Callable[[], Any]  # returns kernel's runtime View (kind_buffer resolves via api)
+    make: Callable[[], Any]
     decode: Callable[[Any], T]
     namespace: str | None = None
 

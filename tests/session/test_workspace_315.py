@@ -51,11 +51,11 @@ def test_a_repository_and_a_folder_inside_one_are_left_alone(tmp_path: Path) -> 
     ensure_repository(ws)
     (ws / "b.txt").write_text("b\n")
     assert ensure_repository(ws) is False
-    assert _commits(ws) == 1  # nothing committed on the user's behalf
+    assert _commits(ws) == 1
     inner = ws / "sub"
     inner.mkdir()
     assert ensure_repository(inner) is False
-    assert not (inner / ".git").exists()  # no repository nested in another
+    assert not (inner / ".git").exists()
 
 
 def test_a_worktree_on_its_own_branch_and_its_diff(tmp_path: Path) -> None:
@@ -66,14 +66,14 @@ def test_a_worktree_on_its_own_branch_and_its_diff(tmp_path: Path) -> None:
     wt = make_worktree(repo, "substrate/build/r_1", tmp_path / "wt" / "r_1")
     assert (wt / "a.txt").read_text() == "hello\n"
     assert _git(wt, "rev-parse", "--abbrev-ref", "HEAD").strip() == "substrate/build/r_1"
-    assert make_worktree(repo, "substrate/build/r_1", tmp_path / "wt" / "r_1") == wt  # idempotent
+    assert make_worktree(repo, "substrate/build/r_1", tmp_path / "wt" / "r_1") == wt
     (wt / "a.txt").write_text("changed\n")
     (wt / "new.py").write_text("print('hi')\n")
     before = _git(wt, "status", "--porcelain")
     d = worktree_diff(wt)
     assert "a.txt" in d["diff"] and "new.py" in d["diff"]
     assert any("new.py" in f for f in d["files"])
-    assert _git(wt, "status", "--porcelain") == before  # the worktree's index is not written
+    assert _git(wt, "status", "--porcelain") == before
     with pytest.raises(ValueError, match="not a git repository"):
         make_worktree(tmp_path / "nope", "b", tmp_path / "wt" / "nope")
 
@@ -114,8 +114,6 @@ def test_the_registry_makes_every_workspace_a_repository_and_a_branch_on_request
 
 
 def test_two_sessions_opening_on_one_folder_at_once_make_one_repository(tmp_path: Path) -> None:
-    # Found by the app's /api/agent concurrency test: the second `git commit` hit the first's
-    # index.lock and the session failed to open.
     import threading
 
     ws = tmp_path / "shared"

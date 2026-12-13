@@ -23,8 +23,6 @@ from substrate.agents.patterns.coding_flow.task import CodingTask, kvstore_task
 from tests.support.exception_repr_sites import sites_writing_a_repr
 
 _OLLAMA_V1 = "http://localhost:11434/v1"
-# distinct model FAMILIES — best-of-N's diversity is meant to come from different models, not just
-# different samples of one. The ensemble test picks up to k of whatever is installed.
 _CODERS = [
     "qwen2.5-coder:7b",
     "deepseek-r1:8b",
@@ -43,16 +41,11 @@ def _kinds(events: list[dict], kind: str) -> list[dict]:
     return [e["payload"] for e in events if e["kind"] == kind]
 
 
-# ── the deterministic gate core (no topology, no model) ─────────────────────────
-
-
 def test_gate_discriminates_good_from_buggy() -> None:
     task = kvstore_task()
     good = run_gate({**task.fixtures, **parse_artifacts(task.ci_good)}, task.gate)
     bad = run_gate({**task.fixtures, **parse_artifacts(task.ci_bad)}, task.gate)
     assert good.passed and good.returncode == 0
-    # the buggy candidate is ruff/mypy-clean but behaviourally wrong — only running the tests
-    # catches it
     assert not bad.passed
     assert "failed" in bad.summary.lower() or "passed" in bad.summary
 
@@ -65,12 +58,10 @@ def test_parse_artifacts_extracts_each_file() -> None:
 
 def test_no_artifacts_fails_the_gate_without_crashing() -> None:
     r = run_gate(parse_artifacts("the model said nothing useful"), "true")
-    assert not r.passed  # empty payloads -> a clean fail, not an exception
+    assert not r.passed
 
 
 def test_gate_rejects_path_traversal_without_crashing() -> None:
-    # a candidate writing a path that escapes the sandbox must be a FAILED gate, never an uncaught
-    # raise (which would kill the validator Producer and wedge the run).
     r = run_gate({"../escape.py": "x = 1\n"}, "true")
     assert not r.passed
     assert "outside the sandbox" in r.summary
@@ -83,10 +74,6 @@ def test_the_gate_runs_in_the_environment_it_is_given() -> None:
 
 
 def test_fixtures_win_over_a_colliding_candidate_file() -> None:
-    # the held-out test must win on a key collision so a candidate cannot overwrite the test it is
-    # graded against. The validator merges {**candidate, **fixtures}; here a "passing" candidate
-    # also emits a file at the fixture path with a trivially-passing test, but the real fixture
-    # (which the candidate's code fails) must be what runs -> the gate fails.
     task = CodingTask(
         name="collide",
         spec="",
@@ -97,18 +84,13 @@ def test_fixtures_win_over_a_colliding_candidate_file() -> None:
         ci_good="",
         ci_bad="",
     )
-    # candidate writes m.py (f returns 2 -> fails the real test) AND tries to overwrite test_it.py
-    # with a vacuous pass. fixtures must win, so the real test runs and fails.
     candidate = {
         "m.py": "def f() -> int:\n    return 2\n",
         "test_it.py": "def test_it() -> None:\n    assert True\n",
     }
-    merged = {**candidate, **task.fixtures}  # the order the validator now uses
+    merged = {**candidate, **task.fixtures}
     r = run_gate(merged, task.gate)
-    assert not r.passed  # the held-out test ran (f()==2 != 1), not the candidate's vacuous one
-
-
-# ── the topology in CI mode (deterministic OUTCOME) ─────────────────────────────
+    assert not r.passed
 
 
 async def test_best_of_n_validates_all_then_selects_the_passing_one(tmp_path) -> None:
@@ -118,18 +100,14 @@ async def test_best_of_n_validates_all_then_selects_the_passing_one(tmp_path) ->
     events = list(read_record(tmp_path / "run"))
 
     verdicts = _kinds(events, "Verdict")
-    assert len(verdicts) == 3  # the full best-of-N comparison is on the record before selection
-    assert sum(v["passed"] for v in verdicts) == 1  # exactly one good candidate
+    assert len(verdicts) == 3
+    assert sum(v["passed"] for v in verdicts) == 1
     out = _outcome(events)
     assert out is not None and out["kind"] == "Solved"
-    # selection tracks the gate, not a guess: the chosen slot's verdict actually passed
     assert any(v["slot"] == out["payload"]["slot"] and v["passed"] for v in verdicts)
 
 
 class _CorrectingStub:
-    """Buggy on the seed round; correct once it sees a gate failure in the prompt — drives the
-    loop."""
-
     def __init__(self, task: CodingTask) -> None:
         self._task = task
 
@@ -158,12 +136,12 @@ async def test_correction_loop_fixes_after_a_failed_round(tmp_path) -> None:
 
     out = _outcome(events)
     assert out is not None and out["kind"] == "Solved"
-    assert out["payload"]["round"] == 2  # round 1 all failed -> failures fed back -> round 2 passed
-    assert len(_kinds(events, "Verdict")) == 6  # 3 candidates per round, both rounds on the record
+    assert out["payload"]["round"] == 2
+    assert len(_kinds(events, "Verdict")) == 6
 
 
 async def test_exhausted_when_every_round_fails(tmp_path) -> None:
-    task = kvstore_task()  # all stubs stay buggy with max_rounds=1 -> no correction round
+    task = kvstore_task()
     topo = coding_flow_topology(
         task, responders=[_CorrectingStub(task) for _ in range(3)], n=3, max_rounds=1
     )
@@ -176,12 +154,7 @@ async def test_exhausted_when_every_round_fails(tmp_path) -> None:
     assert all(not v["passed"] for v in _kinds(events, "Verdict"))
 
 
-# ── walkthrough: a real local coder closes the loop against the real gate ───────
-
-
 def _ensemble(k: int) -> list[str]:
-    """Up to k DISTINCT installed coder models — best-of-N over an ensemble of different families.
-    Skips if Ollama is unreachable or none of the candidates are installed."""
     try:
         import httpx
 
@@ -199,9 +172,6 @@ def _ensemble(k: int) -> list[str]:
 @pytest.mark.realmodel
 @pytest.mark.timeout(600)
 async def test_walkthrough_ensemble_closes_the_loop(tmp_path) -> None:
-    # the claim: a best-of-N ENSEMBLE of real local coders (different model families) + the REAL
-    # gate reaches a terminal — Solved if any candidate's code passes ruff+mypy+pytest, else
-    # Exhausted. Either is a pass: it proves the loop closes on real, heterogeneous model output.
     models = _ensemble(3)
     task = kvstore_task()
     topo = coding_flow_topology(
@@ -217,16 +187,13 @@ async def test_walkthrough_ensemble_closes_the_loop(tmp_path) -> None:
 
 
 async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
-    """UI sprint 097: a model call that raises (truncation cap, timeout, network) is a failed
-    candidate for its slot, so the round completes and the run reaches Exhausted, not the
-    watchdog."""
 
     class _Boom:
         def _reply(self, prompt: str) -> str:
             raise RuntimeError("reply hit the token cap")
 
         async def respond(self, request: ModelRequest) -> ModelResponse:
-            return self._reply(request.prompt)  # raises, as a capped model call does
+            return self._reply(request.prompt)
 
     topo = coding_flow_topology(kvstore_task(), responders=[_Boom()], n=2, max_rounds=1, timeout=60)
     await Runtime(tmp_path / "run").run(topo)

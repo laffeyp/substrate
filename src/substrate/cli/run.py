@@ -71,12 +71,8 @@ def run(
     internals."""
     spec = topology_module or topology_name
     if not spec:
-        # an arg error before any run is contemplated — no record root exists to print.
         _err.print("[config] one of --topology or --topology-module is required")
         sys.exit(EXIT_CONFIG)
-    # Compute the record root up front so it can be printed on EVERY exit that contemplates
-    # a run (design §5.1: "the record root path is printed to stdout on every exit"), incl.
-    # the topology-load / registration / lock failure paths below.
     record_root = Path(root) if root else Path("runs") / str(uuid.uuid4())
     try:
         topology = _load_topology(spec)
@@ -93,7 +89,7 @@ def run(
     except KeyboardInterrupt:
         click.echo(str(record_root))
         sys.exit(EXIT_SIGINT)
-    except BusLockedError as exc:  # by TYPE via the public api surface, not string-match
+    except BusLockedError as exc:
         _err.print(f"[lock] {exc}")
         click.echo(str(record_root))
         sys.exit(EXIT_LOCKED)
@@ -101,12 +97,8 @@ def run(
         _err.print(f"[config] {type(exc).__name__}: {exc}")
         click.echo(str(record_root))
         sys.exit(EXIT_CONFIG)
-    # the record root is the load-bearing stdout line (shell-pipeable)
     click.echo(result.record_root)
     code = {"finalised": EXIT_OK, "failed": EXIT_FAILED, "paused": EXIT_PAUSED}[result.status]
-    # Surface authoring failures: a run can finalise while Producers/inputs/predicates FAILED (the
-    # failures are honestly on the record, but a newcomer's eye is on this status line — make a
-    # broken run LOOK broken). --strict turns any such failure into a nonzero exit.
     fail_counts, fail_total = _failure_summary(record_root)
     if fail_total:
         summary = ", ".join(f"{n} {k}" for k, n in sorted(fail_counts.items()))

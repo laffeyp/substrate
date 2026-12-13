@@ -55,8 +55,6 @@ _KEY = b"k" * 32
 
 
 class _Client:
-    """A DaemonClient stub: records every call, returns the queued response."""
-
     def __init__(self, run_response: dict[str, Any], status_response: dict[str, Any]) -> None:
         self.calls: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
         self.run_response = run_response
@@ -85,16 +83,11 @@ def _calls(name: str, named: dict[str, Any], suite: dict[str, Tool]) -> list[Any
 
 
 def _observe(name: str, tool: Tool, named: dict[str, Any]) -> tuple[list[Any], tuple[str, Any]]:
-    """The recorded list for `named` and the body outcome: `("ok", the decoded result)` or the
-    exception type and text. The decode does not mutate the record."""
     arguments = _calls(name, named, {name: tool})
     before = msgspec.json.encode(arguments)
     kind, text = outcome(lambda a: run_decoded(tool, a), list(arguments))
     assert msgspec.json.encode(arguments) == before, named
     return arguments, ((kind, json.loads(text)) if kind == "ok" else (kind, text))
-
-
-# ------------------------------------------------------------------ the Structs
 
 
 @pytest.mark.parametrize(
@@ -129,8 +122,6 @@ def _observe(name: str, tool: Tool, named: dict[str, Any]) -> tuple[list[Any], t
 def test_passthrough_structs_are_all_any_and_carry_the_schema_properties(
     struct: type[msgspec.Struct], tool_name: str, fields: list[str]
 ) -> None:
-    """The sprint-434 rule: every field `Any`, so the decode never validates; the Struct names
-    exactly the properties of the unchanged schema dict."""
     assert list(struct.__struct_fields__) == fields
     assert all(hint is Any for hint in get_type_hints(struct).values())
     tool = _by_name(_new_suite())[tool_name]
@@ -199,8 +190,6 @@ _TOOL_SURFACE = _TABLES["tool_surface"]
 
 
 def test_schema_dicts_and_model_facing_schemas_unchanged() -> None:
-    """Each tool's own schema dict, description and determinism, and what `ollama_tools`,
-    `required_parameters` and `schema_for` show the model, are the pre-seam ones, byte for byte."""
     suite = _by_name(_new_suite())
     for name, tool in suite.items():
         pinned = _TOOL_SURFACE[name]
@@ -240,8 +229,6 @@ def test_no_argument_structs_derive_their_schema(name: str, struct: type[msgspec
     assert msgspec.json.encode(arguments_schema(struct)) == msgspec.json.encode(tool.schema)
 
 
-# ------------------------------------------------------------------ run_topology
-
 _INPUTS = {"repo": "/tmp/x"}
 _STARTED = {status: _pair(result) for status, result in _TABLES["started"].items()}
 _RUN_CASES = _rows("run_cases", result=_pair, calls=_client_calls)
@@ -266,7 +253,6 @@ def test_run_topology_pinned(
 
 
 def test_run_topology_reads_a_real_terminal_record() -> None:
-    """A finalised run's `output` is read from the record's tail."""
     record = bundled.record_path("code_review")
     assert record.exists(), f"CI record for code_review not on disk at {record}"
     response = {"run_id": "s_3", "record_root": str(record), "status": "finalised"}
@@ -291,8 +277,6 @@ def test_run_topology_reads_a_real_terminal_record() -> None:
     assert client.calls == [("run_topology", ("code_review", _INPUTS), {})]
 
 
-# ------------------------------------------------------------------ run_topology_poll
-
 _POLL_CASES = _rows("poll_cases", result=_pair, calls=_client_calls)
 
 
@@ -307,9 +291,6 @@ def test_run_topology_poll_pinned(
     assert arguments == [named]
     assert observed == result
     assert repr(client.calls) == repr(calls)
-
-
-# ------------------------------------------------------------------ inspect_record
 
 
 @pytest.fixture(scope="module")
@@ -347,8 +328,6 @@ def test_inspect_record_pinned(
 
 
 def test_inspect_record_pagination_chain(record: Path) -> None:
-    """A low token budget forces pagination: each page holds one event, and the cursor a page
-    carries gets the next page, with the record and format named or not."""
     tool = record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=200)
     named: dict[str, Any] = {"record": str(record), "format": "events"}
     seqs: list[list[int]] = []
@@ -363,9 +342,6 @@ def test_inspect_record_pagination_chain(record: Path) -> None:
         _, resumed = _observe("inspect_record", tool, {"continue_from": page["cursor"]})
         assert resumed == _observe("inspect_record", tool, named)[1]
     assert seqs == [[n] for n in range(30)]
-
-
-# ------------------------------------------------------------------ list_records
 
 
 def _sessions(tmp_path: Path) -> Path:
@@ -428,9 +404,6 @@ def test_list_records_missing_root_and_bare_list(tmp_path: Path) -> None:
     assert [r["session_id"] for r in out["records"]] == ["s_3", "s_2", "s_1", "s_0"]
 
 
-# ------------------------------------------------------------------ the no-argument list tools
-
-
 def _specs() -> dict[str, Any]:
     return {
         "a": SimpleNamespace(name="a", description="first", runs="r1", output_kind="Verdict"),
@@ -483,16 +456,12 @@ def test_no_argument_list_tools_pinned(name: str, label: str, named: dict[str, A
 
 
 def test_no_argument_list_tools_results_are_nonempty() -> None:
-    """The comparison above is not between two empty results."""
     apps = run_decoded(new.make_list_applications(_specs()), [])
     assert apps["count"] == 2
     sessions = run_decoded(new.make_list_sessions(_registry()), [])
     assert [e["session_id"] for e in sessions["live"]] == ["s1"]
     assert [e["session_id"] for e in sessions["parked"]] == ["s2"]
     assert run_decoded(new.make_list_topologies(), [])["topologies"]
-
-
-# ------------------------------------------------------------------ a non-dict argument
 
 
 @pytest.mark.parametrize(
@@ -502,8 +471,5 @@ def test_no_argument_list_tools_results_are_nonempty() -> None:
     "name", ["run_topology", "run_topology_poll", "inspect_record", "list_records"]
 )
 def test_a_non_dict_argument_never_reaches_a_body(name: str, raw: Any) -> None:
-    """The loop only builds a passthrough call from a named dict: a non-dict `arguments` is no
-    tool call (a final answer), so the bodies' former
-    `expects one dict argument` guard has no loop-reachable input."""
     message = {"tool_calls": [{"function": {"name": name, "arguments": raw}}], "content": "hi"}
     assert parse_tool_call(message, _by_name(_new_suite())) == ("answer", "hi")

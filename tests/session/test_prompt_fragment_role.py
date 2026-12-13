@@ -44,9 +44,6 @@ _SHIPPED_PROMPTS = shipped_prompts_dir()
 
 
 def test_role_fragment_lands_for_reviewer(tmp_path: Path) -> None:
-    """A session opened with role=reviewer emits one PromptFragment
-    (source=role) whose text matches the shipped reviewer.md and whose
-    provenance names the role and the resolved path."""
 
     async def _run() -> None:
         record_root = tmp_path / "ci"
@@ -74,8 +71,6 @@ def test_role_fragment_lands_for_reviewer(tmp_path: Path) -> None:
 
 
 def test_role_fragment_absent_when_role_kwarg_omitted(tmp_path: Path) -> None:
-    """A session opened without a role kwarg (the ci_session_topology
-    default) emits zero role fragments. Existing callers unaffected."""
 
     async def _run() -> None:
         record_root = tmp_path / "ci"
@@ -96,8 +91,6 @@ def test_role_fragment_absent_when_role_kwarg_omitted(tmp_path: Path) -> None:
 
 
 def test_role_fragment_fires_exactly_once_across_turns(tmp_path: Path) -> None:
-    """Role is session-open scope — a five-turn session still emits
-    exactly one role fragment. Lock the initial-firing invariant."""
 
     async def _run() -> None:
         record_root = tmp_path / "ci"
@@ -119,18 +112,12 @@ def test_role_fragment_fires_exactly_once_across_turns(tmp_path: Path) -> None:
 
 
 def test_role_fragment_precedence_is_zero() -> None:
-    """The role fragment precedence value is 0 — role prompts land first
-    in the composed prompt per session-vocabulary.md § I. Locks the
-    number against later drift."""
     from substrate.session.session_prompt_producer import ROLE_PRECEDENCE
 
     assert ROLE_PRECEDENCE == 0
 
 
 def test_resolve_role_prompt_with_source_returns_text_and_path() -> None:
-    """The new resolver variant returns (text, source_path). The path
-    ends in the role filename (bare .md shape) or the role directory
-    name (folder shape)."""
     text, path = resolve_role_prompt_with_source("reviewer", repo_root=None)
     expected_text = (_SHIPPED_PROMPTS / "reviewer.md").read_text(encoding="utf-8")
     assert text == expected_text
@@ -138,16 +125,10 @@ def test_resolve_role_prompt_with_source_returns_text_and_path() -> None:
 
 
 def test_resolve_role_prompt_still_returns_text_alone() -> None:
-    """The wrapper preserves the original return shape — thin over
-    resolve_role_prompt_with_source. Six existing callers of the old
-    signature stay green."""
     text = resolve_role_prompt("default", repo_root=None)
     assert text == (_SHIPPED_PROMPTS / "default.md").read_text(encoding="utf-8")
 
 
 def test_nonexistent_role_raises_at_resolver() -> None:
-    """A role name with no .md file at any layer raises RegistrationError.
-    In the daemon path this fires at POST /api/session (validator); in
-    the CI path it fires at the role producer's first firing."""
     with pytest.raises(RegistrationError):
         resolve_role_prompt_with_source("no_such_role_2026", repo_root=None)

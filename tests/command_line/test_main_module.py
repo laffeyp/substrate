@@ -51,8 +51,6 @@ def test_python_m_substrate_runs_the_cli(tmp_path: Path) -> None:
 def test_substrate_install_links_the_command_and_adds_it_to_path_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """K343: `substrate install` links the script into ~/.local/bin and, when that folder is not on
-    PATH, adds it to the shell's startup files, once; with the folder on PATH it touches no file."""
     from click.testing import CliRunner
 
     from substrate import cli

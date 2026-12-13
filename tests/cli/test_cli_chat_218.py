@@ -28,7 +28,6 @@ from substrate.cli._common import EXIT_CONFIG
 
 @pytest.fixture(autouse=True)
 def _stub_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Skip the daemon liveness probe and the create-session HTTP call."""
     monkeypatch.setattr("substrate.cli.chat._ensure_daemon_running", lambda: None)
 
     def _fake_create(driver: str, **kw: object) -> dict[str, object]:
@@ -37,7 +36,7 @@ def _stub_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
             "name": kw.get("name"),
             "record": "/tmp/stubbed-record",
             "workspace_shape": kw.get("workspace_shape") or "flat",
-            "_driver": driver,  # for the test to inspect what got passed
+            "_driver": driver,
         }
 
     monkeypatch.setattr(daemon_client, "create_session", _fake_create)
@@ -45,16 +44,12 @@ def _stub_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def config_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point the CLI at a tmp config file."""
     p = tmp_path / "config.toml"
     monkeypatch.setattr("substrate.cli._common._config_path_default", lambda: p)
     return p
 
 
 def test_bare_substrate_dispatches_to_chat(config_path: Path) -> None:
-    """Running the group with no subcommand invokes `chat`. `_defaults`'s
-    baked-in fallback (missing config file) yields driver='deterministic'.
-    """
     runner = CliRunner()
     result = runner.invoke(cli.main, [])
     assert result.exit_code == 0, result.output
@@ -111,20 +106,14 @@ def test_chat_arg_overrides_config(config_path: Path) -> None:
 
 
 def test_daemon_verb_without_server_path_exits_64(config_path: Path) -> None:
-    """`substrate daemon` with an empty or missing config prints the config
-    error to stderr and exits 64 (EXIT_CONFIG)."""
     runner = CliRunner()
-    # config missing entirely — the file doesn't exist
     result = runner.invoke(cli.main, ["daemon"], catch_exceptions=False)
     assert result.exit_code == EXIT_CONFIG
-    # stderr goes to result.stderr when mix_stderr=False, or to output otherwise
     combined = result.output + (getattr(result, "stderr", "") or "")
     assert "server_path" in combined
 
 
 def test_daemon_verb_with_missing_file_exits_64(config_path: Path, tmp_path: Path) -> None:
-    """`[daemon] server_path` points at a nonexistent file: exit 64 with a
-    clear error naming the path."""
     config_path.write_text(
         f'[daemon]\nserver_path = "{tmp_path / "does-not-exist.py"}"\n',
         encoding="utf-8",

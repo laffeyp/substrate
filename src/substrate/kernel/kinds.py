@@ -21,28 +21,15 @@ from __future__ import annotations
 import enum as _enum
 from enum import StrEnum
 
-# ── the emitted-signal vocabulary version (process/signals/current.json -> 0.8.json) ──
-# The version of the EMITTED signal vocabulary: the twelve substrate.* lifecycle kinds and
-# their payloads. Distinct from a per-kind wire schema `<kind>@N`, and distinct from the
-# DECLARATION vocabulary (also 0.8). The emitted kinds last changed at 0.4; 0.8 adds
-# `RunStarted.previous_run_id`, which building blocks B9 emits, and B9 sets the record stamp to
-# 0.8. Recorded in RunStarted.config.vocab_version so a record
-# self-describes the emitted vocabulary it was written against, for replay/inspection; the
-# golden master compares this field, so it changes only in a record-regeneration stage.
 VOCAB_VERSION = "0.8"
 
 
 class InvalidReason(StrEnum):
-    """Why an emission or a value was refused: the `reason` of substrate.ProducerEmittedInvalidEvent
-    and of a failed `try_canonical`. One closed set (bare strings in encoding.py,
-    the sequencer and conformance)."""
-
     UNKNOWN_KIND = "unknown_kind"
     SCHEMA_VIOLATION = "schema_violation"
     NON_CANONICAL_VALUE = "non_canonical_value"
 
 
-# ── reserved namespace + the twelve lifecycle kinds (kernel v15 lifecycle table) ──
 RESERVED_PREFIX = "substrate."
 
 RUN_STARTED = "substrate.RunStarted"
@@ -58,10 +45,6 @@ PREDICATE_QUARANTINED = "substrate.PredicateQuarantined"
 TERMINATION_MATCHED = "substrate.TerminationMatched"
 RUN_FINALISED = "substrate.RunFinalised"
 
-# The version every lifecycle frame is written at (`substrate.<Kind>@1`) and the version the
-# `lifecycle.py` Structs decode. The writers (`kernel/bus.py`, `kernel/runtime.py`) and the reader
-# (`record/read_model.py`) all take it from here, so a bump moves both together. A frame written
-# at a higher version is refused by the reader (`UnsupportedFrameVersion`).
 LIFECYCLE_SCHEMA_VERSION = 1
 
 LIFECYCLE_KINDS: tuple[str, ...] = (
@@ -81,17 +64,10 @@ LIFECYCLE_KINDS: tuple[str, ...] = (
 
 
 def is_reserved(kind: str) -> bool:
-    """True if `kind` is in the reserved kernel namespace (F-OBS-5). Producer-declared
-    kinds MUST NOT use this prefix; registration rejects collisions."""
     return kind.startswith(RESERVED_PREFIX)
 
 
 class RunStatus(StrEnum):
-    """A run's outcome, as `run_graph` reads it from the record and as `Runtime.run()` returns it
-    (`RunResult.status`, which is never INCOMPLETE). INCOMPLETE is no terminal RunFinalised: the
-    record is still being written, or torn. bare strings before, compared in eight
-    places in the console and typed as a Literal in the runtime."""
-
     INCOMPLETE = "incomplete"
     PAUSED = "paused"
     FINALISED = "finalised"
@@ -99,39 +75,17 @@ class RunStatus(StrEnum):
 
 
 class RunFailureReason(StrEnum):
-    """The RunFinalised reasons that mean the run itself failed (RunStatus.FAILED), as opposed to
-    a clean finalise with Producer failures inside it (three literals written in
-    the sequencer and runtime and re-listed in graph.py)."""
-
     VIEW_FAILURE = "view_failure"
     KERNEL_ERROR = "kernel_error"
     STUCK_QUIESCENT = "stuck_quiescent"
 
 
-# The lifecycle kinds that report an authoring or runtime failure inside a run. A finalised run
-# that recorded any of these finished but did not work; summaries count them
-# (# narrate.py and cli.py each kept a copy).
 FAILURE_KINDS: frozenset[str] = frozenset(
     {PRODUCER_FAILED, INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, PRODUCER_EMITTED_INVALID}
 )
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# RunPhase — merged from the retired kernel/runstate.py (r2 breakdown A7, r4:471-477).
-# `RunPhase` replaces the four ad-hoc booleans (terminated/paused/failed/record_closed)
-# with one explicit lifecycle enum. The Runtime decides the phase; the Bus reads it each
-# cycle to stop appending once the run is terminal. The enum lives in kinds.py so both
-# bus and runtime can import it without an import cycle.
-# ─────────────────────────────────────────────────────────────────────────────
-
-
 class RunPhase(_enum.StrEnum):
-    """The run's lifecycle phase. Legal transitions: RUNNING -> {FINALISED, PAUSED, FAILED};
-    PAUSED is a non-terminal rest (a resume re-enters RUNNING). Terminal phases (FINALISED,
-    FAILED) forbid any further bus append (the RUN-BOUNDARY at-most-once rule). `record_closed`
-    is tracked separately (on the Runtime) because it is an I/O fact (the fd state), orthogonal
-    to the logical phase."""
-
     RUNNING = "running"
     PAUSED = RunStatus.PAUSED.value
     FINALISED = RunStatus.FINALISED.value
@@ -139,5 +93,4 @@ class RunPhase(_enum.StrEnum):
 
     @property
     def is_terminal(self) -> bool:
-        """A terminal phase forbids further bus appends (RunFinalised is last-if-present)."""
         return self in (RunPhase.FINALISED, RunPhase.FAILED)

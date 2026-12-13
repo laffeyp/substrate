@@ -18,8 +18,6 @@ PREPROCESSING: Final = "substrate-text-1"
 
 
 class _Block(StrEnum):
-    """The prose block a line belongs to while parsing (B5, B6, B8)."""
-
     NONE = ""
     PARAGRAPH = "paragraph"
     ITEM = "item"
@@ -41,8 +39,6 @@ class Token:
 
 @dataclass(slots=True)
 class FormatCounts:
-    """Markup counted while parsing; the format measures turn these into rates."""
-
     paragraphs: int = 0
     headings: int = 0
     list_items: int = 0
@@ -59,24 +55,15 @@ class FormatCounts:
 
 @dataclass(frozen=True, slots=True)
 class Parsed:
-    """One text after substrate-text-1.
-
-    `tokens` is every token in document order; `sentences` holds the sentences of paragraphs,
-    list items and block quotes; `units` holds those sentences plus each heading and table cell,
-    so phrase matching never runs across a heading or cell boundary.
-    """
-
     tokens: tuple[Token, ...]
     sentences: tuple[tuple[Token, ...], ...]
     units: tuple[tuple[Token, ...], ...]
     format: FormatCounts = field(default_factory=FormatCounts)
 
 
-# N2: read for tokenizing only.
 _FOLD: Final = str.maketrans(
     {"’": "'", "ʼ": "'", "＇": "'", "‐": "-", "‑": "-", " ": " ", " ": " "}
 )
-# S2.
 ABBREVIATIONS: Final = frozenset(
     {"mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "vs", "cf", "e.g", "i.e", "fig", "approx"}
 )
@@ -97,20 +84,14 @@ _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _BOLD = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__")
 _TERMINAL = re.compile(r"([.!?…]+)([)\]\"'”’»*_]*)(?=\s|$)")
 
-# Private-use characters stand for code spans, URLs and emails while a line is split, so nothing
-# inside them splits a sentence or yields other tokens (I1, I4).
 _PUA_BASE: Final = 0xE000
 
 
 def _is_word_char(ch: str) -> bool:
-    """W1: letters, marks, digits and the underscore. `isalnum` is true for every L and N
-    category; only marks need the category lookup."""
     return ch.isalnum() or ch == "_" or (not ch.isascii() and unicodedata.category(ch)[0] == "M")
 
 
 class _Inline:
-    """Holds the opaque tokens of one text while its lines are split."""
-
     def __init__(self, counts: FormatCounts) -> None:
         self.opaque: list[Token] = []
         self.counts = counts
@@ -120,7 +101,6 @@ class _Inline:
         return chr(_PUA_BASE + len(self.opaque) - 1)
 
     def code_spans(self, s: str) -> str:
-        """I1: a backtick run opens a span that the same-length run closes."""
         if "`" not in s:
             return s
         out: list[str] = []
@@ -157,7 +137,6 @@ class _Inline:
         return "".join(out)
 
     def links_and_addresses(self, s: str) -> str:
-        """I2 and I4."""
         s = _LINK.sub(lambda m: m.group(1), s)
         s = _AUTOLINK.sub(lambda m: self._url(m.group(1)), s)
 
@@ -174,7 +153,6 @@ class _Inline:
         return self._hold(Token(text, TokenKind.URL))
 
     def emphasis(self, s: str) -> str:
-        """I3: `*` and `~~` go; a `_` run goes when a non-word character or an edge is beside it."""
         self.counts.bold_spans += len(_BOLD.findall(s))
         s = s.replace("*", "").replace("~~", "")
         if "_" not in s:
@@ -205,7 +183,6 @@ class _Inline:
         return s.translate(_FOLD)
 
     def tokens(self, s: str) -> list[Token]:
-        """W1-W3 on a prepared string."""
         out: list[Token] = []
         i, n = 0, len(s)
         while i < n:
@@ -237,13 +214,11 @@ class _Inline:
         return out
 
     def sentences(self, s: str) -> list[list[Token]]:
-        """S1-S4 on one prepared segment (a block, or the part of one between hard breaks)."""
         out: list[list[Token]] = []
         start = 0
         for m in _TERMINAL.finditer(s):
             run = m.group(1)
             if run == "." and m.start() > 0 and _is_word_char(s[m.start() - 1]):
-                # S2: the token that touches the period; only the last chunk is tokenized.
                 chunk = s[start : m.start()].rsplit(None, 1)[-1]
                 last = self.tokens(chunk)[-1:]
                 if last and last[0].kind is TokenKind.WORD:
@@ -259,7 +234,6 @@ class _Inline:
 
 
 def parse(text: str) -> Parsed:
-    """substrate-text-1 on one text."""
     counts = FormatCounts()
     inline = _Inline(counts)
     tokens: list[Token] = []
@@ -275,8 +249,6 @@ def parse(text: str) -> Parsed:
             sentences.append(tuple(toks))
 
     def flush_prose(lines: list[str]) -> None:
-        # B8: soft breaks join with a space; a hard break (two spaces, or a backslash) ends a
-        # segment.
         segment: list[str] = []
         for line in lines:
             hard = line.endswith("  ") or line.endswith("\\")
@@ -319,50 +291,50 @@ def parse(text: str) -> Parsed:
             counts.block_quotes += 1
 
     for line in lines:
-        if fence is not None:  # B1
+        if fence is not None:
             m = re.match(
                 r"^ {0,3}(" + re.escape(fence[0]) + "{" + str(fence[1]) + r",})[ \t]*$", line
             )
             if m:
                 fence = None
             continue
-        if not line.strip():  # B2
+        if not line.strip():
             flush()
             continue
         m = _FENCE.match(line)
-        if m:  # B1: a fence may interrupt a paragraph
+        if m:
             flush()
             fence = (m.group(1)[0], len(m.group(1)))
             counts.code_blocks += 1
             continue
         m = _HEADING.match(line)
-        if m:  # B3
+        if m:
             flush()
             counts.headings += 1
             body = _CLOSING_HASHES.sub("", m.group(2) or "")
             emit_unit(inline.tokens(inline.prepare(body)), False)
             continue
-        if _TABLE.match(line):  # B4
+        if _TABLE.match(line):
             flush()
             if not _DELIMITER_ROW.match(line):
                 counts.table_rows += 1
                 flush_cells(line)
             continue
-        if _BREAK.match(line):  # B7
+        if _BREAK.match(line):
             flush()
             continue
         m = _ITEM.match(line)
-        if m:  # B5
+        if m:
             start(_Block.ITEM, m.group(1))
             continue
         m = _QUOTE.match(line)
-        if m:  # B6
+        if m:
             if kind is _Block.QUOTE:
                 block.append(m.group(1))
             else:
                 start(_Block.QUOTE, m.group(1))
             continue
-        if kind is not _Block.NONE:  # B8: continuation
+        if kind is not _Block.NONE:
             block.append(line)
         else:
             start(_Block.PARAGRAPH, line)
@@ -371,5 +343,4 @@ def parse(text: str) -> Parsed:
 
 
 def words(parsed: Parsed) -> list[str]:
-    """The word tokens of a text, in order: the input of every lexical measure."""
     return [t.text for t in parsed.tokens if t.kind is TokenKind.WORD]

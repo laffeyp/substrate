@@ -22,14 +22,11 @@ from ..errors import BusLockedError, UnsupportedPlatformError
 
 
 def acquire_lock(root: Path, *, start_time: float) -> int:
-    """Acquire the exclusive lock on <root>/.lock. Returns the held fd (keep it open
-    for the run; pass to release_lock at the end). Raises BusLockedError if another
-    runtime holds it, UnsupportedPlatformError on Windows."""
     if sys.platform == "win32":  # pragma: no cover - exercised on Windows CI only
         raise UnsupportedPlatformError(
             "persistent buses are unsupported on Windows in v1.0 (N-PORT-1)"
         )
-    import fcntl  # POSIX-only; imported here so the module loads on Windows for the raise
+    import fcntl
 
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)

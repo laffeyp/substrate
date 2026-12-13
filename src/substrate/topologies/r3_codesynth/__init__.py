@@ -68,20 +68,13 @@ class ArtifactReady(Struct, frozen=True):
 
 
 class OuterArtifact(Struct, frozen=True):
-    """The outer carrier the inner ``ArtifactReady`` exports to (an OUTER Producer kind may not emit
-    a ``substrate.*`` kind, so the export needs an author-named outer Struct)."""
-
     declarations: int
 
 
 class _OuterKind(StrEnum):
-    """The outer embedded Producer's kind is a contract on the composed record (``substrate tail``
-    follows it), so it is pinned by a closed enum rather than derived."""
-
     CODESYNTH = "codesynth"
 
 
-# ── inner topology (the composed code-synth pipeline) ──────────────────────────
 def _writer(chunks: list[str], deterministic: bool) -> Producer[None, CodeChunk]:
     async def write(_: None, /) -> AsyncIterator[CodeChunk]:
         for c in chunks:
@@ -91,7 +84,6 @@ def _writer(chunks: list[str], deterministic: bool) -> Producer[None, CodeChunk]
 
 
 def _ast_checker(deterministic: bool) -> Producer[dict[str, Any], Declaration]:
-    # one Declaration per complete `def ...:` block detected in the accumulated buffer.
     async def ast(inp: dict[str, Any], /) -> AsyncIterator[Declaration]:
         yield Declaration(index=inp["index"], source=inp.get("source", ""))
 
@@ -102,8 +94,6 @@ def _typechecker(deterministic: bool) -> Producer[dict[str, Any], TypecheckOk]:
     async def typecheck(inp: dict[str, Any], /) -> AsyncIterator[TypecheckOk]:
         idx = inp.get("index", 0)
         source = inp.get("source", "")
-        # A real but cheap, DETERMINISTIC check: parse the declaration's source. ok=False on a
-        # SyntaxError, without running mypy/pytest/a subprocess.
         try:
             ast.parse(source)
             ok = True
@@ -122,12 +112,6 @@ def _artifactor(deterministic: bool) -> Producer[dict[str, Any], ArtifactReady]:
 
 
 class _DeclCountKey:
-    """A stateful PerKey key fn: accumulates the chunk text it has seen (PerKey calls it once per
-    matching CodeChunk, in order) and returns the running count of COMPLETE declarations. PerKey
-    dedups on this count, so the AST trigger fires once per newly-completed declaration — once when
-    the count first reaches 1, once at 2, … — regardless of how many chunks a declaration spanned.
-    (PerKey's key fn only sees the event, not the View, so the running buffer is kept here.)"""
-
     def __init__(self) -> None:
         self._buf = ""
 
@@ -138,26 +122,17 @@ class _DeclCountKey:
 
 
 def _complete_defs(buffer_chunks: list[Any]) -> list[str]:
-    """The CI chunk-boundary/overlap detector: from the accumulated CodeChunk payloads, return the
-    COMPLETE ``def ...:``-headed blocks. A declaration may span chunks (overlap); we join all
-    buffered text and split on ``def `` headers, keeping only blocks that have reached the next
-    ``def `` or end-of-buffer with a body line — proving the predicate fires once per complete
-    declaration, not once per chunk."""
     text = "".join(c.get("text", "") if isinstance(c, dict) else "" for c in buffer_chunks)
     parts = text.split("def ")
     decls: list[str] = []
     for p in parts[1:]:
         block = "def " + p
-        # complete = has a colon header AND at least one indented body line
         if ":" in block and "\n " in block:
             decls.append(block.split("def ", 1)[0].join(["def ", p]).strip())
     return decls
 
 
 def _code_view(writer: Producer[None, CodeChunk]) -> View[list[Any]]:
-    """A buffer View over the writer's chunks (the overlap substrate the AST predicate reads):
-    as-of-N, it holds every CodeChunk payload appended so far. The name derives from the Producer it
-    reads: ``buffer-<writer kind>``."""
     return View(
         ViewName(f"buffer-{writer.kind}"),
         lambda: BufferView(writer.kind),
@@ -166,8 +141,6 @@ def _code_view(writer: Producer[None, CodeChunk]) -> View[list[Any]]:
 
 
 def codesynth_inner_topology(chunks: list[str], *, deterministic: bool = True) -> Topology:
-    """The inner composed pipeline as a frozen declaration: writer → (buffer-View chunk-boundary
-    predicate) AST → (PerEvent) typecheck → ArtifactReady on completion."""
     writer = _writer(chunks, deterministic)
     ast_checker = _ast_checker(deterministic)
     typechecker = _typechecker(deterministic)
@@ -177,10 +150,6 @@ def codesynth_inner_topology(chunks: list[str], *, deterministic: bool = True) -
         producers=(writer, ast_checker, typechecker, artifactor),
         views=(code,),
         triggers=(
-            # chunk-boundary / overlap predicate: fire the AST producer once per NEWLY-complete
-            # declaration. PerKey dedups on the declaration COUNT-so-far, so a declaration that
-            # spans several chunks fires the AST exactly once — when the chunk that completes it
-            # lands — not once per chunk.
             Trigger(
                 on=CodeChunk,
                 start=ast_checker,
@@ -191,14 +160,12 @@ def codesynth_inner_topology(chunks: list[str], *, deterministic: bool = True) -
                 },
                 policy=PerKey(_DeclCountKey()),
             ),
-            # AST -> typecheck (PerEvent per declaration)
             Trigger(
                 on=Declaration,
                 start=typechecker,
                 input=lambda c: {"index": c.event.index, "source": c.event.source},
                 policy=PerEvent(),
             ),
-            # once a typecheck PASSES (ok), the artifact is ready
             Trigger(
                 on=TypecheckOk,
                 start=artifactor,
@@ -207,19 +174,14 @@ def codesynth_inner_topology(chunks: list[str], *, deterministic: bool = True) -
                 policy=Once(),
             ),
         ),
-        initial=(Initial(writer, None),),  # the writer is the inner run's initial Producer
+        initial=(Initial(writer, None),),
         termination=all_completed(),
     )
 
 
-# ── outer two-stage topology embedding the inner pipeline ──────────────────────
 def codesynth_composed_topology(
     chunks: list[str], inner_root: str, *, deterministic: bool = True
 ) -> Topology:
-    """The OUTER topology: a single embedded-substrate Producer running the inner code-synth
-    pipeline, exporting ONLY ArtifactReady (composition / export map). The outer run is what
-    ``substrate tail`` follows. The export map on the embedded Producer is the single source; the
-    manifest derives it automatically."""
     codesynth: Embedded[Any, OuterArtifact] = Embedded.of(
         codesynth_inner_topology(chunks, deterministic=deterministic),
         (OuterArtifact,),

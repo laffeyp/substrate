@@ -16,10 +16,6 @@ from msgspec import Struct
 
 
 class CodingTask(Struct, frozen=True):
-    """A unit of work for the flow. `spec` instructs the drafters; `gate` validates a candidate;
-    `fixtures` are files always present in the sandbox (the tests); `ci_good`/`ci_bad` are canned
-    drafter responses (model-output format) so CI runs a real gate deterministically."""
-
     name: str
     spec: str
     gate: str
@@ -76,7 +72,6 @@ def test_unknown_command() -> None:
     assert handle(Store(), "FOO bar") == "ERR"
 """
 
-# A correct candidate, in the drafter's output format. Passes ruff + mypy --strict + all four tests.
 _GOOD = """\
 Here is the implementation.
 
@@ -121,10 +116,6 @@ def handle(store: Store, command: str) -> str:
 ```
 """
 
-# A buggy candidate: an unknown command falls through to "OK" instead of "ERR" (fails
-# test_unknown_command) and GET of a missing key returns "" instead of "NIL" (fails
-# test_get_missing). ruff/mypy-clean but behaviourally wrong — exactly the case build-validation
-# must catch.
 _BAD = """\
 # path: store.py
 ```python
@@ -165,8 +156,6 @@ def handle(store: Store, command: str) -> str:
 
 
 def kvstore_task() -> CodingTask:
-    """The demo task: a two-file in-memory key-value store + router, gated by ruff + mypy +
-    pytest."""
     return CodingTask(
         name="kvstore",
         spec=_SPEC,

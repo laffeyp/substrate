@@ -14,10 +14,6 @@ from substrate.session.bundles import Bundle, load_bundle
     ["harness", "code_review", "pair_coding", "best_of_n_verified", "research_sweep"],
 )
 def test_shipped_bundle_loads(name: str) -> None:
-    """Each of the five default bundles the daily driver needs is on
-    disk and parses through bundles.load_bundle. Bundles in
-    ~/.substrate/bundles/<name>/ shadow the shipped default; absent a
-    shadow, the shipped version loads."""
     bundle = load_bundle(name)
     assert isinstance(bundle, Bundle)
     assert bundle.name == name
@@ -27,7 +23,7 @@ def test_code_review_bundle_has_reviewer_prose() -> None:
     bundle = load_bundle("code_review")
     assert "Blunt" in bundle.style
     assert "flag any unsafe pattern" in bundle.per_turn.lower() or bundle.per_turn
-    assert bundle.methodology  # non-empty
+    assert bundle.methodology
     assert "diff" in bundle.methodology.lower()
 
 

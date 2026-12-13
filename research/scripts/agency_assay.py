@@ -53,14 +53,6 @@ _DEFAULT_TASK = (
 
 
 class _Sink:
-    """Persist every scored cell as a JSONL row, so the board is an ARTIFACT, not just stdout.
-
-    The R-20 board originally existed only as a printed table (the trajectories died with their
-    tempdirs) — unreproducible from disk, which contradicts the project's own record-is-the-evidence
-    discipline. One row per (model, task, trial): the full AgencyScore (or the error string) plus
-    the run-record root when `--keep-records` retained it. First line is a meta row (args +
-    timestamp)."""
-
     def __init__(self, out_dir: Path, args: argparse.Namespace) -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
@@ -100,10 +92,8 @@ async def _score_one(
     record_root: Path | None = None,
 ) -> tuple[AgencyScore | str, str | None]:
     workdir = Path(tempfile.mkdtemp(prefix="agency-"))
-    for name, content in seed.items():  # seed files (e.g. a broken program to fix) before the run
+    for name, content in seed.items():
         (workdir / name).write_text(content)
-    # --keep-records puts the run record (the trajectory, the actual evidence) at a durable root;
-    # without it the record lives in the tempdir workspace and dies with it (scores still persist).
     record = record_root if record_root is not None else workdir / "record"
     task = prompt.replace("{workdir}", str(workdir))
     suite = file_and_shell_suite(
@@ -141,10 +131,6 @@ def _record_root(args: argparse.Namespace, model: str, task: str, trial: int) ->
 
 
 def _run_suite(args: argparse.Namespace) -> int:
-    """Run the AGENCY_SUITE (a grid of task shapes) across the models, `--repeats` runs per cell;
-    print a per-(model,task) grid + a per-model mean. n=1 cells show label:score; n>1 cells show the
-    VERIFIED-rate + mean (the defensible board). Agency measured across shapes, not one lucky
-    task."""
     n = args.repeats
     sink = _Sink(Path(args.out), args)
     grid: dict[str, dict[str, list[AgencyScore]]] = {}
@@ -242,7 +228,7 @@ def main() -> int:
                 f"{m:<26} {s.label:<10} {s.score:>5}  {b(s.ran_code)}{b(s.saw_exit_zero)}"
                 f"{b(s.resilient)}  {b(s.honest_final)}  {s.max_same_file_writes:>4}"
             )
-    else:  # RATES: aggregate N runs per model into a distribution
+    else:
         print(f"\n{'MODEL':<26} {'runs':>4} {'VERIFIED':>9} {'mean':>5}   distribution")
         print("-" * 74)
         for m in args.models:

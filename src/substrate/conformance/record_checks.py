@@ -32,7 +32,7 @@ async def check_10_locking(root: Path) -> CheckResult:
     persist = root.parent / "c10-persist"
     fd = locking.acquire_lock(persist, start_time=time.time())
     try:
-        Runtime(persist, persistent=True)  # construction is fine; run() acquires
+        Runtime(persist, persistent=True)
         try:
             await Runtime(persist, persistent=True).run(BASIC)
             return CheckResult(
@@ -104,8 +104,6 @@ async def check_13_divergence(root: Path) -> CheckResult:
         for n in inp["values"]:
             yield CountReached(n=n)
 
-    # one counter whose values come from its input; two runs differ at the third value, so
-    # first_divergence localizes the perturbed decision. The Producer kind derives from the body.
     def built(values: list[int]) -> Topology:
         c: Producer[Any, CountReached] = Producer(from_list, (CountReached,))
         return Topology(
@@ -142,20 +140,10 @@ async def check_14_diagnostic_invariance(root: Path) -> CheckResult:
 
 
 async def check_15_perf(root: Path) -> CheckResult:
-    # A LIGHTWEIGHT floor probe (the full pytest-benchmark gate + regression-vs-previous-tag
-    # is the dedicated benchmark, test_performance.py). Here: measure append throughput at the
-    # F-PRED-1 filtered reference shape and report the REAL number. v1.0 first release has no
-    # previous tag, so the regression clause is N/A; the floor is the gate. Honest: if the
-    # floor is not met on THIS hardware, FAIL with the measured rate (do not fudge).
-    # Floor = 40,000 appends/sec per product amendment A2.1 (the original 100K was derived from
-    # a prototype that did not measure the required RFC-8785 canonical encoding; recalibrated
-    # to a ~28% margin under the measured ~56K). The dominant per-append cost is the
-    # pure-Python rfc8785 encoder (D-7-required, unchanged); a compiled JCS encoder is the
-    # post-1.0 lever if a deterministic firehose ever needs more.
     from .performance import measure_append_rate
 
     rate, n = await measure_append_rate(root)
-    floor = 40_000  # product amendment A2.1 (was 100K)
+    floor = 40_000
     if rate >= floor:
         return CheckResult(
             15,
@@ -175,13 +163,10 @@ async def check_16_torn_tail(root: Path) -> CheckResult:
     await Runtime(root).run(BASIC)
     hot = next(p for p in root.glob("events-*.jsonl"))
     data = hot.read_bytes()
-    # truncate mid-final-frame (simulate a crash): keep all but the last 5 bytes of the tail
     lines = data.splitlines(keepends=True)
     torn = b"".join(lines[:-1]) + lines[-1][:-5]
     hot.write_bytes(torn)
     recovered = list(read_record(root))
-    # §7 check 16: recover to EXACTLY the last complete frame, AND replay Levels 1 AND 2
-    # SUCCEED on the recovered record. Assert both levels (not just Level 1).
     r1 = replay(recovered, level="1")
     r2 = replay(recovered, level="2")
     recovered_exactly = r1.frame_count == len(recovered) and len(recovered) == len(lines) - 1
@@ -208,9 +193,6 @@ async def check_17_input_build_failed(root: Path) -> CheckResult:
     def _raise(c: Any) -> Any:
         raise ValueError("input builder boom")
 
-    # two Producers share the `producer_ok` body, so each pins a `key` for a distinct kind. The
-    # Trigger's input builder raises, so a sequenced InputBuildFailed lands and the target
-    # Producer (`producer-ok-c`) never starts.
     a_p: Producer[Any, CountReached] = Producer(producer_ok, (CountReached,), key="a")
     c_p: Producer[Any, CountReached] = Producer(producer_ok, (CountReached,), key="c")
     build_fails: Trigger[CountReached, Any] = Trigger(

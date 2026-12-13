@@ -8,7 +8,6 @@ from research.assay.coding_problems.problem import make_problem as _p
 
 def algorithm_problems() -> list[CodingProblem]:
     return [
-        # ── algorithms (second_largest dropped — already in lists) ──
         _p(
             "bubble_sort",
             "bsort",

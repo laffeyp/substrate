@@ -38,34 +38,20 @@ from .vocabulary import (
 
 
 def producer_kind_from_lifecycle_payload(payload: Any) -> str | None:
-    """Read `producer.kind` off a `substrate.ProducerStarted / Failed / Cancelled` payload.
-
-    The lifecycle envelopes carry `payload["producer"]` as `{kind, instance, parent}` per
-    kernel §4. The session's trigger predicates filter by that kind; this helper is the one
-    source of truth for the defensive `isinstance` ladder.
-    """
     ref = payload.get("producer") if isinstance(payload, dict) else None
     return ref.get("kind") if isinstance(ref, dict) else None
 
 
 class HistoryState(NamedTuple):
-    """`TurnHistory`'s value: each turn as `(from_seq, to_seq, cost, savings)`, the record's last
-    compaction cut, and the driver's measured estimate scale (§ S.2, § S.5)."""
-
     turns: list[tuple[int, int, int, list[tuple[int, int]]]]
     cleared_through: int | None
     dropped: tuple[int, int] | None
     scale: float
-    window: int | None  # § S.9: the context window the harness last reported, if any
-    # § S.5 (K350): a harness driver's scale, its first call's whole input over the estimate.
+    window: int | None
     first_call_scale: float | None = None
 
 
 class LiveUserTurns:
-    """The count of live `UserMessage`s: a continued session's imported ones (`slash_source`
-    `continued`, § AF, K351) are history, not turns this session ran. The first message's trigger
-    waits for 0, `_turn_index` counts from it, and the turn cap reads it."""
-
     deterministic = True
 
     def __init__(self) -> None:
@@ -84,23 +70,11 @@ class LiveUserTurns:
 
 
 class TurnHistory:
-    """Each turn's seq span, estimated rendered size, and what clearing each of its tool results
-    would save, in record order (K261, K268, K292). Also the record's last `TranscriptCompacted`
-    cut, which the next cut starts from, and the driver's measured scale: the latest reported
-    `ModelReply.usage.prompt_tokens` over the `total_tokens` of the `PromptComposed` before it.
-
-    The model triggers choose the prompt's history window from these and hand the model step a
-    ticket to the kept seq range of the record; the model step reads those events with
-    `api.read_range`. The view keeps only the current turn's events (to price it as it grows);
-    finished turns are a span, a size and their savings.
-    """
-
     deterministic = True
 
     def __init__(self, kinds: frozenset[str]) -> None:
         self.subscription = Subscription(kinds=kinds | {PromptComposed.__name__})
-        self._turns: list[list[Any]] = []  # [from_seq, to_seq, cost, savings]
-        # the current turn's rendering state; each event's count is added as it arrives.
+        self._turns: list[list[Any]] = []
         self._render: Any = None
         self._tools: dict[str, str] = {}
         self._driver_turn = False
@@ -149,9 +123,7 @@ class TurnHistory:
             header = 0 if self._driver_turn else turn_header_cost([env])
             self._turns.append([event.seq, event.seq, header, []])
         elif self._render is None:
-            return  # before the first UserMessage: not part of any turn
-        # one event's count, added once — `transcript.turn_cost` is the same sum. Recounting
-        # the whole turn on every event cost 5.35 s of an 11,882-envelope resume.
+            return
         self._turns[-1][1] = event.seq
         if not self._driver_turn:
             self._turns[-1][2] += event_cost(env, self._render)
@@ -171,24 +143,6 @@ class TurnHistory:
 
 
 class FragmentCohort:
-    """Turn-scoped view over `PromptFragment` events.
-
-    Two internal buckets. `_session_open` keeps every session-open fragment in arrival order;
-    `session_prompt` writes them once per session (a bundle's `extends` chain gives one
-    methodology fragment per link), and a resume writes none (K265). Before K265 it kept one slot
-    per source and the newest won, which dropped all but the last link's methodology. `_turn`
-    accumulates turn-scoped fragments in arrival order and clears on every `PromptComposed`, so a
-    fragment reaches exactly one prompt.
-
-    `value()` returns a merged list of `(seq, payload)` tuples ordered by seq. The model
-    triggers pass them as the step's `fragments`, and PromptComposed records their seqs in
-    `fragment_seqs`, so a reader can trace a prompt back to every source PromptFragment.
-
-    An unknown source value is dropped with no state change. Deterministic
-    (payload-derived, no wall-clock read); the compose-emit boundary is a
-    typed record event, not an external timer.
-    """
-
     deterministic = True
 
     def __init__(self) -> None:
@@ -230,9 +184,6 @@ def _generation(payload: dict[str, Any]) -> int:
 def _newest_generation(
     entries: list[tuple[int, dict[str, Any]]],
 ) -> list[tuple[int, dict[str, Any]]]:
-    """K274: a SessionChanged of the bundle or per_turn writes those sources again, each fragment
-    carrying the change's seq as `generation`. For each source keep only its newest generation;
-    fragments written at session open are generation -1."""
     newest: dict[str, int] = {}
     for _seq, payload in entries:
         source = str(payload.get("source", ""))
@@ -245,13 +196,6 @@ def _newest_generation(
 
 
 class SessionSettings:
-    """The last recorded driver, bundle, reminder line and date (K274). The model step compares
-    them with the session's current settings and writes a SessionChanged for each that differs.
-
-    Folds `SessionStarted` (driver, bundle, the baseline's date), the newest `per_turn` fragment,
-    and `SessionChanged` (the new value). A field never recorded is absent, and absent fields
-    are not compared."""
-
     deterministic = True
 
     def __init__(self) -> None:
@@ -271,8 +215,6 @@ class SessionSettings:
             baseline = payload.get("baseline")
             if isinstance(baseline, dict) and baseline.get("date"):
                 self._settings["date"] = str(baseline["date"])
-            # § T (K296): the controls the session opened with; a record from before v0.8 opened
-            # at the defaults, so a control set on it later is still seen as a change.
             for control, default in CONTROL_DEFAULTS.items():
                 self._settings[control] = str(payload.get(control) or default)
         elif event.kind == PromptFragment.__name__:
@@ -286,24 +228,6 @@ class SessionSettings:
 
 
 class TurnStateView:
-    """The session turn machine as a reducer View (design paper r4 § "Session state machine").
-
-    Folds `advance` from `INITIAL_TURN_STATE` over the session's events and exposes the current
-    `TurnState` — its `phase` the turn's phase, `turn_index` and `step` the turn and model step.
-    The design's reducer-View idea: all state lives on the log and this View is its projection, so
-    the machine is read off the record rather than reconstructed by holding the 20 Trigger
-    predicates in mind.
-
-    It subscribes to exactly the kinds `advance` transitions on: `substrate.RunStarted` and a
-    `UserMessage` open, a `substrate.ProducerStarted` moves the phase to its subject Producer's, a
-    `ModelReply` or `ToolResult` records the step, and `Returned` / `SessionEnded` close. `advance`
-    is total — every other kind leaves the state unchanged — so an unseen kind costs no transition.
-    Deterministic (payload-derived, no wall-clock read).
-
-    No predicate reads this View yet (moves the Triggers onto `phase_is` reading it);
-    registering it adds its name to the manifest's `views` list and changes nothing else.
-    """
-
     deterministic = True
 
     def __init__(self) -> None:

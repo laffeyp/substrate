@@ -71,18 +71,11 @@ _HARNESS_REASONS: frozenset[str] = frozenset(
 )
 
 
-# Per-repo wall-clock timeouts for the harness (seconds). Loaded from swebench_timeouts.json
-# so the pre-registration can pin the table's sha256. The default when a repo is unknown
-# is 60 min — the design's fallback for the confirmatory (v3 §"The grader contract").
 _DEFAULT_TIMEOUT_SECONDS = 60 * 60
 _SWEBENCH_TIMEOUTS_PATH = Path(__file__).parent / "swebench_timeouts.json"
 
 
 def read_swebench_timeouts(path: Path | None = None) -> dict[str, int]:
-    """Load the per-repo timeout table (seconds). Path defaults to
-    `assay/swebench_timeouts.json`; the pre-reg pins its sha256 so a change trips the gate.
-    Returns {repo -> seconds}; empty dict if the file is absent (callers fall back to the
-    default via `timeout_for_instance`)."""
     p = path or _SWEBENCH_TIMEOUTS_PATH
     if not p.exists():
         return {}
@@ -90,12 +83,8 @@ def read_swebench_timeouts(path: Path | None = None) -> dict[str, int]:
 
 
 def timeout_for_instance(instance_id: str, table: Mapping[str, int] | None = None) -> int:
-    """The wall-clock deadline for one instance (seconds). Reads the repo prefix off the
-    instance_id (`{owner}__{repo}-{issue}` -> `{owner}/{repo}`) and looks it up in the table;
-    falls back to `_DEFAULT_TIMEOUT_SECONDS` on any miss."""
     if table is None:
         table = read_swebench_timeouts()
-    # instance_id shape: `astropy__astropy-12345`
     if "__" in instance_id:
         owner, _, rest = instance_id.partition("__")
         repo = rest.split("-")[0] if "-" in rest else rest
@@ -106,12 +95,6 @@ def timeout_for_instance(instance_id: str, table: Mapping[str, int] | None = Non
 
 
 class HarnessOutcome(Struct, frozen=True):
-    """One grader call's typed outcome (design v3 §"The grader contract"). `verdict` is one
-    of `PASS | FAIL | NO_VERDICT`; on `NO_VERDICT`, `reason` names WHY out of the closed
-    `_HARNESS_REASONS` set. On `PASS` or `FAIL`, `reason` is the empty string. `detail`
-    carries a short human-readable note (exit code + last stderr chunk on
-    `container_crashed`; exception class on `harness_error`)."""
-
     verdict: Verdict
     reason: str = ""
     detail: str = ""
@@ -129,23 +112,14 @@ def run_swebench(
     timeout: int = 1800,
     namespace: str = "swebench",
 ) -> dict[str, Any]:
-    """ENV-GATED (Docker + swebench + image pulls — runs on the Architect's box, NEVER in this
-    session or CI). Write the predictions, invoke the official harness over the named
-    dataset/instances, and return the parsed run report. Lazy-imports swebench so this module
-    imports without it. This is the run-and-observe truth source; its verdict is captured once and
-    is not reproducible by replay."""
     import contextlib
 
-    from swebench.harness import run_evaluation  # lazy, env-gated (mypy: see [tool.mypy.overrides])
+    from swebench.harness import run_evaluation
 
     verify_constants()
     rdir = Path(report_dir)
     rdir.mkdir(parents=True, exist_ok=True)
     preds_path = write_predictions(predictions, rdir / f"preds_{run_id}.jsonl")
-    # Sprint 246a: chdir into `rdir` so the upstream harness's cwd-write of
-    # `<model_name>.<run_id>.json` lands inside the controlled directory
-    # rather than at repo root. The harness ignores `report_dir` for that
-    # specific file (see the comment at read_run_report below).
     with contextlib.chdir(rdir):
         run_evaluation.main(
             dataset_name=dataset_name,
@@ -165,8 +139,6 @@ def run_swebench(
             report_dir=str(rdir),
         )
     model_name = predictions[0][KEY_MODEL] if predictions else DEFAULT_MODEL_NAME
-    # the harness writes the final run report to CWD (not report_dir) in swebench 4.x — search both,
-    # the same path-churn lesson as read_resolved (pinned empirically on the Architect's arm64 box).
     report_name = f"{model_name.replace('/', '__')}.{run_id}.json"
     for cand in (rdir / report_name, Path.cwd() / report_name):
         if cand.exists():
@@ -175,18 +147,10 @@ def run_swebench(
 
 
 def _container_name(instance_id: str, run_id: str) -> str:
-    """The container name the swebench harness pins for one instance/run pair
-    (`test_spec.get_instance_container_name`, harness 4.x). Named here so `docker kill`
-    can target it under `subprocess.TimeoutExpired` — the invariant lives in a named
-    function, not a scattered f-string."""
     return f"sweb.eval.{instance_id.lower()}.{run_id}"
 
 
 def _docker_kill(container_name: str) -> None:
-    """Best-effort `docker kill <name>`. Never raises — the caller has already timed out
-    and just needs the container gone. Absent daemon, missing container, permission errors
-    all fall through silently (the no-orphan-container invariant is enforced by the caller
-    that also calls `docker rm` cleanup if the harness leaves one behind)."""
     try:
         subprocess.run(
             ["docker", "kill", container_name],
@@ -199,12 +163,6 @@ def _docker_kill(container_name: str) -> None:
 
 
 def _emit_harness_event(kind: str, payload: dict[str, Any]) -> None:
-    """Sprint 193 (roadmap v2 S5.6): typed events for the B6 swebench-harness boundary.
-    Grade calls happen in the runner's grade phase — sometimes inside a substrate assay
-    topology, sometimes standalone (`run_swebench_one` is called directly by
-    `SwebenchRecordOracle.grade`). Stderr JSON matches the same shape as `_emit_repo_clone_event`
-    at `swebench_suite.py` (Sprint 190) and the runner's `_emit_image_pull_event`
-    (Sprint 192). Kind names match vocab v0.3 § G.5."""
     import json as _json
     import sys as _sys
     import time as _time
@@ -230,23 +188,6 @@ def run_swebench_one(
     namespace: str = "swebench",
     environment: Mapping[str, str] = os.environ,
 ) -> HarnessOutcome:
-    """ENV-GATED (Docker). Grade ONE instance in ONE container with a hard wall-clock.
-
-    Owns the entire lifecycle for one grade call: writes the one-row predictions file,
-    fires the harness in a subprocess (so `subprocess.run(timeout=T)` can enforce the
-    deadline — an in-process `run_evaluation.main` call cannot be interrupted from a
-    thread), kills the container by its deterministic name on timeout, parses the report
-    on completion. Returns a typed `HarnessOutcome` — every one of the four failure modes
-    from the design's verdict-mapping table lands on a distinct `reason` string from the
-    shared `_HARNESS_REASONS` closed set.
-
-    Container name is `sweb.eval.{instance_id}.{run_id}` (the harness's own naming rule);
-    on `subprocess.TimeoutExpired`, `docker kill` targets that name so no orphan container
-    survives the call (design v3 §"No orphaned containers").
-
-    Sprint 193 (roadmap v2 S5.6): emits typed `HarnessCallFired` on entry, then one of
-    `HarnessReportRead` / `HarnessCompleted` / `HarnessTimeout` / `HarnessError` on the
-    terminal branch. Same stderr-JSON pattern as Sprint 190's repo-clone events."""
     import time as _time
 
     _started_at = _time.monotonic()
@@ -264,9 +205,6 @@ def run_swebench_one(
     report_dir.mkdir(parents=True, exist_ok=True)
 
     if not model_patch.strip():
-        # Consistent with the sync oracle: an empty patch is a definite FAIL, no harness
-        # call needed. The oracle already returns FAIL for this shape; the grader is
-        # defensive so a direct caller can't get a NO_VERDICT for an empty patch.
         _emit_harness_event(
             "HarnessCompleted",
             {
@@ -311,7 +249,7 @@ def run_swebench_one(
     try:
         proc = subprocess.run(
             cmd,
-            timeout=timeout_seconds + 60,  # 60s margin over the harness's own timeout
+            timeout=timeout_seconds + 60,
             capture_output=True,
             text=True,
             check=False,
@@ -347,9 +285,6 @@ def run_swebench_one(
             detail=f"{type(e).__name__}: {e}",
         )
 
-    # The harness always writes a report if the container ran to completion. Missing
-    # report + non-zero exit => container_crashed; missing report + zero exit =>
-    # harness_error (unusual but possible if the report writer itself died).
     try:
         resolved = read_resolved(report_dir, run_id, model_name, instance_id)
     except FileNotFoundError:
@@ -412,11 +347,6 @@ def grade_patch(
     model_name: str = DEFAULT_MODEL_NAME,
     namespace: str = "swebench",
 ) -> bool:
-    """ENV-GATED (Docker). Grade ONE model_patch for ONE instance via the official harness; return
-    resolved. The run_id is HASHED from (model_name, patch) so distinct patches grade fresh and the
-    swebench harness never reuses a prior run's verdict for this instance (the run_id
-    cache-collision lesson — a constant run_id makes the harness skip re-evaluation and report a
-    stale grade). An empty patch is not-resolved without invoking Docker."""
     if not model_patch.strip():
         return False
     h = hashlib.sha1(f"{model_name}:{model_patch}".encode(), usedforsecurity=False).hexdigest()[:10]

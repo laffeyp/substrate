@@ -28,7 +28,6 @@ HEADER = (
     "licence",
     "construction",
 )
-# W1: letters, marks, digits and "_", joined by single internal ' - or . characters.
 WORD = re.compile(r"[^\W]+(?:['\-.][^\W]+)*")
 
 
@@ -38,7 +37,6 @@ def _load(path: Path) -> dict[str, Any]:
 
 
 def _lists(doc: dict[str, Any]) -> dict[str, list[str]]:
-    """Every list of entries in a lexicon, by its table and key."""
     out: dict[str, list[str]] = {}
     for table in ("entries", "categories"):
         for key, value in doc.get(table, {}).items():

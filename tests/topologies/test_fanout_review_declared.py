@@ -36,9 +36,6 @@ def _name_map(stem: str) -> dict[str, str]:
 
 
 async def test_fanout_review_declaration_equals_committed_record(tmp_path: Path) -> None:
-    """A fresh CI run of the converted ``fanout_review`` declaration — which composes code_review's
-    declaration as a Fragment — equals the committed ci_mode record under the fanout_review name
-    map; zero divergences."""
     committed = bundled.record_path("fanout_review")
     new_root = tmp_path / "fanout_review"
     await Runtime(new_root).run(_fanout_review_ci())
@@ -48,7 +45,7 @@ async def test_fanout_review_declaration_equals_committed_record(tmp_path: Path)
         for e in read_record(str(new_root))
         if e["kind"] == "substrate.ProducerStarted"
     }
-    assert "subject" in kinds and "reviewer-security" in kinds  # subject composed with the panel
+    assert "subject" in kinds and "reviewer-security" in kinds
 
     diffs = all_divergences(str(committed), str(new_root), _name_map("fanout_review"))
     assert diffs == [], f"fanout_review: {diffs}"

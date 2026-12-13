@@ -3,8 +3,6 @@
 
 
 def test_public_exception_hierarchy_is_rooted_at_substrate_error():
-    # The public exception hierarchy a consumer catches: every named class is importable from
-    # its owning module and is a subclass of SubstrateError.
     from substrate.kernel.errors import (
         BusLockedError,
         FsyncError,

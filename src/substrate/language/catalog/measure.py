@@ -10,8 +10,6 @@ from typing import Final
 
 
 class Group(StrEnum):
-    """The setting a watched measure is meant to answer to; OTHER for the rest."""
-
     LENGTH = "length"
     TONE = "tone"
     GUIDANCE = "guidance"
@@ -19,8 +17,6 @@ class Group(StrEnum):
 
 
 class Family(StrEnum):
-    """families, the order of the full page."""
-
     SIZE = "size and rhythm"
     DIVERSITY = "lexical diversity"
     FREQUENCY = "frequency structure"
@@ -37,16 +33,14 @@ class Family(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Measure:
-    name: str  # the profile key
-    short: str  # the lane header
+    name: str
+    short: str
     unit: str
     family: Family
     group: Group
-    low: float  # the typical display range; a value past it draws to the edge
+    low: float
     high: float
-    explanation: str  # two sentences at most
-    # A count that grows with the text (words, sentences): a window's value is divided by the
-    # texts in the window to read as a per-text average beside each text's own.
+    explanation: str
     count: bool = False
 
 

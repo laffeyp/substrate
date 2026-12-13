@@ -33,7 +33,6 @@ def _write_bundle(
     description: str = "",
     tools: list[str] | None = None,
 ) -> Path:
-    """Scaffold a bundle directory under `root`; return the directory."""
     bundle_dir = root / name
     bundle_dir.mkdir(parents=True)
     lines = ["[bundle]", f'name = "{name}"', f'description = "{description}"', "schema_version = 1"]
@@ -99,9 +98,6 @@ def test_load_bundle_not_found(tmp_path: Path) -> None:
 
 
 def test_resolve_extends_diamond_first_occurrence_wins(tmp_path: Path) -> None:
-    """Diamond shape (base <- m1, m2 <- leaf). C3 linearises to
-    [base, m1, m2, leaf] or [base, m2, m1, leaf] with first-occurrence-
-    wins on shared ancestors. The base appears once, not twice."""
     _write_bundle(tmp_path, "base", methodology="base-m")
     _write_bundle(tmp_path, "m1", methodology="m1-m", extends=["base"])
     _write_bundle(tmp_path, "m2", methodology="m2-m", extends=["base"])
@@ -121,7 +117,6 @@ def test_resolve_extends_cycle_raises(tmp_path: Path) -> None:
 
 
 def test_resolve_extends_depth_cap_raises(tmp_path: Path) -> None:
-    """Ten bundles chained linearly. Depth cap is 8; the 9th raises."""
     for idx in range(10):
         extends = [f"link{idx - 1}"] if idx > 0 else []
         _write_bundle(tmp_path, f"link{idx}", methodology=f"link{idx}", extends=extends)
@@ -129,20 +124,7 @@ def test_resolve_extends_depth_cap_raises(tmp_path: Path) -> None:
         resolve_extends("link9", bundles_root=tmp_path)
 
 
-# Sprint 065: assemble_seed / assemble_seed_from_chain deleted. Three
-# tests removed with them. The seed-composition responsibility moved
-# to the fragment/composer Producer graph (sprints 060-064) —
-# bundle prose slots emit as PromptFragment(source=bundle_methodology|
-# bundle_style) via `topologies/session/bundle_producer.py`, and
-# `topologies/session/composer.py` yields PromptComposed with the same
-# precedence-ordered join the deleted assemble_seed_from_chain
-# implemented. The behavior lives on the record, tested by
-# tests/test_prompt_fragment_bundle.py and tests/test_prompt_composer.py.
-
-
 def test_a_bundle_with_only_personality_md_loads_it_as_style(tmp_path: Path) -> None:
-    """Session vocabulary v0.4 (§ P.1): the slot is `style`; a bundle written before the rename,
-    with `personality.md` and no `style.md`, still loads its text as the style."""
     bundle_dir = tmp_path / "old"
     bundle_dir.mkdir()
     (bundle_dir / "bundle.toml").write_text('[bundle]\nname = "old"\n', encoding="utf-8")
@@ -151,12 +133,10 @@ def test_a_bundle_with_only_personality_md_loads_it_as_style(tmp_path: Path) -> 
 
 
 def test_the_old_shipped_name_loads_harness() -> None:
-    """§ P.1: `session` was the shipped bundle's name; it loads `harness`."""
     assert load_bundle("session").name == "harness"
 
 
 def test_a_user_bundle_can_extend_a_shipped_bundle(tmp_path: Path) -> None:
-    """An `extends` chain reaches shipped ancestors (K271)."""
     child = tmp_path / "child"
     child.mkdir()
     (child / "bundle.toml").write_text(

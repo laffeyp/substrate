@@ -41,9 +41,5 @@ capability-vs-patchability specifically; do not strawman.
 def debate_topology(
     *, walkthrough: bool = False, max_rounds: int = 3, model: str = "llama3.2:1b"
 ) -> Topology:
-    """Two advocates argue opposite stipulated sides of one claim (positional asymmetry). The
-    conversation pressure-tests the claim from both sides; no judge ships — both transcripts are
-    the output. CI: deterministic wiring; walkthrough: real local LLMs carrying the PRO/CON
-    system prompts."""
     spk = speakers([_DEBATE_PRO_SYS, _DEBATE_CON_SYS], walkthrough=walkthrough, model=model)
     return conversation_topology(spk, max_rounds=max_rounds, deterministic=not walkthrough)

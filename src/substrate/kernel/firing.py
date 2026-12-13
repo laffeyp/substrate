@@ -25,11 +25,6 @@ if TYPE_CHECKING:
 
 
 class Firing:
-    """Owns the per-run firing state and evaluates the Triggers an appended event matches.
-
-    The predicate quarantine set and per-trigger budget-violation counters, the trigger
-    cooldown match counters, and the per-run firing-policy state (`fired`, `seen`)."""
-
     def __init__(
         self,
         triggers: Sequence[TriggerReg],
@@ -47,23 +42,13 @@ class Firing:
         self._record = record
         self._budget_us = budget_us
         self._hysteresis_k = hysteresis_k
-        # Off-bus diagnostic sink (§3.8). None when disabled — and when None its feed is
-        # NEVER called, so the bus log is bit-identical with diagnostics on or off
-        # (conformance check 14). It is fed AFTER the predicate decision, buffered, and
-        # never touches the appended frame's bytes.
         self._diagnostics = diagnostics
         self._append_control = append_control
         self._schedule = schedule
-        # Bookkeeping: the predicate quarantine set and per-trigger budget-violation counters,
-        # the trigger cooldown match counters.
         self._quarantined: set[int] = set()
         self._predicate_violations: dict[int, int] = {}
         self._trigger_match_count: dict[int, int] = {}
         self._trigger_last_fired_match: dict[int, int] = {}
-        # Per-run firing-policy state, keyed by Trigger index (moved off
-        # Once._fired / PerKey._seen so a firing policy is a frozen, reusable description).
-        # `fired` holds the Trigger indices whose Once has fired; `seen[index]` holds the
-        # canonical keys PerKey has admitted for that Trigger. Fresh per run and per resume.
         self._fired: set[int] = set()
         self._seen: dict[int, set[bytes]] = {}
 
@@ -77,8 +62,6 @@ class Firing:
             if index in self._quarantined:
                 continue
             trigger = triggers[index]
-            # This append matches the trigger's subscription — count it for the logical
-            # cooldown (kernel §6: cooldown is measured in subscription-matching appends).
             self._trigger_match_count[index] = self._trigger_match_count.get(index, 0) + 1
             started_at = time.perf_counter()
             try:
@@ -91,7 +74,7 @@ class Firing:
             elapsed_us = (time.perf_counter() - started_at) * 1e6
             if elapsed_us > self._budget_us:
                 self._predicate_violations[index] = self._predicate_violations.get(index, 0) + 1
-                if self._diagnostics is not None:  # off-bus, post-decision; never on a disabled run
+                if self._diagnostics is not None:
                     self._diagnostics.budget_violation(
                         seq=event.seq,
                         predicate_id=trigger.id,
@@ -104,7 +87,7 @@ class Firing:
             else:
                 self._predicate_violations[index] = 0
             if not fired:
-                if self._diagnostics is not None:  # record the non-firing evaluation (§3.8)
+                if self._diagnostics is not None:
                     self._diagnostics.predicate_evaluated(
                         seq=event.seq,
                         predicate_id=trigger.id,
@@ -112,22 +95,11 @@ class Firing:
                         elapsed_us=elapsed_us,
                     )
                 continue
-            # Trigger-level logical cooldown (kernel §6 / technical §10): suppress a firing
-            # within `appends` subscription-matching cycles of this trigger's last firing.
-            # CHECKED BEFORE policy.admit so a cooldown-suppressed cycle does NOT consume the
-            # policy's firing state — e.g. PerKey.admit mutates its seen-set, and a later
-            # cooldown `continue` would permanently consume a key that never fired (silent
-            # data loss). Logical cooldowns are append-counted and fully replayable;
-            # wall-clock cooldowns are handled at registration (replay-ceiling demotion) —
-            # pending-timer enforcement is deferred (see BLACKBOARD ## Deferred).
             cooldown = trigger.cooldown
             if isinstance(cooldown, Logical) and cooldown.appends > 0:
                 last = self._trigger_last_fired_match.get(index)
                 if last is not None and self._trigger_match_count[index] - last < cooldown.appends:
                     continue
-            # The firing-policy admit (PerKey canonical-encodes the key for dedup) can raise
-            # on a non-canonical key; treat that as an input-build failure rather than
-            # crashing the writer (technical §10, §6.3).
             try:
                 do_fire, firing_key = trigger.policy.admit(
                     event, event.seq, self._fired, self._seen, index
@@ -144,10 +116,6 @@ class Firing:
                 continue
             if not do_fire:
                 continue
-            # Build → canonicalize → copy the resolved input, ALL inside one guard: a
-            # non-canonical builder output is an InputBuildFailed (no Producer starts), never
-            # an uncaught crash (technical §6.2 step 5 / §6.3 / F-TRIG-5). K267: the recorded
-            # input, its hash and the Producer's copy come from one canonical byte string.
             try:
                 resolved = trigger.input_builder(context)
                 input_fields, input_hash, input_copy = producer_input(self._record, resolved)
@@ -169,7 +137,7 @@ class Firing:
                     "trigger_id": trigger.id,
                     "firing_key": firing_key,
                     "factory": trigger.starts,
-                    "instance": instance,  # the spawned Producer instance — F-OBS-2
+                    "instance": instance,
                     **input_fields,
                     "input_sha256": input_hash,
                 },

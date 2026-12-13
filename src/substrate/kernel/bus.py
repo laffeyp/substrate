@@ -62,25 +62,10 @@ if TYPE_CHECKING:
     from .registration import Registration
 
 
-# Consecutive fully-quiescent idle polls where the policy still returns CONTINUE before the
-# run is declared STUCK (the silent-hang guard). Two polls is unambiguous: with logical
-# cooldowns true quiescence is terminal — no event can arrive to clear it — so a second
-# confirming poll just rules out a transient first read.
 _STUCK_QUIESCENT_POLLS = 2
 
 
 class Bus:
-    """The single writer for one run: admission, submission, the writer loop, the sequence
-    counter, the six-step append cycle, and the append path. One instance per run.
-
-    Owns the admission/sequencing/cycle fields (dissolved off the per-run bag):
-    the credit-gated `inbox`, the `credits` semaphore, the writer-internal `control` FIFO,
-    the `scheduled` queue; the dense `next_seq` counter, the `in_cycle` reentrancy guard, the
-    cross-cycle `staged` Route messages; the kind `counts`, `inflight`/`started_total`/
-    `ended_total`. The per-run firing state belongs to `Firing`, which step 5 calls. The run's
-    phase and last/final-event pointers belong to the Runtime; the Bus reaches them through
-    `self._runtime`."""
-
     def __init__(
         self,
         reg: Registration,
@@ -95,40 +80,20 @@ class Bus:
     ) -> None:
         self._reg = reg
         self._record = record
-        # Back-reference to the Runtime for the run-lifecycle jobs the writer loop drives but
-        # does not own — starting scheduled Producers, consulting the TerminationPolicy and the
-        # stuck-quiescent guard (through `runtime.terminator`) — plus the off-bus writer-stats
-        # sidecar, and the run's phase / last / final-event pointers the Runtime owns.
         self._runtime = runtime
-        # ── the per-run admission / sequencing / cycle state ──
-        # Admission: the credit-gated inbox (Producer emissions + control), the credit
-        # semaphore (its pool = the admission bound), the writer-internal control FIFO drained
-        # in append-cycle step 6, and the schedule queue of Producers awaiting a task.
         self.admission_bound = admission_bound
         self.poll_s = poll_s
         self.inbox: asyncio.Queue[Any] = asyncio.Queue()
         self.credits = asyncio.Semaphore(admission_bound)
         self.control: deque[Any] = deque()
         self.scheduled: list[tuple[str, Any, str, str | None]] = []
-        # Sequencing: the dense seq counter, the reentrancy guard, the cross-cycle staged
-        # Route messages (persistent across cycles by kernel Decision #8).
         self.next_seq = 0
         self.in_cycle = False
         self.staged: dict[str, Any] = {}
-        # Bookkeeping: kind counts, the in-flight / started / ended totals.
         self.counts: dict[str, int] = {}
         self.inflight = 0
         self.started_total = 0
         self.ended_total = 0
-        # Subscription dispatch index (technical §6.5), built ONCE here from the
-        # Registration — Views, Routes and Triggers are fixed for the run. Each cycle looks up
-        # the subscribers an event matches instead of scanning every subscriber and calling
-        # Subscription.matches on each. `select` returns registration-order ordinals; the loops
-        # recover their subscriber by ordinal — the Views by name/object through `_view_items`,
-        # the Routes and Triggers by index into `reg.routes`/`reg.triggers` (the Trigger ordinal
-        # IS the enumerate index the per-run state dicts are keyed on). Same subscribers, same
-        # order as the scan, so every recorded frame stays byte-identical. (At stage 5 the index
-        # moves to the frozen Topology constructor, as the design paper's end state has it.)
         self._view_items = list(reg.views.items())
         self._view_index = SubscriptionIndex([v.subscription for _, v in self._view_items])
         self._route_index = SubscriptionIndex([r.subscription for r in reg.routes])
@@ -143,57 +108,30 @@ class Bus:
             schedule=self.scheduled.append,
         )
 
-    # ── admission & submission (technical §6.1) ─────────────────────────────────
     async def _submit_emission(self, ref: dict[str, Any], obj: Any) -> None:
-        if self.in_cycle:  # reentrancy guard (technical §6.2)
+        if self.in_cycle:
             raise ReentrantAppendError(
                 "submit() reached synchronously from inside the append cycle"
             )
         await self.credits.acquire()
         self.inbox.put_nowait(Emission(ref, obj))
 
-    # ── the writer loop (technical §6.1) ────────────────────────────────────────
     async def _writer_loop(self) -> None:
         rt = self._runtime
-        stuck_quiescent = 0  # consecutive idle polls where the run is fully quiescent yet the
-        # TerminationPolicy will not finalise (CONTINUE) — the silent-hang signature.
+        stuck_quiescent = 0
         while rt._phase is RunPhase.RUNNING:
             try:
                 msg = await asyncio.wait_for(self.inbox.get(), timeout=self.poll_s)
             except asyncio.TimeoutError:
-                # Quiescence (kernel §"Quiescence, defined"): no running Producers, empty
-                # admission + control queues, no true-and-unfired Trigger, no pending
-                # wall-clock cooldown. With logical cooldowns (v0.1 default) the
-                # true-and-unfired clause is vacuous — Triggers fire only on appends, and
-                # with no Producers and empty queues no further append can occur, so none can
-                # mature. Wall-clock-cooldown pending-timer quiescence is deferred.
                 if self.inflight == 0 and self.inbox.empty() and not self.control:
                     rt.terminator.consult(None, quiescent=True)
-                    # STUCK-QUIESCENCE GUARD (turns a silent hang into a loud signal): the run
-                    # is fully quiescent (no inflight Producer, no queued/control work, no
-                    # wall-clock cooldown) yet the policy returned CONTINUE — so NOTHING can ever
-                    # produce another event and the run can never finalise. The canonical cause
-                    # is a resumable run whose terminal is all_completed (restored started>ended
-                    # across the pause makes completed>=started unmeetable). Rather than spin
-                    # forever, surface it as a recorded kernel error and fail the run (the
-                    # detection is robust because true quiescence with logical cooldowns is
-                    # terminal — no event can arrive to clear it).
                     if rt._phase is RunPhase.RUNNING:
                         stuck_quiescent += 1
                         if stuck_quiescent >= _STUCK_QUIESCENT_POLLS:
                             rt.terminator.fail_stuck_quiescent()
                             break
                 continue
-            stuck_quiescent = 0  # any inbound work clears the stuck-quiescence streak
-            # BATCH DRAIN (perf): one `await inbox.get()` wakes the writer; then drain every
-            # item ALREADY ready (get_nowait) into a batch and process the whole batch before
-            # awaiting again — amortizing the per-event event-loop round-trip. This changes
-            # only the WAKE granularity: the single writer still processes items strictly in
-            # FIFO/seq order, one append cycle each (control-queue step-6 still drains inside
-            # each cycle), credits are still released per emission as it is taken, and
-            # quiescence is still detected on the idle-timeout path (only reached when the
-            # inbox blocks, i.e. is empty). Total order, backpressure, step-6, and quiescence
-            # are all preserved; only the asyncio hop is batched.
+            stuck_quiescent = 0
             batch = [msg]
             while True:
                 try:
@@ -202,21 +140,16 @@ class Bus:
                     break
             for i, item in enumerate(batch):
                 if rt._phase is not RunPhase.RUNNING:
-                    # a mid-batch finalise/fail (e.g. view-failure) stops processing; release
-                    # credits for the UNPROCESSED emissions so no Producer task is left blocked
-                    # on a credit during the run()-finally cancellation gather.
                     for rest in batch[i:]:
                         if isinstance(rest, Emission):
                             self.credits.release()
                     break
                 if isinstance(item, Emission):
-                    self.credits.release()  # release as the emission is taken (backpressure)
+                    self.credits.release()
                 self.cycle(item)
                 rt._flush_scheduled()
                 if rt._last_event is not None:
                     rt.terminator.consult(rt._last_event, quiescent=False)
-            # Writer-stats sample: BETWEEN batches (off the hot path), only when enabled.
-            # Sampling/I/O here never touches the appended frame's bytes (check 14).
             if rt._stats is not None:
                 rt._stats.sample(
                     {
@@ -229,45 +162,34 @@ class Bus:
                     }
                 )
 
-    # ── the append cycle (technical §6.2) ───────────────────────────────────────
     def cycle(self, pending: Emission | Lifecycle) -> None:
-        # Once the run is finalised (terminal RunFinalised appended), no further event
-        # may be appended — RunFinalised is terminal and last-if-present (RUN-BOUNDARY /
-        # VIEW-FAILURE TERMINAL). A view-failure can finalise mid-cascade while control
-        # events are still queued; drop them rather than append-after-terminal.
         if self._runtime._phase.is_terminal:
             return
         self.in_cycle = True
         try:
             kind, schema, env_producer, disk_payload, memory_payload = resolve_pending(
                 self._reg, self._record, pending
-            )  # step 1
-            event = self._emit(kind, schema, env_producer, disk_payload, memory_payload)  # step 2
+            )
+            event = self._emit(kind, schema, env_producer, disk_payload, memory_payload)
             self._track_lifecycle(event)
-            for ordinal in self._view_index.select(event):  # step 3
+            for ordinal in self._view_index.select(event):
                 vname, view = self._view_items[ordinal]
                 try:
                     view.update(event)
                 except Exception as exc:  # noqa: BLE001 — §6.3: a View raising in update() is fatal
                     self._view_failure(vname, event.seq, exc)
                     return
-            self._stage_routes(event)  # step 4
-            self._evaluate_firing(event)  # step 5
+            self._stage_routes(event)
+            self._evaluate_firing(event)
         finally:
             self.in_cycle = False
-        while self.control:  # step 6
+        while self.control:
             self.cycle(self.control.popleft())
 
     def _append_control(self, kind: str, payload: dict[str, Any]) -> None:
         self.control.append(Lifecycle(kind, payload))
 
     def _evaluate_firing(self, event: Event) -> None:
-        # ONE TriggerContext per appended event, shared by every Trigger's predicate +
-        # input_builder (event/views/staged do not vary per Trigger) — allocates once per event.
-        # views/staged are wrapped read-only (MappingProxyType): TriggerContext is public and
-        # frozen, and a predicate/input_builder must not mutate the live run state — predicates in
-        # particular now reach `staged` and are supposed to be pure reads (review #25). The proxy
-        # is a view (no copy) and matches the documented `Mapping` type of the ctx fields.
         context = TriggerContext(
             event=event,
             views=MappingProxyType(self._reg.views),
@@ -282,16 +204,6 @@ class Bus:
         producer: dict[str, Any] | None,
         payload: Any,
     ) -> dict[str, Any]:
-        """The one append path (technical §6.2 step 2 / §8, "exactly one append path"): assign the
-        next dense seq, build the envelope, write the frame, advance the counter. The sole site
-        that advances `next_seq` during a run — the normal emit and every failure terminal route
-        through here. Returns the written envelope so the caller builds the typed Event (or nothing)
-        from the same seq and t.
-
-        `next_seq` advances AFTER the write: an append that raises (FrameTooLargeError) must not
-        consume a seq, or the next frame leaves a gap that makes the whole record unreadable (lens
-        audit F020, probe: a 2 MB injected event). This is the sole bookkeeping the append path
-        owns; counts and the last/final-event pointers belong to each caller."""
         seq = self.next_seq
         envelope = build_envelope(seq, kind, schema, producer, time.time(), payload)
         self._record.append(envelope)
@@ -306,14 +218,6 @@ class Bus:
         disk_payload: Any,
         memory_payload: Any,
     ) -> Event:
-        """The normal emit: append the envelope through the one append path, build the typed Event
-        ONCE from the same seq and t, update counts and the last/final-event pointers. Returns the
-        Event.
-
-        disk_payload goes into the envelope written to the record — it may be a BlobRef
-        stub for oversized payloads.  memory_payload goes into the Event object fed to
-        views, routes, and triggers — it is always the full inline data, so downstream
-        consumers never see a blob stub where they expect real fields."""
         envelope = self._append(kind, schema, env_producer, disk_payload)
         event = Event(
             seq=envelope["seq"],
@@ -340,11 +244,6 @@ class Bus:
             self.inflight = max(0, self.inflight - 1)
 
     def _view_failure(self, view_name: str, seq: int, exc: Exception) -> None:
-        """A View raised in update() — fatal for the run (§6.3). Append the terminal
-        RunFinalised{reason:view_failure} through the one append path (no further views/triggers
-        run) and mark the run FAILED. Routes through `_append`, not `cycle`, because it must run
-        inside step 3 after the cycle's accounting; it keeps its own run-field updates (the Event
-        pointers, the count, the control-queue clear, the phase)."""
         rt = self._runtime
         payload = {
             "reason": RunFailureReason.VIEW_FAILURE,
@@ -364,7 +263,7 @@ class Bus:
         )
         rt._last_event = rt._final_event
         self.counts[RUN_FINALISED] = self.counts.get(RUN_FINALISED, 0) + 1
-        self.control.clear()  # abandon any queued control events: nothing follows RunFinalised
+        self.control.clear()
         rt._phase = RunPhase.FAILED
 
     def _stage_routes(self, event: Event) -> None:

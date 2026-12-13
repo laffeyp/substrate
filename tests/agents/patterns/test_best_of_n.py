@@ -42,9 +42,7 @@ async def test_selects_the_passing_candidate(tmp_path) -> None:  # type: ignore[
         validate_factory=validate_factory({2}),
     )
     verdicts = _kinds(events, "Verdict")
-    assert (
-        len(verdicts) == 3 and sum(v["passed"] for v in verdicts) == 1
-    )  # full best-of-N on the record
+    assert len(verdicts) == 3 and sum(v["passed"] for v in verdicts) == 1
     out = _outcome(events)
     assert out is not None and out["kind"] == "Solved" and out["payload"]["slot"] == 2
 
@@ -58,10 +56,8 @@ async def test_correction_then_pass(tmp_path) -> None:  # type: ignore[no-untype
         validate_factory=validate_factory({0, 1, 2}),
     )
     out = _outcome(events)
-    assert (
-        out is not None and out["kind"] == "Solved" and out["payload"]["round"] == 2
-    )  # round 1 failed, 2 passed
-    assert len(_kinds(events, "Verdict")) == 6  # 3 per round, both rounds on the record
+    assert out is not None and out["kind"] == "Solved" and out["payload"]["round"] == 2
+    assert len(_kinds(events, "Verdict")) == 6
 
 
 async def test_exhausted_when_all_fail(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -85,14 +81,12 @@ def _validate_with_extra():  # type: ignore[no-untyped-def]
     async def validate(inp: Any) -> AsyncIterator[Any]:
         rnd, slot = int(inp.get("round", 1)), int(inp.get("slot", 0))
         yield Verdict(round=rnd, slot=slot, passed=True, returncode=0, summary="ok")
-        yield Extra(slot=slot, note="bridge")  # the swebench AppliedPatch emission path
+        yield Extra(slot=slot, note="bridge")
 
     return lambda: validate
 
 
 async def test_validator_extra_schema_reaches_the_record(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # swebench's validator emits Verdict AND AppliedPatch; prove an extra validator schema lands on
-    # the log.
     events = await _run(
         tmp_path,
         n=1,

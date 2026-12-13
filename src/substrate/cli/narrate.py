@@ -44,10 +44,6 @@ def narrate(root: str, lifecycle: bool, summary: bool) -> None:
             + s.predicate_quarantines
             + s.invalid_emissions
         )
-        # The HEADER must answer "did my run work?" at a glance (review #26): a finalised run
-        # with failures is NOT a green run — say so on line 1, not line 3 ("finalised" alone
-        # reads green and buries the alarm). This closes the #19 "finalised != worked" thread
-        # in the layer best positioned to answer it.
         if not s.finalised:
             head = "Run NOT finalised (incomplete record)"
         elif fails:
@@ -72,8 +68,6 @@ def narrate(root: str, lifecycle: bool, summary: bool) -> None:
             work = ", ".join(f"{k}={n}" for k, n in sorted(s.application_events.items()))
             click.echo(f"  work: {work}")
         return
-    # Default mode: stream the plot, tallying authoring-failure beats so a long run's failures
-    # (which can scroll past inline) get a footer pointing at the digest (review #26, optional).
     fail_lines = 0
     for line in _narrate(read_record(root), lifecycle=lifecycle):
         click.echo(f"seq {line.seq:>5}  {line.text}")

@@ -19,15 +19,6 @@ if TYPE_CHECKING:
 
 
 def producer_input(record: RecordWriter, resolved: Any) -> tuple[dict[str, Any], str, Any]:
-    """The recorded input fields, `input_sha256` and the Producer's input, from one byte string
-    (K267). The input's canonical bytes are built once: recorded (inline or as a blob), hashed,
-    and decoded into a fresh value for the Producer. The Producer runs with exactly what the
-    record holds, as its own copy: a change it makes reaches no View, no staged event and no
-    other Producer (F-PROD-3 as amended 2026-10-09, isolation by copy). A value with no
-    canonical form raises InputTypeError, recorded by the caller as InputBuildFailed.
-
-    A frozen Struct input decodes back into its own type; any other input arrives as the
-    record's JSON shape (dicts, lists, scalars)."""
     if resolved is None:
         return {"resolved_input": None}, content_hash(None), None
     check_input(resolved)

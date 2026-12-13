@@ -43,10 +43,6 @@ class Verdict(Struct, frozen=True):
 
 
 class Adjudicate(Struct, frozen=True):
-    """The adjudicator's typed input: the candidates gathered so far. The input mapping builds
-    it from the Bus-view, and the body reads a typed tuple — no ``inp.get(...) if hasattr``
-    dance."""
-
     candidates: tuple[Candidate, ...]
 
 
@@ -85,8 +81,6 @@ def ensemble_declared(
     quorum: int = 3,
     deterministic: bool = True,
 ) -> Topology:
-    """The R-1 ensemble as a frozen declaration. ``members`` maps member-name -> its Responder;
-    ``judge`` is the adjudicating Responder; ``quorum`` is the ≥K-answers threshold."""
     ms = tuple(member(n, question, r, deterministic) for n, r in members.items())
     adj = adjudicator(question, judge, deterministic)
     candidates = kind_buffer(Candidate)

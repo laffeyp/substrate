@@ -45,12 +45,6 @@ def test_template_header_parses(name: str) -> None:
 
 @pytest.mark.parametrize("name", SHIPPED_TEMPLATES)
 def test_template_body_renders_with_declared_slots_only(name: str) -> None:
-    """Every {{slot}} in the body must be either a declared header
-    slot or `name` (the bundle name, injected by the wizard). A drift
-    (template referencing an undeclared slot) would show up as an
-    empty substitution here; we assert against that by rendering with
-    all declared slots set to a sentinel and confirming the sentinel
-    appears somewhere in the output."""
     path = _template_path(name)
     header, body = parse_template_header(path.read_text(encoding="utf-8"))
     values: dict[str, object] = {"name": "TEST"}
@@ -65,7 +59,6 @@ def test_template_body_renders_with_declared_slots_only(name: str) -> None:
         else:
             values[slot_name] = f"__SENTINEL_{slot_name}__"
     rendered = render(body, values)
-    # Every text/pick slot's value should appear somewhere in the render.
     for slot in header["slots"]:
         kind = slot.get("kind", "text_line")
         if kind in ("bool",):

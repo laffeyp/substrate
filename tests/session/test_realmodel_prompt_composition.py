@@ -34,14 +34,11 @@ from substrate.session import session_topology
 from examples.tool_loop.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
-_MODEL = "kimi-k2.6:cloud"  # daily-driver cloud model per project convention
+_MODEL = "kimi-k2.6:cloud"
 _TIMEOUT = 300.0
 
 
 def _require_model() -> None:
-    """Skip, naming why, when Ollama or the model is not there (UI sprint 106). This file had no
-    guard: on a CI runner with no Ollama the model call failed and the test failed with "no
-    ModelReply" instead of skipping."""
     import httpx
 
     try:
@@ -62,7 +59,6 @@ def _run_one_turn(
     per_turn: str = "",
     role: str | None = None,
 ) -> list[dict]:
-    """Fire one turn against a real model. Returns the record envelopes."""
     _require_model()
 
     async def _run() -> None:
@@ -96,8 +92,6 @@ def _run_one_turn(
 
 @pytest.mark.realmodel
 def test_per_turn_fragment_reaches_the_driver(tmp_path: Path) -> None:
-    """A per_turn set to a distinctive instruction shows up in the model's
-    reply: per_turn reaches the driver."""
     envs = _run_one_turn(
         tmp_path,
         user_text="Say hello.",
@@ -113,8 +107,6 @@ def test_per_turn_fragment_reaches_the_driver(tmp_path: Path) -> None:
 
 @pytest.mark.realmodel
 def test_composed_prompt_lands_on_record_with_per_turn(tmp_path: Path) -> None:
-    """K261: the PromptComposed the model producer records holds the per_turn string once.
-    per_turn reaches the prompt from the builder, not as a PromptFragment."""
     envs = _run_one_turn(
         tmp_path,
         user_text="hi",

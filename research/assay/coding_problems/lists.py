@@ -8,7 +8,6 @@ from research.assay.coding_problems.problem import make_problem as _p
 
 def list_problems() -> list[CodingProblem]:
     return [
-        # ── lists / dicts ──
         _p(
             "flatten_one_level",
             "fl",

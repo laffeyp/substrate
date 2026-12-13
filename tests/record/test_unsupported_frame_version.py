@@ -59,8 +59,6 @@ def test_a_newer_frame_raises_the_typed_error_naming_kind_and_version():
 
 
 def test_a_newer_frame_raises_even_when_its_payload_would_also_fail_validation():
-    # a v2 shape the v1 Struct cannot decode (a required field gone): the version is what is
-    # reported, not a bare ValidationError about a missing field.
     record = Record.of([_frame(RUN_STARTED, f"{RUN_STARTED}@2", {"run": "r1"})])
     with pytest.raises(UnsupportedFrameVersion):
         list(record.events())
@@ -87,7 +85,6 @@ def test_a_supported_version_frame_decodes_to_its_struct():
 
 
 def test_an_older_shape_decodes_through_the_struct_default():
-    # `name` is the optional field a later shape added; absent, it takes the default.
     record = Record.of([_frame(RUN_STARTED, f"{RUN_STARTED}@1", _RUN_STARTED)])
     (event,) = record.events()
     assert isinstance(event.payload, RunStarted)
@@ -95,7 +92,6 @@ def test_an_older_shape_decodes_through_the_struct_default():
 
 
 def test_an_application_kind_is_never_version_checked():
-    # the reader holds no registry for an application kind, so its payload stays decoded JSON.
     record = Record.of([_frame("app.Thing", "app.Thing@9", {"x": 1})])
     (event,) = record.events()
     assert event.payload == {"x": 1}

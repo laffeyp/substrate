@@ -43,8 +43,6 @@ def _raise_in(monkeypatch: Any, name: str) -> None:
 
 
 def test_fragment_failure_surfaces_as_session_warning(tmp_path: Path, monkeypatch: Any) -> None:
-    """The tools_suite source raises: one warning names it with the error, the session_prompt
-    producer itself completes, and the model still records a prompt."""
     _raise_in(monkeypatch, "tools_suite_fragments")
 
     async def _run() -> None:
@@ -67,9 +65,6 @@ def test_fragment_failure_surfaces_as_session_warning(tmp_path: Path, monkeypatc
 
 
 def test_one_failed_source_keeps_the_others(tmp_path: Path, monkeypatch: Any) -> None:
-    """Before K263 each source was its own producer, so one failure stopped only that source.
-    The merged producer keeps that: the role fails, the bundle and tool fragments still land,
-    and the first prompt carries them."""
     _raise_in(monkeypatch, "role_fragments")
 
     async def _run() -> None:
@@ -94,7 +89,6 @@ def test_one_failed_source_keeps_the_others(tmp_path: Path, monkeypatch: Any) ->
 def test_session_runs_to_completion_despite_fragment_failure(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
-    """A source failure does not hang the session. SessionEnded lands and the run finalises."""
     _raise_in(monkeypatch, "tools_suite_fragments")
 
     async def _run() -> None:
@@ -107,11 +101,6 @@ def test_session_runs_to_completion_despite_fragment_failure(
 
 
 def test_fragment_failure_frame_stream_is_pinned(tmp_path: Path, monkeypatch: Any) -> None:
-    """Frame-level pin (sprint 361): the kernel/session failure path where a prompt source
-    raises and the session surfaces a SessionWarning(fragment_source_failed) yet runs to
-    completion. The tests above assert the warning and the surviving fragments but not the whole
-    frame stream; this pins it via 359's comparator. The failure detail is a fixed string (no
-    path); the only per-run noise is the absolute workspace path, normalized to `<WS>`."""
     _raise_in(monkeypatch, "tools_suite_fragments")
 
     async def _run() -> None:
@@ -125,8 +114,6 @@ def test_fragment_failure_frame_stream_is_pinned(tmp_path: Path, monkeypatch: An
 
 
 def test_session_warning_struct_carries_source_name_and_detail() -> None:
-    """`source_name` (v0.2.1) and `detail` (v0.3.3) default to None, so a record written with
-    only the four v0.1 fields still decodes."""
     old_shape = SessionWarning(
         session_id="s_x",
         kind="seed_alone_exceeds",

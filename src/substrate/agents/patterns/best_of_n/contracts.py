@@ -17,32 +17,18 @@ from msgspec import Struct
 
 
 class Draft(Struct, frozen=True):
-    """A request to draft a candidate. `context` is "" for the seed round, or the prior round's
-    deterministic failures for a correction round."""
-
     round: int
     slot: int
     context: str
 
 
 class Candidate(Struct, frozen=True):
-    """A drafter's output — the raw model text the validator parses (coding_flow: `# path:`-headed
-    files; swebench: SEARCH/REPLACE blocks)."""
-
     round: int
     slot: int
     response: str
 
 
 class Verdict(Struct, frozen=True):
-    """The validator's verdict on one candidate. `passed` is the truth; `summary` the normalized log
-    / structured reject reason fed back on correction. `source` names WHAT judged it: `"gate"`
-    for a real process gate (the coding consumers — then `returncode` is a real exit code),
-    `"check"` for a deterministic in-process predicate, `"model"` for an independent judge model
-    (then `returncode` is a 0/1 pass/fail proxy, not a process exit — read `passed`/`summary`, not
-    `returncode`). Additive field with a `"gate"` default so the three existing consumers
-    (coding_flow, swebench Repairer, code_evolution) are unchanged; they ARE gates."""
-
     round: int
     slot: int
     passed: bool
@@ -52,15 +38,9 @@ class Verdict(Struct, frozen=True):
 
 
 class Solved(Struct, frozen=True):
-    """A passing candidate was selected — the loop's success terminal (an internal hand-off for a
-    consumer that runs phases after the loop, e.g. swebench SELECT)."""
-
     round: int
     slot: int
 
 
 class Exhausted(Struct, frozen=True):
-    """Every round's candidates failed validation and the round budget is spent — the give-up
-    terminal."""
-
     rounds: int

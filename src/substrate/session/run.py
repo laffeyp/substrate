@@ -38,9 +38,6 @@ _OUTCOMES = {
 
 @dataclass(frozen=True)
 class RunSpec:
-    """What a run session needs that its record does not hold at the start: its worktree, the
-    commit the work starts from, and its first message."""
-
     worktree: Path
     base: str
     first_message: str
@@ -61,8 +58,6 @@ def _git(cwd: Path, *args: str) -> str:
 def write_report(
     reason: str, events: list[dict[str, Any]], *, worktree: Path, base: str
 ) -> ReportWritten:
-    """The report: the session's last words, the files and commits on its worktree since `base`,
-    its branch (none when detached), and the outcome its turn's end gives."""
     replies = turn_replies(events)
     branch = _git(worktree, "rev-parse", "--abbrev-ref", "HEAD") or None
     committed = _git(worktree, "diff", "--name-only", f"{base}..HEAD").splitlines()
@@ -73,28 +68,22 @@ def write_report(
         outcome=_OUTCOMES.get(ReturnReason(reason), RunOutcome.FAILED),
         reply=replies[-1][1] if replies else "",
         files=list(dict.fromkeys([*committed, *uncommitted])),
-        branch=None if branch == "HEAD" else branch,  # git names a detached worktree HEAD
+        branch=None if branch == "HEAD" else branch,
         commits=_git(worktree, "log", "--format=%h", f"{base}..HEAD").splitlines(),
     )
 
 
 def _factory(body: Any) -> Callable[[], Any]:
-    """A producer factory for `body`, typed as the session topology's own factories are."""
     return lambda: body
 
 
 def compose_run(spec: RunSpec, *, own_record: Callable[[], Path]) -> Fragment:
-    """The report Producer and its `report-on-returned` Trigger for a run session, as a typed
-    `Fragment` the session Topology merges (the caller sets the termination — finalise on
-    `ReportWritten` or `SessionEnded`). The Producer kind derives to `report` from its body and the
-    Trigger id to `report-on-returned` from its start and event, the committed names — so neither
-    is pinned."""
 
     async def _report(inp: Any) -> AsyncIterator[ReportWritten]:
         events = list(read_record(own_record(), resolve_blobs=True))
         yield write_report(str(inp["reason"]), events, worktree=spec.worktree, base=spec.base)
 
-    report: Producer[Any, Any] = Producer(_report, (ReportWritten,), deterministic=False)  # git
+    report: Producer[Any, Any] = Producer(_report, (ReportWritten,), deterministic=False)
     on_returned: Trigger[Returned, Any] = Trigger(
         on=Returned,
         start=report,

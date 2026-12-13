@@ -39,13 +39,6 @@ from .vocabulary import (
 
 
 def is_final_reply(kind: str | None, payload: Mapping[str, Any]) -> bool:
-    """The turn-reply rule, in one place (session vocabulary § K.1, § K.3).
-
-    A turn's reply is a `ModelReply` whose `stop_reason` is not `tool_use` — a reply that ends the
-    turn, not one that calls a tool — or, on a record written before vocabulary v0.3, a
-    `FinalAnswer` (its `ModelReply` carried no `stop_reason` and so is not counted, so a reply is
-    never counted twice). `payload` is the envelope's payload; the caller passes a `Mapping`.
-    """
     return kind == FinalAnswer.__name__ or (
         kind == ModelReply.__name__
         and "stop_reason" in payload
@@ -54,18 +47,6 @@ def is_final_reply(kind: str | None, payload: Mapping[str, Any]) -> bool:
 
 
 class Turn(Struct, frozen=True):
-    """One turn of a session, reconstructed from its events (build-time only — never emitted).
-
-    `index` is the turn's `turn_index`; `user_text` is the text of the `UserMessage` that opened it;
-    `replies` is the turn's `ModelReply` events in record order as `(seq, text, stop_reason)` —
-    every model step's reply, the tool-calling ones included; `thinking` is the `ModelThinking`
-    chunks the turn's model steps wrote, in record order (§ AI — a thinking kind rides a turn and
-    starts no producer, so it folds into the `Turn` and no reply reader depends on it).
-    `final_reply_seq` / `final_reply_text` name the reply `is_final_reply` matched — the turn's
-    answer — or `None` / "" when the turn produced none. Not a record vocabulary Struct: never
-    emitted or serialized, so it declares no kind name and joins no `SESSION_KINDS` list (K266).
-    """
-
     index: int
     user_text: str = ""
     replies: tuple[tuple[int, str, str | None], ...] = ()
@@ -75,13 +56,10 @@ class Turn(Struct, frozen=True):
 
     @property
     def pairings(self) -> list[tuple[Pairing, str]]:
-        """This turn's `(FINAL, …)` / `(TURN, …)` relation texts (§ W.1), from its replies."""
         return turn_pairings([(text, stop) for _seq, text, stop in self.replies])
 
 
 class _TurnBuilder:
-    """Mutable accumulator for one turn during the fold; frozen into a `Turn` by `build`."""
-
     __slots__ = ("index", "user_text", "replies", "thinking", "final")
 
     def __init__(self, index: int, user_text: str) -> None:
@@ -103,27 +81,16 @@ class _TurnBuilder:
 
 
 class SessionRecord(Record):
-    """A session record: the kernel `Record` with `.turns()`, the one turn definition.
-
-    Shares `Record`'s cached frames and blob resolver. Built by `SessionRecord.of` from a `Record`
-    (its frames reused), a path (opened once; a blob-stub payload is redeemed when `turns()` reads
-    it), or envelope dicts already in hand (no blob store, so a stub stays a stub, as it was when
-    this class held the iterable itself).
-    """
-
     @classmethod
     def of(cls, source: Record | Path | str | Iterable[Mapping[str, Any]]) -> SessionRecord:
         if isinstance(source, Record) and not isinstance(source, cls):
             return cls(source.root, source._frames)
-        # `Record.of` builds `cls(...)` for a path or an iterable, so this is a SessionRecord.
         return cast(
             "SessionRecord",
             super().of(cast("Record | Path | str | Iterable[dict[str, Any]]", source)),
         )
 
     def _envelopes(self) -> Iterator[Mapping[str, Any]]:
-        """The record's frames as envelope dicts, a stub payload redeemed when the record has a
-        blob store (`root`); with none, the frames exactly as given."""
         for env in self.events_raw():
             if self.root is None:
                 yield env
@@ -131,14 +98,6 @@ class SessionRecord(Record):
                 yield {**env, "payload": resolve_blob_payload(env.get("payload"), self.root)}
 
     def turns(self) -> list[Turn]:
-        """The record's turns, in record order.
-
-        A `UserMessage` opens a turn; each `ModelReply` joins the open turn's `replies` and, when
-        `is_final_reply` matches it, becomes the turn's final reply; a `FinalAnswer` (old records)
-        becomes the final reply; a `ModelThinking` chunk folds into the open turn's `thinking`. A
-        reply or thinking that arrives before any `UserMessage` opens an implicit turn, so a reply
-        is never dropped (`turn_replies` counts every matching envelope, turn-boundary or not).
-        """
         builders: list[_TurnBuilder] = []
         cur: _TurnBuilder | None = None
 
@@ -179,11 +138,6 @@ class SessionRecord(Record):
 
 
 def turn_pairings(replies: Sequence[tuple[str, str | None]]) -> list[tuple[Pairing, str]]:
-    """The two reply texts a turn's relation is measured against (§ W.1), from the turn's replies as
-    `(text, stop reason)`: the final reply, and all the replies joined in order. The final reply is
-    the last whose stop reason is `end_turn` or `wrap_up`; replies recorded before `ModelReply`
-    carried a stop reason have none, and then the last reply is final.
-    """
     finals = [text for text, stop in replies if stop in (StopReason.END_TURN, StopReason.WRAP_UP)]
     return [
         (Pairing.FINAL, (finals or [text for text, _ in replies])[-1]),

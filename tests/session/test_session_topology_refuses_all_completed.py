@@ -24,18 +24,10 @@ from substrate.kernel.topology import Topology
 from substrate.session.topology import _refuse_all_completed, session_topology
 from tests.support.session_build import session_config
 
-# A short scripted run inside one K-window: the documented exception to session_topology's
-# record_root warning (UI sprint 107 states it here instead of letting it print on every run).
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
 
 def _open_scaffold() -> tuple[Topology, "TerminationPolicy | None"]:
-    """Build the session topology and return the composed termination policy.
-
-    The scaffold's `_refuse_all_completed` is called against a policy that this
-    test constructs; the topology's own good termination is used to prove the
-    refusal fires only on `all_completed` and lets the built-in composition pass.
-    """
     topo = session_topology(
         config=session_config(
             driver=DeterministicResponder("x"),
@@ -85,19 +77,9 @@ def test_all_completed_inside_all_of_is_refused() -> None:
 
 
 def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
-    """A composer that reaches `session_topology`'s termination path with `all_completed`
-    inside it raises at build time. The scaffolded topology composes its own good
-    termination; simulate the failure by monkey-patching `any_of` on the module
-    to return a policy whose name contains `all_completed`.
-    """
 
     poisoned = all_completed()
 
-    # `session_topology` now returns a frozen `Topology` value and runs `_refuse_all_completed`
-    # against its composed termination at construction — strictly earlier than the builder form,
-    # which refused when the topology was wired onto a builder. The guard still fires on any path
-    # that reaches the termination with `all_completed` inside it; "build time" is the
-    # `session_topology(...)` call.
     import substrate.session.topology as session_topology_mod
 
     with patch.object(session_topology_mod, "any_of", lambda *args: poisoned):
@@ -115,10 +97,6 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
 
 
 def test_similar_name_is_not_refused() -> None:
-    """Word-boundary discipline: a name that merely contains the substring
-    `all_completed` inside a larger word must pass. Regression on the simple
-    `.contains` check the first draft used.
-    """
     from substrate.kernel.termination import Decision, TerminationPolicy
 
     innocuous = TerminationPolicy(
@@ -129,9 +107,6 @@ def test_similar_name_is_not_refused() -> None:
 
 
 def test_termination_name_lists_all_ten_triggers_and_no_all_completed() -> None:
-    """The scaffolded termination's name string documents the composition and
-    proves the refusal did not fire on the good policy.
-    """
     _, termination = _open_scaffold()
     assert termination is not None
     assert "pause_await_input" in termination.name

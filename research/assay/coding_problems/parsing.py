@@ -8,7 +8,6 @@ from research.assay.coding_problems.problem import make_problem as _p
 
 def parsing_problems() -> list[CodingProblem]:
     return [
-        # ── parsing / encoding ──
         _p(
             "binary_to_int",
             "b2i",

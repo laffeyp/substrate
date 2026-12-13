@@ -40,23 +40,17 @@ def _name_map() -> dict[str, str]:
 
 
 def test_swebench_repair_is_a_topology_composing_the_fragment() -> None:
-    """The converted topology returns a frozen ``Topology`` (not a builder callback), with the
-    localizer as its run-start Initial and the four loop kinds from the Fragment present."""
     topo = swebench_repair_ci()
     assert isinstance(topo, Topology)
     assert len(topo.initial) == 1 and topo.initial[0].producer.kind == "localizer"
     kinds = [p.kind for p in topo.producers]
     assert kinds == ["localizer", "seeder", "drafter", "validator", "judge", "selector", "outcome"]
-    # the loop's four kinds are the Fragment's — present between the pre- and post-phase producers.
     assert {"seeder", "drafter", "validator", "judge"} <= set(kinds)
 
 
 async def test_declaration_equals_committed_record_under_name_map(
     tmp_path: Path, research_root: Path
 ) -> None:
-    """A fresh CI run of the converted ``swebench_repair`` declaration equals the committed ci_mode
-    record under the name map — zero divergences; only the seven ``fingerprint.qualname`` strings
-    move."""
     committed = research_root / "swebench" / "solver" / "records" / "ci_mode.record"
     new_root = tmp_path / "swebench_repair"
     await Runtime(new_root).run(swebench_repair_ci())
@@ -73,8 +67,6 @@ async def test_declaration_equals_committed_record_under_name_map(
 
 
 async def test_slot_order_determinism_is_reproducible(tmp_path: Path) -> None:
-    """Card 363's determinism holds under the conversion: three fresh CI runs are pairwise identical
-    (empty name map — same topology, so even the qualnames match run-to-run)."""
     roots = []
     for i in range(3):
         root = tmp_path / f"run{i}"

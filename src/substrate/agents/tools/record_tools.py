@@ -34,10 +34,6 @@ from substrate.record_views.summary import run_name
 
 
 class InspectRecordArgs(Struct, frozen=True):
-    """inspect_record's arguments, loose like `RunTopologyArgs`. `record` defaults to `UNSET` (the
-    body names it as missing unless `continue_from` is given); `format` defaults to the body's
-    "summary"; the rest default to `None`, which the body reads as absent."""
-
     record: Any = UNSET
     format: Any = "summary"
     filter: Any = None
@@ -78,7 +74,7 @@ INSPECT_RECORD_SCHEMA: dict[str, Any] = {
         "continue_from": {"type": "string"},
         "compare_record": {"type": "string"},
     },
-    "x-args-passthrough": True,  # — hand run() the dict, not positional list.
+    "x-args-passthrough": True,
 }
 
 
@@ -87,32 +83,20 @@ CAP_HEADROOM_FRACTION = 0.25
 
 
 def cap_tokens(driver_context_tokens: int | None) -> int:
-    """Budget cap,: both
-    operands are token counts. `min(1024, 0.25 * driver_context_tokens)`.
-    Fall back to 1024 when the caller cannot supply the context size."""
     if driver_context_tokens is None or driver_context_tokens <= 0:
         return DEFAULT_CAP_TOKENS
     return min(DEFAULT_CAP_TOKENS, int(driver_context_tokens * CAP_HEADROOM_FRACTION))
 
 
 def sign_cursor(payload: dict[str, Any], hmac_key: bytes) -> str:
-    """Base64-encoded HMAC-SHA256 signature over `msgspec.json.encode(payload)`, then the payload.
-    The tool returns a `cursor` string opaque to the model; `verify_cursor` splits and re-signs.
-    A key drawn at process start makes a cursor live for that process only."""
     payload_bytes = msgspec.json.encode(payload)
     signature = hmac.new(hmac_key, payload_bytes, hashlib.sha256).digest()
-    # HMAC-SHA256 is always 32 bytes; use a fixed-width prefix, not a delimiter.
-    # A delimiter (b".") collides when the signature contains 0x2E, which
-    # happens with ~12% probability per cursor (root cause).
     return base64.urlsafe_b64encode(signature + payload_bytes).decode("ascii")
 
 
 def verify_cursor(cursor: str, hmac_key: bytes) -> dict[str, Any] | None:
-    """Return the cursor's payload dict on valid signature; None otherwise.
-    The caller raises `ValueError` on None."""
     try:
         raw = base64.urlsafe_b64decode(cursor.encode("ascii"))
-        # HMAC-SHA256 is exactly 32 bytes; split at that boundary.
         if len(raw) < 32:
             return None
         signature, payload_bytes = raw[:32], raw[32:]
@@ -126,8 +110,6 @@ def verify_cursor(cursor: str, hmac_key: bytes) -> dict[str, Any] | None:
 
 
 def _filter_events(envelopes: list[dict[str, Any]], filt: dict[str, Any]) -> list[dict[str, Any]]:
-    """Apply the manifest-declared filter shape to a full envelope list.
-    Empty filter returns everything. Order preserved."""
     kinds = set(filt.get("kinds") or [])
     seq_range = filt.get("seq_range")
     producer = filt.get("producer")
@@ -164,21 +146,12 @@ def _inspect_record_impl(
     hmac_key: bytes,
     driver_context_tokens: int | None,
 ) -> dict[str, Any]:
-    """The inspect_record tool body. Five formats + five filters + a
-    budget cap. On overflow, returns `{has_more, cursor}` — the model
-    calls again with `continue_from=cursor` to paginate.
-
-    A tampered cursor raises `ValueError("inspect_record: invalid cursor")`; the loop records it as
-    a failed call.
-    """
     format_name = str(arguments.format)
     filt = arguments.filter or {}
     if not isinstance(filt, dict):
         raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: `filter` must be an object")
     continue_from = arguments.continue_from
     token_cap = cap_tokens(driver_context_tokens)
-    # `limit` caps events per page (format="events"). The schema advertised it and the code
-    # never read it until
     limit = arguments.limit
 
     if continue_from is not None:
@@ -194,8 +167,6 @@ def _inspect_record_impl(
             "time_range": cursor_data.get("time_range"),
         }
         start_seq = int(cursor_data["next_seq"])
-        # Only an events read is paged, so a cursor carries on an events read, at the same page
-        # size unless the call names another.
         format_name = "events"
         limit = cursor_data.get("limit") if limit is None else limit
     else:
@@ -206,9 +177,6 @@ def _inspect_record_impl(
     page_limit = positive_integer(limit, "limit", 10**9)
 
     record_root = Path(record_root_text)
-    # a path with no record read as an empty one, so a model that
-    # mistyped the path got ok=True, total_events=0, finalised=False and reported
-    # a real, finished record as unfinished. An absent record is an error.
     if not record_root.is_dir() or read_first_envelope(record_root) is None:
         raise ValueError(
             f"{TOOL_NAME_INSPECT_RECORD}: no record at {record_root_text}"
@@ -288,7 +256,7 @@ def _inspect_record_impl(
             record_app = run_name(record_root_text)
             if record_app != filt["application"]:
                 return {"format": "events", "events": [], "has_more": False}
-        envelopes = list(read_record(record_root, resolve_blobs=True))  # the model reads payloads
+        envelopes = list(read_record(record_root, resolve_blobs=True))
         filtered = _filter_events(envelopes, filt)
         if start_seq > 0:
             filtered = [env for env in filtered if int(env.get("seq", -1)) >= start_seq]
@@ -330,10 +298,6 @@ _NEAR_ENTRIES_READ = 50
 
 
 def _records_near(path: Any) -> str:
-    """The next move for a path with no record (K341): the records directly under it, or, when it
-    does not exist, under the nearest folder above it that does. A model that dropped part of a long
-    path (K340-Q-1: `.../seeded` called as `...`) gets the path it meant. At most
-    `_NEAR_ENTRIES_READ` entries are read and `_NEAR_RECORDS_SHOWN` named; "" when none is found."""
 
     folder = path
     while not folder.is_dir():
@@ -373,11 +337,6 @@ def make_inspect_record(
     hmac_key: bytes | None = None,
     driver_context_tokens: int | None = None,
 ) -> Tool:
-    """The `inspect_record` tool, one per caller.
-
-    `hmac_key` defaults to a fresh `os.urandom(32)`, so a restart of the process invalidates every
-    outstanding cursor. `driver_context_tokens` is the calling model's context size; the token cap
-    is `min(1024, 0.25 * driver_context_tokens)`, and 1024 when it is None."""
     key = hmac_key if hmac_key is not None else os.urandom(32)
 
     return Tool(

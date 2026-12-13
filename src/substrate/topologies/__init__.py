@@ -50,9 +50,6 @@ _Topo = Topology
 
 
 def _code_review() -> _Topo:
-    # slow_roles + linger so the demo (and the committed record, now generated from THIS factory)
-    # actually demonstrates cancel-all-others: the lingering reviewers are cancelled when the judge
-    # fires (review #25 finding A — `demo run` must show what `demo replay` shows).
     return code_review_topology(
         "def f(x):\n    return x / 0\n",
         responders={r: DeterministicResponder(seed=i) for i, r in enumerate(DEFAULT_ROLES)},
@@ -78,13 +75,7 @@ def _recursive() -> _Topo:
     )
 
 
-# ── CI-mode factories for the four shipped applications ────
-
-
 def _fanout_review_ci() -> _Topo:
-    """`fanout_review_topology` needs a git repo at `HEAD~1`. Use a
-    per-import temp repo under `~/.substrate/ci-fixtures/fanout_review/`
-    seeded with one file + two commits (initial + a diff)."""
     import subprocess
 
     from substrate.home import substrate_home
@@ -113,10 +104,6 @@ def _fanout_review_ci() -> _Topo:
 
 
 def _has_answer_six(response: str) -> tuple[bool, str]:
-    """Deterministic Check for best_of_n_verified: passes iff the
-    response contains a `6`. Trivial; the point of the CI factory is
-    that the loop runs end-to-end on the record, not that the check
-    is realistic."""
     if "6" in response:
         return True, "found 6"
     return False, "did not find 6"
@@ -149,46 +136,29 @@ def _research_sweep_ci() -> _Topo:
     )
 
 
-# name -> a zero-arg factory returning the CI-default configured topology.
 BUNDLED: dict[str, Callable[[], _Topo]] = {
     "code_review": _code_review,
-    # `pair_coding` as an application name is taken by the session-composite in
-    # substrate/session/pair_coding_composite.py (the builder+reviewer roles). The
-    # bundled chunked-writer demo registers under `pair_coding_chunked` so the two
-    # names do not collide in the catalog. The Python package at
-    # `topologies/pair_coding/` keeps its directory name.
     "pair_coding_chunked": _pair_coding,
     "recursive_decomposition": _recursive,
     "debate": debate_topology,
     "prisoners_dilemma": prisoners_dilemma_topology,
     "intel_asymmetry": intel_asymmetry_topology,
     "natural_conversation": lambda: natural_conversation_topology(instruments=True),
-    # the WITHOUT arm, so the ablation is a runnable WITH-vs-WITHOUT contrast (review #17):
-    # run both and diff the records to SEE what the instruments buy.
     "natural_conversation_bare": lambda: natural_conversation_topology(instruments=False),
     "adversarial_pair": adversarial_pair_topology,
     "game_of_life": game_of_life_topology,
-    # an asymmetric, MOVING glider (vs the symmetric blinker) — the fixture that lets the
-    # pixel-decode harness catch a pure mirror render bug the mirror-symmetric blinker cannot show.
     "game_of_life_glider": lambda: game_of_life_topology(initial=glider(), generations=4),
-    # Sprint 224b: CI-mode factories for the four shipped applications.
-    # Every entry runs deterministic (no network), finalises cleanly, and
-    # `substrate demo replay <name>` walks the committed record.
     "fanout_review": _fanout_review_ci,
     "best_of_n_verified": _best_of_n_verified_ci,
     "research_sweep": _research_sweep_ci,
 }
 
-# Map a BUNDLED key back to the directory where its committed CI record lives.
-# Populated for keys whose directory name differs from the registry name; the
-# default is `key == dirname`.
 _KEY_TO_RECORD_DIR: dict[str, str] = {"pair_coding_chunked": "pair_coding"}
 
 _registered = False
 
 
 def register_all() -> None:
-    """Register every bundled topology under its name (idempotent). Called on demand by the CLI."""
     global _registered
     if _registered:
         return
@@ -198,17 +168,10 @@ def register_all() -> None:
 
 
 def names() -> list[str]:
-    """The bundled topology names (for `topology list` / discovery)."""
     return sorted(BUNDLED)
 
 
 def record_path(name: str) -> Path:
-    """The committed CI-mode record path for a bundled topology (for `demo replay <name>`).
-
-    A BUNDLED key whose directory name differs (e.g. `pair_coding_chunked` under
-    `topologies/pair_coding/`) is mapped via `_KEY_TO_RECORD_DIR`.
-    """
-    # The session topology lives at substrate/session/ (r4:932-933 unified package).
     if name == "session":
         return Path(__file__).resolve().parent.parent / "session" / "records" / "ci_mode.record"
     if name == "code_review":

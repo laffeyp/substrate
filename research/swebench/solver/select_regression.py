@@ -42,23 +42,11 @@ from research.swebench.solver.docker_test_runner import build_regression_command
 
 
 class RegressionRun(NamedTuple):
-    """A candidate's firewall-clean regression run: the in-container `command` plus the test `files`
-    it actually runs (its scope). `files` lets the passed-at-base check be SCOPE-AWARE — a
-    base-passing test that VANISHES from a file the candidate DID run is a regression (collection
-    break, #70), while a base-passing test in a file the candidate didn't run is legitimately
-    absent, not charged. `files=None` means an unscoped/static command (tests only)."""
-
     command: str
     files: frozenset[str] | None
 
 
 def is_test_module(path: str) -> bool:
-    """A pytest-collectable test MODULE — basename `test_*.py` or `*_test.py`. NOT support files
-    under a test tree (`__init__.py`, fixture apps like flask's
-    `tests/test_apps/cliapp/importerrorapp.py`, which raises ImportError ON PURPOSE). The
-    real-runner smoke (review #69 NET #2) proved 'every file under tests/' poisons the run with
-    collection errors — the regression set must be actual test modules, which is also why swebench's
-    eval names specific files, never a directory."""
     base = os.path.basename(path)
     if not base.endswith(".py") or base == "__init__.py":
         return False
@@ -66,35 +54,21 @@ def is_test_module(path: str) -> bool:
 
 
 def canonical_test_modules(test_modules: list[str] | set[str]) -> list[str]:
-    """Keep only the modules under the package's DOMINANT test directory — its own suite. Repos ship
-    EXAMPLE/tutorial test trees (flask's `examples/*/tests/`) whose `conftest.py` imports an
-    uninstalled example package -> a FATAL conftest ImportError that
-    `--continue-on-collection-errors` can't survive (pytest exits rc 4 before running anything),
-    zeroing the regression set (proven by the real solve #152). Group by the top path segment and
-    keep the largest group (flask: `tests`=21 beats `examples`=5). Sorted, deterministic. (A coarse
-    v1; a repo splitting its OWN suite across top dirs would lose the smaller part — tolerable for a
-    selector input, refine per-repo if a target needs it.)"""
     mods = list(test_modules)
     if not mods:
         return []
     counts: dict[str, int] = {}
     for p in mods:
         counts[p.split("/")[0]] = counts.get(p.split("/")[0], 0) + 1
-    top = max(sorted(counts), key=lambda k: counts[k])  # sorted() first -> deterministic tie-break
+    top = max(sorted(counts), key=lambda k: counts[k])
     return sorted(p for p in mods if p.split("/")[0] == top)
 
 
 def discover_test_modules(repo_files: list[str] | set[str]) -> list[str]:
-    """Filter a repo file listing (from `git ls-files`, the checkout) down to pytest-collectable
-    test modules under the package's canonical test directory — the eligible universe the proximity
-    picker chooses from. Sorted, deterministic."""
     return canonical_test_modules([p for p in repo_files if is_test_module(p)])
 
 
 def patch_touched_files(model_patch: str) -> set[str]:
-    """The repo-relative paths a unified git diff modifies, from its `--- a/` / `+++ b/` headers
-    (`/dev/null` dropped — a pure add or delete still names the real side). Deterministic;
-    order-free."""
     out: set[str] = set()
     for ln in model_patch.splitlines():
         for prefix in ("--- a/", "+++ b/"):
@@ -106,9 +80,6 @@ def patch_touched_files(model_patch: str) -> set[str]:
 
 
 def _module_stem(path: str) -> str:
-    """The comparison stem of a path: basename, drop a `.py`, drop a leading `test_` / trailing
-    `_test`. So `tests/test_blueprints.py`, `src/flask/blueprints.py`, and `blueprints_test.py` all
-    stem to `blueprints` — the test<->module pairing the directory check alone misses."""
     base = os.path.basename(path)
     if base.endswith(".py"):
         base = base[:-3]
@@ -120,9 +91,6 @@ def _module_stem(path: str) -> str:
 
 
 def related_test_files(test_files: list[str] | set[str], touched: set[str]) -> set[str]:
-    """The repo test files 'near the change' (per the module docstring's three signals) — the set to
-    EXCLUDE from the regression run because a correct patch may legitimately change their
-    behavior."""
     touched_dirs = {os.path.dirname(p) for p in touched}
     touched_stems = {_module_stem(p) for p in touched}
     related: set[str] = set()
@@ -139,9 +107,6 @@ def related_test_files(test_files: list[str] | set[str], touched: set[str]) -> s
 def proximity_regression_files(
     test_files: list[str] | set[str], touched: set[str], *, exclude: set[str]
 ) -> list[str]:
-    """The firewall-clean regression set: repo test files MINUS the change-related ones MINUS the
-    held-out `test_patch` files (`exclude`). Sorted (deterministic). `test_files` and `touched` both
-    come from the CHECKOUT — never PASS_TO_PASS."""
     related = related_test_files(test_files, touched)
     return sorted(tf for tf in test_files if tf not in related and tf not in exclude)
 
@@ -149,12 +114,6 @@ def proximity_regression_files(
 def exclude_delta(
     test_files: list[str] | set[str], touched: set[str], *, exclude: set[str]
 ) -> list[str]:
-    """The harness-assist `exclude` actually provides for this instance (review #69): the test files
-    that proximity would have KEPT in the regression set but `exclude` (held-out test_patch paths)
-    drops. Empty => proximity already caught the issue tests and the test_patch metadata changed
-    nothing; non-empty => these are correct-patch-sparing drops a self-contained solver couldn't
-    know to make. Bank it alongside recall so any harness advantage in the resolve rate is disclosed
-    with a number, never silent."""
     proximity_kept = set(test_files) - related_test_files(test_files, touched)
     return sorted(proximity_kept & set(exclude))
 
@@ -165,12 +124,6 @@ def make_regression_planner(
     *,
     exclude: set[str],
 ) -> Callable[[str], RegressionRun]:
-    """A PER-CANDIDATE regression planner: given a candidate's `model_patch`, pick the proximity
-    regression set (repo tests minus the ones this patch is near, minus the held-out `exclude`) and
-    build the firewall-clean in-container command from the repo `spec` (env-setup + test runner
-    only). Each candidate gets a command tailored to what IT changed (review #65's 'not in a
-    file/dir the candidate patch touches'). `repo_test_files` + the patch both come from the
-    checkout — never PASS_TO_PASS."""
     files = list(repo_test_files)
 
     def plan(model_patch: str) -> RegressionRun:

@@ -55,26 +55,12 @@ class Challenge(Struct, frozen=True):
 
 
 class _Vocab(StrEnum):
-    """The one pinned name — the staged slot the writer reads. The Route stages the challenge into
-    this slot and the refine Trigger's input reads it back (`c[CHALLENGE_SLOT]`), so the slot name
-    is a contract on the record and across the two callbacks, and pins to a closed enum rather than
-    derive. The refine Trigger id is pinned too, because the CI structural test reads it by that
-    name (`trigger_id == "refine"`). The rest (writer/finder kinds, the to-finder Trigger, Route id,
-    View name) derive, since no reader names them."""
-
     SLOT_CHALLENGE = "challenge"
     REFINE = "refine"
 
 
-# The staged challenge the writer revises against: a Route stages `{issue, severity}` here and the
-# refine Trigger reads it as the next writer instantiation's `challenge` input. `of=dict` so the
-# staged value decodes back to the plain dict the writer body indexes with `.get("issue")` — the
-# same shape the builder form staged. The name pins to `challenge` (enum, not an author literal).
 CHALLENGE_SLOT: Slot[dict[str, Any]] = Slot(of=dict, name=_Vocab.SLOT_CHALLENGE.value)
 
-# The artifacts so far — the refine loop reads the latest to revise it against the challenge. The
-# name derives from the kind (`kind-buffer-artifact`); only this module reads it, by the View
-# object, so it is not a cross-module contract and need not pin.
 ARTIFACTS = kind_buffer(Artifact)
 
 
@@ -87,7 +73,6 @@ def _writer_body(responder: Responder) -> _Body:
             prompt = "Write a short artifact (a few sentences)."
         else:
             issue = challenge.get("issue") if hasattr(challenge, "get") else challenge
-            # revise the PRIOR artifact against the REAL flaw the finder named.
             prompt = (
                 f"Here is an artifact:\n{prior}\n\nA reviewer found this flaw: {issue}\n"
                 "Revise the artifact to fix it; reply with only the revised artifact."
@@ -102,8 +87,6 @@ def _finder_body(responder: Responder) -> _Body:
     async def find(inp: Any) -> AsyncIterator[Challenge]:
         version = int(inp.get("version", 0)) if hasattr(inp, "get") else 0
         text = str(inp.get("artifact", "")) if hasattr(inp, "get") else ""
-        # the finder OWNS the finding: it emits the model's REAL vulnerability as the Challenge, not
-        # a templated placeholder, so the writer revises against an actual flaw (not "issue@vN").
         finding = (
             await responder.respond(
                 ModelRequest(
@@ -112,7 +95,7 @@ def _finder_body(responder: Responder) -> _Body:
             )
         ).text
         finding = finding.strip().splitlines()[0][:120] if finding.strip() else "no flaw found"
-        severity = (sum(finding.encode()) % 3) + 1  # a deterministic projection of the real finding
+        severity = (sum(finding.encode()) % 3) + 1
         yield Challenge(issue=finding, severity=severity, version=version)
 
     return find
@@ -126,11 +109,6 @@ def adversarial_pair_topology(
     deterministic: bool = True,
     walkthrough: bool = False,
 ) -> Topology:
-    """Build the adversarial-pair topology as a frozen `Topology`. The writer drafts; the finder
-    challenges each draft; a bounded loop (`max_attempts`) refines the writer against the staged
-    challenge. CI uses deterministic stand-ins. Produces `max_attempts + 1` artifacts (v0..v_max)
-    and `max_attempts` refinements; the loop stops when a challenge's version reaches the attempt
-    cap."""
 
     from ...agents.deterministic_responder import DeterministicResponder
     from ...agents.ollama.responder import OllamaResponder
@@ -144,7 +122,6 @@ def adversarial_pair_topology(
         writer = writer_model or DeterministicResponder(seed=1)
         finder = finder_model or DeterministicResponder(seed=2)
 
-    # the writer's kind derives from its body `write`; the finder's from `find`.
     writer_producer: Producer[Any, Artifact] = Producer(
         _writer_body(writer), (Artifact,), deterministic=deterministic
     )
@@ -152,24 +129,17 @@ def adversarial_pair_topology(
         _finder_body(finder), (Challenge,), deterministic=deterministic
     )
 
-    # each artifact is challenged by the finder (the adversary reads the draft): id
-    # `find-on-artifact`.
     to_finder: Trigger[Artifact, Any] = Trigger(
         on=Artifact,
         start=finder_producer,
         input=lambda c: {"artifact": c.event.text, "version": int(c.event.version)},
         policy=PerEvent(),
     )
-    # stage the challenge into the writer's next instantiation (recorded as InjectionApplied): id
-    # `challenge-on-challenge`.
     stage_challenge: Route[Challenge, dict[str, Any]] = Route(
         on=Challenge,
         into=CHALLENGE_SLOT,
         transform=lambda ev: {"issue": ev.issue, "severity": ev.severity},
     )
-    # the bounded refinement loop: revise the writer against the challenge until the attempt cap —
-    # the predicate gates the recursion, so it cannot run away. Id pinned to `refine` because the
-    # CI structural test reads it by that name.
     refine: Trigger[Challenge, Any] = Trigger(
         on=Challenge,
         start=writer_producer,

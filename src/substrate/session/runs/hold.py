@@ -59,14 +59,12 @@ class HeldRun:
     factory: Topology
     loop: asyncio.AbstractEventLoop | None = None
     runtime: Any = None
-    done: threading.Event = field(default_factory=threading.Event)  # set when it has ended
+    done: threading.Event = field(default_factory=threading.Event)
     error: str = ""
     reported: bool = False
 
 
 def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
-    """The caller's runtime and the seq of the ToolCall whose tool is running now, read from the
-    `ctx` that tool was passed; None when there is no `ctx` (outside a caller's tool)."""
     if ctx is None or ctx.runtime is None or ctx.record_root is None:
         return None
     call_id = ctx.call_id
@@ -83,8 +81,6 @@ def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
 
 
 class RunTable:
-    """The runs each session holds, by owner session id."""
-
     def __init__(self) -> None:
         self._runs: dict[str, dict[str, HeldRun]] = {}
         self._lock = threading.Lock()
@@ -99,9 +95,6 @@ class RunTable:
         record_root: Path,
         ctx: ToolContext | None = None,
     ) -> HeldRun:
-        """Start the run and return at once. Posts `TopologyRunStarted` into the caller's record
-        when called from inside the caller's tool (`ctx` is that tool's context; None outside
-        one)."""
         held = HeldRun(
             owner=owner,
             run_id=run_id,
@@ -122,14 +115,11 @@ class RunTable:
             started = TopologyRunStarted(
                 run_id=run_id, topology=topology, call_seq=call_seq, sessions=sessions
             )
-            runtime.loop.call_soon_threadsafe(
-                runtime.inject_event, started
-            )  # public loop accessor, as emit_tool_progress
+            runtime.loop.call_soon_threadsafe(runtime.inject_event, started)
         return held
 
     @staticmethod
     def _run_on_thread(held: HeldRun, body: Callable[[Any], Any]) -> None:
-        """Run `body(runtime)` on a fresh event loop in a worker thread; return once it is live."""
         ready = threading.Event()
         held.done.clear()
 
@@ -161,7 +151,6 @@ class RunTable:
         return not self._get(owner, run_id).done.is_set()
 
     def stop(self, owner: str, run_id: str) -> None:
-        """Ask the run's session to end; it ends with reason `caller_stop`."""
         held = self._get(owner, run_id)
         if held.done.is_set() or held.loop is None or held.loop.is_closed():
             return
@@ -170,13 +159,12 @@ class RunTable:
         )
         try:
             held.loop.call_soon_threadsafe(held.runtime.inject_event, request)
-        except RuntimeError:  # the run's loop closed as we asked: it had ended
+        except RuntimeError:
             pass
 
     def events(
         self, owner: str, run_id: str, from_seq: int = 0, limit: int = 50
     ) -> list[dict[str, Any]]:
-        """The run's events in order from `from_seq`, at most `limit`: seq, kind and payload."""
         held = self._get(owner, run_id)
         out: list[dict[str, Any]] = []
         for env in read_record(held.record_root, resolve_blobs=True):
@@ -188,8 +176,6 @@ class RunTable:
         return out
 
     def replay(self, owner: str, run_id: str) -> dict[str, Any]:
-        """The kernel's level-2 replay of the run's record: every recorded decision checked by
-        hash."""
         held = self._get(owner, run_id)
         result = replay(held.record_root, "2")
         return {
@@ -200,7 +186,6 @@ class RunTable:
         }
 
     def stop_owner(self, owner: str) -> int:
-        """Stop every running run `owner` holds; returns how many."""
         with self._lock:
             runs = list(self._runs.get(owner, {}).values())
         stopped = 0
@@ -211,9 +196,6 @@ class RunTable:
         return stopped
 
     def listing(self, owner: str) -> list[dict[str, Any]]:
-        """`owner`'s runs in start order: id, topology, sessions, whether each runs, and the outcome
-        of one that ended. Reading it reports nothing: `drain_ended` still tells
-        the caller's model once."""
         with self._lock:
             runs = list(self._runs.get(owner, {}).values())
         out: list[dict[str, Any]] = []
@@ -231,7 +213,6 @@ class RunTable:
         return out
 
     def drain_ended(self, owner: str) -> list[TopologyRunEnded]:
-        """Each of `owner`'s runs that ended and has not been reported, once."""
         with self._lock:
             runs = list(self._runs.get(owner, {}).values())
         out: list[TopologyRunEnded] = []
@@ -290,11 +271,6 @@ _RUN_TOOL_SCHEMA: dict[str, Any] = {
 
 
 class RunArgs(Struct, frozen=True):
-    """run's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
-    carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips a bare
-    `[s]` into `run_id`. Every field is `Any`: the body owns the coercion and the error text the
-    model reads; the Struct is only the named decode target."""
-
     run_id: Any = ""
     action: Any = ""
     from_seq: Any = 0
@@ -302,11 +278,6 @@ class RunArgs(Struct, frozen=True):
 
 
 def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
-    """The `run` tool for the session `owner`: stop, step through or replay a run it started. A
-    run another session started is refused. `runs` is the table the session service holds the
-    session's runs in: the run tool, the model step's drain, the session-end stop and
-    the daemon's run endpoints all read that one table. A tool no session service owns gets a
-    fresh table."""
     table = runs if runs is not None else RunTable()
 
     def _run(args: RunArgs, ctx: ToolContext | None = None) -> dict[str, Any]:

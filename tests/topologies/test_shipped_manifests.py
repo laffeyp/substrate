@@ -20,8 +20,6 @@ from substrate.session.application_registry import ApplicationSpec, load_manifes
 
 @pytest.fixture(scope="module")
 def specs() -> dict[str, ApplicationSpec]:
-    """Load from the installed applications directory — the same call the
-    daemon makes at boot. Empty return means the manifests never landed."""
     return load_manifests()
 
 
@@ -34,9 +32,6 @@ def test_all_four_manifests_present(specs: dict[str, ApplicationSpec]) -> None:
 def test_code_review_manifest_inputs_match_fanout_review_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    """Wire input keys must be a subset of the topology's kwarg names
-    OR follow the roles-to-models `<role>_model` convention (§7.6 line
-    1038). A drift raises `dual_contract_fail` per the card halt."""
     from substrate.topologies.applications.fanout_review import fanout_review_topology
     from substrate.agents.patterns.code_review import DEFAULT_ROLES
 
@@ -73,9 +68,6 @@ def test_research_sweep_manifest_inputs_match_signature(
 
 
 def test_daily_manifest_declares_session_runs(specs: dict[str, ApplicationSpec]) -> None:
-    """`daily` wraps session_topology per §7.6; `runs = \"session\"` is the
-    marker that tells the daemon to open a standing session rather than
-    dispatch a one-shot Runtime.run."""
     daily = specs["daily"]
     assert daily.runs == "session"
     assert "driver_model" in daily.inputs_schema

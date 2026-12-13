@@ -17,7 +17,6 @@ from .vocabulary import RunOutcome
 
 
 def background_notice(e: BackgroundTaskEnded) -> str:
-    """The one line the model reads about an ended task."""
     how = (
         f"exited {e.exit}"
         if e.status == TaskStatus.EXITED
@@ -28,13 +27,10 @@ def background_notice(e: BackgroundTaskEnded) -> str:
     return f"[background task {e.task_id} ({e.command[:120]}) {how} after {e.runtime_s:g} s{last}]"
 
 
-# A run's words can be its whole output (a review), so the notice carries them up to this length;
-# past it, the notice says how to read the rest.
 _NOTICE_CAP_CHARS = 4000
 
 
 def run_notice(e: TopologyRunEnded) -> str:
-    """What the caller's model reads about an ended run: its outcome and what it said."""
     said = ""
     if e.report is not None:
         said = e.report.reply.strip()
@@ -49,7 +45,6 @@ def run_notice(e: TopologyRunEnded) -> str:
 
 
 def _next_moves(e: TopologyRunEnded) -> str:
-    """What the caller can do with what an ended run left: a build's branch, a review's findings."""
     if e.report is None or e.outcome is not RunOutcome.DONE:
         return ""
     if e.topology == TOOL_NAME_BUILD and e.report.branch:

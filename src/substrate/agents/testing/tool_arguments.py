@@ -23,16 +23,11 @@ from substrate.agents.tools.tool_arguments import arguments_schema, decode_argum
 
 
 def golden_tool_schema(fixture: Path, name: str) -> dict[str, Any]:
-    """The model-facing schema of a built-in tool as the module-level schema literal held it at
-    sprint 436."""
     schemas: dict[str, dict[str, Any]] = json.loads(fixture.read_text())
     return schemas[name]
 
 
 def positional(args_type: type[Struct], args: Sequence[Any]) -> Any:
-    """The body input a migrated tool receives for a recorded positional list: `decode_arguments` by
-    field order, a `None` element of a defaulted field skipped. For a test that calls a body
-    directly."""
     stub = Tool(
         args_type.__name__, "", False, lambda arguments, context: arguments, args_type=args_type
     )
@@ -40,14 +35,10 @@ def positional(args_type: type[Struct], args: Sequence[Any]) -> Any:
 
 
 def run_decoded(tool: Tool, args: list[Any], ctx: ToolContext | None = None) -> Any:
-    """What the loop does for one call: `tool.run(decode_arguments(tool, args), ctx)`. For a test
-    that calls a migrated tool's body with the recorded positional list."""
     return tool.run(decode_arguments(tool, args), ctx)
 
 
 def cancel_ctx(hooks: list[Callable[[], None]]) -> ToolContext:
-    """A `ToolContext` whose `on_cancel` appends to `hooks`, the list the producer runs when a call
-    is cancelled; progress is dropped. For a test that drives the cancel path without a producer."""
 
     def _drop(chunk: str, *, offset: int, eof: bool) -> None:
         return None
@@ -62,8 +53,6 @@ def cancel_ctx(hooks: list[Callable[[], None]]) -> ToolContext:
 
 
 def outcome(fn: Callable[[Any], Any], args: Any) -> tuple[str, str]:
-    """What the loop would record for one body call: the encoded result, or the exception's type and
-    text (the loop records `str(e)`)."""
     try:
         return "ok", msgspec.json.encode(fn(args)).decode()
     except Exception as e:  # noqa: BLE001 - the loop records str(e); compare the type and text
@@ -71,8 +60,6 @@ def outcome(fn: Callable[[Any], Any], args: Any) -> tuple[str, str]:
 
 
 def assert_schema_matches_literal(fixture: Path, suite: dict[str, Tool], name: str) -> None:
-    """`arguments_schema(tool.args_type)` equals the pre-437 literal entry (the golden fixture), is
-    dereferenced, and is what `ollama_tools` shows the model, byte for byte."""
     tool = suite[name]
     assert tool.args_type is not None, f"{name} is not migrated"
     derived = arguments_schema(tool.args_type)

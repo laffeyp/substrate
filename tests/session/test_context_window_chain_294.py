@@ -53,7 +53,7 @@ def test_the_documented_window_is_the_input_limit(tmp_path: Path) -> None:
     )
     gpt5 = ["codex", "exec", "-m", "gpt-5"]
     assert resolve_cli_context("codex", gpt5, config_path=none, codex_home=tmp_path) == (
-        272_000,  # 400,000 window, 272,000 maximum input
+        272_000,
         CONTEXT_SOURCE_DOCUMENTED,
     )
     assert all(src.startswith("https://") for _n, src in DOCUMENTED_CONTEXT_WINDOWS.values())

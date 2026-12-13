@@ -32,9 +32,6 @@ _TABLES: list[TaskTable] = []
 def _registry(
     tmp_path: Path, name: str, suites: dict[str, dict[str, Any]]
 ) -> tuple[SessionRegistry, TaskTable]:
-    """A registry whose sessions are built with `file_and_shell_suite(tasks=tasks)` and whose
-    session-end callback stops that same `tasks`, as the daemon wires them; each session's suite
-    is kept in `suites` so the test can call its bash tools directly."""
     tasks = TaskTable(substrate_home() / "bash")
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
@@ -134,7 +131,7 @@ def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
     reg_a, tasks_a = _registry(tmp_path, "a", suites_a)
     reg_b, tasks_b = _registry(tmp_path, "b", suites_b)
     assert tasks_a is not tasks_b
-    sid = "s_00000000000446a1"  # the same session id in both: only the table tells them apart
+    sid = "s_00000000000446a1"
     _open(reg_a, tmp_path, sid)
     _open(reg_b, tmp_path, sid)
     task_a = tasks_a.get(sid, start_background_task(suites_a[sid]))

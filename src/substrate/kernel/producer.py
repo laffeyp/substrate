@@ -16,26 +16,16 @@ if TYPE_CHECKING:
     from .registration import Budget
 
 
-# An async-generator function matches this Protocol structurally. `/` makes `input` positional so
-# a body named with a different parameter name still fits. The body yields the payload Structs the
-# Bus wraps into Events; it does not yield Events.
 class Body[In, Out](Protocol):
     def __call__(self, input: In, /) -> AsyncIterator[Out]: ...
 
 
 class ContextBody[In, Out](Protocol):
-    """A body that needs the run itself (ContextVars / lifecycle); accepted by ``Producer``
-    beside ``Body``."""
-
     def __call__(self, input: In, run: Any, /) -> AsyncIterator[Out]: ...
 
 
 @dataclass(frozen=True)
 class Producer[In, Out]:
-    """A Producer declared from its typed body. The kind on the wire is derived from the body
-    function's name (leading underscore dropped), with ``key`` appended for N copies, unless
-    ``name`` pins it to a closed enum (a contract on the record)."""
-
     body: Body[In, Out]
     emits: tuple[type[Out], ...]
     key: object = None

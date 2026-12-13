@@ -35,9 +35,6 @@ def _fixture_repo(tmp_path: Path) -> str:
 
 
 class _SolverResponder:
-    """One stand-in for both phases: returns the suspect file on a LOCALIZE prompt, the
-    SEARCH/REPLACE fix on a REPAIR prompt (keyed on a distinctive localize phrase)."""
-
     def _reply(self, prompt: str) -> str:
         return "m.py\n" if "suspect file" in prompt else _FIX
 
@@ -71,8 +68,6 @@ def _summary(events):
 
 
 async def test_repair_topology_emits_selected_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # the always-emit RepairSummary (#51): a clean fix -> SELECTED, with a SelectedPatch + the
-    # counts.
     await Runtime(tmp_path / "run").run(
         _repair([_SolverResponder() for _ in range(2)], _fixture_repo(tmp_path))
     )
@@ -85,8 +80,6 @@ async def test_repair_topology_emits_selected_outcome(tmp_path) -> None:  # type
 
 
 class _BadEditResponder:
-    """Localizes m.py but its SEARCH text doesn't match the file -> nothing applies."""
-
     def _reply(self, prompt: str) -> str:
         if "suspect file" in prompt:
             return "m.py\n"
@@ -105,8 +98,6 @@ class _BadEditResponder:
 
 
 async def test_repair_topology_no_applicable_edit_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # localization happened but the model's edits didn't match -> NO_APPLICABLE_EDIT (enumerated,
-    # not implicit).
     await Runtime(tmp_path / "run").run(
         _repair([_BadEditResponder() for _ in range(2)], _fixture_repo(tmp_path))
     )
@@ -118,10 +109,6 @@ async def test_repair_topology_no_applicable_edit_outcome(tmp_path) -> None:  # 
 
 
 class _NoLocResponder:
-    """Localizes nothing (no real file path); with no target the edit can't match -> nothing
-    applies. The ONLY difference from _BadEditResponder is the localize output, so the outcome enum
-    splits on it."""
-
     def _reply(self, prompt: str) -> str:
         if "suspect file" in prompt:
             return "no idea which file\n"
@@ -152,22 +139,16 @@ async def test_repair_topology_no_localization_outcome(tmp_path) -> None:  # typ
 
 
 class _DyingDrafter:
-    """Localizes fine, but the DRAFT model call dies — the drafter producer raises and the
-    kernel records ProducerFailed. No silent 'failed Candidate' pretending the round completed."""
-
     def _reply(self, prompt: str) -> str:
         if "suspect file" in prompt:
             return "m.py\n"
         raise RuntimeError("model died")
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
-        return self._reply(request.prompt)  # raises on the draft prompt, as a dead model call does
+        return self._reply(request.prompt)
 
 
 async def test_drafter_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """2026-08-09 halt-on-error contract: a drafter model failure propagates as ProducerFailed
-    on the record. The topology finalizes without a SelectedPatch. The runner (upstream of
-    this test) then sees an incomplete cell and halts the sweep."""
     base = _fixture_repo(tmp_path)
     topo = _repair([_DyingDrafter() for _ in range(2)], base)
     await Runtime(tmp_path / "run").run(topo)
@@ -179,21 +160,14 @@ async def test_drafter_model_error_records_producer_failed(tmp_path) -> None:  #
 
 
 class _DyingLocalizer:
-    """The localizer model call dies — the localizer producer raises and the kernel records
-    ProducerFailed. No silent empty-SuspectFiles pretending the localizer just found nothing."""
-
     def _reply(self, prompt: str) -> str:
         raise RuntimeError("localizer model died")
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
-        return self._reply(request.prompt)  # raises, as a dead model call does
+        return self._reply(request.prompt)
 
 
 async def test_localizer_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """2026-08-09 halt-on-error contract: a localizer model failure propagates as ProducerFailed.
-    The topology finalizes without EditLocations, so nothing seeds the loop. No SelectedPatch.
-    Distinguishes 'localizer honestly found nothing' from 'localizer crashed' — the former
-    would emit SuspectFiles(files=()), the latter emits ProducerFailed."""
     base = _fixture_repo(tmp_path)
     topo = _repair([_DyingLocalizer() for _ in range(2)], base)
     await Runtime(tmp_path / "run").run(topo)

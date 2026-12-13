@@ -14,7 +14,6 @@ from substrate.agents.ollama.responder import OllamaResponder
 
 
 def test_cli_call_with_and_without_a_flag() -> None:
-    # K348: the prompt goes on standard input; the command line holds the system text's flag.
     flagged = CommandLineResponder(["claude", "-p"], system_flag=["--system-prompt"])
     assert flagged.system_channel
     assert flagged._call("P", "S") == (["claude", "-p", "--system-prompt", "S"], "P")

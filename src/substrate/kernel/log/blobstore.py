@@ -24,39 +24,23 @@ _SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 
 
 def is_blob_hex(hex_digest: str) -> bool:
-    """A sha256 digest is always exactly 64 lowercase hex chars. A record's `$blob` field is
-    attacker-controllable, so any value that is NOT 64-hex is malformed or hostile and must never
-    become a filesystem path component (review #20 — path-traversal → arbitrary file read)."""
     return bool(_SHA256_HEX.match(hex_digest))
 
 
 class BlobStore:
-    """The `blobs/sha256/<first-2-hex>/<full-hex>` tree under a run root."""
-
     def __init__(self, root: Path) -> None:
-        # No mkdir here: a reader redeeming a stub must not create directories in the record it
-        # reads; `put` creates what it writes.
         self._dir = Path(root) / "blobs" / "sha256"
 
     def _path_for(self, hex_digest: str) -> Path:
-        # On the WRITE path hex_digest is content-derived; on the READ path (`get`) it comes from a
-        # BlobRef that may originate in an ATTACKER-CONTROLLED record. Validate as 64-hex BEFORE it
-        # becomes a path component, so a crafted "../" digest cannot traverse out of the blob tree
-        # (review #20: the read path re-derived a path from a record field with no validation).
         if not is_blob_hex(hex_digest):
             raise ValueError(f"invalid blob digest (must be 64 lowercase hex): {hex_digest[:80]!r}")
         return self._dir / hex_digest[:2] / hex_digest
 
     def put(self, data: bytes) -> BlobRef:
-        """Write-ahead store: the blob file is written and fsynced before the caller
-        appends the referencing frame. Idempotent — an existing hash path is reused
-        after a size check (dedup)."""
         hex_digest = hashlib.sha256(data).hexdigest()
         path = self._path_for(hex_digest)
         if path.exists():
             if path.stat().st_size != len(data):
-                # Hash collision with differing size is effectively impossible for
-                # sha256; treat a size mismatch as corruption rather than silently trust.
                 raise OSError(f"blob {hex_digest} exists with mismatched size")
             return BlobRef(sha256=f"sha256:{hex_digest}", bytes=len(data))
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -72,9 +56,6 @@ class BlobStore:
         return BlobRef(sha256=f"sha256:{hex_digest}", bytes=len(data))
 
     def get(self, ref: BlobRef) -> bytes:
-        """Read a blob by reference, VERIFYING its content hash — the blob id IS the sha256 of its
-        bytes, so a corrupted blob file is caught here, not returned as if valid. Symlinks not
-        followed (§17)."""
         hex_digest = ref.sha256.removeprefix("sha256:")
         path = self._path_for(hex_digest)
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
@@ -101,7 +82,6 @@ def _read_all(fd: int) -> bytes:
 
 
 def fsync_dir(directory: Path) -> None:
-    """fsync a directory so a create/rename is itself durable (technical §5.2)."""
     flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
     dfd = os.open(directory, flags)
     try:

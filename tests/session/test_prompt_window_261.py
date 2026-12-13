@@ -54,8 +54,6 @@ class _Compaction:
 
 
 def _compose(history: list[dict[str, Any]], ctx: int) -> tuple[str, list[Any]]:
-    """What the model triggers and model step do (K268): price each turn, choose the window,
-    build the prompt from the kept turns."""
     turns = transcript._group_by_turn(history)
     costs = [transcript.turn_cost(t) for t in turns]
     _system, head, _reminder, _ = transcript.head_block("SEED", [])
@@ -82,24 +80,20 @@ def test_nothing_drops_when_the_history_fits() -> None:
 
 
 def test_the_oldest_turns_drop_first_and_the_current_turn_stays() -> None:
-    # Twenty exchanges of about 300 words each overflow an 8,192-token window (60% headroom).
     history = _turns(20, words=150)
     prompt, compaction = _compose(history, 8_192)
     assert len(compaction) == 1
     comp = compaction[0]
     kept = [i for i in range(20) if f"user {i} " in prompt]
-    assert kept and kept == list(range(kept[0], 20)), (
-        kept
-    )  # a contiguous tail ending at the current turn
+    assert kept and kept == list(range(kept[0], 20)), kept
     assert 19 in kept and 0 not in kept
-    assert comp.dropped_seq_range[0] == 10  # turn 0's UserMessage
+    assert comp.dropped_seq_range[0] == 10
     assert comp.dropped_seq_range[0] <= comp.dropped_seq_range[1] < comp.kept_seq_start
     assert comp.kept_seq_start == history[2 * kept[0]]["seq"]
     assert comp.tokens_after < comp.tokens_before
 
 
 def test_the_current_turn_stays_even_when_alone_it_overflows() -> None:
-    # The current turn pastes a file of about 30,000 characters, larger than the whole window.
     history = _turns(3, words=6_000)
     prompt, compaction = _compose(history, 8_192)
     assert "user 2 " in prompt

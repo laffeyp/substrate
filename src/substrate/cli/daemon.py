@@ -20,8 +20,6 @@ from ._common import (
 
 
 def _daemon_server_path() -> str | None:
-    """`[daemon] server_path` — the absolute path to `substrate-ui/server.py`
-    the CLI auto-launches. Returns None if unset."""
     section = _load_config().get("daemon", {})
     if not isinstance(section, dict):
         return None
@@ -32,9 +30,6 @@ def _daemon_server_path() -> str | None:
 
 
 def _double_fork_daemon(server_path: str) -> None:
-    """POSIX daemonize: fork, setsid, fork, exec `python server_path`. The
-    grandchild inherits stdin/stdout/stderr redirected to /dev/null so the
-    parent shell is not held open."""
     import os as _os
 
     pid = _os.fork()
@@ -53,9 +48,6 @@ def _double_fork_daemon(server_path: str) -> None:
 
 
 def _ensure_daemon_running() -> None:
-    """Try to connect to the daemon; if neither UDS nor TCP is up, auto-launch
-    per `[daemon] server_path` and wait up to 3 s. Exit 64 on any failure to
-    reach a running daemon after the launch attempt."""
 
     if daemon_client.is_running(timeout=1.0):
         return

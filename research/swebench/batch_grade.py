@@ -30,21 +30,6 @@ def batch_grade_from_records(
     namespace: str = "swebench",
     timeout: int = 1800,
 ) -> dict[str, bool]:
-    """ENV-GATED (Docker). Batch grade every cell's patch in ONE `run_swebench` call. Walks
-    `records_dir/<arm>__<case>__t<trial>/`, extracts each cell's `SelectedPatch.model_patch`,
-    drops graded-test edits per `test_patch`, builds one predictions file keyed by a synthetic
-    per-cell instance_id (see below), fires the harness with `max_workers`, reads back the
-    per-cell `resolved` bool.
-
-    KEY: the harness keys reports by `instance_id`. Multiple cells for the same instance_id
-    (trials + arms) would collide. We disambiguate via the swebench `model_name_or_path` field —
-    each cell gets a unique `model_name_or_path = f"{model_name}--{cell_dir_name}"`, and the
-    report dir is per-cell too. That way reports don't stomp.
-
-    Returns `{cell_dir_name -> resolved}` for every cell that produced a non-empty patch.
-    Cells with no patch aren't invoked (the placeholder Result from
-    SwebenchExtractOnlyOracle already carries `passed=False` for those).
-    """
     from substrate import RecordGapError, RecordIncompleteError, read_record
 
     records_dir = Path(records_dir)
@@ -56,7 +41,6 @@ def batch_grade_from_records(
     for cell_dir in sorted(records_dir.iterdir()):
         if not cell_dir.is_dir() or "__" not in cell_dir.name:
             continue
-        # cell_dir.name = "{arm}__{case_id}__t{trial}"; case_id has "_1776_" in place of "__"
         parts = cell_dir.name.split("__")
         if len(parts) < 3:
             continue
@@ -70,11 +54,6 @@ def batch_grade_from_records(
         try:
             events = list(read_record(cell_dir))
         except (RecordIncompleteError, RecordGapError) as exc:
-            # Sprint 171 (F11): narrowed from `Exception` to the two typed record errors
-            # that are legitimately silent here — a torn tail (RecordIncompleteError) or a
-            # sequence gap (RecordGapError) means this cell's record can't be read cleanly;
-            # skip and continue. Any other exception (disk-full, permission, a real bug in
-            # read_record) surfaces so the batch grader does not silently under-count.
             import sys
 
             print(
@@ -85,7 +64,6 @@ def batch_grade_from_records(
         patch = model_patch_from_record(events)
         if not patch.strip():
             continue
-        # graded-test-file filter (same discipline as the sync oracle).
         tp = instance_meta.get("test_patch", "")
         if tp:
             from research.swebench.workspace import filter_diff, graded_test_files
@@ -93,8 +71,6 @@ def batch_grade_from_records(
             patch = filter_diff(patch, drop_files=frozenset(graded_test_files(str(tp))))
             if not patch.strip():
                 continue
-        # per-cell model_name_or_path disambiguates same-instance trial + arm collisions in the
-        # harness report layout.
         cell_model = f"{model_name}--{cell_dir.name}"
         predictions.append(
             {
@@ -113,11 +89,8 @@ def batch_grade_from_records(
     verify_constants()
     preds_path = write_predictions(predictions, report_dir / f"preds_{run_id}.jsonl")
 
-    from swebench.harness import run_evaluation  # lazy, env-gated
+    from swebench.harness import run_evaluation
 
-    # Sprint 246a: chdir into `report_dir` for the same reason as the
-    # single-cell path above — pin the harness's cwd-writes into the
-    # controlled directory, not repo root.
     with contextlib.chdir(report_dir):
         run_evaluation.main(
             dataset_name=dataset_name,
@@ -137,9 +110,6 @@ def batch_grade_from_records(
             report_dir=str(report_dir),
         )
 
-    # Read per-cell resolved from the harness reports. The harness writes one report.json per
-    # `{model}/{instance_id}/report.json` — the per-cell model_name in each prediction row is
-    # what disambiguates trials + arms of the same instance_id.
     out: dict[str, bool] = {}
     for cell_name, instance_id in cell_to_instance.items():
         cell_model = f"{model_name}--{cell_name}"

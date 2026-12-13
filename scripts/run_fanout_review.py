@@ -33,7 +33,6 @@ async def _run(args: argparse.Namespace) -> int:
     quorum = min(args.quorum, len(roles))
     record = Path(args.record) if args.record else Path(tempfile.mkdtemp()) / "fanout_review"
 
-    # gather + preview so the operator sees what is being reviewed before models spend time on it
     diff = changed_files(args.repo, args.ref)
     print(
         f"repo={args.repo}  ref={args.ref}  roles={list(roles)}  quorum={quorum}  model={args.model}"
@@ -48,7 +47,7 @@ async def _run(args: argparse.Namespace) -> int:
         judge=OllamaResponder(args.model),
         roles=roles,
         quorum=quorum,
-        deterministic=False,  # real model — not author-deterministic
+        deterministic=False,
     )
     result = await Runtime(record).run(topo)
 

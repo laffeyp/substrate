@@ -42,25 +42,12 @@ from substrate.session.registry import (
 )
 from substrate.session.vocabulary import DELEGATE_SLASH_SOURCE, turn_replies
 
-# Sprint 224a — wire-error contract constant. The delegate raises a
-# ValueError containing this tag when the reviewer session ended between
-# the caller's resolve and the reach into `turn_sync`. tool_loop reads
-# the string and shapes `ToolResult(ok=false, error=...)`. The daemon
-# (substrate-ui/server.py) writes the same tag on `/turn` responses via
-# its `session_errors.py` import. One string, one place.
 SESSION_ENDED_MID_DELEGATE = "session_ended_mid_delegate"
 
-_CONTEXT_SLICE_CAP_BYTES = 8192  # the tech spec explicit cap
+_CONTEXT_SLICE_CAP_BYTES = 8192
 
 
 class DelegateArgs(Struct, frozen=True):
-    """delegate's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the
-    schema carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips
-    a bare `[task]`. Every field is `Any`: the body owns the coercion and the error text the model
-    reads; the Struct is only the named decode target. `baseline` is no schema property; it is kept
-    so a call carrying it is still refused by the body (an unknown key would otherwise be dropped by
-    the decode)."""
-
     task: Any = ""
     model: Any = ""
     child_session_name: Any = None
@@ -71,11 +58,10 @@ class DelegateArgs(Struct, frozen=True):
 
 
 def _register_nothing(hook: Callable[[], None]) -> None:
-    """The cancel registrar for a call with no `ToolContext` (a direct, non-producer call)."""
+    pass
 
 
 def _interrupter(registry: SessionRegistry, session_id: str) -> Callable[[], None]:
-    """A cancel hook that interrupts `session_id`'s running turn (hard tier), as ctrl+c would."""
 
     def stop() -> None:
         registry.interrupt(session_id, tier="hard")
@@ -88,8 +74,6 @@ def prefix_context_slice(
     task: str,
     context: dict[str, Any],
 ) -> str:
-    """The child's task prefixed with the slice of the caller's record that `context` selects
-    (`session/context_slice.py::extract_context_slice`)."""
     seq_range_raw = context.get("parent_seq_range")
     if isinstance(seq_range_raw, (list, tuple)) and len(seq_range_raw) == 2:
         seq_range: tuple[int, int] = (int(seq_range_raw[0]), int(seq_range_raw[1]))
@@ -109,7 +93,6 @@ def prefix_context_slice(
 
 
 def _ancestors(registry: SessionRegistry, session_id: str) -> list[str]:
-    """`session_id`'s parents, nearest first, through `composite_of`."""
     out: list[str] = []
     m = registry.get(session_id)
     while m is not None and m.composite_of and m.composite_of not in out:
@@ -119,17 +102,15 @@ def _ancestors(registry: SessionRegistry, session_id: str) -> list[str]:
 
 
 def _tree_size(registry: SessionRegistry, session_id: str) -> int:
-    """How many sessions descend from the topmost ancestor of `session_id`."""
     top = ([session_id, *_ancestors(registry, session_id)])[-1]
     return len(registry.descendants(top))
 
 
 def _iter_record(record_root: Path) -> Any:
-    return list(read_record(record_root, resolve_blobs=True))  # Sprint 095
+    return list(read_record(record_root, resolve_blobs=True))
 
 
 def _classify_failure(error: Any) -> str:
-    """Cheap classification of a fan-out child's failure string."""
     if not isinstance(error, str):
         return "error"
     if "no_final_answer" in error:
@@ -155,8 +136,6 @@ def _session_child(
     timeout_seconds: float | None,
     register_cancel: Callable[[Callable[[], None]], None],
 ) -> dict[str, Any]:
-    """Open one child session under `parent`, run its first turn on `task`, and return its answer
-    (`ok`, `answer` or `error`, `session_id`, `child_root`)."""
     session_id = f"s_{uuid.uuid4().hex[:24]}"
     try:
         manifest = registry.create(
@@ -170,7 +149,7 @@ def _session_child(
             role="default",
             tools=tools,
             composite_of=parent.session_id,
-            driver_params=None,  # a parent's knobs (or its script) are not the child's
+            driver_params=None,
             length=parent.length,
             tone=parent.tone,
             handoff=parent.handoff,
@@ -184,7 +163,6 @@ def _session_child(
         }
     from substrate.session import UserMessage
 
-    # interrupting the parent's turn interrupts this child's turn ()
     register_cancel(_interrupter(registry, session_id))
     try:
         _final, record_root = registry.turn_sync(
@@ -222,17 +200,12 @@ def make_delegate(
     session_registry: SessionRegistry,
     parent_session_id: str,
     parent_record_root: Path | None = None,
-    # max_depth=5 matches Claude Code's subagent cap; horizontal looser than vertical.
     max_depth: int = 5,
     max_children: int = 16,
     max_total_children: int = 64,
     timeout_seconds: float | None = None,
 ) -> Tool:
-    """The `delegate` tool for the session `parent_session_id`. `delegate(task)` opens a child
-    session on the caller's model and returns `{answer, session_id, child_root}`; `model` names
-    another model, `context` prefixes a slice of the caller's record, `child_session_name` routes
-    the task to a standing session, `children` fans out."""
-    spawned = {"n": 0}  # children this tool instance started
+    spawned = {"n": 0}
 
     def _parent() -> SessionManifest:
         parent = session_registry.get(parent_session_id)
@@ -270,17 +243,14 @@ def make_delegate(
                 f"delegate: max delegation depth ({max_depth}) reached — solve it directly"
             )
 
-        # ── a standing session ────────────────────────────────────────────
         standing = args.child_session_name
         if standing is not None:
             return _to_standing(str(standing), task, timeout, ctx)
 
         parent = _parent()
-        # ── fan-out ───────────────────────────────────────────────────────
         if args.children is not None:
             return _fanout(parent, args.children, timeout, ctx)
 
-        # ── one child ─────────────────────────────────────────────────────
         _reserve(1)
         context = args.context
         if isinstance(context, dict) and parent_record_root is not None:
@@ -320,9 +290,6 @@ def make_delegate(
             raise ValueError(f"delegate: unknown session name: {name!r}")
         from substrate.session import UserMessage
 
-        # The standing session's turn_index and tail seq are read under its turn lock (the
-        # builder runs inside turn_sync): read before it, two callers delegating at once got the
-        # same turn_index and one could take the other's answer (N003).
         snapshot = {"tail_seq": -1}
 
         def _build(_manifest: Any, record_path: Path) -> Any:
@@ -331,8 +298,6 @@ def make_delegate(
             if record_path.exists():
                 for env in read_record(record_path):
                     tail_seq = max(tail_seq, int(env.get("seq", -1)))
-                    # the session topology's rule (`LiveUserTurns`): a turn's index is the count
-                    # of live UserMessages before it; a child session imports none.
                     if env.get("kind") == UserMessage.__name__:
                         next_turn_index += 1
             snapshot["tail_seq"] = tail_seq
@@ -351,7 +316,6 @@ def make_delegate(
             )
         except SessionEndedMidTurn as exc:
             raise ValueError(f"delegate: {SESSION_ENDED_MID_DELEGATE} ({name!r}): {exc}") from exc
-        # This turn's answer: the first past the snapshot taken under the lock.
         finals = [
             (seq, text)
             for seq, text in turn_replies(read_record(Path(root), resolve_blobs=True))
@@ -389,8 +353,6 @@ def make_delegate(
             spec["_name"] = name
             specs.append(spec)
         _reserve(len(specs))
-        # `ctx.on_cancel` is a bound closure over the producer's list: it crosses into the executor
-        # threads (which do not inherit context variables) as a plain value
         register = ctx.on_cancel if ctx is not None else _register_nothing
 
         def _one(spec: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -436,10 +398,8 @@ def make_delegate(
         "model; child_session_name routes to a standing session; context hands the child a slice "
         "of your record; children fans out to several sessions at once. Delegate work you want "
         "answered or talked through; for a change you want on its own branch, use build",
-        False,  # runs a real child session
+        False,
         run,
-        # The schema travels with the tool; `x-args-passthrough` hands `run` the
-        # whole named-args dict.
         {
             "type": "object",
             "properties": {

@@ -21,7 +21,6 @@ from . import framing
 from .blobstore import BlobStore, fsync_dir
 
 
-# ── reading & recovery ─────────────────────────────────────────────────────────
 def sealed_segments(root: Path) -> list[Path]:
     return sorted(p for p in root.glob("events-*.jsonl") if not p.name.endswith(".open.jsonl"))
 
@@ -32,13 +31,10 @@ def hot_segment(root: Path) -> Path | None:
 
 
 def segment_index(path: Path) -> int:
-    """The numeric segment index from `events-NNNNNN[.open].jsonl` (roll-stable across seal)."""
     return int(path.name.split("-", 1)[1].split(".", 1)[0])
 
 
 def _read_bytes_nofollow(path: Path) -> bytes:
-    """Read a file's bytes read-only and WITHOUT following a symlink (§17: readers do not
-    follow symlinks inside a run root). O_NOFOLLOW where the OS has it."""
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(path, flags)
     try:
@@ -53,9 +49,6 @@ def _read_bytes_nofollow(path: Path) -> bytes:
 
 
 def load_envelopes(record: Any, *, resolve_blobs: bool = False) -> list[dict[str, Any]]:
-    """The one loader the record readers share: a record root (read, with blob stubs redeemed
-    when `resolve_blobs`) or an iterable of envelopes (taken as given). Lens audit F036: five
-    copies of this, two that resolved blobs and three that did not."""
     if isinstance(record, (str, Path)):
         return list(read_record(record, resolve_blobs=resolve_blobs))
     if isinstance(record, Iterable):
@@ -66,9 +59,6 @@ def load_envelopes(record: Any, *, resolve_blobs: bool = False) -> list[dict[str
 
 
 def has_torn_tail(root: Path | str) -> bool:
-    """True when the hot segment ends inside a frame: a writer died mid-append. Every frame ends in
-    a newline, so a non-empty hot segment whose last byte is not one holds a cut frame. Read-only
-    (unlike `recover_open_segment`, which truncates the tail); `read_record` skips that frame."""
     hot = hot_segment(Path(root))
     if hot is None:
         return False
@@ -77,10 +67,6 @@ def has_torn_tail(root: Path | str) -> bool:
 
 
 def read_first_envelope(root: Path | str) -> dict[str, Any] | None:
-    """The record's first envelope (seq 0, normally `substrate.RunStarted`), reading and
-    CRC-checking only its first line. None when the record has no complete first frame. For
-    catalog-style readers that need one fact per record across thousands of records; `read_record`
-    loads and verifies whole segments (list_records took 7.8 s over 4,394 sessions)."""
     root = Path(root)
     segs = sealed_segments(root)
     first = segs[0] if segs else hot_segment(root)
@@ -103,17 +89,6 @@ def read_first_envelope(root: Path | str) -> dict[str, Any] | None:
 
 
 def read_last_envelope(root: Path | str) -> dict[str, Any] | None:
-    """The record's last complete envelope, reading backwards from the end of its newest segment
-    and CRC-checking only that frame. A cut final frame (a writer died mid-append) is skipped, as
-    `read_record` skips it. None when no segment holds a complete frame, or when the last complete
-    frame fails its CRC; a caller that needs certainty then reads the whole record.
-
-    Seqs are dense and append-only, so this frame's seq is the record's highest. The one
-    disagreement with `read_record`: when the hot segment holds a corrupt frame BEFORE its last,
-    `read_record` stops at the corruption and this still returns the last frame. For per-request
-    tail cursors over long records (the console read every session's whole record
-    twice per turn to find this one number).
-    """
     root = Path(root)
     segments = sorted(sealed_segments(root), key=segment_index)
     hot = hot_segment(root)
@@ -131,8 +106,6 @@ def read_last_envelope(root: Path | str) -> dict[str, Any] | None:
 
 
 def _last_complete_line(path: Path) -> bytes | None:
-    """The last newline-terminated line of `path`, without its newline; None if it has none.
-    Reads a window from the end and doubles it until the window holds a whole line."""
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     try:
         fd = os.open(path, flags)
@@ -145,7 +118,7 @@ def _last_complete_line(path: Path) -> bytes | None:
             start = max(0, size - window)
             f.seek(start)
             data = f.read(size - start)
-            end = data.rfind(b"\n")  # bytes after it are a cut frame, skipped
+            end = data.rfind(b"\n")
             if end == -1:
                 if start == 0:
                     return None
@@ -153,7 +126,7 @@ def _last_complete_line(path: Path) -> bytes | None:
                 continue
             begin = data.rfind(b"\n", 0, end)
             if begin == -1 and start > 0:
-                window *= 2  # the line starts before this window
+                window *= 2
                 continue
             return data[begin + 1 : end]
 
@@ -163,16 +136,6 @@ def _is_blob_stub(payload: Any) -> bool:
 
 
 def resolve_blob_payload(payload: Any, root: Path | str) -> Any:
-    """Redeem a blob Claim Check (technical §3.7). A payload over BLOB_THRESHOLD_BYTES is stored
-    in the record as `{"$blob": "sha256:<hex>", "bytes": n}`; this returns the payload it stands
-    for, read from the run's blob store with its hash verified. Any other payload is returned
-    unchanged.
-
-    The ONE place a stub is redeemed (Hohpe & Woolf, Claim Check + Content Enricher). Every
-    reader that consumes payload contents goes through it — live views get the inline payload
-    from the sequencer, resumed views, replayed views, followers and record tools get it here —
-    so the same event carries the same payload for every reader (Sprint 095). A missing or
-    corrupt blob raises: it is data loss, as a seq gap is."""
     if not _is_blob_stub(payload):
         return payload
     blob_reference = BlobRef(sha256=str(payload["$blob"]), bytes=int(payload["bytes"]))
@@ -187,10 +150,6 @@ def _resolved(envelope: dict[str, Any], root: Path) -> dict[str, Any]:
 
 
 def read_record(root: Path | str, *, resolve_blobs: bool = False) -> Iterator[dict[str, Any]]:
-    """Every recoverable envelope in seq order, exactly as stored. With `resolve_blobs=True`,
-    a blob-stub payload is replaced by the payload it stands for (`resolve_blob_payload`):
-    readers that consume payload CONTENTS pass True; integrity readers (replay, conformance,
-    byte comparisons) keep the default and see the record as written."""
     if not resolve_blobs:
         yield from _read_record_raw(root)
         return
@@ -202,19 +161,6 @@ def read_record(root: Path | str, *, resolve_blobs: bool = False) -> Iterator[di
 def _read_record_raw(
     root: Path | str, *, hot_frames: list[dict[str, Any]] | None = None
 ) -> Iterator[dict[str, Any]]:
-    """Yield every recoverable envelope in seq order: sealed segments (by filename),
-    then the recoverable prefix of the hot segment. Does not depend on the manifest
-    (segments are authoritative, §3.5). Read-only, symlink-not-followed (§17); does not
-    modify anything.
-
-    Validates seq contiguity on the read path (§3.5/§3.6): seqs are dense from 0, so a hole — a
-    deleted sealed segment, a mid-frame-truncated one, or a sealed segment that lost its tail —
-    raises RecordGapError instead of silently folding the loss away. The hot segment's torn tail is
-    the one legitimate truncation (framing.recover trims it to the last good frame); a SEALED
-    segment must be complete, so a non-newline-terminated sealed segment is data loss, not a tail.
-
-    `hot_frames`, when given, are the hot segment's frames already recovered by the caller
-    (`recover_and_read`), so the hot segment is not read and verified a second time."""
     root = Path(root)
     expected = 0
 
@@ -241,9 +187,6 @@ def _read_record_raw(
                 try:
                     envelope = framing.verify_line(line[:-1])
                 except (CRCMismatchError, TornFrameError) as exc:
-                    # a corrupt frame in a SEALED segment is data loss (the segment is supposed to
-                    # be immutable + complete). Fatal, like a seq gap — but say WHERE (segment +
-                    # line).
                     raise CRCMismatchError(
                         f"corruption in sealed segment {seg.name} at line {offset}: {exc}"
                     ) from exc
@@ -258,13 +201,6 @@ def _read_record_raw(
 def read_range(
     root: Path | str, from_seq: int, to_seq: int, *, resolve_blobs: bool = False
 ) -> Iterator[dict[str, Any]]:
-    """The envelopes with `from_seq <= seq <= to_seq`, in seq order, without reading the whole
-    record (K268). Sealed segments the manifest places wholly before the range are skipped and
-    reading stops after `to_seq`; the manifest is advisory, so a segment it gives no bounds for is
-    read. Every frame read is crc-checked; a missing seq in the range raises RecordGapError, as
-    the full reader does. The record is append-only, so the same range always returns the same
-    events: a Producer can be handed a ticket to a range of its own record (claim check).
-    """
     root = Path(root)
     bounds: dict[str, tuple[int, int]] = {}
     try:
@@ -317,10 +253,6 @@ _TAIL_BLOCK = 256 * 1024
 
 
 def _hot_tail_frames(path: Path, from_seq: int) -> list[dict[str, Any]]:
-    """The hot segment's good frames from the one holding `from_seq` (or the file's start) on,
-    read backwards from the end in blocks: a session's window is its newest turns, so this reads
-    about as much as the window, not the whole segment. Same cut rule as `framing.recover`: the
-    first unterminated or crc-invalid line ends the good frames (a torn tail)."""
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(path, flags)
     try:
@@ -333,7 +265,7 @@ def _hot_tail_frames(path: Path, from_seq: int) -> list[dict[str, Any]]:
             buffer = os.read(fd, step) + buffer
             start = 0 if pos == 0 else buffer.find(b"\n") + 1
             if start == 0 and pos > 0:
-                continue  # no line start in the buffer yet
+                continue
             nl = buffer.find(b"\n", start)
             if nl < 0:
                 continue
@@ -362,8 +294,6 @@ def _hot_tail_frames(path: Path, from_seq: int) -> list[dict[str, Any]]:
 
 
 def _recover_hot(root: Path) -> list[dict[str, Any]] | None:
-    """Recover the hot segment: its frames up to the last complete, crc-valid one, truncating
-    whatever follows on disk. None when there is no hot segment."""
     hot = hot_segment(root)
     if hot is None:
         return None
@@ -381,17 +311,11 @@ def _recover_hot(root: Path) -> list[dict[str, Any]] | None:
 
 
 def recover_open_segment(root: Path | str) -> int:
-    """Writer-side recovery (run at restart/attach, §3.3): truncate the hot segment to
-    the last complete, crc-valid frame. Returns the number of frames kept. Sealed
-    segments are never touched."""
     frames = _recover_hot(Path(root))
     return len(frames) if frames is not None else 0
 
 
 def recover_and_read(root: Path | str, *, resolve_blobs: bool = False) -> list[dict[str, Any]]:
-    """`recover_open_segment` then `read_record`, in one pass over the hot segment: a resume
-    needs both, and each verified every frame (a session turn read its whole
-    record three times). Raises what `read_record` raises on a gap or a corrupt sealed segment."""
     root = Path(root)
     envs = list(_read_record_raw(root, hot_frames=_recover_hot(root) or []))
     return [_resolved(e, root) for e in envs] if resolve_blobs else envs

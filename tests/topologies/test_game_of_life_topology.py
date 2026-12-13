@@ -26,16 +26,14 @@ async def test_blinker_oscillates(tmp_path):
     )
     assert [g["tick"] for g in gens] == [0, 1, 2]
     g0, g1, g2 = (g["grid"] for g in gens)
-    # the blinker: vertical bar -> horizontal bar -> vertical bar (period 2).
-    assert g0 == blinker()  # starts as the seeded vertical blinker
+    assert g0 == blinker()
     assert g0[1][2] == g0[2][2] == g0[3][2] == 1
-    assert g1[2][1] == g1[2][2] == g1[2][3] == 1  # rotated to horizontal
-    assert g1 != g0  # it actually changed
-    assert g2 == g0  # and returned — period-2 oscillation
-    # every cell of each advancing generation computed (concurrently) against the shared grid.
+    assert g1[2][1] == g1[2][2] == g1[2][3] == 1
+    assert g1 != g0
+    assert g2 == g0
     for tick in (0, 1):
         nexts = [e for e in envs if e["kind"] == "CellNext" and e["payload"]["tick"] == tick]
-        assert len(nexts) == 25  # 5x5
+        assert len(nexts) == 25
     assert envs[-1]["kind"] == "substrate.RunFinalised"
 
 

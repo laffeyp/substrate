@@ -90,7 +90,7 @@ def test_a_run_reports_what_it_did_and_ends(tmp_path: Path) -> None:
     assert report["outcome"] == "done" and report["files"] == ["b.txt"]
     assert len(report["commits"]) == 1 and report["branch"] and report["reply"]
     assert kinds.index("ReportWritten") > kinds.index("Returned")
-    assert kinds.count("UserMessage") == 1  # one turn; no message after it
+    assert kinds.count("UserMessage") == 1
 
 
 def test_a_model_error_ends_the_run_failed(tmp_path: Path) -> None:

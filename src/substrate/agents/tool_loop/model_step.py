@@ -13,14 +13,10 @@ from substrate.agents.tool_loop.events import FinalAnswer, ToolCall
 from substrate.agents.tools.tool import TOOL_NAME_BASH, Tool
 from substrate.agents.tools.tool_arguments import ollama_tools, parse_tool_call, describe_suite
 
-_MAX_CONSECUTIVE_FAILS = 3  # a real model gets room to self-correct; bail if it is clearly stuck
+_MAX_CONSECUTIVE_FAILS = 3
 
 ModelStep = Callable[[Any], AsyncIterator[ToolCall | FinalAnswer]]
 
-# Loop discipline handed to the model every turn. As an agentic lever this prose is inert (R-10,
-# A/B-verified 2026-07-02: kimi-k2.6 verified its own code with or without it, qwen ignored it
-# either way); what stops the write-spin is the structural guard in `tool_runner`. It stays as the
-# cheap generative-escape carrier (the poem-refusal fix) and low-cost guidance.
 _LOOP_DISCIPLINE = (
     "Work the task one step at a time. Each turn, read the results above — they are the record of "
     "what has actually happened — and choose your next move from that, not from what you meant to "
@@ -42,11 +38,6 @@ _UNVERIFIED_MARK = "[unverified — last run exited non-zero] "
 
 
 def _last_bash_nonzero(results: list[dict[str, Any]]) -> bool:
-    """True if the most recent `bash` the agent ran exited non-zero: the last thing it ran failed.
-    The harness reads the record's real exit code and refuses to let a 'done' answer launder an
-    unverified failure (R-11a: deepseek-v4-pro ran its code, got exit 1 twice, then declared
-    'proven working'). The live view yields the tool output as a `mappingproxy`, not a plain dict,
-    so the check is on `Mapping`."""
     for result in reversed(results):
         if result.get("tool") == TOOL_NAME_BASH and result.get("ok", True):
             output = result.get("output")
@@ -55,7 +46,6 @@ def _last_bash_nonzero(results: list[dict[str, Any]]) -> bool:
 
 
 def answer_text(results: list[dict[str, Any]]) -> str:
-    """The model's final text: the last successful output, or a note that there isn't one."""
     return (
         str(results[-1].get("output", ""))
         if results and results[-1].get("ok", True)
@@ -84,7 +74,6 @@ def trailing_failures(results: list[dict[str, Any]]) -> int:
 
 
 def step_input(inp: Any) -> tuple[int, list[dict[str, Any]], bool]:
-    """The step number, the tool results so far and the final flag a model step is fired with."""
     step = int(inp.get("step", 0)) if hasattr(inp, "get") else 0
     results = list(inp.get("results", [])) if hasattr(inp, "get") else []
     final = bool(inp.get("final", False)) if hasattr(inp, "get") else False
@@ -92,7 +81,6 @@ def step_input(inp: Any) -> tuple[int, list[dict[str, Any]], bool]:
 
 
 def stopped_answer(results: list[dict[str, Any]], step: int) -> FinalAnswer:
-    """The truthful report that ends a run whose last tool calls all failed."""
     return FinalAnswer(
         text=f"stopped after {trailing_failures(results)} failed tool call(s): "
         f"{results[-1].get('error', 'tool failed')}",
@@ -101,10 +89,6 @@ def stopped_answer(results: list[dict[str, Any]], step: int) -> FinalAnswer:
 
 
 def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> ModelStep:
-    """The body of the loop's `model` Producer. A native tool-calling responder is handed the tool
-    schemas; any other responder is handed a description of the tools and asked for a JSON
-    call. At the budget (`final`) the responder is asked once more with no tools, and its reply is
-    the answer, marked unverified when the last bash command exited non-zero."""
 
     async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
         step, results, final = step_input(inp)
@@ -118,15 +102,10 @@ def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> Model
             mark = _UNVERIFIED_MARK if _last_bash_nonzero(results) else ""
             yield FinalAnswer(text=f"{mark}{wrapped.text}", steps=step)
             return
-        # A failed tool is an observation the model can act on, not a wall. A run of consecutive
-        # failures means it is stuck (qwen3-coder:480b kept re-issuing a refused write on the
-        # arena's hangman build), so the loop bails with a truthful report.
         if trailing_failures(results) >= _MAX_CONSECUTIVE_FAILS:
             yield stopped_answer(results, step)
             return
         if isinstance(responder, ToolCallingResponder):
-            # native tool-calling: the tool schemas, the task and the results so far; the reply
-            # is parsed as native `tool_calls` or as a JSON call in `content`.
             prompt = (
                 f"{task}\n\nTool results so far, in order: {_progress(results)}\n{_LOOP_DISCIPLINE}"
             )
@@ -137,8 +116,6 @@ def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> Model
                 name, call_arguments = chosen
                 yield ToolCall(call_id=f"c{step}", tool=name, args=list(call_arguments), step=step)
                 return
-            # R-11a: a "done" answer after a non-zero bash exit is refused once and re-prompted;
-            # if the model still insists, the answer is marked unverified.
             if _last_bash_nonzero(results):
                 firm = (
                     f"{prompt}\n\nDO NOT answer yet. Your last bash command exited NON-ZERO — "
@@ -158,8 +135,6 @@ def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> Model
                 return
             yield FinalAnswer(text=str(chosen), steps=step)
             return
-        # a text responder with no native tools-chat (a command-line model, any prompt->text
-        # seam): describe the tools and ask for a JSON call or a plain-text final answer.
         prompt = (
             f"{task}\n\nTools you MAY use:\n{describe_suite(tools)}\n"
             f"Tool results so far, in order: {_progress(results)}\n{_LOOP_DISCIPLINE}\n"

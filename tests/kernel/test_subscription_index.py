@@ -20,8 +20,6 @@ from substrate.kernel.envelope import Event, ProducerRef, Subscription
 
 
 def _scan(subs: list[Subscription], event: Event) -> list[int]:
-    """The old per-event path: the ordinals of every subscription matching the event, in
-    registration order — exactly what the three cycle loops computed before the index."""
     return [i for i, s in enumerate(subs) if s.matches(event)]
 
 
@@ -29,14 +27,6 @@ def _event(kind: str, producer: ProducerRef | None = None) -> Event:
     return Event(seq=1, kind=kind, schema=f"{kind}@1", producer=producer, t=0.0, payload={})
 
 
-# A topology that mixes every form the index must handle, in a fixed registration order:
-#   0  a Trigger on several kinds          (multi-kind: filed under each)
-#   1  a View on one kind                  (two Views share this kind -> ordering matters)
-#   2  a second View on that same kind
-#   3  a Route on a Producer kind
-#   4  a subscription on a Producer instance id
-#   5  an overlap: the same kind as 1/2 AND a Producer kind (filed under two buckets -> dedup)
-#   6  a subscription on both a kind and a Producer the event can match at once (dedup again)
 _SUBS: list[Subscription] = [
     Subscription(kinds=frozenset({"Alpha", "Beta", "Gamma"})),
     Subscription(kinds=frozenset({"Alpha"})),
@@ -69,9 +59,6 @@ def test_index_matches_scan_across_event_shapes() -> None:
 
 
 def test_index_returns_scan_order_on_the_card_shape() -> None:
-    # The card's named case stated directly: a Trigger on several kinds (ordinal 0) and two
-    # Views on one kind (ordinals 1, 2). An Alpha event must dispatch to all three, and in
-    # registration order — the two Views in the order they were registered, after the Trigger.
     index = SubscriptionIndex(_SUBS)
     alpha = _event("Alpha")
     assert index.select(alpha) == [0, 1, 2, 5]
@@ -79,9 +66,6 @@ def test_index_returns_scan_order_on_the_card_shape() -> None:
 
 
 def test_subscriber_filed_under_two_buckets_appears_once() -> None:
-    # Ordinal 5 subscribes to kind "Alpha" AND Producer "worker". An Alpha event from worker
-    # matches it through both the kind bucket and the producer bucket; the merge must dedup it
-    # and keep ascending order, exactly as a single `matches` call (one include) would.
     index = SubscriptionIndex(_SUBS)
     event = _event("Alpha", ProducerRef(kind="worker", instance="01OTHER"))
     selected = index.select(event)

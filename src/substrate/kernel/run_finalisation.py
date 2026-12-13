@@ -42,10 +42,6 @@ def finalisation_payloads(
     context: TermContext,
     offload: Callable[[SafeCanonical], tuple[Any, Any]],
 ) -> Finalisation:
-    # The policy may attach a final output payload (RunFinalised.finalisation_payload
-    # → RunResult.finalisation_payload). Sanitize it: a non-canonical (or raising)
-    # payload does not crash finalisation, but the drop is NOT silent — the reason is
-    # recorded on the RunFinalised frame (nothing consequential is silent, product §1).
     payload: dict[str, Any] = {}
     fingerprint: Any = None
     result_payload: Any | None = None
@@ -57,10 +53,6 @@ def finalisation_payloads(
     if fingerprint is not None and drop_reason is None:
         sc = try_canonical(fingerprint)
         if sc.ok:
-            # Claim Check split (Sprint 095): the record carries the stub when
-            # oversized; RunResult carries the payload. Sprint 092a changed
-            # offload_payload to return (disk, memory) and missed this caller,
-            # which stored the 2-tuple itself (test_robustness caught it).
             disk_payload, result_payload = offload(sc)
             payload["finalisation_payload"] = disk_payload
         else:

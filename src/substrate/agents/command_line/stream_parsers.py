@@ -40,20 +40,12 @@ class StreamToolResult:
 class StreamUsage:
     prompt_tokens: int
     completion_tokens: int
-    # The model's context window, when the harness reports it (Claude Code's
-    # `modelUsage.<model>.contextWindow`); session vocabulary § S.9.
     context_window: int | None = None
-    # K350 (§ S.5): the first call's whole input, as the harness reported it for that call
-    # (Claude Code's first `assistant` event's `message.usage`); None when it reports none. The
-    # totals above add every call of the run.
     first_call_prompt_tokens: int | None = None
 
 
 @dataclass(frozen=True)
 class StreamReply:
-    """The call's final reply text; `CommandLineResponder.astream` yields it last, once the CLI
-    exits."""
-
     text: str
 
 
@@ -77,11 +69,10 @@ CURSOR_STREAM_JSON: Final[str] = "cursor-stream-json"
 
 
 class HarnessStreamError(RuntimeError):
-    """The stream reported that the harness's own run failed."""
+    pass
 
 
 def _text(content: Any) -> str:
-    """A tool result's content: a string, or a list of `{type: text, text}` parts."""
     if isinstance(content, str):
         return content
     if isinstance(content, list):
@@ -90,7 +81,6 @@ def _text(content: Any) -> str:
 
 
 def _input_tokens(usage: dict[str, Any]) -> int:
-    """A Claude usage block's whole input: new, cache-written and cache-read tokens."""
     return sum(
         int(usage.get(k) or 0)
         for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
@@ -98,8 +88,6 @@ def _input_tokens(usage: dict[str, Any]) -> int:
 
 
 class _Parser:
-    """Feed lines in order; read `final_text` once the stream ends."""
-
     def __init__(self) -> None:
         self.final_text: str | None = None
 
@@ -118,10 +106,6 @@ class _Parser:
 
 
 class ClaudeStreamParser(_Parser):
-    """`tool_use` parts of `assistant` messages are calls; `tool_result` parts of `user` messages
-    are results; the closing `result` event carries the reply and the token counts. Each
-    `assistant` event's `message.usage` is that call's own input; the first is kept (K350)."""
-
     def __init__(self) -> None:
         super().__init__()
         self._first_call: int | None = None
@@ -177,11 +161,9 @@ class ClaudeStreamParser(_Parser):
         return items
 
 
-# Codex's own item statuses (exec_events.rs), not Substrate's session or task statuses.
 _CODEX_ITEM_COMPLETED: Final[str] = "completed"
 _CODEX_ITEM_FAILED: Final[str] = "failed"
 
-# Codex items that are tool calls, and the arguments each carries (exec_events.rs item types).
 _CODEX_TOOL_ITEMS: Final[dict[str, tuple[str, ...]]] = {
     "command_execution": ("command",),
     "file_change": ("changes",),
@@ -191,10 +173,6 @@ _CODEX_TOOL_ITEMS: Final[dict[str, tuple[str, ...]]] = {
 
 
 class CodexJsonParser(_Parser):
-    """`item.started` / `item.completed` of a tool item type; a `file_change` may arrive only as
-    completed, so a completion with no start writes its call first. The last `agent_message` is
-    the reply; `turn.completed` carries the token counts; `turn.failed` and `error` raise."""
-
     def __init__(self) -> None:
         super().__init__()
         self._started: set[str] = set()
@@ -258,10 +236,6 @@ class CodexJsonParser(_Parser):
 
 
 class CursorStreamParser(_Parser):
-    """`tool_call` started / completed events hold one `<name>ToolCall` object each, with its
-    `args` and, on completion, `result.success` or a failure; the `result` event carries the reply
-    and the token counts."""
-
     def _event(self, event: dict[str, Any]) -> list[StreamItem]:
         kind = event.get("type")
         if kind == "thinking":
@@ -283,7 +257,7 @@ class CursorStreamParser(_Parser):
             call = body[name] or {}
             call_id = str(event.get("call_id", ""))
             tool = name[: -len("ToolCall")]
-            if name == "mcpToolCall":  # an MCP server's tool: args.name is `<server>-<tool>`
+            if name == "mcpToolCall":
                 tool = str((call.get("args") or {}).get("name") or tool)
             if event.get("subtype") == "started":
                 return [
@@ -319,7 +293,6 @@ STREAM_FORMATS: Final[frozenset[str]] = frozenset(_PARSERS)
 
 
 def parser_for(stream_format: str) -> _Parser:
-    """A fresh parser for one call's stream."""
     try:
         return _PARSERS[stream_format]()
     except KeyError:

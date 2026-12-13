@@ -13,8 +13,6 @@ _COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 def check_path_component(kind: str, name: str) -> str:
-    """Return `name` if it is one safe path component; raise ValueError naming `kind` otherwise.
-    Safe: starts with a letter or digit, then letters, digits, `.`, `_`, `-`; never `..`."""
     if not isinstance(name, str) or not _COMPONENT.fullmatch(name) or ".." in name:
         raise ValueError(f"{kind} name {name!r} is not a plain name (letters, digits, . _ -)")
     return name

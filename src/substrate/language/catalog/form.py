@@ -11,7 +11,6 @@ from .measure import PER_K, Family, Group, Measure, measure_entry
 
 _F, _G = Family, Group
 FORM_ENTRIES: Final[tuple[Measure, ...]] = (
-    # size and rhythm
     measure_entry(
         "tokens",
         "tokens",
@@ -77,7 +76,6 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         1.5,
         "Sentence-length spread divided by the average. Low means every sentence is about as long as the last.",
     ),
-    # lexical diversity
     measure_entry(
         "ttr",
         "TTR",
@@ -114,7 +112,6 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         1,
         "The expected share of distinct words in a random draw of 42 (McCarthy and Jarvis 2007). Higher means a wider vocabulary.",
     ),
-    # frequency structure
     measure_entry(
         "zipf_alpha",
         "Zipf α",
@@ -169,7 +166,6 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         50,
         "The scale of the vocabulary-growth fit.",
     ),
-    # information
     measure_entry(
         "entropy",
         "entropy",
@@ -188,7 +184,6 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         1,
         "Compressed size over raw size (zlib). Lower means more repetitive text; compare only texts of equal length.",
     ),
-    # repetition and burstiness
     measure_entry(
         "repeated_ngram_rate",
         "repeats",
@@ -216,7 +211,6 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         50,
         "Words seen often enough (20 times) to measure their burstiness.",
     ),
-    # long-range structure
     measure_entry(
         "dfa_alpha",
         "DFA α",
@@ -226,7 +220,6 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         1.5,
         "Long-range structure in sentence lengths: 0.5 for no memory, higher when long sentences follow long ones. Needs 400 sentences.",
     ),
-    # format
     measure_entry(
         "format_headings", "headings", PER_K, _F.FORMAT, 0, 30, "Markdown headings per 1,000 words."
     ),
@@ -301,7 +294,6 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         "Sentences ending in a question mark, per 1,000 words.",
     ),
     measure_entry("format_urls", "links", PER_K, _F.FORMAT, 0, 20, "Links per 1,000 words."),
-    # readability
     measure_entry(
         "flesch_reading_ease",
         "reading ease",

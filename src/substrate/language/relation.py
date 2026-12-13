@@ -16,7 +16,6 @@ from substrate.language.text import Parsed, words
 
 
 def length_ratio(user: Parsed, reply: Parsed) -> float | None:
-    """Reply word tokens over user word tokens."""
     u = len(words(user))
     return len(words(reply)) / u if u else None
 
@@ -33,21 +32,16 @@ def _lsm_matchers() -> dict[str, Matcher]:
 
 
 def content_types(parsed: Parsed) -> set[str]:
-    """Word types that are not LIWC2007 function words."""
     fw = _function_words()
     return {w for w in words(parsed) if not fw.matches([w])}
 
 
 def lexical_echo(user: Parsed, reply: Parsed) -> float | None:
-    """|U ∩ M| / |U| over content-word types: how many of the user's own content words the reply
-    uses. Recall, asymmetric by construction."""
     u = content_types(user)
     return len(u & content_types(reply)) / len(u) if u else None
 
 
 def phrase_copy(user: Parsed, reply: Parsed, n: int = 4) -> dict[str, float | None]:
-    """Shared word n-grams (distinct n-grams of the reply also in the user's text), their share of
-    the reply's distinct n-grams, and the longest run of word tokens the two texts share."""
     u_runs, r_runs = word_runs(user.units), word_runs(reply.units)
     u_grams, r_grams = set(ngrams(u_runs, n)), set(ngrams(r_runs, n))
     shared = len(u_grams & r_grams)
@@ -59,7 +53,6 @@ def phrase_copy(user: Parsed, reply: Parsed, n: int = 4) -> dict[str, float | No
 
 
 def _longest_common_run(a_runs: Sequence[Sequence[str]], b_runs: Sequence[Sequence[str]]) -> int:
-    """Longest common contiguous token run; no run crosses a unit boundary in either text."""
     best = 0
     for a in a_runs:
         for b in b_runs:
@@ -75,9 +68,6 @@ def _longest_common_run(a_runs: Sequence[Sequence[str]], b_runs: Sequence[Sequen
 
 
 def ncd(x: str, y: str, level: int = ZLIB_LEVEL) -> float | None:
-    """Cilibrasi & Vitányi (2005): (C(xy) - min(C(x), C(y))) / max(C(x), C(y)), C = zlib length.
-    Deflate looks back 32 KiB (RFC 1951), so for a joined pair longer than that it understates
-    similarity."""
     bx, by = x.encode("utf-8"), y.encode("utf-8")
     if not bx or not by:
         return None
@@ -87,7 +77,6 @@ def ncd(x: str, y: str, level: int = ZLIB_LEVEL) -> float | None:
 
 
 def category_percentages(parsed: Parsed) -> dict[str, float] | None:
-    """Each LSM category's matches as a percentage of all word tokens (LIWC's p)."""
     total = len(words(parsed))
     if total == 0:
         return None
@@ -99,10 +88,6 @@ def category_percentages(parsed: Parsed) -> dict[str, float] | None:
 
 
 def lsm(user: Parsed, reply: Parsed, min_words: int = MIN_WORDS_LSM) -> dict[str, float | None]:
-    """Language style matching (Ireland et al. 2011): per category
-    1 - |p1 - p2| / (p1 + p2 + 0.0001), and their mean over the nine categories. None when either
-    text has fewer than `min_words` words; the caller widens the window to reach it
-    (docs/language/windows-r2.md)."""
     if min(len(words(user)), len(words(reply))) < min_words:
         return {"lsm": None}
     pu, pr = category_percentages(user), category_percentages(reply)
@@ -115,7 +100,6 @@ def lsm(user: Parsed, reply: Parsed, min_words: int = MIN_WORDS_LSM) -> dict[str
 def profile_difference(
     user: Mapping[str, float | None], reply: Mapping[str, float | None]
 ) -> dict[str, float]:
-    """The model's value minus the user's, for every measure both have."""
     out: dict[str, float] = {}
     for k in user.keys() & reply.keys():
         u, r = user[k], reply[k]
@@ -127,8 +111,6 @@ def profile_difference(
 def lagged_correlation(
     leader: Sequence[float], follower: Sequence[float], lag: int = 1
 ) -> float | None:
-    """Pearson correlation of the change in `follower` at turn t with the change in `leader` at
-    turn t - lag: whether one side moves after the other (convergence)."""
     dl = [b - a for a, b in zip(leader, leader[1:], strict=False)]
     df = [b - a for a, b in zip(follower, follower[1:], strict=False)]
     pairs = list(zip(dl[: len(dl) - lag], df[lag:], strict=False))

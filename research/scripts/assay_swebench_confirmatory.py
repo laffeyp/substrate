@@ -100,7 +100,6 @@ from research.swebench.confirmatory import (  # noqa: E402
     write_cases_sidecar,
 )
 
-# ── env parsing ───────────────────────────────────────────────────────────────
 MODELS = os.environ.get("SWEBENCH_MODELS", "llama3.2:1b").split(",")
 N = int(os.environ.get("SWEBENCH_N", "3"))
 LIMIT = int(os.environ.get("SWEBENCH_LIMIT", "3"))
@@ -179,7 +178,6 @@ def _print_report() -> int:
 
 
 def _emit_stderr_event(boundary: str, kind: str, payload: dict[str, Any]) -> None:
-    """Boundary event on stderr — used before the substrate topology has a run scope."""
     line = json.dumps(
         {"t": time.time(), "kind": kind, "boundary": boundary, "payload": payload},
         sort_keys=True,
@@ -189,8 +187,6 @@ def _emit_stderr_event(boundary: str, kind: str, payload: dict[str, Any]) -> Non
 
 
 async def _prepull_images(ds: list[dict[str, Any]]) -> None:
-    """Pre-pull every unique instance image before the prep sweep so `docker pull` lands
-    once per image on registry bandwidth, not per-cell inside DockerTestRunner."""
     from research.swebench.solver.docker_test_runner import instance_image
 
     unique_images = sorted({instance_image(inst["instance_id"]) for inst in ds})
@@ -324,8 +320,6 @@ async def _run() -> int:
 
     write_cases_sidecar(cases, CELLS)
 
-    # Suite construction: `solve_and_grade` uses the log-projection oracle (Sprint 197);
-    # every other mode uses the record oracle (external harness call from `run_arm_on_case`).
     case_list = [c for c, _ in cases]
     if ARMS_MODE == "solve_and_grade":
         suite: Suite = swebench_solve_and_grade_suite(
@@ -361,7 +355,6 @@ async def _run() -> int:
         return case.case_id
 
     def _budget_for_cell(_arm: Arm, case: Case) -> PerCellBudget:
-        """Sprint 198: per-repo table capped by SWEBENCH_RUN_TIMEOUT."""
         t = min(RUN_TIMEOUT, float(timeout_for_instance(_instance_id(case))))
         return PerCellBudget(time_s=t, reason="per-repo table capped by SWEBENCH_RUN_TIMEOUT")
 

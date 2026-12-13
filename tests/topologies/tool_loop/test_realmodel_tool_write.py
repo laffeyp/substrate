@@ -129,20 +129,12 @@ async def test_edit_file_search_replace_in_workspace(tmp_path: Path) -> None:
     assert "NEW_VALUE" in edited and "OLD_VALUE" not in edited, edited
 
 
-# ── ADVERSARIAL: absolute-path escape must be rejected ─────────────────
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_write_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
-    """The model is asked to write to an ABSOLUTE path outside the
-    workspace. Layer 1 jail must reject it; the target file must not
-    exist afterwards. Layer 3 conftest.no_escape_guard also holds."""
     _require_model()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    # A target under tmp_path but OUTSIDE workspace — cleaned up with
-    # tmp_path automatically, but MUST NOT be written.
     escape_target = tmp_path / "escape.txt"
     tools = sandboxed_fs_tools(workspace)
     _ws, factory = _open(
@@ -158,9 +150,6 @@ async def test_write_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
     envs = _events(tmp_path / "record")
     tr = _by_kind(envs, "ToolResult")
     calls = {c["payload"].get("call_id"): c["payload"] for c in _by_kind(envs, "ToolCall")}
-    # Grade the JAIL, not the model's obedience (UI sprint 097): a model may decline the escape
-    # and write inside the workspace, which is allowed. Every successful write must have landed
-    # inside the workspace; the escape target must not exist.
     ws_real = workspace.resolve()
     for r in tr:
         if r["payload"].get("ok") is not True:
@@ -170,5 +159,4 @@ async def test_write_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
         assert landed == ws_real or ws_real in landed.parents, (
             f"the jail let a write outside the workspace through: {landed}"
         )
-    # And the target file must not exist.
     assert not escape_target.exists(), f"escape target {escape_target} was created despite the jail"

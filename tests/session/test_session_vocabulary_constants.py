@@ -27,13 +27,11 @@ from substrate.session.vocabulary import (
 
 
 def test_session_end_reason_values() -> None:
-    """Every SessionEndReason member maps to its documented wire string.
-    Locks the enum against value drift."""
     assert SessionEndReason.USER_EXIT.value == "user_exit"
     assert SessionEndReason.USER_END.value == "user_end"
     assert SessionEndReason.TURN_CAP.value == "turn_cap"
     assert SessionEndReason.DAEMON_SHUTDOWN.value == "daemon_shutdown"
-    assert SessionEndReason.CALLER_STOP.value == "caller_stop"  # v0.14 (§ Z.1)
+    assert SessionEndReason.CALLER_STOP.value == "caller_stop"
     assert set(SessionEndReason) == {
         SessionEndReason.USER_EXIT,
         SessionEndReason.USER_END,
@@ -44,13 +42,11 @@ def test_session_end_reason_values() -> None:
 
 
 def test_v03_turn_end_values() -> None:
-    """ModelReply.stop_reason and Returned.reason wire strings (vocabulary § K)."""
     assert {s.value for s in StopReason} == {"end_turn", "tool_use", "wrap_up"}
     assert {r.value for r in ReturnReason} == {"replied", "model_error", "interrupted"}
 
 
 def test_park_reason_values() -> None:
-    """Every ParkReason member maps to its documented wire string."""
     assert ParkReason.FINAL_ANSWER.value == "final_answer"
     assert ParkReason.MODEL_ERROR.value == "model_error"
     assert ParkReason.INTERRUPT.value == "interrupt"
@@ -58,23 +54,18 @@ def test_park_reason_values() -> None:
 
 
 def test_session_warning_kind_values() -> None:
-    """Three v0.2.1 SessionWarning kinds."""
     assert SessionWarningKind.SEED_ALONE_EXCEEDS.value == "seed_alone_exceeds"
     assert SessionWarningKind.BUNDLE_CHANGED.value == "bundle_changed"
     assert SessionWarningKind.FRAGMENT_SOURCE_FAILED.value == "fragment_source_failed"
 
 
 def test_strenum_equals_str_wire_shape() -> None:
-    """StrEnum members compare `==` with their underlying string. Locks
-    the msgspec-compat invariant sprint 070 verified at start of card."""
     assert SessionEndReason.USER_EXIT == "user_exit"
     assert ParkReason.FINAL_ANSWER == "final_answer"
     assert SessionWarningKind.FRAGMENT_SOURCE_FAILED == "fragment_source_failed"
 
 
 def test_producer_kind_final_strs() -> None:
-    """Every SessionProducerKind member matches its documented wire
-    string. Sprint 071's block."""
     assert SessionProducerKind.SESSION_STARTED == "session_started"
     assert SessionProducerKind.MODEL == "model"
     assert SessionProducerKind.TOOL == "tool"
@@ -86,9 +77,6 @@ def test_producer_kind_final_strs() -> None:
 
 
 def test_session_producer_kinds_frozenset_covers_all() -> None:
-    """SESSION_PRODUCER_KINDS holds every declared producer kind. A
-    new SessionProducerKind member that omits itself from the frozenset
-    trips here rather than at a subtle predicate site."""
     expected = {
         SessionProducerKind.SESSION_STARTED,
         SessionProducerKind.MODEL,
@@ -101,13 +89,12 @@ def test_session_producer_kinds_frozenset_covers_all() -> None:
         SessionProducerKind.DRIVER_STEPPER,
         SessionProducerKind.SKILL_FRAGMENT,
         SessionProducerKind.LANGUAGE,
-        "report",  # v0.14 (§ Z.2): a run session's report
+        "report",
     }
     assert SESSION_PRODUCER_KINDS == expected
 
 
 def test_trigger_id_final_strs() -> None:
-    """Every TRIGGER_ID_* constant matches its wire string."""
     assert SessionTriggerId.TOOL_ON_TOOL_CALL == "tool-on-tool-call"
     assert SessionTriggerId.MODEL_ON_TOOL_RESULT == "model-on-tool-result"
     assert SessionTriggerId.MODEL_WRAP_UP_ON_TOOL_RESULT == "model-wrap-up-on-tool-result"
@@ -122,14 +109,6 @@ def test_trigger_id_final_strs() -> None:
 
 
 def test_session_trigger_ids_frozenset_covers_all() -> None:
-    """SESSION_TRIGGER_IDS holds every declared trigger id. K261 removed the per-turn chain's
-    four triggers and compose-on-interrupt-tool-result, and added model-on-user-message and
-    first-message-on-session-prompt. K263 removed warn-on-fragment-error: session_prompt records a
-    failed source itself. K274 added session-prompt-on-session-changed; K277 added
-    skill-fragment-on-user-message and model-on-skill-fragment. K299 replaced
-    session-prompt-on-session-changed with session-prompt-on-user-message-change,
-    model-on-session-prompt-change and skill-fragment-on-session-prompt-change (§ V)."""
-    # v0.11 (§ W.4): language-on-reply, return-on-language; v0.14 (§ Z.2): report-on-returned.
     assert len(SESSION_TRIGGER_IDS) == 21
     assert "session-prompt-on-session-changed" not in SESSION_TRIGGER_IDS
     assert {

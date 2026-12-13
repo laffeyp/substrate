@@ -27,7 +27,6 @@ from substrate.agents.testing.tool_arguments import run_decoded
 
 @pytest.fixture(scope="module")
 def record() -> Path:
-    """The code_review CI record — real envelopes, real seq range."""
     root = bundled.record_path("code_review")
     if not root.exists():
         pytest.skip(f"CI record for code_review not on disk at {root}")
@@ -70,10 +69,6 @@ def test_events_filtered_by_seq_range(record: Path) -> None:
 
 
 def test_events_pagination_with_hmac_cursor(record: Path) -> None:
-    """Force overflow with a low context-tokens setting so the cap
-    triggers cursor pagination, then follow the cursor to the next
-    page. Cap = min(1024, 0.25 * 200) = 50 tokens, small enough to
-    fit only a couple envelopes per page."""
     tool = make_inspect_record(driver_context_tokens=200)
     first = run_decoded(tool, [{"record": str(record), "format": "events"}])
     if not first.get("has_more"):
@@ -173,8 +168,6 @@ def test_narrate_format_returns_text(record: Path) -> None:
 
 
 def testcap_tokens_scales_with_driver_context() -> None:
-    """Cap = min(1024, 0.25 * driver_context_tokens). At 200 tokens
-    context, cap = 50. At 100_000, cap = 1024 (ceiling)."""
     assert cap_tokens(None) == 1024
     assert cap_tokens(200) == 50
     assert cap_tokens(4096) == 1024
@@ -182,26 +175,16 @@ def testcap_tokens_scales_with_driver_context() -> None:
 
 
 def test_hmac_sign_and_verify_roundtrip() -> None:
-    """Locally test the HMAC cursor helpers — the tool body's pagination
-    already exercises them but this test isolates the primitive."""
     key = b"test-key-32-bytes-long-padding__"
     payload = {"record": "/tmp/r", "next_seq": 42, "kinds": ["Verdict"]}
     cursor = sign_cursor(payload, key)
     assert verify_cursor(cursor, key) == payload
-    # Wrong key returns None.
     assert verify_cursor(cursor, b"wrong-key-32-bytes-long-padding_") is None
-    # Tampered payload returns None.
     tampered = cursor[:-4] + "XXXX"
     assert verify_cursor(tampered, key) is None
 
 
 def test_hmac_cursor_survives_signatures_containing_delimiter_bytes() -> None:
-    """Sprint 242 regression pin. HMAC-SHA256 is 32 raw bytes; ~12% of cursors
-    have at least one 0x2E (`.`) byte in the signature. Pre-fix encoding split
-    on `.` and cut the signature short, dropping ~1 in 8 cursors as "invalid."
-    Post-fix uses a fixed-width 32-byte prefix. 200 round-trips cover the
-    probability space enough that a regression would surface loudly.
-    """
     import os as _os
 
     for _ in range(200):
@@ -222,10 +205,6 @@ def test_inspect_record_schema_declares_all_formats() -> None:
 
 
 def test_inspect_record_missing_record_raises_typed_valueerror() -> None:
-    """Drift-grooming 2026-09-02: `record` is required by the schema.
-    Prior to the fix, `payload["record"]` raised a bare KeyError; the
-    tool_loop layer wrapped that as ToolResult(ok=False, error="'record'")
-    giving the model no tool context. Now typed."""
     tool = make_inspect_record()
     with pytest.raises(ValueError, match=r"inspect_record: missing required argument 'record'"):
         run_decoded(tool, [{}])
@@ -248,9 +227,6 @@ def test_inspect_record_first_divergence_missing_compare_raises(record: Path) ->
 
 @pytest.mark.parametrize("fmt", ["summary", "narrate", "events", "run_graph"])
 def test_missing_record_is_an_error_not_an_empty_record(tmp_path: Path, fmt: str) -> None:
-    # UI sprint 099: a realmodel run mistyped the record path; the tool answered
-    # ok with total_events=0 and finalised=False, and the model reported a finished
-    # record as unfinished.
     tool = make_inspect_record()
     for path in (tmp_path / "nope", tmp_path):
         with pytest.raises(ValueError, match="no record at"):
@@ -258,9 +234,6 @@ def test_missing_record_is_an_error_not_an_empty_record(tmp_path: Path, fmt: str
 
 
 def test_a_missing_record_names_the_records_near_it(tmp_path: Path, record: Path) -> None:
-    """K341: the error for a path with no record names the records under it, or under the nearest
-    folder that exists, and the call that reads one, so a model that dropped part of a long path has
-    its next move (K340-Q-1)."""
     import shutil
 
     shutil.copytree(record, tmp_path / "seeded")

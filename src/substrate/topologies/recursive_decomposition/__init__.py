@@ -39,13 +39,6 @@ _Body = Callable[[Any], AsyncIterator[Any]]
 
 
 class _Vocab(StrEnum):
-    """The topology's pinned names — a contract on the record, so they pin to a closed enum rather
-    than derive from the code. The CI golden master and ``test_recursive_decomposition_topology``
-    read the producer kinds (``solver``) and Trigger ids (``spawn-solver``) off the record, so those
-    strings are the contract and must not move. A derived planner kind would read ``plan`` (its body
-    function), a derived spawn Trigger ``solve-on-subtask-proposed``; pinning keeps the record names
-    exactly what the pre-conversion builder wrote."""
-
     PLANNER = "planner"
     SOLVER = "solver"
     BUDGET_GUARD = "budget_guard"
@@ -73,7 +66,6 @@ class DepthBudgetExceeded(Struct, frozen=True):
 
 def _planner_factory(root_task: str, fanout: int) -> _Body:
     async def plan(_input: Any) -> AsyncIterator[SubtaskProposed]:
-        # the planner proposes `fanout` root subtasks at depth 1 (children of the root).
         for i in range(fanout):
             yield SubtaskProposed(
                 task_id=f"t-1-{i}",
@@ -90,9 +82,6 @@ def _solver_factory(max_depth: int, fanout: int, responder: Responder, runaway: 
         task_id = str(inp.get("task_id", "?")) if hasattr(inp, "get") else "?"
         task = str(inp.get("task", "")) if hasattr(inp, "get") else ""
         depth = int(inp.get("depth", 1)) if hasattr(inp, "get") else 1
-        # A leaf decision: in CI, a solver at depth < max_depth decomposes (internal node), else
-        # it solves (leaf). `runaway` solvers ALWAYS decompose, ignoring the budget — the
-        # adversarial case the depth-budget Trigger must contain.
         decomposes = runaway or depth < max_depth
         if decomposes:
             for i in range(fanout):
@@ -131,22 +120,6 @@ def recursive_decomposition_topology(
     runaway: bool = False,
     deterministic: bool = True,
 ) -> Topology:
-    """Build the recursive-decomposition topology as a frozen `Topology`. The planner proposes
-    `fanout` subtasks at depth 1; one PerEvent Trigger fires a solver per subtask at any depth;
-    solvers below `max_depth` decompose (fanout children at depth+1), at `max_depth` they solve. A
-    subtask proposed at depth > max_depth does NOT spawn a solver — a guard Producer emits
-    DepthBudgetExceeded instead. Set `runaway=True` to make solvers ignore the budget (the
-    adversarial test that the depth-budget Trigger contains the recursion regardless).
-    `deterministic` flags kinds for Level-3(a) replay (True in CI).
-
-    Stage 5 of the substrate refactor: the builder-function callback is now a `Topology`
-    declaration (design review r3 "Topology construction"). The recursion is unchanged — ONE spawn
-    Trigger on `SubtaskProposed` starts the `solver` Producer, which itself emits `SubtaskProposed`
-    that the SAME Trigger matches at the next depth, so the spawn tree falls out of the recursive-
-    Trigger property exactly as before. Names pin to the closed `_Vocab` enum (the record and the
-    structural tests read them); the events equal the pre-conversion builder's under a committed
-    derived-name map (only `fingerprint.qualname` differs — the bodies moved from a factory lambda
-    to the named `plan` / `solve` / `guard` functions)."""
 
     planner = Producer(
         _planner_factory(root_task, fanout),
@@ -169,9 +142,6 @@ def recursive_decomposition_topology(
     return Topology(
         producers=(planner, solver, budget_guard),
         triggers=(
-            # ONE Trigger handles every SubtaskProposed at any depth (the recursive-Trigger
-            # property): spawn a solver iff the proposed depth is within budget. The solver it
-            # starts emits SubtaskProposed again, which this same Trigger matches at depth+1.
             Trigger(
                 on=SubtaskProposed,
                 start=solver,
@@ -184,10 +154,6 @@ def recursive_decomposition_topology(
                 policy=PerEvent(),
                 name=_Vocab.SPAWN_SOLVER,
             ),
-            # the depth-budget boundary: a subtask proposed beyond max_depth fires the guard (which
-            # emits DepthBudgetExceeded) instead of spawning a solver. Same SubtaskProposed kind,
-            # the complementary predicate — the recursion is bounded ON THE LOG, not silently
-            # dropped.
             Trigger(
                 on=SubtaskProposed,
                 start=budget_guard,
@@ -202,7 +168,5 @@ def recursive_decomposition_topology(
             ),
         ),
         initial=(Initial(planner, None),),
-        # quiescence: the run finalises when no Producer is running and no subtask is in flight
-        # (all_completed cannot be used — the started count grows as the tree spawns).
         termination=quiescence(),
     )

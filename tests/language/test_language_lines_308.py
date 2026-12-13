@@ -110,7 +110,6 @@ def test_values_by_hand(tmp_path: Path) -> None:
     model1 = next(x for x in lines if x["stream"] == Stream.MODEL and x["turn"] == 1)
     assert user0["values"]["text"]["words"] == 6
     assert model0["values"]["text"]["words"] == 11 and model0["values"]["text"]["sentences"] == 2
-    # The model's trailing window holds both replies: 11 + 16 words.
     assert model1["values"]["window"]["window_words"] == 27
     assert model1["values"]["window"]["window_texts"] == 2
     final0 = next(
@@ -119,7 +118,7 @@ def test_values_by_hand(tmp_path: Path) -> None:
         if x["stream"] == Stream.RELATION and x["turn"] == 0 and x["pairing"] == Pairing.FINAL
     )
     assert final0["values"]["length_ratio"] == 11 / 6
-    assert final0["values"]["lsm"] is None  # far under 1,600 words a side
+    assert final0["values"]["lsm"] is None
     assert model0["stop_reason"] == "end_turn" and model0["step"] == 0
     assert model0["values"]["text"] == profile(REPLIES[0]).measures
 
@@ -130,7 +129,6 @@ def test_a_length_change_shows_on_the_lines_after_it(tmp_path: Path) -> None:
         (x["stream"], x.get("turn")): x for x in lines if x["stream"] in (Stream.USER, Stream.MODEL)
     }
     assert by[("model", 0)]["setting_length"] == "terse"
-    # The change is recorded after turn 1's message and before its reply.
     assert by[("user", 1)]["setting_length"] == "terse"
     assert by[("model", 1)]["setting_length"] == "full"
 

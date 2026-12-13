@@ -39,9 +39,6 @@ async def _paused(root: Path) -> list[dict[str, Any]]:
     return list(read_record(root))
 
 
-# ── the kernel call ──────────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 async def test_append_at_rest_appends_the_event_and_restates_the_pause(tmp_path: Path) -> None:
     root = tmp_path / "rec"

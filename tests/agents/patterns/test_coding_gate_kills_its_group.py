@@ -24,7 +24,7 @@ def _sleepers(tag: str) -> list[str]:
 
 @pytest.mark.parametrize("gate", ["sleep 8.{tag}; echo done", "sleep 8.{tag} & wait"])
 def test_a_timed_out_gate_leaves_no_grandchild(gate: str) -> None:
-    tag = str(time.monotonic_ns() % 10_000_000).zfill(7)  # a unique `sleep 8.<tag>` per run
+    tag = str(time.monotonic_ns() % 10_000_000).zfill(7)
     result = run_gate({"a.txt": "x"}, gate.format(tag=tag), timeout=1.0)
     assert not result.passed and "timed out" in result.summary
     deadline = time.monotonic() + 3

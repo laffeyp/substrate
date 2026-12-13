@@ -62,9 +62,6 @@ def _topology_with_wall_cap(cap_s: float, reason: str) -> Topology:
             (_Tick,),
             budget=Budget(wall_seconds=Cap(limit=cap_s, reason=reason)),
         )
-    # Quiescence terminates once the producer ends (completed / failed / cancelled) and
-    # no further events flow — covers both the wall-cap trip (ProducerFailed) and the
-    # normal-completion path (ProducerCompleted).
     return Topology(
         producers=(sleeper,),
         initial=(Initial(sleeper, None),),
@@ -82,10 +79,6 @@ def _topology_no_budget() -> Topology:
 
 
 async def test_wall_seconds_cap_trips_and_emits_typed_producer_failed(tmp_path):
-    """A producer that sleeps 1s under a 0.1s wall cap trips enforcement: exactly one
-    ProducerFailed whose payload carries a `budget_exceeded` dict with axis, limit, and
-    reason as typed fields. `error` is the short tag; the typed block is the discrimination
-    signal a report/salvage/replay reader consumes."""
     topo = _topology_with_wall_cap(0.1, "test-cap")
     result = await Runtime(tmp_path / "run").run(topo)
     assert result.status == "finalised"
@@ -95,21 +88,17 @@ async def test_wall_seconds_cap_trips_and_emits_typed_producer_failed(tmp_path):
     assert block["axis"] == BUDGET_EXCEEDED_AXIS_WALL_SECONDS
     assert block["limit"] == 0.1
     assert block["reason"] == "test-cap"
-    # The producer never completed — the wall_seconds trip is a failure, not a completion.
     assert_no_event(tmp_path / "run", "substrate.ProducerCompleted")
 
 
 async def test_producer_failed_without_budget_breach_has_no_budget_exceeded_block(tmp_path):
-    """A producer that raises for a bug (not a budget breach) writes ProducerFailed
-    without the `budget_exceeded` block. Readers that check `payload.get("budget_exceeded")`
-    treat absence as "not a budget failure" — no string parsing, no ambiguity."""
 
     class _Boom(RuntimeError):
         pass
 
     async def _bugger(_inp):
         raise _Boom("bug")
-        yield  # unreachable
+        yield
 
     bugger = Producer(_bugger, (_Tick,))
     topo = Topology(
@@ -127,10 +116,6 @@ async def test_producer_failed_without_budget_breach_has_no_budget_exceeded_bloc
 
 
 async def test_wall_seconds_cap_below_producer_runtime_does_not_trip(tmp_path):
-    """A producer with a wall cap COMFORTABLY above its runtime yields the normal
-    ProducerCompleted path — no false trip from the enforcement wrapper."""
-    # A fast producer under a 10s cap — the cap is present, the wrap fires, and it should
-    # never trigger. Uses the sleeper-1s topology so wall-cap logic runs with 10s > 1s.
     topo = _topology_with_wall_cap(10.0, "generous")
     result = await Runtime(tmp_path / "run").run(topo)
     assert result.status == "finalised"
@@ -139,8 +124,6 @@ async def test_wall_seconds_cap_below_producer_runtime_does_not_trip(tmp_path):
 
 
 async def test_no_budget_declared_bypasses_wall_enforcement(tmp_path):
-    """A producer with no Budget runs unwrapped — no ProducerFailed, no timeout path.
-    The pre-Sprint-199 behaviour is preserved for every producer that didn't opt in."""
     topo = _topology_no_budget()
     result = await Runtime(tmp_path / "run").run(topo)
     assert result.status == "finalised"
@@ -149,9 +132,6 @@ async def test_no_budget_declared_bypasses_wall_enforcement(tmp_path):
 
 
 def test_declaring_only_wall_seconds_no_longer_warns():
-    """Sprint 172's UserWarning fired for any Budget declaration because nothing was
-    enforced. Sprint 199 lands wall_seconds enforcement, so declaring only wall_seconds
-    is honest — no warning. event_counts declarations still warn (see next test)."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         wall_only = Producer(
@@ -167,8 +147,6 @@ def test_declaring_only_wall_seconds_no_longer_warns():
 
 
 def test_declaring_event_counts_does_not_warn():
-    """event_counts is enforced since kernel sprint 251, so declaring a cap no longer warns
-    that it is not."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         counted = Producer(
@@ -186,9 +164,6 @@ def test_declaring_event_counts_does_not_warn():
 
 
 async def test_read_record_carries_typed_error(tmp_path):
-    """The record on disk carries the typed error — a reader running post-run picks up
-    the same wire form the runner would see live, so salvage/replay/report paths read
-    the same signal."""
     topo = _topology_with_wall_cap(0.1, "record-check")
     await Runtime(tmp_path / "run").run(topo)
     failed = [e for e in read_record(tmp_path / "run") if e["kind"] == "substrate.ProducerFailed"]

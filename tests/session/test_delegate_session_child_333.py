@@ -30,13 +30,10 @@ from substrate.agents.testing.tool_arguments import cancel_ctx, run_decoded
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
-# A child's turn: eight tool calls, more than the old six-step cap, then its reply.
 CHILD_SCRIPT: list[tuple[str, list[Any]]] = [("list_dir", ["."])] * 8
 
 
 def _factory(m: SessionManifest, first_turn_user_message: Any = None) -> Any:
-    """A child (a session with a parent) runs the eight-call script; any session runs the
-    deterministic stand-in, with the tools its manifest allows."""
     suite = file_and_shell_suite(
         Path(m.workspace),
         owner=m.session_id,
@@ -97,7 +94,7 @@ def test_a_child_is_a_session_on_the_callers_model(tmp_path: Path) -> None:
     events = _child_events(result)
     first = next(e for e in events if e["kind"] == "UserMessage")["payload"]
     assert first["text"] == "list the folder" and first["slash_source"] == "delegate"
-    assert result["answer"]  # the child's reply folds back
+    assert result["answer"]
 
 
 def test_a_childs_turn_is_not_capped_at_six_steps(tmp_path: Path) -> None:
@@ -202,7 +199,7 @@ def test_the_caps_refuse_the_extra_child(tmp_path: Path) -> None:
         run_decoded(d, [{"task": "second"}])
     d2 = make_delegate(session_registry=reg, parent_session_id="s_parent", max_total_children=1)
     with pytest.raises(ValueError, match="tree budget"):
-        run_decoded(d2, [{"task": "third"}])  # the tree already holds one child
+        run_decoded(d2, [{"task": "third"}])
 
 
 def test_interrupting_the_caller_interrupts_the_child(
@@ -225,8 +222,6 @@ def test_interrupting_the_caller_interrupts_the_child(
 def test_cancelling_a_fan_out_interrupts_every_child(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The fan-out children run in executor threads; each registers its interrupter through the
-    `ctx.on_cancel` closure it captured, so the producer's one list holds one stop per child."""
     reg = _registry(tmp_path)
     interrupted: list[str] = []
     monkeypatch.setattr(reg, "interrupt", lambda sid, tier="hard": interrupted.append(sid))

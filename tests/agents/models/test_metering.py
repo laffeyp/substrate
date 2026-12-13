@@ -30,7 +30,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.model_call import ModelUsage
 
-_PROMPT = "compute the joint cost"  # 4 whitespace-split words -> 4 derived prompt tokens
+_PROMPT = "compute the joint cost"
 
 
 class _Answer(Struct, frozen=True):
@@ -38,9 +38,6 @@ class _Answer(Struct, frozen=True):
 
 
 def _metered_topology(seed: int = 0):
-    """A one-Producer topology whose model calls the metered seam and emits BOTH its answer and the
-    ModelUsage for the call — the shape every assay Arm uses to land accounting on its inner
-    record."""
     responder = DeterministicResponder(seed=seed)
 
     async def model(_inp):
@@ -64,21 +61,16 @@ async def test_model_usage_lands_on_the_record(tmp_path):
     usage = [e for e in envs if e["kind"] == "ModelUsage"]
     assert len(usage) == 1
     p = usage[0]["payload"]
-    # the stand-in has no provider accounting -> deterministic word-count estimate, wall_ms=0, and a
-    # model field that names the responder so a reader can tell estimate from provider truth.
     assert p["prompt_tokens"] == len(_PROMPT.split()) == 4
-    assert p["completion_tokens"] == 1  # the stub answer "stub[0]:<hex>" is a single token
+    assert p["completion_tokens"] == 1
     assert p["wall_ms"] == 0
     assert p["model"] == "DeterministicResponder"
-    assert p["estimated"] is True  # a word-count stand-in, marked as such in the data
-    # the usage event precedes the answer it accounts for, both on the same log.
+    assert p["estimated"] is True
     kinds = [e["kind"] for e in envs]
     assert kinds.index("ModelUsage") < kinds.index("_Answer")
 
 
 async def test_metered_topology_is_deterministic(tmp_path):
-    # deriving usage from word counts must not perturb byte-identity (it is the CI-record
-    # guarantee).
     await Runtime(tmp_path / "a").run(_metered_topology())
     await Runtime(tmp_path / "b").run(_metered_topology())
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None
@@ -90,44 +82,38 @@ async def test_respond_to_returns_stable_usage():
     text1, u1 = _r1.text, _r1.usage
     _r2 = await r.respond(ModelRequest(prompt=_PROMPT))
     text2, u2 = _r2.text, _r2.usage
-    assert text1 == text2  # the stand-in is pure
-    assert u1 == u2  # same prompt + responder -> same derived usage
+    assert text1 == text2
+    assert u1 == u2
     assert u1.prompt_tokens == 4 and u1.wall_ms == 0 and u1.estimated is True
     assert u1.total_tokens() == u1.prompt_tokens + u1.completion_tokens
 
 
 def test_ollama_usage_parse_reads_the_discarded_fields():
-    # a representative Ollama native /api/chat response: the accounting fields `_content` ignored.
-    # total_duration is large (it FOLDS IN a 5s model load); wall_ms must come from the eval phases
-    # (0.4s prompt-eval + 2.0s generation = 2.4s), NOT total_duration — the load-time exclusion.
     data = {
         "model": "llama3.2:1b",
         "message": {"role": "assistant", "content": "20"},
         "prompt_eval_count": 137,
         "eval_count": 12,
-        "prompt_eval_duration": 400_000_000,  # 0.4s
-        "eval_duration": 2_000_000_000,  # 2.0s
-        "load_duration": 5_000_000_000,  # 5.0s cold VRAM load
-        "total_duration": 7_400_000_000,  # 7.4s end-to-end (load + eval) — must NOT be used
+        "prompt_eval_duration": 400_000_000,
+        "eval_duration": 2_000_000_000,
+        "load_duration": 5_000_000_000,
+        "total_duration": 7_400_000_000,
         "done": True,
     }
     usage = OllamaResponder._usage(data, "llama3.2:1b")
     assert usage.model == "llama3.2:1b"
     assert usage.prompt_tokens == 137
     assert usage.completion_tokens == 12
-    assert usage.wall_ms == 2400  # (0.4 + 2.0)s inference, NOT the 7.4s that includes load
-    assert usage.estimated is False  # provider truth, not a stand-in
-    # the content extractor still works on the same dict (refactor preserved it).
+    assert usage.wall_ms == 2400
+    assert usage.estimated is False
     assert OllamaResponder("m")._content(data) == "20"
 
 
 def test_ollama_usage_parse_falls_back_to_total_duration_without_eval_phases():
-    # some responses carry only total_duration; without the eval phases, fall back to it.
     usage = OllamaResponder._usage({"total_duration": 1_500_000_000, "eval_count": 3}, "m")
     assert usage.wall_ms == 1500 and usage.completion_tokens == 3
 
 
 def test_ollama_usage_parse_degrades_on_missing_fields():
-    # a truncated / error-shaped response must not raise — missing accounting degrades to 0.
     usage = OllamaResponder._usage({"message": {"content": "x"}}, "m")
     assert usage.prompt_tokens == 0 and usage.completion_tokens == 0 and usage.wall_ms == 0

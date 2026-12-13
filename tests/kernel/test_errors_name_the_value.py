@@ -92,6 +92,5 @@ def test_the_inspector_still_keeps_the_class() -> None:
 
 
 def test_no_record_site_writes_a_repr() -> None:
-    """The sites the research note lists turn exceptions into text through describe_error."""
     offenders = sites_writing_a_repr(["kernel/runtime.py", "kernel/bus.py", "kernel/topology.py"])
     assert not offenders, offenders

@@ -45,8 +45,6 @@ def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeypatch) -> None:
-    """The scan reads the record raw and reads the blob store for the UserMessage stub only,
-    not for the blobbed PromptComposed."""
     import json
 
     from substrate.kernel.constants import BLOB_THRESHOLD_BYTES

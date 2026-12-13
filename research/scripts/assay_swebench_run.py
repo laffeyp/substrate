@@ -34,8 +34,6 @@ N_DRAFTS = 2
 
 
 def _pick_spanning_repos(dataset, n):
-    """Pick ~n instances spanning DIFFERENT repos (so the run genuinely hits multiple test setups,
-    not one repo's). Firewall-clean only. Round-robin across repos."""
     by_repo = defaultdict(list)
     for inst in dataset:
         ok, _ = firewall_check(inst)
@@ -69,7 +67,7 @@ def main() -> None:
         iid = inst["instance_id"]
         print(f"\n--- {iid} ({inst['repo']}) ---", flush=True)
         try:
-            case = prepare_swebench_case(inst)  # clone + base run (pulls the image)
+            case = prepare_swebench_case(inst)
         except Exception as exc:  # noqa: BLE001 — a repo we can't set up yet is DATA, report it
             print(f"  SKIPPED (setup failed): {type(exc).__name__}: {str(exc)[:160]}", flush=True)
             skipped.append((iid, f"{type(exc).__name__}: {str(exc)[:120]}"))

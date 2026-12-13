@@ -41,7 +41,7 @@ from typing import Any
 
 NO_PATCH_HALT_THRESHOLD = 0.85
 MIN_CELLS_FOR_HALT = 40
-MIN_REPOS_FOR_HALT = 3  # a single-repo run can legitimately show high no_patch (astropy is hard)
+MIN_REPOS_FOR_HALT = 3
 STALL_SECONDS = 1800
 
 
@@ -103,10 +103,6 @@ def _emit(path: Path, r: dict[str, Any], prefix: str = "") -> None:
 def _halt_reason(r: dict[str, Any]) -> str | None:
     if not r.get("runner_alive", True):
         return "runner_dead"
-    # No-patch halt requires n >= MIN_CELLS AND coverage across MIN_REPOS. A single-repo
-    # accumulation can legitimately show high no_patch (astropy is the hardest in Verified;
-    # any single repo can look bad in isolation). Only halt when the failure is
-    # *across-the-board*.
     if (
         r.get("n", 0) >= MIN_CELLS_FOR_HALT
         and r.get("no_patch_rate", 0) > NO_PATCH_HALT_THRESHOLD

@@ -12,7 +12,6 @@ _WORDS = (
 
 
 def varied_text(n_chars: int) -> str:
-    """`n_chars` characters of words numbered so neighbouring words differ."""
     out: list[str] = []
     size = 0
     i = 0

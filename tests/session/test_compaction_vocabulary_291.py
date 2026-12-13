@@ -17,7 +17,6 @@ from substrate.session.vocabulary import (
     COMPACTION_TOOL_OUTPUT_CLEARED,
 )
 
-# The payload of seq 150 in codex session s_b8dab6b0cfd443cdba9bc8b3, written before v0.7.
 _V06 = (
     b'{"dropped_seq_range": [17, 146], "kept_seq_start": 147, "reason": "driver_window_exceeded",'
     b' "strategy": "rolling_window", "tokens_after": 9322, "tokens_before": 228114}'

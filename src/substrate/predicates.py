@@ -20,9 +20,6 @@ if TYPE_CHECKING:
 
 
 def completed(p: "Producer[Any, Any]") -> Callable[[Any], bool]:
-    """A termination/trigger predicate over the raw event: true when ``p`` completes.
-    Reads the ``substrate.ProducerCompleted`` lifecycle event's ``producer.kind`` against
-    ``p``'s derived kind, so no string is typed by the author."""
 
     def when(c: Any) -> bool:
         return (

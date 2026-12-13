@@ -28,10 +28,6 @@ def runner(research_root: Path) -> Path:
 
 
 def test_runner_emits_three_image_pull_event_kinds(runner: Path) -> None:
-    """Sprint 192: `_pull` emits ImageRequested (on entry), ImagePulled (on rc=0),
-    ImageMissing (on non-zero rc). Source-scan pin — the shape is testable by
-    running the runner but that requires Docker + a real registry; the substance is that
-    the three event kinds land at the pull boundary."""
     src = runner.read_text()
     for kind in ("ImageRequested", "ImagePulled", "ImageMissing"):
         assert kind in src, (
@@ -44,8 +40,5 @@ def test_runner_emits_three_image_pull_event_kinds(runner: Path) -> None:
 
 
 def test_runner_emits_wall_ms_on_pull_events(runner: Path) -> None:
-    """Every ImagePulled / ImageMissing event carries `wall_ms` (int, ms since ImageRequested)
-    so a reader counting per-image pull latency reads it off the event without parsing the
-    runner's printout line."""
     src = runner.read_text()
     assert "wall_ms" in src

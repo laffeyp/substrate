@@ -37,9 +37,6 @@ def main(ctx: click.Context) -> None:
         ctx.invoke(cast(click.Group, ctx.command).commands["chat"])
 
 
-# Each command module attaches its commands to `main` at import, so every one is imported here
-# once `main` exists. The bare-`substrate` default looks `chat` up in the group at call time, so
-# `main` holds no reference to a command module.
 from . import (  # noqa: E402, F401
     builder,
     bundle,
@@ -62,4 +59,3 @@ from . import (  # noqa: E402, F401
     topology,
     validate,
 )
-# spec-audit: 2026-09-01

@@ -26,8 +26,6 @@ from tests.support.registry_build import build_registry, run_turn
 
 
 class _SlowOnCue(DeterministicResponder):
-    """Sleeps on the first prompt that mentions SLOW (later prompts carry it in their history)."""
-
     slept = False
     respond = arespond_respond_to
 

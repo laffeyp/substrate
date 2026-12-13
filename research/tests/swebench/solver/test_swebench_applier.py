@@ -47,16 +47,10 @@ def test_exact_match_applies_and_diffs(tmp_path):
 
 
 def test_whitespace_flexible_match_tier2(tmp_path):
-    # a genuine tier-2 case: the model emits the 2-line block at ITS OWN indentation (0 + 4 spaces),
-    # which is NOT an exact substring of the file (4 + 8 spaces). Tier 1 (exact) misses; tier 2
-    # (leading-ws flexible, line-based) matches uniquely and RE-INDENTS the replacement to the
-    # file's real indentation.
     d = _repo(tmp_path, {"m.py": b"class C:\n    def f(self):\n        return 1\n"})
-    search = "def f(self):\n    return 1"  # model's indentation, not the file's
+    search = "def f(self):\n    return 1"
     replace = "def f(self):\n    return 2"
-    assert (
-        search not in "class C:\n    def f(self):\n        return 1\n"
-    )  # confirms tier 1 cannot match
+    assert search not in "class C:\n    def f(self):\n        return 1\n"
     r = apply_candidate(_block("m.py", search, replace), d)
     assert r.applied, r.error
     assert (Path(d) / "m.py").read_text() == "class C:\n    def f(self):\n        return 2\n"
@@ -66,7 +60,7 @@ def test_not_found_rejects(tmp_path):
     d = _repo(tmp_path, {"m.py": b"a = 1\n"})
     r = apply_candidate(_block("m.py", "b = 2", "b = 3"), d)
     assert not r.applied and r.error is not None and "not found" in r.error
-    assert (Path(d) / "m.py").read_text() == "a = 1\n"  # untouched
+    assert (Path(d) / "m.py").read_text() == "a = 1\n"
 
 
 def test_ambiguous_rejects(tmp_path):
@@ -76,29 +70,23 @@ def test_ambiguous_rejects(tmp_path):
 
 
 def test_overlapping_blocks_reject(tmp_path):
-    # two whole-line blocks whose line-spans overlap (both touch "b = 2").
     d = _repo(tmp_path, {"m.py": b"a = 1\nb = 2\nc = 3\n"})
     text = _block("m.py", "a = 1\nb = 2", "X = 1\nY = 2") + _block(
         "m.py", "b = 2\nc = 3", "Y = 2\nZ = 3"
     )
     r = apply_candidate(text, d)
     assert not r.applied and r.error is not None and "overlap" in r.error
-    assert (Path(d) / "m.py").read_text() == "a = 1\nb = 2\nc = 3\n"  # untouched
+    assert (Path(d) / "m.py").read_text() == "a = 1\nb = 2\nc = 3\n"
 
 
 def test_within_line_match_rejects(tmp_path):
-    # HIGH-1 (review #59): "y = 1" must NOT match a PREFIX of "y = 1234" — a mid-line splice
-    # corrupts the tail and produces a plausible-but-wrong patch (the hollow number). Line-anchoring
-    # rejects it.
     d = _repo(tmp_path, {"m.py": b"y = 1234\n"})
     r = apply_candidate(_block("m.py", "y = 1", "y = 5"), d)
     assert not r.applied and r.error is not None and "not found" in r.error
-    assert (Path(d) / "m.py").read_text() == "y = 1234\n"  # uncorrupted
+    assert (Path(d) / "m.py").read_text() == "y = 1234\n"
 
 
 def test_path_traversal_rejects(tmp_path):
-    # HIGH-2 (review #59): a path escaping the clone is rejected; nothing is written outside the
-    # tree.
     d = _repo(tmp_path, {"m.py": b"x = 1\n"})
     r = apply_candidate(_block("../escaped.py", "", "PWNED = 1\n"), d)
     assert not r.applied and r.error is not None and "escapes" in r.error
@@ -112,34 +100,23 @@ def test_absolute_path_rejects(tmp_path):
 
 
 def test_noop_empty_diff_rejects(tmp_path):
-    # MEDIUM-3 (review #59): SEARCH==REPLACE nets to nothing -> empty diff -> applied=False, never a
-    # silent empty patch submitted as "applied".
     d = _repo(tmp_path, {"m.py": b"k = 1\n"})
     r = apply_candidate(_block("m.py", "k = 1", "k = 1"), d)
     assert not r.applied and r.error is not None and "no-op" in r.error
 
 
 def test_eof_no_trailing_newline(tmp_path):
-    # the last line of a file with no trailing newline edits correctly (the span +1 is absorbed by
-    # the slice).
-    d = _repo(tmp_path, {"m.py": b"a = 1\nb = 2"})  # no trailing newline
+    d = _repo(tmp_path, {"m.py": b"a = 1\nb = 2"})
     r = apply_candidate(_block("m.py", "b = 2", "b = 3"), d)
     assert r.applied, r.error
     assert (Path(d) / "m.py").read_bytes() == b"a = 1\nb = 3"
 
 
 def test_tab_space_tier2_limitation_documented(tmp_path):
-    # KNOWN v1 LIMITATION (review #59): tier-2 matches via strip(), so a tab-indented file matches a
-    # space-indented SEARCH, but _reindent can't bridge tab<->space — it applies SPACE indentation
-    # into a TAB file. This LOWERS success on tab repos (downstream validation catches the
-    # inconsistency); it does NOT poison the measurement. Documented as a deliberate, measured cut —
-    # not a silent gap.
-    d = _repo(tmp_path, {"m.py": b"def f():\n\treturn 1\n"})  # tab-indented body
+    d = _repo(tmp_path, {"m.py": b"def f():\n\treturn 1\n"})
     r = apply_candidate(_block("m.py", "def f():\n    return 1", "def f():\n    return 2"), d)
-    assert r.applied  # it applies (tier-2 strip match) ...
-    assert (
-        "    return 2" in (Path(d) / "m.py").read_text()
-    )  # ... but with spaces (the documented limitation)
+    assert r.applied
+    assert "    return 2" in (Path(d) / "m.py").read_text()
 
 
 def test_file_creation_empty_search(tmp_path):
@@ -160,16 +137,15 @@ def test_crlf_preserved(tmp_path):
     d = _repo(tmp_path, {"w.py": b"line1\r\nline2\r\n"})
     r = apply_candidate(_block("w.py", "line2", "line2x"), d)
     assert r.applied, r.error
-    assert (Path(d) / "w.py").read_bytes() == b"line1\r\nline2x\r\n"  # CRLF restored
+    assert (Path(d) / "w.py").read_bytes() == b"line1\r\nline2x\r\n"
 
 
 def test_atomic_across_files(tmp_path):
-    # file A's block is valid, file B's block is not — NOTHING is written (all-or-nothing).
     d = _repo(tmp_path, {"a.py": b"aaa\n", "b.py": b"bbb\n"})
     text = _block("a.py", "aaa", "AAA") + _block("b.py", "zzz", "ZZZ")
     r = apply_candidate(text, d)
     assert not r.applied and r.error is not None
-    assert (Path(d) / "a.py").read_text() == "aaa\n"  # A NOT written despite being valid
+    assert (Path(d) / "a.py").read_text() == "aaa\n"
     assert (Path(d) / "b.py").read_text() == "bbb\n"
 
 
@@ -185,4 +161,4 @@ def test_parse_rejects_unterminated_block():
     import pytest
 
     with pytest.raises(ValueError):
-        parse_candidate("# path: m.py\n<<<<<<< SEARCH\nfoo\n=======\nbar\n")  # missing close marker
+        parse_candidate("# path: m.py\n<<<<<<< SEARCH\nfoo\n=======\nbar\n")

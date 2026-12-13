@@ -23,8 +23,6 @@ from substrate.kernel.envelope import Event
 
 
 def _turn(turn_index: int, calls: int) -> list[dict[str, Any]]:
-    """A turn with every kind the history renders: message, a change line, native and harness
-    tool calls and results, a tool-use reply, a final reply."""
     out: list[dict[str, Any]] = [
         {
             "kind": "UserMessage",
@@ -100,7 +98,6 @@ def test_a_long_turn_is_counted_once_per_event(monkeypatch: pytest.MonkeyPatch) 
         return count(text)
 
     monkeypatch.setattr(transcript, "count_tokens", counting)
-    turn = _turn(0, 60)  # 303 events
+    turn = _turn(0, 60)
     _fold([turn])
-    # One count per rendered event, the header, and two per tool result (whole and placeholder).
     assert calls["n"] <= 3 * len(turn)

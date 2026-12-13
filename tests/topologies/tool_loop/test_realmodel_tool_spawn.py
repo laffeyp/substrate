@@ -97,25 +97,14 @@ def _last_answer(envs: list[dict]) -> str:
     return finals[-1][1] if finals else ""
 
 
-# ── delegate ─────────────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(90)
 async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> None:
-    """Parent (qwen2.5) calls `delegate(task=...)`. Child is a registry session on a
-    DeterministicResponder — deterministic reply, no second live model.
-    ToolResult carries `{answer, child_root, session_id}`. Parent's answer
-    quotes something from the child_root path.
-
-    Every artefact lands under tmp_path: parent workspace + record,
-    child delegation dir + its workspace + its record."""
     _require_model()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     from substrate.session.registry import SessionManifest, SessionRegistry
 
-    # K323: the child is a registry session; here it runs the deterministic stand-in.
     def _child(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
             config=session_config(
@@ -166,26 +155,17 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
         f"delegate ToolResult must carry (answer, child_root, session_id); got {output}"
     )
     child_root = str(output["child_root"])
-    # SANDBOX: child_root must live under tmp_path.
     assert child_root.startswith(str(tmp_path)), (
         f"child_root {child_root!r} escaped tmp_path {tmp_path!r}"
     )
-    # COMPREHENSION: parent's reply references the child_root path
-    # (fragment enough — full paths are noisy for a small model).
     answer = _last_answer(envs)
-    fragment = Path(child_root).name  # e.g. "child_0" or a hash
+    fragment = Path(child_root).name
     assert fragment in answer or "child" in answer.lower(), (
         f"parent must quote the child_root; got answer={answer!r}, child_root={child_root!r}"
     )
 
 
-# ── run_topology / run_topology_poll (stubbed daemon) ────────────────────
-
-
 class _StubDaemonClient:
-    """Duck-type of DaemonClient. Captures calls; returns canned shapes.
-    No real daemon spins up; the tool wire is what the test exercises."""
-
     def __init__(self, *, record_dir: Path) -> None:
         self.run_topology_calls: list[dict] = []
         self.topology_status_calls: list[dict] = []
@@ -227,10 +207,6 @@ class _StubDaemonClient:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_run_topology_dispatches_via_stub_daemon(tmp_path: Path) -> None:
-    """Model calls run_topology(name='code_review', inputs={pr: 1}).
-    The stub captures the call; the tool returns run_id. Parent's
-    answer must reference the run_id or the record path — both come
-    from the ToolResult."""
     _require_model()
     stub = _StubDaemonClient(record_dir=tmp_path / "records")
     tools = {"run_topology": make_run_topology(stub)}
@@ -253,15 +229,12 @@ async def test_run_topology_dispatches_via_stub_daemon(tmp_path: Path) -> None:
     call = stub.run_topology_calls[-1]
     assert call["application_name"] == "code_review", call
     assert call["inputs"].get("pr") == 1, call
-    # Comprehension: model's answer names the run_id from the ToolResult.
     assert "run_1234" in _last_answer(envs), _last_answer(envs)
 
 
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_run_topology_poll_reads_status_via_stub(tmp_path: Path) -> None:
-    """Model calls run_topology_poll(name, run_id). Stub returns
-    status=finalised; parent's answer names the finalised state."""
     _require_model()
     stub = _StubDaemonClient(record_dir=tmp_path / "records")
     tools = {"run_topology_poll": make_run_topology_poll(stub)}

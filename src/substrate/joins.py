@@ -32,16 +32,11 @@ __all__ = ["Join"]
 
 
 def _whole_view(_event: Mapping[str, Any]) -> Hashable:
-    """The default key: every event in one group, so the join counts the whole View."""
     return None
 
 
 @dataclass(frozen=True)
 class Join:
-    """`on`: the event type counted. `view`: the declaration View over those events (items are
-    payload mappings or typed Structs, in arrival order). `count`: the group size at which the join
-    is ready. `key`: groups an event payload mapping; omitted, the whole View is one group."""
-
     on: type
     view: View[Any]
     count: int
@@ -49,12 +44,9 @@ class Join:
 
     @property
     def kind(self) -> str:
-        """The wire kind the join counts (a Subscription's kind name)."""
         return self.on.__name__
 
     def _select(self, items: Iterable[Mapping[str, Any]], group: Hashable) -> list[Any]:
-        # A typed View (`kind_buffer`) holds Structs; `key` always reads a payload mapping, so a
-        # Struct is converted for the key test only and the original item is returned.
         return [
             v
             for v in items
@@ -62,17 +54,13 @@ class Join:
         ]
 
     def group(self, ctx: TriggerContext) -> list[Any]:
-        """The events in the current event's group, in view order (raw trigger API)."""
         return self._select(ctx.views[self.view.wire_name].value(), self.key(ctx.event.payload))
 
     def ready(self, ctx: TriggerContext) -> bool:
-        """The current event's group has reached `count` (raw trigger API)."""
         return len(self.group(ctx)) >= self.count
 
     def group_in(self, c: Ctx[Any]) -> list[Any]:
-        """The events in the current event's group, in view order (typed `Ctx` API)."""
         return self._select(c[self.view], self.key(msgspec.to_builtins(c.event)))
 
     def ready_in(self, c: Ctx[Any]) -> bool:
-        """The current event's group has reached `count` (typed `Ctx` API)."""
         return len(self.group_in(c)) >= self.count

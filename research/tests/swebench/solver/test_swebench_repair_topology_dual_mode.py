@@ -28,8 +28,6 @@ _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>
 
 
 def _fixture_repo(tmp_path: Path) -> str:
-    """A tiny git repo with one file the topology can localize + patch against.
-    Same shape as `tests/test_swebench_solver.py::_fixture_repo`."""
     d = str(tmp_path / "repo")
     Path(d).mkdir()
     (Path(d) / "m.py").write_text("def f(x):\n    return x\n")
@@ -48,8 +46,6 @@ async def _run(topo, root):
 
 
 def test_responders_none_defaults_to_deterministic(tmp_path):
-    """Sprint 187: `responders=None` gets a DeterministicResponder list of length `n`.
-    Topology builds, runs, and produces a `RepairSummary` terminal."""
     import asyncio
 
     repo = _fixture_repo(tmp_path)
@@ -68,16 +64,12 @@ def test_responders_none_defaults_to_deterministic(tmp_path):
     kinds = [e["kind"] for e in events]
     assert "substrate.RunStarted" in kinds
     assert "substrate.RunFinalised" in kinds
-    # The topology terminates on RepairSummary; if the deterministic run reached the
-    # judge stage, RepairSummary lands.
     assert "RepairSummary" in kinds, (
         f"expected RepairSummary in the record; got kinds={sorted(set(kinds))}"
     )
 
 
 def test_responders_explicit_list_still_works(tmp_path):
-    """Sprint 187 preserves the pre-Sprint-187 contract: explicit responders behave
-    identically to before the default was added."""
     import asyncio
 
     from substrate.agents.deterministic_responder import DeterministicResponder

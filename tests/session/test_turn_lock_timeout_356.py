@@ -41,7 +41,7 @@ def _registry(tmp_path: Path) -> SessionRegistry:
 def test_a_held_lock_ends_the_wait_with_session_busy(tmp_path: Path) -> None:
     reg = _registry(tmp_path)
     lock = reg._turn_threading_locks.setdefault(SID, threading.Lock())
-    lock.acquire()  # a turn that never returns holds it
+    lock.acquire()
     try:
         t0 = time.monotonic()
         with pytest.raises(SessionBusy):

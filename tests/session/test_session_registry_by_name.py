@@ -21,7 +21,6 @@ from substrate.session.registry import SessionRegistry
 
 
 def _mk(base: Path, session_id: str, name: str | None) -> None:
-    """Create a session with a fresh registry so each test builds its own state."""
     SessionRegistry(base=base).create(
         session_id=session_id,
         name=name,
@@ -53,8 +52,7 @@ def test_by_name_resolves_after_create(tmp_path: Path) -> None:
 def test_by_name_survives_boot_scan(tmp_path: Path) -> None:
     _mk(tmp_path, "s_beta", "planner")
     _mk(tmp_path, "s_gamma", "tester")
-    _mk(tmp_path, "s_delta", None)  # anonymous session
-    # Simulate daemon restart: a brand-new registry pointed at the same base.
+    _mk(tmp_path, "s_delta", None)
     fresh = SessionRegistry(base=tmp_path)
     fresh.boot_scan()
     assert fresh.by_name("planner") == "s_beta"
@@ -81,7 +79,6 @@ def test_set_name_renames_index_atomically(tmp_path: Path) -> None:
     r.set_name("s_zeta", "newname")
     assert r.by_name("newname") == "s_zeta"
     assert r.by_name("oldname") is None
-    # Fresh registry sees the rename on disk.
     fresh = SessionRegistry(base=tmp_path)
     fresh.boot_scan()
     assert fresh.by_name("newname") == "s_zeta"

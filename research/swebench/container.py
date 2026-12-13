@@ -32,11 +32,6 @@ from research.swebench.workspace import filter_diff
 
 
 class ContainerWorkspace:
-    """A live instance container. `start()` runs it detached with the network OFF and remotes
-    stripped; `exec`/`read_file`/`write_file` operate inside it at `/testbed`; `diff` is `git diff`
-    in-container; `stop()` removes it. Use as a context manager. Env-gated (Docker + the eval
-    image)."""
-
     def __init__(
         self,
         instance_id: str,
@@ -60,9 +55,6 @@ class ContainerWorkspace:
         self.stop()
 
     def start(self) -> None:
-        """Run the eval image detached with `--network none`, then lock down contamination: strip
-        remotes AND neuter local git history so no ref reaches the fixing commit (a descendant of
-        base_commit)."""
         p = subprocess.run(
             [
                 "docker",
@@ -82,10 +74,6 @@ class ContainerWorkspace:
             check=True,
         )
         self._cid = p.stdout.strip()
-        # contamination lockdown (#71 NET 2): strip remotes, detach HEAD at the current commit
-        # (base), delete every branch/tag ref, and expire the reflog — now `git log --all` reaches
-        # only base + its ancestors, so the fix (a descendant) is unreachable. (git diff against
-        # HEAD still works for the patch — HEAD is the detached base commit.)
         self.exec(
             "git remote 2>/dev/null | xargs -r -n1 git remote remove; "
             "git checkout -q --detach 2>/dev/null; "
@@ -94,8 +82,6 @@ class ContainerWorkspace:
         )
 
     def exec(self, command: str) -> tuple[int, str]:
-        """Run `command` in the container at `/testbed` (login shell, so the conda testbed env is
-        active). Returns (returncode, combined output). 124 on timeout."""
         if self._cid is None:
             raise RuntimeError("ContainerWorkspace not started")
         script = f"cd {self.testbed} && {command}"
@@ -111,13 +97,10 @@ class ContainerWorkspace:
         return (p.returncode, p.stdout + p.stderr)
 
     def read_file(self, relpath: str) -> str:
-        """The content of `/testbed/<relpath>` ("" if it does not exist)."""
         rc, out = self.exec(f"cat {shlex.quote(relpath)}")
         return out if rc == 0 else ""
 
     def write_file(self, relpath: str, content: str) -> None:
-        """Write `content` to `/testbed/<relpath>` via `docker cp` (robust — no shell escaping of
-        content)."""
         if self._cid is None:
             raise RuntimeError("ContainerWorkspace not started")
         with tempfile.TemporaryDirectory() as d:
@@ -132,8 +115,6 @@ class ContainerWorkspace:
             )
 
     def diff(self, *, drop_files: frozenset[str] = frozenset()) -> str:
-        """The model_patch: `git add -A && git diff --cached HEAD` IN-CONTAINER, with
-        graded-test-file sections dropped (the same `filter_diff` seam the host backend uses)."""
         _, out = self.exec("git add -A && git diff --cached HEAD")
         return filter_diff(out, drop_files=drop_files)
 

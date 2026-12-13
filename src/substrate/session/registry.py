@@ -71,9 +71,6 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-# `asyncio` is still imported: `_run_resume_sync` runs Runtime.resume on a fresh
-# per-call event loop inside a worker thread. The per-session lock itself is a
-# threading.Lock (see the __init__ note), not an asyncio.Lock.
 from msgspec import Struct
 
 from substrate.kernel.kinds import RUN_FINALISED, RunStatus, TERMINATION_MATCHED
@@ -97,10 +94,6 @@ if TYPE_CHECKING:
 
 
 class SessionStatus(StrEnum):
-    """The four SessionManifest.status values. A StrEnum: members compare `==` with the
-    underlying string; msgspec Struct fields typed as `SessionStatus` serialise as string
-    on the wire."""
-
     RUNNING = "running"
     PARKED = "parked"
     INTERRUPTED = "interrupted"
@@ -108,10 +101,6 @@ class SessionStatus(StrEnum):
 
 
 class WorkspaceShape(StrEnum):
-    """SessionManifest.workspace_shape. raw-string field
-    values become typed enum members. Three values per the daemon's
-    three workspace modes."""
-
     FLAT = "flat"
     WORKTREE = "worktree"
     ISOLATE = "isolate"
@@ -129,15 +118,6 @@ _MANIFEST_FILENAME = "manifest.json"
 
 
 class SessionManifest(Struct, frozen=True):
-    """The on-disk hint the boot scan reads to rebuild the in-memory registry.
-
-    Fields match the tech spec `status` is one of `running`
-    (a daemon has a live Runtime on the record), `parked` (the record is at
-    pause_await_input awaiting the next UserMessage), `interrupted` (the
-    record has a torn hot segment — the daemon died mid-turn), `ended` (the
-    record has a RunFinalised envelope).
-    """
-
     session_id: str
     name: str | None
     created_at: float
@@ -148,57 +128,19 @@ class SessionManifest(Struct, frozen=True):
     status: SessionStatus
     bundle: str | None
     seed: str
-    # Tool allow-list. `None` means "no restriction — use the whole suite".
-    # An empty tuple `()` also means unrestricted; a non-empty tuple filters
-    # `file_and_shell_suite(workspace_path, ...)` down to the named tools before the topology
-    # is built. Persists across parks (mutable via PATCH /api/session/<id>).
     tools: tuple[str, ...] | None = None
-    # Sprint 223a: role name resolved via the four-layer fallback at
-    # `substrate.session.roles.resolve_role_prompt`. The manifest
-    # stores the NAME, not the resolved text — a rename of the on-disk
-    # prompt file at layer 1 propagates on the next resume without touching
-    # the manifest. Default "default" resolves to the shipped prompt.
     role: str = "default"
-    # Sprint 223d: per-turn text prefixed to every UserMessage's
-    # assembled_prompt (spec the topology-layer contract). Empty string means no prefix.
-    # Mutable via PATCH /api/session/<id> {per_turn}.
     per_turn: str = ""
-    # Sprint 225b: composite parent linkage. `None` for standalone
-    # sessions. For a child sub-agent in a session composite (e.g.
-    # 's pair_coding reviewer), holds the parent's session_id.
-    # POST /end and DELETE on the parent cascade to every child via
-    # list_children(parent_id). Kernel K333: delegate children nest, so the
-    # cascades walk `descendants(parent_id)`, deepest first.
     composite_of: str | None = None
-    # Sprint 032c (piece-G mechanical translation): per-session driver
-    # params. `OllamaResponder.__init__` accepts think/max_tokens/timeout/
-    # num_ctx at construction (models/models.py:133-165); the daemon's
-    # `_daemon_driver_resolver(name, params)` threads this dict into the
-    # Responder build. None means "use responder defaults." Absent keys
-    # in the dict mean the same. Persisted across parks; mutable via
-    # PATCH /api/session/<id> {driver_params}.
-    #
-    # Recognized keys (validated at set-time): "think" (bool),
-    # "max_tokens" (int ≥0; 0 = uncapped), "timeout" (float >0, seconds),
-    # "num_ctx" (int ≥1). Unknown keys are 400 at PATCH.
     driver_params: dict[str, Any] | None = None
-    # Kernel K296 (session vocabulary § T): the Length and Tone positions. None is the default
-    # (normal, neutral). Set at creation; mutable via PATCH /api/session/<id> {length, tone}.
     length: str | None = None
     tone: str | None = None
-    handoff: str | None = None  # Kernel K334 (§ Y); None is the default (normal)
-    # Kernel K347 (§ AD): the path of a JSON file `{"turns": [...], "provenance": {...}}`, the
-    # conversation this session continues; the topology's builder gives it to the
-    # `continued_session` source. None for a session that continues nothing.
+    handoff: str | None = None
     continued_session: str | None = None
-    # Sprint 550 (language kill switch): whether the language module measures this session.
-    # True by default; False stops the per-turn LanguageProfile write and the /language view.
     language: bool = True
 
 
 def _check_controls(length: str | None, tone: str | None, handoff: str | None = None) -> None:
-    """Refuse an unknown Length, Tone or Handoff position (§ T, § Y): ValueError, a 400 at the
-    daemon."""
     from .vocabulary import HandoffPosition, LengthPosition, TonePosition
 
     if handoff is not None:
@@ -226,11 +168,6 @@ def _check_controls(length: str | None, tone: str | None, handoff: str | None = 
 
 
 class NameCollision(Exception):
-    """Raised when a create hits an existing name in the by-name.json index.
-
-    Carries the existing session_id so the caller can shape a 409 response.
-    """
-
     def __init__(self, name: str, existing_session_id: str) -> None:
         super().__init__(f"session name {name!r} already taken by {existing_session_id!r}")
         self.name = name
@@ -238,42 +175,18 @@ class NameCollision(Exception):
 
 
 class SessionEndedMidTurn(Exception):
-    """Raised by `turn_sync` when the target session has already ended (or ended
-    between the caller's resolve and the .resume() call). The delegate seam
-    surfaces this as `ToolResult(ok=False, error="session_ended_mid_delegate")`.
-    """
+    pass
 
 
 class SessionBusy(TimeoutError):
-    """K356: `turn_sync` waited `lock_timeout_seconds` for the session's lock and another turn
-    still held it. The shutdown sweep passes a limit so one stuck session cannot hold the quit."""
+    pass
 
 
 class FreshSessionRequiresUserMessage(Exception):
-    """Sprint 217a: raised by `turn_sync` when the session's record is empty
-    (no envelopes on disk yet) and the resume event is not a `UserMessage`.
-    A fresh session opens via `Runtime.run(topology)` with a `first_message`
-    producer emitting the first `UserMessage`; other kinds cannot open a run
-    in that shape. `_shutdown_all_sessions` catches this and buckets the
-    session as `skipped_fresh`, transitioning the manifest to `"ended"`
-    without opening the record.
-    """
+    pass
 
 
 class TornRecordOnResume(Exception):
-    """Sprint 220b: raised by `turn_sync` when a session's record directory
-    exists but `read_record` raises (RecordGapError, TornFrameError,
-    CRCMismatchError, FsyncError, or any IO error). The daemon refuses to
-    dispatch either primitive: `Runtime.run` on a directory with existing
-    sealed segments would double-head the record; `Runtime.resume` would
-    inherit the torn tail. The session is halted in-place — status flips
-    to `interrupted`, the SSE stream stays readable, and the manifest
-    carries the surfaced error text for the operator. Prior behavior
-    (session_registry `_record_has_envelopes` swallowed every exception
-    and returned False) silently dispatched `Runtime.run` on a corrupted
-    record — reproduced by any process crash mid-turn.
-    """
-
     def __init__(self, session_id: str, record_root: Path, cause: BaseException) -> None:
         super().__init__(
             f"session {session_id!r}: record at {record_root} is torn ({type(cause).__name__}: "
@@ -285,24 +198,13 @@ class TornRecordOnResume(Exception):
         self.cause = cause
 
 
-# what `interrupt` returns when the turn is in flight but cannot take the cancel yet — its
-# loop is busy (a bootstrap reading the record) or not yet created. The cancel is kept and runs as
-# soon as the loop is free; the turn then ends `Returned` `interrupted` (K354).
 PENDING_INTERRUPT: dict[str, Any] = {"kind": "pending", "instance": "", "parent": None}
 
 
 class TurnHandle:
-    """The running turn's event loop, task, and Runtime — populated by
-    `_run_resume_sync`, read by `interrupt` to reach the worker thread's
-    event loop without holding the per-session lock. `pending` holds an interrupt that arrived
-    before the loop existed, as (session_id, tier) (K355); the worker schedules it on the loop it
-    creates."""
-
     __slots__ = ("loop", "task", "runtime", "pending", "record_root_key")
 
     def __init__(self) -> None:
-        # The run's record root as `record_root_key` normalises it, so a descent-scope interrupt
-        # reaches this turn by the path the caller holds (`SessionRegistry.running_handle_at`).
         self.record_root_key: str | None = None
         self.loop: asyncio.AbstractEventLoop | None = None
         self.task: asyncio.Task[Any] | None = None
@@ -311,22 +213,16 @@ class TurnHandle:
 
 
 def record_root_key(record_root: str | Path) -> str:
-    """The key for a record root: the resolved absolute path, so a relative and an absolute
-    spelling of one root reach the same running turn."""
     return str(Path(record_root).resolve())
 
 
 SessionTopologyFactory = Callable[
-    ["SessionManifest", Any],  # (manifest, first_turn_user_message | None) → topology
+    ["SessionManifest", Any],
     "Topology",
 ]
 
 
 def _atomic_write_json(path: Path, data: Any) -> None:
-    """Write `data` to `path` atomically: write to a temp file in the same dir,
-    fsync it, then rename. Rename-in-same-fs is atomic on POSIX; a crash mid-write
-    leaves `path` at its prior good state or absent, never partially written.
-    """
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_str = tempfile.mkstemp(prefix=".tmp.", dir=str(path.parent))
     tmp = Path(tmp_str)
@@ -342,43 +238,10 @@ def _atomic_write_json(path: Path, data: Any) -> None:
 
 
 class _SessionNameIndex:
-    """The name → session_id index and the manifest catalog as a set of sessions.
-
-    Owns the two naming reads (`by_name`, `get`), the set views (`list_all`,
-    `list_children`, `descendants`), the on-disk lifecycle of a session's
-    directory and name entry (`create`, `set_name`, `delete`, `has_session_dir`),
-    and the boot scan that rebuilds the in-memory catalog from disk. Reads and
-    writes the shared state through `self._reg` (`_by_name`, `_manifests`,
-    `_base`, `_manifest_write_lock`); the persistent name index lives at
-    `by-name.json` under the `_FlockedIndex` lock.
-    """
-
     def __init__(self, reg: "SessionRegistry") -> None:
         self._reg = reg
 
-    # ── boot scan ──────────────────────────────────────────────────────────
-
     def boot_scan(self) -> list[str]:
-        """Rebuild the in-memory registry from disk. Called once at daemon start.
-
-        Reads `by-name.json` under a shared flock (concurrent readers OK). Walks
-        every `<session_id>/` under `base` and, for each manifest present,
-        classifies status against the record's last envelope: `substrate.RunFinalised`
-        → `ended`; `substrate.TerminationMatched(decision="pause-await-input")` →
-        `parked`; anything else → `interrupted`.
-
-        Rewrites each manifest whose on-disk status disagrees with reality.
-        Returns the list of session directories whose manifests were skipped
-        because they could not be parsed — the daemon reports the count on
-        stderr so a corrupt manifest does not vanish silently (review finding 12).
-
-        The daemon runs this on a background thread while requests are served.
-        Each entry is published as a compare-and-set under `_manifest_write_lock`: the scan
-        notes the in-memory manifest before reading disk and publishes only if that entry is
-        still the same object, so a create, PATCH or turn that landed meanwhile is never
-        overwritten by the scan's older copy. The name index is pruned under its flock against
-        the index as it stands at the end, so a name created mid-scan survives.
-        """
         reg = self._reg
         skipped: list[str] = []
         with reg._manifest_write_lock:
@@ -386,7 +249,7 @@ class _SessionNameIndex:
         for session_dir in sorted(reg._base.iterdir()):
             if not session_dir.is_dir():
                 continue
-            if session_dir.name == "wt":  # git-worktree subtree; not a session
+            if session_dir.name == "wt":
                 continue
             manifest_path = session_dir / _MANIFEST_FILENAME
             if not manifest_path.exists():
@@ -398,37 +261,22 @@ class _SessionNameIndex:
             except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
                 skipped.append(session_dir.name)
                 continue
-            # `"ended"` is terminal (SessionEnded fired or the daemon flipped
-            # a fresh session at shutdown). Never re-derive it: `_scan_record_status`
-            # returns `"parked"` for a missing record dir, which would overwrite
-            # a fresh-session shutdown that had no record to write to. This was
-            # the shape 's shutdown path exposed — surfaced by the
-            # `test_fresh_session_transitions_to_ended_and_survives_reboot` test.
             if manifest.status == SessionStatus.ENDED:
                 true_status = SessionStatus.ENDED
             else:
                 true_status = _scan_record_status(Path(manifest.record_root))
             with reg._manifest_write_lock:
                 if reg._manifests.get(manifest.session_id) is not seen:
-                    continue  # a request changed this session during the scan; its copy is newer
+                    continue
                 if true_status != manifest.status:
                     manifest = _replace(manifest, status=true_status)
                     _atomic_write_json(manifest_path, _manifest_to_dict(manifest))
                 reg._manifests[manifest.session_id] = manifest
-            # the next turn_index is NOT derived here. Scanning
-            # every record at boot cost 6.9 of 7.1 s over 3,079 sessions
-            # (measured 2026-10-01) for a number only a session that takes
-            # another turn needs. `next_turn_index` derives it on first use.
-        # Prune by-name entries whose manifests dropped off disk, against the index as it stands
-        # now: a name a request created during the scan is in it and its manifest is published.
-        # Lock order is the write lock, then the flock, as in set_name and delete.
         with reg._manifest_write_lock, _flocked(reg._base / _BY_NAME_FILENAME) as index:
             for name in [n for n, sid in index.items() if sid not in reg._manifests]:
                 del index[name]
             reg._by_name = dict(index)
         return skipped
-
-    # ── create / rename ────────────────────────────────────────────────────
 
     def create(
         self,
@@ -452,20 +300,6 @@ class _SessionNameIndex:
         continued_session: str | None = None,
         make_repository: bool = True,
     ) -> SessionManifest:
-        """Register a new session. Atomic against by-name.json under `fcntl.flock`.
-
-        If `name` is set and already in the index, raises `NameCollision` with
-        the existing session_id. The caller shapes the 409 response.
-
-        K315: the workspace is made a git repository when it is not inside one
-        (`workspace.ensure_repository`). With `branch`, the session works in its own
-        worktree of that repository, on that branch, under `<base>/wt/<session_id>`, and its
-        manifest names the worktree with shape `worktree`.
-
-        K349: `make_repository=False` leaves a workspace that is not inside a repository as a
-        plain folder (a folder holding repositories, which is not one itself). A branch needs a
-        repository, so the two together raise ValueError.
-        """
         reg = self._reg
         _check_controls(length, tone, handoff)
         from .workspace import ensure_repository, make_worktree
@@ -497,14 +331,6 @@ class _SessionNameIndex:
             handoff=handoff,
             continued_session=continued_session,
         )
-        # Sprint 223e race fix: bridge finds a session by_name and dispatches
-        # a turn immediately after create. Under flock, the by-name.json write
-        # is safe, but if `_manifests[session_id] = manifest` lands AFTER the
-        # flock releases, a concurrent bridge caller sees the name in the
-        # index and calls `turn_sync`, which reads `_manifests.get(session_id)`
-        # and raises KeyError before this thread finishes. Do the mkdir +
-        # manifest.json + _manifests write INSIDE the flock so the whole
-        # create commits atomically from a concurrent reader's perspective.
         session_dir = reg._base / session_id
         if name is not None:
             with _flocked(reg._base / _BY_NAME_FILENAME) as index:
@@ -522,14 +348,6 @@ class _SessionNameIndex:
         return manifest
 
     def set_name(self, session_id: str, name: str) -> SessionManifest:
-        """Rename a session. Atomic against by-name.json. Raises `NameCollision`
-        if the name is already in use by a different session.
-
-        Red-team finding 4 (2026-08-26): the read-modify-write on
-        ``_manifests[session_id]`` holds ``_manifest_write_lock`` so a
-        concurrent ``update_status`` (called by ``turn_sync`` on turn
-        completion) does not clobber this write or vice-versa.
-        """
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
@@ -551,8 +369,6 @@ class _SessionNameIndex:
             reg._manifests[session_id] = updated
         return updated
 
-    # ── lookups ────────────────────────────────────────────────────────────
-
     def by_name(self, name: str) -> str | None:
         return self._reg._by_name.get(name)
 
@@ -565,15 +381,9 @@ class _SessionNameIndex:
             return list(reg._manifests.values())
 
     def list_children(self, parent_id: str) -> list[SessionManifest]:
-        """Sprint 225b: return every manifest whose composite_of == parent_id.
-        Used by the daemon's end/delete cascade. O(n) scan of the in-memory
-        catalog — a small n; the daemon holds sessions in the hundreds, not
-        millions."""
         return [m for m in self._reg.list_all() if m.composite_of == parent_id]
 
     def descendants(self, parent_id: str) -> list[SessionManifest]:
-        """Every session under `parent_id` through `composite_of`, deepest first, so ending them in
-        order ends a child before its parent (kernel K333: delegate children nest)."""
         reg = self._reg
         out: list[SessionManifest] = []
         seen = {parent_id}
@@ -590,45 +400,13 @@ class _SessionNameIndex:
         return out
 
     def has_session_dir(self, session_id: str) -> bool:
-        """True iff `<base>/<sid>/` exists on disk. Used to tell a
-        deleted-but-once-alive session (session dir present, manifest
-        gone — return 410) from a never-existed one (no dir — return
-        404). A never-run session's session_dir carries manifest.json
-        but no record/ subdir; after DELETE the manifest.json is
-        unlinked but the session_dir stays.
-        """
         return (self._reg._base / session_id).exists()
 
     def delete(self, session_id: str) -> SessionManifest:
-        """Remove a session from the registry: manifest file, by-name entry, per-
-        session lock. **The record directory stays** — SDD hard rule 12 says the
-        audit trail is the work, and the record is the durable evidence of what
-        the session did. A user who wants the record dir gone deletes it by hand
-        under `~/.substrate/sessions/<session_id>/record/`. Returns the manifest
-        that was removed; raises `KeyError` on unknown session_id.
-
-        Piece-B review finding 4: a delete during an in-flight `turn_sync`
-        used to race — the turn's tail `update_status` call would find the
-        manifest already gone and raise `KeyError` from inside the running
-        turn, surfacing to the caller as a generic 500. The fix is to hold
-        the per-session `threading.Lock` for the delete, so an in-flight
-        turn completes cleanly first. Subsequent turn_sync callers waiting
-        on the same lock find the manifest gone under the lock and get
-        ``SessionEndedMidTurn`` by the existing under-lock re-check.
-
-        Red-team finding 1 (2026-08-26): the lock acquire is bounded at
-        30s. If an in-flight turn is still holding the lock after 30s,
-        ``TimeoutError`` propagates to the caller (the server returns 500).
-        This prevents an adversary from pinning ThreadingHTTPServer worker
-        threads for 600s per DELETE by targeting busy sessions.
-        """
         reg = self._reg
         manifest = reg._manifests.get(session_id)
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
-        # turns have no time limit (), so a running turn could hold
-        # the lock past the 30 s bound below and every delete mid-turn failed. Interrupt it first,
-        # as quit and `/end` do; the turn parks within milliseconds and releases the lock.
         if manifest.status == SessionStatus.RUNNING:
             reg.interrupt(session_id, tier="hard")
         threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
@@ -638,39 +416,26 @@ class _SessionNameIndex:
                 f"30s (an in-flight turn is still running)"
             )
         try:
-            # also under the manifest-write lock, so a setter cannot read the
-            # manifest before this removal and write it back after.
             with reg._manifest_write_lock:
-                # Re-check under the lock: a concurrent second delete may have
-                # already removed the manifest by the time we acquire.
                 manifest = reg._manifests.get(session_id)
                 if manifest is None:
                     raise KeyError(f"unknown session_id {session_id!r}")
-                # Remove the by-name entry under the flock so a concurrent
-                # `set_name` or `create` sees the removal atomically.
                 if manifest.name is not None:
                     with _flocked(reg._base / _BY_NAME_FILENAME) as index:
                         if index.get(manifest.name) == session_id:
                             del index[manifest.name]
                         reg._by_name = dict(index)
-                # Remove the manifest file. Leave the record dir alone.
                 manifest_path = reg._base / session_id / _MANIFEST_FILENAME
                 try:
                     manifest_path.unlink()
                 except FileNotFoundError:
-                    pass  # already gone; idempotent
-                # Drop the in-memory catalog + lock. A turn_sync caller still
-                # waiting on the lock finds `_manifests.get(...)` returning None
-                # under the lock and raises SessionEndedMidTurn — the caller's
-                # existing 410 branch handles it.
+                    pass
                 reg._manifests.pop(session_id, None)
                 reg._turn_threading_locks.pop(session_id, None)
         finally:
             threading_lock.release()
         _stop_background_tasks(self._reg, session_id, "its session was deleted")
         return manifest
-
-    # ── by-name index read/write ─────────────────────────────────────────────
 
     def _read_by_name_index(self) -> dict[str, str]:
         path = self._reg._base / _BY_NAME_FILENAME
@@ -692,90 +457,26 @@ class _SessionNameIndex:
 
 
 class _SessionManifestStore:
-    """One session's manifest as mutable state.
-
-    Owns the PATCH-style setters (`set_tools`, `set_per_turn`,
-    `set_driver_params`, `set_bundle`, `set_controls`, `set_driver`), the
-    status transition (`update_status`), the application-event write
-    (`append_event`), and the `_update_manifest` read-modify-write that each of
-    them funnels through under `_manifest_write_lock`. Reads and writes the
-    shared `_manifests` catalog through `self._reg`.
-    """
-
     def __init__(self, reg: "SessionRegistry") -> None:
         self._reg = reg
 
     def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
-        """Sprint 217e: change the session's tool allow-list. `None` and `()`
-        both mean unrestricted; a non-empty tuple filters `file_and_shell_suite(workspace, ...)`
-        down to those names before the topology is built. The next
-        `Runtime.resume` reads the new list via `_build_session_topology_from_manifest`;
-        the in-flight turn (if any) completes on its prior tool set.
-
-        Writes through `_update_manifest`, so a concurrent `update_status` from
-        `turn_sync` cannot clobber this write, and a running turn does not block it.
-
-        Raises `KeyError` on unknown session_id.
-        """
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         return reg._update_manifest(session_id, tools=tools)
 
     def set_per_turn(self, session_id: str, per_turn: str) -> SessionManifest:
-        """Sprint 223d: change the session's per-turn prefix (spec the topology-layer contract).
-        Same lock/write shape as `set_tools`. Empty string clears the prefix.
-        The next `Runtime.resume` reads the new value via
-        `_build_session_topology_from_manifest`.
-
-        Raises `KeyError` on unknown session_id.
-        """
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         return reg._update_manifest(session_id, per_turn=per_turn)
 
     def set_driver_params(self, session_id: str, params: dict[str, Any] | None) -> SessionManifest:
-        """Change the per-session driver params mid-flight (piece G ).
-
-        `params` shape (all optional; unset keys mean "use responder default"):
-          - "think"      (bool)             — Ollama thinking mode
-          - "max_tokens" (int ≥ 0)          — cap; 0 = uncapped
-          - "timeout"    (float > 0.0)      — request timeout, seconds
-          - "num_ctx"    (int ≥ 1)          — Ollama context window override
-          - "driver_version" (str)          — CLI model chosen in the version picker
-          - "cache_layout" (bool)           — session-stable texts on the system channel
-                                               (the daemon checks the driver)
-          - "script"     (list)             — a deterministic session's [tool, args] calls
-                                               ()
-          - "reasoning_effort" (str)        — a driver-defined reasoning level, shape-validated;
-                                               the driver judges support
-
-        None clears every override — the resolver builds Responders with
-        pure defaults again. An unknown key or wrong type raises
-        ValueError (surfaced as 400 at the daemon boundary).
-
-        In-memory catalog and manifest.json update atomically. The next
-        `Runtime.resume` builds a fresh Responder via
-        `_daemon_driver_resolver(driver, params)` — the cache key changes,
-        so a new Responder instance lands. Existing turn-in-flight
-        completes on its prior Responder; the next turn sees the new one.
-
-        Same lock discipline as `set_driver` / `set_bundle` (red-team
-        finding 4, 2026-08-26).
-
-        Raises `KeyError` on unknown session_id;
-        `ValueError` on unknown params key or wrong type.
-        """
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         if params is not None:
-            # allowed-keys map keyed by DriverParamKey members
-            # instead of raw strings. Any drift between the wire key and
-            # a downstream check now trips at import time, not at a silent
-            # missed-branch. DriverParamKey members compare `==` with str
-            # so existing wire-shape passthrough is unchanged.
             allowed: dict[DriverParamKey, type | tuple[type, ...]] = {
                 DriverParamKey.THINK: bool,
                 DriverParamKey.MAX_TOKENS: int,
@@ -798,7 +499,6 @@ class _SessionManifestStore:
                 if key not in params:
                     continue
                 value = params[key]
-                # bool is a subclass of int; guard bool-vs-int mixups first.
                 if key_enum is DriverParamKey.CACHE_LAYOUT and not isinstance(value, bool):
                     raise ValueError(
                         f"driver_params.cache_layout must be a bool; got {type(value).__name__}"
@@ -822,10 +522,6 @@ class _SessionManifestStore:
                     raise ValueError(
                         f"driver_params.{key} must be {exp_name}; got {type(value).__name__}"
                     )
-                # isinstance above narrowed value; cast to a typed local so
-                # mypy --strict tracks the comparison. int/float(value) rejects
-                # `object` under call-overload, and the isinstance narrowing
-                # gets erased at branch entry — cast is the least-noisy fix.
                 if key_enum is DriverParamKey.SCRIPT and not all(
                     isinstance(step, list)
                     and len(step) == 2
@@ -856,39 +552,10 @@ class _SessionManifestStore:
         return reg._update_manifest(session_id, driver_params=params)
 
     def set_bundle(self, session_id: str, bundle: str | None) -> SessionManifest:
-        """Change the bundle attached to a session mid-flight. In-memory
-        catalog and manifest.json both update atomically. The next
-        `Runtime.resume` builds `session_topology` with the new bundle's
-        assembled seed — mid-turn swaps are not attempted (the in-flight
-        turn, if any, completes on its prior seed; the next turn's
-        UserMessage.assembled_prompt carries the new seed prefix).
-
-        Sprint 032b (piece-G prereq for 's mid-session bundle
-        picker): lifts `bundle` from `_NOT_YET` to `_PATCHABLE` in
-        `substrate-ui/server.py::_session_patch`. Bundle name is validated
-        by attempting `load_bundle(name)`; an unknown bundle raises
-        `BundleNotFoundError` (surfaced as 400 at the daemon boundary).
-        `None` clears any attached bundle (reverts to the shipped default
-        the next turn assembles).
-
-        No `TranscriptCompacted` envelope is written to the record — no
-        compaction happens; only the seed shape changes at the next turn.
-        Emitting a compaction signal for a non-compaction event would be
-        false instrumentation. The UI's `BUNDLE_ATTACHED{session_id,
-        bundle, prior_bundle}` (vocab v0.7) is the observable event; the
-        record shows the effect at next turn via `UserMessage.assembled_prompt`.
-
-        Same lock discipline as `set_driver` (red-team finding 4, 2026-08-26).
-
-        Raises `KeyError` on unknown session_id;
-        `substrate.session.bundles.BundleNotFoundError` on unknown bundle name.
-        """
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         if bundle is not None:
-            # Validate against the substrate bundle catalog. An unknown name
-            # fails here, not silently at next-turn seed assembly.
             from .bundles import load_bundle
 
             load_bundle(bundle)
@@ -902,10 +569,6 @@ class _SessionManifestStore:
         tone: str | None,
         handoff: str | None = None,
     ) -> SessionManifest:
-        """Kernel K296: change the Length and Tone positions. The next turn's topology carries them;
-        the model step writes `SessionChanged` for each that differs from the record, and
-        `session_prompt` writes the `control` source again (§ T). Raises KeyError on an unknown
-        session, ValueError on an unknown position."""
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
@@ -913,34 +576,12 @@ class _SessionManifestStore:
         return reg._update_manifest(session_id, length=length, tone=tone, handoff=handoff)
 
     def set_language(self, session_id: str, language: bool) -> SessionManifest:
-        """toggle the language module for a session. The next turn's topology build
-        reads `manifest.language` (substrate-ui server.py passes it to session_topology), so a
-        mid-session flip reaches the next turn. Raises KeyError on unknown session_id."""
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         return reg._update_manifest(session_id, language=language)
 
     def set_driver(self, session_id: str, driver: str) -> SessionManifest:
-        """Change the driver for a session. In-memory catalog and manifest.json
-        both update atomically. The next `Runtime.resume` builds
-        `session_topology` with the new driver — mid-turn swaps are not
-        attempted (the in-flight turn, if any, completes on its prior
-        driver; the next turn resolves the new driver via
-        `_daemon_driver_resolver`).
-
-        Sprint 215c: driver STRING validation is deferred to
-        `_daemon_driver_resolver` at next-turn build time. A caller passing
-        a string that resolves to `OllamaResponder(model=<bad tag>)` sees
-        the failure on the next /turn, not at PATCH time. The daemon-side
-        Ollama-tag round-trip is a piece-B follow-up if needed.
-
-        Red-team finding 4 (2026-08-26): writes through ``_update_manifest``
-        so a concurrent ``update_status`` from ``turn_sync`` does not clobber
-        this write or vice-versa; a running turn does not block it.
-
-        Raises `KeyError` on unknown session_id.
-        """
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
@@ -949,23 +590,6 @@ class _SessionManifestStore:
     def append_event(
         self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
     ) -> dict[str, Any]:
-        """Write an application event to the session's record, during a turn or between turns
-        (editor shared item 0(d)). A view's edit is the use: the person saved a file, and the
-        record says so beside the session's own edits.
-
-        Between turns the per-session lock is free: the event goes through `append_at_rest`,
-        which appends it without starting a turn. During a turn the lock is held: the event goes
-        through the running turn's `Runtime.inject_event`, on the turn's own loop, and only while
-        the run there is still running, so an event queued as the turn pauses is not left on an
-        inbox nobody drains. In the moments a turn is starting or ending (lock held, no running
-        run), it waits for either path, up to `timeout_seconds`.
-
-        Returns `{"written": "at_rest", "seq": <int>}` or `{"written": "live", "seq": None}` (an
-        injected event's seq is assigned by the run's writer, after this returns). Raises
-        `KeyError` for an unknown session, `RecordNotAtRestError` for a session with no
-        record yet, a record left mid-turn, or an ended session (an edit does not start a new run),
-        `TimeoutError` when neither path opened in time.
-        """
         import concurrent.futures
 
         reg = self._reg
@@ -1009,32 +633,20 @@ class _SessionManifestStore:
                     if fut.result(timeout=1.0):
                         return {"written": "live", "seq": None}
                 except (RuntimeError, concurrent.futures.TimeoutError):
-                    pass  # the turn's loop closed or is ending: wait for the lock below
+                    pass
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError(
                     f"append_event({session_id!r}): no running turn and the per-session lock "
                     f"not acquired within {timeout_seconds}s"
                 )
-            # Wait on the lock itself, briefly, then look for a running turn again.
             if threading_lock.acquire(timeout=min(0.05, remaining)):
                 threading_lock.release()
-
-    # ── status transitions ────────────────────────────────────────────────
 
     def update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
         return self._reg._update_manifest(session_id, status=status)
 
     def _update_manifest(self, session_id: str, **fields: Any) -> SessionManifest:
-        """One read-modify-write of a session's manifest, under `_manifest_write_lock`.
-
-        the setters used to take the per-session TURN lock for this, which a turn
-        holds for its whole run (no time limit). A rename or a driver change
-        sent mid-turn then waited for the model to finish, against their own contract ("the
-        in-flight turn completes on its prior driver; the next turn sees the new one"). Each
-        invariant now has its own lock, held only for its critical section (lock splitting;
-        Goetz et al., Java Concurrency in Practice, §11.4): the turn lock serializes turns, this
-        one makes each manifest write atomic against the others (red-team finding 4)."""
         reg = self._reg
         with reg._manifest_write_lock:
             manifest = reg._manifests.get(session_id)
@@ -1049,23 +661,8 @@ class _SessionManifestStore:
 
 
 class _SessionTurnDispatcher:
-    """Running a turn against a standing session.
-
-    Owns the turn seam (`turn_sync`), the queue cap (`try_enqueue_turn`,
-    `dequeue_turn`, `turn_queue_cap`), the per-session turn counter
-    (`next_turn_index`, `advance_turn_index`), and the in-flight cancel
-    (`interrupt`). The worker-thread drivers (`_run_run_sync`,
-    `_run_resume_sync`) and the cancel scheduling live at module scope; this
-    service reaches them and reads and writes the shared turn state through
-    `self._reg` (`_turn_threading_locks`, `_running_handles`, `_queue_depths`,
-    `_queue_depth_lock`, `_next_turn_index`, `_turn_queue_cap`,
-    `_session_topology_factory`).
-    """
-
     def __init__(self, reg: "SessionRegistry") -> None:
         self._reg = reg
-
-    # ── standing-session turn (delegate path 1 + POST /api/session/<id>/turn) ─
 
     def turn_sync(
         self,
@@ -1076,30 +673,6 @@ class _SessionTurnDispatcher:
         resume_event_builder: Callable[[SessionManifest, Path], Any] | None = None,
         lock_timeout_seconds: float | None = None,
     ) -> tuple[SessionManifest, Path]:
-        """Run one turn against a standing session synchronously. Called from
-        the delegate seam inside tool_loop's worker thread — NOT
-        from the daemon's asyncio loop. Returns `(final_manifest, record_root)`.
-
-        Serializes on the per-session `threading.Lock`, so two concurrent parents
-        delegating to the same standing session FIFO-queue on this call rather
-        than racing the same record's Runtime lock. Rebuilds the session's
-        topology via the injected `session_topology_factory` and drives one
-        `Runtime.resume` call in a fresh event loop.
-
-        Status transition: a resume that returns `RunResult(status="finalised")`
-        writes the manifest to `"ended"` and returns cleanly — the caller
-        (delegate) reads the turn's reply off the record (`vocabulary.turn_replies`) and folds
-        the answer back. `/exit` mid-turn is a legitimate finalisation and no
-        exception is raised for it.
-
-        Raises `KeyError` on unknown session_id; `SessionEndedMidTurn` when the
-        session's status is already `"ended"` at call time (or has transitioned
-        to `"ended"` by the time the per-session lock is acquired). Raises
-        `RuntimeError` if no `session_topology_factory` was injected at
-        construction. Post-review 2026-08-26 finding 5: an earlier docstring
-        promised a mid-turn `SessionEndedMidTurn` raise; the code never
-        delivered one and the promise is trimmed.
-        """
         reg = self._reg
         if reg._session_topology_factory is None:
             raise RuntimeError(
@@ -1111,7 +684,6 @@ class _SessionTurnDispatcher:
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
-        # `lock_timeout_seconds` bounds the wait for the lock; None waits as before.
         if not threading_lock.acquire(
             timeout=-1 if lock_timeout_seconds is None else lock_timeout_seconds
         ):
@@ -1124,33 +696,15 @@ class _SessionTurnDispatcher:
                 raise SessionEndedMidTurn(
                     f"session {session_id!r} vanished before the turn started"
                 )
-            # Architect ruling 2026-09-25: an ended session still accepts turns.
-            # The record is the conversation and a RunFinalised tail does not stop
-            # another resume from appending, so the refusal was policy. The status
-            # flips to parked under the lock and Runtime.resume continues the record.
             if live_manifest.status == SessionStatus.ENDED:
                 live_manifest = reg.update_status(session_id, SessionStatus.PARKED)
             record_root = Path(live_manifest.record_root)
-            # Sprint 214a: `resume_event_builder` runs UNDER the lock so record-derived
-            # state (like next turn_index computed from the reviewer's tail) is atomic
-            # with the write. Two concurrent callers thus see two different next-turn
-            # values, not the same pre-lock snapshot. When only `resume_event` is
-            # given, it is used verbatim.
             if resume_event_builder is not None:
                 effective_resume_event = resume_event_builder(live_manifest, record_root)
             else:
                 if resume_event is None:
                     raise ValueError("turn_sync: pass either resume_event or resume_event_builder")
                 effective_resume_event = resume_event
-            # Sprint 217a: compose `Runtime.run` for the first turn on a fresh
-            # record and `Runtime.resume` for every turn after. An empty record
-            # was the source of finding 16: the previous shape called
-            # `Runtime.resume` on a fresh root and `_resume_bootstrap` saw
-            # `max_seq == -1`, injected the resume event as the first envelope,
-            # and skipped `substrate.RunStarted`. Now the daemon composes the
-            # two primitives: `.run()` on empty (with a `first_message` producer
-            # that emits the first UserMessage from an initial), `.resume()`
-            # otherwise. Neither `Runtime.run` nor `Runtime.resume` changes.
             from . import UserMessage
             from .vocabulary import CONTINUED_SLASH_SOURCE
 
@@ -1158,18 +712,10 @@ class _SessionTurnDispatcher:
             if record_state == "torn":
                 if torn_cause is None:
                     raise RuntimeError("_record_state reported a torn record without its cause")
-                # Halt in place: flip the manifest to "interrupted" so
-                # subsequent turns short-circuit instead of retrying the
-                # same dispatch and re-crashing on the same torn tail.
                 reg.update_status(session_id, SessionStatus.INTERRUPTED)
                 raise TornRecordOnResume(session_id, record_root, torn_cause)
             is_fresh_record = record_state == "empty"
             if is_fresh_record:
-                # Fresh session: the resume_event must be a UserMessage so the
-                # `first_message` producer can emit it as the first envelope.
-                # SIGTERM shutdown (or any other non-UserMessage first-turn caller)
-                # gets a typed refusal; `_shutdown_all_sessions` catches it and
-                # buckets under `skipped_fresh`.
                 if not isinstance(effective_resume_event, UserMessage):
                     raise FreshSessionRequiresUserMessage(
                         f"session {session_id!r} has no record yet; the first-turn "
@@ -1179,9 +725,6 @@ class _SessionTurnDispatcher:
                 factory = reg._session_topology_factory(live_manifest, effective_resume_event)
             else:
                 factory = reg._session_topology_factory(live_manifest, None)
-            # the manifest says a turn is in flight while one is. It said the
-            # previous turn's `parked` until this turn ended, so no reader could tell a running
-            # turn from one that died without parking.
             reg.update_status(session_id, SessionStatus.RUNNING)
             turn_handle = TurnHandle()
             turn_handle.record_root_key = record_root_key(record_root)
@@ -1203,14 +746,9 @@ class _SessionTurnDispatcher:
                         handle_out=turn_handle,
                     )
             except (RecordGapError, CRCMismatchError) as exc:
-                # The resume's own read found the record damaged past its first frame.
                 reg.update_status(session_id, SessionStatus.INTERRUPTED)
                 raise TornRecordOnResume(session_id, record_root, exc) from exc
             except BaseException:
-                # a turn that raises (a timeout the caller set, a cancel, a kernel
-                # error) used to leave the manifest at the previous turn's status and the cached
-                # turn counter unadvanced, though the record already held this turn's UserMessage:
-                # the next turn reused its turn_index. The record decides both instead.
                 reg._next_turn_index.pop(session_id, None)
                 try:
                     reg.update_status(session_id, _scan_record_status(record_root))
@@ -1227,8 +765,6 @@ class _SessionTurnDispatcher:
             else:
                 new_status = SessionStatus.PARKED
             updated = reg.update_status(session_id, new_status)
-            # Only a turn that appended a live UserMessage is a turn: a resume on another event
-            # (the shutdown's) adds none, and advancing on it numbered the next message one ahead.
             if isinstance(effective_resume_event, UserMessage) and (
                 effective_resume_event.slash_source != CONTINUED_SLASH_SOURCE
             ):
@@ -1239,15 +775,7 @@ class _SessionTurnDispatcher:
         finally:
             threading_lock.release()
 
-    # ── queue cap ──────────────────────────────────────────────────────────
-
     def try_enqueue_turn(self, session_id: str) -> tuple[bool, int]:
-        """Increment the session's queued-turn depth if it is below the cap.
-        Returns `(admitted, depth)`. If `admitted` is False, `depth` equals
-        the cap (the caller's would-be position). The caller MUST pair a
-        successful admission with `dequeue_turn(session_id)` in a `finally`
-        block, or the counter leaks.
-        """
         reg = self._reg
         with reg._queue_depth_lock:
             depth = reg._queue_depths.get(session_id, 0)
@@ -1269,10 +797,6 @@ class _SessionTurnDispatcher:
         return self._reg._turn_queue_cap
 
     def next_turn_index(self, session_id: str) -> int:
-        """F14: the next turn_index for this session. The first call for a
-        known session scans its record once (lazy, not at
-        boot); later calls read the in-memory counter. Returns 0 for
-        unknown sessions."""
         reg = self._reg
         cached = reg._next_turn_index.get(session_id)
         if cached is not None:
@@ -1283,7 +807,6 @@ class _SessionTurnDispatcher:
         return value
 
     def advance_turn_index(self, session_id: str) -> None:
-        """F14: increment the turn counter after a successful turn."""
         reg = self._reg
         reg._next_turn_index[session_id] = reg.next_turn_index(session_id) + 1
 
@@ -1294,34 +817,6 @@ class _SessionTurnDispatcher:
         tier: str = "hard",
         record_root: str | None = None,
     ) -> dict[str, Any] | None:
-        """Sprint 217d + Phase 8 item 5: cancel a running producer through the
-        `Runtime.cancel_producer` substrate primitive. Reaches the worker
-        thread's event loop through `_running_handles.loop` and schedules a
-        lookup+cancel closure via `call_soon_threadsafe` so the primitive runs
-        on the loop it belongs to (the primitive's own thread-safety
-        contract).
-
-        Two tiers:
-
-        - `tier="hard"` (default; matches the pre-Phase-8 behavior when
-          nothing else can cancel): walks `runtime.live_instances()` in the order
-          `model` then `tool`. Whichever kind has a live producer, that is
-          the one cancelled. The tool arm lets a user stop a runaway tool
-          call that the model producer cannot reach.
-        - `tier="soft"`: does NOT cancel a live tool. If a model producer is
-          live, cancels it (same as hard for a model). If a tool is live,
-          returns a synthetic ref `{kind: "signal", instance: "soft",
-          parent: null}` so the caller knows the tier landed as a signal
-          rather than a cancel. The signal envelope
-          (`InterruptRequested(tier="soft")`) is recorded by items 6-7 on the
-          producer side; this method's job is to say "the request was
-          received."
-
-        Returns the cancelled producer's ProducerRef dict when a cancel was
-        dispatched, the soft-signal synthetic ref when tier=soft with a live
-        tool, or None when no producer is running for this session (parked,
-        no handle, runtime not yet live).
-        """
         import concurrent.futures
 
         reg = self._reg
@@ -1333,17 +828,12 @@ class _SessionTurnDispatcher:
         loop = handle.loop
         parent_runtime = handle.runtime
         if loop is None or parent_runtime is None:
-            # the turn is accepted and its worker has not yet made its loop. Keep the
-            # request; the worker schedules it on the loop it creates.
             if record_root is None:
                 handle.pending = (session_id, tier)
                 if handle.loop is not None and handle.runtime is not None:
                     _schedule_cancel(session_id, handle.runtime, handle.loop, tier)
                 return dict(PENDING_INTERRUPT)
             return None
-        # Phase 8 item 9 descent-scope routing: when the caller names a `record_root`, reach the
-        # child's running handle by that path. A delegate child runs through `turn_sync`, so the
-        # registry holds its handle (and the `Runtime` it made) in `_running_handles`.
         if record_root is not None:
             child_handle = reg.running_handle_at(record_root)
             if child_handle is None:
@@ -1352,10 +842,7 @@ class _SessionTurnDispatcher:
             if child_runtime is None:
                 return None
             runtime = child_runtime
-            # The child runtime lives on the tool producer's worker thread's
-            # event loop — NOT the parent's. Use the child's loop for the
-            # threadsafe scheduling.
-            loop = child_runtime.loop  # public loop accessor
+            loop = child_runtime.loop
             if loop is None:
                 return None
         else:
@@ -1367,38 +854,10 @@ class _SessionTurnDispatcher:
         try:
             return fut.result(timeout=1.0)
         except concurrent.futures.TimeoutError:
-            # the loop is busy (a bootstrap reading the record). The cancel stays queued and
-            # runs when the loop frees; since K354 it then ends the turn.
             return dict(PENDING_INTERRUPT)
 
 
 class SessionRegistry:
-    """The daemon's in-memory session catalog + persistent name index.
-
-        Owns three pieces of state:
-          - `_by_name`: dict[str, str] mirroring `~/.substrate/sessions/by-name.json`.
-          - `_manifests`: dict[str, SessionManifest] keyed by session_id.
-          - `_turn_threading_locks`: dict[str, threading.Lock] — one lock per
-            session for turn serialization (per product spec §6 "one turn at a
-            time per session_id"). Every caller of `turn_sync` — delegate seam
-            (tool_loop worker thread) and daemon POST /turn handler
-            (ThreadingHTTPServer worker thread) — takes the same lock. The
-            earlier `_locks: dict[str, asyncio.Lock]` map is gone (piece-C
-            review finding 3).
-
-        Not thread-safe in the general sense; the daemon runs one event loop. No
-        process-level lock refuses a second daemon on the same store: one store
-        per daemon is the caller's job (each install names its own
-        `SUBSTRATE_HOME`). `fcntl.flock` on `by-name.json` protects that file
-        against corruption from ANY writer.
-    the facade owns the shared state above and composes three
-        services by job — `_SessionNameIndex` (the name index and the catalog as a
-        set of sessions), `_SessionManifestStore` (one session's manifest as
-        mutable state), `_SessionTurnDispatcher` (running a turn). Each public
-        method below delegates to the service that owns it; the state stays here on
-        the facade, where the daemon and the tests reach it.
-    """
-
     def __init__(
         self,
         base: Path | None = None,
@@ -1410,78 +869,24 @@ class SessionRegistry:
         self._base = Path(base) if base is not None else _sessions_base_default()
         self._by_name: dict[str, str] = {}
         self._manifests: dict[str, SessionManifest] = {}
-        # per-session queued-turn counter for the /turn queue cap.
-        # `try_enqueue_turn` increments under `_queue_depth_lock`; `dequeue_turn`
-        # decrements after the handler finishes. Depth includes the currently
-        # running turn plus every caller waiting on the per-session
-        # threading.Lock — a fifth caller against `cap=4` is refused.
         self._turn_queue_cap = int(turn_queue_cap)
         self._queue_depths: dict[str, int] = {}
         self._queue_depth_lock = threading.Lock()
-        # Sprint 215b: per-session handle to the running turn's event loop +
-        # Runtime, so POST /interrupt can reach cancel_producers across the
-        # thread boundary. Populated by turn_sync under the per-session lock;
-        # read by interrupt() WITHOUT the lock (intentionally — the interrupt
-        # must not block on a turn that holds the lock while running).
         self._running_handles: dict[str, TurnHandle] = {}
-        # F14: per-session next turn_index counter, eliminating the O(n)
-        # whole-record scan in _session_turn's _build closure. Populated at
-        # boot_scan from the record tail; incremented by turn_sync on
-        # completion. The counter lives here, not on SessionManifest, to
-        # avoid schema growth for a runtime-only optimization.
         self._next_turn_index: dict[str, int] = {}
-        # Per-session `threading.Lock` map. Every caller of turn_sync — the delegate
-        # seam (tool_loop worker thread) AND the daemon's POST
-        # /api/session/<id>/turn handler (ThreadingHTTPServer worker
-        # thread) — acquires the same lock; no two Runtime.resume calls race the
-        # same record's writer.
-        #
-        # Sprint 214a folded the piece-C review's finding 3: an earlier draft held
-        # a second `asyncio.Lock` map for a hypothetical async POST /turn handler.
-        # ThreadingHTTPServer dispatches every request on its own thread, so an
-        # asyncio.Lock in that path was wrong-primitive dead weight. One lock, one
-        # primitive, one invariant.
         self._turn_threading_locks: dict[str, threading.Lock] = {}
-        # guards manifest read-modify-writes only; never held across a turn.
         self._manifest_write_lock = threading.Lock()
-        # Sprint 213b: the callable the daemon injects at construction time to
-        # rebuild a `session_topology` factory for a given manifest. `turn_sync`
-        # invokes it once per call. When None (default), `turn_sync` raises so
-        # the registry can be constructed in tests that never exercise the seam.
         self._session_topology_factory: SessionTopologyFactory | None = session_topology_factory
-        # Card 445: the MCP channels of this service's sessions, by session id. The session build
-        # reaches it through `SessionConfig.channels`, the daemon's MCP endpoint through here.
         self.channels = McpChannels()
-        # Cause 4 (design r4:570, r4:577): the service takes a list of end-of-session callbacks,
-        # registered by whoever owns the table. The daemon owns the bash tool's task table and the
-        # topology runs' hold table, builds the session tools and model step with those same
-        # instances, and registers a callback per table that stops a session's tasks or runs there
-        # when the session ends or is deleted. The registry holds no table.
         self._on_session_end: list[Callable[[str, str], None]] = []
-        # the three services by job. They hold a back-reference to
-        # this facade and read and write the shared state above; the facade
-        # delegates each public method to the service that owns it.
         self._names = _SessionNameIndex(self)
         self._store = _SessionManifestStore(self)
         self._turns = _SessionTurnDispatcher(self)
         self._base.mkdir(parents=True, exist_ok=True)
-        # hydrate from disk at construction time. A caller who
-        # passes `auto_boot=False` keeps the old shape (empty in-memory
-        # catalog until `.boot_scan()` fires). Every production caller
-        # (substrate-ui/server.py at daemon start) called boot_scan
-        # immediately after constructing, so the auto-boot is behaviourally
-        # a no-op there. New callers (tests, CLIs, MCP clients) previously
-        # got a silent bug — the registry looked empty even when disk had
-        # sessions. `boot_scan` is idempotent; the explicit call the daemon
-        # still makes at startup is safe.
         if auto_boot:
             try:
                 self.boot_scan()
             except OSError as exc:
-                # Boot at construction is best-effort. A permission-denied on
-                # the base dir, or a mid-shutdown race, must NOT abort the
-                # construction — the caller can still create fresh sessions.
-                # Report loudly via warnings so the failure is not silent.
                 import warnings
 
                 warnings.warn(
@@ -1492,8 +897,6 @@ class SessionRegistry:
                     "path and take manual control of hydration timing.",
                     stacklevel=2,
                 )
-
-    # ── name index (delegated to _SessionNameIndex) ──────────────────────────
 
     def boot_scan(self) -> list[str]:
         return self._names.boot_scan()
@@ -1571,8 +974,6 @@ class SessionRegistry:
     def _write_by_name_index(self) -> None:
         self._names._write_by_name_index()
 
-    # ── manifest store (delegated to _SessionManifestStore) ───────────────────
-
     def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
         return self._store.set_tools(session_id, tools)
 
@@ -1612,8 +1013,6 @@ class SessionRegistry:
     def _update_manifest(self, session_id: str, **fields: Any) -> SessionManifest:
         return self._store._update_manifest(session_id, **fields)
 
-    # ── turn dispatcher (delegated to _SessionTurnDispatcher) ─────────────────
-
     def turn_sync(
         self,
         session_id: str,
@@ -1644,9 +1043,6 @@ class SessionRegistry:
         return self._turns.next_turn_index(session_id)
 
     def running_handle_at(self, record_root: str | Path) -> TurnHandle | None:
-        """The running turn whose record root is `record_root`, or `None` when no turn runs at
-        that path. A delegate child runs through `turn_sync`, so the daemon reaches its runtime
-        for a descent-scope interrupt through this handle. Lock-free, like `interrupt`."""
         key = record_root_key(record_root)
         for handle in list(self._running_handles.values()):
             if handle.record_root_key == key:
@@ -1666,41 +1062,10 @@ class SessionRegistry:
         return self._turns.interrupt(session_id, tier=tier, record_root=record_root)
 
     def register_on_session_end(self, callback: Callable[[str, str], None]) -> None:
-        """Run `callback(session_id, because)` when a session ends or is deleted. `because` is the
-        reason text (`"its session ended"`, `"its session was deleted"`). Callbacks run in
-        registration order; a callback stops operational work (threads, runs) and writes no
-        record."""
         self._on_session_end.append(callback)
 
 
-# ── helpers ─────────────────────────────────────────────────────────────────
-
-
 def _record_state(record_root: Path) -> tuple[str, BaseException | None]:
-    """Sprint 220b: classify a record directory into three states so the daemon
-    dispatches the right primitive (and refuses when neither is safe):
-
-      - `"empty"`   → no directory, or a directory with zero complete envelopes.
-                     `turn_sync` composes `Runtime.run(session_topology)` and
-                     the `first_message` producer emits the first `UserMessage`.
-      - `"has_envelopes"` → at least one complete envelope; `Runtime.resume`.
-      - `"torn"`    → `read_record` raised. The daemon must refuse both
-                     primitives: `.run` would write a fresh `RunStarted` at
-                     seq 0 alongside sealed segments (double-head or
-                     persistent-bus lock throw); `.resume` would try to read
-                     past the torn tail. Returns the exception so the caller
-                     surfaces it as `TornRecordOnResume`.
-
-    The previous single-signal `_record_has_envelopes` swallowed every read
-    exception into `False`, which routed a torn record into the `.run`
-    branch — the crash-mid-turn dispatch hole finding 1 named.
-
-    A readable first frame settles it from one line (`read_first_envelope`). Breaking out of
-    `read_record` after its first envelope did not: the reader recovers a whole hot segment
-    before it yields, so every turn verified every frame here. Corruption
-    past the first frame surfaces from the resume's own read, which `turn_sync` maps to
-    `TornRecordOnResume` the same way.
-    """
     if not record_root.exists():
         return ("empty", None)
     if read_first_envelope(record_root) is not None:
@@ -1713,9 +1078,6 @@ def _record_state(record_root: Path) -> tuple[str, BaseException | None]:
 
 
 def _stop_background_tasks(reg: "SessionRegistry", session_id: str, because: str) -> None:
-    """Run the end-of-session callbacks the daemon registered (design r4:577). They stop the bash
-    tool's background tasks () and the topology runs (§ Z.1, K330) the session owns, in
-    the tables the daemon built the session's tools with."""
     for callback in reg._on_session_end:
         callback(session_id, because)
 
@@ -1727,15 +1089,9 @@ def _cancel_step(
     record_root: str | None,
     fut: "concurrent.futures.Future[dict[str, Any] | None]",
 ) -> Callable[[], None]:
-    """The loop-side half of `interrupt`: find the live model, else tool, and cancel it."""
 
     def _do_cancel() -> None:
         try:
-            # Find the live model first — if the model is running, both
-            # tiers cancel it (soft stops before the next tool by
-            # returning; hard is the same verb at the primitive layer).
-            # `live_instances()` is `{}` when no run is live, so the loop finds
-            # nothing and the fall-through sets the future to None.
             live_model = None
             live_tool = None
             for inst, kind in list(runtime.live_instances().items()):
@@ -1757,17 +1113,6 @@ def _cancel_step(
                     ref = runtime.cancel_producer(live_tool, cause="external", caller=caller)
                     fut.set_result(ref)
                     return
-                # Soft with a live tool (Phase 8 item 7 wiring): inject
-                # InterruptRequested onto the record via the daemon-facing
-                # Runtime.inject_event primitive. The topology's
-                # interrupt-fragment-on-interrupt-request trigger starts the
-                # fragment producer, which emits a PromptFragment(source=interrupt).
-                # On the next ToolResult, model-on-tool-result starts the model,
-                # whose prompt carries the tool result and the interrupt
-                # directive. The
-                # synthetic ref reports "the request was received" so the
-                # client renders "the model will stop after this tool"
-                # instead of "no turn in flight."
                 from . import InterruptRequested
 
                 runtime.inject_event(
@@ -1793,8 +1138,6 @@ def _schedule_cancel(
     tier: str,
     record_root: str | None = None,
 ) -> "concurrent.futures.Future[dict[str, Any] | None] | None":
-    """Queue `interrupt`'s cancel on the turn's loop; the future carries its result. None when the
-    loop has closed (the turn already ended)."""
     fut: concurrent.futures.Future[dict[str, Any] | None] = concurrent.futures.Future()
     try:
         loop.call_soon_threadsafe(_cancel_step(session_id, runtime, tier, record_root, fut))
@@ -1807,15 +1150,6 @@ _STOP_GRACE_S = 10.0
 
 
 def _stop_timed_out_turn(handle: TurnHandle | None, done: threading.Event) -> None:
-    """End a turn whose caller-set time limit passed ().
-
-    First the way the user's interrupt does it: cancel every live producer through
-    `Runtime.cancel_producer(cause="timeout")`. The session topology's return-on-interrupt trigger
-    then ends the turn, so the record ends with ProducerCancelled + Returned and says who stopped
-    it. Cancelling the whole run task instead stops the run without recording why: the record ends
-    mid-turn and every reader (boot scan, activity strip) sees a turn that never ended. That stays
-    only as the fallback when the run has not parked within the grace period.
-    """
     if handle is None or handle.loop is None:
         return
     loop, task, runtime = handle.loop, handle.task, handle.runtime
@@ -1828,7 +1162,7 @@ def _stop_timed_out_turn(handle: TurnHandle | None, done: threading.Event) -> No
 
     try:
         loop.call_soon_threadsafe(_cancel_live)
-    except RuntimeError:  # the loop already closed: the run ended on its own
+    except RuntimeError:
         return
     if done.wait(_STOP_GRACE_S):
         return
@@ -1847,16 +1181,6 @@ def _run_run_sync(
     timeout_seconds: float | None,
     handle_out: TurnHandle | None = None,
 ) -> Any:
-    """Sprint 217a: run `Runtime(record_root, persistent=True).run(factory)` on
-    a fresh record in a worker thread with its own event loop. The `first_message`
-    producer inside the factory emits the first-turn UserMessage; the topology
-    fires through to `Returned` and pauses on `pause_await_input`. The primitive
-    itself is unchanged; the daemon composes it here for turn 1.
-
-    Same shape as `_run_resume_sync` — TurnHandle populated for interrupt,
-    timeout raises TimeoutError, kernel exception re-raised — so the interrupt
-    seam works on the first turn as it does on every subsequent turn.
-    """
     box: dict[str, Any] = {}
     ready = threading.Event()
     done = threading.Event()
@@ -1872,8 +1196,6 @@ def _run_run_sync(
                 handle_out.task = task
                 handle_out.runtime = runtime
                 if handle_out.pending is not None:
-                    # an interrupt that came before this loop existed. It runs after the
-                    # run's bootstrap, as a cancel queued during the bootstrap does.
                     pending_sid, pending_tier = handle_out.pending
                     _schedule_cancel(pending_sid, runtime, loop, pending_tier)
             ready.set()
@@ -1909,18 +1231,6 @@ def _run_resume_sync(
     timeout_seconds: float | None,
     handle_out: TurnHandle | None = None,
 ) -> Any:
-    """Run `Runtime(record_root, persistent=True).resume(factory, resume_event)`
-    to completion in a worker thread with its own event loop.
-
-    Returns the `RunResult` (has `.status` in `{"paused", "finalised", "failed"}`).
-    Raises `TimeoutError` on wall-clock overrun when `timeout_seconds` is set (None, the
-    turn_sync default, waits for the turn however long the model works); re-raises the child's
-    exception on kernel failure.
-
-    `handle_out`, when provided, is populated with loop/task/runtime once the
-    worker's event loop is live — the caller can reach `runtime.cancel_producers`
-    via `loop.call_soon_threadsafe` from another thread (interrupt).
-    """
     box: dict[str, Any] = {}
     ready = threading.Event()
     done = threading.Event()
@@ -1936,8 +1246,6 @@ def _run_resume_sync(
                 handle_out.task = task
                 handle_out.runtime = runtime
                 if handle_out.pending is not None:
-                    # an interrupt that came before this loop existed. It runs after the
-                    # run's bootstrap, as a cancel queued during the bootstrap does.
                     pending_sid, pending_tier = handle_out.pending
                     _schedule_cancel(pending_sid, runtime, loop, pending_tier)
             ready.set()
@@ -1966,23 +1274,6 @@ def _run_resume_sync(
 
 
 class _FlockedIndex:
-    """Context manager: open the by-name index under an exclusive flock, hand
-    the caller a mutable dict, write it back atomically on __exit__.
-
-    The flock lives on a STABLE `.by-name.lock` sibling, not on `by-name.json`
-    itself. `_atomic_write_json` writes to a tempfile then `os.replace`s it
-    over `by-name.json` — the rename swaps inodes, so a flock on the JSON's fd
-    is on the OLD inode and the next caller opens the NEW inode with no
-    mutual exclusion. Locking a separate file that never gets replaced keeps
-    concurrent writers serial. The read of `by-name.json` happens inside the
-    critical section, after the flock is held.
-
-    A second daemon (or any writer) trying to take the same exclusive lock
-    blocks until this one releases. A crash inside the block leaves
-    `by-name.json` at its prior good state (atomic write never partially
-    landed) and the flock releases when the file descriptor closes.
-    """
-
     def __init__(self, index_path: Path, lock_path: Path) -> None:
         self._index_path = index_path
         self._lock_path = lock_path
@@ -1991,11 +1282,8 @@ class _FlockedIndex:
 
     def __enter__(self) -> dict[str, str]:
         self._lock_path.parent.mkdir(parents=True, exist_ok=True)
-        # Touch the lock file if absent, then open for flock. The lock file
-        # itself carries no content; only its inode's byte-range lock matters.
         self._lock_fp = self._lock_path.open("a", encoding="utf-8")
         fcntl.flock(self._lock_fp.fileno(), fcntl.LOCK_EX)
-        # Under the exclusive lock, read the current index.
         if self._index_path.exists():
             try:
                 with self._index_path.open("r", encoding="utf-8") as fp:
@@ -2021,27 +1309,6 @@ def _flocked(index_path: Path) -> _FlockedIndex:
 
 
 def _scan_record_status(record_root: Path) -> SessionStatus:
-    """Return the record's true status per §5.
-
-    The discriminator is the last envelope. The daemon's boot scan runs beside live requests, but
-    a request can reach only a session the scan has already published, so a record read there has
-    no Runtime writing it. A second scan of a registry with live turns has no such guarantee:
-
-      - record dir absent → `parked` (session created but never ran)
-      - the hot segment ends inside a frame (a write cut by the daemon's death) → `interrupted`;
-        `read_record` would skip that frame and the last whole envelope could read as a clean
-        pause (N002)
-      - `read_record` raises (gap, torn seal, malformed frames) → `interrupted`
-      - last envelope is `substrate.RunFinalised` → `ended`
-      - last envelope is `substrate.TerminationMatched` with decision
-        `pause-await-input` → `parked` (a clean session-topology pause)
-      - anything else → `interrupted` (daemon died before either terminal
-        landed; the record's tail is honest but the run is not resumable
-        without a specific decision from the operator)
-
-    `recover_open_segment` is deliberately NOT called here: it truncates a
-    torn tail, which is a write operation the boot scan must not perform.
-    """
     if not record_root.exists():
         return SessionStatus.PARKED
     if has_torn_tail(record_root):
@@ -2067,10 +1334,6 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
 
 
 def _next_turn_index_from_record(record_root: Path) -> int:
-    """The next turn's index: the count of live `UserMessage`s in the record, the rule the session
-    topology numbers its turns by (`LiveUserTurns`). A continued session's imported messages are
-    history, not turns, and are not counted. Used once per session; afterward the in-memory
-    counter is incremented per turn that appended a live `UserMessage`."""
     from .structs import UserMessage
     from .vocabulary import CONTINUED_SLASH_SOURCE
 
@@ -2078,8 +1341,6 @@ def _next_turn_index_from_record(record_root: Path) -> int:
         return 0
     live = 0
     try:
-        # Raw read: composed-prompt blobs dominate the record and the scan never looks at them.
-        # A long UserMessage is a blob stub, so only that kind is resolved.
         for env in read_record(record_root, resolve_blobs=False):
             if env.get("kind") == UserMessage.__name__:
                 payload = resolve_blob_payload(env.get("payload") or {}, record_root)
@@ -2094,7 +1355,7 @@ def _next_turn_index_from_record(record_root: Path) -> int:
 
 
 def _manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
-    from .vocabulary import Control  # local: the session package imports this module
+    from .vocabulary import Control
 
     return {
         "session_id": m.session_id,
@@ -2107,25 +1368,15 @@ def _manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
         "status": m.status,
         "bundle": m.bundle,
         "seed": m.seed,
-        # Sprint 217e: tool allow-list serialized as a JSON list; None → absent.
         "tools": list(m.tools) if m.tools is not None else None,
-        # Sprint 223a: role name (four-layer resolver reads the prompt fresh).
         "role": m.role,
-        # Sprint 223d: per-turn text prefixed to every UserMessage.
         "per_turn": m.per_turn,
-        # Sprint 225b: composite parent id (None for standalone sessions).
         "composite_of": m.composite_of,
-        # Sprint 032c: per-session driver params (think/max_tokens/timeout/
-        # num_ctx). None or an absent key → responder default. Dict of
-        # primitives only; JSON-safe by construction.
         "driver_params": dict(m.driver_params) if m.driver_params is not None else None,
-        # Kernel K296: the Length and Tone positions; None is the default.
         Control.LENGTH: m.length,
         Control.TONE: m.tone,
         Control.HANDOFF: m.handoff,
         "language": m.language,
-        # Kernel K347 (§ AD): written only when set, so a manifest that continues nothing is
-        # the bytes it was before.
         **({"continued_session": m.continued_session} if m.continued_session is not None else {}),
     }
 
@@ -2136,7 +1387,7 @@ _VALID_STATUS: frozenset[str] = frozenset(
 
 
 def _manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
-    from .vocabulary import Control  # local: the session package imports this module
+    from .vocabulary import Control
 
     status_raw = str(d["status"])
     if status_raw not in _VALID_STATUS:
@@ -2148,7 +1399,6 @@ def _manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
     if tools_raw is None:
         tools = None
     elif isinstance(tools_raw, (list, tuple)):
-        # JSON round-trip lands a list; in-memory `_replace` passes a tuple.
         tools = tuple(str(t) for t in tools_raw)
     else:
         raise ValueError(f"manifest tools={tools_raw!r} must be a list of strings or absent")
@@ -2179,29 +1429,16 @@ def _manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
 
 
 def _replace(m: SessionManifest, **kwargs: Any) -> SessionManifest:
-    """`msgspec.Struct` frozen instances have no built-in replace; build fresh."""
     data = _manifest_to_dict(m)
     data.update(kwargs)
     return _manifest_from_dict(data)
 
 
-# public read projections over on-disk registry state. Same
-# class as `read_record` — pure reads, no side effects. Substrate-ui
-# and any other consumer that wants to classify a session's true status
-# without opening a Runtime imports these public names; the underscore
-# originals stay in place as the primary definitions so every internal
-# call site above keeps working unchanged.
 def scan_record_status(record_root: Path) -> SessionStatus:
-    """Return a record directory's true `SessionStatus` per the boot-scan
-    discriminator (§5): parked / interrupted / ended. Pure read — never
-    truncates a torn tail. Full contract on `_scan_record_status`."""
     return _scan_record_status(record_root)
 
 
 def manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
-    """Parse an on-disk manifest.json dict into a typed `SessionManifest`.
-    Raises `ValueError` on an unknown status or a malformed `tools` field.
-    Full contract on `_manifest_from_dict`."""
     return _manifest_from_dict(d)
 
 
@@ -2218,5 +1455,3 @@ __all__ = [
     "manifest_from_dict",
     "scan_record_status",
 ]
-
-# spec-audit: 2026-09-01

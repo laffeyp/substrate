@@ -30,8 +30,6 @@ class _Responder(Protocol):
 
 
 def _pick_file(responder: _Responder, issue: str, known: list[str]) -> str | None:
-    """Ask the model which ONE repo file most likely needs editing. Keep only a path that is
-    actually in the repo (the model can't invent one)."""
     listing = "\n".join(known)
     prompt = (
         "Which ONE file in this repository most likely needs to be edited to fix the issue?\n\n"
@@ -44,8 +42,6 @@ def _pick_file(responder: _Responder, issue: str, known: list[str]) -> str | Non
 
 
 def _edit(responder: _Responder, issue: str, path: str, content: str) -> str:
-    """Ask the model for SEARCH/REPLACE edits to `path` (it sees the real content, so SEARCH can
-    match)."""
     return asyncio.run(
         responder.respond(
             ModelRequest(
@@ -58,15 +54,8 @@ def _edit(responder: _Responder, issue: str, path: str, content: str) -> str:
 
 
 def solve_on_host(instance: dict[str, Any], responder: _Responder) -> str:
-    """Produce a `model_patch` for one instance via the host backend: clone at base_commit → the
-    model picks a file, reads it, emits edits → apply into the clone → `workspace_diff`. Returns ""
-    if no file is chosen or nothing applies (graded not-resolved). The clone is removed
-    afterward."""
     import subprocess
 
-    # precondition: the instance must be firewall-screened (no held-out test reachable in the base
-    # repo the model reads). Selection screens it; re-assert here so a standalone call can't
-    # silently leak (#71 NET 3).
     ok, reason = firewall_check(instance)
     if not ok:
         raise ValueError(
@@ -85,12 +74,7 @@ def solve_on_host(instance: dict[str, Any], responder: _Responder) -> str:
         with open(f"{clone}/{path}", encoding="utf-8", errors="replace") as fh:
             content = fh.read()
         edits = _edit(responder, issue, path, content)
-        apply_candidate(
-            edits, clone
-        )  # writes the edits into the clone (or no-ops if SEARCH doesn't match)
-        # drop edits to the GRADE's test files (from test_patch — harness-side, never shown to the
-        # model): a collision with the held-out test_patch is a false fail; a weakened graded test
-        # is a false pass.
+        apply_candidate(edits, clone)
         drop = frozenset(graded_test_files(str(instance.get("test_patch", ""))))
         return workspace_diff(clone, drop_files=drop)
     finally:

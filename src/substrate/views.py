@@ -22,15 +22,6 @@ from .kernel.view import View
 
 
 class BufferView:
-    """Accumulated payloads from one Producer kind (kernel §4 — the most common View).
-
-    MEMORY (same class as PerKey's N-MEM-1): holds EVERY matching payload for the run's lifetime —
-    unbounded for a high-volume kind — and `value()` returns an O(history) copy, so a Predicate
-    that scans it each event is O(history)/event (→ quadratic over the run). For a long,
-    high-volume kind use KindCount / PerKindLatest, or a bounded/windowed View, not a growing
-    buffer. Negligible at small scale (tens–hundreds of items); a real cost only in the thousands.
-    """
-
     deterministic = True
 
     def __init__(self, producer: str) -> None:
@@ -45,13 +36,6 @@ class BufferView:
 
 
 class KindBuffer:
-    """Accumulated payloads of one event KIND (a kind-subscribed sibling of BufferView, which
-    subscribes by Producer kind). Useful when several Producer kinds emit the same event kind
-    and a Predicate gates on the aggregate (e.g. R-1's "≥K Candidate answers" Bus-view).
-
-    MEMORY: same unbounded-growth + O(history) `value()` caveat as BufferView (above) — use
-    KindCount / PerKindLatest or a bounded View for a long, high-volume kind."""
-
     deterministic = True
 
     def __init__(self, kind: str) -> None:
@@ -66,8 +50,6 @@ class KindBuffer:
 
 
 class KindCount:
-    """Count of events of one kind."""
-
     deterministic = True
 
     def __init__(self, kind: str) -> None:
@@ -82,8 +64,6 @@ class KindCount:
 
 
 class PerKindLatest:
-    """Latest payload seen for one kind."""
-
     deterministic = True
 
     def __init__(self, kind: str) -> None:
@@ -98,11 +78,6 @@ class PerKindLatest:
 
 
 class StartedCompletedCounts:
-    """Per-Producer-kind started vs ended (completed+failed+cancelled) counts — the
-    substrate of the progress-gating / cohort-frontier predicate (kernel §"Progress
-    gating"). Keys on the subject Producer identity carried in the lifecycle payload
-    (P-SUBJECT-ID, ratified into vocabulary v0.1)."""
-
     deterministic = True
 
     def __init__(self) -> None:
@@ -133,8 +108,6 @@ class StartedCompletedCounts:
 
 
 def kind_buffer[E: msgspec.Struct](of: type[E], name: StrEnum | None = None) -> View[tuple[E, ...]]:
-    """A View over every event of one kind, decoded to a tuple of that Struct. The name derives
-    from the kind (``kind-buffer-candidate``) unless pinned."""
     nm = ViewName(name.value if name is not None else f"kind-buffer-{kebab(of.__name__)}")
     return View(
         nm,

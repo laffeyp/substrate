@@ -30,7 +30,6 @@ from substrate.session.registry import NameCollision, SessionRegistry
 
 
 def scratch_ws(name: str) -> str:
-    """A workspace label inside this run's temp state root (tests/conftest.py)."""
     return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
 
 
@@ -59,16 +58,11 @@ def test_second_create_with_same_name_raises_collision(tmp_path: Path) -> None:
     err = info.value
     assert err.name == "reviewer"
     assert err.existing_session_id == "s_first"
-    # First session's manifest is intact; second was never written.
     assert (tmp_path / "s_first" / "manifest.json").exists()
     assert not (tmp_path / "s_second" / "manifest.json").exists()
 
 
 def test_idempotent_recreate_with_same_id_and_name_succeeds(tmp_path: Path) -> None:
-    """The tech spec §5's collision rule keys on (name → session_id) — a re-create
-    with the SAME session_id AND SAME name is idempotent, not a collision.
-    Matters for the daemon's own retry paths.
-    """
     r = SessionRegistry(base=tmp_path)
     r.create(
         session_id="s_only",
@@ -79,12 +73,11 @@ def test_idempotent_recreate_with_same_id_and_name_succeeds(tmp_path: Path) -> N
         bundle=None,
         seed="hi",
     )
-    # No raise; the by-name entry already points at s_only.
     r.create(
         session_id="s_only",
         name="reviewer",
         driver="deterministic",
-        workspace=scratch_ws("w2"),  # different workspace; overwrites the manifest
+        workspace=scratch_ws("w2"),
         workspace_shape="flat",
         bundle=None,
         seed="hi",
@@ -93,11 +86,6 @@ def test_idempotent_recreate_with_same_id_and_name_succeeds(tmp_path: Path) -> N
 
 
 def test_100_concurrent_creates_never_corrupt_the_index(tmp_path: Path) -> None:
-    """Distinct session_ids AND distinct names across 100 threads. Every create
-    succeeds; the on-disk by-name.json ends with exactly 100 entries, each
-    keyed by the thread's own name → its session_id. No collision, no dropped
-    write, no duplicated entry.
-    """
     r = SessionRegistry(base=tmp_path)
     errors: list[BaseException] = []
 
@@ -127,10 +115,6 @@ def test_100_concurrent_creates_never_corrupt_the_index(tmp_path: Path) -> None:
 
 
 def test_concurrent_colliders_serialize_and_the_first_wins(tmp_path: Path) -> None:
-    """Ten threads race to claim the same name with different session_ids.
-    Exactly one create returns cleanly; the other nine raise NameCollision
-    naming the winner's session_id (whichever thread landed first).
-    """
     r = SessionRegistry(base=tmp_path)
     outcomes: list[tuple[str, str | None, str | None]] = []
     outcomes_lock = threading.Lock()

@@ -46,18 +46,12 @@ from .view import View as _View
 
 @_dc(frozen=True)
 class Initial[In]:
-    """A run's root Producer and its input, started at open (seq 0)."""
-
     producer: _Producer[In, Any]
     input: In
 
 
 @_dc(frozen=True)
 class Fragment:
-    """A reusable bundle of Producers, Views, Triggers and Routes — no initials, no termination.
-    ``namespaced(member)`` returns a copy whose piece names are all prefixed by a closed-enum
-    value, so two copies of one Fragment compose without colliding."""
-
     producers: tuple[_Producer[Any, Any], ...] = ()
     views: tuple[_View[Any], ...] = ()
     triggers: tuple[_Trigger[Any, Any], ...] = ()
@@ -75,16 +69,12 @@ class Fragment:
 
 @_dc(frozen=True)
 class Topology:
-    """A frozen, validated arrangement of the pieces. The constructor refuses a malformed
-    topology before any run. ``to_registration()`` lowers it to the ``Registration``
-    ``Runtime.run(self)`` drives."""
-
     producers: tuple[_Producer[Any, Any], ...]
     views: tuple[_View[Any], ...] = ()
     triggers: tuple[_Trigger[Any, Any], ...] = ()
     routes: tuple[_Route[Any, Any], ...] = ()
     initial: tuple[Initial[Any], ...] = ()
-    termination: Any = None  # TerminationPolicy, resolved function-local to keep layers clean
+    termination: Any = None
     baseline: dict[str, Any] = _field(default_factory=dict)
     external: tuple[type[Any], ...] = ()
 
@@ -117,12 +107,9 @@ class Topology:
             raise ValueError("topology has no initial producer (nothing to do)")
 
     def as_fragment(self) -> Fragment:
-        """This arrangement without its initials and termination."""
         return Fragment(self.producers, self.views, self.triggers, self.routes)
 
     def to_registration(self) -> Registration:
-        """The run structure the Runtime drives, built straight from this declaration's frozen
-        fields. Called once per run."""
         reg = Registration()
         for p in self.producers:
             reg.producer_kinds[p.kind] = _producer_kind_reg(p)
@@ -190,8 +177,6 @@ class Topology:
 
 
 def _fixed_factory(start: Any) -> Any:
-    """A factory that hands back `start`, carrying its identity onto the factory so the
-    RunStarted manifest names the actual producer."""
 
     def _factory() -> Any:
         return start
@@ -202,7 +187,6 @@ def _fixed_factory(start: Any) -> Any:
 
 
 def _producer_kind_reg(p: _Producer[Any, Any]) -> ProducerKindReg:
-    """One Producer declaration as the kernel's registration of its kind."""
     export_map: dict[str, str] | None = None
     validate_factory = False
     if p.state is not None:
@@ -264,8 +248,6 @@ def _producer_kind_reg(p: _Producer[Any, Any]) -> ProducerKindReg:
 
 
 def _lower(f: Any, on: type) -> Any:
-    """Wrap a context callback written against ``Ctx[E]`` so the kernel can call it with the raw
-    ``TriggerContext``."""
 
     def call(raw: Any) -> Any:
         return f(_Ctx(raw, on))
@@ -274,8 +256,6 @@ def _lower(f: Any, on: type) -> Any:
 
 
 def _lower_transform[E, S](f: Any, on: type[E], _slot_of: type[S]) -> Any:
-    """Wrap a Route transform written against the typed payload ``E`` so the kernel can call it
-    with the raw Event (it reads ``event.payload`` and decodes it to ``E``)."""
 
     def call(event: Any) -> Any:
         return f(_msgspec.convert(event.payload, on))

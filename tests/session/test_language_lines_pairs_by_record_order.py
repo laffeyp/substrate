@@ -31,7 +31,7 @@ def test_a_reply_is_measured_against_the_message_that_started_its_turn() -> None
     reply_one = "The parser module reads tokens and builds a tree of nodes from them in one pass."
     reply_two = "You are welcome."
     events = [
-        _message(0, 1, first),  # one ahead of its replies, as the old registry numbered it
+        _message(0, 1, first),
         _reply(1, 0, reply_one),
         _message(2, 2, second),
         _reply(3, 1, reply_two),

@@ -31,8 +31,6 @@ _ALL = sorted(TOPOLOGIES)
 
 
 def _initial_firings(record: Record) -> list[str]:
-    """The `__initial__` TriggerFired factories in seq order, read off the frames (the inference
-    `topology_graph` used before the manifest carried the field)."""
     return [
         e["payload"]["factory"]
         for e in record.events_raw()
@@ -49,14 +47,11 @@ async def test_fresh_run_manifest_initial_producers_equal_topology_initial(
     manifest = Record.open(tmp_path / "rec").topology()
     assert isinstance(manifest, TopologyManifest)
     assert manifest.initial_producers == [i.producer.kind for i in topology.initial]
-    assert manifest.initial_producers  # a topology has at least one initial
+    assert manifest.initial_producers
 
 
 @pytest.mark.parametrize("name", _ALL)
 def test_committed_record_manifest_roundtrips_and_matches_initial_firings(name: str) -> None:
-    """The writer's output is exactly what the Struct encodes: decoding a committed manifest and
-    re-encoding it gives back the recorded dict (one schema, nothing the Struct drops), and the
-    field restates the record's own `__initial__` firings."""
     record = Record.open(committed_record(name))
     manifest = record.topology()
     raw_topology = next(e for e in record.events_raw() if e["kind"] == RUN_STARTED)["payload"][
@@ -68,8 +63,6 @@ def test_committed_record_manifest_roundtrips_and_matches_initial_firings(name: 
 
 @pytest.mark.parametrize("name", _ALL)
 def test_is_initial_matches_the_old_inference(name: str) -> None:
-    """Same graph, new source: `is_initial` from `initial_producers` equals membership in the
-    `__initial__` firings, for every Producer of every committed record."""
     record = Record.open(committed_record(name))
     inferred = set(_initial_firings(record))
     graph = topology_graph(record)
@@ -87,9 +80,6 @@ def test_topology_graph_takes_record_path_and_envelopes_and_keeps_no_inference()
 
 @pytest.mark.parametrize("name", _ALL)
 def test_a_fieldless_manifest_keeps_the_old_inference(name: str) -> None:
-    """A record written before v0.7 has no `initial_producers`. `Record.topology()` fills it from
-    the `__initial__` firings, so `topology_graph` gives the same graph the inference gave (and
-    the same graph as the with-field record, whose field restates those firings)."""
     path = committed_record(name)
     frames = list(read_record(path))
     with_field = topology_graph(frames)
@@ -104,15 +94,13 @@ def test_a_fieldless_manifest_keeps_the_old_inference(name: str) -> None:
 
 
 def test_a_present_field_is_read_without_inferring(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A v0.7 manifest states its initials; the firings are not consulted, so an empty list a run
-    wrote is empty (absent and empty differ) even where `__initial__` frames exist."""
 
     def _boom(self: Record) -> list[str]:
         raise AssertionError("inference ran for a manifest that states initial_producers")
 
     monkeypatch.setattr(Record, "_initial_firings", _boom)
     path = committed_record("fan_out_and_cancel")
-    assert topology_graph(path).producers  # field present: no inference
+    assert topology_graph(path).producers
     frames = list(read_record(path))
     frames[0]["payload"]["topology"]["initial_producers"] = []
     record = Record.of(frames)

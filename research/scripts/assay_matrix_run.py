@@ -51,8 +51,8 @@ def main() -> None:
 
     report_root = Path("process/runs/assays/matrix")
     arms = [
-        host_arm("host", BASELINE, model=MODEL),  # control: the simple focused backend
-        container_arm("container", FULL, model=MODEL),  # the executing agent backend
+        host_arm("host", BASELINE, model=MODEL),
+        container_arm("container", FULL, model=MODEL),
     ]
     suite = swebench_matrix_suite(
         chosen,

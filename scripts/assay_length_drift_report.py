@@ -20,7 +20,6 @@ TURNS = range(10)
 
 
 def mean_ci(xs: list[float]) -> tuple[float, float]:
-    """Mean and the half-width of a 95% interval (t with n-1 degrees of freedom, n <= 30)."""
     t95 = {2: 12.71, 3: 4.30, 4: 3.18, 5: 2.78, 6: 2.57, 7: 2.45, 8: 2.36, 9: 2.31, 10: 2.26}
     n = len(xs)
     m = statistics.fmean(xs)

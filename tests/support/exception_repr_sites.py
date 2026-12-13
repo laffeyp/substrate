@@ -7,7 +7,6 @@ import substrate
 
 
 def sites_writing_a_repr(relative_paths: Iterable[str]) -> list[str]:
-    """The `path:line` of every line under `src/substrate` that formats an exception with `repr`."""
     root = Path(substrate.__file__).resolve().parent
     offenders = []
     for relative in relative_paths:

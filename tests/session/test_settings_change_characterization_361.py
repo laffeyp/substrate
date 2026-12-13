@@ -66,7 +66,6 @@ def _run_settings_change(tmp_path: Path) -> tuple[Path, str]:
 
 
 def test_settings_change_emits_session_changed(tmp_path: Path) -> None:
-    """The behaviour: changing length and tone on turn 1 records a SessionChanged for each."""
     root, _ws = _run_settings_change(tmp_path)
     changed = [e["payload"] for e in read_record(root) if e["kind"] == "SessionChanged"]
     by_field = {c["field"]: (c["old"], c["new"]) for c in changed}
@@ -75,8 +74,6 @@ def test_settings_change_emits_session_changed(tmp_path: Path) -> None:
 
 
 def test_settings_change_frame_stream_is_pinned(tmp_path: Path) -> None:
-    """The pin: the whole two-turn frame stream matches the committed fixture via 359's
-    comparator. A refactor that changes the frames a settings change writes fails here."""
     root, ws = _run_settings_change(tmp_path)
     fresh = normalize(list(read_record(root)), workspace_paths=(ws,))
     diffs = pin_frames(fresh, _FIXTURE_DIR / _FIXTURE)
@@ -84,9 +81,6 @@ def test_settings_change_frame_stream_is_pinned(tmp_path: Path) -> None:
 
 
 def test_planted_frame_change_is_caught() -> None:
-    """Observation contract (card 361): alter one frame the pin covers and the comparator
-    reports it, naming the frame seq and the field. The committed fixture is read-only; the
-    mutation is on an in-memory deep copy."""
     fixture = _FIXTURE_DIR / _FIXTURE
     assert fixture.exists(), f"settings-change fixture missing at {fixture}"
     committed: list[dict[str, Any]] = json.loads(fixture.read_text(encoding="utf-8"))
@@ -111,5 +105,4 @@ def test_planted_frame_change_is_caught() -> None:
     assert d.seq == planted_seq
     assert d.field == "new"
     assert d.value_a == original and d.value_b == original + "-planted"
-    # the committed fixture on disk is untouched
     assert json.loads(fixture.read_text(encoding="utf-8"))[target]["payload"]["new"] == original

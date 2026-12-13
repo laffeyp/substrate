@@ -31,7 +31,7 @@ class Never(Struct, frozen=True):
 
 
 async def _times_out(_inp: object) -> AsyncIterator[Never]:
-    raise TimeoutError("read timed out")  # what urllib / socket raise
+    raise TimeoutError("read timed out")
     yield Never(n=0)  # pragma: no cover — makes this an async generator
 
 

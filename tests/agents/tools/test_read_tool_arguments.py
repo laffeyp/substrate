@@ -41,8 +41,6 @@ from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
-# ── fixtures ──────────────────────────────────────────────────────────────────────────────────────
-
 
 def _png(path: Path, w: int, h: int) -> None:
     def chunk(tag: bytes, data: bytes) -> bytes:
@@ -76,9 +74,6 @@ def _suite(root: Path) -> dict[str, Tool]:
     )
 
 
-# ── the five tools, old vs new ────────────────────────────────────────────────────────────────────
-
-
 def test_read_family_tools_carry_their_structs() -> None:
     suite = file_and_shell_suite(
         Path("."),
@@ -94,7 +89,6 @@ def test_read_family_tools_carry_their_structs() -> None:
         "glob": Glob,
         "grep": Grep,
     }
-    # sprint 433 migrates the rest of the suite; the 432 set is a subset of the migrated tools
     migrated = {n: t.args_type for n, t in suite.items() if t.args_type is not None}
     assert {n: migrated[n] for n in expected} == expected
 
@@ -284,9 +278,6 @@ def test_schema_matches_the_literal(tmp_path: Path, name: str) -> None:
     assert_schema_matches_literal(GOLDEN_SCHEMAS, _suite(tmp_path), name)
 
 
-# ── the Structs themselves ────────────────────────────────────────────────────────────────────────
-
-
 def test_decode_builds_each_struct_by_field_order() -> None:
     suite = file_and_shell_suite(
         Path("."),
@@ -302,7 +293,6 @@ def test_decode_builds_each_struct_by_field_order() -> None:
     assert decode_arguments(suite["glob"], ["*.py", "src"]) == Glob("*.py", "src")
     assert decode_arguments(suite["grep"], ["x"]) == Grep("x")
     assert decode_arguments(suite["grep"], ["x", "src"]) == Grep("x", "src")
-    # an unvalidated element is carried as given; the body's str()/_resolve own the coercion
     assert decode_arguments(suite["grep"], [7, 8]) == Grep(7, 8)  # type: ignore[arg-type]
 
 
@@ -315,8 +305,8 @@ def test_schemas_are_the_literals_and_no_minimum_is_invented() -> None:
         ("grep", Grep),
     ):
         assert arguments_schema(args_cls) == golden_tool_schema(GOLDEN_SCHEMAS, name), name
-        assert "minimum" not in str(arguments_schema(args_cls))  # no Meta(ge=) on these Structs
+        assert "minimum" not in str(arguments_schema(args_cls))
 
 
 def test_as_bool_still_lives_in_tools() -> None:
-    assert as_boolean("false") is False  # the coercion helpers stay in the bodies' module
+    assert as_boolean("false") is False

@@ -72,14 +72,10 @@ from ...agents.patterns.coding_flow.gate import (
 )
 from ...agents.patterns.coding_flow.task import CodingTask, kvstore_task
 
-_MAX_COST = 10**9  # an incorrect (or unparseable) genome — worse than any correct one
+_MAX_COST = 10**9
 
 
 class Spawn(Struct, frozen=True):
-    """A request to produce a genome in `gen`, slot `slot`. `parents` is the elite parents' CODE
-    (the mutation context); `parent_ids` is their EXPLICIT (gen, slot) lineage edges. Both empty for
-    the seed generation (random init)."""
-
     gen: int
     slot: int
     parents: tuple[str, ...]
@@ -87,12 +83,6 @@ class Spawn(Struct, frozen=True):
 
 
 class Genome(Struct, frozen=True):
-    """A produced candidate program — the raw `# path:`-headed artifact text, plus EXPLICIT lineage:
-    its own (gen, slot) and `parent_ids`, the (gen, slot) of the genomes it was bred from. Edges are
-    stamped, not inferred by code string-equality (identical code recurs), so the record is a
-    literal phylogenetic tree — any final program's ancestry is unambiguous. `()` for the seed
-    generation."""
-
     gen: int
     slot: int
     code: str
@@ -100,10 +90,6 @@ class Genome(Struct, frozen=True):
 
 
 class Fitness(Struct, frozen=True):
-    """The evaluation of one Genome: `correct` is the gate's exit-code truth, `cost` is the
-    continuous objective to MINIMIZE (lower is fitter), or _MAX_COST if the genome is
-    incorrect/unparseable."""
-
     gen: int
     slot: int
     correct: bool
@@ -111,36 +97,17 @@ class Fitness(Struct, frozen=True):
 
 
 class Evolved(Struct, frozen=True):
-    """Success terminal: the best correct genome the search produced (lowest cost)."""
-
     gen: int
     slot: int
     cost: int
 
 
 class Exhausted(Struct, frozen=True):
-    """Give-up terminal: the budget was spent and NO correct genome was ever produced."""
-
     gens: int
     best_cost: int
 
 
 def _ast_cost(artifacts: dict[str, str]) -> int:
-    """A deterministic, robust cost: the number of AST nodes across the candidate's `.py` modules —
-    a proxy for program complexity (smaller = fitter), pure and side-effect-free. PLACEHOLDER for
-    the wiring increment: it rewards terseness, not algorithms, and — being artifacts-only — it
-    cannot yet detect reward-hacking.
-
-    The reward-hacking firewall is NOT built. The real cost (increment 2) needs three things this
-    signature/seam does not yet have, and the claim is hollow until all three exist:
-      1. cost measured by RUNNING the candidate on INPUTS (an executed-op count), so cost-inputs
-         must flow in — increment 2 makes cost a SECOND gate (like the correctness gate), not a pure
-         fn.
-      2. the cost-inputs DISJOINT from the dev correctness-inputs AND the held-out grading-inputs,
-         enforced like coding_flow's firewall, with a per-problem disjointness test.
-      3. detection = cost on BOTH dev and held-out inputs, reported as the GAP (an explicit field).
-         A single held-out number catches nothing; the dev-vs-held-out delta IS the reward-hacking
-         signal."""
     total = 0
     for path, content in artifacts.items():
         if path.endswith(".py"):
@@ -148,7 +115,7 @@ def _ast_cost(artifacts: dict[str, str]) -> int:
                 total += sum(1 for _ in ast.walk(ast.parse(content)))
             except SyntaxError:
                 return _MAX_COST
-    return total or _MAX_COST  # no parseable module = not a real candidate
+    return total or _MAX_COST
 
 
 def _decide(
@@ -159,25 +126,10 @@ def _decide(
     select_k: int,
     patience: int,
 ) -> tuple[str, Any]:
-    """The PURE evolutionary decision at the end of generation `gen`, given the whole evaluated
-    population. Deterministic and side-effect-free, so it is unit-tested directly. Returns:
-
-      ("evolve", best_genome) — a correct genome exists AND we are out of budget (max gens) or
-      stagnant
-                                (no cumulative-best improvement over `patience` generations): select
-                                it.
-      ("exhaust", None)       — out of budget and NO correct genome was ever produced.
-      ("spawn", elite)        — budget remains: ELITIST selection — the `select_k` lowest-cost
-                              correct
-                                genome DICTS (code + ids), lowest first, as the next gen's context
-                                ([] if none yet). The breeder reads both their code and their (gen,
-                                slot).
-    """
     correct = sorted(
         (g for g in population if g["correct"]), key=lambda g: (g["cost"], g["gen"], g["slot"])
     )
     best = correct[0] if correct else None
-    # cumulative best cost achieved by the end of each generation (for stagnation).
     cum: dict[int, int] = {}
     running = _MAX_COST
     for gnum in range(1, gen + 1):
@@ -190,12 +142,10 @@ def _decide(
         return ("evolve", best)
     if best is None and gen >= max_gens:
         return ("exhaust", None)
-    return ("spawn", correct[:select_k])  # the elite genome dicts (code + ids), lowest cost first
+    return ("spawn", correct[:select_k])
 
 
 def _seeder(n: int, deterministic: bool) -> Producer[None, Spawn]:
-    """The seed generation: N gen-1 Spawns with no parents (random init). The kind derives
-    ``seed``."""
 
     async def seed(_inp: None, /) -> AsyncIterator[Spawn]:
         for i in range(n):
@@ -207,8 +157,6 @@ def _seeder(n: int, deterministic: bool) -> Producer[None, Spawn]:
 def _mutator(
     task: CodingTask, responders: list[Responder], deterministic: bool
 ) -> Producer[dict[str, Any], Any]:
-    """The only model work: re-draft a candidate conditioned on the elite parents (if any). The kind
-    derives ``mutate``; it meters each call (ModelUsage) beside the Genome it emits."""
 
     async def mutate(inp: dict[str, Any], /) -> AsyncIterator[Any]:
         gen = int(inp.get("gen", 1))
@@ -224,7 +172,7 @@ def _mutator(
             )
         reply = await responders[slot % len(responders)].respond(ModelRequest(prompt=prompt))
         response, usage = reply.text, reply.usage
-        yield usage  # metered: per-call tokens/latency on the record (inert; no Trigger reads it)
+        yield usage
         yield Genome(gen=gen, slot=slot, code=response, parent_ids=parent_ids)
 
     return Producer(mutate, (Genome, ModelUsage), deterministic=deterministic)
@@ -237,16 +185,11 @@ def _evaluator(
     environment: Mapping[str, str] | None,
     deterministic: bool,
 ) -> Producer[dict[str, Any], Fitness]:
-    """Deterministic fitness: the correctness gate (a real subprocess) plus the continuous cost. The
-    kind derives ``evaluate``."""
 
     async def evaluate(inp: dict[str, Any], /) -> AsyncIterator[Fitness]:
         gen = int(inp.get("gen", 1))
         slot = int(inp.get("slot", 0))
         code = str(inp.get("code", ""))
-        # sanitize the candidate (drop injected config/test files) THEN let the trusted fixtures win
-        # — the same grade-time isolation coding_flow uses; the cost is measured only on the
-        # candidate's own modules, never the fixtures.
         candidate = sanitize_candidate_artifacts(parse_artifacts(code))
         result = await asyncio.to_thread(
             run_gate,
@@ -264,9 +207,6 @@ def _evaluator(
 def _breeder(
     n: int, max_gens: int, select_k: int, patience: int, deterministic: bool
 ) -> Producer[dict[str, Any], Any]:
-    """The pure evolutionary step: given a generation's whole population, either spawn the next
-    generation (conditioned on the elite), declare Evolved, or declare Exhausted. The kind derives
-    ``breed``."""
 
     async def breed(inp: dict[str, Any], /) -> AsyncIterator[Any]:
         gen = int(inp.get("gen", 1))
@@ -279,13 +219,11 @@ def _breeder(
                 gen=int(payload["gen"]), slot=int(payload["slot"]), cost=int(payload["cost"])
             )
         elif kind == "exhaust":
-            # no correct genome within budget — report the lowest cost SEEN (the incorrect sentinel
-            # if nothing parsed/passed), not a fake -1 that reads like a real cost.
             yield Exhausted(
                 gens=gen, best_cost=min((int(g["cost"]) for g in population), default=_MAX_COST)
             )
         else:
-            elite = list(payload)  # the selected elite genome dicts (lowest cost first)
+            elite = list(payload)
             parents = tuple(str(g["code"]) for g in elite)
             parent_ids = tuple((int(g["gen"]), int(g["slot"])) for g in elite)
             for i in range(n):
@@ -295,8 +233,6 @@ def _breeder(
 
 
 def _population(genomes: tuple[Genome, ...], fitness: tuple[Fitness, ...]) -> list[dict[str, Any]]:
-    """Join the Genome view (code + lineage) with the Fitness view (correct + cost) on (gen, slot) —
-    the evaluated population the breeder selects from."""
     code_by_key = {(g.gen, g.slot): g.code for g in genomes}
     pop: list[dict[str, Any]] = []
     for f in fitness:
@@ -327,12 +263,6 @@ def code_evolution_topology(
     cost_fn: Callable[[dict[str, str]], int] | None = None,
     deterministic: bool = False,
 ) -> Topology:
-    """Build the evolutionary code-writing topology as a frozen ``Topology``. A seeder fans out N
-    Spawns; each is mutated into a Genome (model), gate-evaluated into a Fitness (correctness +
-    cost); when a generation's N fitnesses are in, the breeder selects the elite and either spawns
-    the next generation (conditioned on them), declares Evolved (the best correct genome, at max
-    gens or on stagnation), or Exhausted (no correct genome within budget). `cost_fn` is the
-    continuous objective (default: AST-node count)."""
     job = task or kvstore_task()
     cost = cost_fn or _ast_cost
 
@@ -365,10 +295,6 @@ def code_evolution_topology(
         triggers=(
             Trigger(on=Spawn, start=mutator, input=_mutate_input, policy=PerEvent()),
             Trigger(on=Genome, start=evaluator, input=_evaluate_input, policy=PerEvent()),
-            # a generation is done when all N of its fitnesses are in; the breeder fires ONCE per
-            # generation (at that generation's Nth fitness) — the full population is on the record
-            # before it selects. A lambda `when` keeps the derived id ``breed-on-fitness``
-            # unqualified.
             Trigger(
                 on=Fitness,
                 start=breeder,
@@ -387,17 +313,11 @@ def code_evolution_topology(
 
 
 def ci_responders(genome: str, n: int = 4) -> list[Responder]:
-    """CI stand-ins: every slot drafts the same fixed genome `genome`, so the loop's WIRING
-    (mutate → evaluate → select → terminate) is exercised deterministically in OUTCOME without a
-    model."""
     return [DeterministicResponder(seed=i, menu=[genome]) for i in range(n)]
 
 
 def walkthrough_responders(
     models: list[str] | str, *, temperature: float = 0.8, max_tokens: int = 4096
 ) -> list[Responder]:
-    """Best-of-N mutation over an ENSEMBLE — one mutation operator per model (heterogeneous
-    variation: different families explore the search space differently). Higher temperature than
-    coding_flow: an EA wants exploratory variance, not the single most-likely completion."""
     names = [models] if isinstance(models, str) else list(models)
     return [OllamaResponder(m, temperature=temperature, max_tokens=max_tokens) for m in names]

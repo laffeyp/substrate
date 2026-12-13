@@ -64,10 +64,6 @@ TOOLKIT_TOOL_NAMES: Final[frozenset[str]] = frozenset(
 
 
 class DaemonClient(Protocol):
-    """The wire-client shape substrate_tools needs. `substrate._daemon`
-    is the shipped implementation. Tests inject a stub that satisfies
-    the two methods this module calls."""
-
     def run_topology(
         self,
         application_name: str,
@@ -95,10 +91,6 @@ _RUN_TOPOLOGY_SCHEMA: dict[str, Any] = {
         "timeout_seconds": {"type": "number"},
     },
     "required": ["name", "inputs"],
-    # pass named args through as ONE dict (delegate's shape).
-    # Without this the tool_loop's _named_to_positional walks the schema
-    # in property order and hands run() a positional list, which does not
-    # decode to the named fields `RunTopologyArgs` reads.
     "x-args-passthrough": True,
 }
 
@@ -110,19 +102,11 @@ _RUN_TOPOLOGY_POLL_SCHEMA: dict[str, Any] = {
         "run_id": {"type": "string"},
     },
     "required": ["name", "run_id"],
-    "x-args-passthrough": True,  # — see _RUN_TOPOLOGY_SCHEMA.
+    "x-args-passthrough": True,
 }
 
 
 class RunTopologyArgs(Struct, frozen=True):
-    """run_topology's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the
-    schema carries `x-args-passthrough`); `decode_arguments` converts that dict.
-    Every field is `Any`:
-    the body owns the coercion and the error text the model reads; the Struct is only the
-    named decode
-    target. A field the body tests for presence (`name`, `inputs`, `await_completion`,
-    `timeout_seconds`) defaults to `UNSET`, so an absent key and an explicit null stay distinct."""
-
     name: Any = UNSET
     inputs: Any = UNSET
     bundle: Any = None
@@ -133,17 +117,11 @@ class RunTopologyArgs(Struct, frozen=True):
 
 
 class RunTopologyPollArgs(Struct, frozen=True):
-    """run_topology_poll's arguments, loose like `RunTopologyArgs`: the body owns the
-    required-argument check and its error text."""
-
     name: Any = UNSET
     run_id: Any = UNSET
 
 
 class ListRecordsArgs(Struct, frozen=True):
-    """list_records' arguments, loose like `RunTopologyArgs`. `since_ts` defaults to `UNSET`: the
-    body converts it with `float()` whenever the key is present, so a present null still raises."""
-
     status: Any = None
     since_ts: Any = UNSET
     topology: Any = None
@@ -152,28 +130,22 @@ class ListRecordsArgs(Struct, frozen=True):
 
 
 class ListTopologiesArgs(Struct, frozen=True):
-    """list_topologies takes no arguments."""
+    pass
 
 
 class ListApplicationsArgs(Struct, frozen=True):
-    """list_applications takes no arguments."""
+    pass
 
 
 class ListSessionsArgs(Struct, frozen=True):
-    """list_sessions takes no arguments."""
+    pass
 
 
 def _run_topology_impl(
     daemon_client: DaemonClient, args: RunTopologyArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    """Called by the Tool's `run(args)` callable. `args` is the decoded `RunTopologyArgs` (native
-    tool-calling routes named args as one dict, which `decode_arguments` converts; text-parse pushes
-    the parsed dict too)."""
     name = str(require_argument(args.name, "name", TOOL_NAME_RUN_TOPOLOGY))
     inputs = require_argument(args.inputs, "inputs", TOOL_NAME_RUN_TOPOLOGY)
-    # `inputs` must be an object. Sprint 052 widened the check to Mapping when inputs arrived
-    # sealed (MappingProxyType); since K267 a Producer's input is a plain decode of the record,
-    # and `dict(...)` is the daemon call's own copy.
     if not isinstance(inputs, Mapping):
         raise ValueError(
             f"{TOOL_NAME_RUN_TOPOLOGY}: `inputs` must be an object; got {type(inputs).__name__}"
@@ -191,13 +163,7 @@ def _run_topology_impl(
     if args.timeout_seconds is not UNSET:
         kwargs["timeout_seconds"] = float(args.timeout_seconds)
     response = daemon_client.run_topology(name, inputs, **kwargs)
-    # Normalize to the shape the tech spec names: {output, child_root, run_id}
-    # for finalised; {run_id, record_root, status} for async.
     if response.get("status") == RunStatus.FINALISED:
-        # Pull the terminal envelope's payload as `output` — same as
-        # 's status handler does. Kept here (rather than on
-        # the daemon side) so a synchronous run also returns output
-        # without a follow-up status call.
         record_root = response["record_root"]
         output = terminal_output(record_root)
         return {
@@ -219,15 +185,10 @@ def _run_topology_poll_impl(
     name = str(require_argument(args.name, "name", TOOL_NAME_RUN_TOPOLOGY_POLL))
     run_id = str(require_argument(args.run_id, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
     response = daemon_client.topology_status(name, run_id)
-    # Pass-through: the daemon side already shapes {status, record_root,
-    # elapsed_seconds, output?}.
     return response
 
 
 def make_run_topology(daemon_client: DaemonClient) -> Tool:
-    """Sprint 226 — the `run_topology` tool. A session model calls
-    `run_topology(name="code_review", inputs={repo: "."})` and the child
-    run's Verdict flows back as the tool result's `output` field."""
     return Tool(
         name=TOOL_NAME_RUN_TOPOLOGY,
         describe=(
@@ -244,8 +205,6 @@ def make_run_topology(daemon_client: DaemonClient) -> Tool:
 
 
 def make_run_topology_poll(daemon_client: DaemonClient) -> Tool:
-    """Sprint 226 — the `run_topology_poll` tool. Called with the
-    `run_id` a prior `run_topology(await_completion=false)` returned."""
     return Tool(
         name=TOOL_NAME_RUN_TOPOLOGY_POLL,
         describe=(
@@ -259,13 +218,7 @@ def make_run_topology_poll(daemon_client: DaemonClient) -> Tool:
     )
 
 
-# ── four list-* read-only tool wrappers ─────────────────────
-
-
 class _SessionRegistryLike(Protocol):
-    """The subset of substrate.session.registry.SessionRegistry
-    substrate_tools reaches. Duck-typed for testability."""
-
     def list_all(self) -> list[Any]: ...
 
 
@@ -278,7 +231,7 @@ _LIST_RECORDS_SCHEMA: dict[str, Any] = {
         "session_name": {"type": "string"},
         "limit": {"type": "integer", "minimum": 1},
     },
-    "x-args-passthrough": True,  # — the Struct is decoded from the one dict.
+    "x-args-passthrough": True,
 }
 
 _LIST_TOPOLOGIES_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
@@ -289,16 +242,6 @@ _LIST_SESSIONS_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
 def _make_list_records_impl(
     records_root: Path, args: ListRecordsArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    """Walk `<records_root>/<sid>/manifest.json` plus `<records_root>/runs/*/`;
-    newest first per the card. Filters: status, since_ts, topology,
-    session_name. Default limit 20.
-
-    The `topology` filter reads the record's `substrate.RunStarted`
-    payload.topology (or payload.config.topology depending on version).
-    A missing record dir on a session with a manifest entry contributes
-    a row with `record_root: null` so an operator can see fresh sessions
-    that never wrote.
-    """
     import json
     import time
 
@@ -373,9 +316,6 @@ def _make_list_topologies_impl(
 def _make_list_applications_impl(
     app_registry: dict[str, Any], _args: ListApplicationsArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    """Reads the application catalog dict piece E's `load_manifests`
-    returns. Values are `ApplicationSpec` msgspec Structs; the wire
-    shape returns their names + descriptions (a browsing surface)."""
     entries = [
         {
             "name": spec.name,
@@ -393,10 +333,6 @@ def _make_list_sessions_impl(
     _args: ListSessionsArgs,
     ctx: ToolContext | None = None,
 ) -> dict[str, Any]:
-    """Two buckets: live + parked. Reads `SessionStatus` members off the
-    manifest so a rename or a new bucket lands at import via NameError
-    instead of drifting silently on the wire (promoted
-    STATUS_* constants to a StrEnum)."""
     from substrate.session.registry import SessionStatus
 
     live: list[dict[str, Any]] = []
@@ -420,7 +356,6 @@ def _make_list_sessions_impl(
 
 
 def make_list_records(records_root: Path) -> Tool:
-    """Sprint 228 — list_records. Walks the on-disk sessions catalog."""
     return Tool(
         name=TOOL_NAME_LIST_RECORDS,
         describe=(
@@ -436,7 +371,6 @@ def make_list_records(records_root: Path) -> Tool:
 
 
 def make_list_topologies() -> Tool:
-    """Sprint 228 — list_topologies. Enumerates the BUNDLED registry."""
     return Tool(
         name=TOOL_NAME_LIST_TOPOLOGIES,
         describe=f"{TOOL_NAME_LIST_TOPOLOGIES}() -> {{topologies: [<name>, ...]}}",
@@ -448,7 +382,6 @@ def make_list_topologies() -> Tool:
 
 
 def make_list_applications(app_registry: dict[str, Any]) -> Tool:
-    """Sprint 228 — list_applications. Piece E's `_APPLICATIONS` dict."""
     return Tool(
         name=TOOL_NAME_LIST_APPLICATIONS,
         describe=(
@@ -463,7 +396,6 @@ def make_list_applications(app_registry: dict[str, Any]) -> Tool:
 
 
 def make_list_sessions(session_registry: _SessionRegistryLike) -> Tool:
-    """Sprint 228 — list_sessions. Live + parked buckets from piece C."""
     return Tool(
         name=TOOL_NAME_LIST_SESSIONS,
         describe=f"{TOOL_NAME_LIST_SESSIONS}() -> {{live: [...], parked: [...]}}",
@@ -483,5 +415,3 @@ __all__ = [
     "make_run_topology",
     "make_run_topology_poll",
 ]
-
-# spec-audit: 2026-09-01

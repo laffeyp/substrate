@@ -20,9 +20,6 @@ from typing import Any
 
 from substrate.session.config import SessionConfig
 
-# The three required `SessionConfig` fields whose value the deterministic-session tests repeat. The
-# other four required fields — driver, tools, session_id, workspace_path — are per-test and carry no
-# default; every optional field falls through to `SessionConfig`'s own default.
 _COMMON: dict[str, Any] = {
     "driver_name": "deterministic",
     "driver_context_tokens": 4096,
@@ -31,8 +28,4 @@ _COMMON: dict[str, Any] = {
 
 
 def session_config(**overrides: Any) -> SessionConfig:
-    """Return a `SessionConfig` carrying the common deterministic-session defaults for
-    `driver_name`, `driver_context_tokens` and `seed`. Any override replaces the matching default;
-    the test passes its own `driver`, `tools`, `session_id` and `workspace_path`, which have no
-    default, and names any optional field it varies."""
     return SessionConfig(**{**_COMMON, **overrides})

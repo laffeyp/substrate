@@ -41,7 +41,6 @@ _DIFF_CAP_CHARS = 60_000
 
 
 def style_text(style: str) -> str:
-    """The text the reviewer is given for `style`. Raises `ValueError` for an unknown style."""
     if style not in REVIEW_STYLES:
         raise ValueError(f"review: style must be one of {list(REVIEW_STYLES)}; got {style!r}")
     return (files("substrate.session.runs") / "review_styles" / f"{style}.md").read_text(
@@ -56,7 +55,6 @@ def _git(repo: Path, *args: str) -> str:
 
 
 def resolve_target(repo: Path, target: str) -> tuple[str, list[str], str]:
-    """(the commit to check out, the files under review, the diff or "" for paths)."""
     parts = target.split()
     if parts and all((repo / p).exists() for p in parts):
         return "HEAD", parts, ""
@@ -112,10 +110,8 @@ def start_review(
     records: Path,
     ctx: ToolContext | None = None,
 ) -> list[str]:
-    """Start one reviewer per style and return their run ids at once (`<run_id>-<style>`).
-    `driver_for(worktree)` gives the reviewer's model, run in its worktree."""
     for s in styles:
-        style_text(s)  # refuse an unknown style before anything starts
+        style_text(s)
     head, changed, diff = resolve_target(Path(repo), target)
     run_ids: list[str] = []
     for style in styles:
@@ -177,11 +173,6 @@ _REVIEW_SCHEMA: dict[str, Any] = {
 
 
 class ReviewArgs(Struct, frozen=True):
-    """review's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
-    carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips a bare
-    `[s]` into `target`. Every field is `Any`: the body owns the coercion and the error text the
-    model reads; the Struct is only the named decode target."""
-
     target: Any = ""
     styles: Any = None
     focus: Any = ""
@@ -190,9 +181,6 @@ class ReviewArgs(Struct, frozen=True):
 def make_review_tool(
     start: Callable[[str, list[str], str, ToolContext | None], list[str]],
 ) -> Tool:
-    """The `review` tool. `start(target, styles, focus, ctx)` starts the runs for the calling
-    session (the daemon binds the session, its model and its repository) and returns their run
-    ids."""
 
     def _run(args: ReviewArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         target = str(args.target).strip()

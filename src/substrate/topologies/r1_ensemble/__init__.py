@@ -53,9 +53,6 @@ class Verdict(Struct, frozen=True):
 
 
 class Adjudicate(Struct, frozen=True):
-    """The adjudicator's typed input: the candidates gathered so far. The Trigger's input mapping
-    builds it from the Bus-view, and the body reads a typed tuple."""
-
     candidates: tuple[Candidate, ...]
 
 
@@ -66,11 +63,6 @@ def member(
     deterministic: bool,
     linger_seconds: float,
 ) -> Producer[None, Candidate]:
-    """One candidate member. A lingering member (``linger_seconds > 0``) sleeps BEFORE yielding, so
-    it is still running — and has NOT contributed a Candidate to the bus — when the fast quorum
-    fires the adjudicator, making it a live victim for cancel-all-others. Sleeping before the yield
-    keeps it out of the quorum count. The kind derives from the body ``answer`` plus ``key=name``:
-    ``answer-<name>``."""
 
     async def answer(_: None, /) -> AsyncIterator[Candidate]:
         if linger_seconds > 0:
@@ -85,7 +77,6 @@ def member(
 def make_adjudicator(
     question: str, responder: Responder, deterministic: bool
 ) -> Producer[Adjudicate, Verdict]:
-    """The single adjudicator. Its kind derives from the body ``adjudicate``."""
 
     async def adjudicate(inp: Adjudicate, /) -> AsyncIterator[Verdict]:
         listing = "\n".join(f"{c.member}: {c.answer}" for c in inp.candidates)
@@ -110,18 +101,6 @@ def ensemble_topology(
     slow_members: frozenset[str] = frozenset(),
     linger_seconds: float = 0.0,
 ) -> Topology:
-    """Build the R-1 topology as a frozen declaration. ``members`` maps member-name -> its Responder
-    (N candidates); ``adjudicator`` is the judging Responder; ``quorum`` is the Bus-view threshold
-    (≥K answers) that fires the adjudicator. ``deterministic`` flags the Producer kinds for
-    Level-3(a) replay (True in CI; False in the walkthrough since a real LLM is not
-    author-deterministic).
-
-    ``slow_members`` names members that LINGER (sleep ``linger_seconds`` before yielding their
-    Candidate). With a quorum of fast members, the adjudicator fires and completes while the
-    lingering members are still running, so cancel-all-others has real victims to cancel —
-    ``substrate.ProducerCancelled`` lands on the record for each lingerer. Lingering members are
-    still flagged with ``deterministic`` (the sleep is a fixed-duration wait, not a source of
-    nondeterministic output)."""
     ms = tuple(
         member(
             n,
@@ -143,11 +122,9 @@ def ensemble_topology(
                 start=adj,
                 when=lambda c: len(c[candidates]) >= quorum,
                 input=lambda c: Adjudicate(c[candidates]),
-                policy=Once(),  # exactly one adjudication
+                policy=Once(),
             ),
         ),
         initial=tuple(Initial(m, None) for m in ms),
-        # cancel the still-running candidates when the adjudicator completes; then all-completed
-        # finalises once everything (cancelled candidates + done adjudicator) ends.
         termination=any_of(cancel_all_others(completed(adj)), all_completed()),
     )

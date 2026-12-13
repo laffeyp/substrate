@@ -58,7 +58,6 @@ _route_topo = Topology(
         Trigger(
             on=CountReached,
             start=_echo,
-            # reads the message the Route staged from the SAME event (step 4 before step 5)
             input=lambda ctx: {"last_n": ctx[_last_n]},
             policy=PerEvent(),
         ),
@@ -68,8 +67,6 @@ _route_topo = Topology(
 
 
 async def test_route_staged_message_visible_same_cycle(tmp_path):
-    # Decision #8: a Route's staged message is visible to a Trigger firing in the same
-    # append cycle. Each echo sees the n staged by the route on the same CountReached.
     await Runtime(tmp_path / "r").run(_route_topo)
     envs = list(read_record(tmp_path / "r"))
     echoed = sorted(e["payload"]["echoed"] for e in envs if e["kind"] == "Echoed")
@@ -78,7 +75,7 @@ async def test_route_staged_message_visible_same_cycle(tmp_path):
 
 
 def _unsealable_input(_ctx: Ctx[CountReached]) -> object:
-    return object()  # not sealable (§8.3)
+    return object()
 
 
 _unsealable_topo = Topology(
@@ -105,4 +102,4 @@ async def test_unsealable_input_becomes_input_build_failed(tmp_path):
         for e in read_record(tmp_path / "r")
         if e["kind"] == "substrate.ProducerStarted" and e["payload"]["producer"]["kind"] == "echo"
     ]
-    assert started == []  # no Producer starts when sealing fails
+    assert started == []

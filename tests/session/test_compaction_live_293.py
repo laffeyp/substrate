@@ -79,7 +79,6 @@ def _asks(read: str) -> list[str]:
 
 
 def _driver(name: str, work: Path) -> tuple[Any, dict[str, Any], int, str]:
-    """The driver, its tools, its window for this test, and how turn 1 asks for the heavy read."""
     if name in _CLI:
         command, fmt, flags = _CLI[name]
         if shutil.which(command[0]) is None:
@@ -99,7 +98,7 @@ def _driver(name: str, work: Path) -> tuple[Any, dict[str, Any], int, str]:
             tasks=TaskTable(substrate_home() / "bash"),
             environment_exclusions=SUBSTRATE_LAUNCH_VARS,
         ),
-        12_000,  # one read fits; two do not (Ollama also counts the tool schemas: scale ~1.7-2.6)
+        12_000,
         "Use the bash tool to run `head -n 300 big.txt`, then use it again to run"
         " `tail -n 300 big.txt`.",
     )
@@ -128,8 +127,6 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(tmp_path: Path, name: str)
                 session_id="s293",
                 workspace_path=str(work),
                 first_turn_user_message=um if i == 0 else None,
-                # Claude Code reports its 1M window live (§ S.9), which overrides `window`; a small
-                # headroom keeps its budget at the 1,800 tokens the other CLIs get from 3,000 x 0.6.
                 driver_headroom_frac=0.0018 if name == "claude" else 0.6,
             )
         )
@@ -141,7 +138,7 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(tmp_path: Path, name: str)
         windows = [
             e["payload"]["usage"].get("context_window") for e in envs if e["kind"] == "ModelReply"
         ]
-        assert windows and all(w == 1_000_000 for w in windows), windows  # § S.9, live
+        assert windows and all(w == 1_000_000 for w in windows), windows
     cuts = [e["payload"] for e in envs if e["kind"] == "TranscriptCompacted"]
     assert cuts and all(c.get("dropped_seq_range") is None for c in cuts), cuts
     last_prompt = [e["payload"]["text"] for e in envs if e["kind"] == "PromptComposed"][-1]

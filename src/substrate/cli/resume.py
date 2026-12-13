@@ -87,8 +87,6 @@ def resume(
         click.echo(str(record_root))
         sys.exit(EXIT_CONFIG)
 
-    # resume is a persistent-bus operation by construction (it reattaches to an existing,
-    # lock-guarded record) — the runtime enforces persistent=True for resume().
     rt = Runtime(record_root, persistent=True)
     try:
         result = asyncio.run(

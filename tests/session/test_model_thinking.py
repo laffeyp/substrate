@@ -34,14 +34,6 @@ THINKING = "SECRET-REASONING-7f3a9c the model worked this out step by step befor
 
 
 class _ThinkingResponder:
-    """A non-tool-calling fake driver that returns a canned answer plus a fixed `thinking` text.
-
-    No network. Not a `ToolCallingResponder` (no `achat_tools`/`achat_tools_metered`), so the
-    session routes it through the single-shot `respond` branch, which is where `ModelResponse.
-    thinking` is read. `system_channel` is True only so the session's typing treats it as a
-    responder with a native system channel; `respond` ignores the system text like the frozen
-    doubles do."""
-
     system_channel = True
 
     def __init__(self, thinking: str) -> None:
@@ -71,7 +63,6 @@ def _topology(session_id: str, workspace: Path) -> object:
 
 
 def test_model_thinking_is_not_a_turn_event_kind() -> None:
-    """The history read that builds the next prompt never includes ModelThinking."""
     assert "ModelThinking" not in TURN_EVENT_KINDS
 
 
@@ -85,7 +76,6 @@ def test_thinking_frames_split_at_the_blob_threshold() -> None:
     assert frames[1].chunk == "x" * 10
     assert frames[1].offset == BLOB_THRESHOLD_BYTES
     assert frames[1].eof is True
-    # empty thinking yields no frames, so a driver that produced none writes nothing.
     assert thinking_frames("", 0, 0) == []
 
 
@@ -113,14 +103,11 @@ async def test_thinking_is_recorded_as_frames_before_the_reply(tmp_path: Path) -
         "offset": 0,
         "eof": True,
     }
-    # the frame lands between the prompt and the reply.
     assert frames[0]["seq"] < replies[0]["seq"]
 
 
 @pytest.mark.asyncio
 async def test_thinking_never_enters_any_prompt(tmp_path: Path) -> None:
-    """Turn 0 produces thinking; turn 1's prompt reads the record's history and must not carry
-    it."""
     root = tmp_path / "record"
     r0 = await Runtime(root, persistent=True).resume(
         _topology("s_think_554", tmp_path / "ws"),

@@ -96,7 +96,7 @@ def test_a_tool_without_args_type_shows_its_own_schema_and_none_without_one() ->
     }
     assert schema_for("outside", suite) == own
     assert schema_for("bare", suite) is None
-    assert schema_for("read_file", suite) is None  # no suite entry: no schema by name alone
+    assert schema_for("read_file", suite) is None
     assert [t["function"]["name"] for t in ollama_tools(suite)] == ["outside"]
 
 

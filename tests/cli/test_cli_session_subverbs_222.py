@@ -21,7 +21,6 @@ from tests.support._ui_daemon import ui_daemon
 
 @pytest.fixture(scope="module")
 def daemon_app(tmp_path_factory: pytest.TempPathFactory) -> object:
-    """The daemon's App, served for the whole module by `daemon_base`."""
     app, srv = ui_daemon(tmp_path_factory.mktemp("cli-session-222"))
     yield app, srv
     srv.shutdown()
@@ -77,9 +76,6 @@ def test_session_end_unknown_name_exits_config(daemon_base: str) -> None:
 
 
 def test_session_rm_recent_without_force_refuses(daemon_base: str) -> None:
-    """A session created seconds ago falls inside the 24-hour window; `rm`
-    without --force refuses with EXIT_CONFIG and a message naming the age.
-    """
     from substrate import cli
 
     _create("rm-recent")
@@ -96,7 +92,6 @@ def test_session_rm_with_force_deletes(daemon_base: str, daemon_app: tuple[objec
     assert daemon_app[0].registry.get(sid) is not None
     result = CliRunner().invoke(cli.main, ["session", "rm", "rm-forced", "--force"])
     assert result.exit_code == 0, result.output
-    # Rule 12: the record dir stays; only the manifest is dropped.
     assert daemon_app[0].registry.get(sid) is None
 
 

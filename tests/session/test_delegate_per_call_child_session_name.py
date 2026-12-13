@@ -25,9 +25,6 @@ from substrate.agents.testing.tool_arguments import run_decoded
 def _reviewer_factory(
     manifest: SessionManifest, first_turn_user_message: Any = None
 ) -> Callable[[Any], None]:
-    """Standing reviewer running a DeterministicResponder — no network,
-    replay-stable, no external dependency. The reviewer's identity
-    ('reviewer says: <task>') survives across turns via the record."""
     del first_turn_user_message
     return session_topology(
         config=session_config(
@@ -42,13 +39,6 @@ def _reviewer_factory(
 
 
 def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) -> None:
-    """Sprint 054 phase C. Substrate side now owns SessionRegistry, so a
-    real registry lives inside a substrate-side test. Wire proven end-to-
-    end without touching substrate-ui.
-
-    Reviewer opens on turn 1 (first UserMessage). Parent delegate call
-    routes into it. ToolResult carries `via='standing_session:reviewer'`,
-    `child_root` equal to the reviewer's record path. No mocks."""
     sessions_base = tmp_path / "sessions"
     sessions_base.mkdir()
     reviewer_workspace = tmp_path / "reviewer_ws"
@@ -65,7 +55,6 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
     )
     reviewer_record = sessions_base / "s_reviewer" / "record"
 
-    # Open the reviewer's record with a first UserMessage.
     asyncio.run(
         Runtime(reviewer_record, persistent=True).resume(
             _reviewer_factory(registry.get("s_reviewer")),
@@ -78,7 +67,6 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
         )
     )
 
-    # Parent delegate call — path 1 routes into the reviewer.
     parent_workspace = tmp_path / "parent_ws"
     parent_workspace.mkdir()
     d = make_delegate(
@@ -91,7 +79,6 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
     assert Path(result["child_root"]) == reviewer_record, result
     assert "answer" in result and result["answer"], result
 
-    # Reviewer's record grew with the delegated UserMessage.
     envelopes = list(read_record(reviewer_record))
     delegated = [
         e

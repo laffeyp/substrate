@@ -23,7 +23,6 @@ __all__ = ["CATALOG", "LSM_MIN_WORDS", "RELATION_LANES", "Family", "Group", "Mea
 CATALOG: Final[dict[str, Measure]] = {
     m.name: m for m in (*FORM_ENTRIES, *LEXICON_ENTRIES, *RELATION_ENTRIES)
 }
-# The relation measures the language page shows for the turns stream, in order.
 RELATION_LANES: Final[tuple[str, ...]] = (
     "length_ratio",
     "lexical_echo",
@@ -32,5 +31,4 @@ RELATION_LANES: Final[tuple[str, ...]] = (
     "ncd",
     "window_lsm",
 )
-# The words each side's window needs before style match is measured (docs/language/windows-r2.md).
 LSM_MIN_WORDS: Final[int] = MIN_WORDS_LSM

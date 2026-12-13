@@ -61,8 +61,6 @@ async def _run(root: Path, topology: object) -> object:
 
 
 async def test_declaration_runs_twice(tmp_path: Path) -> None:
-    """One declaration runs twice and fires the Once judge both times. The prototype could not:
-    it held the live Once, whose _fired leaked. The declaration mints a fresh policy per run."""
     decl = ensemble_declared("q", members=_members(), judge=_judge(), quorum=3)
     for name in ("a", "b"):
         root = tmp_path / name
@@ -80,7 +78,6 @@ async def test_declaration_runs_twice(tmp_path: Path) -> None:
 
 
 def test_four_wiring_mistakes_rejected_by_mypy() -> None:
-    """Each of the four wiring mistakes in the negatives module is a mypy --strict error."""
     proc = subprocess.run(
         [sys.executable, "-m", "mypy", "--strict", str(_NEGATIVES)],
         capture_output=True,
@@ -88,13 +85,9 @@ def test_four_wiring_mistakes_rejected_by_mypy() -> None:
     )
     out = proc.stdout + proc.stderr
     assert proc.returncode != 0, f"mypy accepted the negatives:\n{out}"
-    # N1: the input mapping returns Wrong, but the started Producer accepts Adjudicate.
     assert 'incompatible type "Callable[[Ctx[Candidate]], Wrong]"' in out, out
-    # N2: the predicate reads a misspelled event field.
     assert 'has no attribute "memberr"' in out, out
-    # N3: a View value (a tuple) used with +1.
     assert '"__add__" of "tuple"' in out, out
-    # N5: the Trigger starts a Producer whose input type differs from the mapping's.
     assert (
         'incompatible type "Callable[[Ctx[Candidate]], Adjudicate]"; '
         'expected "Callable[[Ctx[Candidate]], Wrong]"' in out
@@ -102,14 +95,12 @@ def test_four_wiring_mistakes_rejected_by_mypy() -> None:
 
 
 def test_topology_is_frozen_and_carries_builder_fields() -> None:
-    """Topology and Fragment are frozen and carry the declaration fields; names are derived."""
     decl = ensemble_declared("q", members=_members(), judge=_judge(), quorum=3)
     with pytest.raises(dataclasses.FrozenInstanceError):
         decl.producers = ()  # type: ignore[misc]
     frag = decl.as_fragment()
     assert isinstance(frag, Fragment)
     assert frag.producers == decl.producers and frag.triggers == decl.triggers
-    # every field of the builder is reachable on the declaration
     for f in (
         "producers",
         "views",
@@ -121,7 +112,6 @@ def test_topology_is_frozen_and_carries_builder_fields() -> None:
         "external",
     ):
         assert hasattr(decl, f)
-    # names are derived, not typed by the author
     assert [p.kind for p in decl.producers] == [
         "answer-m0",
         "answer-m1",
@@ -135,10 +125,7 @@ def test_topology_is_frozen_and_carries_builder_fields() -> None:
 
 
 def test_constructor_refuses_malformed_declarations() -> None:
-    """The constructor refuses an undeclared started Producer, a duplicate derived id, and a
-    Trigger on a kind nobody emits (unless declared external)."""
     decl = ensemble_declared("q", members=_members(), judge=_judge(), quorum=3)
-    # a Trigger that starts a Producer not in the topology
     with pytest.raises(ValueError, match="undeclared producer"):
         Topology(
             producers=decl.producers[:-1],
@@ -147,7 +134,6 @@ def test_constructor_refuses_malformed_declarations() -> None:
             initial=decl.initial,
             termination=decl.termination,
         )
-    # two Triggers deriving one id
     t = decl.triggers[0]
     with pytest.raises(ValueError, match="one id"):
         Topology(
@@ -157,7 +143,6 @@ def test_constructor_refuses_malformed_declarations() -> None:
             initial=decl.initial,
             termination=decl.termination,
         )
-    # no initial producer
     with pytest.raises(ValueError, match="no initial"):
         Topology(producers=decl.producers, views=decl.views, triggers=decl.triggers)
 
@@ -175,9 +160,6 @@ class Outside(Struct, frozen=True):
 
 
 async def test_route_slot_and_external_translate_and_run(tmp_path: Path) -> None:
-    """The Route, Slot, external-kind and multi-kind forms the ensemble does not exercise
-    translate onto the builder and run: a Route stages a typed Ping into a Slot, a Trigger reads
-    the slot to start a second Producer, and an external kind is accepted without a Producer."""
 
     async def pinger(_: None, /) -> AsyncIterator[Ping]:
         yield Ping(1)
@@ -193,22 +175,20 @@ async def test_route_slot_and_external_translate_and_run(tmp_path: Path) -> None
         routes=(Route(on=Ping, into=seen, transform=lambda e: e),),
         triggers=(
             Trigger(
-                on=(Ping, Pong),  # multi-kind subscription
+                on=(Ping, Pong),
                 start=pong,
                 when=lambda c: c[seen] is not None and c.seq >= 0,
                 input=lambda c: c[seen] or Ping(0),
-                policy=Once(),  # fire once; Pong is in the subscription only to exercise multi-kind
+                policy=Once(),
             ),
         ),
         initial=(Initial(ping, None),),
-        external=(Outside,),  # a kind that would arrive from outside the run
+        external=(Outside,),
         termination=all_completed(),
     )
-    # it lowers to a Registration without error, and the Route/Trigger register
     reg = topo.to_registration()
     assert [r.slot for r in reg.routes] == ["ping"]
     assert {t.id for t in reg.triggers} == {"ponger-on-ping-pong"}
-    # and it runs on the real Runtime
     r = await _run(tmp_path / "rt", topo)
     kinds = [e["kind"] for e in read_record(str(tmp_path / "rt"))]
     assert r.status == "finalised"  # type: ignore[attr-defined]
@@ -216,8 +196,6 @@ async def test_route_slot_and_external_translate_and_run(tmp_path: Path) -> None
 
 
 def test_fragment_namespaced_prefixes_derived_names() -> None:
-    """namespaced(member) prefixes every piece's derived name by a closed-enum value, so two
-    copies of one Fragment compose without colliding."""
 
     class Part(StrEnum):
         LEFT = "left"
@@ -232,16 +210,13 @@ def test_fragment_namespaced_prefixes_derived_names() -> None:
 
 
 def test_pinned_name_has_no_author_string_at_the_site() -> None:
-    """A name that is a contract pins to a closed StrEnum — a typed reference, no string literal
-    at the declaration (design review r3, "Names on the record")."""
 
     class Role(StrEnum):
         ADJUDICATE = "adjudicate"
 
     pinned = adjudicator("q", _judge(), True)
-    assert pinned.kind == "adjudicate"  # derived from the body function `adjudicate`
+    assert pinned.kind == "adjudicate"
     repinned = dataclasses.replace(pinned, name=Role.ADJUDICATE)
-    assert repinned.kind == "adjudicate"  # and the same when pinned by the enum
-    # a derived member kind reflects the body `answer` plus its key
+    assert repinned.kind == "adjudicate"
     assert member("m0", "q", _judge(), True).kind == "answer-m0"
     assert Verdict.__name__ == "Verdict" and Candidate.__name__ == "Candidate"

@@ -85,8 +85,6 @@ def _name_map() -> dict[str, str]:
 
 
 def _ci_base() -> Topology:
-    """The exact ``session_topology`` configuration ``ci.py`` wraps (the committed ci_mode
-    record)."""
     return session_topology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
@@ -100,9 +98,6 @@ def _ci_base() -> Topology:
 
 
 def test_session_is_a_topology_built_from_typed_parts() -> None:
-    """``session_topology`` returns a frozen ``Topology`` (not a builder callback), carrying the
-    committed record's Producer kinds, Trigger ids (the instrument's ``session_started`` first),
-    Views and lifecycle ``external`` kinds, in registration order."""
     topo = _ci_base()
     assert isinstance(topo, Topology)
     assert [p.kind for p in topo.producers] == _PRODUCER_KINDS
@@ -120,8 +115,6 @@ def test_session_is_a_topology_built_from_typed_parts() -> None:
 
 
 def test_only_the_tool_producer_is_stateful() -> None:
-    """``tool`` keeps ``prev_write`` across its firings, so it uses the ``state=`` form (card 388);
-    every other Producer body is stateless (``start=``, no ``state``)."""
     producers = {p.kind: p for p in _ci_base().producers}
     assert producers["tool"].state is not None
     for kind, p in producers.items():
@@ -130,10 +123,8 @@ def test_only_the_tool_producer_is_stateful() -> None:
 
 
 def test_tool_loop_imports_still_resolve() -> None:
-    """session borrows ``tool_runner`` and the three Structs from ``agents.tool_loop``
-    byte-identical (card 387 kept them); the conversion must leave that import path working."""
     assert callable(tool_runner)
-    assert callable(tool_runner({}))  # a zero-arg factory returning the run_tool body
+    assert callable(tool_runner({}))
     assert (ToolCall.__name__, ToolResult.__name__, FinalAnswer.__name__) == (
         "ToolCall",
         "ToolResult",
@@ -142,8 +133,6 @@ def test_tool_loop_imports_still_resolve() -> None:
 
 
 async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
-    """A fresh CI run of the converted session declaration equals the committed ci_mode record
-    under the name map — zero divergences; only the eight ``fingerprint.qualname`` strings move."""
     committed = bundled.record_path("session")
     new_root = tmp_path / "session"
     result = await Runtime(new_root).run(calculator_ci_session())
@@ -154,8 +143,6 @@ async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path
         for e in read_record(str(new_root))
         if e["kind"] == "substrate.ProducerStarted"
     }
-    # the deterministic CI driver replies without tool calls, so `tool` never starts; the turn
-    # machinery (prompt -> model -> return) and the /exit -> session_end path do.
     assert {"session_started", "session_prompt", "model", "return", "session_end"} <= started
 
     diffs = all_divergences(str(committed), str(new_root), _name_map())
@@ -163,8 +150,6 @@ async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path
 
 
 async def test_run_is_reproducible(tmp_path: Path) -> None:
-    """Two fresh CI runs are identical under an empty map — the ``state=`` body is fresh per run, so
-    no ``prev_write`` leaks across runs."""
     roots = []
     for i in range(2):
         root = tmp_path / f"run{i}"

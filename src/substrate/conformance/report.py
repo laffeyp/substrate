@@ -72,17 +72,11 @@ _CHECKS: tuple[Callable[[Path], Awaitable[CheckResult]], ...] = (
 
 
 async def run_conformance(*, include_perf: bool = True) -> ConformanceReport:
-    """Run all 17 conformance checks, each in its own temp record root. Returns a typed
-    report; the caller (the CLI / CI) decides the exit policy. `include_perf=False` skips the
-    perf floor probe (check 15) — used where the dedicated benchmark covers it."""
     results: list[CheckResult] = []
     with tempfile.TemporaryDirectory(prefix="substrate-conformance-") as tmp:
         base = Path(tmp)
         for i, check in enumerate(_CHECKS, start=1):
             if i == 15 and not include_perf:
-                # SKIPPED (run-time skip), NOT DEFERRED (spec-amended) — a --no-perf skip is
-                # not a ruled deferral (review #5 FIX B). The default `substrate conformance`
-                # (no --no-perf) DOES run it and FAILs honestly if the floor is unmet.
                 results.append(
                     CheckResult(
                         15,

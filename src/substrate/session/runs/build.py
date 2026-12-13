@@ -44,13 +44,11 @@ BUILD_TOOL_NAME = TOOL_NAME_BUILD
 
 @dataclass(frozen=True)
 class Card:
-    """A build's card: the task, and whatever else the caller gave."""
-
     task: str
     files: list[str] = field(default_factory=list)
     read_first: list[str] = field(default_factory=list)
     notes: str = ""
-    text: str = ""  # a whole card in the SDD kit's markdown form, as given
+    text: str = ""
 
 
 def build_branch(run_id: str) -> str:
@@ -58,7 +56,6 @@ def build_branch(run_id: str) -> str:
 
 
 def first_message(card: Card, branch: str) -> str:
-    """The card the worker reads, laid out from whatever the caller gave."""
     lines = [
         f"Work this card in the current directory, a git worktree on the branch `{branch}`. "
         "Commit your work on this branch; the branch is what you hand back.",
@@ -94,11 +91,6 @@ def start_build(
     ctx: ToolContext | None = None,
     tasks: TaskTable | None = None,
 ) -> tuple[str, str]:
-    """Start the build and return (its run id, its branch) at once. `driver_for(worktree)` gives the
-    worker's model, run in its worktree. `script` is a deterministic worker's tool calls, for tests.
-    `tasks` is the bash-task table of the session service that runs the build: the
-    worker's bash tools and its model step share it, and the service stops what is left in it when
-    it quits. A build run on its own gets a fresh table."""
     tasks = tasks if tasks is not None else TaskTable(substrate_home() / "bash")
     branch = build_branch(run_id)
     wt = make_worktree(Path(repo), branch, worktrees / run_id)
@@ -132,8 +124,6 @@ def start_build(
 
 
 def card_from_form(form: dict[str, Any], root: Path) -> Card:
-    """The card a `build` call carries. A bare string is the task. `card_file` names a whole card in
-    the workspace; its text is added as given."""
     task = str(form.get("task") or "").strip()
     if not task:
         raise ValueError("build: say what to build (task)")
@@ -189,7 +179,6 @@ _BUILD_SCHEMA: dict[str, Any] = {
 
 
 def started_next(run_ids: list[str], who: str) -> str:
-    """What a caller does after starting runs: wait for their ends, watch them, or stop them."""
     if len(run_ids) == 1:
         rid = run_ids[0]
         return (
@@ -205,11 +194,6 @@ def started_next(run_ids: list[str], who: str) -> str:
 
 
 class BuildArgs(Struct, frozen=True):
-    """build's arguments: the properties of its schema. `ToolCall.args` stays `[dict]` (the schema
-    carries `x-args-passthrough`); `decode_arguments` converts that dict, or field-order-zips a bare
-    `[s]` into `task`. Every field is `Any`: `card_from_form` owns the coercion and the error text
-    the model reads; the Struct is only the named decode target."""
-
     task: Any = None
     files: Any = None
     read_first: Any = None
@@ -221,8 +205,6 @@ class BuildArgs(Struct, frozen=True):
 def make_build_tool(
     start: Callable[[Card, ToolContext | None], tuple[str, str]], root: Path
 ) -> Tool:
-    """The `build` tool. `start(card, ctx)` starts the build for the calling session (the daemon
-    binds the session, its model and its repository) and returns its run id and branch."""
 
     def _run(args: BuildArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
         form = {

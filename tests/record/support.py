@@ -84,8 +84,6 @@ def _scout(name: str, severity: int, slow: bool) -> Producer[None, Finding]:
 
 
 def fan_out_and_cancel() -> Topology:
-    """Three fast scouts and two slow ones start together; once three findings are in, a judge
-    rules and cancels the two still sleeping."""
     fast = tuple(_scout(name, index + 1, False) for index, name in enumerate(FAST_SCOUTS))
     slow = tuple(_scout(name, 5, True) for name in SLOW_SCOUTS)
 
@@ -112,9 +110,6 @@ def fan_out_and_cancel() -> Topology:
 
 
 def round_robin() -> Topology:
-    """Two speakers answer each other until six lines are in the transcript. The first speaker
-    is both the initial producer and the target of the wrap-around trigger; a route stages the
-    latest line for the next turn."""
 
     def make_speaker(key: str) -> Producer[Turn, Line]:
         async def speaker(inp: Turn, /) -> AsyncIterator[Line]:
@@ -153,7 +148,6 @@ def round_robin() -> Topology:
 
 
 def multiline_payload() -> Topology:
-    """One producer whose payload text holds real newlines."""
 
     async def writer(_: None, /) -> AsyncIterator[Chunk]:
         yield Chunk(text="first line\nsecond line\nthird line")
@@ -167,9 +161,6 @@ def multiline_payload() -> Topology:
 
 
 def every_lifecycle_kind() -> Topology:
-    """A run that writes all twelve lifecycle kinds: a failing producer, a producer cancelled
-    when the source completes, a payload the encoding refuses, a route injection, an input that
-    cannot be sealed and a predicate that raises."""
 
     async def source(_: None, /) -> AsyncIterator[Pulse]:
         for n in (1, 2, 3):

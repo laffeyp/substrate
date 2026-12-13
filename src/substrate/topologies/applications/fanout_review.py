@@ -24,22 +24,16 @@ from ...kernel.topology import Initial, Topology
 from ...kernel.producer import Producer
 from ...agents.patterns.code_review import DEFAULT_ROLES, code_review_topology
 
-# Bound the gathered diff so a large changeset cannot blow the reviewer prompt (the tool-result
-# byte-cap lesson: an oversized payload is truncated with a visible marker, never sent whole).
 _MAX_DIFF_CHARS = 24_000
 
 
 class ReviewSubject(Struct, frozen=True):
-    """The material the panel reviewed — the gathered diff — recorded so a replay reconstructs the
-    review's SUBJECT, not just its opinions. Emitted once, before the critiques."""
-
     ref: str
     chars: int
     content: str
 
 
 def _subject_factory(ref: str, code: str) -> Callable[[Any], AsyncIterator[ReviewSubject]]:
-    # the body's name derives the Producer kind: `subject`.
     async def subject(_inp: Any) -> AsyncIterator[ReviewSubject]:
         yield ReviewSubject(ref=ref, chars=len(code), content=code)
 
@@ -47,15 +41,6 @@ def _subject_factory(ref: str, code: str) -> Callable[[Any], AsyncIterator[Revie
 
 
 def changed_files(repo: str | Path, ref: str = "HEAD~1") -> str:
-    """The changed files between `ref` and the working tree, as one review-ready string.
-
-    Read-only: runs `git -C <repo> diff` variants and nothing that mutates the repo. Covers BOTH
-    tracked changes (`git diff <ref>`) AND new untracked files (`git diff --no-index /dev/null
-    <file>`) — a new file is the most review-worthy change there is, and a bare `git diff <ref>`
-    silently omits it. Returns a bounded unified diff; no changes yields an honest
-    no-op marker (not a crash). A non-repo path or a bad ref raises CalledProcessError — the caller
-    surfaces it, it is not swallowed.
-    """
     repo = Path(repo).expanduser()
     tracked = subprocess.run(
         ["git", "-C", str(repo), "diff", ref],
@@ -63,7 +48,6 @@ def changed_files(repo: str | Path, ref: str = "HEAD~1") -> str:
         text=True,
         check=True,
     ).stdout
-    # untracked (new) files: git diff <ref> never lists them. Gather each as an addition diff.
     others = subprocess.run(
         ["git", "-C", str(repo), "ls-files", "--others", "--exclude-standard"],
         capture_output=True,
@@ -72,8 +56,6 @@ def changed_files(repo: str | Path, ref: str = "HEAD~1") -> str:
     ).stdout.split()
     new_blocks = []
     for f in others:
-        # diff against /dev/null -> a "new file" addition diff; exit 1 means "differs" (normal), not
-        # error.
         block = subprocess.run(
             ["git", "-C", str(repo), "diff", "--no-index", "--", "/dev/null", f],
             capture_output=True,
@@ -105,20 +87,7 @@ def fanout_review_topology(
     slow_roles: frozenset[str] = frozenset(),
     linger_seconds: float = 0.0,
 ) -> Topology:
-    """A review panel over the changed files of `repo` at `ref`, as a frozen typed `Topology`.
-    Gathers the diff, emits it as a `ReviewSubject` event (so the record carries what was reviewed —
-    C-2), then composes the existing `code_review_topology` fed that diff as a `Fragment` — the
-    compose-a-complete-topology-into-another form (design review r3; `Topology.as_fragment()`), not
-    reimplementation. The code-review panel's reviewer initials and termination are carried over
-    verbatim; only the `subject` Producer and its initial are added. The signature mirrors
-    `code_review_topology` (`responders` role->Responder, `judge`, `quorum`, `deterministic`);
-    `repo`/`ref` are the only additions. Raises if `repo` is not a git repo.
-    """
     code = changed_files(repo, ref)
-    # F-7: clamp the quorum to the panel size. `quorum` defaults to 3, but `roles` is caller-set; a
-    # 2-role panel with the default quorum would post 2 critiques, never reach 3, and finalise with
-    # NO VerdictRendered — the same silent-no-answer class. A quorum can never exceed the number of
-    # reviewers that will ever post, so clamp it here rather than leaving the guard to the caller.
     effective_quorum = min(quorum, len(roles)) if roles else quorum
     inner = code_review_topology(
         code,
@@ -130,15 +99,10 @@ def fanout_review_topology(
         slow_roles=slow_roles,
         linger_seconds=linger_seconds,
     )
-    # the reviewed diff lands on the record FIRST (its initial leads), then the composed panel — a
-    # replay now has the subject the verdict is about, not just the verdict (C-2). The subject
-    # Producer completes at once and does not gate the panel's termination.
     subject: Producer[Any, Any] = Producer(
         _subject_factory(ref, code), (ReviewSubject,), deterministic=deterministic
     )
-    panel = (
-        inner.as_fragment()
-    )  # code_review's Producers, View and Trigger — no initials/termination
+    panel = inner.as_fragment()
     return Topology(
         producers=(subject, *panel.producers),
         views=panel.views,

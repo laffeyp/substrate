@@ -9,11 +9,6 @@ templates, runs/, bundles, workspace, mcp_channel, naming, and the SessionRegist
 
 from __future__ import annotations
 
-# Prime the session vocabulary module BEFORE any other session file loads. `vocabulary.py`
-# and `structs.py` participate in a late-bound circular reference (vocabulary.py's
-# `from .structs import` at module bottom relies on structs being fully loaded; structs
-# imports top-of-vocabulary names at its top). Loading vocabulary first ensures structs
-# finds a fully-loaded vocabulary and vocabulary finds a fully-loaded structs.
 from . import vocabulary as _vocabulary  # noqa: F401 — primes the session import order
 
 from .application_registry import (

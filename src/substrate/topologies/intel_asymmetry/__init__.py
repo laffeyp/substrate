@@ -22,17 +22,11 @@ from .._shared.conversation import conversation_topology, speakers
 
 
 class JointCall(Struct, frozen=True):
-    """An analyst's calibrated assessment — intel_asymmetry's claim ('they reached a calibrated
-    joint call') made record-assertable. assessment ∈ {offensive, routine, uncertain}; confidence
-    0..100."""
-
     analyst: int
     assessment: str
     confidence: int
 
 
-# prefer the structured ending lines the prompts mandate ("ASSESSMENT: x CONFIDENCE: n%"); fall back
-# to looser keyword/percent matching only when the model didn't emit the structured form.
 _ASSESS_LINE = re.compile(r"ASSESSMENT:\s*(offensive|routine)", re.IGNORECASE)
 _CONF_LINE = re.compile(r"CONFIDENCE:\s*(\d{1,3})\s*%", re.IGNORECASE)
 _CONF = re.compile(r"(\d{1,3})\s*%")
@@ -41,9 +35,6 @@ _ROUTINE = re.compile(r"routine|logistic|exercise|readiness|benign", re.IGNORECA
 
 
 def _intel_outcome(text: str, speaker: int, _round: int) -> JointCall | None:
-    """The analyst structures its own turn into a typed JointCall (its current calibrated
-    assessment). Prefers the prompt-mandated 'ASSESSMENT: x CONFIDENCE: n%' line; None if it made no
-    call."""
     cm = _CONF_LINE.findall(text) or _CONF.findall(text)
     am = _ASSESS_LINE.search(text)
     if not cm and not am:
@@ -90,16 +81,12 @@ materiel actually moved. {_INTEL_RULES}"""
 def intel_asymmetry_topology(
     *, walkthrough: bool = False, max_rounds: int = 3, model: str = "llama3.2:1b"
 ) -> Topology:
-    """Two analysts each hold private intelligence the other lacks and must reach a joint,
-    calibrated assessment (information asymmetry). Hypothesis-testing, questioning, and
-    cross-source corroboration emerge as the rational response."""
     spk = speakers(
         [_INTEL_HUMINT_SYS, _INTEL_SIGINT_SYS],
         walkthrough=walkthrough,
         model=model,
         ci_menu=["ASSESSMENT: offensive CONFIDENCE: 60%", "ASSESSMENT: routine CONFIDENCE: 75%"],
     )
-    # the analyst emits its own typed JointCall at its mouth (outcome=); no downstream detector.
     return conversation_topology(
         spk,
         max_rounds=max_rounds,

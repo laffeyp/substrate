@@ -89,7 +89,7 @@ def test_an_interrupt_while_the_loop_is_busy_is_pending_and_lands(
     bootstrap = Runtime._resume_bootstrap
 
     def slow_bootstrap(self: Runtime, reg_: Any, resume_event: Any) -> None:
-        time.sleep(2.0)  # the loop thread is busy, as reading a large record keeps it
+        time.sleep(2.0)
         bootstrap(self, reg_, resume_event)
 
     monkeypatch.setattr(Runtime, "_resume_bootstrap", slow_bootstrap)
@@ -120,7 +120,6 @@ def test_an_interrupt_before_the_loop_exists_is_kept(
     run = registry_mod._run_resume_sync
 
     def interrupt_first(*args: Any, **kwargs: Any) -> Any:
-        # The handle is registered and its loop not yet made: the moment the cancel was dropped.
         answers.append(reg.interrupt(SID))
         return run(*args, **kwargs)
 

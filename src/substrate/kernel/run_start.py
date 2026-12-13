@@ -55,13 +55,9 @@ def opening_frames(
     manifest: dict[str, Any],
     initials: list[InitialReg],
 ) -> Iterator[OpeningFrame]:
-    yield OpeningFrame(RUN_STARTED, manifest)  # seq 0
+    yield OpeningFrame(RUN_STARTED, manifest)
     for init in initials:
         instance = str(ULID())
-        # Guard initial-input canonicalization: a non-canonical initial input becomes a
-        # recorded InputBuildFailed (no Producer starts) rather than crashing the writer at
-        # startup. K267: the recorded input, its hash and the Producer's copy come from one
-        # canonical byte string.
         try:
             input_fields, input_hash, input_copy = producer_input(record, init.input)
         except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
@@ -115,7 +111,6 @@ def restore_run(envelopes: list[dict[str, Any]]) -> RestoredRun:
 
 
 def fold_views(envelopes: list[dict[str, Any]], views: dict[str, ViewShape]) -> None:
-    # Views fold the payload, not its Claim Check (resolved by recover_and_read).
     for env in envelopes:
         for view in views.values():
             event = Event.from_envelope(env)

@@ -29,8 +29,6 @@ from substrate.session.context_slice import (
 
 
 def _write_parent_record(tmp_path: Path) -> Path:
-    """Build a small parent record by running a CI session. Returns the
-    parent record root."""
 
     async def _run() -> None:
         topology = calculator_ci_session(
@@ -44,9 +42,6 @@ def _write_parent_record(tmp_path: Path) -> Path:
 
 
 def test_parent_context_fragment_lands(tmp_path: Path) -> None:
-    """A child session opened with parent_context bound to the parent
-    record emits one PromptFragment(source=parent_context) whose text
-    includes seq/kind markers from the parent record."""
     parent_root = _write_parent_record(tmp_path)
 
     async def _run() -> None:
@@ -82,7 +77,6 @@ def test_parent_context_fragment_lands(tmp_path: Path) -> None:
 
 
 def test_parent_context_absent_yields_zero_fragments(tmp_path: Path) -> None:
-    """No parent_context kwarg → zero parent_context fragments."""
 
     async def _run() -> None:
         topology = calculator_ci_session(
@@ -102,9 +96,6 @@ def test_parent_context_absent_yields_zero_fragments(tmp_path: Path) -> None:
 
 
 def test_kinds_filter_drops_non_matching_events(tmp_path: Path) -> None:
-    """A child bound with kinds=["Returned"] gets only the parent's Returned events in the
-    fragment text. (Until K263 this test filtered on Park, which a v0.3 parent no longer
-    writes, and its assertions sat behind `if frags:`, so it checked nothing.)"""
     parent_root = _write_parent_record(tmp_path)
 
     async def _run() -> None:
@@ -128,13 +119,10 @@ def test_kinds_filter_drops_non_matching_events(tmp_path: Path) -> None:
     ]
     assert len(frags) == 1
     lines = [ln for ln in frags[0]["payload"]["text"].splitlines() if ln.startswith("[seq=")]
-    # The parent ran one turn ("parent-hello"); "/exit" ends the session without a Returned.
     assert len(lines) == 1 and "kind=Returned]" in lines[0], lines
 
 
 def test_extract_slice_pure_function_empty(tmp_path: Path) -> None:
-    """The pure extract_context_slice returns ('', 0, 0, False) when no events
-    match. Locks the empty-response contract."""
     parent_root = _write_parent_record(tmp_path)
     text, elided_count, elided_bytes, single_oversize = extract_context_slice(
         parent_root, (9999, 9999), (), cap_bytes=64 * 1024
@@ -146,8 +134,6 @@ def test_extract_slice_pure_function_empty(tmp_path: Path) -> None:
 
 
 def test_format_context_event_shape() -> None:
-    """The event formatter returns `[seq=N kind=K] {payload_json}` in
-    canonical form with sorted keys."""
     env = {
         "seq": 5,
         "kind": "UserMessage",
@@ -155,6 +141,5 @@ def test_format_context_event_shape() -> None:
     }
     formatted = format_context_event(env)
     assert formatted.startswith("[seq=5 kind=UserMessage]")
-    # sorted keys → text before turn_index
     assert '"text"' in formatted
     assert formatted.index('"text"') < formatted.index('"turn_index"')

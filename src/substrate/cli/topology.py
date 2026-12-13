@@ -20,7 +20,6 @@ def topology_list() -> None:
     """List bundled topology names, one per line. Discoverability for the --topology flag."""
     names: list[str]
     try:
-        # dynamic import keeps the CLI's static surface substrate.api-only (F-API-6).
         names = bundled.names()
     except Exception:  # noqa: BLE001 - bundled topologies are optional
         names = []

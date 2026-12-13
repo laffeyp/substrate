@@ -31,11 +31,6 @@ from .daemon import _ensure_daemon_running
 
 
 class ListTarget(StrEnum):
-    """CLI `/list <target>` — the four valid target values. argv validates via `ListTarget(raw)` at
-    the top of the /list handler and dispatches on enum members downstream. `ListTarget(bad)` raises
-    `ValueError` naming the offending string; the /list handler catches
-    and prints the CLI-facing error."""
-
     SESSIONS = "sessions"
     TOPOLOGIES = "topologies"
     RECORDS = "records"
@@ -43,20 +38,6 @@ class ListTarget(StrEnum):
 
 
 class SlashCommand(StrEnum):
-    """The nine slash names the REPL router accepts. Drift-grooming
-    2026-09-02: each `if slash == "/..."` comparison in `_slash_route`
-    now references a member instead of a raw string literal, matching
-    the closed-set-of-strings pattern sprints 070–073 established for
-    session vocabulary, workspace shape, and driver family. `/exit` is
-    the only slash the router does NOT swallow — it returns False so the
-    REPL sends the literal `"/exit"` string as a UserMessage; the
-    daemon's end-on-exit trigger routes it to SessionEnded{user_exit}."""
-
-    # `/exit` matches session/vocabulary.py::END_ON_EXIT_SENTINEL — the
-    # trigger predicate the session topology fires on. F-API-6 keeps
-    # substrate.cli off substrate.topologies, so the literal lives in
-    # both places; test_cli_slash_221.py pins the pair equal at CI so a
-    # rename on one side trips the gate.
     EXIT = "/exit"
     HELP = "/help"
     MODEL = "/model"
@@ -68,27 +49,11 @@ class SlashCommand(StrEnum):
     RUN = "/run"
 
 
-# ── piece D REPL loop + SSE streaming during a blocked turn ─────
-
-
 def _readline_with_interrupt(prompt: str = "> ") -> str:
-    """Cooked-mode readline. Raises `EOFError` on Ctrl+D and lets
-    `KeyboardInterrupt` propagate on Ctrl+C. Python's built-in `input()`
-    already delivers both signals; wrapped here so the REPL loop reads as
-    "readline that surfaces the two exits."
-    """
     return input(prompt)
 
 
 def _render_stream_line(env: dict[str, Any], *, verbose: bool = False) -> None:
-    """Format one record envelope for the REPL's stderr stream.
-
-    ModelReply text prints to stdout as it lands (the assistant's voice).
-    ToolCall renders as `→ tool(args)`; ToolResult as `← ok (N bytes)` or
-    `← FAIL: <error>`. `substrate.*` events are suppressed unless `verbose`
-    is set. FinalAnswer is skipped — its text has already streamed as
-    ModelReply, and re-emitting it would duplicate.
-    """
     import json as _json
 
     kind = str(env.get("kind", ""))
@@ -100,7 +65,7 @@ def _render_stream_line(env: dict[str, Any], *, verbose: bool = False) -> None:
         if text:
             click.echo(text)
     elif kind == FINAL_ANSWER:
-        return  # already streamed via ModelReply
+        return
     elif kind == TOOL_CALL:
         tool_name = str(payload.get("tool", "?"))
         args = payload.get("args", [])
@@ -122,11 +87,6 @@ def _render_stream_line(env: dict[str, Any], *, verbose: bool = False) -> None:
 
 
 def _sse_stream(session_id: str, stop_event: Any, *, verbose: bool = False) -> None:
-    """Background thread body: open `GET /api/session/<id>/events?since_seq=-1`
-    against the daemon and format each frame via `_render_stream_line`. The
-    thread exits when `stop_event` is set, when the daemon writes
-    `substrate.RunFinalised`, or on any transport error. Uses `read1(N)` so
-    a partial SSE frame does not block past its bytes."""
     import json as _json
 
     try:
@@ -160,17 +120,12 @@ def _sse_stream(session_id: str, stop_event: Any, *, verbose: bool = False) -> N
                         stop_event.set()
                         return
     finally:
-        # Connection already torn by the daemon or by network — the close is
-        # a cleanup, not a state-changing operation. Swallow OSError only so
-        # a secondary failure never masks whatever raised in the try body.
         try:
             resp.close()
             conn.close()
         except OSError:
             pass
 
-
-# ── piece D slash-command router (nine slashes per §6 table) ────
 
 _SLASH_HELP = """slashes (piece D ):
   /exit                       end the session (fires SessionEnded{user_exit})
@@ -190,16 +145,6 @@ def _slash_route(
     session: dict[str, Any],
     pending_context: dict[str, Any],
 ) -> bool:
-    """Route one input line. Returns True if the line was a slash the router
-    handled (and the REPL should skip the daemon.turn call); False if not a
-    slash or an unknown slash (the REPL treats it as user text). `/exit` is
-    the ONLY slash the router does NOT swallow — it returns False so the REPL
-    sends the literal `"/exit"` string as a UserMessage; the daemon's
-    end-on-exit trigger fires the SessionEnded{user_exit}.
-
-    `pending_context` is the mutable dict the REPL keeps across turns; a
-    `/context` slash stores here and the next `/turn` call reads + clears it.
-    """
 
     stripped = line.strip()
     if not stripped.startswith("/"):
@@ -211,9 +156,6 @@ def _slash_route(
     sid = str(session["session_id"])
 
     if slash == SlashCommand.EXIT:
-        # Only slash the model observes: return False so the REPL sends it
-        # as a UserMessage. The daemon's `end-on-exit` trigger routes it
-        # to SessionEnded{user_exit}.
         return False
 
     if slash == SlashCommand.HELP:
@@ -303,8 +245,6 @@ def _slash_route(
             except daemon_client.DaemonError as exc:
                 _err.print(f"[repl] /list failed: HTTP {exc.status}")
         elif target is ListTarget.TOPOLOGIES:
-            # The bundled registry is optional; if it fails, list what is
-            # already registered via `get_topology`'s registry side.
             try:
                 bundled_mod = bundled
                 names = getattr(bundled_mod, "names", None)
@@ -322,8 +262,6 @@ def _slash_route(
                 "[repl] /list applications — GET /api/applications is a piece-E endpoint; "
                 "not yet shipped"
             )
-        # No else — ListTarget's four members exhaust the space; validator
-        # above rejects any other argv value at the boundary.
         return True
 
     if slash == SlashCommand.REPLAY:
@@ -338,15 +276,6 @@ def _slash_route(
         return True
 
     if slash == SlashCommand.RUN:
-        # Drift-grooming 2026-09-02: the earlier "typed marker" pattern set
-        # pending_context["_deferred"] = "run"; no downstream reader consumed
-        # it, but the next real turn's context body carried the marker into
-        # `daemon_client.turn(..., context={"_deferred": "run"})`, which
-        # substrate-ui's `_session_turn` refused with 400 for the missing
-        # parent_seq_range. The marker + refusal reached the user as a
-        # cryptic HTTP 400 on the next unrelated message. The stderr hint
-        # is the whole feature until piece E's POST /api/topology/<name>/run
-        # ships a real endpoint.
         _err.print(
             "[repl] /run — POST /api/topology/<name>/run is a piece-E endpoint; not yet shipped."
         )
@@ -357,16 +286,6 @@ def _slash_route(
 
 
 def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
-    """The chat REPL. Main thread blocks on stdin; SSE thread streams events
-    to stderr as they land.
-
-    Sprint 220 wires:
-      - SIGINT during a turn → POST /interrupt. SIGINT idle → hint + continue.
-      - Ctrl+D (EOF) → POST /end{source=user_end}; session ends; REPL exits.
-      - SIGHUP → exit clean; session stays parked (POSTs nothing).
-      - `SUBSTRATE_SESSION` env var set before every /turn so the daemon's
-        bash-tool subprocesses inherit the session identity.
-    """
     import signal as _signal
     import threading as _threading
 
@@ -378,7 +297,6 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
     )
     stream_thread.start()
 
-    # SIGINT dispatch depends on whether a turn is in flight.
     turn_in_flight = _threading.Event()
 
     def _sigint_handler(_signum: int, _frame: Any) -> None:
@@ -393,9 +311,6 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
             _err.print("(no turn in flight; type /exit or press Ctrl+D to end)")
 
     def _sighup_handler(_signum: int, _frame: Any) -> None:
-        # SIGHUP: exit cleanly. Session stays parked; the daemon keeps holding
-        # its manifest at "parked" and every follow-up `substrate resume <name>`
-        # continues where the REPL left off.
         stop_event.set()
         _err.print(f"[repl] SIGHUP; {label} stays parked")
         raise SystemExit(EXIT_OK)
@@ -404,14 +319,8 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
     if hasattr(_signal, "SIGHUP"):
         _signal.signal(_signal.SIGHUP, _sighup_handler)
 
-    # expose the session identity to child subprocesses (bash tool,
-    # etc.). The daemon's bash tool inherits the parent env by subprocess.run
-    # default; setting the var here is enough.
     os.environ["SUBSTRATE_SESSION"] = label
 
-    # `/context` stores a slice request here; the next /turn
-    # reads + clears it. Kept across turns so a client can queue several
-    # context slices, one per turn, without re-typing.
     pending_context: dict[str, Any] = {}
 
     try:
@@ -419,7 +328,6 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
             try:
                 line = _readline_with_interrupt("> ")
             except EOFError:
-                # Ctrl+D → end the session cleanly.
                 try:
                     daemon_client.end_session(sid, source="user_end")
                 except daemon_client.DaemonError as exc:
@@ -428,13 +336,9 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
                     _err.print(f"[repl] daemon unreachable at end: {exc}")
                 break
             except KeyboardInterrupt:
-                # The signal handler already ran; loop and read the next line.
                 continue
             if not line.strip():
                 continue
-            # route slashes locally. True → the router handled it;
-            # False → send the line as a UserMessage (also the /exit path,
-            # so the daemon's end-on-exit trigger fires SessionEnded{user_exit}).
             if _slash_route(line, session, pending_context):
                 continue
             turn_context = pending_context.copy() if pending_context else None
@@ -484,10 +388,7 @@ def chat(
     driver = driver or defaults["driver"]
     workspace_val = workspace or defaults["workspace"]
     if not workspace_val.startswith("~"):
-        # A relative workspace names a directory under the CLI's cwd. The daemon refuses one: it
-        # would resolve against the daemon's own cwd. A `~` path goes as written
-        # so the daemon maps `~/.substrate/sandbox` into its own state root.
-        workspace_val = os.path.abspath(workspace_val)  # symlinks kept, as the daemon keeps them
+        workspace_val = os.path.abspath(workspace_val)
     _ensure_daemon_running()
     try:
         session = daemon_client.create_session(

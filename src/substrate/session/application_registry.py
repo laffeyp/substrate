@@ -28,12 +28,6 @@ from msgspec import Struct
 
 
 class SlotKind(StrEnum):
-    """SlotSpec.kind — the five slot value shapes an application manifest
-    declares. raw-string kind values become typed enum
-    members. `_parse_slot_spec` validates the incoming string via
-    `SlotKind(kind)` which raises `ValueError` on mismatch — caller
-    catches and re-raises as `ManifestError`."""
-
     PROSE = "prose"
     LINE = "line"
     BOOL = "bool"
@@ -42,30 +36,12 @@ class SlotKind(StrEnum):
 
 
 class ApplicationRuns(StrEnum):
-    """ApplicationSpec.runs — the three application-shape values a manifest
-    declares. Drift-grooming 2026-09-02: `_parse_one` validates the raw
-    manifest string via `ApplicationRuns(raw)`; the daemon's
-    `_topology_run` compares against enum members instead of the three
-    raw literals inlined.
-
-    - `ONE_SHOT`: launches through POST /api/topology/<name>/run,
-      terminates on its own signal (Verdict, Solved, Synthesis).
-    - `SESSION`: opens through POST /api/session; the /run endpoint
-      refuses with a 400 pointing at the right seam.
-    - `SESSION_COMPOSITE` — two or more related sessions
-      opened together (e.g. pair_coding); 's cascade
-      lifecycle ties them via SessionManifest.composite_of.
-    """
-
     ONE_SHOT = "one-shot"
     SESSION = "session"
     SESSION_COMPOSITE = "session_composite"
 
 
 class ManifestError(Exception):
-    """A manifest file exists but does not parse or does not carry the
-    required fields. Carries the file path and the underlying cause."""
-
     def __init__(self, path: Path, cause: str) -> None:
         super().__init__(f"application manifest at {path}: {cause}")
         self.path = path
@@ -73,19 +49,6 @@ class ManifestError(Exception):
 
 
 class SlotSpec(Struct, frozen=True):
-    """one entry in a manifest's `[slots]` block per §9.
-
-    `kind`: `"prose" | "line" | "bool" | "int" | "choice"`.
-    `required`: `True` marks the slot as mandatory for the topology; the
-    consumer that reads a `SlotSpec` decides how to enforce (the previous
-    `bind_slots` binder was deleted in alongside the rest of
-    the dead prompt-composition machinery; the type stays as a shape
-    declaration until a real consumer surfaces).
-    `default`: a literal (bool, int, str), the marker `"bundle:<field>"`
-    (falls back to the loaded bundle's field), or `"none"`.
-    `choices`: for `kind = "choice"`, the tuple of allowed values.
-    """
-
     kind: str
     required: bool = False
     default: Any = None
@@ -117,20 +80,6 @@ def _parse_slot_spec(raw: Any, slot_name: str, path: Path) -> SlotSpec:
 
 
 class ApplicationSpec(Struct, frozen=True):
-    """One parsed manifest. Fields match the tech spec.
-
-    - `name`: registry key + `POST /api/topology/<name>/run` slot.
-    - `description`: one-line human summary.
-    - `runs`: `"one-shot"` | `"session"` | `"session_composite"`.
-    - `inputs_schema`: `[inputs]` verbatim.
-    - `output_kind`: `[output].kind`.
-    - `default_bundle`: optional bundle name for piece-H binding.
-    - `slots`: parsed `[slots]` block — every value is a `SlotSpec`
-      per (was `dict[str, Any]` in the       spec always wanted typed slots but 223 punted until 230
-                                             shipped
-      the binding algorithm).
-    """
-
     name: str
     description: str
     runs: str
@@ -192,19 +141,6 @@ def _parse_one(path: Path) -> ApplicationSpec:
 def load_manifests(
     root: Path | None = None, *, on_error: str = "skip"
 ) -> dict[str, ApplicationSpec]:
-    """Scan `<root>/*.manifest.toml`; parse each; return `{name: spec}`.
-
-    `root` defaults to the installed `substrate.topologies.applications`
-    directory via `importlib.resources.files`. A caller can pass an
-    absolute path for tests or for a per-install override.
-
-    `on_error`:
-      - `"skip"` (default): a malformed manifest is skipped; the
-        rest load. The daemon logs and boots without that entry. This
-        matches the "no crash surface at boot" invariant.
-      - `"raise"`: the first `ManifestError` propagates. Useful for
-        tests that assert on the failure shape.
-    """
     if root is None:
         package_root = files("substrate.topologies.applications")
         with as_file(package_root) as materialised:
@@ -228,11 +164,6 @@ def _scan(root: Path, *, on_error: str) -> dict[str, ApplicationSpec]:
 
 
 def spec_to_wire(spec: ApplicationSpec) -> dict[str, Any]:
-    """Serialize one spec for `GET /api/applications`. Matches the response
-    shape at the tech spec: `{name, description, inputs_schema,
-    output_kind, runs}` — `slots` and `default_bundle` are excluded from
-    the wire response by design (they are internal to the registry's
-    binding step, not visible to a caller browsing the app catalog)."""
     return {
         "name": spec.name,
         "description": spec.description,
@@ -251,5 +182,3 @@ __all__ = [
     "load_manifests",
     "spec_to_wire",
 ]
-
-# spec-audit: 2026-09-01

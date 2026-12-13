@@ -56,8 +56,8 @@ from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.realmodel
 
-_REVIEWER_DRIVER = "qwen2.5:7b-instruct"  # local, fast, drives the reviewer's identity turn
-_PARENT_DRIVER = "kimi-k2.7-code:cloud"  # cloud tier — reliably includes optional tool kwargs
+_REVIEWER_DRIVER = "qwen2.5:7b-instruct"
+_PARENT_DRIVER = "kimi-k2.7-code:cloud"
 _OLLAMA_V1 = "http://localhost:11434/v1"
 
 _REVIEWER_SEED = (
@@ -80,15 +80,11 @@ def _require_models() -> None:
 def _reviewer_factory(
     tmp_path: Path,
 ) -> Callable[[Any, Any], Callable[..., Topology]]:
-    """Return a factory `(manifest, first_turn_user_message) -> topology`
-    that the SessionRegistry calls to rebuild the reviewer topology on
-    every turn. The reviewer's driver + seed are pinned in this closure;
-    workspace + record land under tmp_path."""
     reviewer_ws = tmp_path / "reviewer_workspace"
     reviewer_ws.mkdir(parents=True, exist_ok=True)
 
     def factory(manifest: Any, first_turn_user_message: Any = None) -> Any:
-        del manifest, first_turn_user_message  # rebuilt from the pinned closure
+        del manifest, first_turn_user_message
         return session_topology(
             config=session_config(
                 driver=OllamaResponder(_REVIEWER_DRIVER, max_tokens=32, temperature=0),
@@ -108,15 +104,8 @@ def _reviewer_factory(
 @pytest.mark.asyncio
 @pytest.mark.timeout(180)
 async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) -> None:
-    """Real reviewer session + real parent session + real delegate call.
-
-    The reviewer's role prompt gives it a deterministic identity so the
-    assertion has teeth ('REVIEWER-42'). The point is the WIRE: parent
-    routes a turn into the reviewer's live record via delegate; parent
-    reads the reviewer's answer back as a tool result and repeats it."""
     _require_models()
 
-    # ── set up the registry, register the reviewer, open its record ─────
     sessions_base = tmp_path / "sessions"
     sessions_base.mkdir()
     factory = _reviewer_factory(tmp_path)
@@ -133,8 +122,6 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     )
     reviewer_record = sessions_base / "s_reviewer" / "record"
 
-    # First turn opens the record and confirms the reviewer's identity
-    # is live in its transcript.
     await Runtime(reviewer_record, persistent=True).resume(
         factory(None),
         resume_event=UserMessage(
@@ -150,7 +137,6 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
         f"reviewer's own first-turn answer must carry its identity; got {first_finals[-1][1]!r}"
     )
 
-    # ── set up the parent session with delegate wired to the registry ───
     parent_workspace = tmp_path / "parent_workspace"
     parent_workspace.mkdir()
     parent_record = tmp_path / "parent_record"
@@ -160,12 +146,6 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
         parent_session_id="s_parent",
     )
 
-    # Real parent: no script. The parent model has to decide on its own
-    # to call `delegate` with `child_session_name='reviewer'`. Every
-    # cloud tier model on this box (kimi, glm-5.2, deepseek-v4-pro,
-    # nemotron-3-super) probed 3/3 reliably on this decision; local
-    # 7B models omitted the kwarg 3/3. Kimi is the shipped daily-driver
-    # default.
     parent_factory = session_topology(
         config=session_config(
             driver=OllamaResponder(
@@ -201,12 +181,9 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
             ),
         )
     )
-    # delegate.turn_sync uses threads; we drive the parent Runtime in the
-    # current loop and let the tool_loop worker call turn_sync in a thread.
     result = await Runtime(parent_record, persistent=True).run(parent_factory)
     assert result.status == "paused", f"parent expected paused, got {result.status}"
 
-    # ── assertions ──────────────────────────────────────────────────────
     parent_envs = list(read_record(parent_record))
     tool_calls = [e for e in parent_envs if e["kind"] == "ToolCall"]
     tool_results = [e for e in parent_envs if e["kind"] == "ToolResult"]
@@ -235,7 +212,6 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
         f"delegate ToolResult must carry the reviewer's answer; got {output['answer']!r}"
     )
 
-    # The reviewer's record grew with the parent's delegated turn.
     reviewer_users = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     assert len(reviewer_users) >= 2, (
         f"reviewer must have received a second UserMessage from the parent; "
@@ -245,21 +221,11 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     assert delegated["slash_source"] == "delegate", delegated
     assert "name" in delegated["text"].lower(), delegated
 
-    # Parent's own reply quotes the reviewer's identity — the whole
-    # point of the round-trip.
     assert final_answers, "parent must reply"
     assert "REVIEWER-42" in final_answers[-1][1], (
         f"parent's reply must quote what the reviewer said; got {final_answers[-1][1]!r}"
     )
 
-    # ── turn 2: parent resumes, delegates AGAIN to the same reviewer ────
-    # The whole point of a STANDING sub-agent is that it survives across
-    # parent turns and keeps its own accumulated context. Turn 2 asks a
-    # different question ("what is 2 + 2?"); a fresh child would have no
-    # memory of turn 1, but a standing session shares the same session_id
-    # and record. Contract: same reviewer session_id, same record path,
-    # reviewer's record grows again, reviewer STILL knows its identity
-    # from the seed (proves the role prompt persisted, not just the wire).
     reviewer_users_after_turn_1 = len(reviewer_users)
 
     result_2 = await Runtime(parent_record, persistent=True).resume(
@@ -281,7 +247,6 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     )
     assert result_2.status == "paused", f"parent turn 2 expected paused, got {result_2.status}"
 
-    # ── turn-2 assertions ───────────────────────────────────────────────
     parent_envs_2 = list(read_record(parent_record))
     parent_finals_2 = turn_replies(parent_envs_2)
     parent_tool_results_2 = [e for e in parent_envs_2 if e["kind"] == "ToolResult"]
@@ -303,8 +268,6 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
         f"turn-2 delegate must land on the SAME reviewer record as turn 1 "
         f"(that is what 'standing' means); got {output_2['child_root']} vs {reviewer_record}"
     )
-    # The reviewer must still know its identity — the seed persisted across
-    # the parent's park + resume. And it must answer 2+2.
     assert "REVIEWER-42" in output_2["answer"], (
         f"reviewer lost its identity between parent turns — seed did not "
         f"persist. Got {output_2['answer']!r}"
@@ -313,13 +276,11 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
         f"reviewer did not answer 2+2 on turn 2; got {output_2['answer']!r}"
     )
 
-    # The reviewer's own record grew again.
     reviewer_users_final = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     assert len(reviewer_users_final) > reviewer_users_after_turn_1, (
         f"reviewer's record must have grown between parent turns; "
         f"was {reviewer_users_after_turn_1}, now {len(reviewer_users_final)}"
     )
-    # Both delegated UserMessages on the reviewer carry slash_source='delegate'.
     delegated_msgs = [
         u for u in reviewer_users_final if u["payload"].get("slash_source") == "delegate"
     ]
@@ -328,7 +289,6 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
         f"across the parent's two turns; got {len(delegated_msgs)}"
     )
 
-    # Parent's reply on turn 2 quotes both the identity and the math.
     assert "REVIEWER-42" in parent_finals_2[-1][1], (
         f"parent turn 2 must quote the reviewer's identity again; got {parent_finals_2[-1][1]!r}"
     )

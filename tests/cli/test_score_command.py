@@ -16,21 +16,19 @@ from substrate.topologies.natural_conversation import natural_conversation_topol
 
 @pytest.mark.timeout(15)
 async def test_score_surfaces_per_speaker_calibration(tmp_path):
-    # an instrumented conversation grades each turn (Grade events); `score` computes the loss.
     await Runtime(tmp_path / "nc").run(
         natural_conversation_topology(instruments=True, max_rounds=3)
     )
     res = CliRunner().invoke(main, ["score", str(tmp_path / "nc")])
     assert res.exit_code == EXIT_OK, res.output
     assert "calibration loss (brier" in res.output
-    # VALUE assertion (review #22 T5): a real scorer produces a nonzero loss, not all mean=0.0000.
     means = [float(m) for m in re.findall(r"mean=([\d.]+)", res.output)]
     assert means and max(means) > 0.0
 
 
 @pytest.mark.timeout(15)
 async def test_score_errors_without_grades(tmp_path):
-    await Runtime(tmp_path / "d").run(debate_topology())  # no scoring -> no Grade events
+    await Runtime(tmp_path / "d").run(debate_topology())
     res = CliRunner().invoke(main, ["score", str(tmp_path / "d")])
     assert res.exit_code != EXIT_OK
     assert "no Grade events" in res.output

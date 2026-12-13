@@ -16,9 +16,6 @@ from .names import RouteId, kebab
 
 @dataclass(frozen=True)
 class Slot[S]:
-    """A typed Route target. ``c[failure]`` reads ``FailureReason | None`` (a slot can be empty).
-    The slot name derives from its type unless given; ``of`` decodes the staged value."""
-
     of: type[S]
     name: str = ""
     namespace: str | None = None
@@ -34,9 +31,6 @@ class Slot[S]:
 
 @dataclass(frozen=True)
 class Route[E, S]:
-    """On an event of kind ``on``, stage ``transform(payload)`` into ``into`` so a later Trigger's
-    input can read it. The id derives as ``<slot>-on-<event>`` unless ``name`` pins it."""
-
     on: type[E] | tuple[type[Any], ...]
     into: Slot[S]
     transform: Callable[[E], S]

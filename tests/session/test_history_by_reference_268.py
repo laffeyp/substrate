@@ -69,7 +69,7 @@ def test_the_recorded_input_is_a_small_ticket_and_the_prompt_matches_the_record(
     assert len(model_fires) == len(prompts) == 20
 
     sizes = [len(json.dumps(e["payload"].get("resolved_input"))) for e in model_fires]
-    assert max(sizes) < 400, sizes  # a ticket, flat as the session grows
+    assert max(sizes) < 400, sizes
     assert not any("input_blob" in e["payload"] for e in model_fires)
 
     for fire, prompt in zip(model_fires, prompts, strict=True):

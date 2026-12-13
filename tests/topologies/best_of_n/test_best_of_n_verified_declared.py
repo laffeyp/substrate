@@ -36,17 +36,12 @@ def _name_map() -> dict[str, str]:
 
 
 def test_best_of_n_verified_is_a_topology_composing_the_fragment() -> None:
-    """The converted application returns a frozen ``Topology`` (not a builder callback), with the
-    seeder as its run-start Initial."""
     topo = _best_of_n_verified_ci()
     assert isinstance(topo, Topology)
     assert len(topo.initial) == 1 and topo.initial[0].producer.kind == "seeder"
 
 
 async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
-    """A fresh CI run of the converted ``best_of_n_verified`` declaration equals the committed
-    ci_mode record under the name map — zero divergences; the four loop kinds still name the
-    record."""
     committed = bundled.record_path("best_of_n_verified")
     new_root = tmp_path / "best_of_n_verified"
     await Runtime(new_root).run(_best_of_n_verified_ci())

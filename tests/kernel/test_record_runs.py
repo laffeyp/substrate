@@ -21,8 +21,6 @@ from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 async def test_a_follower_started_before_the_first_run_receives_every_frame_of_both_runs(
     tmp_path: Path,
 ) -> None:
-    """A follower attached before run one of a record resumed after its RunFinalised yields all
-    frames of both runs."""
     root = tmp_path / "rec"
     received: list[dict[str, Any]] = []
     follower = attach(root, poll_ms=1)

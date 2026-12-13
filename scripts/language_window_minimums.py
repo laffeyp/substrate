@@ -90,7 +90,6 @@ def real_text(
 
 
 def lsm_pairs(ss: list[list[str]]) -> tuple[str, int | None]:
-    """LSM between consecutive windows of the same model's text."""
 
     def pair_values(n: int) -> list[float]:
         ws = windows(ss, n)
@@ -133,8 +132,6 @@ def dfa_white_noise() -> tuple[str, int | None]:
 
 
 def burstiness_occurrences() -> tuple[str, int | None]:
-    """B of one word whose occurrences follow a Bernoulli process (p = 0.02), by occurrence
-    count."""
     rng = random.Random(3060)
     p = 0.02
     mu = 1 / p

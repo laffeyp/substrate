@@ -31,7 +31,7 @@ def _create(reg: SessionRegistry, sid: str, ws: Path, **kw: Any) -> Any:
 
 def _folder_of_repositories(tmp_path: Path) -> Path:
     root = tmp_path / "projects"
-    (root / "one" / ".git").mkdir(parents=True)  # stands for a repository inside it
+    (root / "one" / ".git").mkdir(parents=True)
     (root / "notes.md").write_text("loose material\n")
     return root
 

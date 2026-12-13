@@ -15,44 +15,30 @@ from substrate.agents.tools.tool import ToolContext, as_boolean
 
 
 class Bash(Struct, frozen=True):
-    """bash's arguments, in the order of the recorded positional list. `Meta` states the
-    `timeout_s` bound for the model-facing schema only; the body keeps its own range check, which
-    owns the error text."""
-
     cmd: str
     timeout_s: Annotated[float, Meta(gt=0, le=600)] = 120.0
     run_in_background: bool = False
 
 
 class BashOutput(Struct, frozen=True):
-    """bash_output's arguments, in the order of the recorded positional list. The body keeps
-    `_offset_arg`, which owns the `>= 0` error text."""
-
     task_id: str
     offset: Annotated[int, Meta(ge=0)] = 0
     err_offset: Annotated[int, Meta(ge=0)] = 0
 
 
 class BashStop(Struct, frozen=True):
-    """bash_stop's arguments, in the order of the recorded positional list."""
-
     task_id: str
 
 
 class BashTasks(Struct, frozen=True):
-    """bash_tasks takes no arguments."""
+    pass
 
 
-# bash's deadline. Claude Code's Bash tool is the reference: each call takes an
-# optional timeout, 2 minutes by default and 10 at most, measured over the whole command. Before
-# this, the 60 s limit applied only after stdout closed, so a background process holding the pipe
-# (`server &`) blocked the tool, and with it the whole turn, until something outside killed it.
 BASH_DEFAULT_TIMEOUT_S: Final[float] = 120.0
 BASH_MAX_TIMEOUT_S: Final[float] = 600.0
 
 
 def kill_process_group(proc: subprocess.Popen[Any]) -> None:
-    """SIGKILL the process group `proc` leads (the shell and everything it started)."""
     import os
     import signal
 
@@ -62,7 +48,6 @@ def kill_process_group(proc: subprocess.Popen[Any]) -> None:
         pass
 
 
-# how much of a foreground command's output `bash` returns; a cut is always marked.
 _BASH_STDOUT_BYTES = 48000
 _BASH_STDERR_CHARS = 48000
 
@@ -76,22 +61,6 @@ def bash(
     *,
     environment_exclusions: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
-    """Bash tool: `bash(cmd, timeout_s?, run_in_background?)` (UI sprints 101, 103).
-
-    The command runs in its own process group with stdout and stderr written to files (never
-    pipes, which a backgrounded child can hold open). The behaviour follows Claude Code's Bash
-    tool (code.claude.com/docs/en/tools-reference, "Background commands"):
-
-    - `run_in_background=true`: returns `{task_id, status, stdout_file, stderr_file, pid}` at
-      once; read it with `bash_output`, stop it with `bash_stop`.
-    - foreground: returns `{exit, stdout, stderr}` when the shell exits, posting each stdout line as
-      ToolProgress while it runs. `timeout_s` (default 120, max 600) bounds the wait. At the
-      deadline a command moves to the background (`moved_to_background: true` and a `task_id`),
-      unless it starts with `sleep`, which is killed (`timed_out: true`).
-    - a shell that exits while processes it started are still alive (`server &`): those processes
-      become a background task named in `background_task_id`, so they can be read, stopped, and are
-      stopped with their owner.
-    """
     import time
 
     command = str(args.cmd)
@@ -111,7 +80,7 @@ def bash(
             stdout=out_f,
             stderr=err_f,
             cwd=str(root),
-            start_new_session=True,  # own process group: a kill reaches backgrounded children
+            start_new_session=True,
             env=env,
         )
     task = Task(
@@ -137,22 +106,22 @@ def bash(
 
     in_foreground = {"yes": True}
 
-    def _cancel() -> None:  # the user's interrupt: stop a command still in the foreground
+    def _cancel() -> None:
         if in_foreground["yes"]:
             kill_process_group(proc)
 
     if ctx is not None:
         ctx.on_cancel(_cancel)
-    emit_progress = ctx is not None  # a broken emitter flips this off for the rest of the run
-    offset = 0  # bytes read from the stdout file so far
-    emitted = 0  # characters already posted as ToolProgress: the next chunk's offset
+    emit_progress = ctx is not None
+    offset = 0
+    emitted = 0
     pending = ""
     deadline = time.monotonic() + timeout_s
 
     def _pump() -> None:
         nonlocal offset, emitted, pending, emit_progress
         chunk, offset = read_since(out_path, offset, 1 << 20)
-        if not chunk or not emit_progress or ctx is None:  # `ctx is None` only narrows the type
+        if not chunk or not emit_progress or ctx is None:
             return
         pending += chunk
         *lines, pending = pending.split("\n")
@@ -170,7 +139,6 @@ def bash(
     _pump()
     shell_done = proc.poll() is not None
     if not shell_done and command.lstrip().startswith("sleep"):
-        # Claude Code's exception: a timed-out `sleep` is stopped, not backgrounded.
         kill_process_group(proc)
         proc.wait(timeout=5)
         shell_done = True
@@ -188,8 +156,6 @@ def bash(
     kept: set[Path] = set()
     if stdout_size > _BASH_STDOUT_BYTES:
         kept.add(out_path)
-        # the model must know it saw part of the output (it once read 222 lines of 4,000 and
-        # answered 222).
         stdout_text += (
             f"\n[bash: stdout cut to its first {_BASH_STDOUT_BYTES:,} of {stdout_size:,} bytes; "
             f"the whole output is in {out_path}. Read it with read_file, or narrow the command "
@@ -239,8 +205,6 @@ def _offset_arg(raw: Any, name: str) -> int:
 def bash_output(
     owner: str, tasks: TaskTable, args: BashOutput, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    """`bash_output(task_id, offset=0, err_offset=0)`: a background task's status and its output
-    after the given byte offsets (8 KB each at most); pass back `next_offset` to read on."""
     task = tasks.get(owner, str(args.task_id))
     offset = _offset_arg(args.offset, "offset")
     err_offset = _offset_arg(args.err_offset, "err_offset")
@@ -263,7 +227,6 @@ def bash_output(
 def bash_stop(
     owner: str, tasks: TaskTable, args: BashStop, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    """`bash_stop(task_id)`: kill the task's process group and everything it started."""
     task = tasks.get(owner, str(args.task_id))
     tasks.stop(task, "stopped with bash_stop", by_model=True)
     return task.describe()
@@ -272,6 +235,5 @@ def bash_stop(
 def bash_tasks(
     owner: str, tasks: TaskTable, args: BashTasks, ctx: ToolContext | None = None
 ) -> list[dict[str, Any]]:
-    """`bash_tasks()`: this owner's background tasks, running and ended."""
     del args
     return [t.describe() for t in tasks.tasks_of(owner)]

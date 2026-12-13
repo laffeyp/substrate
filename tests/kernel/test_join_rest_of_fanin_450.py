@@ -46,10 +46,9 @@ async def test_code_evolution_breeder_fires_once_per_generation_at_its_nth_fitne
     fitness = [e for e in events if e["kind"] == "Fitness"]
     fired = firings(events, "breed-on-fitness")
     gens = sorted({e["payload"]["gen"] for e in fitness})
-    assert len(gens) >= 2 and len(fired) == len(gens)  # once per generation
+    assert len(gens) >= 2 and len(fired) == len(gens)
     for gen, firing in zip(gens, fired, strict=True):
         this_gen = [e for e in fitness if e["payload"]["gen"] == gen]
         assert len(this_gen) == n
-        # fires on that generation's nth fitness, and on no other
         assert this_gen[-1]["seq"] < firing["seq"]
         assert firing["payload"]["resolved_input"]["gen"] == gen

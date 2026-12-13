@@ -27,7 +27,6 @@ from ...kernel.envelope import BlobRef
 
 
 def check_input(obj: Any, path: str = "$") -> None:
-    """Raise InputTypeError (with the offending path) on a value outside the accepted types."""
     if obj is None or isinstance(obj, (str, bool, int, float, BlobRef)):
         return
     if isinstance(obj, Struct):

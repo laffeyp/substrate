@@ -25,10 +25,9 @@ async def test_judge_fires_once_per_round_at_the_nth_verdict(tmp_path) -> None: 
         for e in events
         if e["kind"] == "substrate.TriggerFired" and e["payload"]["trigger_id"] == "judge"
     ]
-    assert len(fired) == 2  # once per round, not once per verdict
+    assert len(fired) == 2
     for rnd, firing in zip((1, 2), fired, strict=True):
         assert len(verdict_seqs[rnd]) == n
-        # the firing is caused by the round's nth verdict: its seq follows that verdict's
         assert verdict_seqs[rnd][-1] < firing["seq"]
         assert not any(s > firing["seq"] for s in verdict_seqs[rnd])
         inp = firing["payload"]["resolved_input"]

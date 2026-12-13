@@ -27,8 +27,6 @@ PER_TURN = "PER-TURN-TEXT"
 
 
 class Capture:
-    """Answers with a tool call once, then plainly; records every prompt."""
-
     name = "capture"
     respond = plain_respond_to
 
@@ -79,7 +77,6 @@ def test_one_prompt_per_call_seed_first_message_once_and_on_the_record(tmp_path:
     assert len(driver.prompts) == 2
     first, second = driver.prompts
     assert first.count("HELLO-ONE") == 1, first
-    # K274 (§ P.2): the reminder line sits right after the current message.
     assert first.index(SEED) < first.index("HELLO-ONE") < first.index(PER_TURN), first
     assert second.count("HELLO-ONE") == 1 and second.count("HELLO-TWO") == 1, second
     assert second.count("first answer") == 1, second
@@ -97,14 +94,10 @@ def test_each_step_of_a_tool_turn_is_on_the_record(tmp_path: Path) -> None:
     tool_step = driver.prompts[1]
     assert tool_step.count("ADD-2-3") == 1, tool_step
     assert tool_step.count("RESULT: 5") == 1, tool_step
-    # K267: the model step's input is the recorded form, so no prompt shows sealed types.
     assert not any("mappingproxy" in p for p in driver.prompts), driver.prompts
 
 
 def test_the_first_prompt_of_a_new_session_has_its_session_pieces(tmp_path: Path) -> None:
-    """The first model call of a fresh session must see the session-open fragments (the tool
-    list here). Before the fix the first message started the model before the fragment producers
-    had written, and the first prompt went out without the tool list (diff against pre-K261)."""
     root = tmp_path / "record"
     driver = Capture(["It is 5."])
     _run(root, driver, "ADD-2-3", 0, CALCULATOR)
@@ -114,9 +107,6 @@ def test_the_first_prompt_of_a_new_session_has_its_session_pieces(tmp_path: Path
 
 
 def test_a_resume_never_writes_a_second_first_message(tmp_path: Path) -> None:
-    """The first-message trigger fires only on a fresh record. A topology rebuilt for a later
-    turn with a first message configured (as a caller may do) must not inject it again: an
-    initial never re-runs on resume, and the trigger that replaced it must not either."""
     root = tmp_path / "record"
     driver = Capture(["one", "two"])
     _run(root, driver, "FIRST", 0, CALCULATOR)

@@ -64,10 +64,6 @@ def _ci_stepper_factory(turns: tuple[str, ...]) -> Any:
             slash_source="ci",
         )
 
-    # The committed `session`/`daily` records fingerprint this kind by the qualname of the factory
-    # lambda the builder form registered. The manifest reads a declared Producer's qualname from its
-    # body, so the body carries that qualname to keep both records byte-identical. Renaming it is a
-    # record regeneration, a separate change.
     _stepper.__qualname__ = "_ci_stepper_factory.<locals>.<lambda>"
     return _stepper
 
@@ -83,18 +79,6 @@ def ci_session_topology(
     bundle: str | None = None,
     parent_context: dict[str, Any] | None = None,
 ) -> Topology:
-    """Build a CI-mode wrapper around `session_topology` that finalises in one `.run()`.
-
-    `tools` is the session's tool suite; the committed `session` and `daily` records were written
-    with the calculator's add and mul.
-
-    `turns` is the ordered list of `UserMessage.text` values the driver_stepper
-    walks. The last entry MUST be `/exit`; the existing `end-on-exit` trigger
-    routes it to `session_end` → `SessionEnded(reason="user_exit")`, and the
-    wrapper's `threshold_count("SessionEnded", 1)` termination finalises the
-    run on that event. The default script is three turns: two calculator
-    questions plus `/exit`.
-    """
     if not turns or turns[-1] != "/exit":
         raise RegistrationError(
             f"ci_session_topology: turns[-1] must be '/exit' (got {turns[-1]!r}); "
@@ -121,8 +105,6 @@ def ci_session_topology(
     )
     base = session_topology(config=cfg)
 
-    # `_stepper` reads `turn_index` from its input and keeps no state across firings, so it is a
-    # plain body, not a `state` factory.
     driver_stepper: Producer[Any, Any] = Producer(
         _ci_stepper_factory(turns),
         (UserMessage,),
@@ -130,8 +112,6 @@ def ci_session_topology(
         deterministic=True,
     )
 
-    # A turn end is `Returned`, or `Park` on a record written before v0.3. Both carry
-    # `turn_index`; the event decodes as `Returned` (the first of `on`), which reads it.
     def _more_turns(c: Ctx[Returned]) -> bool:
         return c.event.turn_index + 1 < len(turns)
 
@@ -152,7 +132,5 @@ def ci_session_topology(
         initial=base.initial + (Initial(driver_stepper, {"turn_index": 0}),),
         termination=base.termination,
         baseline=base.baseline,
-        # `Park` is read from a pre-v0.3 record only; no Producer emits it, so it is declared
-        # external.
         external=base.external + (Park,),
     )

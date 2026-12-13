@@ -27,36 +27,28 @@ from .naming import check_path_component
 
 
 class BundleError(Exception):
-    """Base class for bundle loading failures. Carries the bundle name
-    and the failing path for the operator to debug."""
+    pass
 
 
 class BundleNotFoundError(BundleError):
-    """No `<bundles_root>/<name>/` directory exists on disk."""
+    pass
 
 
 class BundleShapeError(BundleError):
-    """Both a file (`methodology.md`) and a folder (`methodology/`) exist
-    at the same prose slot. The resolver refuses to guess which one wins."""
+    pass
 
 
 class BundleCycleError(BundleError):
-    """The extends chain has a cycle. The message names the full cycle
-    path so the operator can pick a link to cut."""
+    pass
 
 
 class BundleChainTooDeepError(BundleError):
-    """The extends chain nests deeper than `_MAX_EXTENDS_DEPTH` (8) — the
-    C3 linearisation bail-out. A caller with a legitimate deep chain
-    should flatten it into fewer wider bundles instead of raising the
-    cap; the cap is a soft-limit against pathology, not scale."""
+    pass
 
 
 _MAX_EXTENDS_DEPTH = 8
 _PROSE_SLOTS: tuple[str, ...] = ("methodology", "style", "per_turn")
 
-# Session vocabulary v0.4 (§ P.1): the shipped `session` bundle is now `harness`. Manifests,
-# records and callers that still name `session` load `harness`.
 LEGACY_BUNDLE_NAMES: dict[str, str] = {"session": "harness", "standard-small": "standard-low"}
 
 _SHIPPED_SESSION_BUNDLES = Path(__file__).parent / "bundles"
@@ -76,14 +68,6 @@ def _bundles_root(override: Path | None) -> Path:
 
 
 def _shipped_bundle_dir(name: str) -> Path | None:
-    """Default bundles ship inside the installed package at two locations:
-      - `topologies/session/bundles/<name>/`             -> "harness", "standard", …
-      - `topologies/applications/<app>.bundle/`          -> "<app>"
-
-    `load_bundle(name)` falls back here when the user's bundles dir
-    has no entry — the operator gets a working default without any
-    `~/.substrate/bundles/` writes, and can shadow the shipped default
-    by scaffolding a `~/.substrate/bundles/<name>/` of the same name."""
     candidate = _SHIPPED_SESSION_BUNDLES / name
     if candidate.is_dir():
         return candidate
@@ -92,23 +76,6 @@ def _shipped_bundle_dir(name: str) -> Path | None:
 
 
 class Bundle(Struct, frozen=True):
-    """One loaded bundle. Fields match the tech spec.
-
-    - `name`, `description`, `schema_version`, `extends`: `[bundle]`
-      metadata block.
-    - `methodology`, `style`, `per_turn`: the three prose slots (`style` was
-      `personality` before session vocabulary v0.4).
-      Each is the concatenated text (empty string if no slot file
-      exists — the loader does not raise on missing prose; a fresh
-      bundle just has empty slots).
-    - `corpus_paths`: paths from `[corpus].paths`, resolved against the
-      bundle directory. The seed assembler does not embed the corpus;
-      it lands as read_file targets available to the session.
-    - `retrieval_kind`: `[retrieval].kind`; `"none"` in v1.
-    - `tools_enabled`: `[tools].enabled` — the session-open allowlist
-      piece B's `POST /api/session {tools: [...]}` consumes.
-    """
-
     name: str
     description: str
     schema_version: int
@@ -122,10 +89,6 @@ class Bundle(Struct, frozen=True):
 
 
 def _read_prose_slot(bundle_dir: Path, slot_name: str) -> str:
-    """File-or-folder shape. Both present raises
-    `BundleShapeError`. Folder shape: `<slot>/*.md` concatenated in
-    filename-sort order with a `---` separator (matches piece A's
-    role-prompt folder shape at `resolve_role_prompt`)."""
     slot_dashed = slot_name.replace("_", "-")
     candidates = [
         bundle_dir / f"{slot_name}.md",
@@ -156,28 +119,14 @@ def _read_prose_slot(bundle_dir: Path, slot_name: str) -> str:
 def load_bundle(
     name: str, *, bundles_root: Path | None = None, shipped_fallback: bool | None = None
 ) -> Bundle:
-    """Load one bundle from `<bundles_root>/<name>/`. Reads
-    `bundle.toml` plus the three prose slots plus the corpus/retrieval/
-    tools blocks. Raises `BundleNotFoundError` if the directory is
-    absent; `BundleShapeError` on a duplicate slot; propagates
-    `tomllib.TOMLDecodeError` on a malformed `bundle.toml`."""
     check_path_component("bundle", name)
     if shipped_fallback is None:
         shipped_fallback = bundles_root is None
     root = _bundles_root(bundles_root)
     if not (root / name).is_dir():
-        # A user bundle with the old name shadows the rename; otherwise the old name loads the
-        # renamed shipped bundle.
         name = LEGACY_BUNDLE_NAMES.get(name, name)
     bundle_dir = root / name
     if not bundle_dir.is_dir():
-        # fall back to the shipped defaults inside the
-        # installed package. `~/.substrate/bundles/<name>/` shadows the
-        # shipped default when present; absent, the shipped version
-        # loads. A caller with `bundles_root=` override skips this
-        # fallback (tests use it to isolate) unless it asks for it;
-        # an `extends` chain always does, so a user bundle can extend a
-        # shipped one.
         if shipped_fallback:
             shipped = _shipped_bundle_dir(name)
             if shipped is not None:
@@ -189,13 +138,7 @@ def load_bundle(
         raise BundleError(f"bundle at {bundle_dir}: missing bundle.toml")
     raw = tomllib.loads(toml_path.read_text(encoding="utf-8"))
     bundle_block = raw.get("bundle")
-    # mypy narrowing: assign the isinstance-guarded shape to a typed
-    # local so the four `metadata.get(...)` accesses below type-check.
-    # The ternary that used to live here read the same key twice and
-    # mypy could not narrow across it (REVIEW-2026-08-28 Q1).
     metadata: dict[str, Any] = bundle_block if isinstance(bundle_block, dict) else {}
-    # Some bundles write their metadata at the top level rather than under `[bundle]`;
-    # fall back to that shape so both load without a manual re-shape.
     bundle_name = str(metadata.get("name") or raw.get("name") or name)
     description = str(metadata.get("description") or raw.get("description") or "")
     schema_version = int(metadata.get("schema_version") or raw.get("schema_version") or 1)
@@ -250,11 +193,6 @@ def load_bundle(
 def _c3_linearise(
     name: str, bundles_root: Path, seen: dict[str, Bundle], path: list[str]
 ) -> list[Bundle]:
-    """Depth-first C3 walk. `path` tracks the current chain for cycle
-    detection; `seen` de-dups (first-occurrence-wins per the C3
-    diamond rule). Raises `BundleCycleError` if the chain revisits an
-    ancestor, `BundleChainTooDeepError` if the chain nests past
-    `_MAX_EXTENDS_DEPTH`."""
     if name not in seen and not (bundles_root / name).is_dir():
         name = LEGACY_BUNDLE_NAMES.get(name, name)
     if name in path:
@@ -279,28 +217,6 @@ def _c3_linearise(
 
 
 def list_bundles(bundles_root: Path | None = None) -> list[Bundle]:
-    """Enumerate every shipped and user bundle. Returns Bundles sorted by name.
-
-        Sources, in name-shadowing order (later wins if a name collides):
-          1. Shipped defaults under `topologies/session/bundles/<name>/` and
-             `topologies/applications/<app>.bundle/` (name "<app>").
-          2. User bundles under `_bundles_root(bundles_root)` — every direct
-             subdirectory that contains a `bundle.toml` file is loaded via
-             `load_bundle(name)`; per `load_bundle`, a user bundle of the same
-             name shadows the shipped default.
-
-        A missing bundles root yields the shipped list only. A subdirectory
-        without a `bundle.toml` is skipped silently (matches `load_bundle`'s
-        "no manifest → BundleNotFoundError" contract only when the caller
-        asks for that specific name; enumeration does not raise).
-    added as the substrate-side prerequisite for substrate-ui
-        's `GET /api/bundles` endpoint. The daemon calls this and
-        surfaces `[{name, description, slot_count}]` to the UI's bundle picker.
-    """
-    # Two pools: shipped names (loaded without bundles_root so load_bundle
-    # falls through to _shipped_bundle_dir) and user names (loaded with the
-    # user_root so they shadow correctly). A name in both pools loads from
-    # user_root and the shipped entry is skipped — user shadows shipped.
     shipped: set[str] = set()
     if _SHIPPED_SESSION_BUNDLES.is_dir():
         for child in _SHIPPED_SESSION_BUNDLES.iterdir():
@@ -327,36 +243,13 @@ def list_bundles(bundles_root: Path | None = None) -> list[Bundle]:
         try:
             bundles.append(load_bundle(name, bundles_root=source_root))
         except (BundleNotFoundError, BundleShapeError):
-            # A subdirectory with a bundle.toml that fails structural checks
-            # is a real bug in that bundle, not this enumerator's problem.
-            # Skip it here; load_bundle(name) raises for callers that
-            # specifically ask for it.
             continue
     return bundles
 
 
 def resolve_extends(name: str, *, bundles_root: Path | None = None) -> list[Bundle]:
-    """C3 linearisation of a bundle's `extends` chain. Returns bundles
-    in resolution order: every ancestor before its descendant, first-
-    occurrence-wins on diamonds. The last entry is always the named
-    bundle itself.
-
-    Raises `BundleCycleError` on a cycle, `BundleChainTooDeepError` on
-    a chain deeper than 8, `BundleNotFoundError` on any missing bundle
-    in the chain, `BundleShapeError` on a slot ambiguity.
-    """
     root = _bundles_root(bundles_root)
     return _c3_linearise(name, root, seen={}, path=[])
-
-
-# Sprint 065 (2026-09-01): deleted assemble_seed, assemble_seed_from_chain,
-# SlotUnfilledError, SlotKindMismatchError, _validate_slot_kind, bind_slots.
-# Zero call sites outside their own tests. The prompt-composition arc
-# (sprints 058-064) replaced their shape with the fragment/composer
-# Producer graph — bundle prose slots emit as PromptFragment(source=
-# bundle_methodology|bundle_style) via `topologies/session/
-# bundle_producer.py`. The composed seed lives on the record now, not
-# in a Python string returned from a helper function nothing called.
 
 
 __all__ = [
@@ -371,5 +264,3 @@ __all__ = [
     "load_bundle",
     "resolve_extends",
 ]
-
-# spec-audit: 2026-09-01

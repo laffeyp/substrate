@@ -22,8 +22,6 @@ def _fragment(seq: int, source: str) -> Event:
 
 
 def test_a_pre_v04_style_fragment_stays_in_the_cohort() -> None:
-    """A resumed session written before v0.4 has `bundle_personality` fragments; the cohort keeps
-    them as session-open, so the resumed prompt still carries the style."""
     cohort = FragmentCohort()
     cohort.update(_fragment(4, "bundle_personality"))
     assert [seq for seq, _ in cohort.value()] == [4]

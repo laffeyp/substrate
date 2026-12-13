@@ -43,7 +43,7 @@ def test_the_four_classes() -> None:
     assert classify(is_cli=False, parameter_size="32.8B") == MEDIUM
     assert classify(is_cli=False, parameter_size="70B") == LARGE
     assert classify(is_cli=False, parameter_size="1042000000000") == LARGE
-    assert classify(is_cli=False) == LARGE  # size unknown
+    assert classify(is_cli=False) == LARGE
 
 
 def test_each_class_has_a_default_level() -> None:
@@ -92,7 +92,6 @@ def test_the_low_head_fits_in_800_tokens() -> None:
 def test_the_levels_grow_from_default_to_high() -> None:
     sizes = [_head_tokens(guidance_bundle(level)) for level in GuidanceLevel]
     assert sizes == sorted(sizes) and len(set(sizes)) == 4, sizes
-    # Medium sits well inside a 4,096-token window; high does not need to.
     assert sizes[2] < 2_000, sizes
 
 
@@ -106,4 +105,4 @@ def test_a_small_model_reads_dellm_small() -> None:
     assert small is not None and small[1].parent.name == "dellm-small"
     assert full is not None and full[1].parent.name == "dellm"
     assert len(small[0]) < len(full[0]) / 3
-    assert [name for name, _ in list_skills(None)] == ["dellm"]  # the variant is not listed apart
+    assert [name for name, _ in list_skills(None)] == ["dellm"]

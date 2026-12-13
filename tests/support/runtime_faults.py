@@ -8,8 +8,6 @@ from substrate.kernel.runtime import Runtime
 
 
 def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
-    """Cancel every new task of the kinds put in the returned set the moment the run creates it,
-    as a cancel queued during a bootstrap does."""
     kinds: set[str] = set()
     flush = Runtime._flush_scheduled
 

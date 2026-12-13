@@ -3,15 +3,13 @@
 from substrate.agents.model_call import Responder
 
 
-# ── item 4: Responder on substrate.api ──────────────────────────────────────────────────────
 def test_responder_is_on_api_and_is_structural() -> None:
     from substrate.agents.model_call import Responder as RefResponder
 
-    # the public Responder IS the one the reference adapters now satisfy (single definition).
     assert Responder is RefResponder
     from substrate.agents.deterministic_responder import DeterministicResponder
 
-    assert isinstance(DeterministicResponder(seed=1), Responder)  # runtime_checkable, by shape
+    assert isinstance(DeterministicResponder(seed=1), Responder)
 
     from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 
@@ -23,4 +21,4 @@ def test_responder_is_on_api_and_is_structural() -> None:
                 usage=ModelUsage(model="my", prompt_tokens=0, completion_tokens=0, wall_ms=0),
             )
 
-    assert isinstance(MyModel(), Responder)  # a user model satisfies it by shape, no inheritance
+    assert isinstance(MyModel(), Responder)

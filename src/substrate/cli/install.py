@@ -12,17 +12,10 @@ import click
 
 from . import main
 
-# `substrate install` (K343): puts the `substrate` command on PATH. `pip3 install substrate-kernel`
-# writes the command into its Python's scripts folder, which a new terminal's PATH often lacks
-# (2026-11-08: `zsh: command not found: substrate`). Run as `python3 -m substrate install`, this
-# links that script into ~/.local/bin and, when ~/.local/bin is not on PATH, adds it to the shell
-# profile.
 _INSTALL_MARK = "# added by `substrate install`"
 
 
 def _installed_script() -> Path | None:
-    """The `substrate` script pip wrote for this interpreter: its scripts folder, the user scheme's
-    (pip3 install --user), or beside the interpreter."""
     import sysconfig
 
     folders = [sysconfig.get_path("scripts")]
@@ -39,7 +32,6 @@ def _installed_script() -> Path | None:
 
 
 def _profiles(home: Path) -> list[Path]:
-    """The startup files a new terminal reads for the user's shell."""
     shell = Path(os.environ.get("SHELL", "")).name
     if shell == "zsh":
         return [home / ".zshrc", home / ".zprofile"]

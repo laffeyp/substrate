@@ -45,10 +45,6 @@ _REPLACE = ">>>>>>> REPLACE"
 
 @dataclass(frozen=True)
 class ApplyResult:
-    """The applier's verdict on one candidate. `applied` True -> `model_patch` is the git diff and
-    `creates_file` flags whether any block created a new file. `applied` False -> `error` is the
-    structured reason fed back to the correction loop (it maps to Verdict.summary)."""
-
     applied: bool
     model_patch: str = ""
     creates_file: bool = False
@@ -62,10 +58,6 @@ class _Block:
 
 
 def parse_candidate(text: str) -> dict[str, list[_Block]]:
-    """Parse a candidate's response into per-file SEARCH/REPLACE blocks, in document order.
-
-    Raises ValueError on a malformed block (an unterminated or mis-ordered marker triple, or a block
-    with no preceding `# path:`)."""
     files: dict[str, list[_Block]] = {}
     lines = text.splitlines()
     path: str | None = None
@@ -82,7 +74,6 @@ def parse_candidate(text: str) -> dict[str, list[_Block]]:
         if stripped == _SEARCH:
             if path is None:
                 raise ValueError("SEARCH block with no preceding `# path:` header")
-            # collect SEARCH body until the divider
             i += 1
             search_lines: list[str] = []
             while i < n and lines[i].strip() != _DIVIDER:
@@ -92,7 +83,6 @@ def parse_candidate(text: str) -> dict[str, list[_Block]]:
                 i += 1
             if i >= n:
                 raise ValueError(f"SEARCH block for {path!r} missing `=======` divider")
-            # skip the divider, collect REPLACE body until the close marker
             i += 1
             replace_lines: list[str] = []
             while i < n and lines[i].strip() != _REPLACE:
@@ -102,7 +92,7 @@ def parse_candidate(text: str) -> dict[str, list[_Block]]:
                 i += 1
             if i >= n:
                 raise ValueError(f"REPLACE block for {path!r} missing `>>>>>>> REPLACE` close")
-            i += 1  # skip the close marker
+            i += 1
             search = "\n".join(search_lines)
             replace = "\n".join(replace_lines)
             files[path].append(_Block(search=search, replace=replace))
@@ -116,12 +106,6 @@ def _leading_ws(s: str) -> str:
 
 
 def _locate(original: str, search: str) -> tuple[int, int, bool] | str:
-    """Return `(start, end, reindent)` of the UNIQUE LINE-ANCHORED occurrence of `search` in
-    `original`, or a reason ('not_found' / 'ambiguous'). Every match is WHOLE-LINE (SEARCH/REPLACE
-    blocks are whole-line by format) — a mid-line substring is NEVER a match (matching a prefix of a
-    longer line silently corrupts its tail: `y = 1` must not match `y = 1234`). Tier 1: exact lines
-    (`reindent=False`). Tier 2: leading-whitespace-flexible lines, still-unique (`reindent=True`).
-    Never fuzzy/similarity."""
     o_lines = original.split("\n")
     s_lines = search.split("\n")
     window = len(s_lines)
@@ -129,12 +113,10 @@ def _locate(original: str, search: str) -> tuple[int, int, bool] | str:
         return "not_found"
 
     def span_at(start_ln: int) -> tuple[int, int]:
-        # +1 per line for the "\n"; the last-line over-count is absorbed by the slice (end<=len).
         start = sum(len(o_lines[k]) + 1 for k in range(start_ln))
         end = start + sum(len(o_lines[start_ln + k]) + 1 for k in range(window)) - 1
         return (start, end)
 
-    # Tier 1 — exact whole-line match.
     exact = [i for i in range(len(o_lines) - window + 1) if o_lines[i : i + window] == s_lines]
     if len(exact) == 1:
         s, e = span_at(exact[0])
@@ -142,7 +124,6 @@ def _locate(original: str, search: str) -> tuple[int, int, bool] | str:
     if len(exact) > 1:
         return "ambiguous"
 
-    # Tier 2 — leading-whitespace-flexible whole-line match, still-unique-or-reject.
     s_strip = [ln.strip() for ln in s_lines]
     flex = [
         i
@@ -156,9 +137,6 @@ def _locate(original: str, search: str) -> tuple[int, int, bool] | str:
 
 
 def _reindent(replace: str, search: str, original_region: str) -> str:
-    """Re-indent the REPLACE to the file's real indentation (tier-2 restore): shift every replace
-    line by the leading-whitespace delta between the matched region's first line and the SEARCH's
-    first line."""
     s_first = next((ln for ln in search.split("\n") if ln.strip()), "")
     o_first = next((ln for ln in original_region.split("\n") if ln.strip()), "")
     s_ind, o_ind = _leading_ws(s_first), _leading_ws(o_first)
@@ -168,11 +146,9 @@ def _reindent(replace: str, search: str, original_region: str) -> str:
     for ln in replace.split("\n"):
         if not ln.strip():
             out.append(ln)
-        elif o_ind.startswith(s_ind):  # file indented MORE: prepend the extra
+        elif o_ind.startswith(s_ind):
             out.append(o_ind[len(s_ind) :] + ln)
-        elif s_ind.startswith(o_ind) and ln.startswith(
-            s_ind[len(o_ind) :]
-        ):  # file indented LESS: trim
+        elif s_ind.startswith(o_ind) and ln.startswith(s_ind[len(o_ind) :]):
             out.append(ln[len(s_ind) - len(o_ind) :])
         else:
             out.append(ln)
@@ -182,10 +158,6 @@ def _reindent(replace: str, search: str, original_region: str) -> str:
 def _resolve_file(
     original: str | None, blocks: list[_Block], relpath: str
 ) -> tuple[str, bool] | str:
-    """Resolve all of one file's blocks. Returns (new_content_lf, creates_file) or a string error.
-    `original` is None for a not-yet-existing file. Resolves against the ORIGINAL and splices
-    once."""
-    # File creation: empty-SEARCH writes a whole new file.
     if original is None:
         if len(blocks) == 1 and blocks[0].search == "":
             return (blocks[0].replace, True)
@@ -193,8 +165,7 @@ def _resolve_file(
     if any(b.search == "" for b in blocks):
         return f"{relpath}: empty-SEARCH (create) block targets an existing file"
 
-    # Locate every block against the ORIGINAL; collect spans.
-    spans: list[tuple[int, int, str]] = []  # (start, end, replacement)
+    spans: list[tuple[int, int, str]] = []
     for idx, b in enumerate(blocks, 1):
         loc = _locate(original, b.search)
         if isinstance(loc, str):
@@ -208,7 +179,6 @@ def _resolve_file(
         replacement = _reindent(b.replace, b.search, original[start:end]) if reindent else b.replace
         spans.append((start, end, replacement))
 
-    # Overlap check, then single-pass splice from the original.
     spans.sort(key=lambda t: t[0])
     for j in range(len(spans) - 1):
         if spans[j][1] > spans[j + 1][0]:
@@ -224,15 +194,6 @@ def _resolve_file(
 
 
 def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> ApplyResult:
-    """Apply a candidate's SEARCH/REPLACE blocks to the git working tree at `repo_dir` (a clone at
-    the instance's base_commit), atomically, and return the `git diff` as `model_patch`.
-    All-or-nothing: on any block failure, nothing is written and `error` carries the structured
-    reason.
-
-    PRECONDITION (the topology's contract): `repo_dir` is a PRISTINE clone at the instance's
-    base_commit and `base_ref` names that commit (the `HEAD` default assumes HEAD==base_commit). A
-    correction loop reusing one clone across rounds MUST `git reset --hard base_ref` between
-    candidates, else the diff accumulates the prior rounds' edits."""
     import os
 
     try:
@@ -242,9 +203,6 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
     if not files:
         return ApplyResult(applied=False, error="no SEARCH/REPLACE blocks found")
 
-    # Containment: reject any path that escapes the clone (absolute, or via `..`). A model can emit
-    # an escaping relative path even non-adversarially; an adversarial one would write outside the
-    # tree.
     repo_real = os.path.realpath(repo_dir)
     for relpath in files:
         target = os.path.realpath(os.path.join(repo_dir, relpath))
@@ -253,10 +211,7 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
         ):
             return ApplyResult(applied=False, error=f"path escapes the repo: {relpath!r}")
 
-    # Resolve EVERY file first (atomic): compute new content for all before writing any.
-    resolved: dict[
-        str, tuple[str, bool, bool]
-    ] = {}  # relpath -> (new_content_lf, creates_file, uses_crlf)
+    resolved: dict[str, tuple[str, bool, bool]] = {}
     for relpath, blocks in files.items():
         full = os.path.join(repo_dir, relpath)
         if os.path.exists(full):
@@ -276,7 +231,6 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
         new_content, creates = result
         resolved[relpath] = (new_content, creates, uses_crlf)
 
-    # All resolved — write atomically (we already proved every block applies).
     creates_any = False
     for relpath, (new_content, creates, uses_crlf) in resolved.items():
         full = os.path.join(repo_dir, relpath)
@@ -290,8 +244,6 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
             fh.write(data)
         creates_any = creates_any or creates
 
-    # model_patch = git diff on the clone (NEVER hand-built). Stage so new files show, diff staged
-    # vs base.
     subprocess.run(["git", "-C", repo_dir, "add", "-A"], capture_output=True, check=False)
     diff = subprocess.run(
         ["git", "-C", repo_dir, "diff", "--cached", base_ref],
@@ -299,9 +251,6 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
         text=True,
         check=False,
     )
-    # Verdict.passed = applied cleanly AND git-diffs NON-EMPTY (locked vocab). A no-op candidate (or
-    # an edit that nets to nothing) would otherwise be submitted as an EMPTY patch = a silent
-    # not-resolve.
     if diff.stdout.strip() == "":
         return ApplyResult(applied=False, error="no-op: candidate produced an empty diff")
     return ApplyResult(applied=True, model_patch=diff.stdout, creates_file=creates_any)

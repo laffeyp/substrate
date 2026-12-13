@@ -76,7 +76,6 @@ def main() -> int:
 
     by_repo: dict[str, list[dict[str, object]]] = defaultdict(list)
     for r in rows:
-        # case_id shape: "<repo>_1776_<slug>" (safe_case_id encoding).
         cid = str(r.get("case_id", ""))
         repo = cid.split("_1776_", 1)[0] if "_1776_" in cid else "unknown"
         by_repo[repo].append(r)

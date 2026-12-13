@@ -77,7 +77,6 @@ def test_run_surfaces_failures(tmp_path):
     res = CliRunner().invoke(
         main, ["run", "--topology-module", f"{mod}:build", "--root", str(tmp_path / "r1")]
     )
-    # the run still finalises (quiescence), but the failure is now SURFACED, not silent
     assert res.exit_code == EXIT_OK
     assert "WARNING" in res.output and "ProducerFailed" in res.output
 
@@ -89,7 +88,7 @@ def test_run_strict_exits_nonzero_on_failure(tmp_path):
         main,
         ["run", "--topology-module", f"{mod}:build", "--root", str(tmp_path / "r2"), "--strict"],
     )
-    assert res.exit_code == EXIT_FAILED  # --strict turns the failure into a nonzero exit
+    assert res.exit_code == EXIT_FAILED
 
 
 def test_good_run_has_no_warning(tmp_path):
@@ -99,8 +98,6 @@ def test_good_run_has_no_warning(tmp_path):
 
 
 def test_narrate_summary_header_shows_failures_on_line_one(tmp_path):
-    # review #26 highest-leverage fix: a finalised-but-broken run must LOOK broken in the
-    # summary HEADER (line 1), not bury the alarm on line 3 where a skimmer misses it.
     mod = tmp_path / "broken.py"
     mod.write_text(_BROKEN)
     root = tmp_path / "r3"
@@ -108,7 +105,7 @@ def test_narrate_summary_header_shows_failures_on_line_one(tmp_path):
     res = CliRunner().invoke(main, ["narrate", str(root), "--summary"])
     assert res.exit_code == EXIT_OK
     first = res.output.strip().splitlines()[0]
-    assert "FAILURE" in first  # the alarm is on line 1, not buried
+    assert "FAILURE" in first
 
 
 def test_narrate_default_mode_footers_failures(tmp_path):
@@ -117,8 +114,8 @@ def test_narrate_default_mode_footers_failures(tmp_path):
     root = tmp_path / "r4"
     CliRunner().invoke(main, ["run", "--topology-module", f"{mod}:build", "--root", str(root)])
     res = CliRunner().invoke(main, ["narrate", str(root)])
-    assert "FAILED" in res.output  # the failure beat is in the stream...
-    assert "authoring failure" in res.output  # ...and a footer points at the digest
+    assert "FAILED" in res.output
+    assert "authoring failure" in res.output
 
 
 def test_narrate_summary_clean_run_does_not_cry_wolf(tmp_path):
@@ -130,12 +127,6 @@ def test_narrate_summary_clean_run_does_not_cry_wolf(tmp_path):
 
 
 def test_cli_failure_frame_stream_is_pinned(tmp_path):
-    """Frame-level pin (sprint 361): the kernel-failure path — a Producer that raises on first
-    yield, surfaced through the CLI — writes a frame stream (ProducerStarted, ProducerFailed,
-    TerminationMatched, RunFinalised) that matches the committed fixture via 359's comparator.
-    The tests above assert the WARNING line and exit code but not the frame stream; this pins it.
-    The comparator sentinels the error repr (`<RuntimeError>`), so the tmp path in the traceback
-    is not per-run noise; no normalization is needed."""
     mod = tmp_path / "broken.py"
     mod.write_text(_BROKEN)
     root = tmp_path / "r_pin"
@@ -151,4 +142,4 @@ def test_inspect_bad_producer_ref_is_clean_error(tmp_path):
     )
     assert res.exit_code != EXIT_OK
     assert "[config]" in res.output
-    assert "Traceback" not in res.output  # a clean error, not a Python stack trace
+    assert "Traceback" not in res.output

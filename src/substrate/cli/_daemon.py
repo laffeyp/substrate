@@ -29,12 +29,10 @@ from typing import Any
 
 
 class DaemonNotRunning(Exception):
-    """Neither UDS nor TCP could connect to a running daemon."""
+    pass
 
 
 class DaemonError(Exception):
-    """The daemon answered but with a non-2xx status. Carries status + body."""
-
     def __init__(self, status: int, body: dict[str, Any]) -> None:
         super().__init__(f"daemon returned {status}: {body}")
         self.status = status
@@ -42,8 +40,6 @@ class DaemonError(Exception):
 
 
 class _UnixHTTPConnection(http.client.HTTPConnection):
-    """http.client over a Unix socket."""
-
     def __init__(self, socket_path: str, timeout: float | None = None) -> None:
         super().__init__("localhost", timeout=timeout)
         self._socket_path = socket_path
@@ -70,11 +66,6 @@ def tcp_host_port() -> tuple[str, int]:
 
 
 def connect(timeout: float | None = 5.0) -> http.client.HTTPConnection:
-    """Return a connected HTTPConnection. UDS first, TCP second. Never returns
-    an unconnected connection — every path calls `.connect()` and raises
-    `DaemonNotRunning` if neither transport is up. `timeout=None` disables
-    the socket timeout — the SSE streamer at `cli.py::_sse_stream` uses
-    this shape so a long-idle stream is not torn by the connect timeout."""
     uds = _uds_path()
     conn: http.client.HTTPConnection
     if uds.exists():
@@ -122,9 +113,6 @@ def _request(
         conn.close()
 
 
-# ── endpoint wrappers (one thin function per endpoint) ───────────────────────
-
-
 def create_session(
     driver: str,
     *,
@@ -156,14 +144,12 @@ def turn(
     text: str,
     *,
     context: dict[str, Any] | None = None,
-    timeout: float | None = None,  # a turn takes as long as the model works
+    timeout: float | None = None,
 ) -> dict[str, Any]:
     body: dict[str, Any] = {"text": text}
     if context is not None:
         body["context"] = context
     status, payload = _request("POST", f"/api/session/{session_id}/turn", body, timeout=timeout)
-    # The daemon returns 200 on parked; 410 on ended session; 429 on queue full.
-    # Callers inspect status to distinguish; do not raise on non-200 by default.
     payload["_status"] = status
     return payload
 
@@ -224,20 +210,8 @@ def run_topology(
     baseline: dict[str, Any] | None = None,
     context: dict[str, Any] | None = None,
     await_completion: bool = True,
-    timeout_seconds: float | None = None,  # no limit on model work
+    timeout_seconds: float | None = None,
 ) -> dict[str, Any]:
-    """POST /api/topology/<name>/run.
-
-    Fires a one-shot application dispatch. Session-shape
-    manifests refuse this endpoint — use `create_session` for `daily`,
-    or a specialised composite dispatch for `session_composite` apps.
-
-    `await_completion=True` blocks; response carries
-    `{run_id, record_root, status: "finalised", final_seq, application}`.
-    `await_completion=False` returns immediately with
-    `{run_id, record_root, status: "running", application}` and the
-    caller polls via `topology_status(run_id)`.
-    """
     body: dict[str, Any] = {"inputs": inputs, "await_completion": await_completion}
     if bundle is not None:
         body["bundle"] = bundle
@@ -254,10 +228,6 @@ def run_topology(
 
 
 def topology_status(application_name: str, run_id: str) -> dict[str, Any]:
-    """GET /api/topology/<name>/status?run_id=<id> (piece E
-    ). Returns `{run_id, status, record_root,
-    elapsed_seconds, application, output?}`. Raises `DaemonError` on
-    unknown run_id (404) or malformed request (400)."""
     from urllib.parse import quote
 
     path = f"/api/topology/{quote(application_name)}/status?run_id={quote(run_id)}"
@@ -282,5 +252,3 @@ __all__ = [
     "topology_status",
     "turn",
 ]
-
-# spec-audit: 2026-09-01

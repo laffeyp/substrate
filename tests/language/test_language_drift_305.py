@@ -69,7 +69,6 @@ def test_the_first_alarm_is_the_first_crossing_and_the_detector_restarts() -> No
     )
     assert alarms and alarms[0].index == first and alarms[0].direction is Direction.UP
     assert alarms[0].index >= 30
-    # After an alarm the next one needs a new warm-up of 20 values.
     assert all(b.index - a.index >= p.warmup for a, b in zip(alarms, alarms[1:], strict=False))
 
 
@@ -99,8 +98,6 @@ def test_a_warm_up_under_two_values_is_refused() -> None:
 
 
 def test_a_constant_warm_up_waits_for_the_values_to_vary() -> None:
-    # Twenty zeros, then a rate that turns on: the warm-up runs on until it has spread, so the
-    # first non-zero value is not a test value of 10^13.
     series = [0.0] * 20 + [5.0, 0.0, 6.0, 0.0] + [30.0] * 20
     alarms = detect(series, DEFAULT_DRIFT)
     assert all(a.statistic < 1000 for a in alarms)

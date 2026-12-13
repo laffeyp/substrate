@@ -34,8 +34,6 @@ def _matches(envelope: dict[str, Any], kind: str, partial: dict[str, Any]) -> bo
 
 
 def assert_event(rec: Any, kind: str, **partial: Any) -> dict[str, Any]:
-    """Assert at least one event of `kind` with the given partial payload exists;
-    return the first match. Raises AssertionError citing what was searched."""
     for env in load_envelopes(rec, resolve_blobs=True):
         if _matches(env, kind, partial):
             return env
@@ -43,15 +41,12 @@ def assert_event(rec: Any, kind: str, **partial: Any) -> dict[str, Any]:
 
 
 def assert_no_event(rec: Any, kind: str, **partial: Any) -> None:
-    """Assert NO event of `kind` with the given partial payload exists; raises AssertionError
-    citing the offending seq if one does."""
     for env in load_envelopes(rec, resolve_blobs=True):
         if _matches(env, kind, partial):
             raise AssertionError(f"unexpected event kind={kind!r} at seq={env.get('seq')}")
 
 
 def assert_sequence(rec: Any, kinds: Sequence[str]) -> list[dict[str, Any]]:
-    """Assert the record's event-kind sequence equals `kinds` exactly."""
     envs = load_envelopes(rec, resolve_blobs=True)
     got = [e.get("kind") for e in envs]
     if got != list(kinds):
@@ -82,34 +77,12 @@ def normalize(
     workspace_paths: tuple[str, ...] = (),
     drop_fields: tuple[str, ...] = ("wall_ms",),
 ) -> list[dict[str, Any]]:
-    """Return `envs` with per-run environment noise removed, leaving the input untouched.
-
-    Every dict key named in `drop_fields` is removed at any depth; the default drops the
-    `wall_ms` timing measurement a model step records on `ModelReply.usage`. Every
-    occurrence of a string in `workspace_paths` inside any string value is replaced by the
-    token `<WS>`, so a run's absolute workspace path (a fresh tmp dir each run) compares
-    equal across runs and machines. Frame order and every other field are preserved, since
-    the comparator keys on frame position, kind and payload.
-    """
     return [_scrub(e, workspace_paths, drop_fields) for e in envs]
 
 
 def pin_frames(
     fresh: list[dict[str, Any]], fixture: Path, *, order_invariant: bool = False
 ) -> list[Any]:
-    """Compare the normalized frames `fresh` with the JSON array of frames at `fixture`.
-
-    Returns the frame-difference list from `all_divergences`: empty when the frame stream
-    matches the fixture. When the environment variable `SUBSTRATE_REGENERATE_FIXTURES` is
-    `1`, the function writes `fresh` to `fixture` (creating parent directories) and returns
-    `[]`. A missing fixture without that variable raises AssertionError naming the path.
-
-    With `order_invariant=True` both sides are sorted by frame kind and canonical payload
-    before the comparison, so the pin covers every frame's kind and payload as a multiset
-    and not their order. It fits a run whose frame order legitimately varies per run, such
-    as one where an externally injected event lands at a non-deterministic bus position;
-    the pin still catches any added, dropped or payload-changed frame.
-    """
     envs = sorted(fresh, key=frame_sort_key) if order_invariant else fresh
     if os.environ.get(_REGENERATE_ENVIRONMENT) == "1":
         fixture.parent.mkdir(parents=True, exist_ok=True)

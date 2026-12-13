@@ -64,7 +64,6 @@ def test_llama_family_key_returns_context_length(monkeypatch: pytest.MonkeyPatch
         {
             "url": "http://localhost:11434/api/show",
             "body": {"name": "llama3.2:1b"},
-            # the capability probe is metadata, not model work: bounded (UI sprint 101)
             "timeout": {"read": 30.0, "connect": 10.0},
         }
     ]

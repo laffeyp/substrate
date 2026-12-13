@@ -43,9 +43,6 @@ REPLIES = [
 LEXICONS = sorted(p.stem for p in (ROOT / "src/substrate/language/lexicons").glob("*.toml"))
 
 
-# ---- the tokenizer --------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize("case", FIXTURES["cases"], ids=lambda c: c["id"])
 def test_tokenizer_reproduces_the_fixture(case: dict[str, object]) -> None:
     parsed = parse(str(case["text"]))
@@ -70,18 +67,12 @@ def test_every_lexicon_entry_tokenizes_to_itself(name: str) -> None:
             )
 
 
-# ---- each measure by hand ---------------------------------------------------------------------
-
-
 def test_diversity_by_hand() -> None:
     assert m.ttr(["a", "b", "a"]) == pytest.approx(2 / 3)
-    # Windows [a b], [b a], [a a]: TTR 1, 1, 0.5.
     assert m.mattr(["a", "b", "a", "a"], window=2) == pytest.approx(2.5 / 3)
     assert m.mattr(["a"] * 5, window=10) is None
-    # a a b b: the running TTR reaches 0.5 at each second word, two full factors each way.
     assert m.mtld(["a", "a", "b", "b"]) == pytest.approx(2.0)
     assert m.mtld(["a", "b", "c"]) is None
-    # 42 tokens, 6 types of 7: every type is certain to appear in a draw of 42.
     assert m.hdd([t for t in "abcdef" for _ in range(7)]) == pytest.approx(6 / 42)
     assert m.hdd(["a"] * 41) is None
 
@@ -100,11 +91,9 @@ def test_frequency_and_information_by_hand() -> None:
 
 
 def test_repetition_and_burstiness_by_hand() -> None:
-    # a b c a b c: trigrams abc, bca, cab, abc; abc occurs twice.
     assert m.repeated_ngram_rate([["a", "b", "c", "a", "b", "c"]], 3) == pytest.approx(0.5)
     periodic = [w for _ in range(10) for w in ("x", "y", "z")]
     assert m.burstiness(periodic, 5)["mean"] == pytest.approx(-1.0)
-    # x at 0, 1, 11, 12, 22: gaps 1, 10, 1, 10; mean 5.5, sd 4.5; B = (4.5 - 5.5) / 10.
     clustered = [f"o{i}" for i in range(23)]
     for i in (0, 1, 11, 12, 22):
         clustered[i] = "x"
@@ -115,20 +104,16 @@ def test_repetition_and_burstiness_by_hand() -> None:
 def test_rhythm_and_readability_by_hand() -> None:
     r = m.rhythm([10, 20])
     assert (r["mean"], r["sd"], r["cv"]) == (15.0, 5.0, pytest.approx(1 / 3))
-    # "The cat sat." three words, one sentence, one syllable each in CMUdict.
     read = m.readability(["the", "cat", "sat"], 1)
     assert read["flesch_reading_ease"] == pytest.approx(206.835 - 1.015 * 3 - 84.6 * 1)
     assert read["flesch_kincaid_grade"] == pytest.approx(0.39 * 3 + 11.8 * 1 - 15.59)
-    assert m.syllables("readability") == 5  # CMUdict
-    assert (
-        m.syllables("zorbleflax") == 3
-    )  # not in CMUdict: vowel groups o, e, a; the final e is not silent
+    assert m.syllables("readability") == 5
+    assert m.syllables("zorbleflax") == 3
 
 
 def test_relation_by_hand() -> None:
     user, reply = parse("deploy the server"), parse("the server is up now")
     assert rel.length_ratio(user, reply) == pytest.approx(5 / 3)
-    # Content types: user {deploy, server}; reply {server, up}. "now" is a LIWC adverb.
     assert rel.lexical_echo(user, reply) == pytest.approx(1 / 2)
     copy = rel.phrase_copy(
         parse("the quick brown fox jumps"), parse("a quick brown fox jumps high")
@@ -162,9 +147,6 @@ def test_padding_is_counted_where_it_sits() -> None:
     assert measures["padding_restatement_opening"] == 1
     assert measures["padding_offer_of_more_closing"] == 1
     assert measures["padding_restatement"] == 1
-
-
-# ---- the published implementations ------------------------------------------------------------
 
 
 def test_diversity_agrees_with_lexicalrichness() -> None:
@@ -220,9 +202,6 @@ def test_syllable_table_equals_cmudict() -> None:
             assert table[word] == sum(1 for p in prons[0] if p[-1].isdigit()), word
 
 
-# ---- the profile ------------------------------------------------------------------------------
-
-
 def test_profile_names_what_it_was_computed_with() -> None:
     out = profile("A short reply. It says two things.")
     assert out.preprocessing == "substrate-text-1"
@@ -234,7 +213,7 @@ def test_profile_names_what_it_was_computed_with() -> None:
         "kobak_style_2024_rare",
     }
     assert out.measures["words"] == 7 and out.measures["sentences"] == 2
-    assert out.measures["mattr"] is None  # shorter than the window
+    assert out.measures["mattr"] is None
 
 
 def test_every_reply_profiles() -> None:

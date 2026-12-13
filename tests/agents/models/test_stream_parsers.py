@@ -133,8 +133,8 @@ def test_the_parser_keeps_the_first_calls_whole_input() -> None:
         },
     }
     (usage,) = [i for i in parser.feed(json.dumps(result)) if isinstance(i, StreamUsage)]
-    assert usage.first_call_prompt_tokens == 17679  # measured on a real run, 2026-11-14
-    assert usage.prompt_tokens == 35439  # the two calls added
+    assert usage.first_call_prompt_tokens == 17679
+    assert usage.prompt_tokens == 35439
 
 
 def test_claudes_stream_reports_its_window() -> None:

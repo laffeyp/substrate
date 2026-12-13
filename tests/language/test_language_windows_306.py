@@ -35,7 +35,7 @@ def test_one_reply_reports_none_for_the_long_window_measures() -> None:
     assert out["words"] < m.MIN_WORDS_HEAPS
     for key in ("entropy", "zipf_alpha", "zipf_s", "heaps_beta", "dfa_alpha"):
         assert out[key] is None, key
-    assert out["compression_ratio"] is not None  # no minimum: compared at equal lengths
+    assert out["compression_ratio"] is not None
 
 
 def test_each_measure_appears_at_its_minimum() -> None:

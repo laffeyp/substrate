@@ -36,7 +36,6 @@ from substrate.assay_format import (
 
 
 def _rec(*events):
-    """Assemble a synthetic record — a list of {kind, payload} envelopes the oracle reads."""
     return [{"kind": k, "payload": p} for k, p in events]
 
 
@@ -79,9 +78,6 @@ def test_producer_failed_on_grader_git_returns_no_verdict_git_error():
 
 
 def test_producer_failed_on_non_essential_kind_does_not_trigger():
-    """A drafter that fails is not essential — the topology's other drafters may still
-    produce SelectedPatch. When no SelectedPatch AND no GradeResult AND only non-essential
-    producers failed, the oracle keeps its Draft-Exhausted FAIL fallback (backward compat)."""
     oracle = swebench_log_projection_oracle()
     record = _rec(
         ("substrate.RunStarted", {}),
@@ -98,9 +94,6 @@ def test_producer_failed_on_non_essential_kind_does_not_trigger():
 
 
 def test_no_producer_failed_no_grade_result_keeps_fallback_fail():
-    """The pre-Sprint-200a shape is preserved when no essential producer failed: FAIL
-    with the "no GradeResult" detail. Every existing solve_and_grade cell where the
-    topology exhausted its drafters still lands as this."""
     oracle = swebench_log_projection_oracle()
     record = _rec(
         ("substrate.RunStarted", {}),
@@ -114,9 +107,6 @@ def test_no_producer_failed_no_grade_result_keeps_fallback_fail():
 
 
 def test_grade_result_takes_precedence_over_producer_failed():
-    """A ProducerFailed event followed by a GradeResult (e.g. a slot-N solve failed but
-    the grader still fired on a different SelectedPatch) grades via the GradeResult, not
-    the failure. The GradeResult is authoritative when present."""
     oracle = swebench_log_projection_oracle()
     record = _rec(
         (
@@ -135,7 +125,6 @@ def test_grade_result_takes_precedence_over_producer_failed():
 
 
 def test_classify_reason_string_shape():
-    """The shared helper both the runner and oracle use — pin the taxonomy."""
     assert (
         classify_reason_string("CalledProcessError(125, ['docker', 'run', ...])")
         == REASON_DOCKER_ERROR
@@ -147,14 +136,11 @@ def test_classify_reason_string_shape():
     assert classify_reason_string("ProviderRateLimited('exceeded rate limit')") in (
         "rate_limited",
         REASON_HARNESS_ERROR,
-    )  # currently only substring "rate" and "limit" both present hits rate_limited
+    )
     assert classify_reason_string("random unknown error class") == REASON_HARNESS_ERROR
 
 
 def test_runner_and_oracle_share_the_classifier():
-    """Both the runner's `_classify_cell_error` string-repr fallback and the oracle's
-    `ProducerFailed` reason surface route through `classify_reason_string`. This test pins
-    the shared taxonomy — a substring rule added to one must land in both."""
     import subprocess
 
     from research.swebench.confirmatory import classify_cell_error
@@ -164,7 +150,6 @@ def test_runner_and_oracle_share_the_classifier():
     assert reason == REASON_DOCKER_ERROR
     assert halt is False
 
-    # Same shape at the oracle via a synthetic ProducerFailed event.
     oracle = swebench_log_projection_oracle()
     record = _rec(
         (

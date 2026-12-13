@@ -10,7 +10,6 @@ from .measure import Family, Measure, measure_entry
 
 _F = Family
 RELATION_ENTRIES: Final[tuple[Measure, ...]] = (
-    # the relation between a user's message and the reply (stream "turns")
     measure_entry(
         "length_ratio",
         "length ratio",

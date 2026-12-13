@@ -27,9 +27,6 @@ _Factory = Callable[[], Any]
 
 
 class Grade(Struct, frozen=True):
-    """One graded claim: the prior speaker's claim id, the confidence they attached, and the
-    observed outcome in [0, 1] (1 confirmed, 0 refuted, 0.5 unresolved)."""
-
     claim: str
     prior_confidence: float
     observed_outcome: float
@@ -41,16 +38,14 @@ def grader_factory(responder: Responder) -> _Factory:
         rnd = int(inp.get("round", 0)) if hasattr(inp, "get") else 0
         prior = inp.get("prior_turns", []) if hasattr(inp, "get") else []
         if not prior:
-            return  # nothing to grade before the first turn
+            return
         _ = await responder.respond(
             ModelRequest(prompt="grade the prior speaker's confidence claims")
         )
         last = prior[-1]
-        # CI: a deterministic pseudo-grade derived from the prior turn's text (a real grader is an
-        # LLM judging the claim against the new turn; the scoring is identical either way).
         h = sum(str(last["text"]).encode())
-        confidence = ((h % 90) + 5) / 100.0  # 0.05 .. 0.95
-        outcome = float((h >> 1) & 1)  # 0.0 or 1.0
+        confidence = ((h % 90) + 5) / 100.0
+        outcome = float((h >> 1) & 1)
         yield Grade(
             claim=f"S{last['speaker']}-r{last['round']}",
             prior_confidence=confidence,
@@ -62,8 +57,6 @@ def grader_factory(responder: Responder) -> _Factory:
 
 
 def score_grades(grades: list[dict[str, Any]], rule: ScoringRule) -> dict[str, float]:
-    """Aggregate Grade-event payloads into a per-claim loss under a proper scoring rule. Pure —
-    the durable Grade events on the bus are the input; this computes the payoff from them."""
     losses: dict[str, float] = {}
     for g in grades:
         pred = Prediction(claim=str(g["claim"]), confidence=float(g["prior_confidence"]))

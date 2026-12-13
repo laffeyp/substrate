@@ -92,7 +92,7 @@ def test_interrupting_a_child_by_record_root_cancels_the_childs_run(
     bootstrap = Runtime._resume_bootstrap
 
     def slow_bootstrap(self: Runtime, reg_: Any, resume_event: Any) -> None:
-        time.sleep(1.5)  # both turns hold a live loop while the descent interrupt lands
+        time.sleep(1.5)
         bootstrap(self, reg_, resume_event)
 
     monkeypatch.setattr(Runtime, "_resume_bootstrap", slow_bootstrap)

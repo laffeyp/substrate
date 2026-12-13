@@ -32,16 +32,12 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Emission:
-    """A Producer payload emission (credit-gated)."""
-
     producer: dict[str, Any]
     emitted: Any
 
 
 @dataclass(frozen=True)
 class Lifecycle:
-    """A runtime control-plane event (bypasses credits)."""
-
     kind: str
     payload: dict[str, Any]
 
@@ -49,17 +45,7 @@ class Lifecycle:
 def resolve_pending(
     registration: Registration, record: RecordWriter, pending: Emission | Lifecycle
 ) -> tuple[str, str, dict[str, Any] | None, Any, Any]:
-    """Returns (kind, schema, env_producer, disk_payload, memory_payload).
-    disk_payload goes into the envelope on the record; memory_payload goes into the
-    Event object fed to views, routes, and triggers.  They differ only when the
-    payload exceeds the blob threshold — the disk side gets a BlobRef stub, the
-    memory side keeps the full inline data."""
     if isinstance(pending, Lifecycle):
-        # Externally injected events (resume_event, inject_event: any kind outside the
-        # reserved namespace) carry payloads from outside the topology; an oversized one is
-        # offloaded like an emission (a 100 KB resume_event was written
-        # inline, a 2 MB one failed the frame). The kernel's own lifecycle frames are small
-        # by construction and skip the extra canonicalization.
         if not is_reserved(pending.kind):
             sc = try_canonical(pending.payload)
             if sc.ok:
@@ -78,7 +64,6 @@ def resolve_pending(
             pending.payload,
             pending.payload,
         )
-    # a Producer emission — validate at the bus boundary (technical §8.1)
     producer_reference = pending.producer
     emitted = pending.emitted
     kind_registration = registration.producer_kinds.get(producer_reference["kind"])
@@ -96,15 +81,9 @@ def resolve_pending(
             else InvalidReason.SCHEMA_VIOLATION
         )
     if invalid is None:
-        # Guarded canonicalization (the shared sanitize-or-log path): a non-canonical
-        # emission becomes a recorded ProducerEmittedInvalidEvent, never a crash.
         sc = try_canonical(emitted)
         if sc.ok:
             version = kind_registration.schemas[event_kind][1]  # type: ignore[union-attr]
-            # Blob-offload oversized payloads BEFORE framing (technical §3.7 / §3.3):
-            # write-ahead the blob, replace the disk payload with a BlobRef. Frames
-            # stay bounded; the in-memory payload keeps the full data so triggers and
-            # views always see the real fields.
             disk_payload, memory_payload = offload_payload(record, sc)
             return (
                 event_kind,
@@ -124,7 +103,6 @@ def resolve_pending(
     }
     if at_path is not None:
         wrapper["at_path"] = at_path
-    # `raw` is canonical-safe by construction (safe_raw); an oversized one is offloaded.
     wsc = try_canonical(wrapper)
     disk_wrapper = offload_payload(record, wsc)[0] if wsc.ok else wrapper
     return (
@@ -137,11 +115,6 @@ def resolve_pending(
 
 
 def offload_payload(record: RecordWriter, sc: SafeCanonical) -> tuple[Any, Any]:
-    """Returns (disk_payload, memory_payload).  When the canonical payload fits under
-    BLOB_THRESHOLD_BYTES both are sc.builtins.  When it exceeds the threshold the disk
-    payload is a BlobRef stub ({"$blob":..,"bytes":n}) written write-ahead to the blob
-    store, while the memory payload stays as sc.builtins so triggers, views, and routes
-    always see the real fields (technical §3.7)."""
     if sc.nbytes <= BLOB_THRESHOLD_BYTES:
         return sc.builtins, sc.builtins
     blob_reference = record.put_blob(sc.raw_bytes)

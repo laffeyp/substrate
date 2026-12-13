@@ -15,7 +15,6 @@ import asyncio
 
 
 def test_empty_patch_grade_producer_yields_one_grade_result_fail(tmp_path):
-    """Empty patch → run_swebench_one fast-path FAIL → GradeResult(verdict="fail")."""
     from research.swebench.grade_producer import grade_producer_factory
     from research.swebench.solver.records import GradeResult
 
@@ -36,15 +35,11 @@ def test_empty_patch_grade_producer_yields_one_grade_result_fail(tmp_path):
     assert len(events) == 1, f"expected one GradeResult; got {len(events)}"
     assert isinstance(events[0], GradeResult)
     assert events[0].instance_id == "test__instance"
-    assert events[0].verdict == "fail"  # empty patch is definite fail per run_swebench_one
+    assert events[0].verdict == "fail"
     assert events[0].reason == ""
 
 
 def test_grade_producer_maps_verdict_enum_to_wire_string(tmp_path, monkeypatch):
-    """The producer maps `HarnessOutcome.verdict` (a Verdict enum) to the wire strings the
-    GradeResult event carries (`"pass"` / `"fail"` / `"no_verdict"`). Same three strings
-    the vocab v0.3 § E.1 Verdict enum's `.value` field carries. Monkeypatch
-    `run_swebench_one` to return each of the three verdicts and verify the mapping."""
     from research.swebench import grade_producer as grader_module
     from substrate.assay_format import Verdict as V
     from research.swebench.harness import HarnessOutcome
@@ -85,8 +80,6 @@ def test_grade_producer_maps_verdict_enum_to_wire_string(tmp_path, monkeypatch):
 
 
 def test_grade_result_exported_from_records():
-    """`GradeResult` is importable from the swebench_solver.records module and appears in
-    its `__all__`."""
     from research.swebench.solver import records
 
     assert hasattr(records, "GradeResult")

@@ -79,7 +79,7 @@ def _main() -> None:
             "SWEBENCH_LIMIT": str(N),
             "SWEBENCH_TRIALS": "1",
             "SWEBENCH_MODELS": MODEL,
-            "SWEBENCH_ARMS": "matrix",  # brings in container_arm alongside the repair arms
+            "SWEBENCH_ARMS": "matrix",
             "SWEBENCH_CELLS": str(cells_path),
             "SWEBENCH_SCRATCH": str(OUT_DIR / "records"),
             "SWEBENCH_OLLAMA_TIER": TIER,
@@ -113,8 +113,6 @@ def _main() -> None:
     rows = [json.loads(line) for line in cells_path.read_text().splitlines() if line.strip()]
     print(f"\ncells recorded: {len(rows)}", flush=True, file=sys.stderr)
 
-    # Filter to container_arm rows only. The paper's claim is about container_arm
-    # specifically; the other arms in the matrix are along for the ride.
     ca_rows = [r for r in rows if str(r.get("arm", "")) == "tool_loop_container"]
     print(f"container_arm rows: {len(ca_rows)}", flush=True, file=sys.stderr)
 
@@ -126,7 +124,6 @@ def _main() -> None:
     for v, c in sorted(verdict_ct.items()):
         print(f"  {v}: {c}", flush=True, file=sys.stderr)
 
-    # Selected-patch presence per cell — the load-bearing signal.
     have_selected = 0
     for r in ca_rows:
         root = Path(str(r.get("root", "")))

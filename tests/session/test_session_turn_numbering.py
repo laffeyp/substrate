@@ -24,7 +24,6 @@ from tests.support.registry_build import build_registry, run_turn
 
 
 def _pairs(root: Path) -> list[tuple[int, int]]:
-    """(the turn's UserMessage turn_index, a ModelReply turn_index) for every reply."""
     out: list[tuple[int, int]] = []
     message = None
     for env in read_record(root):
@@ -57,7 +56,6 @@ def test_a_turn_after_the_session_ended_keeps_the_topologys_number(tmp_path: Pat
 
 
 def test_the_record_scan_counts_live_messages(tmp_path: Path) -> None:
-    """Imported messages are history; a record whose numbers already parted is numbered by count."""
     root = tmp_path / "record"
     root.mkdir()
     envelopes = [

@@ -46,7 +46,6 @@ def width(text: str) -> int:
 
 
 def docstring_ranges(tree: ast.AST) -> list[range]:
-    """The line ranges, from 1, of every docstring."""
     ranges = []
     for node in ast.walk(tree):
         if not isinstance(
@@ -59,7 +58,6 @@ def docstring_ranges(tree: ast.AST) -> list[range]:
 
 
 def comment_lines(source: str) -> set[int]:
-    """The lines, from 1, that hold only a comment."""
     tokens = tokenize.generate_tokens(io.StringIO(source).readline)
     return {
         token.start[0]
@@ -76,8 +74,6 @@ def lead_of(line: str, pattern: re.Pattern[str]) -> str:
 
 
 def hanging_lead(line: str, lead: str) -> str:
-    """What a continuation of `line` starts with: its own lead, past a list marker or a name
-    column."""
     text = line[len(lead) :]
     if marker := LIST_MARKER.match(text):
         return lead + " " * marker.end()
@@ -87,7 +83,6 @@ def hanging_lead(line: str, lead: str) -> str:
 
 
 def break_at(line: str, lead: str) -> int | None:
-    """The last space that leaves at most LIMIT columns before it and no list marker after it."""
     for at in range(len(line) - 1, len(lead), -1):
         if line[at] != " " or width(line[:at].rstrip()) > LIMIT:
             continue
@@ -97,7 +92,6 @@ def break_at(line: str, lead: str) -> int | None:
 
 
 def continues(line: str, lead: str, pattern: re.Pattern[str]) -> bool:
-    """True when `line` carries on the paragraph whose continuation lines start with `lead`."""
     text = line[len(lead) :]
     return (
         lead_of(line, pattern) == lead
@@ -110,7 +104,6 @@ def continues(line: str, lead: str, pattern: re.Pattern[str]) -> bool:
 
 
 def wrap_region(lines: list[str], pattern: re.Pattern[str]) -> list[str]:
-    """One docstring, or one run of comment lines, with its long lines wrapped."""
     done: list[str] = []
     waiting = list(lines)
     fenced = False
@@ -154,8 +147,6 @@ def regions(source: str) -> list[tuple[range, re.Pattern[str]]]:
 
 
 def shape(source: str) -> tuple[str, str]:
-    """The code with every docstring's spacing folded, and the comments' words: what must not
-    change."""
     tree = ast.parse(source)
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -179,7 +170,6 @@ def wrap_source(source: str) -> str:
 
 
 def read_typescript(texts: dict[Path, str]) -> list[dict[str, Any]]:
-    """Each text's comments, and its code compiled without them (`typescript_comments.cjs`)."""
     result = subprocess.run(
         ["node", str(TYPESCRIPT_READER)],
         input=json.dumps([{"name": path.name, "text": text} for path, text in texts.items()]),
@@ -193,7 +183,6 @@ def read_typescript(texts: dict[Path, str]) -> list[dict[str, Any]]:
 
 
 def typescript_words(text: str, comments: list[dict[str, Any]]) -> list[str]:
-    """The comments' words in order of their letters, without the marks that open a line."""
     lines = text.split("\n")
     words: list[str] = []
     for comment in comments:
@@ -240,7 +229,6 @@ def wrap_typescript(text: str, comments: list[dict[str, Any]], lift: bool) -> st
 
 
 def wrap_typescript_files(paths: list[Path]) -> None:
-    """Wrap each file's long comments; a file whose code or words would change is left as it is."""
     texts = {path: path.read_text(encoding="utf-8") for path in paths}
     long = [path for path in paths if any(width(row) > LIMIT for row in texts[path].split("\n"))]
     if not long:

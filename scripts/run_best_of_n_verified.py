@@ -38,10 +38,10 @@ async def _run(args: argparse.Namespace) -> int:
     topo = best_of_n_verified_topology(
         args.task,
         drafter=OllamaResponder(args.model),
-        verify=OllamaResponder(verifier_model),  # an independent judge, not the drafter
+        verify=OllamaResponder(verifier_model),
         n=args.n,
         max_rounds=args.max_rounds,
-        deterministic=False,  # real models — not author-deterministic
+        deterministic=False,
     )
     result = await Runtime(record).run(topo)
 

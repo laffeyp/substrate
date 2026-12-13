@@ -32,7 +32,6 @@ def _suite(root: Path) -> dict[str, Any]:
 
 
 def _old_view(a: list[Any]) -> dict[str, Any]:
-    """The values the pre-seam `run` read from the recorded list, by schema property."""
     if a and isinstance(a[0], Mapping):
         args = dict(a[0])
     elif a:
@@ -91,13 +90,12 @@ def test_decoded_fields_equal_the_old_reads(tmp_path: Path, label: str, named: d
         {"tool_calls": [{"function": {"name": "delegate", "arguments": named}}]}, suite
     )
     assert kind == "tool" and called == "delegate", label
-    assert args == [named], label  # the record: the model's whole named dict, one element
+    assert args == [named], label
     assert msgspec.json.encode(args) == msgspec.json.encode([named]), label
     decoded = decode_arguments(suite["delegate"], list(args))
     assert isinstance(decoded, DelegateArgs), label
     old = _old_view(list(args))
     new = _fields(decoded)
-    # `model` is "" by default in the Struct; the body only tests its truthiness
     assert bool(new.pop("model")) == bool(old.pop("model")), label
     assert new == old, label
     assert decoded.baseline is msgspec.UNSET, label
@@ -124,7 +122,6 @@ def test_the_tool_carries_its_args_type_and_its_own_passthrough_schema(tmp_path:
     assert tool.schema is not None and tool.schema["x-args-passthrough"] is True
     assert tool.schema["required"] == ["task"]
     assert list(tool.schema["properties"]) == list(_FIELDS)
-    # the model is shown the Tool's own dict, byte for byte, not a schema derived from the Struct
     shown = next(
         t["function"]["parameters"]
         for t in ollama_tools({"delegate": tool})

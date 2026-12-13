@@ -37,9 +37,6 @@ _RECORDS = {name: home / "records" / "ci_mode.record" for name, home in _HOMES.i
 
 
 class _FailingResponder:
-    """A model that is unavailable — respond() raises. Used to prove a Producer failure becomes
-    a recorded substrate.ProducerFailed (not a crash) and the run still terminates."""
-
     def respond(self, prompt: str) -> str:
         raise RuntimeError("model unavailable")
 
@@ -48,7 +45,6 @@ def _reviewers(seed0: int = 0) -> dict[str, DeterministicResponder]:
     return {r: DeterministicResponder(seed=seed0 + i) for i, r in enumerate(DEFAULT_ROLES)}
 
 
-# ── End-to-end: the real CLI over the committed records ─────────────────────────
 @pytest.mark.parametrize("name", list(_RECORDS))
 def test_cli_replay_committed_record_level_2(name):
     record = _RECORDS[name]
@@ -67,7 +63,6 @@ def test_cli_inspect_and_tail_committed_record(name):
     assert "RunStarted" in tail.output and "RunFinalised" in tail.output
 
 
-# ── Determinism: two independent runs are D-8 log-equivalent ────────────────────
 @pytest.mark.timeout(20)
 @pytest.mark.parametrize(
     "name,thunk",
@@ -102,19 +97,10 @@ async def test_topology_runs_are_log_equivalent(tmp_path, name, thunk):
     assert div is None, f"{name} is non-deterministic: first divergence {div}"
 
 
-# ── Liveness: the topology finalises under reviewer failures (quorum unreachable) ─
 @pytest.mark.timeout(10)
 async def test_code_review_finalises_under_reviewer_failures(tmp_path):
-    # 4 of 5 reviewers' models are unavailable (respond raises -> substrate.ProducerFailed); the
-    # 1 survivor emits a single critique, so quorum=3 is never reached and the judge never fires.
-    # The run must still finalise (not hang). CORRECTION (review #16, verified by running): this
-    # is NOT a case all_completed would hang on — TermContext.completed == ended_total counts
-    # failures as ends (runtime.py:631, sequencer.py:226-232), so all_completed ALONE finalises
-    # here too (running==0 once every reviewer ends). The watchdog is redundant for THIS path; it
-    # is load-bearing only for the zero-started-Producer case. This test proves "the topology
-    # finalises under failures", NOT "the watchdog is what finalises it".
     responders: dict[str, object] = {r: _FailingResponder() for r in DEFAULT_ROLES}
-    responders["security"] = DeterministicResponder(seed=1)  # the lone survivor
+    responders["security"] = DeterministicResponder(seed=1)
     topo = code_review_topology(
         "code",
         responders=responders,  # type: ignore[arg-type]
@@ -122,18 +108,16 @@ async def test_code_review_finalises_under_reviewer_failures(tmp_path):
         quorum=3,
     )
     result = await Runtime(tmp_path / "run").run(topo)
-    assert result.status == "finalised"  # the watchdog/quiescence finalises; did NOT hang
+    assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     failed = [e for e in envs if e["kind"] == "substrate.ProducerFailed"]
-    assert len(failed) == 4  # the 4 unavailable reviewers failed (ended), not hung
-    assert not [e for e in envs if e["kind"] == "VerdictRendered"]  # quorum never met, no verdict
+    assert len(failed) == 4
+    assert not [e for e in envs if e["kind"] == "VerdictRendered"]
     assert envs[-1]["kind"] == "substrate.RunFinalised"
 
 
 @pytest.mark.timeout(15)
 async def test_code_review_survives_a_failing_reviewer(tmp_path):
-    # one reviewer's model is unavailable (respond raises) -> substrate.ProducerFailed, not a
-    # crash; the other 4 still meet quorum=3, the judge fires, the run finalises.
     responders: dict[str, object] = dict(_reviewers())
     responders["security"] = _FailingResponder()
     topo = code_review_topology(
@@ -147,10 +131,9 @@ async def test_code_review_survives_a_failing_reviewer(tmp_path):
     envs = list(read_record(tmp_path / "run"))
     failed = [e for e in envs if e["kind"] == "substrate.ProducerFailed"]
     assert any(e["payload"]["producer"]["kind"] == "reviewer-security" for e in failed)
-    assert [e for e in envs if e["kind"] == "VerdictRendered"]  # quorum still met by the other 4
+    assert [e for e in envs if e["kind"] == "VerdictRendered"]
 
 
-# ── Boundary shapes ─────────────────────────────────────────────────────────────
 @pytest.mark.timeout(15)
 @pytest.mark.parametrize("quorum", [1, 5])
 async def test_code_review_boundary_quorums(tmp_path, quorum):
@@ -176,7 +159,6 @@ async def test_pair_coding_single_chunk(tmp_path):
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     assert sum(1 for e in envs if e["kind"] == "CodeChunk") == 1
-    # one chunk -> one suggestion -> next-chunk predicate (len<1) false -> no second driver
     assert not [
         e
         for e in envs
@@ -210,15 +192,12 @@ async def test_recursive_depth_one_is_all_leaves(tmp_path):
     result = await Runtime(tmp_path / "run").run(topo)
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
-    # depth-1 == max_depth -> every solver is a leaf; planner fans to 3, all solve, no depth 2
     assert sum(1 for e in envs if e["kind"] == "SolutionReached") == 3
     assert max(e["payload"]["depth"] for e in envs if e["kind"] == "SubtaskProposed") == 1
 
 
 @pytest.mark.timeout(15)
 async def test_recursive_runaway_at_shallowest_depth_is_bounded(tmp_path):
-    # max_depth=1, runaway: depth-1 solvers try to emit depth-2 subtasks; the budget catches all
-    # of them at the very first boundary. Pressure on the bound at its tightest setting.
     topo = recursive_decomposition_topology(
         "r", solver_model=DeterministicResponder(seed=3), max_depth=1, fanout=2, runaway=True
     )
@@ -227,7 +206,6 @@ async def test_recursive_runaway_at_shallowest_depth_is_bounded(tmp_path):
     envs = list(read_record(tmp_path / "run"))
     exceeded = [e for e in envs if e["kind"] == "DepthBudgetExceeded"]
     assert exceeded and all(e["payload"]["depth"] == 2 for e in exceeded)
-    # no solver ever ran at depth 2
     solver_depths = [
         f["payload"]["resolved_input"]["depth"]
         for f in envs
@@ -239,8 +217,6 @@ async def test_recursive_runaway_at_shallowest_depth_is_bounded(tmp_path):
 
 @pytest.mark.timeout(30)
 async def test_recursive_high_fanout_stress(tmp_path):
-    # fanout=4, depth=3: 4 + 16 + 64 = 84 subtasks, 84 solvers, 64 leaf solutions — a wide, deep
-    # tree from ONE recursive Trigger; the run must finalise on quiescence without hanging.
     topo = recursive_decomposition_topology(
         "r", solver_model=DeterministicResponder(seed=3), max_depth=3, fanout=4
     )

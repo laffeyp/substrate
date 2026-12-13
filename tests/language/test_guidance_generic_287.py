@@ -25,7 +25,6 @@ TEXTS = sorted(
 )
 _NAMED = re.compile(r"\b(Claude|Anthropic|OpenAI|Codex|Cursor|Gemini)\b")
 _FIRST_PERSON = re.compile(r"(?<![\w`])(I|I'd|I'm|me|my)(?![\w`])")
-# Quoted words are examples of what the model says ("shall I?"), not the operator speaking.
 _QUOTED = re.compile(r'"[^"]*"')
 
 
@@ -46,7 +45,6 @@ def test_a_text_does_not_speak_as_the_operator(path: Path) -> None:
     assert not hits, hits
 
 
-# The guidance levels and the skills; role prompts for particular jobs may name the tools they use.
 GUIDANCE = sorted(
     [*(SESSION / "bundles").glob("*/*.md"), *(SESSION / "skills").glob("*/SKILL.md")]
     + [SESSION / "prompts" / "default.md", SESSION / "prompts" / "default-small.md"]

@@ -35,12 +35,6 @@ _CURRENT_VOCAB = Path(__file__).resolve().parents[2] / "process" / "signals" / "
 
 
 def _code_lifecycle_kind_names() -> set[str]:
-    """Class names of the frozen lifecycle Structs DEFINED in `lifecycle.py`.
-
-    Collected by walking the module namespace, not read off any hand-maintained list: a frozen
-    `msgspec.Struct` subclass whose `__module__` is this module. `ProducerRef` (`__module__`
-    `substrate.types`) and the `Struct` base are excluded by that test.
-    """
     names = set()
     for obj in vars(lifecycle).values():
         if (
@@ -49,10 +43,6 @@ def _code_lifecycle_kind_names() -> set[str]:
             and obj is not msgspec.Struct
             and obj.__module__ == lifecycle.__name__
             and obj.__struct_config__.frozen
-            # Lifecycle Structs carry `wire_kind: ClassVar[str]` (RUN_STARTED, TRIGGER_FIRED, ...).
-            # kernel/lifecycle.py also holds the manifest Structs (Fingerprint,
-            # ProducerKindManifest, TriggerManifest, RouteManifest, TopologyManifest); none of
-            # those is a lifecycle event.
             and "wire_kind" in getattr(obj, "__annotations__", {})
         ):
             names.add(obj.__name__)
@@ -60,7 +50,6 @@ def _code_lifecycle_kind_names() -> set[str]:
 
 
 def _vocab_lifecycle_kind_names() -> set[str]:
-    """Lifecycle tag names from `current.json`, minus the reserved `substrate.` prefix."""
     vocab = json.loads(_CURRENT_VOCAB.read_text())
     return {
         tag["name"].removeprefix(RESERVED_PREFIX)
@@ -70,11 +59,9 @@ def _vocab_lifecycle_kind_names() -> set[str]:
 
 
 def test_vocabulary_lifecycle_tags_match_code_structs() -> None:
-    """The locked vocabulary's lifecycle tag set equals the code's frozen-Struct set, both ways."""
     code = _code_lifecycle_kind_names()
     vocab = _vocab_lifecycle_kind_names()
 
-    # Both ways, with the asymmetric diffs named so a failure says which side drifted.
     assert code == vocab, (
         f"lifecycle vocabulary parity broke.\n"
         f"  in code (lifecycle.py) but not in current.json: {sorted(code - vocab)}\n"
@@ -83,7 +70,5 @@ def test_vocabulary_lifecycle_tags_match_code_structs() -> None:
 
 
 def test_both_sides_are_the_twelve_lifecycle_kinds() -> None:
-    """Guards the gate itself: each side is exactly the twelve kinds, so neither collapsed to empty
-    (an empty set equals an empty set and would pass the parity test vacuously)."""
     assert len(_code_lifecycle_kind_names()) == 12
     assert len(_vocab_lifecycle_kind_names()) == 12

@@ -80,6 +80,6 @@ async def test_run_name_is_recorded_and_list_records_filters_on_it(tmp_path: Pat
         root = sessions / sid / "record"
         await Runtime(root).run(_topo, name=name)
     assert read_first_envelope(sessions / "s_a" / "record")["payload"]["name"] == "game_of_life"
-    assert "name" not in read_first_envelope(sessions / "s_b" / "record")["payload"]  # byte-stable
+    assert "name" not in read_first_envelope(sessions / "s_b" / "record")["payload"]
     out = run_decoded(make_list_records(sessions), [{"topology": "game_of_life"}])
     assert [r["session_id"] for r in out["records"]] == ["s_a"]

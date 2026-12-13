@@ -28,7 +28,6 @@ from substrate.language.text import PREPROCESSING, Parsed, TokenKind, parse, wor
 
 LIBRARY_VERSION: Final = "0.2.1"
 
-# Lexicon rates: measure name -> (lexicon, lists it unions).
 RATES: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     "kobak_style": ("kobak_style_2024", ("words",)),
     "kobak_style_rare": ("kobak_style_2024_rare", ("words",)),
@@ -67,7 +66,6 @@ LIWC_CATEGORIES: Final = (
     "nonfluencies",
     "fillers",
 )
-# Padding that opens a reply is counted in its first sentences; padding that closes it, in its last.
 OPENING: Final = ("padding_restatement", "padding_background")
 CLOSING: Final = ("padding_closing_summary", "padding_offer_of_more")
 
@@ -88,8 +86,6 @@ class Params:
 
 @dataclass(frozen=True, slots=True)
 class Instrument:
-    """What a value was measured with, beside the library and preprocessing versions."""
-
     params: dict[str, Any]
     minimums: dict[str, int]
     lexicons: dict[str, str]
@@ -97,28 +93,23 @@ class Instrument:
 
     @property
     def sha256(self) -> str:
-        """SHA-256 of the canonical JSON of the parameters, window minimums, lexicon versions and
-        compressor: one string that names the instrument (session vocabulary § W.2)."""
         text = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
 class Profile:
-    """Every one-text measure of a text, and what it was measured with."""
-
     library: str
     preprocessing: str
     instrument: Instrument
     measures: dict[str, float | None]
-    partials: dict[str, Any]  # the counts that merge across windows
+    partials: dict[str, Any]
 
     @property
     def instrument_sha256(self) -> str:
         return self.instrument.sha256
 
     def provenance(self) -> dict[str, Any]:
-        """The fields a stored line names ("What every stored value names")."""
         return {
             "library": self.library,
             "preprocessing": self.preprocessing,
@@ -150,7 +141,6 @@ def lexicon_names() -> list[str]:
 
 
 def profile(text: str, params: Params | None = None, parsed: Parsed | None = None) -> Profile:
-    """All one-text measures of `text`, plus the partial counts that merge across windows."""
     p = params or Params()
     doc = parsed or parse(text)
     ws = words(doc)

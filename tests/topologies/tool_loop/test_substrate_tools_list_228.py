@@ -79,8 +79,6 @@ def test_list_sessions_buckets_live_and_parked() -> None:
 
 
 def test_list_records_walks_sessions_directory(tmp_path: Path) -> None:
-    """Write two manifests to a fixture sessions dir; assert the tool
-    returns both, newest first."""
     for idx, sid in enumerate(("s_old", "s_new")):
         session_dir = tmp_path / sid
         session_dir.mkdir()
@@ -125,9 +123,8 @@ def test_list_records_limit_caps_result(tmp_path: Path) -> None:
             encoding="utf-8",
         )
     tool = make_list_records(tmp_path)
-    out = run_decoded(tool, [{}])  # default limit = 20
+    out = run_decoded(tool, [{}])
     assert len(out["records"]) == 20
-    # Newest first: s_029 down.
     assert out["records"][0]["session_id"] == "s_029"
 
 

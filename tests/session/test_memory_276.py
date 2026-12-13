@@ -76,7 +76,6 @@ def test_standard_methodology_carries_the_memory_rules() -> None:
 
     method = load_bundle("standard").methodology
     memory = method[method.index("# Memory") :]
-    # Says what memory is, what each folder holds and where it is, and names no tool (K287).
     assert "Memory is a set of notes that outlast this session." in memory
     assert "`~/.substrate/memory/` in the user's home folder" in memory
     assert "`.substrate/memory/` inside this session's workspace folder" in memory

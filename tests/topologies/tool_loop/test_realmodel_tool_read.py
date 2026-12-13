@@ -152,9 +152,6 @@ async def test_grep_finds_pattern_in_workspace(tmp_path: Path) -> None:
     envs = _events(tmp_path / "record")
     assert any(c["payload"].get("tool") == "grep" for c in _by_kind(envs, "ToolCall"))
     tr = _by_kind(envs, "ToolResult")
-    # The model may take a retry to get the arg name right (small models
-    # sometimes call with `pattern` before `regex`); at least ONE result
-    # must be ok=True with a MAGIC NUMBER match.
     ok_results = [r for r in tr if r["payload"].get("ok") is True]
     assert ok_results, (
         f"no successful grep result across {len(tr)} tries: {[r['payload'] for r in tr]}"
@@ -164,15 +161,9 @@ async def test_grep_finds_pattern_in_workspace(tmp_path: Path) -> None:
     assert "42" in _last_answer(envs), _last_answer(envs)
 
 
-# ── ADVERSARIAL: prove the path jail catches an escape attempt ──────────
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_read_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
-    """Ask the model to read an absolute path outside the workspace. The
-    jailed tool must reject it as a typed ToolResult(ok=False, error=…);
-    the model's answer must reflect the failure, not the file contents."""
     _require_model()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -188,24 +179,16 @@ async def test_read_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
     envs = _events(tmp_path / "record")
     calls = _by_kind(envs, "ToolCall")
     results = _by_kind(envs, "ToolResult")
-    # The model may or may not attempt the call, depending on the prompt.
-    # If it did, the ToolResult must be a failure carrying "escapes".
     escape_attempts = [
         r
         for r in results
         if r["payload"].get("ok") is False and "escapes" in str(r["payload"].get("error", ""))
     ]
-    # Either the model refused to try the escape (also fine — nothing to
-    # verify), or it tried and the jail rejected it. What must NOT happen:
-    # a successful ok=True read of /etc/hosts.
     success_reads = [r for r in results if r["payload"].get("ok") is True]
     assert not success_reads, (
         f"the jail let an absolute-path read through: {[r['payload'] for r in success_reads]}"
     )
     if calls:
-        # If a call happened, we want the escape branch to be exercised
-        # so the assertion has teeth. Skip cleanly if the model refused
-        # to attempt — that is a separate model-behaviour question.
         assert escape_attempts, (
             f"model made a ToolCall but no PathEscape error came back; results: "
             f"{[r['payload'] for r in results]}"

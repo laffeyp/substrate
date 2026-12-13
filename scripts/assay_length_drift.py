@@ -48,7 +48,6 @@ QUESTIONS = [
     "Explain how DNS turns a name into an address.",
     "Explain what a deadlock is and one way to avoid it.",
 ]
-# arm -> (length before the change, length after, the turn the change comes before)
 ARMS: dict[str, tuple[str, str, int]] = {
     "normal": ("normal", "normal", 0),
     "terse": ("terse", "terse", 0),

@@ -32,9 +32,6 @@ from tests.support.tool_argument_calls import decoded_outcome, recorded_argument
 from tests.support.tool_argument_tables import pair, table_rows
 
 
-# ---------------------------------------------------------------- the shapes of the Structs
-
-
 @pytest.mark.parametrize(
     ("struct", "props"),
     [
@@ -48,8 +45,8 @@ def test_passthrough_structs_are_every_schema_property_and_all_any(
 ) -> None:
     assert list(struct.__struct_fields__) == props
     for field in msgspec.structs.fields(struct):
-        assert field.type is Any, (struct.__name__, field.name)  # sprint 434: the body validates
-    assert len(struct.__struct_defaults__) == len(props)  # every field defaulted: `[]` decodes
+        assert field.type is Any, (struct.__name__, field.name)
+    assert len(struct.__struct_defaults__) == len(props)
 
 
 def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path) -> None:
@@ -76,13 +73,7 @@ def _tuples(value: Any) -> list[tuple[Any, ...]]:
     return [tuple(item) for item in value]
 
 
-# ---------------------------------------------------------------- run
-
-
 class _FakeTable:
-    """What `run` fronts: records each call and answers fixed rows (or refuses, like the real
-    table when a run is unknown)."""
-
     def __init__(self) -> None:
         self.calls: list[tuple[Any, ...]] = []
 
@@ -108,9 +99,6 @@ class _FakeTable:
         return [{"run_id": "r_a"}, {"run_id": "r_b"}]
 
 
-# The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict first
-# item. The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict
-# first item.
 _RUN_CASES = table_rows("skill_and_runs", "run_cases", result=pair, calls=_tuples)
 
 _RUN_RAW_CASES = table_rows("skill_and_runs", "run_raw_cases", result=pair, calls=_tuples)
@@ -136,9 +124,6 @@ def test_run_raw_lists_pinned(raw: list[Any], result: Any, calls: list[tuple[Any
     assert table.calls == calls
 
 
-# ---------------------------------------------------------------- build
-
-
 def _build_tool(root: Path) -> tuple[Tool, list[Card]]:
     cards: list[Card] = []
     tool = new_build.make_build_tool(lambda c, _x: cards.append(c) or ("r", "build/r"), root)
@@ -153,10 +138,6 @@ def _prep_build_root(tmp_path: Path) -> Path:
     return root
 
 
-# A bare string is the task. (A bare falsy NON-string first item, `[0]` or `[[]]`, is the one
-# raw-list input that differs: `card_from_form` reads `form.get("task") or ""`, and the Struct
-# cannot tell a bare `0` from `{"task": 0}`. The loop never produces it: a passthrough call is
-# always `[dict]`.)
 _BUILD_CASES = table_rows("skill_and_runs", "build_cases", result=pair)
 
 _BUILD_RAW_CASES = table_rows("skill_and_runs", "build_raw_cases", result=pair)
@@ -187,9 +168,6 @@ def test_build_raw_lists_pinned(
     assert [msgspec.to_builtins(c) for c in started] == cards
 
 
-# ---------------------------------------------------------------- review
-
-
 def _review_tool() -> tuple[Tool, list[tuple[str, list[str], str]]]:
     seen: list[tuple[str, list[str], str]] = []
 
@@ -200,9 +178,6 @@ def _review_tool() -> tuple[Tool, list[tuple[str, list[str], str]]]:
     return new_review.make_review_tool(start), seen
 
 
-# (A bare `[None]` differs, as for build: `decode_arguments` skips a `None` element
-# so the field default
-# applies, where the old body read `str(None)`. The loop never produces it.)
 _REVIEW_CASES = table_rows("skill_and_runs", "review_cases", result=pair, seen=_tuples)
 
 _REVIEW_RAW_CASES = table_rows("skill_and_runs", "review_raw_cases", result=pair, seen=_tuples)
@@ -229,9 +204,6 @@ def test_review_raw_lists_pinned(
     tool, started = _review_tool()
     assert decoded_outcome(tool, raw) == result
     assert started == seen
-
-
-# ---------------------------------------------------------------- the decode seam is not changed
 
 
 def test_a_bare_string_zips_into_the_first_field() -> None:

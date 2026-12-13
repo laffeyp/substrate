@@ -47,14 +47,6 @@ from research.assay.suite import ABLATION, BASELINE, FULL, Arm, Case, Suite
 
 
 class CodingProblem(Struct, frozen=True):
-    """One coding problem with a FIREWALL between what the agent sees and what it is graded on.
-
-    `spec` instructs the drafters. `dev_gate` + `dev_fixtures` are the gate the agent's correction
-    loop iterates against (its visible tests). `grading_command` + `grading_tests` are the HELD-OUT
-    set the oracle scores on — they MUST be disjoint from the dev tests, or the firewall is a no-op
-    and a win is leakage. Both sets pass through the same ruff/mypy/pytest shape; only the test
-    files differ."""
-
     problem_id: str
     spec: str
     dev_gate: str
@@ -64,9 +56,6 @@ class CodingProblem(Struct, frozen=True):
 
 
 def _selected_candidate_response(record: Sequence[Mapping[str, Any]]) -> str | None:
-    """The response coding_flow SELECTED: the Candidate at the (round, slot) the Solved event names.
-    If the run Exhausted (no candidate passed the dev gate), there is no selected solution ->
-    None."""
     solved = [e for e in record if e["kind"] == "Solved"]
     if not solved:
         return None
@@ -83,20 +72,12 @@ def _selected_candidate_response(record: Sequence[Mapping[str, Any]]) -> str | N
 
 
 def coding_oracle(*, timeout: float = 120.0) -> ExternalGraderOracle:
-    """An external-grader Oracle that grades coding_flow's SELECTED candidate against the Case's
-    HELD-OUT tests (the firewall). `ground_truth` is the CodingProblem (so the held-out tests ride
-    per-Case). A run that Exhausted, or whose selected candidate cannot be found, grades
-    not-resolved with a note — never a crash. Run-and-observe (replayable=False)."""
 
     def grader(record: list[Mapping[str, Any]], ground_truth: Any) -> tuple[bool, str]:
         problem: CodingProblem = ground_truth
         response = _selected_candidate_response(record)
         if response is None:
             return (False, "no candidate passed the dev gate (Exhausted) — no solution to grade")
-        # sanitize the candidate (drop injected config/test files), THEN the held-out tests WIN on
-        # collision: a candidate can neither overwrite the grading test nor inject a
-        # conftest/pyproject whose addopts fakes a collect-only pass (firewall grade-time isolation,
-        # review fold).
         artifacts = {
             **sanitize_candidate_artifacts(parse_artifacts(response)),
             **problem.grading_tests,
@@ -104,10 +85,6 @@ def coding_oracle(*, timeout: float = 120.0) -> ExternalGraderOracle:
         result = run_gate(
             artifacts, problem.grading_command, timeout=timeout, environment=own_interpreter_env()
         )
-        # exit code 0 ALONE is forgeable: a candidate can `os._exit(0)` (or sys.exit(0)) at import
-        # to make the gate process exit clean WITHOUT the held-out tests ever running. Require
-        # POSITIVE evidence — pytest reported the expected number of held-out tests passed (a gamed
-        # exit prints no summary).
         expected = sum(t.count("def test_") for t in problem.grading_tests.values())
         resolved = result.passed and _held_out_actually_passed(result.summary, expected)
         return (
@@ -123,10 +100,6 @@ _PASSED_RE = re.compile(r"(\d+)\s+passed")
 
 
 def _held_out_actually_passed(summary: str, expected: int) -> bool:
-    """POSITIVE-evidence check on the gate output: pytest must report at least `expected` tests
-    passed, with no failures or errors. Defeats exit-code gaming (an `os._exit(0)` at import exits
-    clean but prints no 'N passed' line) — a clean exit is necessary but not sufficient for
-    'resolved'."""
     low = summary.lower()
     if expected <= 0 or " failed" in low or " error" in low:
         return False
@@ -135,8 +108,6 @@ def _held_out_actually_passed(summary: str, expected: int) -> bool:
 
 
 def _task(problem: CodingProblem) -> CodingTask:
-    """coding_flow's CodingTask built from the problem's DEV side only — the agent never sees the
-    held-out grading tests (they live only in the oracle)."""
     return CodingTask(
         name=problem.problem_id,
         spec=problem.spec,
@@ -156,11 +127,6 @@ def coding_suite(
     pass_k: int = 1,
     max_rounds: int = 2,
 ) -> Suite:
-    """Build the firewalled coding A/B. CONTROL = `strong_ref` (the strong single model, the bar to
-    erode). Arms ablate the structure over the weak/free `weak_models`: a single weak model, the
-    weak ensemble without correction, and the full ensemble + correction loop. Each arm's delta is
-    vs the strong control; the headline is the TOST equivalence verdict on `full` (does free
-    orchestration reach the strong model). The oracle grades on the HELD-OUT tests (firewall)."""
     if not weak_models:
         raise ValueError("coding_suite needs at least one weak model")
     weak = list(weak_models)
@@ -180,18 +146,10 @@ def coding_suite(
 
     cases = tuple(Case(case_id=p.problem_id, payload={}, ground_truth=p) for p in problems)
     arms = (
-        Arm(
-            "strong_ref", build([strong_model], 1, 1), role=BASELINE
-        ),  # the control: the bar to erode
-        Arm(
-            "weak_single", build([weak[0]], 1, 1), role=ABLATION
-        ),  # a single weak model (the floor)
-        Arm(
-            "ensemble_no_correction", build(weak, n, 1), role=ABLATION
-        ),  # ensemble diversity, no loop
-        Arm(
-            "full", build(weak, n, max_rounds), role=FULL
-        ),  # ensemble + correction — reaches the bar?
+        Arm("strong_ref", build([strong_model], 1, 1), role=BASELINE),
+        Arm("weak_single", build([weak[0]], 1, 1), role=ABLATION),
+        Arm("ensemble_no_correction", build(weak, n, 1), role=ABLATION),
+        Arm("full", build(weak, n, max_rounds), role=FULL),
     )
     return Suite(
         name="coding-firewalled",

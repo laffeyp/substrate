@@ -74,9 +74,6 @@ def _suite() -> Suite:
 
 
 def _config() -> dict[str, object]:
-    """The full parameterization behind a run — so the JSONL is self-describing, not dependent on
-    the env that happened to be set. The bank is fingerprinted by its sorted problem ids (a changed
-    bank is a different experiment)."""
     bank = coding_problem_bank()
     limit = os.environ.get("BENCH_LIMIT")
     if limit:
@@ -92,12 +89,6 @@ def _config() -> dict[str, object]:
         "n_problems": len(ids),
         "problem_ids_sha": hashlib.sha256("\n".join(ids).encode()).hexdigest()[:12],
     }
-
-
-# sprint 151 review fold: `_fingerprint` is now imported from research.assay.preregistration so
-# the pre-reg gate and this script's provenance stamp hash the same bytes. Prior local
-# implementation deleted (was byte-identical, but two copies is where finding 151-#2's divergence
-# risk lived — one authoritative helper, no drift).
 
 
 def _load_rows() -> dict[tuple[str, str, int], dict[str, object]]:
@@ -120,9 +111,6 @@ def _row(
     elapsed: int,
     root: str,
 ) -> dict[str, object]:
-    # compute fields are NULL for salvage/error cells (no calls were MADE this run — null,
-    # not a measured 0); real only for freshly-run, metered cells. Sprint 176 (F14 fold):
-    # source is a CellSource wire string; `CellSource.RUN.value` == `"run"` for the compare.
     measured = source == CellSource.RUN.value
     return {
         "arm": arm.name,
@@ -144,14 +132,11 @@ def _row(
 
 
 _ZERO = UsageTotals(0, 0, 0, 0, False)
-_RUN_ID = ""  # set in main(); stamped on every cell for provenance
-_CONFIG_FP = ""  # config fingerprint; the resume guard refuses to mix configs in one file
+_RUN_ID = ""
+_CONFIG_FP = ""
 
 
 def _print_report() -> None:
-    # The report is ALWAYS derived from the recorded cells + meta (cells.report_from_cells), so the
-    # margin is BOUND to the run's pre-registered config — never the env at report time (gate 3: no
-    # post-hoc margin). A differing BENCH_MARGIN is ignored, with a note.
     from research.assay.cells import write_report_file
     from substrate.assay_format import read_rows
     from research.assay.statistics import equivalence_power_floor
@@ -169,16 +154,10 @@ def _print_report() -> None:
             f"  NOTE: BENCH_MARGIN={env_margin} IGNORED — the report uses the run's RECORDED margin "
             f"±{rec_margin}. A post-hoc margin is not allowed; re-margining is a NEW pre-registered run."
         )
-    # Sprint 176 (F14): source counts use CellSource enum values. Legacy rows on disk
-    # carrying the pre-fold `"fail"` string still count under n_err via the compat check.
     n_run = sum(1 for r in rows if r.get("source") == CellSource.RUN.value)
     n_salv = sum(1 for r in rows if r.get("source") == CellSource.SALVAGE.value)
-    n_err = sum(
-        1
-        for r in rows
-        if r.get("source") in (CellSource.ERROR.value, "fail")  # legacy: "fail"
-    )
-    n_fail = n_err  # naming preserved for the report line below
+    n_err = sum(1 for r in rows if r.get("source") in (CellSource.ERROR.value, "fail"))
+    n_fail = n_err
     trials = (max((int(r["trial"]) for r in rows), default=0) + 1) if rows else 0
     print(
         f"\n=== {report.suite}  control={report.control_arm}  margin=±{rec_margin} (recorded)  "
@@ -211,7 +190,7 @@ def _print_report() -> None:
             f"per-trial={a.pass_at_1:.3f}  flake={flake:+.3f}  {compute}"
         )
         if a.arm == report.control_arm:
-            pass  # the bar — no self-comparison
+            pass
         elif not a.complete:
             line += "  | INCOMPLETE — no verdict (did not grade every problem)"
         elif a.delta_vs_control is not None:
@@ -242,15 +221,12 @@ async def main() -> None:
     cfg = _config()
     _CONFIG_FP = _fingerprint(cfg)
     _RUN_ID = f"run-{int(time.time())}"
-    # resume guard: refuse to splice cells from a DIFFERENT config into one results file (the
-    # contamination the review flagged). Old rows without a fingerprint (None) are tolerated.
     foreign = {str(r.get("config_fp")) for r in done.values() if r.get("config_fp")} - {_CONFIG_FP}
     if foreign:
         raise SystemExit(
             f"{CELLS} holds cells from config(s) {foreign}, current is {_CONFIG_FP}. "
             "Use a fresh BENCH_CELLS (or delete it) — refusing to mix configs in one file."
         )
-    # self-describing sidecar: the config behind these numbers travels with them.
     CELLS.with_suffix(".meta.json").write_text(
         json.dumps({"config_fp": _CONFIG_FP, "run_id": _RUN_ID, **cfg}, indent=2)
     )

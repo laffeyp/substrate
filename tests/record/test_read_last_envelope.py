@@ -46,7 +46,7 @@ async def test_a_cut_final_frame_is_skipped(tmp_path: Path) -> None:
     await Runtime(root).run(_topo)
     hot = sorted(root.glob("events-*.open.jsonl"))[-1]
     with hot.open("ab") as f:
-        f.write(b'{"crc":"0000')  # a writer died mid-append
+        f.write(b'{"crc":"0000')
     assert read_last_envelope(root) == list(read_record(root))[-1]
 
 

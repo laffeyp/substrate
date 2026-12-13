@@ -27,7 +27,7 @@ from tests.support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel]
 
-_DRIVER = "kimi-k2.7-code:cloud"  # the app's default driver
+_DRIVER = "kimi-k2.7-code:cloud"
 
 
 @pytest.mark.timeout(300)

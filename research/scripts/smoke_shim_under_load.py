@@ -70,7 +70,6 @@ OUT_DIR = Path(_env("SUBSTRATE_SMOKE_OUT", f"process/smokes/{int(time.time())}_s
 
 
 def _summarize_cell(record_path: Path) -> dict[str, object]:
-    """One record → {SelectedPatch count, ModelUsage count, wall_ms, error kinds}."""
     if not record_path.exists():
         return {
             "root": str(record_path),
@@ -113,10 +112,6 @@ def _main() -> None:
     )
     print("---", flush=True, file=sys.stderr)
 
-    # Delegate the actual run to the confirmatory runner script — it already wires
-    # the light topology, `RateLimitedResponder`, the runner-side classifier, and the cells writer.
-    # This script is the OBSERVER, not the runner; it fires the runner with a small N
-    # and then reads what landed.
     import subprocess
 
     cells_path = OUT_DIR / "cells.jsonl"
@@ -131,7 +126,7 @@ def _main() -> None:
             "SWEBENCH_CELLS": str(cells_path),
             "SWEBENCH_SCRATCH": str(OUT_DIR / "records"),
             "SWEBENCH_OLLAMA_TIER": TIER,
-            "SWEBENCH_SKIP_MODEL_PREFLIGHT": "0",  # keep pre-flight to catch dead models
+            "SWEBENCH_SKIP_MODEL_PREFLIGHT": "0",
             "SWEBENCH_DATASET": "princeton-nlp/SWE-bench_Lite",
             "SWEBENCH_SPLIT": "test",
         }
@@ -157,7 +152,6 @@ def _main() -> None:
         file=sys.stderr,
     )
 
-    # Read what landed.
     if not cells_path.exists():
         print(
             f"no cells.jsonl at {cells_path} — runner may not have written any rows",
@@ -185,11 +179,9 @@ def _main() -> None:
         for reason, c in sorted(reason_ct.items(), key=lambda kv: -kv[1]):
             print(f"  {reason}: {c}", flush=True, file=sys.stderr)
 
-    # Walk the per-cell records for topology-level events (SelectedPatch, ModelUsage).
     print("\nper-cell record shape:", flush=True, file=sys.stderr)
     for row in rows:
         root = Path(str(row.get("root", "")))
-        # The record shape depends on the runner's persistence layout; find the segment file.
         if not root.exists():
             print(f"  {row.get('case_id', '?')}: root absent", flush=True, file=sys.stderr)
             continue
@@ -210,9 +202,6 @@ def _main() -> None:
             file=sys.stderr,
         )
 
-    # Rate-limit signal: reason_counts["rate_limited"] tells us how many cells got
-    # denied out of the batch. Under the fixed rate-limit wrapper, sustained pressure should NOT
-    # produce a rate_limited count anywhere near 100% of cells at N=5.
     rate_limited = reason_ct.get("rate_limited", 0)
     total_no_verdict = sum(v for k, v in verdict_ct.items() if k == "no_verdict")
     print("\nrate-limit signal:", flush=True, file=sys.stderr)

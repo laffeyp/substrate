@@ -32,20 +32,15 @@ from substrate.agents.tools.tool_arguments import ollama_tools
 MCP_PROTOCOL_VERSION: Final[str] = "2025-06-18"
 MCP_SERVER_NAME: Final[str] = SUBSTRATE_MCP_SERVER
 
-# JSON-RPC error codes (JSON-RPC 2.0 § 5.1).
 _METHOD_NOT_FOUND: Final[int] = -32601
 _INVALID_PARAMS: Final[int] = -32602
 _NO_RUNNING_STEP: Final[int] = -32000
 
-# How long a `tools/call` waits for the model step to run it. A harness's step can run for a
-# long time; the bound only stops a daemon thread waiting forever on a step that is gone.
 _CALL_WAIT_SECONDS: Final[float] = 3600.0
 
 
 @dataclass
 class McpCall:
-    """One `tools/call` waiting for the model step."""
-
     tool: str
     arguments: dict[str, Any]
     reply: concurrent.futures.Future[tuple[bool, str]] = field(
@@ -55,9 +50,6 @@ class McpCall:
 
 @dataclass
 class McpChannel:
-    """A running harness step's channel: its tools, the queue its step reads, and the calls
-    recorded and waiting for their ToolResult, by call id."""
-
     tools: dict[str, Tool]
     loop: asyncio.AbstractEventLoop
     calls: asyncio.Queue[McpCall]
@@ -73,18 +65,12 @@ def _err(msg_id: Any, code: int, message: str) -> dict[str, Any]:
 
 
 class McpChannels:
-    """The open MCP channels of one session service, by session id. The `SessionRegistry` owns one;
-    the session build reaches it through `SessionConfig.channels` and the daemon through
-    `registry.channels`, so a session's channel and the daemon's route to it meet in one object."""
-
     def __init__(self) -> None:
         self._channels: dict[str, McpChannel] = {}
         self._lock = threading.Lock()
 
     @contextmanager
     def open(self, session_id: str, tools: dict[str, Tool]) -> Iterator[McpChannel]:
-        """Open the session's channel for the length of one harness step. Called on the step's
-        loop."""
         channel = McpChannel(
             tools=dict(tools), loop=asyncio.get_running_loop(), calls=asyncio.Queue()
         )
@@ -97,15 +83,14 @@ class McpChannels:
                 if self._channels.get(session_id) is channel:
                     del self._channels[session_id]
             ended = (False, "the session's model step ended before the call returned")
-            while not channel.calls.empty():  # calls that arrived as the step ended
+            while not channel.calls.empty():
                 channel.calls.get_nowait().reply.set_result(ended)
-            for future in channel.pending.values():  # recorded calls whose result never came
+            for future in channel.pending.values():
                 if not future.done():
                     future.set_result(ended)
             channel.pending.clear()
 
     def tool_list(self, tools: dict[str, Tool]) -> list[dict[str, Any]]:
-        """The session's tools in MCP's `tools/list` shape."""
         return [
             {
                 "name": t["function"]["name"],
@@ -116,8 +101,6 @@ class McpChannels:
         ]
 
     def deliver(self, session_id: str, call_id: str, ok: bool, output: str) -> None:
-        """Hand an MCP call's ToolResult to the request waiting for it. Called by the session's tool
-        producer once it has written the result; a call no request waits for is ignored."""
         with self._lock:
             channel = self._channels.get(session_id)
         if channel is None:
@@ -127,8 +110,6 @@ class McpChannels:
             future.set_result((ok, output))
 
     def handle_jsonrpc(self, session_id: str, message: dict[str, Any]) -> dict[str, Any] | None:
-        """Answer one MCP JSON-RPC message for a session. A notification returns None. Called from a
-        daemon thread; a `tools/call` blocks until the model step has run it."""
         method = message.get("method")
         msg_id = message.get("id")
         if method == "initialize":

@@ -35,27 +35,17 @@ class _Note(Struct, frozen=True):
 
 
 async def _noop_producer(_inp):  # type: ignore[no-untyped-def]
-    """A trivial Producer used only to satisfy producer_kind's `start=` requirement.
-    It yields no events; Sprint 164 does not run any topology, only registers one.
-    Matches `tests/test_api_sugar.py::_ticker`'s shape (untyped for the async-gen
-    return type, which the Producer protocol reads by shape)."""
-    if False:  # keep async-gen inference; body never runs
+    if False:
         yield
 
 
 def _registration(budget: Budget | None = None) -> ProducerKindReg:
-    """Declare a single Producer carrying `budget` and return its kernel registration."""
     noop = Producer(_noop_producer, (_Note,), budget=budget)
     topology = Topology(producers=(noop,), initial=(Initial(noop, input=None),))
     return topology.to_registration().producer_kinds[noop.kind]
 
 
 def _build(*, budget: Budget | None = None) -> ProducerKindReg:
-    """Register a single Producer on a fresh declaration and return its Reg.
-    Suppresses the Sprint 172 UserWarning about unenforced Budget declarations — the
-    per-test suppression keeps every existing budget-carrying test quiet; the dedicated
-    warning-emission test at `test_budget_declaration_warns_until_enforcement_ships`
-    exercises the warning path explicitly."""
     import warnings
 
     with warnings.catch_warnings():
@@ -64,15 +54,11 @@ def _build(*, budget: Budget | None = None) -> ProducerKindReg:
 
 
 def test_producer_kind_without_budget_stores_none() -> None:
-    """The pre-Sprint-164 shape: producer_kind without a budget kwarg stores None.
-    Every producer_kind in the codebase before this landing behaves this way."""
     pkr = _build()
     assert pkr.budget is None
 
 
 def test_producer_kind_with_wall_seconds_budget_round_trips() -> None:
-    """A Budget with only wall_seconds set stores verbatim on the Reg. Sprint 166:
-    the cap is a named Cap(limit=..., reason=...), not a positional tuple."""
     b = Budget(wall_seconds=Cap(limit=30.0, reason="unit-test wall cap"))
     pkr = _build(budget=b)
     assert pkr.budget is b
@@ -83,7 +69,6 @@ def test_producer_kind_with_wall_seconds_budget_round_trips() -> None:
 
 
 def test_producer_kind_with_event_counts_budget_round_trips() -> None:
-    """A Budget with only event_counts set stores verbatim. Every entry's value is a Cap."""
     b = Budget(event_counts={"ModelUsage": Cap(limit=6, reason="matched-compute cap")})
     pkr = _build(budget=b)
     assert pkr.budget is b
@@ -95,7 +80,6 @@ def test_producer_kind_with_event_counts_budget_round_trips() -> None:
 
 
 def test_producer_kind_with_full_budget_round_trips() -> None:
-    """A Budget with both caps stores verbatim; per-kind caps preserve identity."""
     b = Budget(
         wall_seconds=Cap(limit=600.0, reason="per-cell wall"),
         event_counts={
@@ -118,8 +102,6 @@ def test_producer_kind_with_full_budget_round_trips() -> None:
 
 
 def test_empty_budget_is_legal() -> None:
-    """Budget() with every cap None is legal — an advisory-only marker for the
-    producer, no enforcement axis declared."""
     b = Budget()
     pkr = _build(budget=b)
     assert pkr.budget is b
@@ -128,8 +110,6 @@ def test_empty_budget_is_legal() -> None:
 
 
 def test_budget_frozen() -> None:
-    """Budget is a frozen msgspec Struct — mutating raises AttributeError, matching the
-    kernel-vocabulary discipline that every payload/config type is immutable."""
     b = Budget(wall_seconds=Cap(limit=10.0, reason="test"))
     try:
         b.wall_seconds = Cap(limit=20.0, reason="mutated")  # type: ignore[misc]
@@ -140,7 +120,6 @@ def test_budget_frozen() -> None:
 
 
 def test_cap_frozen() -> None:
-    """Cap is frozen too — the reason string can't be swapped after construction."""
     c = Cap(limit=10.0, reason="original")
     try:
         c.reason = "mutated"  # type: ignore[misc]
@@ -151,8 +130,6 @@ def test_cap_frozen() -> None:
 
 
 def test_cap_accepts_int_or_float_limit() -> None:
-    """Cap.limit is typed int | float — wall_seconds caps use float, event_counts caps
-    use int. msgspec preserves the input type."""
     wall = Cap(limit=30.0, reason="wall")
     count = Cap(limit=6, reason="count")
     assert isinstance(wall.limit, float)
@@ -160,22 +137,13 @@ def test_cap_accepts_int_or_float_limit() -> None:
 
 
 def test_budget_and_cap_importable_from_kernel_topology() -> None:
-    """Budget and Cap are the public types a caller imports to declare per-Producer limits."""
     from substrate.kernel.registration import Budget, Cap
 
     assert isinstance(Budget, type)
     assert isinstance(Cap, type)
 
 
-# ── Sprint 172 (F7): Budget declared without runtime enforcement emits UserWarning ─────
-
-
 def test_wall_seconds_budget_no_longer_warns_after_sprint_199() -> None:
-    """Sprint 199 (roadmap v2 S1b fold-in): wall_seconds enforcement ships inside
-    `Runtime._producer_task`. Declaring only `Budget(wall_seconds=...)` is now honest —
-    the runtime enforces the cap — so the Sprint-172 build-time warning is gone for
-    that axis. `event_counts` still warns (see next test) because its enforcement
-    (emit-time per-kind counter) is a later sprint."""
     import warnings
 
     with warnings.catch_warnings(record=True) as caught:
@@ -190,8 +158,6 @@ def test_wall_seconds_budget_no_longer_warns_after_sprint_199() -> None:
 
 
 def test_event_counts_budget_registers_without_a_warning() -> None:
-    """`event_counts` is enforced since kernel sprint 251 (tests/kernel/test_runtime_liveness.py),
-    so declaring one no longer warns that it is not."""
     import warnings
 
     with warnings.catch_warnings(record=True) as caught:
@@ -206,8 +172,6 @@ def test_event_counts_budget_registers_without_a_warning() -> None:
 
 
 def test_no_warning_when_no_budget_declared() -> None:
-    """The pre-Sprint-164 shape (no budget kwarg) never trips the warning — otherwise
-    every existing producer_kind call in the tree would emit noise on import."""
     import warnings
 
     with warnings.catch_warnings(record=True) as caught:

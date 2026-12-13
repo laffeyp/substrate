@@ -40,8 +40,6 @@ def _name_map() -> dict[str, str]:
 
 
 def test_tool_loop_is_a_topology_built_from_typed_parts() -> None:
-    """The converted topology returns a frozen ``Topology`` (not a builder callback), with the
-    committed record's two Producer kinds, three Trigger ids and one View."""
     topo = scripted_loop()
     assert isinstance(topo, Topology)
     assert [p.kind for p in topo.producers] == ["model", "tool"]
@@ -51,19 +49,14 @@ def test_tool_loop_is_a_topology_built_from_typed_parts() -> None:
 
 
 def test_tool_producer_uses_state_for_prev_write() -> None:
-    """The stateful ``tool`` Producer is declared with the ``state=`` form (card 388), not a plain
-    ``start=`` body — that is what shares ``prev_write`` across the run's firings. The ``model``
-    Producer is stateless (no ``state``)."""
     producers = {p.kind: p for p in scripted_loop().producers}
     assert producers["tool"].state is not None
     assert producers["model"].state is None
 
 
 def test_session_imports_still_resolve() -> None:
-    """session imports ``tool_runner`` and the three Structs from ``agents.tool_loop`` (group 8 has
-    not converted session yet); the conversion must keep them exported and working."""
     assert callable(tool_runner)
-    inner = tool_runner({})  # a zero-arg factory returning the run_tool body
+    inner = tool_runner({})
     assert callable(inner)
     assert (ToolCall.__name__, ToolResult.__name__, FinalAnswer.__name__) == (
         "ToolCall",
@@ -73,8 +66,6 @@ def test_session_imports_still_resolve() -> None:
 
 
 async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
-    """A fresh CI run of the converted ``tool_loop`` declaration equals the committed ci_mode record
-    under the name map — zero divergences; only the two ``fingerprint.qualname`` strings move."""
     new_root = tmp_path / "tool_loop"
     await Runtime(new_root).run(scripted_loop())
 
@@ -90,8 +81,6 @@ async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path
 
 
 async def test_run_is_reproducible(tmp_path: Path) -> None:
-    """Three fresh CI runs are pairwise identical under an empty map — same topology, so even the
-    qualnames match run-to-run, and the ``state=`` body is fresh per run (no cross-run leak)."""
     roots = []
     for i in range(3):
         root = tmp_path / f"run{i}"

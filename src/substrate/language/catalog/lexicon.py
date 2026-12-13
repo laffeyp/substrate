@@ -10,7 +10,6 @@ from .measure import PER_K, Family, Group, Measure, measure_entry
 
 _F, _G = Family, Group
 LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
-    # word lists
     measure_entry(
         "rate_kobak_style",
         "LLM words",
@@ -96,7 +95,6 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         "Contractions such as “it's” and “don't”. The formal tone asks the model to write them out.",
         _G.TONE,
     ),
-    # padding
     measure_entry(
         "rate_padding_restatement",
         "restate (all)",
@@ -171,7 +169,6 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         "Offers of more help in the last two sentences (“let me know if”, “happy to help”). The terse length asks the model to leave them out.",
         _G.LENGTH,
     ),
-    # LIWC2007
     measure_entry(
         "rate_liwc_function_words",
         "function",

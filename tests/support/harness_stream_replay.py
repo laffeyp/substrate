@@ -9,7 +9,6 @@ from substrate.agents.command_line.responder import CommandLineResponder
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"
 
-# A stand-in CLI: prints a saved stream whatever its arguments, as a harness would.
 REPLAY = "import sys; sys.stdout.write(open(sys.argv[1]).read())"
 
 

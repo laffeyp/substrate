@@ -52,8 +52,6 @@ def _mask_instrument(value: Any) -> Any:
 
 
 class Scripted:
-    """Answers from a function of the call count."""
-
     name = "scripted"
     respond = plain_respond_to
 
@@ -118,8 +116,6 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
             ("relation", "turn"),
         ]
         assert all(p["turn_index"] == turn for p in profiles)
-    # The turn is returned by return-on-language alone: a return-on-reply firing beside it would
-    # race the measurement, and the pause on Returned would cancel whatever was left of it.
     fired = [e["payload"]["trigger_id"] for e in events if e["kind"] == TRIGGER_FIRED]
     assert v.SessionTriggerId.RETURN_ON_REPLY not in fired
     assert fired.count(v.SessionTriggerId.RETURN_ON_LANGUAGE) == 2
@@ -198,11 +194,6 @@ def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
 
 
 def test_language_frame_stream_is_pinned(tmp_path: Path) -> None:
-    """Frame-level pin (sprint 361): the two-turn measured session's whole frame stream,
-    LanguageProfile frames included, matches the committed fixture via 359's comparator. The
-    tests above assert the profile ordering and values but not the whole frame stream; this pins
-    it. The per-run noise is the absolute workspace path, normalized to `<WS>`, and the
-    instrument hash, which names the host's zlib build and so differs by platform."""
     root = tmp_path / "record"
     driver = Scripted(lambda n: REPLIES[n])
     _turn(root, driver, "What port does it use?", 0)

@@ -16,7 +16,6 @@ from research.swebench.suite import safe_case_id, swebench_suite
 
 
 def test_safe_case_id_strips_the_double_underscore():
-    # SWE-bench ids carry '__'; the harness forbids it in a case_id (run-root separator).
     assert safe_case_id("pallets__flask-4045") == "pallets_1776_flask-4045"
     assert "__" not in safe_case_id("django__django-12345")
 
@@ -35,8 +34,6 @@ _PAYLOAD = {
 
 
 def _case():
-    # case_id is the path-safe label (no '__'); the REAL instance_id rides in ground_truth for
-    # grading.
     return Case(
         case_id="pallets_1776_flask-4045",
         payload=dict(_PAYLOAD),
@@ -50,17 +47,13 @@ def test_solver_topology_from_payload_returns_a_topology():
     topo = solver_topology_from_payload(
         _PAYLOAD, [DeterministicResponder(), DeterministicResponder()], n=2, max_rounds=1
     )
-    assert isinstance(
-        topo, Topology
-    )  # building the topology does no I/O; the runner runs only at run time
+    assert isinstance(topo, Topology)
 
 
 def test_solver_arm_build_returns_a_topology_from_a_case():
     arm = swebench_solver_arm("full", FULL, models=["qwen2.5-coder:7b"], n=2)
     assert arm.role == FULL
-    assert isinstance(
-        arm.build(_case()), Topology
-    )  # one model cycled across 2 slots; no connection at build
+    assert isinstance(arm.build(_case()), Topology)
 
 
 def test_swebench_suite_assembles_and_validates(tmp_path):

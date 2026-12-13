@@ -28,7 +28,7 @@ from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
 from tests.support.tool_argument_tables import pair, table_rows
 
 
-TASKS_OWNER: Final[str] = "test:tool_args_433:tasks"  # bash_tasks lists a whole owner
+TASKS_OWNER: Final[str] = "test:tool_args_433:tasks"
 _VOLATILE: Final[frozenset[str]] = frozenset(
     {"task_id", "pid", "stdout_file", "stderr_file", "background_task_id", "runtime_s"}
 )
@@ -42,10 +42,8 @@ def _stop_tasks() -> Any:
 
 
 def _norm(value: Any) -> Any:
-    """A task's id, pid, files and runtime differ between any two runs; every other key is
-    compared."""
     if isinstance(value, str):
-        return re.sub(r"bg_[0-9a-f]{8}", "bg_<n>", value)  # the id also appears in the stderr notes
+        return re.sub(r"bg_[0-9a-f]{8}", "bg_<n>", value)
     if isinstance(value, dict):
         return {k: ("<n>" if k in _VOLATILE else _norm(v)) for k, v in value.items()}
     if isinstance(value, list):
@@ -63,10 +61,7 @@ def _one_shell(result: Any) -> Any:
 
 
 def _fresh_task(ws: Path, owner: str = OWNER) -> str:
-    """A background task that has printed `hello` and is still running."""
-    r = bash(
-        ws, owner, TASKS, positional(Bash, ["echo hello; sleep 30", None, True])
-    )  # the migrated body, only to start a task
+    r = bash(ws, owner, TASKS, positional(Bash, ["echo hello; sleep 30", None, True]))
     task = TASKS.get(owner, r["task_id"])
     end = time.monotonic() + 5
     while time.monotonic() < end and task.stdout_file.stat().st_size == 0:
@@ -102,7 +97,6 @@ def test_bash_runs_in_the_workspace(tmp_path: Path) -> None:
 def _with_task(
     ws: Path, call: Callable[[Any], Any], put: Callable[[Any, str], Any]
 ) -> Callable[[Any], Any]:
-    """Each call gets its own running task; the placeholder id `TID` becomes that task's id."""
 
     def run(a: Any) -> Any:
         tid = _fresh_task(ws)

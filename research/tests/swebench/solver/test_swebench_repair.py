@@ -47,8 +47,6 @@ def _fixture_repo(tmp_path: Path) -> str:
 
 
 def _topology(responders: list, *, max_rounds: int, base: str) -> Topology:
-    """The REPAIR loop as a `Topology`: `best_of_n_fragment` plus the seeder Initial and the default
-    termination. The repair factories are `lambda: body`, so calling them yields the bodies."""
     frag = best_of_n_fragment(
         n=1,
         max_rounds=max_rounds,
@@ -94,9 +92,6 @@ async def test_repair_applies_and_emits_applied_patch(tmp_path) -> None:  # type
 
 
 class _CorrectingResponder:
-    """Emits a non-applying edit on the seed round; the correct one once it sees the apply failure
-    fed back — drives the correction loop through REPAIR."""
-
     def _reply(self, prompt: str) -> str:
         return _FIX if "PRIOR attempt failed" in prompt else _BAD
 
@@ -123,7 +118,7 @@ async def test_repair_correction_loop_fixes_a_non_applying_edit(tmp_path) -> Non
     assert [v["passed"] for v in verdicts] == [
         False,
         True,
-    ]  # round 1 failed to apply, round 2 applied
+    ]
     applied = _applied(events)
     assert len(applied) == 1 and applied[0]["round"] == 2
     out = _outcome(events)

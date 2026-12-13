@@ -46,23 +46,17 @@ from substrate.agents.testing.tool_arguments import run_decoded
 
 
 def scratch_ws(name: str) -> str:
-    """A workspace label inside this run's temp state root (tests/conftest.py)."""
     return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
 
 
 def _reviewer_factory(
     manifest: SessionManifest, first_turn_user_message: object = None
 ) -> Topology:
-    del first_turn_user_message  # delegate path never opens a fresh record via .run()
+    del first_turn_user_message
     return _reviewer_topology(Path(manifest.record_root))
 
 
 def _reviewer_topology(record_root: Path) -> Topology:
-    """Rebuild the reviewer's session_topology from its manifest. The daemon
-    (substrate-ui/server.py, sprint 214) does this with the driver registry
-    + role prompts; here we use DeterministicResponder + no tools so the CI
-    stays offline.
-    """
     return session_topology(
         config=session_config(
             driver=DeterministicResponder(seed=7),
@@ -76,9 +70,6 @@ def _reviewer_topology(record_root: Path) -> Topology:
 
 
 async def _open_reviewer(record_root: Path) -> None:
-    """First turn: opens the record via .run() so substrate.RunStarted lands
-    at seq 0, then pauses on Returned after the DeterministicResponder answers.
-    """
     await Runtime(record_root, persistent=True).resume(
         _reviewer_topology(record_root),
         resume_event=UserMessage(
@@ -107,7 +98,6 @@ async def test_delegate_routes_into_standing_session(tmp_path: Path) -> None:
     reviewer_record = base / "s_reviewer" / "record"
     await _open_reviewer(reviewer_record)
 
-    # Parent delegate call — synchronous seam under a fresh event loop.
     d = make_delegate(
         session_registry=registry,
         parent_session_id="s_parent",
@@ -121,24 +111,16 @@ async def test_delegate_routes_into_standing_session(tmp_path: Path) -> None:
     )
     assert result["via"] == "standing_session:reviewer"
     assert Path(result["child_root"]) == reviewer_record
-    # Reviewer's record grew: a second UserMessage lands + a second ModelReply.
     user_msgs = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     assert len(user_msgs) == 2
     assert user_msgs[1]["payload"]["text"] == "please review this diff"
     assert user_msgs[1]["payload"]["slash_source"] == "delegate"
-    # The parent reads the reviewer's last reply.
     replies = turn_replies(read_record(reviewer_record))
     assert result["answer"] == replies[-1][1]
 
 
 @pytest.mark.asyncio
 async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Path) -> None:
-    """Post-review 2026-08-26 finding 1 fix. `UserMessage.turn_index` on the
-    reviewer's record must count from the reviewer's OWN state, not the
-    parent's record seq. Before: a delegate injected `turn_index=parent_seq`
-    which could jump from 0 to 46 in one step. After: the delegate reads the
-    reviewer's tail UserMessage turn_index and passes `tail + 1`.
-    """
     base = tmp_path / "sessions"
     base.mkdir()
     registry = SessionRegistry(base=base, session_topology_factory=_reviewer_factory)
@@ -152,11 +134,8 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
         seed="x",
     )
     reviewer_record = base / "s_reviewer" / "record"
-    await _open_reviewer(reviewer_record)  # reviewer sees turn_index=0
+    await _open_reviewer(reviewer_record)
 
-    # The delegate parent has a rich record (many envelopes on its OWN root),
-    # simulating parent_seq_at_call = 46. Sprint 213a's constructor kwarg accepts
-    # a parent_record_root but the reviewer's turn_index must NOT copy from that.
     parent_record = tmp_path / "parent-record"
 
     from collections.abc import AsyncIterator
@@ -194,23 +173,12 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
     )
     assert result["via"] == "standing_session:reviewer"
     user_msgs = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
-    # The reviewer saw one UserMessage at open (turn_index=0), then the delegate's.
-    # The delegated turn_index must be 1 — reviewer's tail turn_index (0) + 1 —
-    # NOT 45 (the parent record's tail seq).
     assert user_msgs[-1]["payload"]["text"] == "hi via delegate"
     assert user_msgs[-1]["payload"]["turn_index"] == 1
 
 
 @pytest.mark.asyncio
 async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> None:
-    """Post-review 2026-08-26 finding 2 fix. The reviewer's record accumulates
-    a FinalAnswer per turn. The delegate must return the ONE this turn produced,
-    not `finals[-1]` scoped across the whole record. This test primes the
-    reviewer with two prior turns (each answering something distinct), then
-    fires a delegated turn — the delegate's answer text must come from the
-    delegated turn's FinalAnswer, at a seq strictly greater than the seq the
-    reviewer's record held before turn_sync ran.
-    """
     base = tmp_path / "sessions"
     base.mkdir()
     registry = SessionRegistry(base=base, session_topology_factory=_reviewer_factory)
@@ -224,7 +192,6 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
         seed="x",
     )
     reviewer_record = base / "s_reviewer" / "record"
-    # Two priming turns so the reviewer's record carries prior replies.
     await _open_reviewer(reviewer_record)
     from substrate.session import UserMessage as SessionUserMessage
 
@@ -252,23 +219,15 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
             d, [{"task": "the delegated question", "child_session_name": "reviewer"}]
         ),
     )
-    # The delegated turn's reply sits at a seq > prior_last_final_seq.
     all_finals = turn_replies(read_record(reviewer_record))
     delegated_finals = [(seq, text) for seq, text in all_finals if seq > prior_last_final_seq]
     assert len(delegated_finals) == 1
-    # The parent's ToolResult reads exactly that seq's answer, not the earlier one.
     assert result["answer"] == delegated_finals[-1][1]
-    # And crucially, the answer is NOT a prior turn's text.
     assert result["answer"] != prior_last_final_text
 
 
 @pytest.mark.asyncio
 async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path) -> None:
-    """Two parent threads fire delegate calls into `reviewer` at the same time.
-    SessionRegistry's per-session `threading.Lock` in turn_sync serializes them:
-    both complete, no exception, and the reviewer's record shows both turns'
-    UserMessages in order (turn_index monotonic).
-    """
     base = tmp_path / "sessions"
     base.mkdir()
     registry = SessionRegistry(base=base, session_topology_factory=_reviewer_factory)
@@ -310,7 +269,6 @@ async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path)
     await loop.run_in_executor(None, lambda: (t1.start(), t2.start(), t1.join(), t2.join()))
     assert errors == [], f"unexpected errors under concurrent delegate: {errors[:2]}"
     assert all(r is not None for r in results)
-    # Reviewer's record now carries three UserMessages: the opener + both parents' turns.
     user_msgs = [e for e in read_record(reviewer_record) if e["kind"] == "UserMessage"]
     assert len(user_msgs) == 3
     texts = {u["payload"]["text"] for u in user_msgs[1:]}
@@ -319,8 +277,6 @@ async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path)
 
 
 def _assert_turns_serialized(envs: list[dict], n_turns: int) -> None:
-    """In record order the turns do not interleave: UserMessage, Returned, UserMessage, …, and
-    turn_index rises by one per turn (lens audit F425/F449: only the count was checked)."""
     marks = [e for e in envs if e["kind"] in ("UserMessage", "Returned")]
     assert [e["kind"] for e in marks] == ["UserMessage", "Returned"] * n_turns, [
         e["kind"] for e in marks

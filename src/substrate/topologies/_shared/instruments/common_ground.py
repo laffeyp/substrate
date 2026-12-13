@@ -25,8 +25,6 @@ _Factory = Callable[[], Any]
 
 
 class CommonGround(Struct, frozen=True):
-    """The shared-state document after a turn: a short list of established facts + the round."""
-
     facts: tuple[str, ...]
     round: int
 
@@ -35,7 +33,6 @@ def common_ground_factory(responder: Responder) -> _Factory:
     async def extract(inp: Any) -> AsyncIterator[CommonGround]:
         transcript = inp.get("transcript", []) if hasattr(inp, "get") else []
         rnd = int(inp.get("round", 0)) if hasattr(inp, "get") else 0
-        # walkthrough: the LLM maintains the document; CI: a deterministic digest of recent turns.
         _ = await responder.respond(
             ModelRequest(prompt=f"update common ground from {len(transcript)} turns")
         )

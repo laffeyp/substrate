@@ -27,10 +27,6 @@ NO_CONTROL = "no-control-ran"
 
 
 def _has_committed_record(root: str) -> bool:
-    """A control 'ran' only if a committed record sits at its root — confirm a terminal
-    `substrate.RunFinalised` on the log. The guard dereferences the root rather than trusting the
-    CaseResult object: a result without a real finalised record on disk is not a run that
-    happened."""
     try:
         return any(e["kind"] == RUN_FINALISED for e in read_record(Path(root)))
     except Exception:  # noqa: BLE001 - any unreadable/absent record means "did not run"
@@ -39,19 +35,12 @@ def _has_committed_record(root: str) -> bool:
 
 @dataclass(frozen=True)
 class ControlRanCheck:
-    """Three-state, never boolean: `pass` (control ran on every Case), `fail` (control ran on some
-    but not all Cases — the paired comparison would be incomplete), `no-control-ran` (the control
-    produced no results at all). `detail` names what is missing."""
-
     state: str
     detail: str
 
 
 def check_control_ran(results: Sequence[CaseResult], suite: Suite) -> ControlRanCheck:
     if suite.control_arm is None:
-        # Sprint 201 (best-practice fold): a Suite may omit `control_arm` (solo-arm run,
-        # topology-attachment test-drive). No paired-delta framing applies; return PASS with
-        # a note so downstream code treats every arm as its own free-standing measurement.
         return ControlRanCheck(PASS, "no control_arm declared — solo-arm suite")
     control = [r for r in results if r.arm == suite.control_arm]
     if not control:
@@ -67,9 +56,6 @@ def check_control_ran(results: Sequence[CaseResult], suite: Suite) -> ControlRan
             FAIL,
             f"control arm ran {len(ran_cases)}/{len(expected)} cases; missing {sorted(missing)}",
         )
-    # the control claims every Case — now confirm each claim against a committed record on disk, not
-    # against the CaseResult object alone (the anti-cargo-cult check: a number needs a real run
-    # behind it).
     no_record = sorted(r.case_id for r in control if not _has_committed_record(r.root))
     if no_record:
         return ControlRanCheck(

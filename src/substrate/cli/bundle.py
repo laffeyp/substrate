@@ -16,8 +16,6 @@ from ._common import (
     _err,
 )
 
-# ── bundle subverbs (CLI-side filesystem only; piece H owns the loader) ──
-
 
 def _bundles_root_cli() -> Path:
     from substrate.home import substrate_home
@@ -87,11 +85,6 @@ def bundle_create(name: str, template: str | None) -> None:
 
 
 def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
-    """Sprint 232 — walk a template's slots via click.prompt, interpolate
-    the answers, write the rendered file sections out of the template
-    body. The template body uses `== <filename> ==` headers to demarcate
-    which slice writes to which slot file — one template renders four
-    files."""
     render = render_template
 
     template_path = (
@@ -131,9 +124,6 @@ def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
 
 
 def _write_rendered_bundle(target: Path, rendered: str) -> None:
-    """Parse `== <filename> ==` headers in the rendered body; write each
-    slice to the named file under `target`. Any content before the
-    first header is discarded (it lives before any file's home)."""
     file_map = {
         "bundle.toml": "bundle.toml",
         "methodology.md": "methodology.md",

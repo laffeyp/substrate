@@ -28,7 +28,6 @@ from tests.support._ui_daemon import ui_daemon
 
 @pytest.fixture
 def daemon(tmp_path: Path):
-    """Spin the daemon in-process. Point the CLI's _daemon client at its TCP."""
     from substrate.cli import _daemon
 
     app, srv = ui_daemon(tmp_path)
@@ -45,10 +44,6 @@ def daemon(tmp_path: Path):
 
 
 def test_ctrl_d_ends_session(daemon) -> None:
-    """CliRunner with empty stdin: REPL enters, `input()` raises EOFError,
-    the REPL sends POST /end. The session's record ends with
-    `substrate.RunFinalised` and the manifest transitions to `ended`.
-    """
     app, tmp_path, _daemon = daemon
     from substrate import cli
 
@@ -56,10 +51,9 @@ def test_ctrl_d_ends_session(daemon) -> None:
     result = runner.invoke(
         cli.main,
         ["chat", "deterministic"],
-        input="",  # empty stdin → EOFError on the first input() call
+        input="",
         catch_exceptions=False,
     )
-    # Extract the created session_id from stdout (chat prints it on line 1).
     sid = result.output.splitlines()[0].strip()
     assert sid.startswith("s_")
     manifest = app.registry.get(sid)
@@ -68,13 +62,10 @@ def test_ctrl_d_ends_session(daemon) -> None:
 
 
 def test_substrate_session_env_set_after_first_turn(daemon) -> None:
-    """After the REPL's first turn, `os.environ["SUBSTRATE_SESSION"]` carries
-    the session's name (if named) or session_id."""
     app, tmp_path, _daemon = daemon
     from substrate import cli
 
     runner = CliRunner()
-    # Feed one line then EOF to trigger one turn + graceful end.
     _result = runner.invoke(
         cli.main,
         ["chat", "deterministic", "--name", "env-test-session"],
@@ -86,7 +77,6 @@ def test_substrate_session_env_set_after_first_turn(daemon) -> None:
 
 @pytest.fixture
 def signal_handlers() -> Iterator[None]:
-    """Put back the handlers the REPL replaces."""
     before = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGHUP)}
     yield
     for number, handler in before.items():
@@ -94,8 +84,6 @@ def signal_handlers() -> Iterator[None]:
 
 
 def _type(monkeypatch: pytest.MonkeyPatch, *steps: object) -> None:
-    """Feed the REPL's prompts: a string is a typed line, a signal is sent to this process and
-    followed by the next step, and the end of the steps is Ctrl+D."""
     waiting = list(steps)
 
     def read(*_arguments: object) -> str:

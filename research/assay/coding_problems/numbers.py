@@ -8,7 +8,6 @@ from research.assay.coding_problems.problem import make_problem as _p
 
 def number_problems() -> list[CodingProblem]:
     return [
-        # ── numbers (agent-authored, gate-verified) ──
         _p(
             "gcd",
             "gd",

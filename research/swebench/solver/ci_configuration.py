@@ -24,8 +24,6 @@ from substrate import Topology
 
 
 def _fixture_root() -> Path:
-    """Deterministic on-disk path for the CI fixture. Override via `SUBSTRATE_CI_FIXTURE_ROOT`
-    (used by tests that want an isolated tmpdir)."""
     override = os.environ.get("SUBSTRATE_CI_FIXTURE_ROOT")
     if override:
         return Path(override) / "swebench_repair"
@@ -35,9 +33,6 @@ def _fixture_root() -> Path:
 
 
 def _ensure_fixture(root: Path) -> None:
-    """Write the fixture repo idempotently. Same content shape as
-    `tests/test_swebench_solver.py::_fixture_repo` — one Python module the deterministic
-    responder's SEARCH/REPLACE block matches against."""
     root.mkdir(parents=True, exist_ok=True)
     module = root / "m.py"
     module.write_text("def f(x):\n    return x\n")
@@ -62,12 +57,6 @@ def _ensure_fixture(root: Path) -> None:
 
 
 def swebench_repair_ci() -> Topology:
-    """Zero-arg factory returning the CI-configured `swebench_repair_topology`. Registered in
-    `topologies/bundled.py`; drives `substrate run --topology swebench_repair` and the committed
-    `records/ci_mode.record`.
-
-    `responders=None` (from Sprint 187 dual-mode default) means the topology fills in a
-    DeterministicResponder list per slot — no network, no Ollama, byte-stable record."""
     root = _fixture_root()
     _ensure_fixture(root)
     return swebench_repair_topology(

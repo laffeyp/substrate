@@ -26,11 +26,7 @@ from substrate.session.delegate import (
 
 
 def _slice(root: Path, seq_range: tuple[int, int], kinds: tuple[str, ...]) -> Any:
-    """The extractor as delegate calls it, with delegate's cap."""
     return extract_context_slice(root, seq_range, kinds, cap_bytes=_CONTEXT_SLICE_CAP_BYTES)
-
-
-# ── extractor unit tests (deterministic; no runtime) ────────────────────────
 
 
 def _envelope(seq: int, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -73,11 +69,7 @@ def test_slice_filters_by_kinds(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_slice_drops_at_event_boundary_when_over_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Three events of ~4 KiB each. First fits; second would push past 8 KiB;
-    both remaining events elide. The trailing note names the elided count and
-    combined byte size.
-    """
-    big_text = "x" * 4000  # ~4 KiB payload per event
+    big_text = "x" * 4000
     envs = [_envelope(i, "ModelReply", {"text": big_text, "turn_index": i}) for i in range(3)]
     monkeypatch.setattr(
         "substrate.session.context_slice.read_record",
@@ -85,27 +77,16 @@ def test_slice_drops_at_event_boundary_when_over_cap(monkeypatch: pytest.MonkeyP
     )
     text, elided_count, elided_bytes, single_oversize = _slice(Path("/nowhere"), (0, 10), ())
     assert not single_oversize
-    # Boundary drop, not mid-event truncation. Each formatted block is ~4 KiB;
-    # two fit under 8 KiB (~8100 bytes), the third pushes past and elides. If a
-    # future encoding tweak makes the blocks a bit bigger or smaller, the bound
-    # holds either way: at least one elides, not all elide.
     assert 1 <= elided_count <= 2
     assert elided_bytes > 0
     assert "events elided" in text
     assert "seq=0" in text
-    # Last event (seq=2) always outside the cap given three ~4 KiB blocks + overhead.
     assert "seq=2" not in text
-    # Kept count + elided count sums to the input count.
     kept_markers = text.count("[seq=")
     assert kept_markers + elided_count == 3
 
 
 def test_slice_includes_single_oversize_event_with_note(monkeypatch: pytest.MonkeyPatch) -> None:
-    """One event whose serialized form exceeds the cap. Included alone; the
-    subsequent matching events are counted as elided in the return value AND
-    named in the trailing note (post-review 2026-08-26 finding 4 fix: the
-    earlier shape returned elided_count=0 and dropped the tail silently).
-    """
     huge = "y" * (_CONTEXT_SLICE_CAP_BYTES + 1000)
     envs = [
         _envelope(0, "ModelReply", {"text": huge}),
@@ -128,9 +109,6 @@ def test_slice_includes_single_oversize_event_with_note(monkeypatch: pytest.Monk
 
 
 def test_slice_single_oversize_alone_reports_zero_elided(monkeypatch: pytest.MonkeyPatch) -> None:
-    """When the oversize event is the ONLY match, elided_count is 0 and the
-    trailing note says 'no other events fit'.
-    """
     huge = "z" * (_CONTEXT_SLICE_CAP_BYTES + 500)
     envs = [_envelope(0, "ModelReply", {"text": huge})]
     monkeypatch.setattr(
@@ -158,9 +136,6 @@ def test_slice_empty_when_no_events_match(monkeypatch: pytest.MonkeyPatch) -> No
     assert not single_oversize
 
 
-# ── prefix + integration test ────────────────────────────────────────────────
-
-
 def testprefix_context_slice_wraps_task_with_header(monkeypatch: pytest.MonkeyPatch) -> None:
     envs = [_envelope(0, "FinalAnswer", {"text": "the answer is 42"})]
     monkeypatch.setattr(
@@ -175,7 +150,6 @@ def testprefix_context_slice_wraps_task_with_header(monkeypatch: pytest.MonkeyPa
     assert "context from parent record" in prefixed
     assert "the answer is 42" in prefixed
     assert "please continue" in prefixed
-    # The header rides above the task; the task rides at the tail.
     assert prefixed.rindex("please continue") > prefixed.index("the answer is 42")
 
 

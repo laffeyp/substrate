@@ -21,9 +21,6 @@ from tests.support.ci_session import calculator_ci_session
 
 
 def test_tools_suite_fragment_lands_at_session_open(tmp_path: Path) -> None:
-    """CI session with CALCULATOR emits exactly one
-    PromptFragment(source=tools_suite) whose text mentions the add/mul
-    tools and whose provenance names them."""
 
     async def _run() -> None:
         topology = calculator_ci_session(
@@ -48,8 +45,6 @@ def test_tools_suite_fragment_lands_at_session_open(tmp_path: Path) -> None:
 
 
 def test_prompt_orders_per_turn_tools_then_message(tmp_path: Path) -> None:
-    """K261, K274: the model's recorded prompt on turn 1 holds the tool list (20), then the user's
-    message, then the reminder line (`per_turn`, placed after the message since v0.4), each once."""
 
     async def _run() -> None:
         topology = calculator_ci_session(

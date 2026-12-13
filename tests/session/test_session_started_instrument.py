@@ -24,7 +24,6 @@ from tests.support.session_build import session_config
 
 
 def _drive_session(tmp_path: Path) -> Path:
-    """Build the topology, run one turn, return the record root."""
 
     async def _go() -> None:
         record_root = tmp_path / "record"
@@ -56,7 +55,6 @@ def _drive_session(tmp_path: Path) -> Path:
 
 
 def _read_all_envelopes(record_root: Path) -> list[dict]:
-    """Read every envelope on the record via read_record."""
     return list(read_record(record_root))
 
 
@@ -75,12 +73,10 @@ def test_session_started_payload_carries_every_schema_field(tmp_path: Path) -> N
     envelopes = _read_all_envelopes(record_root)
     ss = next(e for e in envelopes if e.get("kind") == "SessionStarted")
     payload = ss.get("payload", {})
-    # Every field on the SessionStarted Struct must be present.
     for field in SessionStarted.__struct_fields__:
         assert field in payload, (
             f"SessionStarted payload missing field {field!r}; got {sorted(payload.keys())}"
         )
-    # And the closure values threaded through.
     assert payload["session_id"] == "s_test_240"
     assert payload["driver_model"] == "deterministic"
     assert payload["driver_context_tokens"] == 8192
@@ -92,9 +88,6 @@ def test_session_started_payload_carries_every_schema_field(tmp_path: Path) -> N
 
 
 def test_session_started_lands_early_before_user_message(tmp_path: Path) -> None:
-    """SessionStarted must precede the first UserMessage on the record so
-    consumers reading top-down see session identity before the first turn.
-    """
     record_root = _drive_session(tmp_path)
     envelopes = _read_all_envelopes(record_root)
     ss_seq = next(e["seq"] for e in envelopes if e.get("kind") == "SessionStarted")

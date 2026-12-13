@@ -33,12 +33,6 @@ from substrate.views import KindBuffer
 
 
 class _Vocab(StrEnum):
-    """The names this topology pins to the committed record, because each is a contract on it (a
-    derived name would move it). The `tool` Producer kind (its body `run_tool` derives `run-tool`,
-    the same string as the run-tool Trigger); the three Trigger ids (`substrate.RunStarted`
-    topology descriptor + `substrate.TriggerFired.trigger_id`); the `results` View (on the
-    descriptor). The `model` Producer kind derives from its body `model`, so it is not pinned."""
-
     TOOL = "tool"
     RUN_TOOL = "run-tool"
     CONTINUE = "continue"
@@ -53,17 +47,6 @@ def tool_loop_topology(
     max_steps: int = 4,
     deterministic: bool = True,
 ) -> Topology:
-    """Build the tool-using loop as a frozen typed `Topology`. The `model_step` emits a ToolCall or
-    a FinalAnswer; the named `tool` runs and its ToolResult re-fires the model with the result
-    appended, until a FinalAnswer lands. The loop is bounded by `max_steps`: at the budget the model
-    is fired once more with tools disabled so the run always ends on a FinalAnswer. The run is
-    stamped deterministic only if `deterministic` holds and every tool is pure; a caller whose
-    model step calls a real model passes `deterministic=False`.
-
-    Names derive from the code, except the five that are a contract on the record, which pin to
-    `_Vocab`. The `tool` Producer keeps `previous_write` across its firings (the anti-spin guard),
-    so it is declared with the `state=` form: a per-run factory whose body is shared across that
-    run's firings."""
     det = deterministic and all(t.deterministic for t in tools.values())
 
     model_producer: Producer[Any, Any] = Producer(
@@ -85,8 +68,6 @@ def tool_loop_topology(
         state=tool_state,
     )
 
-    # The running transcript of tool results. The decode is identity (raw payload dicts): the model
-    # and tool bodies index the results as dicts, so a typed decode would break them.
     results_view: View[list[dict[str, Any]]] = View(
         ViewName(_Vocab.RESULTS.value),
         lambda: KindBuffer("ToolResult"),

@@ -55,8 +55,6 @@ async def _run(args: argparse.Namespace) -> int:
     workdir.mkdir(parents=True, exist_ok=True)
     record = workdir / "record"
     task = args.task.replace("{workdir}", str(workdir))
-    # the suite is ROOTED at the workspace: relative paths and bash resolve inside workdir (the way
-    # Claude Code operates in a repo), so the task can say "out.txt", not just an absolute path.
     suite = (_read_only_suite if args.read_only else _workspace_suite)(workdir)
 
     print(

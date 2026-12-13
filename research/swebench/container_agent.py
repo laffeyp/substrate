@@ -32,7 +32,7 @@ _CMD = re.compile(r"CMD:\s*(.+)")
 _SR = re.compile(r"<<<<<<< SEARCH\n(.*?)\n=======\n(.*?)\n>>>>>>> REPLACE", re.DOTALL)
 
 
-_MAX_VIEW = 16000  # chars of the currently-viewed file shown in full (most target files fit)
+_MAX_VIEW = 16000
 
 
 class _Responder(Protocol):
@@ -47,12 +47,6 @@ def _prompt(
     *,
     force_edit: bool = False,
 ) -> str:
-    """The agent prompt: the issue, the file list, the FULL content of the file currently being
-    viewed (so the model can write an exact SEARCH), and a short action log. The current view is
-    shown in full rather than buried/truncated in the log — the bug that made the agent re-read
-    forever (#12 debug). `force_edit` (set after repeated reads) demands an edit_file action —
-    open-ended one-action loops let a model dither (read, read, read) instead of committing; the
-    host backend works because it's forced."""
     if view is None:
         viewing = "(no file open yet — read_file one first)"
     else:
@@ -77,8 +71,6 @@ def _prompt(
 
 
 def _apply_edit(ws: ContainerWorkspace, path: str, search: str, replace: str) -> str:
-    """Apply a SEARCH/REPLACE to a file in the container (exact first-occurrence). Returns a status
-    note."""
     content = ws.read_file(path)
     if not content:
         return f"edit_file {path}: file not found or empty"
@@ -91,10 +83,7 @@ def _apply_edit(ws: ContainerWorkspace, path: str, search: str, replace: str) ->
 def solve_in_container(
     instance: dict[str, Any], responder: _Responder, *, max_steps: int = 8, verbose: bool = False
 ) -> str:
-    """Run the agent loop in the instance container and return the model_patch (`git diff`
-    in-container, graded-test edits dropped). "" if nothing applied. Env-gated (Docker + the eval
-    image + a live model)."""
-    ok, reason = firewall_check(instance)  # precondition: firewall-screened (#71 NET 3)
+    ok, reason = firewall_check(instance)
     if not ok:
         raise ValueError(
             f"instance {instance.get('instance_id')} is not firewall-screened: {reason}"
@@ -102,7 +91,7 @@ def solve_in_container(
     with ContainerWorkspace(instance["instance_id"]) as ws:
         _, skeleton = ws.exec("git ls-files | head -400")
         issue = str(instance["problem_statement"])
-        view: tuple[str, str] | None = None  # (path, full content) of the file currently open
+        view: tuple[str, str] | None = None
         log: list[str] = []
         reads_since_edit = 0
         for step in range(max_steps):
@@ -131,7 +120,7 @@ def solve_in_container(
                 if pm and sr:
                     note = _apply_edit(ws, pm.group(1), sr.group(1), sr.group(2))
                     log.append(note)
-                    if "applied" in note:  # refresh the view to the edited file
+                    if "applied" in note:
                         view = (pm.group(1), ws.read_file(pm.group(1)))
                         reads_since_edit = 0
                 else:

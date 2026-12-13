@@ -47,7 +47,6 @@ def _wait(pred: Any, seconds: float = 10.0) -> bool:
     return pred()
 
 
-# The table the directly-called tool bodies share; the test_6 session builds with its registry's.
 TASKS = TaskTable(substrate_home() / "bash")
 
 

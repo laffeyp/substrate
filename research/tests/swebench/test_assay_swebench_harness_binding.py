@@ -31,16 +31,11 @@ import shutil
 
 import pytest
 
-# Fixed anchor instance: pallets/flask-4045. Pure-Python, cached in the repo's existing smoke
-# history, historically the differential-test target — the one instance the KIT_DIARY documents
-# working end-to-end on this codebase (finding 20). If future work moves off flask, update the
-# anchor here — the whole point of a pinned anchor is that it's ONE thing.
 _ANCHOR_INSTANCE = "pallets__flask-4045"
 _DATASET = "princeton-nlp/SWE-bench_Lite"
 
 
 def _skip_if_not_enabled() -> None:
-    # The opt-in gate (SWEBENCH_HARNESS_ENABLE) is in conftest.py, for the whole Docker tier.
     if shutil.which("docker") is None:
         pytest.skip("docker not on PATH — the harness runs each instance in Docker")
     try:
@@ -54,7 +49,6 @@ def _skip_if_not_enabled() -> None:
 
 
 def _instance() -> dict:
-    """Load the anchor instance from SWE-bench Lite (needed for its `patch` field — the gold)."""
     from datasets import load_dataset
 
     ds = load_dataset(_DATASET, split="test")
@@ -62,36 +56,20 @@ def _instance() -> dict:
 
 
 def test_constants_verify_against_installed_swebench() -> None:
-    """The fastest binding check — no Docker, no network, no opt-in gate (review nit 146a-1). If
-    `swebench` renamed KEY_INSTANCE_ID or KEY_PREDICTION between our pinned mapping
-    (docs/swebench/swebench-bridge-mapping.md, verified against 4.1.0) and the version installed
-    here, this raises AssertionError with the drift enumerated — catching a version-bump silently
-    breaking `make_prediction` before any Docker time. Skips only when swebench itself isn't
-    importable (uninstalled — a legitimate CI state), NOT behind the Docker/opt-in gate: gating
-    a package-rename check behind an env var + Docker means the rename lives silently in every
-    ordinary CI run.
-    """
     try:
         import swebench  # noqa: F401
     except ImportError:
         pytest.skip("swebench not importable — the constants check needs the package installed")
     from research.swebench.predictions import verify_constants
 
-    verify_constants()  # raises on drift; no-op otherwise
+    verify_constants()
 
 
-# Docker + swebench + opt-in gate scoped to the actual harness-run tests below (review nit 146a-1).
 pytestmark_docker = pytest.mark.swebench_harness
 
 
 @pytest.mark.swebench_harness
 def test_gold_patch_grades_resolved(tmp_path) -> None:
-    """The load-bearing gold-differential check: the instance's reference patch (`inst["patch"]`)
-    MUST grade resolved=True through the harness. If this fails with `resolved=False`, either the
-    binding drifted (report.json location / schema / model_name mangling) or the pinned image
-    itself changed grade behavior — both are things `run_swebench` + `read_resolved` are
-    responsible for pinning.
-    """
     _skip_if_not_enabled()
     from research.swebench.harness import run_swebench
     from research.swebench.predictions import DEFAULT_MODEL_NAME, make_prediction, read_resolved
@@ -117,17 +95,8 @@ def test_gold_patch_grades_resolved(tmp_path) -> None:
 
 @pytest.mark.swebench_harness
 def test_empty_patch_does_not_grade_resolved(tmp_path) -> None:
-    """The other side of the differential: an empty patch (`model_patch=""`) MUST NOT grade
-    resolved=True. `grade_patch` (assay/swebench.py:295) short-circuits the empty-patch case
-    without invoking Docker — this test pins that shortcut. If a future refactor removes the
-    shortcut, this test would take Docker time; that's fine — the assertion still holds and the
-    shortcut is an optimization, not a correctness requirement.
-    """
     _skip_if_not_enabled()
     from research.swebench.harness import grade_patch
 
-    # `grade_patch` returns False without a run for an empty patch. This is a binding-adjacent
-    # invariant: it ensures the fast path stays fast AND doesn't accidentally grade True. The
-    # write-through to `run_swebench` is exercised by the gold case above.
     resolved = grade_patch(_ANCHOR_INSTANCE, "", report_root=tmp_path, dataset_name=_DATASET)
     assert resolved is False, "empty patch grading True is a binding failure"

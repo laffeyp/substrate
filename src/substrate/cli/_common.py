@@ -21,31 +21,19 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.registration import get_topology
 from substrate import topologies as bundled
 
-EXIT_OK = 0  # run finalised normally
-EXIT_FAILED = 1  # run failed (view raised, writer crashed)
-EXIT_PAUSED = 2  # run paused awaiting input (pause-await-input)
-EXIT_CONFIG = 64  # configuration error (CLI args, topology import, registration)
-EXIT_LOCKED = 65  # persistent-bus lock contention
-EXIT_SIGINT = 130  # user interrupted
+EXIT_OK = 0
+EXIT_FAILED = 1
+EXIT_PAUSED = 2
+EXIT_CONFIG = 64
+EXIT_LOCKED = 65
+EXIT_SIGINT = 130
 
-# Narration only; data goes to stdout via click.echo (unwrapped). markup=False is load-bearing:
-# the narration lines start with literal tags like [config]/[lock]/[deferred]/[FAIL], which rich
-# would otherwise parse as console-markup style tags and SILENTLY EAT (e.g. "[config] ..." would
-# print as " ..."). This channel never uses markup, so disable it.
 _err = Console(stderr=True, markup=False)
 
 
-# ── topology loading (a CLI concern; uses only public Runtime/Topology) ──
 def _load_topology(spec: str) -> Any:
-    """Resolve a topology factory. `spec` is either a bundled-registry name or a
-    `path/to/module.py:func` reference. The module path is executed with the user's
-    privileges — no sandbox (technical §17); this is documented, not silent."""
     if ":" in spec and spec.split(":", 1)[0].endswith(".py"):
         return _load_attr(spec)
-    # bundled registry name. Populate the bundled registry on demand via a DYNAMIC import, so the
-    # CLI's STATIC import surface stays substrate.api-only (F-API-6; import-linter checks static
-    # imports, not a runtime importlib call). If the bundled package is unavailable, fall through
-    # to whatever is already registered.
     try:
         bundled.register_all()
     except Exception:  # noqa: BLE001, S110 - bundled topologies are optional; never block a real run
@@ -57,9 +45,6 @@ def _load_topology(spec: str) -> Any:
 
 
 def _load_attr(spec: str) -> Callable[..., Any]:
-    """Resolve a `path/to/module.py:attr` reference to the named attribute (a callable).
-    The module path is executed with the user's privileges — no sandbox (technical §17);
-    documented, not silent. Shared by topology loading and resume-event loading."""
     path_str, attr_name = spec.split(":", 1)
     path = Path(path_str)
     if not path.exists():
@@ -68,19 +53,11 @@ def _load_attr(spec: str) -> Callable[..., Any]:
     if mod_spec is None or mod_spec.loader is None:
         raise click.ClickException(f"cannot load module: {path}")
     module = importlib.util.module_from_spec(mod_spec)
-    # Register in sys.modules BEFORE exec (the standard importlib pattern). Without this, a user
-    # module combining `from __future__ import annotations` with a `@dataclass` dies at import:
-    # dataclass reads the module's globals via `sys.modules[cls.__module__].__dict__`, which is None
-    # when the module was loaded from a file spec and never registered. Cleaned up on failure so a
-    # bad module doesn't leak a half-initialised entry.
     sys.modules[mod_spec.name] = module
     try:
         mod_spec.loader.exec_module(module)
     except Exception as exc:
-        # Importing/executing the user module failed (ImportError, SyntaxError, a raise at module
-        # scope, ...). Surface it as a clean config error (-> EXIT_CONFIG) naming the cause, not a
-        # raw traceback escaping the CLI.
-        sys.modules.pop(mod_spec.name, None)  # don't leak a half-initialised module
+        sys.modules.pop(mod_spec.name, None)
         raise click.ClickException(f"failed to import {path}: {type(exc).__name__}: {exc}") from exc
     if not hasattr(module, attr_name):
         raise click.ClickException(f"module {path} has no attribute {attr_name!r}")
@@ -91,8 +68,6 @@ _FAILURE_KINDS = FAILURE_KINDS
 
 
 def _failure_summary(root: Path) -> tuple[dict[str, int], int]:
-    """Count the authoring-failure events on a record, so a run that finalised but silently did
-    nothing is surfaced to the AUTHOR (not merely honest on the record). Returns (counts, total)."""
     counts: dict[str, int] = {}
     for env in read_record(root):
         kind = str(env.get("kind", ""))
@@ -111,7 +86,6 @@ def _producer_label(ref: dict[str, Any] | None) -> str:
 
 
 def _format_event_line(env: dict[str, Any]) -> str:
-    """One aligned human-readable line for `tail` (design §5.2 default format)."""
     seq = env.get("seq")
     kind = str(env.get("kind", ""))
     payload = env.get("payload") or {}
@@ -121,7 +95,7 @@ def _format_event_line(env: dict[str, Any]) -> str:
         bits.append(f"producer={_producer_label(ref)}")
     if isinstance(payload, dict):
         for k, v in payload.items():
-            if k in ("topology", "schemas", "baseline"):  # large; elide in the aligned view
+            if k in ("topology", "schemas", "baseline"):
                 continue
             bits.append(f"{k}={v}")
     return f"seq={seq:<5} {kind:<34} {'  '.join(bits)}"
@@ -142,16 +116,11 @@ async def _resume_maybe_tailing(
 
 
 async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, verbose: bool) -> Any:
-    """Drive a run/resume coroutine; when `tail_live`, concurrently stream its events to
-    stderr over a read-only follower as it progresses (design §5.1 `--tail`/`--verbose`).
-    The follower is the same F-PERS-4 read-only attach path — it observes the record, never
-    the runtime's internals. The follower task is cancelled once the drive task completes
-    (and one final drain catches the tail)."""
     if not tail_live:
         return await coro
 
     run_task = asyncio.ensure_future(coro)
-    live = attach(record_root, poll_ms=20)  # one follower, cursor shared across drains
+    live = attach(record_root, poll_ms=20)
 
     def _drain() -> None:
         for env in live.read_new():
@@ -173,14 +142,11 @@ async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, ve
             await stream_task
         except asyncio.CancelledError:
             pass
-        _drain()  # final drain: emit anything written between the last poll and run end
+        _drain()
     return result
 
 
 def _resolve_version() -> str:
-    # resolved locally (not imported from the package top level) to keep the F-API-6 boundary — cli
-    # imports only substrate.api. click's default --version lookup infers the dist from the import
-    # name ("substrate"), but the dist is "substrate-kernel", so the default raised a traceback.
     from importlib.metadata import PackageNotFoundError
     from importlib.metadata import version as _dist_version
 
@@ -190,9 +156,6 @@ def _resolve_version() -> str:
         return "0.0.0"
 
 
-# ── piece D: chat + daemon verbs; config loader ────────────────────
-
-
 def _config_path_default() -> Path:
     from substrate.home import substrate_home
 
@@ -200,9 +163,6 @@ def _config_path_default() -> Path:
 
 
 def _load_config(path: Path | None = None) -> dict[str, Any]:
-    """Read `~/.substrate/config.toml`. Missing file → empty dict; malformed
-    TOML → empty dict with a stderr warning. The CLI applies section-specific
-    defaults on top of whatever this returns."""
     import tomllib
 
     p = path if path is not None else _config_path_default()
@@ -217,8 +177,6 @@ def _load_config(path: Path | None = None) -> dict[str, Any]:
 
 
 def _defaults() -> dict[str, Any]:
-    """`[defaults]` block from the config, with baked-in fallbacks matching
-    session/templates/config.toml."""
     section = _load_config().get("defaults", {})
     if not isinstance(section, dict):
         section = {}

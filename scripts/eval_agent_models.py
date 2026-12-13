@@ -38,7 +38,7 @@ _REFUSAL = re.compile(
 def _judge_poem(final: str, wd: Path) -> tuple[str, str]:
     snippet = final.replace("\n", " ").strip()[:80]
     if _REFUSAL.search(final):
-        return "REFUSED", snippet  # the bug: it won't just GENERATE (thinks it needs a tool)
+        return "REFUSED", snippet
     return ("PASS" if len(final.split()) >= 8 else "WEAK"), snippet
 
 

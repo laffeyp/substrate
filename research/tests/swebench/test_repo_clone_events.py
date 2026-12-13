@@ -22,7 +22,6 @@ import subprocess
 
 
 def _load_events(captured: str) -> list[dict]:
-    """Parse stderr for canonical JSON event lines emitted by `_emit_repo_clone_event`."""
     events = []
     for line in captured.splitlines():
         try:
@@ -35,14 +34,12 @@ def _load_events(captured: str) -> list[dict]:
 
 
 def test_cache_hit_emits_requested_and_cached(tmp_path, capsys, monkeypatch):
-    """Populate the mother-cache root with a fake bare-clone directory; `_mother_clone` sees
-    it exists, emits `RepoCloneRequested` + `RepoCloneCached`, returns without a fetch."""
     from research.swebench import suite as swebench_suite
 
     fake_cache = tmp_path / "swe-mothers"
     fake_cache.mkdir(parents=True)
     fake_mother = fake_cache / "octocat__hello.git"
-    fake_mother.mkdir()  # Pretending this is a bare clone; _mother_clone only checks .exists().
+    fake_mother.mkdir()
 
     monkeypatch.setattr(swebench_suite, "_MOTHER_CACHE_ROOT", fake_cache)
 
@@ -61,16 +58,12 @@ def test_cache_hit_emits_requested_and_cached(tmp_path, capsys, monkeypatch):
 
 
 def test_cache_miss_failure_emits_requested_and_failed(tmp_path, capsys, monkeypatch):
-    """Cache miss with a network failure: `RepoCloneRequested` then `RepoCloneFailed`. Uses a
-    non-existent github repo path so `git clone --bare` fails fast."""
     from research.swebench import suite as swebench_suite
 
     fake_cache = tmp_path / "swe-mothers-miss"
     fake_cache.mkdir(parents=True)
     monkeypatch.setattr(swebench_suite, "_MOTHER_CACHE_ROOT", fake_cache)
 
-    # Force the subprocess to fail without hitting the network. Monkeypatch subprocess.run
-    # to raise CalledProcessError when the command is `git clone --bare ...`.
     real_run = subprocess.run
 
     def fake_run(cmd, *args, **kwargs):

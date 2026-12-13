@@ -17,7 +17,6 @@ WORDS = " ".join(["word"] * 25)
 
 
 def _comments(text: str) -> list[dict[str, object]]:
-    """Stands in for the TypeScript reader, which needs substrate-ui's node_modules."""
     found: list[dict[str, object]] = []
     lines = text.split("\n")
     for match in re.finditer(r"/\*.*?\*/|//[^\n]*", text, flags=re.S):

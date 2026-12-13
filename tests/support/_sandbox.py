@@ -80,17 +80,10 @@ __all__ = [
 
 
 class PathEscapeError(ValueError):
-    """Raised when a tool arg resolves outside the sandbox root."""
+    pass
 
 
 def _jail(root: Path, p: Any) -> Path:
-    """Resolve `p` against `root` and reject any escape.
-
-    Absolute paths that fall outside `root` are rejected (production's
-    `_resolve` accepts them by design; the test bar is stricter).
-    Relative paths are joined and normalised; if normalisation lands
-    outside `root`, reject. Symlinks are followed once via `resolve()`.
-    """
     resolved = (root / Path(str(p))).resolve()
     root_resolved = root.resolve()
     if resolved == root_resolved:
@@ -111,21 +104,19 @@ def _sandboxed_list_dir(root: Path, a: ListDir, ctx: ToolContext | None = None) 
 
 
 def _sandboxed_glob(root: Path, a: Glob, ctx: ToolContext | None = None) -> list[str]:
-    # The `root` arg to glob is a subdir; jail THAT.
     if a.root != ".":
         _jail(root, a.root)
     return glob(root, a)
 
 
 def _sandboxed_grep(root: Path, a: Grep, ctx: ToolContext | None = None) -> list[str]:
-    # grep's second arg is the search root; jail it.
     if a.path != ".":
         _jail(root, a.path)
     return grep(root, a)
 
 
 def _sandboxed_edit_file(root: Path, a: EditFile, ctx: ToolContext | None = None) -> str:
-    _jail(root, a.path)  # jailed by side effect (raises if outside)
+    _jail(root, a.path)
     return edit_file(root, a)
 
 
@@ -135,13 +126,6 @@ def _sandboxed_write_file(root: Path, a: WriteFile, ctx: ToolContext | None = No
 
 
 def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:
-    """Return `{read_file, list_dir, glob, grep, edit_file, write_file}`
-    whose path args must resolve INSIDE `root`. Any escape becomes a
-    typed `ToolResult(ok=False, error="path escapes workspace: …")` via
-    the tool_loop wrapper — the impl raises, the loop catches and wraps.
-
-    Same signatures + describe strings as the production tools; only
-    the resolver changes."""
     product = file_and_shell_suite(
         root,
         owner="sandbox",
@@ -151,42 +135,42 @@ def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:
     return {
         "read_file": Tool(
             "read_file",
-            product["read_file"].describe,  # the product tool's own text (UI sprint 097)
+            product["read_file"].describe,
             False,
             partial(_sandboxed_read_file, root),
             args_type=ReadFile,
         ),
         "list_dir": Tool(
             "list_dir",
-            product["list_dir"].describe,  # the product tool's own text (UI sprint 097)
+            product["list_dir"].describe,
             False,
             partial(_sandboxed_list_dir, root),
             args_type=ListDir,
         ),
         "glob": Tool(
             "glob",
-            product["glob"].describe,  # the product tool's own text (UI sprint 097)
+            product["glob"].describe,
             False,
             partial(_sandboxed_glob, root),
             args_type=Glob,
         ),
         "grep": Tool(
             "grep",
-            product["grep"].describe,  # the product tool's own text (UI sprint 097)
+            product["grep"].describe,
             False,
             partial(_sandboxed_grep, root),
             args_type=Grep,
         ),
         "edit_file": Tool(
             "edit_file",
-            product["edit_file"].describe,  # the product tool's own text (UI sprint 097)
+            product["edit_file"].describe,
             False,
             partial(_sandboxed_edit_file, root),
             args_type=EditFile,
         ),
         "write_file": Tool(
             "write_file",
-            product["write_file"].describe,  # the product tool's own text (UI sprint 097)
+            product["write_file"].describe,
             False,
             partial(_sandboxed_write_file, root),
             args_type=WriteFile,
@@ -195,19 +179,10 @@ def sandboxed_fs_tools(root: Path) -> dict[str, Tool]:
 
 
 def sandbox_exec_available() -> bool:
-    """True on macOS with /usr/bin/sandbox-exec present."""
     return sys.platform == "darwin" and shutil.which("sandbox-exec") is not None
 
 
 def _sandbox_profile(root: Path) -> str:
-    """The macOS sandbox-exec profile: deny default, allow only what a
-    normal /bin/sh + coreutils command actually needs, plus read/write
-    under `root`.
-
-    Follows Anthropic sandbox-runtime shape — allow process exec + read
-    of the shell binaries; read + write only inside the workspace;
-    network denied entirely. The profile grammar is the TinyScheme-
-    style SBPL that ships with macOS."""
     root_abs = str(root.resolve())
     return (
         f"(version 1)\n"
@@ -223,8 +198,6 @@ def _sandbox_profile(root: Path) -> str:
 
 
 def _sandbox_exec_bash_impl(root: Path, a: Bash, ctx: ToolContext | None = None) -> dict[str, Any]:
-    """`bash` wrapped in sandbox-exec: deny default, allow reads
-    everywhere, allow writes only under `root`, deny network."""
     profile = _sandbox_profile(root)
     cmd = [
         "/usr/bin/sandbox-exec",
@@ -245,10 +218,6 @@ def _sandbox_exec_bash_impl(root: Path, a: Bash, ctx: ToolContext | None = None)
 
 
 def sandbox_exec_bash(root: Path) -> Tool:
-    """A `bash` tool wrapped in macOS `sandbox-exec` (Layer 2). Denies
-    everything by default; allows read anywhere, writes only under
-    `root`, no network. Skip the test with pytest.skip when
-    sandbox_exec_available() is False (Linux CI, etc.)."""
     if not sandbox_exec_available():
         raise RuntimeError("sandbox_exec_bash requires macOS with /usr/bin/sandbox-exec")
     return Tool(
@@ -262,23 +231,12 @@ def sandbox_exec_bash(root: Path) -> Tool:
 
 @contextmanager
 def stub_urlopen(handler: Callable[[str], bytes]) -> Iterator[None]:
-    """Patch `urllib.request.urlopen` so `web_fetch` only reaches the
-    caller's handler.
-
-    `handler(url) -> bytes` returns the response body. The real network
-    is unreachable while this is active. Use as:
-
-        with stub_urlopen(lambda url: b"stub body"):
-            ... run the test ...
-    """
 
     class _Response:
         def __init__(self, body: bytes) -> None:
             self._body = body
 
         def read(self, amt: int | None = None) -> bytes:
-            # `urllib.request.urlopen(...).read(N)` is the real shape;
-            # match it so `_web_fetch(a) -> r.read(20000)` works too.
             if amt is None:
                 return self._body
             return self._body[:amt]

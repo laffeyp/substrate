@@ -30,9 +30,6 @@ _FINAL_STOPS = (StopReason.END_TURN, StopReason.WRAP_UP)
 
 
 def _series_lines(lines: list[dict[str, Any]], stream: LanguageStream) -> list[dict[str, Any]]:
-    """The texts a stream's detector series holds, in order: each user message, or each turn's
-    final reply (the last whose stop reason is end_turn or wrap_up; the last reply when the record
-    holds no stop reasons)."""
     if stream is LanguageStream.USER:
         return [x for x in lines if x["stream"] == LanguageStream.USER]
     by_turn: dict[int, list[dict[str, Any]]] = {}
@@ -74,7 +71,6 @@ def _lane(series: list[dict[str, Any]], measure: str) -> dict[str, Any]:
 
 
 def _window_value(line: Mapping[str, Any], measure: str) -> float | None:
-    """The trailing window's value; for a count, its average per text in the window."""
     window = line["values"].get("window") or {}
     value = window.get(measure)
     if value is None:
@@ -85,7 +81,6 @@ def _window_value(line: Mapping[str, Any], measure: str) -> float | None:
 
 
 def language_view(record: Path) -> dict[str, Any]:
-    """Everything the language page draws for one session record."""
     events = list(read_record(record, resolve_blobs=True))
     lines = list(language_lines(events))
     turn = -1

@@ -18,7 +18,6 @@ from tests.support.time_budget import run_as_recorded
 def test_run_bundled_topology_via_cli(tmp_path, name):
     res = CliRunner().invoke(main, ["run", "--topology", name, "--root", str(tmp_path / name)])
     assert res.exit_code == EXIT_OK, f"{name}: {res.output}\n{res.exception!r}"
-    # the run printed its record root (the load-bearing stdout line) and the record finalised
     assert (tmp_path / name).exists()
 
 
@@ -34,7 +33,7 @@ def test_topology_list_enumerates_the_registry():
     res = CliRunner().invoke(main, ["topology", "list"])
     assert res.exit_code == EXIT_OK, res.output
     listed = set(res.output.split())
-    assert set(names()) <= listed  # every bundled topology is discoverable
+    assert set(names()) <= listed
     assert "code_review" in listed and "natural_conversation" in listed
 
 
@@ -58,21 +57,11 @@ def test_demo_run_live(tmp_path):
 @pytest.mark.timeout(60)
 @pytest.mark.parametrize("name", names())
 async def test_committed_record_is_current(tmp_path, name):
-    # CURRENCY GATE (review #51 finding 1): the committed CI record must REGENERATE byte-identically
-    # from HEAD, not merely replay. A schema change (e.g. a Struct field's type) moves
-    # RunStarted.topology and silently strands the record, while Level-2 replay — which checks the
-    # record against ITSELF — still passes. So replay alone cannot catch staleness; a fresh run vs
-    # the committed record can. (int->Any on ToolResult.output stranded tool_loop's record until
-    # regen.)
     from substrate.record_views.divergence import first_divergence
     from substrate import topologies as bundled
 
     fresh = await run_as_recorded(tmp_path / name, bundled.BUNDLED[name])
     rs = next(e for e in fresh if e["kind"] == "substrate.RunStarted")
-    # GUARD (review #52): only an all-deterministic topology can regenerate byte-identically. Skip —
-    # LOUDLY, with a named reason — a non-deterministic bundled topology, so the gate never mistakes
-    # non-determinism for a stale record (a false-fail). Every BUNDLED entry is deterministic today;
-    # this keeps that invariant explicit rather than implicit.
     nondet = [
         pk["kind"] for pk in rs["payload"]["topology"]["producer_kinds"] if not pk["deterministic"]
     ]

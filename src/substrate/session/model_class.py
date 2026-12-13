@@ -35,15 +35,12 @@ MEDIUM_BELOW_PARAMETERS = 70_000_000_000
 
 
 class GuidanceLevel(StrEnum):
-    """How much working and writing guidance a session carries (K288)."""
-
-    HARNESS = "harness"  # the default level: Substrate's loop rules only
+    HARNESS = "harness"
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
 
 
-# Each level's bundle. `standard-low` was `standard-small` before K288; the old name still resolves.
 LEVEL_BUNDLES: dict[GuidanceLevel, str] = {
     GuidanceLevel.HARNESS: "harness",
     GuidanceLevel.LOW: "standard-low",
@@ -59,12 +56,10 @@ _CLASS_LEVELS: dict[str, GuidanceLevel] = {
 
 
 def guidance_level(model_class: str) -> GuidanceLevel:
-    """The level a model of this class gets when the operator chooses none."""
     return _CLASS_LEVELS.get(model_class, GuidanceLevel.HIGH)
 
 
 def guidance_bundle(level: str) -> str:
-    """The bundle that carries a level."""
     return LEVEL_BUNDLES[GuidanceLevel(level)]
 
 
@@ -73,7 +68,6 @@ _SIZE = re.compile(r"^\s*([0-9]+(?:\.[0-9]+)?)\s*([KMBT]?)\s*$", re.IGNORECASE)
 
 
 def parameter_count(reported: object) -> int | None:
-    """The parameter count Ollama's `details.parameter_size` reports, in either form."""
     if isinstance(reported, (int, float)):
         return int(reported)
     m = _SIZE.match(str(reported or ""))
@@ -83,8 +77,6 @@ def parameter_count(reported: object) -> int | None:
 
 
 def classify(*, is_cli: bool, parameter_size: object = None) -> str:
-    """The class of a driver: a CLI is a harness agent; an Ollama model is small below 14B
-    parameters, medium below 70B, and large otherwise or when its size is unknown."""
     if is_cli:
         return HARNESS_AGENT
     count = parameter_count(parameter_size)
@@ -98,8 +90,6 @@ def classify(*, is_cli: bool, parameter_size: object = None) -> str:
 
 
 def class_variant(name: str, model_class: str) -> str:
-    """The role prompt or skill a class reads in place of `name`: `<name>-small` for the small
-    class. Guidance bundles go by level instead (`guidance_bundle`)."""
     return f"{name}-small" if model_class == SMALL else name
 
 

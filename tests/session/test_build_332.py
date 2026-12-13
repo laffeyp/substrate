@@ -92,12 +92,12 @@ def test_a_bare_task_builds_on_its_branch_and_reports(
     report = ended.report
     assert ended.outcome is RunOutcome.DONE and report is not None
     assert report.branch == "build/r_b" and report.files == ["b.txt"] and len(report.commits) == 1
-    assert _git(repo, "rev-parse", "HEAD") == head and not (repo / "b.txt").exists()  # not merged
+    assert _git(repo, "rev-parse", "HEAD") == head and not (repo / "b.txt").exists()
     events = _events(tmp_path)
     first = next(e for e in events if e["kind"] == "UserMessage")["payload"]["text"]
     assert "build/r_b" in first and "Task: add b.txt" in first and "Files:" not in first
     sources = {e["payload"]["source"] for e in events if e["kind"] == "PromptFragment"}
-    assert "memory" not in sources  # the worktree is the only context
+    assert "memory" not in sources
     roles = [
         e for e in events if e["kind"] == "PromptFragment" and e["payload"]["source"] == "role"
     ]
@@ -130,7 +130,7 @@ def test_the_tool_takes_a_task_alone_or_a_card(tmp_path: Path) -> None:
     out = run_decoded(tool, [{"task": "add b.txt"}])
     assert (out["run_id"], out["branch"]) == ("r", "build/r") and "report comes" in out["next"]
     assert started[-1] == Card(task="add b.txt")
-    run_decoded(tool, ["add c.txt"])  # a bare string is the task
+    run_decoded(tool, ["add c.txt"])
     assert started[-1].task == "add c.txt"
     (tmp_path / "card.md").write_text("## scope\nadd d.txt\n")
     assert card_from_form({"task": "d", "card_file": "card.md"}, tmp_path).text.startswith(

@@ -36,14 +36,12 @@ from research.assay.suite import (
 )
 
 __all__ = [
-    # oracle (Sprint 2)
     "Result",
     "Oracle",
     "LogProjectionOracle",
     "ExternalGraderOracle",
     "LOG_PROJECTION",
     "EXTERNAL_GRADER",
-    # suite inputs (Sprint 4)
     "Case",
     "Arm",
     "Suite",
@@ -52,18 +50,15 @@ __all__ = [
     "ABLATION",
     "BASELINE",
     "PLACEBO",
-    # control plane (Sprint 4)
     "CaseResult",
     "UsageTotals",
     "run_arm_on_case",
     "run_suite",
-    # conformance guard (Sprint 3)
     "ControlRanCheck",
     "check_control_ran",
     "PASS",
     "FAIL",
     "NO_CONTROL",
-    # report (Sprint 4)
     "Report",
     "ArmReport",
     "build_report",

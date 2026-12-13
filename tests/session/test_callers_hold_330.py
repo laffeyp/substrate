@@ -132,7 +132,7 @@ def test_stepping_replaying_and_the_listing(tmp_path: Path) -> None:
         run_decoded(make_run_tool("someone else", table), [{"run_id": "r_4", "action": "stop"}])
     with pytest.raises(ValueError, match="action must be one of"):
         run_decoded(tool, [{"run_id": "r_4", "action": "pause"}])
-    assert len(table.drain_ended("caller")) == 1  # the listing reported nothing
+    assert len(table.drain_ended("caller")) == 1
 
 
 def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) -> None:

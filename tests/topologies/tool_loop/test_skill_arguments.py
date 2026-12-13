@@ -36,9 +36,6 @@ def _no_shipped_skills(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(new_skills, "_shipped_skills_dir", lambda: tmp_path / "no-shipped-skills")
 
 
-# ---------------------------------------------------------------- skill
-
-
 def _skill_repo(tmp_path: Path) -> Path:
     d = tmp_path / ".substrate" / "skills" / "polish"
     d.mkdir(parents=True)

@@ -35,15 +35,12 @@ def _load_events(captured: str) -> list[dict]:
 
 
 def test_empty_patch_emits_call_fired_then_completed(capsys, tmp_path):
-    """The empty-patch fast path returns Verdict.FAIL immediately without spawning the
-    harness. Emits `HarnessCallFired` on entry and `HarnessCompleted` (verdict=fail) on
-    the fast-path terminal."""
     from substrate.assay_format import Verdict
     from research.swebench.harness import run_swebench_one
 
     outcome = run_swebench_one(
         instance_id="test__instance",
-        model_patch="",  # empty patch → fast-path FAIL
+        model_patch="",
         dataset_name="princeton-nlp/SWE-bench_Lite",
         model_name="test-model",
         run_id="test-run",
@@ -66,11 +63,6 @@ def test_empty_patch_emits_call_fired_then_completed(capsys, tmp_path):
 
 
 def test_harness_source_contains_five_event_kinds() -> None:
-    """Source-scan pin: `run_swebench_one` emits all five vocab v0.3 § G.5 kinds. A future
-    refactor that drops any of the five trips this. The Docker-dependent branches
-    (Timeout / two flavors of HarnessError / HarnessReportRead / HarnessCompleted via
-    read_resolved) are hard to reach without live Docker; the pin catches the emit sites
-    surviving a rewrite."""
     src = Path(importlib.import_module("research.swebench.harness").__file__ or "").read_text()
     for kind in (
         "HarnessCallFired",

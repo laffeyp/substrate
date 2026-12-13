@@ -44,10 +44,6 @@ async def _pulse(_inp: object) -> AsyncIterator[Beat]:
 
 
 def _minimal_interrupt_topology() -> Topology:
-    """A pulse producer holds the run open long enough for an external
-    injection; the emit-interrupt-fragment trigger fires the interrupt
-    fragment producer on any InterruptRequested envelope; quiescence
-    finalises once both settle."""
 
     pulse = Producer(_pulse, (Beat,))
     interrupt_fragment: Producer[Any, Any] = Producer(
@@ -70,9 +66,6 @@ def _minimal_interrupt_topology() -> Topology:
 
 
 def test_injected_interrupt_produces_a_fragment_with_the_directive(tmp_path):
-    """inject_event(InterruptRequested) writes the envelope with
-    producer=null and fires the interrupt_fragment_producer, which
-    emits one PromptFragment(source="interrupt")."""
 
     async def _run() -> None:
         runtime = Runtime(tmp_path / "rec")
@@ -115,9 +108,6 @@ def test_injected_interrupt_produces_a_fragment_with_the_directive(tmp_path):
 
 
 def test_no_injection_yields_no_interrupt_fragment(tmp_path):
-    """Without an InterruptRequested envelope the fragment producer
-    stays quiet — the emit-interrupt-fragment trigger only fires on
-    the injected kind."""
 
     async def _run() -> None:
         runtime = Runtime(tmp_path / "rec")

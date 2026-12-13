@@ -31,7 +31,7 @@ import pytest
 
 from substrate.conformance.performance import measure_append_rate
 
-_FLOOR = 40_000  # N-PERF-1 appends/sec, per product amendment A2.1 (was 100K)
+_FLOOR = 40_000
 
 
 @pytest.mark.skipif(
@@ -49,8 +49,6 @@ async def test_n_perf_1_floor_reference_shape(tmp_path):
 
 @pytest.mark.timeout(60)
 async def test_perf_probe_runs_and_reports_a_real_number(tmp_path):
-    # this one is NOT a floor gate — it just proves the probe works and the number is sane
-    # (positive, plausible), so the harness's check 15 has a trustworthy measurement.
     rate, n = await measure_append_rate(tmp_path / "perf", burst=5_000)
-    assert n >= 5_000  # all appends landed
-    assert rate > 0  # a real positive throughput was measured
+    assert n >= 5_000
+    assert rate > 0

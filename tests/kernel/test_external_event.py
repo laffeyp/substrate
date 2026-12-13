@@ -49,7 +49,6 @@ def _inject_topology() -> Topology:
 
 
 def _frame_bytes(record_root: Path, kind: str) -> bytes:
-    """The one frame of `kind` on the record, without the per-record seq, t and crc."""
     frames = [frame for frame in read_record(record_root) if frame["kind"] == kind]
     assert len(frames) == 1
     return rfc8785.dumps(

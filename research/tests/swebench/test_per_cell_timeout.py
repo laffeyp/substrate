@@ -17,7 +17,6 @@ from __future__ import annotations
 
 
 def test_timeout_for_instance_reads_per_repo_from_table():
-    """`timeout_for_instance('sympy__sympy-12345')` looks up `sympy/sympy` in the table."""
     from research.swebench.harness import _DEFAULT_TIMEOUT_SECONDS, timeout_for_instance
 
     table = {"sympy/sympy": 5400, "django/django": 2700}
@@ -27,19 +26,15 @@ def test_timeout_for_instance_reads_per_repo_from_table():
 
 
 def test_default_when_table_missing_entry(tmp_path):
-    """A repo not in the table falls back to `_DEFAULT_TIMEOUT_SECONDS`."""
     from research.swebench.harness import _DEFAULT_TIMEOUT_SECONDS, timeout_for_instance
 
     assert timeout_for_instance("nonexistent__repo-99", {}) == _DEFAULT_TIMEOUT_SECONDS
 
 
 def test_shipped_swebench_timeouts_table_parses():
-    """The committed `assay/swebench_timeouts.json` parses and covers the major SWE-bench
-    Lite repos (sympy, django, astropy)."""
     from research.swebench.harness import _SWEBENCH_TIMEOUTS_PATH, read_swebench_timeouts
 
     table = read_swebench_timeouts()
-    # Shipped table may be empty on a fresh checkout — allow that, but if it exists it must parse.
     if _SWEBENCH_TIMEOUTS_PATH.exists():
         assert isinstance(table, dict)
         for k, v in table.items():
@@ -49,11 +44,6 @@ def test_shipped_swebench_timeouts_table_parses():
 
 
 def test_runner_wires_per_repo_timeout_via_budget_for_cell(research_root):
-    """Sprint 198 + 199b source-scan pin. Sprint 199b moved the per-cell wait_for from an
-    inline `cell()` loop into `run_suite_with_salvage`'s `budget_for_cell` callback; the
-    runner passes a `_budget_for_cell(arm, case)` that reads `timeout_for_instance(...)`
-    capped by RUN_TIMEOUT. Regression: a future edit that hardcodes the timeout at the
-    callback site trips this pin."""
     runner_path = research_root / "scripts" / "assay_swebench_confirmatory.py"
     src = runner_path.read_text()
     assert "timeout_for_instance(" in src, (
@@ -64,5 +54,4 @@ def test_runner_wires_per_repo_timeout_via_budget_for_cell(research_root):
         "Sprint 199b passes the per-cell budget as a callback into run_suite_with_salvage; "
         "a regression that inlines the timeout would restore the fragility this closed."
     )
-    # RUN_TIMEOUT still exists — it caps the per-repo value from the table.
     assert "min(" in src and "RUN_TIMEOUT" in src

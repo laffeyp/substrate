@@ -15,8 +15,6 @@ from substrate.agents.patterns.coding_flow.task import kvstore_task
 
 
 def test_coding_flow_is_a_topology_composing_the_fragment() -> None:
-    """The converted topology returns a frozen ``Topology`` (not a builder callback), composing the
-    four loop kinds with the seeder as its run-start Initial."""
     topo = coding_flow_topology(kvstore_task(), responders=ci_responders(kvstore_task(), 1), n=1)
     assert isinstance(topo, Topology)
     assert [p.kind for p in topo.producers] == ["seeder", "drafter", "validator", "judge"]

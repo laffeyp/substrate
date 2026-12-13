@@ -25,20 +25,13 @@ import pytest
 
 
 def pytest_configure(config: object) -> None:
-    """Clear the package's compiled bytecode and stop writing more for this session."""
-    del config  # unused; pytest passes the Config object by name
+    del config
     sys.dont_write_bytecode = True
     pkg = Path(__file__).parent / "src" / "substrate"
     for pycache in pkg.rglob("__pycache__"):
         shutil.rmtree(pycache, ignore_errors=True)
 
 
-# Test-session state root (UI sprint 097; same fix as substrate-ui sprint 093). Every test run
-# gets a fresh SUBSTRATE_HOME, set at conftest import so it is in place before any test module
-# imports substrate. Without it, kernel tests that open sessions wrote into the user's real
-# ~/.substrate/sessions: 2026-10-01, the real-model tier's no_escape_guard caught it, and 147
-# session dirs had appeared there that day. The guard below still watches the REAL
-# ~/.substrate, so from here on it fires only on a genuine escape.
 _TEST_HOME = tempfile.mkdtemp(prefix="substrate-kernel-test-home-")
 os.environ["SUBSTRATE_HOME"] = _TEST_HOME
 
@@ -48,12 +41,6 @@ def _remove_test_substrate_home() -> Iterator[None]:
     yield
     shutil.rmtree(_TEST_HOME, ignore_errors=True)
 
-
-# ── Live event log (2026-10-09) ────────────────────────────────────────────────────────────────
-# A real-model test is one sample of a stochastic run; when it stalls, the record shows where.
-# This prints every event of every record a test writes under its tmp_path, as it is written,
-# one line each, to the terminal (sys.__stderr__, past pytest's capture). On for real-model
-# tests; SUBSTRATE_TEST_EVENTS=1 turns it on for every test.
 
 _EVENT_POLL_S = 0.2
 

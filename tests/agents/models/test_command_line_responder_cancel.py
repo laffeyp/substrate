@@ -17,9 +17,6 @@ from substrate.agents.command_line.responder import CommandLineResponder
 
 
 def _alive(pid: int) -> bool:
-    """Running, not merely unreaped. os.kill(pid, 0) also succeeds for a zombie (a killed child
-    its parent has not waited on yet), which on Linux CI read a killed CLI as alive (UI sprint
-    106)."""
     import subprocess
 
     state = subprocess.run(
@@ -30,7 +27,6 @@ def _alive(pid: int) -> bool:
 
 def test_cancel_kills_the_cli_and_its_children(tmp_path: Path) -> None:
     pids = tmp_path / "pids"
-    # The prompt is appended as the last argv entry; `sh -c` binds it to $0 and ignores it.
     cmd = ["sh", "-c", f"sleep 30 & echo $! > {pids}; echo $$ >> {pids}; wait"]
     r = CommandLineResponder(cmd, name="fake")
 

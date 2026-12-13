@@ -45,7 +45,6 @@ def main() -> None:
             flush=True,
         )
         res = asyncio.run(run_arm_on_case(arm, case, oracle, base / case.case_id))
-        # show that the substrate producers actually ran (the record is the proof).
         from substrate import read_record
 
         rec = list(read_record(base / case.case_id))

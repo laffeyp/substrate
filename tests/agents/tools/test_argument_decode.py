@@ -161,7 +161,7 @@ def test_unknown_key_stays_the_recorded_arg_error(tmp_path: Path) -> None:
     )
     assert kind == "tool" and name == "read_file"
     assert list(args[0]) == [ARGUMENT_ERROR_KEY] and len(args) == 1
-    assert decode_arguments(suite["read_file"], args) is args  # the sentinel is never decoded
+    assert decode_arguments(suite["read_file"], args) is args
 
 
 def test_none_skips_only_optional_fields() -> None:
@@ -178,8 +178,6 @@ def test_none_skips_only_optional_fields() -> None:
 
 
 def test_unmigrated_tool_gets_the_list_unchanged() -> None:
-    # every built-in tool is migrated by sprint 433; a tool built without `args_type` (a
-    # caller-composed tool) still gets the recorded list as given
     args = [1, 2]
     t = Tool("x", "x", True, lambda a, ctx=None: a)
     assert t.args_type is None
@@ -267,7 +265,7 @@ def test_decode_builds_each_struct_by_field_order() -> None:
     assert positional(WriteFile, ["p", "t"]) == WriteFile("p", "t")
     assert positional(Bash, ["c"]) == Bash("c", 120.0, False)
     assert positional(Bash, ["c", None, True]) == Bash("c", 120.0, True)
-    assert positional(Bash, ["c", 0]) == Bash("c", 0, False)  # unvalidated: the body owns the range
+    assert positional(Bash, ["c", 0]) == Bash("c", 0, False)
     assert positional(BashOutput, ["t"]) == BashOutput("t", 0, 0)
     assert positional(BashOutput, ["t", None, 7]) == BashOutput("t", 0, 7)
     assert positional(BashStop, ["t"]) == BashStop("t")
@@ -282,8 +280,6 @@ def test_kept_coercion_helpers_still_live_in_tools() -> None:
 
 
 def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -> None:
-    """The loop's `required_parameters` check (`tool_loop/__init__.py`) answers a call with too few
-    positional args before the body runs, so a missing required field never reaches a Struct."""
     suite = {
         **CALCULATOR,
         **file_and_shell_suite(
@@ -304,7 +300,7 @@ def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -
         )
         assert kind == "tool", name
         if len(args) == 1 and isinstance(args[0], dict) and ARGUMENT_ERROR_KEY in args[0]:
-            continue  # reported by the loop as an argument error
+            continue
         assert required_parameters(name, suite)[len(args) :], name
 
 

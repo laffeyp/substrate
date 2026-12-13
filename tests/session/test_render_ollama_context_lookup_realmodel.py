@@ -39,7 +39,6 @@ _CODE_7B = "huihui_ai/qwen2.5-coder-abliterate:7b"
 
 
 def _require(*models: str) -> None:
-    """SKIP (never fail) iff Ollama or a required model is absent."""
     try:
         import httpx
 
@@ -59,11 +58,6 @@ def cache() -> DriverContextCache:
 
 
 def _api_show_context_length(tag: str) -> int:
-    """Read `/api/show` for `tag` and return the first `*.context_length` int.
-
-    Independent of `OllamaResponder.context_tokens()` so the test triangulates:
-    responder + daemon must agree.
-    """
     import httpx
 
     resp = httpx.post("http://localhost:11434/api/show", json={"name": tag}, timeout=10.0)
@@ -92,10 +86,6 @@ def test_resolve_matches_api_show_for_qwen25_coder_7b(cache: DriverContextCache)
 
 
 def test_second_resolve_within_ttl_hits_cache_not_daemon(cache: DriverContextCache) -> None:
-    """The 60-s TTL cache holds within one test's lifetime — a second resolve
-    returns without a second `/api/show`. Verified indirectly: the value stays
-    stable, and manual timing shows the second call is sub-millisecond.
-    """
     _require(_FAST)
     r = OllamaResponder(_FAST)
     first = resolve_driver_context_tokens("llama3.2:1b", r, cache=cache)

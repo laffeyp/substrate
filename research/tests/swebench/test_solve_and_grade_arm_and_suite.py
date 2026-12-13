@@ -49,12 +49,10 @@ def _fixture_case():
         "issue": "off by one",
     }
     ground_truth = {"instance_id": "test__instance", "patch": ""}
-    # Case.case_id must not contain '__' (path-segment separator). Use safe_case_id's convention.
     return Case(case_id="test_1776_instance", payload=payload, ground_truth=ground_truth)
 
 
 def test_solve_and_grade_arm_build_returns_a_topology(tmp_path):
-    """The arm's `build(case)` returns a callable topology function."""
     from research.assay.suite import FULL
     from research.swebench.arms import swebench_solve_and_grade_arm
 
@@ -74,8 +72,6 @@ def test_solve_and_grade_arm_build_returns_a_topology(tmp_path):
 
 
 def test_solve_and_grade_arm_registers_grader_producer(tmp_path):
-    """Lowering the arm's `Topology` declaration to its registration yields the grader
-    producer kind — the piece Sprint 195 landed that emits `GradeResult`."""
     from research.assay.suite import FULL
     from research.swebench.arms import swebench_solve_and_grade_arm
 
@@ -97,8 +93,6 @@ def test_solve_and_grade_arm_registers_grader_producer(tmp_path):
 
 
 def test_solve_and_grade_suite_uses_log_projection_oracle(tmp_path):
-    """The suite's oracle is `SwebenchLogProjectionOracle` — reads GradeResult off the
-    record instead of running the harness externally."""
     from research.assay.suite import FULL
     from research.swebench.oracles import SwebenchLogProjectionOracle
     from research.swebench.arms import swebench_solve_and_grade_arm
@@ -122,7 +116,6 @@ def test_solve_and_grade_suite_uses_log_projection_oracle(tmp_path):
 
 
 def test_solve_and_grade_arm_and_suite_exported():
-    """The arm lands in `arms.__all__`, the suite in `suite.__all__` (F-API discipline)."""
     from research.swebench import arms, suite as swebench_suite
 
     assert "swebench_solve_and_grade_arm" in arms.__all__

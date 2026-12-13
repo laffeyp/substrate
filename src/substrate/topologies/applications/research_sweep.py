@@ -43,23 +43,12 @@ from ...kernel.names import ViewName
 from ...failure import on_failure
 from ...joins import Join
 
-# A Producer body: the `start` async-generator the kernel drives. The declaration's `Body` Protocol
-# is positional-only, so a body whose single parameter is named `_inp` / `inp` still matches; the
-# kind derives from the body's own name.
 _Body = Callable[[Any], AsyncIterator[Any]]
 
-# Bound each document so a large corpus cannot blow the reader prompt (the tool-result byte-cap
-# lesson).
 _MAX_DOC_CHARS = 8_000
 
 
 class _Vocab(StrEnum):
-    """The names this topology pins to a closed enum because they are a contract on the record, not
-    a derived name: the three Trigger ids (`read` / `critique` / `synthesize`) and the Bus-view
-    every Finding lands in (`findings`, read by the critique and synthesize Triggers). The four
-    Producer kinds (`seeder` / `reader` / `critic` / `synthesizer`) derive from the bodies, so they
-    are not here."""
-
     FINDINGS = "findings"
     READ = "read"
     CRITIQUE = "critique"
@@ -67,37 +56,25 @@ class _Vocab(StrEnum):
 
 
 class ReadRequest(Struct, frozen=True):
-    """A document handed to one reader: its index in the sweep, a source label, its (bounded)
-    content."""
-
     index: int
     source: str
     content: str
 
 
 class Finding(Struct, frozen=True):
-    """One reader's finding for the research question, from its own document."""
-
     index: int
     source: str
     note: str
 
 
 class Gaps(Struct, frozen=True):
-    """The completeness critic's account of what the findings do NOT yet cover."""
-
     note: str
 
 
 class Synthesis(Struct, frozen=True):
-    """The synthesizer's answer, grounded in the findings and the named gaps."""
-
     text: str
 
 
-# A Bus-view over every Finding, decoded as the raw payload tuple (identity) so the critic's and
-# synthesizer's input carry the same `[{index, source, note}, ...]` dicts the builder form handed
-# them — the bodies index them as dicts. The name pins to `findings` (enum, not an author literal).
 FINDINGS: View[tuple[dict[str, Any], ...]] = View(
     ViewName(_Vocab.FINDINGS.value),
     lambda: KindBuffer(Finding.__name__),
@@ -106,9 +83,6 @@ FINDINGS: View[tuple[dict[str, Any], ...]] = View(
 
 
 def gather(paths: list[str | Path]) -> list[tuple[str, str]]:
-    """Read each path read-only into (source, bounded-content). A missing path raises
-    FileNotFoundError (surfaced, not swallowed). Content over the cap is truncated with a visible
-    marker."""
     out: list[tuple[str, str]] = []
     for p in paths:
         path = Path(p).expanduser()
@@ -132,7 +106,6 @@ def _reader_factory(question: str, responder: Responder) -> _Body:
         index = int(inp.get("index", 0)) if hasattr(inp, "get") else 0
         source = str(inp.get("source", "")) if hasattr(inp, "get") else ""
         content = str(inp.get("content", "")) if hasattr(inp, "get") else ""
-        # Every model call is metered onto the record (F-18) so the sweep is assayable.
         reply = await responder.respond(
             ModelRequest(
                 prompt=f"Research question: {question}\n\nRead this source and state, in one or two sentences, "
@@ -150,10 +123,6 @@ def _reader_factory(question: str, responder: Responder) -> _Body:
         source = str(inp.get("source", "")) if hasattr(inp, "get") else ""
         return Finding(index=index, source=source, note=f"(read failed: {type(exc).__name__})")
 
-    # Exactly one Finding per ReadRequest, even on reader failure: the fan-in counts to n, so a
-    # single failed/empty read cannot stall the sweep. A dead reader becomes a recorded empty
-    # contribution that the completeness critic then names — not a run that finalises with no
-    # answer.
     return on_failure(reader, emit=read_failed)
 
 
@@ -169,16 +138,13 @@ def _critic_factory(question: str, responder: Responder) -> _Body:
             )
         )
         note, usage = reply.text, reply.usage
-        yield usage  # metered onto the record (F-18)
+        yield usage
         note = note.strip() or "(no gaps named)"
         yield Gaps(note=note)
 
     def critic_failed(inp: Any, exc: Exception) -> Gaps:
         return Gaps(note=f"(critic failed: {type(exc).__name__})")
 
-    # death-resilience, as a SET with the reader (F-4 / KIT_DIARY #16): a failed critic call must
-    # still emit Gaps, or the synthesize trigger never fires and the sweep finalises with no answer.
-    # K254 retires this (ledger F127): the swallow becomes propagation, and this wrap goes.
     return on_failure(critic, emit=critic_failed)
 
 
@@ -195,17 +161,13 @@ def _synthesizer_factory(question: str, responder: Responder) -> _Body:
             )
         )
         text, usage = reply.text, reply.usage
-        yield usage  # metered onto the record (F-18)
+        yield usage
         text = text.strip() or "(empty synthesis)"
         yield Synthesis(text=text)
 
     def synthesis_failed(inp: Any, exc: Exception) -> Synthesis:
         return Synthesis(text=f"(synthesis failed: {type(exc).__name__})")
 
-    # the reduce seam gets the same guard: a failed synthesizer call still emits Synthesis (a
-    # recorded failure), so the run reaches its terminal with an honest marker rather than
-    # silent-no-answer. K254 retires this (ledger F127): the swallow becomes propagation, and this
-    # wrap goes.
     return on_failure(synthesizer, emit=synthesis_failed)
 
 
@@ -218,17 +180,6 @@ def research_sweep_topology(
     synthesizer: Responder,
     deterministic: bool = False,
 ) -> Topology:
-    """Fan a reader over each of `documents` for `question`, run a completeness critic over all the
-    findings, then synthesize the answer, as a frozen typed `Topology` declaration (stage 5).
-    `reader`/`critic`/`synthesizer` are Responders (may be the same model or different). Authored
-    from primitives — seeder-fan-out (best_of_n shape) + fan-in quorum trigger (code_review shape) —
-    with the four topology-local Structs above.
-
-    Raises ValueError on an empty document set: with no documents no Finding is ever emitted, the
-    critique fan-in never fires, and the run would finalise via `all_completed` with NO Synthesis —
-    the same silent-no-answer class as the reader-failure hole (F-4). The library refuses it at
-    build time, matching the guard `scripts/run_research_sweep.py` already applies at the CLI
-    (2026-08-02 review)."""
     if not documents:
         raise ValueError("research_sweep_topology: `documents` is empty — nothing to sweep")
     n = len(documents)
@@ -248,8 +199,6 @@ def research_sweep_topology(
         deterministic=deterministic,
     )
 
-    # map: one reader per document (PerEvent, exactly code_review's reviewer role but driven by the
-    # seeder).
     read: Trigger[ReadRequest, Any] = Trigger(
         on=ReadRequest,
         start=reader_producer,
@@ -262,7 +211,6 @@ def research_sweep_topology(
         name=_Vocab.READ,
     )
     findings_in = Join(on=Finding, view=FINDINGS, count=n)
-    # fan-in: when all N findings are in, the critic fires ONCE (code_review's quorum shape).
     critique: Trigger[Finding, Any] = Trigger(
         on=Finding,
         start=critic_producer,
@@ -271,7 +219,6 @@ def research_sweep_topology(
         policy=Once(),
         name=_Vocab.CRITIQUE,
     )
-    # reduce: the synthesizer fires once on the gaps, reading all findings.
     synthesize: Trigger[Gaps, Any] = Trigger(
         on=Gaps,
         start=synthesizer_producer,

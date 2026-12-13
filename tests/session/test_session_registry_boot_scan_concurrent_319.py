@@ -43,7 +43,7 @@ def test_a_rename_during_the_scan_is_kept(tmp_path: Path, monkeypatch: pytest.Mo
     def scan_with_a_rename(record_root: Path) -> sr.SessionStatus:
         if not state["renamed"]:
             state["renamed"] = True
-            reg.set_name("s_00000000aaaa", "after")  # a PATCH landing mid-scan
+            reg.set_name("s_00000000aaaa", "after")
         return real_scan(record_root)
 
     state = {"renamed": False}

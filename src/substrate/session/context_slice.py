@@ -21,9 +21,6 @@ from .record import is_final_reply
 
 
 def slice_kind_matches(env: Mapping[str, Any], kinds: set[str]) -> bool:
-    """A slice filter naming `FinalAnswer` also takes a session record's turn replies: since
-    vocabulary v0.3 (§ K.3) a session writes no FinalAnswer, and its reply is the ModelReply whose
-    `stop_reason` is not `tool_use` — the rule `record.is_final_reply` owns."""
     kind = env.get("kind")
     if kind in kinds:
         return True
@@ -39,21 +36,10 @@ def extract_context_slice(
     kinds: tuple[str, ...],
     cap_bytes: int,
 ) -> tuple[str, int, int, bool]:
-    """Read `record_root` and produce a text slice of events matching seq range + kinds,
-    capped at `cap_bytes`. Drops at the event boundary — an event's payload survives
-    whole or is elided whole (post-review 2026-08-25 large-event rule).
-
-    Returns `(text, elided_count, elided_bytes, single_oversize)`.
-
-    Iterates events in seq order; accumulates until the next event would push the
-    running total past `cap_bytes`; stops. A single event larger than `cap_bytes`
-    by itself is included alone (its content is what the caller asked for) with a
-    trailing note.
-    """
     lo, hi = parent_seq_range
     kinds_set = set(kinds) if kinds else None
     matching: list[dict[str, Any]] = []
-    for env in read_record(record_root, resolve_blobs=True):  # Sprint 095
+    for env in read_record(record_root, resolve_blobs=True):
         seq = int(env.get("seq", -1))
         if seq < lo or seq > hi:
             continue
@@ -69,10 +55,6 @@ def extract_context_slice(
         block = format_context_event(env)
         block_bytes = len(block.encode("utf-8"))
         if not kept and block_bytes > cap_bytes:
-            # The first matching event alone exceeds the cap. Include it whole
-            # (its content is what the caller asked for; truncation would defeat
-            # the request), then account for every other matching event as
-            # elided rather than dropping them silently (review finding 4).
             rest_bytes = [
                 len(format_context_event(other).encode("utf-8")) for other in matching[i + 1 :]
             ]

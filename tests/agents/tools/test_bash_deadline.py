@@ -47,7 +47,6 @@ def test_background_child_holding_the_pipe_does_not_block(tmp_path: Path) -> Non
     try:
         assert elapsed < 5, f"bash waited {elapsed:.1f} s on a backgrounded child"
         assert out["exit"] == 0 and out["stdout"] == "hi\n"
-        # UI sprint 103: the leftover child becomes a background task, still running
         assert out["background_task_id"].startswith("bg_")
         assert _alive(child), "a backgrounded child keeps running, as in a terminal"
     finally:
@@ -79,7 +78,6 @@ def test_timeout_bounds(tmp_path: Path) -> None:
 
 
 def test_a_full_stderr_pipe_does_not_deadlock(tmp_path: Path) -> None:
-    # stderr was read only after stdout closed; 200 KB fills a 64 KB pipe and blocks the writer.
     out = bash(
         tmp_path,
         OWNER,
@@ -92,7 +90,6 @@ def test_a_full_stderr_pipe_does_not_deadlock(tmp_path: Path) -> None:
 
 
 def test_killing_the_registered_group_ends_the_call(tmp_path: Path) -> None:
-    # run_tool's cancel path: it runs every hook the call registered through ctx.on_cancel.
     hooks: list = []
     box: dict = {}
 

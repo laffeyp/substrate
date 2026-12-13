@@ -24,7 +24,7 @@ from substrate.kernel.producer import Producer
 from substrate.kernel.view import View
 from substrate.kernel.names import ViewName
 
-BLOB_LEN = BLOB_THRESHOLD_BYTES + 1  # > 64 KiB BLOB_THRESHOLD_BYTES
+BLOB_LEN = BLOB_THRESHOLD_BYTES + 1
 
 
 class Big(Struct, frozen=True):
@@ -59,7 +59,7 @@ _big_view = View(ViewName("big"), lambda: PerKindLatest("Big"), lambda raw: raw)
 
 
 def _blob_len(c: Ctx) -> int:
-    return len(c[_big_view]["blob"])  # KeyError on a stub
+    return len(c[_big_view]["blob"])
 
 
 _emit = Producer(emit_big, (Big,))
@@ -124,7 +124,6 @@ async def test_record_keeps_the_stub_and_resolve_redeems_it(tmp_path):
     assert resolve_blob_payload(raw["payload"], root) == {"blob": "x" * BLOB_LEN}
     resolved = next(e for e in read_record(root, resolve_blobs=True) if e["kind"] == "Big")
     assert resolved["payload"] == {"blob": "x" * BLOB_LEN}
-    # a non-stub payload passes through untouched
     assert resolve_blob_payload({"n": 1}, root) == {"n": 1}
 
 

@@ -35,10 +35,8 @@ async def adj_body(inp: Adjudicate, /) -> AsyncIterator[Verdict]:
 adj = Producer(adj_body, (Verdict,))
 candidates = kind_buffer(Candidate)
 
-# N1 — ERROR: the input mapping returns Wrong, but `start=adj` accepts Adjudicate.
 n1 = Trigger(on=Candidate, start=adj, input=lambda c: Wrong(1))
 
-# N2 — ERROR: the predicate reads `c.event.memberr`; Candidate has `member`, not `memberr`.
 n2 = Trigger(
     on=Candidate,
     start=adj,
@@ -46,7 +44,6 @@ n2 = Trigger(
     when=lambda c: c.event.memberr == "x",
 )
 
-# N3 — ERROR: the View value is a tuple[Candidate, ...]; adding 1 to it is a type error.
 n3 = Trigger(
     on=Candidate,
     start=adj,
@@ -55,8 +52,6 @@ n3 = Trigger(
 )
 
 
-# N5 — ERROR: the Trigger starts a Producer whose input type (Wrong) differs from the input
-# mapping's return type (Adjudicate).
 async def other(inp: Wrong, /) -> AsyncIterator[Verdict]:
     yield Verdict("a", "b")
 

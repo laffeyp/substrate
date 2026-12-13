@@ -70,13 +70,11 @@ def test_a_plain_turn_writes_one_reply_and_returns(tmp_path: Path) -> None:
     usage = reply["usage"]
     assert set(usage) == {"model", "prompt_tokens", "completion_tokens", "wall_ms", "estimated"}
     assert usage["prompt_tokens"] > 0 and usage["completion_tokens"] > 0
-    assert usage["estimated"] is True  # the deterministic driver reports no provider counts
+    assert usage["estimated"] is True
     assert returned == {"turn_index": 0, "reason": "replied", "detail": ""}
 
 
 class _TextToolUser:
-    """A text-mode driver (no `achat_tools`): asks for add(2, 3), then add(5, 4), then answers."""
-
     name = "text-tool-user"
     respond = plain_respond_to
 
@@ -129,7 +127,6 @@ def test_each_tool_call_follows_its_own_reply(tmp_path: Path) -> None:
     assert replies[0]["text"] == "" and replies[2]["text"] == "The sum is 9."
     assert all(r["usage"]["prompt_tokens"] > 0 for r in replies)
     assert "FinalAnswer" not in kinds
-    # The history the last call saw renders each tool call once and no empty MODEL line.
     last_prompt = [e for e in envs if e["kind"] == "PromptComposed"][-1]["payload"]["text"]
     assert "MODEL:" not in last_prompt and last_prompt.count("TOOL add") == 2
 
@@ -162,8 +159,6 @@ def test_a_model_failure_returns_with_the_error(tmp_path: Path) -> None:
 
 
 def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> None:
-    """The registry's hard tier cancels the live tool when no model is running (session_registry
-    `interrupt`). Before K262 only a cancelled model ended the turn; this run then hung."""
     root = tmp_path / "rec"
     runtime = Runtime(root)
     topo = session_topology(
@@ -187,7 +182,7 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
         for _ in range(500):
             live = [i for i, k in runtime.live_instances().items() if k == "tool"]
             if live:
-                await asyncio.sleep(0.2)  # the shell is in its sleep
+                await asyncio.sleep(0.2)
                 runtime.cancel_producer(live[0], cause="external", caller="test:interrupt-hard")
                 return
             await asyncio.sleep(0.01)
@@ -206,8 +201,6 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
 
 
 def test_the_guard_reads_structure_not_names() -> None:
-    """A threshold on a kind whose name contains `all_completed` is allowed; the regex refused
-    it."""
     _refuse_all_completed(any_of(threshold_count("all_completed_marker", 1)))
     with pytest.raises(RegistrationError):
         _refuse_all_completed(all_of(any_of(quiescence(), all_completed()), quiescence()))

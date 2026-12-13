@@ -24,15 +24,11 @@ from typing import Protocol, runtime_checkable
 
 
 class ScoringError(Exception):
-    """Invalid scoring input, or no rule registered under the requested name."""
+    pass
 
 
 @dataclass(frozen=True)
 class Prediction:
-    """A claim made with attached confidence — a probability in [0, 1] that the claim is true.
-    `claim` is an opaque id (a short paraphrase); matching predictions to outcomes is the
-    caller's job."""
-
     claim: str
     confidence: float
 
@@ -43,9 +39,6 @@ class Prediction:
 
 @dataclass(frozen=True)
 class Outcome:
-    """The realised value of a claim, graded after the fact, in [0, 1]: 0.0 false, 1.0 true,
-    intermediate for partial materialisation."""
-
     claim: str
     value: float
 
@@ -56,12 +49,6 @@ class Outcome:
 
 @runtime_checkable
 class ScoringRule(Protocol):
-    """A proper scoring rule. Stateless; lower scores are better; perfect calibration scores 0.
-
-    `name` is a read-only property in the Protocol so a frozen dataclass's `name` field satisfies
-    it (a read-write Protocol data member would not match a frozen attribute under mypy --strict).
-    """
-
     @property
     def name(self) -> str: ...
 
@@ -70,9 +57,6 @@ class ScoringRule(Protocol):
 
 @dataclass(frozen=True)
 class BrierScore:
-    """Quadratic (Brier 1950): (confidence - outcome)^2. Bounded [0, 1], symmetric; perfect → 0,
-    perfectly wrong → 1."""
-
     name: str = "brier"
 
     def score(self, prediction: Prediction, outcome: Outcome) -> float:
@@ -82,10 +66,6 @@ class BrierScore:
 
 @dataclass(frozen=True)
 class LogLossScore:
-    """Negative log-likelihood (Good 1952). Proper; penalises overconfident wrong forecasts
-    sharply. Confidence is clamped to [eps, 1-eps] so one pathological claim cannot poison an
-    aggregate."""
-
     name: str = "log_loss"
     epsilon: float = 1e-6
 
@@ -97,10 +77,6 @@ class LogLossScore:
 
 @dataclass(frozen=True)
 class SphericalScore:
-    """Spherical (Roby 1965, Selten 1998), returned as 1 - S so lower-is-better and calibrated →
-    0. Less sensitive to overconfident wrong forecasts than log-loss, more discriminating
-    between similar calibrations than Brier."""
-
     name: str = "spherical"
 
     def score(self, prediction: Prediction, outcome: Outcome) -> float:
@@ -118,8 +94,6 @@ REGISTRY: dict[str, Callable[[], ScoringRule]] = {
 
 
 def select_scoring_rule(name: str) -> ScoringRule:
-    """Look up and instantiate a scoring rule by (case-insensitive) name; raises ScoringError
-    for unknown names, naming the known rules."""
     key = name.strip().lower()
     if key not in REGISTRY:
         raise ScoringError(f"unknown scoring rule {name!r}; known: {sorted(REGISTRY)}")

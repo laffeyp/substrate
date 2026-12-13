@@ -47,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from examples.tool_loop.calculator import CALCULATOR  # noqa: E402
 
 _FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "golden" / "parked_session.record"
-_TURNS = ("what is (2 + 3) times 4?",)  # one turn, no /exit -> the session parks after it
+_TURNS = ("what is (2 + 3) times 4?",)
 
 
 def _stepper_body() -> Any:
@@ -62,8 +62,6 @@ def _stepper_body() -> Any:
             slash_source="ci",
         )
 
-    # The committed parked record fingerprints this kind by the qualname of the factory lambda the
-    # builder form registered; the body carries it so the fixture stays byte-identical.
     _stepper.__qualname__ = "_stepper_factory.<locals>.<lambda>"
     return _stepper
 
@@ -102,8 +100,6 @@ def _parked_session_topology() -> Topology:
         name=SessionTriggerId.DRIVER_STEPPER_ON_RETURNED,
         policy=PerEvent(),
     )
-    # No termination override: session_topology's pause_await_input stands, so the run ends
-    # with the session parked, awaiting the next UserMessage.
     return Topology(
         producers=base.producers + (driver_stepper,),
         views=base.views,

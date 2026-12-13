@@ -27,8 +27,6 @@ REMINDER = "REMINDER-LINE"
 
 
 class Capture:
-    """Calls `add` once on the first turn, then answers; records every prompt."""
-
     name = "capture"
     respond = plain_respond_to
 
@@ -146,17 +144,12 @@ def test_a_bundle_change_writes_its_sources_again(
     _turn(root, driver, "THIRD", 2, bundle="b2")
     events = _events(root)
     changes = [e["payload"] for e in events if e["kind"] == "SessionChanged"]
-    # The bundle supplies the reminder line, so both changed, and both are recorded.
     assert changes == [
         {"field": "bundle", "old": "b1", "new": "b2"},
         {"field": "per_turn", "old": "B1-REMINDER", "new": "B2-REMINDER"},
     ]
-    # K299 (§ V): the message on which the change is recorded reads b2's text, and the change
-    # line beside it. (K274 had this step still read b1's text, a message late: postmortem
-    # 2026-10-12.)
     assert "B2-METHOD" in driver.prompts[1] and "B1-METHOD" not in driver.prompts[1]
     assert "Environment update: bundle changed from b1 to b2." in driver.prompts[1]
-    # The next turn reads b2's text only.
     third = driver.prompts[2]
     assert "B2-METHOD" in third and "B1-METHOD" not in third
     assert third.count("B2-REMINDER") == 1 and "B1-REMINDER" not in third
@@ -165,8 +158,6 @@ def test_a_bundle_change_writes_its_sources_again(
         for e in events
         if e["kind"] == "PromptFragment" and "generation" in e["payload"]["provenance"]
     ]
-    # K296 (§ T.3): a rewritten source with no text writes one empty fragment, so a style the
-    # old bundle had cannot outlive the change. Neither test bundle has a style.
     assert {f["source"] for f in regenerated} == {"bundle_methodology", "per_turn", "bundle_style"}
     cleared = [f for f in regenerated if f["source"] == "bundle_style"]
     assert [f["text"] for f in cleared] == [""] and cleared[0]["provenance"]["cleared"] is True

@@ -28,8 +28,6 @@ from substrate.agents.testing.tool_arguments import run_decoded
 
 
 class _StubClient:
-    """Records every daemon call; returns queued responses."""
-
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple, dict]] = []
         self.run_response: dict[str, Any] = {}
@@ -50,14 +48,8 @@ class _StubClient:
 
 
 def _fake_record(tmp_path: Path, terminal_kind: str = "Verdict") -> Path:
-    """Write a two-envelope record: substrate.RunStarted + one application
-    terminal. `terminal_output` reads the tail non-substrate.*
-    envelope's payload."""
     record = tmp_path / "fake-record"
     record.mkdir()
-    # Real records go through framing; this test writes a minimal
-    # envelope shape that api.read_record refuses to parse. So use the
-    # framing helper directly.
     from substrate.kernel.log import framing
 
     segment = record / "events-000001.jsonl"
@@ -175,11 +167,6 @@ def test_run_topology_poll_passes_through_daemon_response(tmp_path: Path) -> Non
 
 
 def test_run_topology_missing_name_raises_typed_valueerror() -> None:
-    """Drift-grooming 2026-09-02: the previous shape raised a bare
-    KeyError; the tool_loop layer wraps that as ToolResult(ok=False,
-    error="'name'") — cryptic and gives the model no tool context. Now
-    typed ValueError names both the tool and the missing key so the
-    model can recover on retry."""
     tool = make_run_topology(_StubClient())
     with pytest.raises(ValueError, match=r"run_topology: missing required argument 'name'"):
         run_decoded(tool, [{"inputs": {"repo": "."}}])

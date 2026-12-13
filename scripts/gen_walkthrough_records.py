@@ -51,7 +51,7 @@ async def _gen_r2(root: Path) -> None:
         malformed_row=3,
         deterministic=True,
     )
-    await Runtime(root, persistent=True).run(topo)  # runs to the pause
+    await Runtime(root, persistent=True).run(topo)
     await Runtime(root, persistent=True).resume(topo, resume_event=operator_override(row=2))
 
 
@@ -68,8 +68,6 @@ async def main() -> None:
     await _gen_r1(RECORDS / "r1")
     await _gen_r2(RECORDS / "r2")
     await _gen_r3(RECORDS / "r3", RECORDS / "r3-inner")
-    # The persistent-mode r2 run leaves a .lock file (an exclusive-lock marker for a LIVE run);
-    # it is runtime state, not part of the durable record, so drop it from the committed set.
     for lock in RECORDS.rglob(".lock"):
         lock.unlink()
     print(f"wrote CI-mode records under {RECORDS}")

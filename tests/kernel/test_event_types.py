@@ -35,7 +35,6 @@ def test_runtime_event_has_null_producer():
 
 
 def test_frozen_event_is_immutable():
-    # F-PROD-3: immutability by construction; mutation raises AttributeError (msgspec 0.21).
     ev = Event(seq=1, kind="K", schema="K@1", producer=None, t=0.0, payload={})
     with pytest.raises(AttributeError):
         ev.seq = 2  # type: ignore[misc]
@@ -54,7 +53,6 @@ def test_subscription_defaults_empty_and_is_empty():
 
 
 def test_decode_validation_raises_validationerror():
-    # Wrong-typed field rejected by the bus-boundary decoder (msgspec.ValidationError).
     dec = msgspec.json.Decoder(ProducerRef)
     with pytest.raises(msgspec.ValidationError):
         dec.decode(b'{"kind":"counter","instance":123}')

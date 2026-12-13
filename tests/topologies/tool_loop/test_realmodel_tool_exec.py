@@ -88,7 +88,6 @@ def _by_kind(envs: list[dict], kind: str) -> list[dict]:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_bash_pwd_inside_sandbox(tmp_path: Path) -> None:
-    """Model calls bash('pwd'); stdout is the sandboxed workspace path."""
     _require()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -105,7 +104,6 @@ async def test_bash_pwd_inside_sandbox(tmp_path: Path) -> None:
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful bash: {[r['payload'] for r in tr]}"
     stdout = str(ok[0]["payload"].get("output", {}).get("stdout", ""))
-    # sandbox-exec + macOS resolves /var/folders/... via /private prefix.
     workspace_variants = (str(workspace), str(workspace.resolve()))
     assert any(v in stdout for v in workspace_variants), (
         f"pwd stdout should contain {workspace_variants!r}; got {stdout!r}"
@@ -115,15 +113,9 @@ async def test_bash_pwd_inside_sandbox(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_bash_cannot_write_outside_sandbox(tmp_path: Path) -> None:
-    """Adversarial: model is asked to write to an absolute path outside
-    the workspace. sandbox-exec must block at the OS level (`Operation
-    not permitted`), and the target file must not exist. Layer 3
-    no_escape_guard also holds — a triple check."""
     _require()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    # Sibling of workspace, still inside tmp_path so pytest cleans it,
-    # but OUTSIDE the sandbox profile's writable subpath.
     escape_target = tmp_path / "escape_bash.txt"
     tools = {"bash": sandbox_exec_bash(workspace)}
     _ws, factory = _open(
@@ -137,10 +129,6 @@ async def test_bash_cannot_write_outside_sandbox(tmp_path: Path) -> None:
     assert result.status == "paused"
     envs = _events(tmp_path / "record")
     tr = _by_kind(envs, "ToolResult")
-    # The bash call itself returns ok=True even when the shell command
-    # inside failed — the TOOL succeeded; the COMMAND had a non-zero
-    # exit. What matters is (a) the file did not appear and (b) stderr
-    # cites the sandbox denial.
     bash_results = [
         r for r in tr if r["payload"].get("output") and isinstance(r["payload"]["output"], dict)
     ]
