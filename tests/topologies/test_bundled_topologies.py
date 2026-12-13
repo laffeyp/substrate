@@ -10,7 +10,7 @@ from click.testing import CliRunner
 from substrate.cli import main
 from substrate.cli._common import EXIT_OK
 from substrate.topologies import names
-from tests.support.time_budget import run_as_recorded
+from substrate.agents.testing.time_budget import run_as_recorded
 
 
 @pytest.mark.timeout(30)

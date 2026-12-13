@@ -16,13 +16,14 @@ from typing import Any
 
 import pytest
 from substrate.agents.testing.tool_arguments import assert_schema_matches_literal
-from tests.support.tool_bytes import GOLDEN_SCHEMAS, observe
+from tests.support.tool_bytes import GOLDEN_SCHEMAS
+from substrate.agents.testing.tool_arguments import observe
 
 from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.web_tools import WEB_FETCH_MAX_BYTES
 
 from tests.support.tool_argument_suite import file_and_shell_tools
-from tests.support.tool_argument_tables import pair, table_rows
+from substrate.agents.testing.tool_argument_tables import pair, table_rows
 
 
 class _Page:
@@ -56,7 +57,8 @@ def _urlopen(req: Any, timeout: Any = None) -> _Page:
     return _Page(b"hello " + url.encode(), str(6 + len(url)))
 
 
-_WEB_FETCH_CASES = table_rows("rest_of_suite", "web_fetch_cases", result=pair)
+TABLE_FOLDER = Path(__file__).resolve().parents[2] / "fixtures" / "tool_args"
+_WEB_FETCH_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "web_fetch_cases", result=pair)
 
 
 @pytest.mark.parametrize(
@@ -74,9 +76,9 @@ def test_web_fetch_pinned(
     assert observe(file_and_shell_tools(tmp_path), "web_fetch", named) == (args, result)
 
 
-_ADD_CASES = table_rows("rest_of_suite", "add_cases", result=pair)
+_ADD_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "add_cases", result=pair)
 
-_MUL_CASES = table_rows("rest_of_suite", "mul_cases", result=pair)
+_MUL_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "mul_cases", result=pair)
 
 
 @pytest.mark.parametrize(

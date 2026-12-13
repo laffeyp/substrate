@@ -7,7 +7,7 @@ from pathlib import Path
 
 from substrate.agents.command_line.responder import CommandLineResponder
 
-FIXTURES = Path(__file__).parent.parent / "fixtures" / "harness_streams"
+FIXTURES = Path(__file__).parent / "harness_streams"
 
 REPLAY = "import sys; sys.stdout.write(open(sys.argv[1]).read())"
 

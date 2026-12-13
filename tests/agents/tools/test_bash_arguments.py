@@ -19,14 +19,14 @@ import msgspec
 import pytest
 from substrate.agents.testing.tool_arguments import positional
 from substrate.agents.testing.tool_arguments import at_root, mask_root
-from tests.support.tool_bytes import observe
+from substrate.agents.testing.tool_arguments import observe
 
 from substrate.agents.tools.shell_tool import Bash, bash
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
-from tests.support.tool_argument_tables import pair, table_rows
+from substrate.agents.testing.tool_argument_tables import pair, table_rows
 
 
 TASKS_OWNER: Final[str] = "test:tool_args_433:tasks"
@@ -70,7 +70,8 @@ def _fresh_task(ws: Path, owner: str = OWNER) -> str:
     return str(r["task_id"])
 
 
-_BASH_CASES = table_rows("rest_of_suite", "bash_cases", result=pair)
+TABLE_FOLDER = Path(__file__).resolve().parents[2] / "fixtures" / "tool_args"
+_BASH_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_cases", result=pair)
 
 
 @pytest.mark.parametrize(
@@ -113,7 +114,7 @@ def _put_struct(a: Any, tid: str) -> Any:
     return msgspec.structs.replace(a, task_id=tid) if a.task_id == "TID" else a
 
 
-_BASH_OUTPUT_CASES = table_rows("rest_of_suite", "bash_output_cases", result=pair)
+_BASH_OUTPUT_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_output_cases", result=pair)
 
 
 @pytest.mark.parametrize(
@@ -135,7 +136,7 @@ def test_bash_output_pinned(
     assert mask_root(observe(suite, "bash_output", at_root(named, ws)), ws) == (args, result)
 
 
-_BASH_STOP_CASES = table_rows("rest_of_suite", "bash_stop_cases", result=pair)
+_BASH_STOP_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_stop_cases", result=pair)
 
 
 @pytest.mark.parametrize(
@@ -153,7 +154,7 @@ def test_bash_stop_pinned(
     assert mask_root(observe(suite, "bash_stop", at_root(named, ws)), ws) == (args, result)
 
 
-_BASH_TASKS_CASES = table_rows("rest_of_suite", "bash_tasks_cases", result=pair)
+_BASH_TASKS_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_tasks_cases", result=pair)
 
 
 @pytest.mark.parametrize(

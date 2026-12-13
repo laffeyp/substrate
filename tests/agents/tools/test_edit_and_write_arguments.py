@@ -16,10 +16,10 @@ from typing import Any
 
 import pytest
 from substrate.agents.testing.tool_arguments import at_root, mask_root
-from tests.support.tool_bytes import observe
+from substrate.agents.testing.tool_arguments import observe
 
 from tests.support.tool_argument_suite import file_and_shell_tools
-from tests.support.tool_argument_tables import pair, table_rows
+from substrate.agents.testing.tool_argument_tables import pair, table_rows
 
 
 def _snapshot(ws: Path) -> dict[str, str]:
@@ -49,7 +49,8 @@ def _stateful(ws: Path, call: Callable[[Any], Any]) -> Callable[[Any], Any]:
     return run
 
 
-_EDIT_FILE_CASES = table_rows("rest_of_suite", "edit_file_cases", result=pair)
+TABLE_FOLDER = Path(__file__).resolve().parents[2] / "fixtures" / "tool_args"
+_EDIT_FILE_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "edit_file_cases", result=pair)
 
 
 @pytest.mark.parametrize(
@@ -64,7 +65,7 @@ def test_edit_file_pinned(
     assert mask_root(observe(suite, "edit_file", at_root(named, ws)), ws) == (args, result)
 
 
-_WRITE_FILE_CASES = table_rows("rest_of_suite", "write_file_cases", result=pair)
+_WRITE_FILE_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "write_file_cases", result=pair)
 
 
 @pytest.mark.parametrize(

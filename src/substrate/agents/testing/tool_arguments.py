@@ -5,7 +5,9 @@
 A migrated tool's recorded `ToolCall.args` stays the positional list.
 `assert_schema_matches_literal` pins `arguments_schema(tool.args_type)` to the tool's entry in the
 schema fixture it is given (`tests/fixtures/tool_schemas_437.json`), the schema literal as it
-stood before sprint 437 removed it.
+stood before sprint 437 removed it. `observe` runs a model's named
+arguments through `parse_tool_call` and the tool, and returns the recorded list with the result or
+the exception type and text.
 """
 
 from __future__ import annotations
@@ -13,13 +15,19 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import msgspec
 from msgspec import Struct
 
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.agents.tools.tool_arguments import arguments_schema, decode_arguments, ollama_tools
+from substrate.agents.tools.tool_arguments import (
+    ARGUMENT_ERROR_KEY,
+    arguments_schema,
+    decode_arguments,
+    ollama_tools,
+    parse_tool_call,
+)
 
 
 def at_root(value: Any, root: Path) -> Any:
@@ -96,3 +104,28 @@ def assert_schema_matches_literal(fixture: Path, suite: dict[str, Tool], name: s
         t["function"]["parameters"] for t in ollama_tools(suite) if t["function"]["name"] == name
     )
     assert msgspec.json.encode(shown) == msgspec.json.encode(golden), name
+
+
+def observe(
+    suite: dict[str, Tool], name: str, named: dict[str, Any], ctx: ToolContext | None = None
+) -> tuple[list[Any], tuple[str, Any] | None]:
+    tool = suite[name]
+    assert tool.args_type is not None, f"{name} is not migrated"
+    kind, (called, args) = parse_tool_call(
+        {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
+    )
+    assert kind == "tool" and called == name, name
+    recorded = msgspec.json.encode(args)
+    if len(args) == 1 and isinstance(args[0], dict) and ARGUMENT_ERROR_KEY in args[0]:
+        assert decode_arguments(tool, list(args)) == args, name
+        return list(args), None
+    kind_, text = outcome(
+        lambda a: (
+            cast(Callable[[Any], Any], tool.run)(decode_arguments(tool, a))
+            if ctx is None
+            else tool.run(decode_arguments(tool, a), ctx)
+        ),
+        list(args),
+    )
+    assert msgspec.json.encode(args) == recorded, name
+    return list(args), ((kind_, json.loads(text)) if kind_ == "ok" else (kind_, text))

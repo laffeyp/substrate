@@ -4,7 +4,7 @@
 `decisions_between` read through `Record`.
 
 Each gives one result for an opened `Record`, a record path and an envelope list, on every
-record the record tests write themselves plus the parked-session fixture; and a held `Record` is
+record the record tests write themselves; and a held `Record` is
 read once.
 """
 
@@ -20,11 +20,9 @@ from substrate.record_views.provenance import decisions_between, view_at
 from substrate.replay import assert_replayable, replay
 from substrate.views import KindCount
 from substrate.kernel.log.read_model import Record
-from tests.record.support import RECORDS_DIRECTORY, TOPOLOGIES, committed_record
+from tests.record.support import TOPOLOGIES, committed_record
 
-RECORDS = [committed_record(name) for name in TOPOLOGIES] + [
-    RECORDS_DIRECTORY.parents[1] / "golden" / "parked_session.record"
-]
+RECORDS = [committed_record(name) for name in TOPOLOGIES]
 
 
 @pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.name)

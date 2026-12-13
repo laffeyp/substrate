@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
-from tests.support.claude_token_texts import CODE, PROSE, SEED
+from substrate.agents.testing.claude_token_texts import CODE, PROSE, SEED
 
 
 def test_the_tokenizer_counts() -> None:

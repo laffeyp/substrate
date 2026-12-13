@@ -17,7 +17,8 @@ from substrate.agents.testing.tool_arguments import (
     outcome,
 )
 from substrate.agents.testing.tool_arguments import at_root, mask_root
-from tests.support.tool_bytes import GOLDEN_SCHEMAS, observe
+from tests.support.tool_bytes import GOLDEN_SCHEMAS
+from substrate.agents.testing.tool_arguments import observe
 
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.file_tools import MAX_READ_LINES, ReadFile

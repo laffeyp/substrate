@@ -11,7 +11,7 @@ from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
-from tests.support.background_task_start import start_background_task
+from substrate.agents.testing.background_task_start import start_background_task
 
 
 def _suite(tmp_path: Path) -> tuple[dict[str, Any], TaskTable, Path]:

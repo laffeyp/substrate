@@ -16,7 +16,7 @@ from substrate.agents.command_line.stream_parsers import (
     StreamUsage,
     parser_for,
 )
-from tests.support.claude_harness_lines import (
+from substrate.agents.testing.claude_harness_lines import (
     CLAUDE_LINES,
     FINAL,
     INTERIM,

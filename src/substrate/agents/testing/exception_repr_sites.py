@@ -6,8 +6,8 @@ from pathlib import Path
 import substrate
 
 
-def sites_writing_a_repr(relative_paths: Iterable[str]) -> list[str]:
-    root = Path(substrate.__file__).resolve().parent
+def sites_writing_a_repr(relative_paths: Iterable[str], root: Path | None = None) -> list[str]:
+    root = root or Path(substrate.__file__).resolve().parent
     offenders = []
     for relative in relative_paths:
         for number, line in enumerate((root / relative).read_text().splitlines(), 1):

@@ -1,51 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Doubles for a tool migrated to a typed args Struct (sprints 431-437).
-
-`observe` runs a model named-dict input through `parse_tool_call` and
-`tool.run(decode_arguments(tool, args))` and returns the recorded list and the result
-or the exception type and text, for a test to compare with a pinned literal.
-"""
+"""Where the tool-schema fixture of sprint 437 lies, for the tests that compare schemas with it."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from typing import Any
-
-import msgspec
-
-from substrate.agents.testing.tool_arguments import outcome
-from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.agents.tools.tool_arguments import (
-    ARGUMENT_ERROR_KEY,
-    decode_arguments,
-    parse_tool_call,
-)
 
 GOLDEN_SCHEMAS = Path(__file__).resolve().parent.parent / "fixtures" / "tool_schemas_437.json"
-
-
-def observe(
-    suite: dict[str, Tool], name: str, named: dict[str, Any], ctx: ToolContext | None = None
-) -> tuple[list[Any], tuple[str, Any] | None]:
-    tool = suite[name]
-    assert tool.args_type is not None, f"{name} is not migrated"
-    kind, (called, args) = parse_tool_call(
-        {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
-    )
-    assert kind == "tool" and called == name, name
-    recorded = msgspec.json.encode(args)
-    if len(args) == 1 and isinstance(args[0], dict) and ARGUMENT_ERROR_KEY in args[0]:
-        assert decode_arguments(tool, list(args)) == args, name
-        return list(args), None
-    kind_, text = outcome(
-        lambda a: (
-            tool.run(decode_arguments(tool, a))
-            if ctx is None
-            else tool.run(decode_arguments(tool, a), ctx)
-        ),
-        list(args),
-    )
-    assert msgspec.json.encode(args) == recorded, name
-    return list(args), ((kind_, json.loads(text)) if kind_ == "ok" else (kind_, text))

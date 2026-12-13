@@ -20,7 +20,7 @@ from substrate.agents.patterns.coding_flow import (
 )
 from substrate.agents.patterns.coding_flow.gate import parse_artifacts, run_gate
 from substrate.agents.patterns.coding_flow.task import CodingTask, kvstore_task
-from tests.support.exception_repr_sites import sites_writing_a_repr
+from substrate.agents.testing.exception_repr_sites import sites_writing_a_repr
 
 _OLLAMA_V1 = "http://localhost:11434/v1"
 _CODERS = [
