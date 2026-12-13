@@ -16,7 +16,7 @@ from substrate import read_record
 
 EXIT_CONFIG = 64
 
-_err = Console(stderr=True, markup=False)
+error_console = Console(stderr=True, markup=False)
 
 
 @click.command()
@@ -28,17 +28,17 @@ def score(root: str, rule_name: str) -> None:
     per-speaker result. Closes the cheap-talk loop the grader instrument opens."""
     grades = [e["payload"] for e in read_record(Path(root)) if e.get("kind") == "Grade"]
     if not grades:
-        _err.print("[config] no Grade events here; run a topology with scoring on first")
+        error_console.print("[config] no Grade events here; run a topology with scoring on first")
         sys.exit(EXIT_CONFIG)
     try:
         rule = select_scoring_rule(rule_name)
     except Exception as exc:  # noqa: BLE001 - unknown rule -> clean config error
-        _err.print(f"[config] {exc}")
+        error_console.print(f"[config] {exc}")
         sys.exit(EXIT_CONFIG)
     try:
         losses = score_grades(grades, rule)
     except Exception as exc:  # noqa: BLE001 - any malformed Grade payload -> clean [config]
-        _err.print(f"[config] malformed Grade payload in record: {exc}")
+        error_console.print(f"[config] malformed Grade payload in record: {exc}")
         sys.exit(EXIT_CONFIG)
     by_speaker: dict[str, list[float]] = {}
     for claim, loss in losses.items():

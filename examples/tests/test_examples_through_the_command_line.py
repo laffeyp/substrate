@@ -25,35 +25,35 @@ _MODULE = Path(__file__).resolve().parent.parent / "ci_configurations.py"
 @pytest.mark.timeout(30)
 @pytest.mark.parametrize("name", sorted(CI_CONFIGURATIONS))
 def test_run_example_via_cli(tmp_path, name):
-    res = CliRunner().invoke(
+    result = CliRunner().invoke(
         main, ["run", "--topology-module", f"{_MODULE}:{name}", "--root", str(tmp_path / name)]
     )
-    assert res.exit_code == 0, f"{name}: {res.output}\n{res.exception!r}"
+    assert result.exit_code == 0, f"{name}: {result.output}\n{result.exception!r}"
     assert (tmp_path / name).exists()
 
 
 def test_unknown_example_errors_cleanly(tmp_path):
-    res = CliRunner().invoke(
+    result = CliRunner().invoke(
         main,
         ["run", "--topology-module", f"{_MODULE}:nonesuch", "--root", str(tmp_path / "x_nonesuch")],
     )
-    assert res.exit_code == 64
-    assert "no attribute 'nonesuch'" in res.output
+    assert result.exit_code == 64
+    assert "no attribute 'nonesuch'" in result.output
 
 
 def test_a_name_without_a_module_path_errors_cleanly(tmp_path):
-    res = CliRunner().invoke(
+    result = CliRunner().invoke(
         main, ["run", "--topology-module", "debate", "--root", str(tmp_path / "x_debate")]
     )
-    assert res.exit_code == 64
-    assert "path/to/module.py:attribute" in res.output
+    assert result.exit_code == 64
+    assert "path/to/module.py:attribute" in result.output
 
 
 @pytest.mark.parametrize("name", sorted(CI_CONFIGURATIONS))
 def test_tail_a_committed_record(name):
-    res = CliRunner().invoke(main, ["tail", str(record_path(name))])
-    assert res.exit_code == 0, res.output
-    assert "RunStarted" in res.output and "RunFinalised" in res.output
+    result = CliRunner().invoke(main, ["tail", str(record_path(name))])
+    assert result.exit_code == 0, result.output
+    assert "RunStarted" in result.output and "RunFinalised" in result.output
 
 
 def test_the_pair_coding_record_is_named_pair_coding():

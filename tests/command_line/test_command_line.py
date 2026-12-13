@@ -452,6 +452,8 @@ def test_the_verbs_are_the_ten_the_package_keeps():
 
 
 def test_the_topology_name_option_is_gone(tmp_path):
-    res = CliRunner().invoke(main, ["run", "--topology", "debate", "--root", str(tmp_path / "x")])
-    assert res.exit_code == 2
-    assert "No such option" in res.output
+    result = CliRunner().invoke(
+        main, ["run", "--topology", "debate", "--root", str(tmp_path / "x")]
+    )
+    assert result.exit_code == 2
+    assert "No such option" in result.output
