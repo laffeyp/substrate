@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The registration set and the topology registry (design §4.1).
+"""The registration set (design §4.1).
 
 A topology is a `declaration.Topology` value. `Topology.to_registration()` lowers it to the
 `Registration` defined here (the producer kinds, views, triggers, routes, initials, termination
 and baseline), which the runtime reads to drive the run. The kernel sits below `declaration`, so
-it names the one method it calls as the `Registrable` Protocol; a `Topology` satisfies it. The
-registry maps a name to a `Registrable` so the CLI can run a bundled one by name.
+it names the one method it calls as the `Registrable` Protocol; a `Topology` satisfies it.
 """
 
 from __future__ import annotations
@@ -89,16 +88,3 @@ class Registration:
 
 class Registrable(Protocol):
     def to_registration(self) -> Registration: ...
-
-
-_REGISTRY: dict[str, Registrable] = {}
-
-
-def register_topology(name: str, topology: Registrable) -> None:
-    _REGISTRY[name] = topology
-
-
-def get_topology(name: str) -> Registrable:
-    if name not in _REGISTRY:
-        raise KeyError(f"unknown topology {name!r}; registered: {sorted(_REGISTRY)}")
-    return _REGISTRY[name]

@@ -23,16 +23,13 @@ def main(ctx: click.Context) -> None:
 
 from . import (  # noqa: E402, F401
     conformance,
-    demo,
     inspect,
     install,
     narrate,
     replay,
     resume,
     run,
-    score,
     stats,
     tail,
-    topology,
     validate,
 )

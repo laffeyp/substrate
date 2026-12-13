@@ -7,7 +7,6 @@ from click.testing import CliRunner
 from msgspec import Struct
 
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.registration import register_topology
 from substrate.termination import threshold_count
 from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
@@ -152,11 +151,12 @@ def _run_record(tmp_path):
     return root
 
 
-def test_run_via_registry_prints_root_and_exits_zero(tmp_path):
-    register_topology("cli_count", _topo)
+def test_run_topology_module_prints_root_and_exits_zero(tmp_path):
     runner = CliRunner()
     root = tmp_path / "out"
-    res = runner.invoke(main, ["run", "--topology", "cli_count", "--root", str(root)])
+    res = runner.invoke(
+        main, ["run", "--topology-module", f"{__file__}:_topo", "--root", str(root)]
+    )
     assert res.exit_code == EXIT_OK
     assert str(root) in res.stdout
 
@@ -214,11 +214,10 @@ def test_run_topology_module_with_future_annotations_and_dataclass(tmp_path):
 
 
 def test_run_tail_streams_events(tmp_path):
-    register_topology("cli_count_tail", _topo)
     runner = CliRunner()
     root = tmp_path / "out"
     res = runner.invoke(
-        main, ["run", "--topology", "cli_count_tail", "--root", str(root), "--tail"]
+        main, ["run", "--topology-module", f"{__file__}:_topo", "--root", str(root), "--tail"]
     )
     assert res.exit_code == EXIT_OK
     assert str(root) in res.stdout
@@ -226,12 +225,19 @@ def test_run_tail_streams_events(tmp_path):
 
 
 def test_run_tail_verbose_includes_lifecycle(tmp_path):
-    register_topology("cli_count_tailv", _topo)
     runner = CliRunner()
     root = tmp_path / "out"
     res = runner.invoke(
         main,
-        ["run", "--topology", "cli_count_tailv", "--root", str(root), "--tail", "--verbose"],
+        [
+            "run",
+            "--topology-module",
+            f"{__file__}:_topo",
+            "--root",
+            str(root),
+            "--tail",
+            "--verbose",
+        ],
     )
     assert res.exit_code == EXIT_OK
     assert "substrate.RunFinalised" in res.stderr
@@ -428,3 +434,24 @@ def test_a_program_verb_is_not_a_command():
     result = CliRunner().invoke(main, ["chat"])
     assert result.exit_code != EXIT_OK
     assert "No such command" in result.output
+
+
+def test_the_verbs_are_the_ten_the_package_keeps():
+    assert sorted(main.commands) == [
+        "conformance",
+        "inspect",
+        "install",
+        "narrate",
+        "replay",
+        "resume",
+        "run",
+        "stats",
+        "tail",
+        "validate",
+    ]
+
+
+def test_the_topology_name_option_is_gone(tmp_path):
+    res = CliRunner().invoke(main, ["run", "--topology", "debate", "--root", str(tmp_path / "x")])
+    assert res.exit_code == 2
+    assert "No such option" in res.output

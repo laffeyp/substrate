@@ -247,8 +247,9 @@ uv run python -m pytest            # the full suite (about 1,700 tests; realmode
 uv run substrate conformance       # the release gate (includes the perf floor)
 ```
 
-With a pip install (`pip3 install --upgrade substrate-kernel`, then `python3 -m substrate install`), the
-bundled records replay without a checkout: `substrate demo replay code_review`.
+With a pip install (`pip3 install --upgrade substrate-kernel`, then `python3 -m substrate install`),
+`substrate conformance` runs the release gate without a checkout; the example records are in the
+repository's `examples/` folder.
 
 The committed records are deterministic CI-mode artifacts. For the same topologies
 driven by a real local LLM, see `docs/walkthroughs/README.md`.

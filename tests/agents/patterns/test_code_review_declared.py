@@ -21,8 +21,7 @@ from pathlib import Path
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences
-from substrate import topologies as bundled
-from substrate.topologies import _code_review
+from substrate.agents.patterns.code_review.ci_configuration import RECORD, ci_configuration
 
 _GOLDEN = Path(__file__).parent.parent.parent / "golden"
 
@@ -32,9 +31,9 @@ def _name_map(stem: str) -> dict[str, str]:
 
 
 async def test_code_review_declaration_equals_committed_record(tmp_path: Path) -> None:
-    committed = bundled.record_path("code_review")
+    committed = RECORD
     new_root = tmp_path / "code_review"
-    await Runtime(new_root).run(_code_review())
+    await Runtime(new_root).run(ci_configuration())
 
     kinds = {
         e["payload"]["producer"]["kind"]

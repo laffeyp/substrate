@@ -73,7 +73,7 @@ def install_command() -> None:
         if p
     )
     if on_path:
-        click.echo("substrate is ready: substrate demo replay code_review")
+        click.echo("substrate is ready: substrate conformance")
         return
     for profile in _profiles(home):
         line = (
@@ -88,4 +88,4 @@ def install_command() -> None:
         with profile.open("a", encoding="utf-8") as fh:
             fh.write(("\n" if text and not text.endswith("\n") else "") + line)
         click.echo(f"added {bin_dir} to PATH in {profile}")
-    click.echo("open a new terminal, then: substrate demo replay code_review")
+    click.echo("open a new terminal, then: substrate conformance")

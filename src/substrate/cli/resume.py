@@ -24,18 +24,16 @@ from ._common import (
     EXIT_SIGINT,
     _err,
     _load_attr,
-    _load_topology,
     _resume_maybe_tailing,
 )
 
 
 @main.command()
 @click.argument("root", type=click.Path(exists=True))
-@click.option("--topology", "topology_name", help="bundled topology name")
 @click.option(
     "--topology-module",
     "topology_module",
-    help="path/to/module.py:func — EXECUTES that module as code with your privileges "
+    help="path/to/module.py:attribute — EXECUTES that module as code with your privileges "
     "(no sandbox); only point it at code you trust",
 )
 @click.option(
@@ -53,7 +51,6 @@ from ._common import (
 )
 def resume(
     root: str,
-    topology_name: str | None,
     topology_module: str | None,
     input_spec: str,
     tail_live: bool,
@@ -69,13 +66,13 @@ def resume(
     The topology is re-resolved fresh (same factory the paused run used). Exit: 0 finalised,
     1 failed, 2 paused (paused again), 64 config, 65 lock contention, 130 SIGINT."""
     record_root = Path(root)
-    spec = topology_module or topology_name
+    spec = topology_module
     if not spec:
-        _err.print("[config] one of --topology or --topology-module is required")
+        _err.print("[config] --topology-module is required")
         click.echo(str(record_root))
         sys.exit(EXIT_CONFIG)
     try:
-        topology = _load_topology(spec)
+        topology = _load_attr(spec)
         event_factory = _load_attr(input_spec) if ":" in input_spec else None
         if event_factory is None:
             raise click.ClickException(

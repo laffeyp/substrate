@@ -26,8 +26,8 @@ prompt, or post-hoc stitch two monologues together. The shape arrives because th
 prompt wrote it. Pull the prompt and it disappears.
 
 The natural-conversation ablation makes the distinction runnable:
-`substrate demo replay natural_conversation` (instruments on) versus
-`natural_conversation_bare` (off). Same prompts, different dynamics. The delta is
+`substrate tail examples/natural_conversation/records/ci_mode.record` (instruments on) versus
+`examples/natural_conversation_bare/records/ci_mode.record` (off). Same prompts, different dynamics. The delta is
 the substrate.
 
 ## The axes a topology varies (the design space)
@@ -37,7 +37,7 @@ Every application is a point in this space (the precursor's "axes that vary"):
 role symmetry · goal alignment · participant count (N) · memory across rounds · information
 asymmetry · round cadence · output type per role.
 
-## Built (Phase 2) — runnable via `substrate run --topology <name>`
+## Built (Phase 2) — runnable via `substrate run --topology-module examples/ci_configurations.py:<name>`
 
 | Topology | Structural driver (what it instruments) | Primitives exercised |
 |---|---|---|
@@ -52,8 +52,8 @@ asymmetry · round cadence · output type per role.
 
 ## Built (application library) — substrate-ui's `orchestration/applications/`, launched via its `scripts/run_*.py`
 
-A separate track from the table above. These are not in the `substrate run --topology`
-registry (`BUNDLED`). They compose the primitives on real input, launch from a script,
+A separate track from the table above. These are not among the examples
+(`examples/ci_configurations.py`). They compose the primitives on real input, launch from a script,
 and each run lands as a replayable record.
 
 | Application | Structural driver | Composition |
