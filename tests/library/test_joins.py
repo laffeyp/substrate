@@ -84,9 +84,9 @@ def test_groups_by_key_and_keeps_view_order() -> None:
     j = _join(2)
     items = [_verdict(1, 0), _verdict(2, 0), _verdict(1, 1), _verdict(2, 1), _verdict(1, 2)]
     # the current event is round 2's first verdict: round 1's three do not count toward it
-    cur = items[1]
-    assert j.group(_raw(items[:2], cur)) == [items[1]]
-    assert not j.ready(_raw(items[:2], cur))
+    current = items[1]
+    assert j.group(_raw(items[:2], current)) == [items[1]]
+    assert not j.ready(_raw(items[:2], current))
     # round 1 has 3 (>= 2); its group is the round's verdicts in arrival order
     assert j.group(_raw(items, items[4])) == [items[0], items[2], items[4]]
     assert j.group_in(Ctx(_raw(items, items[4]), Verdict)) == [items[0], items[2], items[4]]
@@ -94,13 +94,13 @@ def test_groups_by_key_and_keeps_view_order() -> None:
 
 def test_whole_view_join_is_one_group_in_view_order() -> None:
     items = [{"i": 0}, {"i": 1}, {"i": 2}]
-    ctx = SimpleNamespace(
+    context = SimpleNamespace(
         views={"items": SimpleNamespace(value=lambda: items)},
         event=SimpleNamespace(payload=items[-1]),
         staged={},
     )
     j = Join(on=dict, view=ITEMS, count=3)
-    assert j.group(ctx) == items
-    assert j.ready(ctx)
-    assert not Join(on=dict, view=ITEMS, count=4).ready(ctx)
-    assert j.group_in(Ctx(ctx, dict)) == items
+    assert j.group(context) == items
+    assert j.ready(context)
+    assert not Join(on=dict, view=ITEMS, count=4).ready(context)
+    assert j.group_in(Ctx(context, dict)) == items
