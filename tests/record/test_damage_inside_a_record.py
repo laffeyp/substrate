@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 import substrate.kernel.log.record_writer as record_writer
-from substrate.kernel.errors import CRCMismatchError
+from substrate.kernel.errors import CRCMismatchError, SegmentDamagedError
 from substrate.kernel.external_event import append_at_rest
 from substrate.kernel.log import framing
 from substrate.kernel.log.live import LiveRecord
@@ -227,3 +227,16 @@ def test_a_bad_last_line_is_damage_only_once_a_good_line_follows_it(tmp_path: Pa
     hot.write_bytes(hot.read_bytes() + framing.frame(_envelope(5)))
     assert follower.read_new() == []
     assert follower.damage is not None and "line 4" in follower.damage
+
+
+async def test_the_error_carries_the_segment_the_line_and_the_seq(tmp_path: Path) -> None:
+    hot, count = await _paused_record(tmp_path / "rec")
+    index = _line_of("middle", count)
+    _flip_a_byte(hot, index)
+    with pytest.raises(SegmentDamagedError) as raised:
+        list(read_record(tmp_path / "rec"))
+    assert (raised.value.segment, raised.value.line, raised.value.expected_seq) == (
+        HOT_NAME,
+        index,
+        index,
+    )

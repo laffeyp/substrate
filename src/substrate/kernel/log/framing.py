@@ -123,7 +123,12 @@ def recover(
                 expected = int(frames[-1].get("seq", -1)) + 1 if frames else first_seq
                 line = first_line + len(frames) if first_line is not None else None
                 raise SegmentDamagedError(
-                    _damage_message(segment, line, expected), frames=frames, cut=offset
+                    _damage_message(segment, line, expected),
+                    frames=frames,
+                    cut=offset,
+                    segment=segment,
+                    line=line,
+                    expected_seq=expected,
                 ) from None
             break
         offset = nl + 1

@@ -38,10 +38,22 @@ class CRCMismatchError(SubstrateError):
 
 
 class SegmentDamagedError(CRCMismatchError):
-    def __init__(self, message: str, *, frames: list[dict[str, Any]], cut: int) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        frames: list[dict[str, Any]],
+        cut: int,
+        segment: str,
+        line: int | None,
+        expected_seq: int | None,
+    ) -> None:
         super().__init__(message)
         self.frames = frames
         self.cut = cut
+        self.segment = segment
+        self.line = line
+        self.expected_seq = expected_seq
 
 
 class RecordIncompleteError(SubstrateError):
