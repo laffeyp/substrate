@@ -18,7 +18,8 @@ from typing import Any, Final
 import msgspec
 import pytest
 from substrate.agents.testing.tool_arguments import positional
-from tests.support.tool_bytes import at_root, mask_root, observe
+from substrate.agents.testing.tool_arguments import at_root, mask_root
+from tests.support.tool_bytes import observe
 
 from substrate.agents.tools.shell_tool import Bash, bash
 from substrate.agents.tools.suite import file_and_shell_suite

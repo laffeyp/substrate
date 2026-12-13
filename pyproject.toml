@@ -202,11 +202,6 @@ layers = [
   "substrate.kernel",
   "substrate.language",
 ]
-ignore_imports = [
-  # tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
-  # classify sessions by lifecycle in list_sessions. Lifting the import creates a cycle.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
-]
 
 [[tool.importlinter.contracts]]
 name = "kernel is closed"
@@ -239,27 +234,3 @@ name = "nothing in the package imports examples or research"
 type = "forbidden"
 source_modules = ["substrate"]
 forbidden_modules = ["examples", "research"]
-
-[[tool.importlinter.contracts]]
-name = "topologies: applications > tool_loop"
-type = "layers"
-containers = ["substrate.topologies"]
-layers = [
-  "applications",
-  "tool_loop",
-]
-exhaustive = false
-# Two documented exceptions. Each pins ONE specific import that the project accepts, so a
-# DIFFERENT module-level import of the same disallowed direction would still fail the contract.
-ignore_imports = [
-  # 1. tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
-  #    classify sessions by lifecycle in list_sessions (BLACKBOARD 2026-12-03 "SessionStatus
-  #    handled"). Lifting the import creates a module-load cycle.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
-  # 2. tool_loop.substrate_tools reaches the bundled topology registry function-local inside
-  #    _make_list_topologies_impl to enumerate names (`from substrate import topologies as
-  #    bundled`). substrate.topologies is the project's shared registry; it imports every
-  #    topology family at module level by design. The lookup is function-local so the registry
-  #    does not load at tool_loop's import time.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies",
-]

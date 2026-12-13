@@ -42,6 +42,7 @@ from .kernel.errors import (
     UnsupportedPlatformError,
 )
 from .kernel.external_event import ExternalEvent, RecordNotAtRestError
+from .kernel.kinds import RunStatus
 from .kernel.log.live import LiveRecord, attach
 from .kernel.log.read_model import Record
 from .kernel.log.record_reader import read_record
@@ -60,6 +61,7 @@ from .kernel.log.read_model import Explanation
 from .record_views.graph import RunGraph, TopologyGraph, run_graph, topology_graph
 from .record_views.narration import NarrationLine, NarrationSummary, narrate, narration_summary
 from .record_views.provenance import decisions_between, explain_producer, trace_ancestry, view_at
+from .record_views.summary import run_name, terminal_output
 from .replay import ReplayError, ReplayResult, assert_replayable, replay
 from .termination import (
     all_completed,
@@ -111,6 +113,7 @@ __all__ = [
     "ExternalEvent",
     "Runtime",
     "RunResult",
+    "RunStatus",
     "Decision",
     "BufferView",
     "KindBuffer",
@@ -137,6 +140,8 @@ __all__ = [
     "assert_replayable",
     "Record",
     "read_record",
+    "run_name",
+    "terminal_output",
     "attach",
     "LiveRecord",
     "ReplayResult",

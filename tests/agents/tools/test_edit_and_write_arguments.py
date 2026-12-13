@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tests.support.tool_bytes import at_root, mask_root, observe
+from substrate.agents.testing.tool_arguments import at_root, mask_root
+from tests.support.tool_bytes import observe
 
 from tests.support.tool_argument_suite import file_and_shell_tools
 from tests.support.tool_argument_tables import pair, table_rows

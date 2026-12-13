@@ -115,6 +115,14 @@ RunResult(run_id, record_root, status, final_event, elapsed_seconds, finalisatio
 
 What `Runtime.run` and `Runtime.resume` return: the run's id, where its record lives, its `status`, the last `Event`, the elapsed seconds and the policy's finalisation payload. `status` is `RunStatus.FINALISED`, `PAUSED` or `FAILED`; `final_event` is the last Event on the Bus, or `None`.
 
+### `RunStatus`
+
+```python
+RunStatus.INCOMPLETE | RunStatus.PAUSED | RunStatus.FINALISED | RunStatus.FAILED
+```
+
+A run's state as a string enum: `str(RunStatus.FINALISED)` is `"finalised"`, so a status read from JSON compares equal to the member. `RunResult.status` and the daemon's status answers use it.
+
 ### `Decision`
 
 ```python
@@ -336,6 +344,22 @@ read_record(root, *, resolve_blobs=False) -> Iterator[dict]
 ```
 
 Every recoverable envelope of the record at `root`, in seq order, as stored. With `resolve_blobs=True`, a blob stub payload is replaced by the payload it stands for. Readers that consume payload contents pass `True`; integrity readers keep the default and see the record as written. It streams, so it suits a record too large to materialise.
+
+### `run_name`
+
+```python
+run_name(record_root) -> str | None
+```
+
+The name a run was started under, read from the `RunStarted` payload of the first frame at `record_root`. `None` when the record is unreadable, empty, does not open with `RunStarted`, or the run had no name.
+
+### `terminal_output`
+
+```python
+terminal_output(record_root) -> Any
+```
+
+The payload of the last application event of the record at `record_root`, skipping events in the reserved `substrate.` namespace. `None` when the record is unreadable or holds no application event.
 
 ### `attach`
 

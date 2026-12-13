@@ -22,6 +22,30 @@ from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.agents.tools.tool_arguments import arguments_schema, decode_arguments, ollama_tools
 
 
+def at_root(value: Any, root: Path) -> Any:
+    if isinstance(value, str):
+        return value.replace("<root>", str(root))
+    if isinstance(value, list):
+        return [at_root(v, root) for v in value]
+    if isinstance(value, tuple):
+        return tuple(at_root(v, root) for v in value)
+    if isinstance(value, dict):
+        return {at_root(k, root): at_root(v, root) for k, v in value.items()}
+    return value
+
+
+def mask_root(value: Any, root: Path) -> Any:
+    if isinstance(value, str):
+        return value.replace(str(root.resolve()), "<root>").replace(str(root), "<root>")
+    if isinstance(value, list):
+        return [mask_root(v, root) for v in value]
+    if isinstance(value, tuple):
+        return tuple(mask_root(v, root) for v in value)
+    if isinstance(value, dict):
+        return {mask_root(k, root): mask_root(v, root) for k, v in value.items()}
+    return value
+
+
 def golden_tool_schema(fixture: Path, name: str) -> dict[str, Any]:
     schemas: dict[str, dict[str, Any]] = json.loads(fixture.read_text())
     return schemas[name]
