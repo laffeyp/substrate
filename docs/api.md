@@ -697,6 +697,10 @@ A persistent record root is already locked by another runtime. Carries the advis
 
 A frame's recomputed crc32 does not match the stored one: a torn write.
 
+### `SegmentDamagedError`
+
+A `CRCMismatchError` for a line that fails its checksum with a good line after it in a segment: damage, not a torn tail. Carries `segment`, `line` (zero-based, or `None` when the read began mid-file), `expected_seq`, and `frames` and `cut`, the frames before the damage and the byte offset where they end. The file is not changed. Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_at_rest` for the open segment.
+
 ### `EmbeddedRunFailed`
 
 An embedded substrate's inner run did not finalise normally. Carries `inner_run_id` and `inner_root`. The outer runtime records one `ProducerFailed` for it.
