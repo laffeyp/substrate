@@ -26,7 +26,7 @@ from substrate.agents.tools.tool_arguments import (
     required_parameters,
     schema_for,
 )
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite

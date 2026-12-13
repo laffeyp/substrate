@@ -191,7 +191,6 @@ type = "layers"
 layers = [
   "substrate.cli",
   "substrate.conformance",
-  "substrate.session",
   "substrate.topologies",
   "substrate.tools",
   "substrate.models",
@@ -224,7 +223,7 @@ source_modules = [
   "substrate.agents.tools", "substrate.assay_format", "substrate.cli", "substrate.composition",
   "substrate.conformance", "substrate.failure", "substrate.home", "substrate.joins",
   "substrate.kernel", "substrate.language", "substrate.models", "substrate.predicates",
-  "substrate.record_views", "substrate.replay", "substrate.session", "substrate.termination",
+  "substrate.record_views", "substrate.replay", "substrate.termination",
   "substrate.testing", "substrate.tools", "substrate.topologies", "substrate.views",
 ]
 forbidden_modules = ["substrate.agents.testing"]

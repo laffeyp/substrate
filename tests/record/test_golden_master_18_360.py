@@ -1,16 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 360 — the Golden Master over all 18 committed CI-mode records.
+"""Sprint 360 — the Golden Master over the 14 committed CI-mode records of the bundled topologies.
 
-`test_session_topology_bundled.py` pins ONE topology (`session`): a fresh `ci_mode` run is
-`first_divergence`-equivalent to the record committed under its `records/ci_mode.record/`. This
-file generalises that to every bundled topology. The committed records are the master; a later
+A fresh `ci_mode` run is `first_divergence`-equivalent to the record committed under its
+`records/ci_mode.record/`. The committed records are the master; a later
 refactor stage that changes a topology's frames fails this test until it regenerates and
 re-commits that topology's record (`uv run python scripts/gen_topology_records.py`).
 
 The topology list is DRAWN FROM DISK — the `records/ci_mode.record/` directories under
 `src/substrate/topologies/` — not hand-typed, so a dropped topology is caught two ways: the count
-assertion (exactly 18) and the directory-vs-factory cross-check (every record directory has a
+assertion (exactly 14) and the directory-vs-factory cross-check (every record directory has a
 live BUNDLED factory and vice versa). A directory name maps to its BUNDLED factory key through
 `bundled.record_path`, which already carries the one rename in play (`pair_coding` directory <-
 `pair_coding_chunked` key).
@@ -27,15 +26,13 @@ import pytest
 
 from substrate.record_views.divergence import all_divergences, first_divergence
 from substrate import topologies as bundled
-from tests.support.ci_session import calculator_ci_session
-from tests.support.time_budget import run_as_recorded
+from substrate.agents.testing.time_budget import run_as_recorded
 
-_EXPECTED_16 = frozenset(
+_EXPECTED_14 = frozenset(
     {
         "adversarial_pair",
         "best_of_n_verified",
         "code_review",
-        "daily",
         "debate",
         "fanout_review",
         "game_of_life",
@@ -47,14 +44,12 @@ _EXPECTED_16 = frozenset(
         "prisoners_dilemma",
         "recursive_decomposition",
         "research_sweep",
-        "session",
     }
 )
 
 _SUBSTRATE_ROOT = Path(__file__).resolve().parent.parent.parent / "src" / "substrate"
 _TOPOLOGIES_ROOT = _SUBSTRATE_ROOT / "topologies"
 _PATTERNS_ROOT = _SUBSTRATE_ROOT / "agents" / "patterns"
-_SESSION_ROOT = _SUBSTRATE_ROOT / "session"
 
 
 def _record_directories() -> list[str]:
@@ -63,8 +58,6 @@ def _record_directories() -> list[str]:
         for root in (_TOPOLOGIES_ROOT, _PATTERNS_ROOT)
         for p in root.glob("*/records/ci_mode.record")
     ]
-    if (_SESSION_ROOT / "records" / "ci_mode.record").exists():
-        dirs.append("session")
     return sorted(dirs)
 
 
@@ -72,20 +65,19 @@ _DIR_TO_KEY: dict[str, str] = {
     bundled.record_path(key).parent.parent.name: key for key in bundled.names()
 }
 
-_CI_SESSION_RECORDS = ("daily", "session")
-_FACTORIES = set(_DIR_TO_KEY) | set(_CI_SESSION_RECORDS)
+_FACTORIES = set(_DIR_TO_KEY)
 
 _RECORD_DIRS: list[str] = _record_directories()
 
 
 def test_exactly_eighteen_topologies_with_committed_records() -> None:
-    assert len(_RECORD_DIRS) == 16, (
-        f"expected 16 committed ci_mode.record directories under {_TOPOLOGIES_ROOT}, "
+    assert len(_RECORD_DIRS) == 14, (
+        f"expected 14 committed ci_mode.record directories under {_TOPOLOGIES_ROOT}, "
         f"found {len(_RECORD_DIRS)}: {_RECORD_DIRS}"
     )
-    assert set(_RECORD_DIRS) == _EXPECTED_16, (
-        f"committed record directories differ from the card's 16 names; "
-        f"missing {_EXPECTED_16 - set(_RECORD_DIRS)}, extra {set(_RECORD_DIRS) - _EXPECTED_16}"
+    assert set(_RECORD_DIRS) == _EXPECTED_14, (
+        f"committed record directories differ from the card's 14 names; "
+        f"missing {_EXPECTED_14 - set(_RECORD_DIRS)}, extra {set(_RECORD_DIRS) - _EXPECTED_14}"
     )
     assert set(_RECORD_DIRS) == _FACTORIES, (
         f"record directories and BUNDLED factories disagree; "
@@ -102,7 +94,7 @@ async def test_fresh_ci_run_matches_committed_record(topology: str, tmp_path: Pa
     assert committed.exists(), f"{topology}: committed record missing at {committed}"
 
     fresh = tmp_path / f"{topology}-fresh"
-    factory = calculator_ci_session if key in _CI_SESSION_RECORDS else bundled.BUNDLED[key]
+    factory = bundled.BUNDLED[key]
     envelopes = await run_as_recorded(fresh, factory)
 
     diffs = all_divergences(envelopes, committed, {})

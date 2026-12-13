@@ -69,7 +69,7 @@ from .kernel.log.record_reader import (
 )
 from .kernel.names import ViewName
 from .kernel.producer import Producer
-from .kernel.registration import Budget, Cap, RegistrationError
+from .kernel.registration import Budget, Cap, Registration, RegistrationError
 from .kernel.route import Route, Slot
 from .kernel.run_result import RunResult, current_record_root
 from .kernel.runtime import Runtime
@@ -115,6 +115,7 @@ del _dist_version, PackageNotFoundError
 
 __all__ = [
     "Topology",
+    "Registration",
     "Producer",
     "Event",
     "Bus",

@@ -22,7 +22,7 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.errors import describe_error
 from substrate.record_views.divergence import error_sentinel
-from tests.support.exception_repr_sites import sites_writing_a_repr
+from substrate.agents.testing.exception_repr_sites import sites_writing_a_repr
 
 
 class Tick(Struct, frozen=True):

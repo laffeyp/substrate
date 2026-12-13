@@ -9,7 +9,7 @@ budget ending the run on a FinalAnswer rather than a silent stop.
 
 import pytest
 
-from examples.tool_loop import calculator
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
@@ -301,7 +301,6 @@ async def test_under_specified_tool_call_is_a_clear_typed_error(tmp_path):
 @pytest.mark.timeout(15)
 async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp_path):
     from substrate.agents.tools.tool import Tool
-    from examples.tool_loop.calculator import CALCULATOR
 
     suite = dict(CALCULATOR)
     suite["rogue"] = Tool(
@@ -355,10 +354,8 @@ async def test_wrap_up_calls_the_responder_with_no_tools(tmp_path, native):
 
     result = await Runtime(tmp_path / "run").run(
         tool_loop_topology(
-            model_step=model_step(
-                _Native() if native else _Text(), calculator.CALCULATOR, "add 1 and 1"
-            ),
-            tools=calculator.CALCULATOR,
+            model_step=model_step(_Native() if native else _Text(), CALCULATOR, "add 1 and 1"),
+            tools=CALCULATOR,
             deterministic=False,
             max_steps=2,
         )

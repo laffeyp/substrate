@@ -13,7 +13,7 @@ from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import first_divergence
 from substrate.topologies.game_of_life import blinker, game_of_life_topology
-from tests.support.time_budget import NO_BUDGET_US
+from substrate.agents.testing.time_budget import NO_BUDGET_US
 
 
 @pytest.mark.timeout(20)

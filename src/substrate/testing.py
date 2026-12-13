@@ -7,6 +7,8 @@ recorded run record (a root path) or any iterable of envelope dicts — so a
 confirmed-good run record is directly usable as a regression fixture, and the same
 assertions work on a live attached record.
 
+`frame` encodes one envelope as a record frame, for a test that writes a record by hand.
+
 `normalize` and `pin_frames` pin a run's whole frame stream against a committed JSON
 fixture: `normalize` scrubs per-run noise from the frames, `pin_frames` compares them with
 the fixture frame for frame.
@@ -20,6 +22,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from .kernel.log.framing import frame as frame
 from .kernel.log.record_reader import load_envelopes
 from .record_views.divergence import all_divergences, frame_sort_key
 

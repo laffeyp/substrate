@@ -172,8 +172,6 @@ def names() -> list[str]:
 
 
 def record_path(name: str) -> Path:
-    if name == "session":
-        return Path(__file__).resolve().parent.parent / "session" / "records" / "ci_mode.record"
     if name == "code_review":
         patterns = Path(__file__).resolve().parent.parent / "agents" / "patterns"
         return patterns / "code_review" / "records" / "ci_mode.record"

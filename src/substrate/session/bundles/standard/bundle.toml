@@ -1,9 +1,0 @@
-# The high guidance level (ROADMAP-2026-10-10-guidance-levels, sprint K287): the working and
-# writing standard, on top of the harness. Started as a copy of one operator's Claude Code setup
-# (K275); K287 made it generic: no model, vendor or person named, no operator's memory index, one
-# voice. Tool names are Substrate's (read_file, web_fetch, delegate, skill).
-[bundle]
-name = "standard"
-description = "High guidance: harness rules, plus the full working and writing standard."
-schema_version = 1
-extends = ["harness"]

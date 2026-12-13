@@ -11,8 +11,6 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import Any, Final
 
-from msgspec import Struct
-
 from substrate.agents.model_call import Responder
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall
@@ -24,36 +22,10 @@ from substrate.agents.tool_loop.model_step import (
     trailing_failures,
 )
 from substrate.agents.tool_loop.model_step import model_step as responder_model_step
-from substrate.agents.tools.tool import Tool, ToolContext
+from substrate.agents.testing.calculator import CALCULATOR
 
-TOOL_NAME_ADD: Final[str] = "add"
-TOOL_NAME_MUL: Final[str] = "mul"
 WALKTHROUGH_MODEL: Final[str] = "llama3.2:1b"
 WALKTHROUGH_TASK: Final[str] = "Use the available tools to help."
-
-
-class Add(Struct, frozen=True):
-    a: float
-    b: float
-
-
-class Mul(Struct, frozen=True):
-    a: float
-    b: float
-
-
-def _add(arguments: Add, context: ToolContext | None = None) -> int:
-    return int(arguments.a) + int(arguments.b)
-
-
-def _mul(arguments: Mul, context: ToolContext | None = None) -> int:
-    return int(arguments.a) * int(arguments.b)
-
-
-CALCULATOR: dict[str, Tool] = {
-    "add": Tool(TOOL_NAME_ADD, "add(a, b) -> a+b", True, _add, args_type=Add),
-    "mul": Tool(TOOL_NAME_MUL, "mul(a, b) -> a*b", True, _mul, args_type=Mul),
-}
 
 
 def model_step(script: list[tuple[str, list[Any]]] | None = None) -> ModelStep:
