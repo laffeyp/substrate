@@ -27,7 +27,6 @@ from substrate.record_views.graph import topology_graph
 from substrate.kernel.log.read_model import Record
 from tests.record.support import TOPOLOGIES, committed_record
 
-_ROOT = Path(__file__).resolve().parent.parent.parent
 _ALL = sorted(TOPOLOGIES)
 
 
@@ -126,8 +125,10 @@ def test_no_run_started_is_a_typed_error() -> None:
         Record.of([{"seq": 0, "kind": "NotARunStart", "payload": {}}]).topology()
 
 
-def test_vocabulary_is_v08_with_its_ratified_proposals_and_the_stamp_is_08() -> None:
-    signals = _ROOT / "process" / "signals"
+def test_vocabulary_is_v08_with_its_ratified_proposals_and_the_stamp_is_08(
+    repository_root: Path,
+) -> None:
+    signals = repository_root / "process" / "signals"
     current = json.loads((signals / "current.json").read_text())
     assert current["version"] == "0.8" and current["prior_version"] == "0.7"
     runstarted = next(t for t in current["tags"] if t["name"] == "substrate.RunStarted")

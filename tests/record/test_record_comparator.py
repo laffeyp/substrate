@@ -30,7 +30,6 @@ from substrate.record_views.divergence import all_divergences, first_divergence,
 from tests.record.support import TOPOLOGIES, committed_record
 
 _COMMITTED_RECORD = committed_record("round_robin")
-_NAME_MAP_FILE = Path(__file__).resolve().parent.parent / "golden" / "name_map.json"
 
 
 def _committed_envs() -> list[dict[str, Any]]:
@@ -61,10 +60,12 @@ async def _fresh_round_robin_root(tmp_path: Path) -> Path:
 # ── 1. two equivalent records -> empty list ──────────────────────────────────────
 
 
-async def test_equivalent_records_give_empty_list(tmp_path: Path) -> None:
+async def test_equivalent_records_give_empty_list(tmp_path: Path, repository_root: Path) -> None:
     assert _COMMITTED_RECORD.exists(), f"committed record missing at {_COMMITTED_RECORD}"
     fresh = await _fresh_round_robin_root(tmp_path)
-    name_map = load_name_map(_NAME_MAP_FILE)  # the committed stage-1 map: {}
+    name_map = load_name_map(
+        repository_root / "tests" / "golden" / "name_map.json"
+    )  # the committed stage-1 map: {}
     assert name_map == {}
     diffs = all_divergences(fresh, _COMMITTED_RECORD, name_map)
     print(f"[demo 1] fresh run vs committed, empty map -> {len(diffs)} differences")

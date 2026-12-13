@@ -20,10 +20,10 @@ from substrate.record_views.provenance import decisions_between, view_at
 from substrate.replay import assert_replayable, replay
 from substrate.views import KindCount
 from substrate.kernel.log.read_model import Record
-from tests.record.support import TOPOLOGIES, committed_record
+from tests.record.support import RECORDS_DIRECTORY, TOPOLOGIES, committed_record
 
 RECORDS = [committed_record(name) for name in TOPOLOGIES] + [
-    Path(__file__).resolve().parents[1] / "golden" / "parked_session.record"
+    RECORDS_DIRECTORY.parents[1] / "golden" / "parked_session.record"
 ]
 
 
