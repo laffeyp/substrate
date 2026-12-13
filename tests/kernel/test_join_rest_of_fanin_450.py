@@ -2,40 +2,21 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 450 — research_sweep, code_review and code_evolution build their fan-in with `Join`.
 
-Observation: each gated producer (critic / judge / breeder) fires once at the nth item, with the
-items the inline arithmetic gave it. The grouped case (code_evolution) fires once per generation
-at that generation's nth fitness. Unit: the whole-View key (no `key`) is one group over the View
-in arrival order, and a typed View (`kind_buffer`, Struct items) groups with a payload-mapping key.
+Observation: each gated producer (critic / breeder) fires once at the nth item, with the items
+the inline arithmetic gave it. The grouped case (code_evolution) fires once per generation at that
+generation's nth fitness.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from types import SimpleNamespace
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import Ctx
-from substrate.joins import Join
 from substrate.topologies import _research_sweep_ci
 from substrate.topologies.code_evolution import ci_responders, code_evolution_topology
-from substrate.agents.patterns.code_review import CRITIQUES
 from tests.support.code_evolution_task import GENOME, TASK
 from tests.support.trigger_firings import firings
-
-
-def test_whole_view_join_is_one_group_in_view_order() -> None:
-    items = [{"i": 0}, {"i": 1}, {"i": 2}]
-    ctx = SimpleNamespace(
-        views={"critiques": SimpleNamespace(value=lambda: items)},
-        event=SimpleNamespace(payload=items[-1]),
-        staged={},
-    )
-    j = Join(on=dict, view=CRITIQUES, count=3)
-    assert j.group(ctx) == items
-    assert j.ready(ctx)
-    assert not Join(on=dict, view=CRITIQUES, count=4).ready(ctx)
-    assert j.group_in(Ctx(ctx, dict)) == items
 
 
 async def test_research_sweep_critic_fires_once_at_the_nth_finding(tmp_path: Path) -> None:

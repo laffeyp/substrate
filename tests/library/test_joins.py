@@ -3,15 +3,37 @@
 """Sprint 449 — `Join`, the named fan-in (stage 9, card 1).
 
 Unit: `Join.ready` is false at count-1 and true at count, grouped by `key`, on both trigger APIs
-(the raw `TriggerContext` and the typed `Ctx`).
+(the raw `TriggerContext` and the typed `Ctx`); with no `key` the whole View is one group.
 """
 
 from types import SimpleNamespace
 from typing import Any
 
-from substrate.kernel.trigger import Ctx
+from msgspec import Struct
+
 from substrate.joins import Join
-from substrate.agents.patterns.best_of_n import VERDICTS, Verdict
+from substrate.kernel.names import ViewName
+from substrate.kernel.trigger import Ctx
+from substrate.kernel.view import View
+from substrate.views import KindBuffer
+
+
+class Verdict(Struct, frozen=True):
+    round: int
+    slot: int
+    passed: bool
+    returncode: int
+    summary: str
+    source: str
+
+
+VERDICTS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName("verdicts"), lambda: KindBuffer("Verdict"), lambda raw: tuple(raw)
+)
+
+ITEMS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName("items"), lambda: KindBuffer("dict"), lambda raw: tuple(raw)
+)
 
 
 def _verdict(rnd: int, slot: int) -> dict[str, Any]:
@@ -68,3 +90,17 @@ def test_groups_by_key_and_keeps_view_order() -> None:
     # round 1 has 3 (>= 2); its group is the round's verdicts in arrival order
     assert j.group(_raw(items, items[4])) == [items[0], items[2], items[4]]
     assert j.group_in(Ctx(_raw(items, items[4]), Verdict)) == [items[0], items[2], items[4]]
+
+
+def test_whole_view_join_is_one_group_in_view_order() -> None:
+    items = [{"i": 0}, {"i": 1}, {"i": 2}]
+    ctx = SimpleNamespace(
+        views={"items": SimpleNamespace(value=lambda: items)},
+        event=SimpleNamespace(payload=items[-1]),
+        staged={},
+    )
+    j = Join(on=dict, view=ITEMS, count=3)
+    assert j.group(ctx) == items
+    assert j.ready(ctx)
+    assert not Join(on=dict, view=ITEMS, count=4).ready(ctx)
+    assert j.group_in(Ctx(ctx, dict)) == items

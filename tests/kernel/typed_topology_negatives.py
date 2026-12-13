@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Four wiring mistakes the typed declaration turns into mypy --strict errors (sprint 365,
-the observation contract's second leg). This module is NOT collected by pytest (leading
-underscore) and NOT part of the mypy gate (the gate checks src/substrate only); it holds
-deliberate type errors, run through mypy by test_typed_topology_365.py, which asserts each
-mistake is flagged on its line. Adapted from the prototype's negative.py.
+the observation contract's second leg). This module is NOT collected by pytest (its name
+does not start with test_) and NOT part of the mypy gate (the gate checks src/substrate only); it
+holds deliberate type errors, run through mypy by tests/kernel/test_typed_topology.py, which asserts
+each mistake is flagged on its line. Adapted from the prototype's negative.py.
 
 The four are, from the design review r3 "Test rewrite of the ensemble topology": an input
 mapping returning the wrong type for the started Producer; a predicate reading a misspelled
@@ -21,7 +21,7 @@ from msgspec import Struct
 from substrate.kernel.producer import Producer
 from substrate.kernel.trigger import Trigger
 from substrate.views import kind_buffer
-from substrate.topologies.r1_ensemble_declared import Adjudicate, Candidate, Verdict
+from tests.support.typed_ensemble import Adjudicate, Candidate, Verdict
 
 
 class Wrong(Struct, frozen=True):

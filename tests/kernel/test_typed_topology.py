@@ -35,7 +35,7 @@ from substrate.kernel.trigger import Trigger
 from substrate.views import kind_buffer
 from substrate.agents.deterministic_responder import DeterministicResponder
 
-from substrate.topologies.r1_ensemble_declared import (
+from tests.support.typed_ensemble import (
     Candidate,
     Verdict,
     adjudicator,
@@ -43,7 +43,7 @@ from substrate.topologies.r1_ensemble_declared import (
     member,
 )
 
-_NEGATIVES = Path(__file__).parent.parent / "_typed_topology_negatives_365.py"
+_NEGATIVES = Path(__file__).parent / "typed_topology_negatives.py"
 
 
 def _members() -> Mapping[str, DeterministicResponder]:
