@@ -18,6 +18,11 @@ A bad line with a good line after it in the open segment is damage, not a torn t
   line of error and exit 1, not a traceback.
 - **Live follower.** `LiveRecord` gives the frames before the damage and sets `damage` to the
   message; a partial last line is a write in progress and sets nothing.
+  At damage it stops: a bad line in a sealed segment, the last line too, is damage, no later
+  segment is read, and every later read names the same line. Before, it went on to the next segment.
+- **Guides and scripts.** The tutorial, the topology guide and the tool-loop guide import names that
+  exist, and a test holds them to it; `scripts/run_tool_agent.py`, `scripts/eval_agent_models.py` and
+  `research/scripts/agency_assay.py` build their tools again.
 
 ## 1.1.2 — 2026-10-08
 

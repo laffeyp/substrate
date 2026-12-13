@@ -102,6 +102,13 @@ def _damage_message(segment: str, line: int | None, expected_seq: int | None) ->
     )
 
 
+def sealed_damage_message(segment: str, line: int, expected_seq: int) -> str:
+    return (
+        f"damage in {segment} at line {line}: a sealed segment holds a line that is cut short or "
+        f"fails its checksum; expected seq {expected_seq}. The file is left as it is."
+    )
+
+
 def recover(
     data: bytes,
     *,

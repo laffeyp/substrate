@@ -240,3 +240,36 @@ async def test_the_error_carries_the_segment_the_line_and_the_seq(tmp_path: Path
         index,
         index,
     )
+
+
+def _rolled(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    line_bytes = len(framing.frame(_envelope(0)))
+    monkeypatch.setattr(record_writer, "SEGMENT_MAX_BYTES", line_bytes * 5 - 1)
+    _written(root, 8)
+    sealed = [p for p in sorted(root.glob("events-*.jsonl")) if ".open." not in p.name]
+    assert [path.read_bytes().count(b"\n") for path in sealed] == [5]
+    return sealed[0]
+
+
+@pytest.mark.parametrize("line", [0, 2, 4])
+def test_a_follower_stops_at_damage_in_a_sealed_segment_and_keeps_saying_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, line: int
+) -> None:
+    sealed = _rolled(tmp_path, monkeypatch)
+    _flip_a_byte(sealed, line)
+    follower = LiveRecord(tmp_path, poll_ms=1)
+    assert [e["seq"] for e in follower.read_new()] == list(range(line))
+    first = follower.damage
+    assert first is not None
+    assert sealed.name in first and f"line {line}" in first and f"expected seq {line}" in first
+    assert follower.read_new() == []
+    assert follower.damage == first
+
+
+def test_a_follower_reads_a_whole_rolled_record_without_damage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _rolled(tmp_path, monkeypatch)
+    follower = LiveRecord(tmp_path, poll_ms=1)
+    assert [e["seq"] for e in follower.read_new()] == list(range(8))
+    assert follower.damage is None

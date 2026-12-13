@@ -40,7 +40,7 @@ def _workspace_suite(root: Path) -> dict[str, Tool]:
     return file_and_shell_suite(
         root,
         owner=str(root.resolve()),
-        tasks=TaskTable(),
+        tasks=TaskTable(root / "tasks"),
         environment_exclusions=frozenset(),
     )
 

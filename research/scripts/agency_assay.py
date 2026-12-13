@@ -99,7 +99,7 @@ async def _score_one(
     suite = file_and_shell_suite(
         workdir,
         owner=str(workdir.resolve()),
-        tasks=TaskTable(),
+        tasks=TaskTable(workdir / "tasks"),
         environment_exclusions=frozenset(),
     )
     try:

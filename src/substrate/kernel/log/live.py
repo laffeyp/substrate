@@ -9,12 +9,14 @@ as the writer appends. The follower's contract is satisfied BY CONSTRUCTION (F-P
   - it NEVER takes the persistent-bus lock,
   - it NEVER signals the writer.
 
-Sealed segments are read in full (immutable forever). The hot (`.open`) segment is
+Sealed segments are read in full (immutable forever). A line in one that is cut short or fails its
+checksum is damage wherever it stands, the last line too. The hot (`.open`) segment is
 tailed: read complete newline-terminated lines, CRC-verify each (the same §3.3 check as
 recovery), and IGNORE the trailing partial line (a frame the writer has not finished).
 A complete line that fails its checksum with a good line after it is damage, never a line
 still being written: the follower gives the frames before it and sets `damage` to the
-message; a bad last line with nothing after it waits, as a torn tail does.
+message; a bad last line with nothing after it waits, as a torn tail does. At damage the follower
+stops: it gives no later frame or segment, and every later read names the same line.
 Change detection is polling: the hot segment is append-only, so `stat().st_size` growth
 is a complete signal that there is more to read (`POLL_INTERVAL_MS`, default 100).
 
@@ -51,7 +53,7 @@ class LiveRecord:
         self.runs_seen = 0
         self.last_kind: str | None = None
 
-    def _read_segment_new(self, path: Path) -> Iterator[dict[str, Any]]:
+    def _read_segment_new(self, path: Path, *, sealed: bool) -> Iterator[dict[str, Any]]:
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
         try:
             fd = os.open(path, flags)
@@ -75,6 +77,10 @@ class LiveRecord:
         except SegmentDamagedError as damaged:
             frames, consumed = damaged.frames, damaged.cut
             self.damage = str(damaged)
+        if sealed and self.damage is None and consumed < len(window):
+            self.damage = framing.sealed_damage_message(
+                path.name, read_so_far + len(frames), self._next_seq + len(frames)
+            )
         self._cursors[idx] = start + consumed
         self._lines[idx] = read_so_far + len(frames)
         if frames:
@@ -90,10 +96,12 @@ class LiveRecord:
         self.damage = None
         out: list[dict[str, Any]] = []
         for seg in sealed_segments(self.root):
-            out.extend(self._read_segment_new(seg))
-        hot = hot_segment(self.root)
+            out.extend(self._read_segment_new(seg, sealed=True))
+            if self.damage is not None:
+                break
+        hot = hot_segment(self.root) if self.damage is None else None
         if hot is not None:
-            out.extend(self._read_segment_new(hot))
+            out.extend(self._read_segment_new(hot, sealed=False))
         for env in out:
             self.last_kind = env.get("kind")
             if self.last_kind == RUN_FINALISED:

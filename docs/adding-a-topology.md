@@ -30,9 +30,20 @@ from collections.abc import AsyncIterator
 
 from msgspec import Struct
 
-from substrate import api
-from substrate.adapters import DeterministicResponder, ModelRequest, Responder
-from substrate.declaration import Initial, Producer, Topology, Trigger, completed, kind_buffer
+from substrate import (
+    Initial,
+    Once,
+    Producer,
+    Topology,
+    Trigger,
+    all_completed,
+    any_of,
+    cancel_all_others,
+    completed,
+    kind_buffer,
+)
+from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.agents.model_call import ModelRequest, Responder
 
 
 # 1. The events. Producer event schemas are frozen msgspec Structs. The bus validates every
@@ -91,13 +102,13 @@ def review_poll(responder: Responder | None = None) -> Topology:
                 start=summ,
                 when=lambda c: len(c[notes]) >= 2,  # both reviewers in
                 input=lambda c: Summarize(c[notes]),  # recorded; the Producer gets its own copy
-                policy=api.Once(),                  # fire once, not per Note
+                policy=Once(),                      # fire once, not per Note
             ),
         ),
         initial=tuple(Initial(p, None) for p in reviewers),  # initial Producers start at run begin
-        termination=api.any_of(                     # finalise when the summarizer completes
-            api.cancel_all_others(completed(summ)),  # (and cancel anything still running),
-            api.all_completed(),                    # or when every Producer has ended
+        termination=any_of(                     # finalise when the summarizer completes
+            cancel_all_others(completed(summ)),  # (and cancel anything still running),
+            all_completed(),                    # or when every Producer has ended
         ),
     )
 
@@ -149,7 +160,7 @@ topology = review_poll()                                # CI default: Determinis
 live = review_poll(OllamaResponder("llama3.2:1b"))      # a walkthrough: the same declaration, a real model
 ```
 
-`OllamaResponder` is in `substrate.adapters`. The rebuilt adapter sets `think=False` plus `num_ctx` plus retry so real local models work. `code_review.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `src/substrate/reference/walkthrough.py` runs the three reference topologies for real.
+`OllamaResponder` is in `substrate.agents.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `code_review.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `examples/spec_references/walkthrough.py` runs the three reference topologies for real.
 
 The catalogue's rule of thumb: a Producer is a **model** only where the work is generative or judgement — a reviewer, a writer, a debater. Everything deterministic (a validator, a payoff calculator, a typechecker, a transform) is plain code. Producers are heterogeneous by design. Reaching for a model to do a deterministic job is the wrong tool.
 
@@ -167,7 +178,7 @@ Three mechanical steps follow, mirroring every shipped topology.
 
 - `src/substrate/agents/patterns/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
 - `examples/ci_configurations.py` — the CI configuration of each example, and how a record is regenerated.
-- `src/substrate/declaration.py` — `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
+- `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
 - `src/substrate/agents/patterns/coding_flow/__init__.py` — a `Topology` composed from `best_of_n_fragment`.
 - `docs/api.md` — the full public surface: `Subscription`, the firing policies, the standard Views and policies, the record/inspection functions.
 - `docs/specs/product_spec/draft7.md` §8 — the dual-mode discipline, normatively.

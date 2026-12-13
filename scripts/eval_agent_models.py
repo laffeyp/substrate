@@ -75,7 +75,7 @@ async def _run_one(model: str, template: str, judge) -> tuple[str, int, str]:  #
     suite = file_and_shell_suite(
         wd,
         owner=str(wd.resolve()),
-        tasks=TaskTable(),
+        tasks=TaskTable(wd / "tasks"),
         environment_exclusions=frozenset(),
     )
     await Runtime(wd / "run").run(
