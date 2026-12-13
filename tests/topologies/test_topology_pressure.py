@@ -90,7 +90,7 @@ def test_cli_inspect_and_tail_committed_record(name):
         ),
     ],
 )
-async def test_topology_runs_are_log_equivalent(tmp_path, name, thunk):
+async def test_bundled_topologies_are_log_equivalent(tmp_path, name, thunk):
     await Runtime(tmp_path / "a").run(thunk())
     await Runtime(tmp_path / "b").run(thunk())
     div = first_divergence(tmp_path / "a", tmp_path / "b")

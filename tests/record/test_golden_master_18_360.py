@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 360 — the Golden Master over the 14 committed CI-mode records of the bundled topologies.
+"""Sprint 360 — the Golden Master over the 11 committed CI-mode records of the bundled topologies.
 
 A fresh `ci_mode` run is `first_divergence`-equivalent to the record committed under its
 `records/ci_mode.record/`. The committed records are the master; a later
@@ -28,13 +28,11 @@ from substrate.record_views.divergence import all_divergences, first_divergence
 from substrate import topologies as bundled
 from substrate.agents.testing.time_budget import run_as_recorded
 
-_EXPECTED_14 = frozenset(
+_EXPECTED_11 = frozenset(
     {
         "adversarial_pair",
-        "best_of_n_verified",
         "code_review",
         "debate",
-        "fanout_review",
         "game_of_life",
         "game_of_life_glider",
         "intel_asymmetry",
@@ -43,7 +41,6 @@ _EXPECTED_14 = frozenset(
         "pair_coding",
         "prisoners_dilemma",
         "recursive_decomposition",
-        "research_sweep",
     }
 )
 
@@ -70,21 +67,21 @@ _FACTORIES = set(_DIR_TO_KEY)
 _RECORD_DIRS: list[str] = _record_directories()
 
 
-def test_exactly_eighteen_topologies_with_committed_records() -> None:
-    assert len(_RECORD_DIRS) == 14, (
-        f"expected 14 committed ci_mode.record directories under {_TOPOLOGIES_ROOT}, "
+def test_exactly_eleven_topologies_with_committed_records() -> None:
+    assert len(_RECORD_DIRS) == 11, (
+        f"expected 11 committed ci_mode.record directories under {_TOPOLOGIES_ROOT}, "
         f"found {len(_RECORD_DIRS)}: {_RECORD_DIRS}"
     )
-    assert set(_RECORD_DIRS) == _EXPECTED_14, (
-        f"committed record directories differ from the card's 14 names; "
-        f"missing {_EXPECTED_14 - set(_RECORD_DIRS)}, extra {set(_RECORD_DIRS) - _EXPECTED_14}"
+    assert set(_RECORD_DIRS) == _EXPECTED_11, (
+        f"committed record directories differ from the card's 11 names; "
+        f"missing {_EXPECTED_11 - set(_RECORD_DIRS)}, extra {set(_RECORD_DIRS) - _EXPECTED_11}"
     )
     assert set(_RECORD_DIRS) == _FACTORIES, (
         f"record directories and BUNDLED factories disagree; "
         f"directories without a factory {set(_RECORD_DIRS) - _FACTORIES}, "
         f"factories without a directory {_FACTORIES - set(_RECORD_DIRS)}"
     )
-    assert len(bundled.names()) == 14
+    assert len(bundled.names()) == 11
 
 
 @pytest.mark.parametrize("topology", _RECORD_DIRS)

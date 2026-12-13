@@ -1,6 +1,6 @@
 # Application catalogue (Phase 2, sprint-100)
 
-*The runnable application library is [applications.md](applications.md). This file
+*The runnable application library lives in substrate-ui, in `orchestration/applications/`. This file
 is the strategic catalogue behind it.*
 
 What the substrate is for, in two lists: the 12 topologies shipped in the `BUNDLED`
@@ -50,7 +50,7 @@ asymmetry · round cadence · output type per role.
 | `natural_conversation` (+`_bare`) | the emergence ablation: common-ground + repair + scoring instruments toggled | conversation + 3 instruments (Producer+View+Route), the cheap-talk scoring loop |
 | `adversarial_pair` | writer vs vulnerability-finder, attempt-count-bounded refinement loop (GAN/red-team) | View-of-buffer + predicate-bounded loop |
 
-## Built (application library) — launched via `scripts/run_*.py`, documented in [applications.md](applications.md)
+## Built (application library) — substrate-ui's `orchestration/applications/`, launched via its `scripts/run_*.py`
 
 A separate track from the table above. These are not in the `substrate run --topology`
 registry (`BUNDLED`). They compose the primitives on real input, launch from a script,

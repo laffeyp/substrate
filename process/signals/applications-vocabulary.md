@@ -8,7 +8,7 @@ it REAL not nominal"), and `Finding`/`Gaps` are exactly the generic names a seco
 This doc locks them now and registers the home so a future topology reconciles against it rather than
 colliding. Strict validator-extras (project posture).
 
-Home: `src/substrate/topologies/applications/` (registered in `process/WORKING_AGREEMENT.md`).
+Home: substrate-ui `orchestration/applications/` (registered in its `WORKING_AGREEMENT.md`).
 
 ## fanout_review — reuses code_review's records + one record-completeness kind
 
@@ -50,4 +50,4 @@ declare a colliding kind. If a second consumer appears, extract these to a NEUTR
 
 - Signal: the kinds above + code_review's/best_of_n's for the composing apps; each app's contract test
   asserts the kinds, their order, AND the model-facing text (F-11), plus the `ModelUsage` count (F-18).
-- Artifact: `ruff`/`ruff format --check`/`mypy --strict` clean across `topologies/applications/`.
+- Artifact: `ruff`/`ruff format --check`/`mypy --strict` clean across substrate-ui `orchestration/applications/`.

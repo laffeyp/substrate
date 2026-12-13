@@ -1,20 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 379 — code_review and fanout_review converted to frozen ``Topology`` declarations.
+"""Sprint 379 — code_review converted to a frozen ``Topology`` declaration.
 
-Stage 5, group 4 of the substrate refactor. Both topologies have a committed ``ci_mode`` record,
-so the equivalence compares a fresh CI run of the converted declaration against the OLD committed
-record under a committed old->new derived-name map (card 359's ``all_divergences``): the only
-differences the conversion introduces are ``fingerprint.qualname`` (the factory ``<lambda>`` becomes
-the body function it returned), all carried by the map. The reviewer kinds (``reviewer-<role>``),
-the ``judge`` kind, the ``critiques`` View and the ``adjudicate`` Trigger id are unchanged, so the
-maps carry only the qualnames.
+Stage 5, group 4 of the substrate refactor. The topology has a committed ``ci_mode`` record, so the
+equivalence compares a fresh CI run of the converted declaration against the OLD committed record
+under a committed old->new derived-name map (card 359's ``all_divergences``): the only differences
+the conversion introduces are ``fingerprint.qualname`` (the factory ``<lambda>`` becomes the body
+function it returned), all carried by the map. The reviewer kinds (``reviewer-<role>``), the
+``judge`` kind, the ``critiques`` View and the ``adjudicate`` Trigger id are unchanged, so the map
+carries only the qualnames.
 
-fanout_review composes code_review's declaration as a ``Fragment`` (``Topology.as_fragment()``),
-carrying over its reviewer initials and termination and adding only the ``subject`` Producer — so
-converting code_review changes fanout_review's record too; both are checked here.
-
-The two maps are committed under ``tests/golden/name_map_{code_review,fanout_review}_379.json``.
+The map is committed under ``tests/golden/name_map_code_review_379.json``.
 """
 
 from __future__ import annotations

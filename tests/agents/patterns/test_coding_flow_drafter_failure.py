@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Characterization of the research_sweep reader/critic/synthesizer and the coding_flow drafter
-failure output (sprint 456).
+"""Characterization of the coding_flow drafter failure output (sprint 456).
 
-Pins, at the body level, the exact event sequence each body yields when its model call raises, and
-when it succeeds. Written against the old inline-catch bodies FIRST; the `on_failure`-wrapped bodies
+Pins, at the body level, the exact event sequence the body yields when its model call raises, and
+when it succeeds. Written against the old inline-catch body FIRST; the `on_failure`-wrapped body
 must reproduce the same events. A failing call yields NO ModelUsage: the usage yield sits after a
-successful `respond`. research_sweep names the failure by `type(exc).__name__`; coding_flow by
-`describe_error(exc)` (type, message, cause chain).
+successful `respond`. coding_flow names the failure by `describe_error(exc)` (type, message, cause
+chain).
 """
 
 from __future__ import annotations

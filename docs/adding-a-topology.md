@@ -168,6 +168,6 @@ Three mechanical steps follow, mirroring every shipped topology.
 - `src/substrate/agents/patterns/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
 - `src/substrate/topologies/bundled.py` — how topologies register.
 - `src/substrate/declaration.py` — `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
-- `src/substrate/topologies/applications/fanout_review.py` — a `Topology` composed from another through `as_fragment()`.
+- `src/substrate/agents/patterns/coding_flow/__init__.py` — a `Topology` composed from `best_of_n_fragment`.
 - `docs/api.md` — the full public surface: `Subscription`, the firing policies, the standard Views and policies, the record/inspection functions.
 - `docs/specs/product_spec/draft7.md` §8 — the dual-mode discipline, normatively.
