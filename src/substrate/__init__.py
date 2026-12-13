@@ -42,7 +42,7 @@ from .kernel.errors import (
     UnsupportedPlatformError,
 )
 from .kernel.external_event import ExternalEvent, RecordNotAtRestError
-from .kernel.kinds import RunStatus
+from .kernel.kinds import RUN_FINALISED, RunStatus
 from .kernel.log.live import LiveRecord, attach
 from .kernel.log.read_model import Record
 from .kernel.log.record_reader import read_record
@@ -160,6 +160,7 @@ __all__ = [
     "decisions_between",
     "first_divergence",
     "all_divergences",
+    "RUN_FINALISED",
     "SubstrateError",
     "BusLockedError",
     "CRCMismatchError",

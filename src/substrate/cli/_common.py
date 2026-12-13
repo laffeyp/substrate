@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Helpers shared by the command modules: exit codes, the stderr console, topology loading,
-event-line formatting, the tailing drivers, and the config.toml loader."""
+event-line formatting, and the tailing drivers."""
 
 from __future__ import annotations
 
@@ -154,36 +154,3 @@ def _resolve_version() -> str:
         return _dist_version("substrate-kernel")
     except PackageNotFoundError:  # pragma: no cover — bare source tree, no installed metadata
         return "0.0.0"
-
-
-def _config_path_default() -> Path:
-    from substrate.home import substrate_home
-
-    return substrate_home() / "config.toml"
-
-
-def _load_config(path: Path | None = None) -> dict[str, Any]:
-    import tomllib
-
-    p = path if path is not None else _config_path_default()
-    if not p.exists():
-        return {}
-    try:
-        with p.open("rb") as fp:
-            return tomllib.load(fp)
-    except tomllib.TOMLDecodeError as exc:
-        _err.print(f"[config] {p}: {type(exc).__name__}: {exc}; using defaults")
-        return {}
-
-
-def _defaults() -> dict[str, Any]:
-    section = _load_config().get("defaults", {})
-    if not isinstance(section, dict):
-        section = {}
-    return {
-        "driver": str(section.get("driver", "deterministic")),
-        "role": str(section.get("role", "default")),
-        "bundle": section.get("bundle") or None,
-        "workspace": str(section.get("workspace", ".")),
-        "isolate": bool(section.get("isolate", False)),
-    }
