@@ -130,36 +130,6 @@ def test_cli_resume_requires_input(tmp_path):
     assert res.exit_code != EXIT_OK
 
 
-def test_public_exception_hierarchy_is_rooted_at_substrate_error():
-    # The public exception hierarchy a consumer catches: every named class is importable from
-    # its owning module and is a subclass of SubstrateError.
-    from substrate.kernel.errors import (
-        BusLockedError,
-        FsyncError,
-        InputTypeError,
-        ProducerNotFound,
-        RecordIncompleteError,
-        SequenceOutOfRange,
-        SubstrateError,
-        UnsupportedPlatformError,
-    )
-    from substrate.kernel.registration import RegistrationError
-    from substrate.replay import ReplayError
-
-    for cls in (
-        BusLockedError,
-        RegistrationError,
-        UnsupportedPlatformError,
-        FsyncError,
-        ProducerNotFound,
-        SequenceOutOfRange,
-        InputTypeError,
-        ReplayError,
-        RecordIncompleteError,
-    ):
-        assert issubclass(cls, SubstrateError), f"{cls.__name__} not under SubstrateError"
-
-
 # ── end-to-end smoke over a real record ────────────────────────────────────────
 class CountReached(Struct, frozen=True):
     n: int

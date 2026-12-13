@@ -262,3 +262,13 @@ def test_a_1500_token_reply_measures_in_under_5_ms() -> None:
         profile(text)
         times.append(time.perf_counter() - start)
     assert statistics.median(times) < 0.005, f"median {1000 * statistics.median(times):.2f} ms"
+
+
+def test_the_experiment_replies_profile() -> None:
+    count = 0
+    for folder in ("length_drift_2026-10-12", "length_drift_2026-10-12_k299"):
+        for f in sorted((ROOT / "process/runs/assays" / folder).glob("*.jsonl")):
+            for line in f.open(encoding="utf-8"):
+                profile(json.loads(line)["text"])
+                count += 1
+    assert count == 1200

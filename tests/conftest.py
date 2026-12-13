@@ -25,6 +25,8 @@ from typing import Iterator
 
 import pytest
 
+import substrate
+
 os.environ.setdefault(
     "MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "substrate-tests-matplotlib")
 )
@@ -91,6 +93,11 @@ def no_escape_guard(tmp_path: Path) -> Iterator[None]:
         f"sandbox-exec (bash). Investigate — this is a genuine sandbox "
         f"escape, not a test-setup artefact."
     )
+
+
+@pytest.fixture
+def repository_root() -> Path:
+    return Path(substrate.__file__).resolve().parents[2]
 
 
 @pytest.fixture

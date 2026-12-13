@@ -178,13 +178,3 @@ def test_the_cli_writes_the_same_lines(tmp_path: Path) -> None:
     assert out.read_text(encoding="utf-8").splitlines() == [
         line_json(x) for x in language_lines(root)
     ]
-
-
-def test_the_experiment_replies_profile() -> None:
-    count = 0
-    for folder in ("length_drift_2026-10-12", "length_drift_2026-10-12_k299"):
-        for f in sorted((ROOT / "process/runs/assays" / folder).glob("*.jsonl")):
-            for line in f.open(encoding="utf-8"):
-                profile(json.loads(line)["text"])
-                count += 1
-    assert count == 1200

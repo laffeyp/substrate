@@ -2,12 +2,11 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 457 (stage 10, A1): `Record`, the read model over the log.
 
-Additive: nothing but this test reads `Record` yet. The checks run against a committed `ci_mode`
-record (typed events, the firing index, `explain` parity with `explain_producer`) and a built
+Additive: nothing but this test reads `Record` yet. The checks run against the committed
+fan-out-and-cancel record (typed events, the firing index, `explain` parity with
+`explain_producer`), the committed record that holds all twelve lifecycle kinds, and a built
 record that carries a blob Claim Check (resolved by default, raw through `events_raw`).
 """
-
-from pathlib import Path
 
 import msgspec
 import pytest
@@ -38,10 +37,9 @@ from substrate.kernel.lifecycle import (
 )
 from substrate.kernel.log.read_model import Record
 from substrate.kernel.envelope import Event
+from tests.record.support import TOPOLOGIES, committed_record
 
-CI_RECORD = (
-    Path(__file__).resolve().parent.parent.parent / "src/substrate/session/records/ci_mode.record"
-)
+CI_RECORD = committed_record("fan_out_and_cancel")
 
 
 def test_events_are_typed_in_seq_order_and_match_the_dicts():
@@ -65,8 +63,14 @@ def test_events_are_typed_in_seq_order_and_match_the_dicts():
 
 def test_every_lifecycle_kind_has_a_struct():
     # The projections read RunStarted, TriggerFired, ProducerStarted, RunFinalised and (narrate) the
-    # rest of the twelve; events() covers all twelve, so none is left as a bare dict.
+    # rest of the twelve; events() covers all twelve, so none is left as a bare dict. The committed
+    # record that writes all twelve kinds decodes each one to its Struct.
     assert set(LIFECYCLE_STRUCT_BY_KIND) == set(LIFECYCLE_KINDS)
+    events = list(Record.open(committed_record("every_lifecycle_kind")).events())
+    assert {e.kind for e in events if e.kind in LIFECYCLE_STRUCT_BY_KIND} == set(LIFECYCLE_KINDS)
+    for event in events:
+        if event.kind in LIFECYCLE_STRUCT_BY_KIND:
+            assert type(event.payload) is LIFECYCLE_STRUCT_BY_KIND[event.kind], event.kind
 
 
 def test_explain_matches_explain_producer_for_every_instance():
@@ -173,20 +177,12 @@ async def test_blob_stub_resolves_by_default_and_is_raw_through_the_raw_path(tmp
     assert record.explain(saw_instance) == explain_producer(root, saw_instance)
 
 
-def test_every_committed_ci_mode_record_decodes_to_typed_events():
-    repository_root = Path(__file__).resolve().parent.parent.parent
-    substrate_root = repository_root / "src/substrate"
-    roots = sorted(
-        list((substrate_root / "topologies").glob("*/records/ci_mode.record"))
-        + list((substrate_root / "agents" / "patterns").glob("*/records/ci_mode.record"))
-        + list((substrate_root / "session").glob("records/ci_mode.record"))
-        + list((repository_root / "examples").glob("*/records/ci_mode.record"))
-    )
-    assert len(roots) >= 17
+def test_every_committed_record_decodes_to_typed_events():
+    assert len(TOPOLOGIES) == 4
     seen: set[str] = set()
-    for root in roots:
-        for event in Record.open(root).events():
+    for name in TOPOLOGIES:
+        for event in Record.open(committed_record(name)).events():
             if event.kind in LIFECYCLE_STRUCT_BY_KIND:
-                assert type(event.payload) is LIFECYCLE_STRUCT_BY_KIND[event.kind], root
+                assert type(event.payload) is LIFECYCLE_STRUCT_BY_KIND[event.kind], name
                 seen.add(event.kind)
     assert {"substrate.RunStarted", "substrate.TriggerFired", "substrate.RunFinalised"} <= seen

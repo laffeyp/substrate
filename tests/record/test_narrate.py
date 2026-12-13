@@ -11,9 +11,9 @@ of envelopes — the inspect-surface contract.
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.record_views.narration import narrate, narration_summary
-from substrate import topologies as bundled
+from tests.record.support import committed_record
 
-REC = bundled.record_path("code_review")  # the committed, deterministic CI record
+REC = committed_record("fan_out_and_cancel")
 
 
 # ── the projection over a real committed record ─────────────────────────────────────────────
@@ -24,7 +24,7 @@ def test_narrate_suppresses_lifecycle_noise_by_default() -> None:
     assert "substrate.TriggerFired" in kinds
     assert "substrate.TerminationMatched" in kinds
     assert "substrate.RunFinalised" in kinds
-    assert "CritiquePosted" in kinds  # an application event (the work)
+    assert "Finding" in kinds  # an application event (the work)
     # ...but the lifecycle bracketing is suppressed.
     assert "substrate.ProducerStarted" not in kinds
     assert "substrate.ProducerCompleted" not in kinds
@@ -47,11 +47,11 @@ def test_seqs_are_in_log_order() -> None:
 
 
 def test_application_event_renders_producer_kind_and_fields() -> None:
-    crit = next(line for line in narrate(REC) if line.kind == "CritiquePosted")
-    # "<producer kind> -> CritiquePosted (role=..., severity=...)"
-    assert crit.text.startswith("reviewer-")
-    assert "-> CritiquePosted" in crit.text
-    assert "role=" in crit.text and "severity=" in crit.text
+    finding = next(line for line in narrate(REC) if line.kind == "Finding")
+    # "<producer kind> -> Finding (member=..., severity=...)"
+    assert finding.text.startswith("scout-")
+    assert "-> Finding" in finding.text
+    assert "member=" in finding.text and "severity=" in finding.text
 
 
 def test_trigger_and_termination_and_finalise_prose() -> None:
@@ -61,7 +61,7 @@ def test_trigger_and_termination_and_finalise_prose() -> None:
     assert texts["substrate.TerminationMatched"].startswith("Termination matched:")
     assert texts["substrate.RunFinalised"] == "Run finalised."
     cancel = next(line for line in narrate(REC) if line.kind == "substrate.ProducerCancelled")
-    assert cancel.text.endswith("cancelled.") and cancel.text.startswith("reviewer-")
+    assert cancel.text.endswith("cancelled.") and cancel.text.startswith("scout-")
 
 
 def test_determinism_no_wallclock_leak() -> None:
@@ -98,8 +98,8 @@ def test_summary_tally_matches_the_record() -> None:
     assert s.input_build_failures == 0
     assert s.predicate_quarantines == 0
     assert s.invalid_emissions == 0
-    assert s.application_events.get("CritiquePosted", 0) >= 1
-    assert s.application_events.get("VerdictRendered", 0) >= 1
+    assert s.application_events.get("Finding", 0) >= 1
+    assert s.application_events.get("Ruling", 0) >= 1
 
 
 # ── failure renderings (hand-built envelopes — the all-green record has none) ────────────────
@@ -178,8 +178,8 @@ def test_every_beat_is_a_single_line_even_with_newline_payloads() -> None:
 
 
 def test_no_beat_contains_a_raw_newline_across_a_real_record() -> None:
-    # pair_coding's CodeChunk.text carries real newlines — the regression this guards.
-    rec = bundled.record_path("pair_coding_chunked")
+    # the multiline record's Chunk.text carries real newlines — the regression this guards.
+    rec = committed_record("multiline_payload")
     assert all("\n" not in line.text for line in narrate(rec, lifecycle=True))
 
 

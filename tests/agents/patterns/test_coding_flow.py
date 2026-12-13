@@ -20,6 +20,7 @@ from substrate.agents.patterns.coding_flow import (
 )
 from substrate.agents.patterns.coding_flow.gate import parse_artifacts, run_gate
 from substrate.agents.patterns.coding_flow.task import CodingTask, kvstore_task
+from tests.support.exception_repr_sites import sites_writing_a_repr
 
 _OLLAMA_V1 = "http://localhost:11434/v1"
 # distinct model FAMILIES — best-of-N's diversity is meant to come from different models, not just
@@ -234,3 +235,7 @@ async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
     assert not [e for e in events if e["kind"] == "substrate.ProducerFailed"]
     cands = [e["payload"]["response"] for e in events if e["kind"] == "Candidate"]
     assert len(cands) == 2 and all("model call failed" in c for c in cands)
+
+
+def test_no_coding_flow_record_site_writes_a_repr() -> None:
+    assert not sites_writing_a_repr(["agents/patterns/coding_flow/__init__.py"])
