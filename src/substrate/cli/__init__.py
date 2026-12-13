@@ -11,9 +11,9 @@ from ._common import _resolve_version
 
 
 class RecordReadingGroup(click.Group):
-    def invoke(self, ctx: click.Context) -> object:
+    def invoke(self, context: click.Context) -> object:
         try:
-            return super().invoke(ctx)
+            return super().invoke(context)
         except (CRCMismatchError, RecordGapError) as exc:
             raise click.ClickException(str(exc)) from exc
 
