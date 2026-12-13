@@ -14,6 +14,8 @@ A bad line with a good line after it in the open segment is damage, not a torn t
   it, are cut at the same byte as before.
 - **A failed recovery frees the lock.** A persistent-bus `Runtime` whose recovery raised kept
   the `.lock` descriptor open.
+- **The command line.** `substrate tail`, `narrate` and `inspect` on such a record end with one
+  line of error and exit 1, not a traceback.
 - **Live follower.** `LiveRecord` gives the frames before the damage and sets `damage` to the
   message; a partial last line is a write in progress and sets nothing.
 
