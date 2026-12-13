@@ -30,23 +30,23 @@ def test_think_field_mapping(effort: str | None, think: bool, expected: bool | s
 
 
 def test_request_sends_the_level_string() -> None:
-    _, payload = OllamaResponder("m", reasoning_effort="high")._request("hi")
+    _, payload = OllamaResponder("m", reasoning_effort="high").chat_request("hi")
     assert payload["think"] == "high"
 
 
 def test_request_sends_false_for_off() -> None:
-    _, payload = OllamaResponder("m", think=True, reasoning_effort="off")._request("hi")
+    _, payload = OllamaResponder("m", think=True, reasoning_effort="off").chat_request("hi")
     assert payload["think"] is False
 
 
 @pytest.mark.parametrize("think", [False, True])
 def test_request_without_effort_sends_the_think_bool(think: bool) -> None:
-    _, payload = OllamaResponder("m", think=think)._request("hi")
+    _, payload = OllamaResponder("m", think=think).chat_request("hi")
     assert payload["think"] is think
 
 
 def test_default_payload_is_unchanged() -> None:
-    _, payload = OllamaResponder("m", num_ctx=4096, max_tokens=64)._request("hi", system="s")
+    _, payload = OllamaResponder("m", num_ctx=4096, max_tokens=64).chat_request("hi", system="s")
     assert payload == {
         "model": "m",
         "messages": [

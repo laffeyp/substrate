@@ -26,10 +26,10 @@ def test_cli_call_with_and_without_a_flag() -> None:
 
 def test_ollama_sends_the_call_system_as_a_system_message() -> None:
     r = OllamaResponder("m", system="FALLBACK")
-    _h, payload = r._request("P", system="S")
+    _h, payload = r.chat_request("P", system="S")
     assert payload["messages"] == [
         {"role": "system", "content": "S"},
         {"role": "user", "content": "P"},
     ]
-    _h, payload = r._request("P")
+    _h, payload = r.chat_request("P")
     assert payload["messages"][0] == {"role": "system", "content": "FALLBACK"}

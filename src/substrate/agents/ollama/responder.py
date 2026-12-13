@@ -77,7 +77,7 @@ class OllamaResponder:
             return True
         return self._think
 
-    def _request(
+    def chat_request(
         self,
         prompt: str,
         tools: list[dict[str, object]] | None = None,
@@ -155,7 +155,7 @@ class OllamaResponder:
         system: str = "",
         images: tuple[str, ...] = (),
     ) -> dict[str, object]:
-        headers, payload = self._request(prompt, tools, system, images=images)
+        headers, payload = self.chat_request(prompt, tools, system, images=images)
         return await post_chat(
             self._endpoint,
             headers,
@@ -173,7 +173,7 @@ class OllamaResponder:
         system: str = "",
         images: tuple[str, ...] = (),
     ) -> AsyncIterator[dict[str, object]]:
-        headers, payload = self._request(prompt, tools, system, images=images)
+        headers, payload = self.chat_request(prompt, tools, system, images=images)
         return stream_chat(
             self._endpoint,
             headers,
