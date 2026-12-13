@@ -13,7 +13,7 @@ from substrate.agents.testing import runtime_faults
 from substrate.kernel.runtime import Runtime
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
-HOLD_SECONDS = 0.4
+HOLD_SECONDS = 2.0
 
 
 async def _paused_then_resumed(root: Path) -> float:
