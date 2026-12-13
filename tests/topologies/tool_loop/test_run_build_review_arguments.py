@@ -26,7 +26,7 @@ from substrate.session.runs.hold import RunArgs, make_run_tool
 from substrate.session.runs.review import ReviewArgs
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, schema_for
-from tests.support.tool_bytes import mask_root
+from substrate.agents.testing.tool_arguments import mask_root
 
 from tests.support.tool_argument_calls import decoded_outcome, recorded_arguments
 from tests.support.tool_argument_tables import pair, table_rows

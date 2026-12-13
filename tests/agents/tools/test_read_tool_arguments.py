@@ -23,7 +23,8 @@ from substrate.agents.testing.tool_arguments import (
     golden_tool_schema,
 )
 from tests.support.host_tools import requires_sips
-from tests.support.tool_bytes import GOLDEN_SCHEMAS, at_root, mask_root, observe
+from substrate.agents.testing.tool_arguments import at_root, mask_root
+from tests.support.tool_bytes import GOLDEN_SCHEMAS, observe
 
 from substrate.agents.tools.file_tools import (
     MAX_GLOB_HITS,

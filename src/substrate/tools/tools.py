@@ -1,66 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""tool_loop's tool suite — the real tools a tool-using agent has available (Wave 14b).
-
-Designed by reading the SOURCE of three reference agents (not blog summaries) — opencode's
-`packages/core/src/tool/`, Cline's `sdk/packages/core/src/extensions/tools/definitions.ts` +
-`apps/cli/src/runtime/tool-policies.ts`, and aider's `coders/editblock_coder.py` (findings in
-docs/tool-loop/tool-loop-tool-suite.md). The tool SHAPE is adopted from all three: a tool is a typed
-`name` + schema + an `execute` that returns a STRUCTURED result OR a typed failure the model reads
-(errors are observations, never a crash — the loop catches a tool exception OR a non-encodable
-return alike); output is CAPPED to protect the context; surgical `edit_file` (search/replace) is the
-primary code tool, `write_file` for new files.
-
-WHERE WE DIVERGE — PERMISSIONS. The three references gate mutation behind human approval by default
-(Cline auto-runs only a SAFE read/search/fetch set; opencode decorates each tool with a permission
-check; aider suggests shell for the human to run). THIS SUITE DOES NOT. By default it runs with NO
-permission gate — full autonomy, equivalent to a coding agent in auto-accept mode, or more
-permissive. That is deliberate: the substrate's end state is the LLM running these topologies ITSELF
-(the self-reflecting / self-running direction in the backlog), so the default is autonomy, not a
-human in the loop. Approval-gating is an OPT-IN capability — gate any tool behind
-`pause_await_input` (R-2) when an operator wants one — never the default.
-
-The one partition that IS load-bearing is DETERMINISM, not approval: pure tools keep the committed
-CI record byte-reproducible; real-I/O tools are `deterministic=False`.
-
-  - READ-ONLY  : read_file, list_dir, grep, web_fetch      (deterministic=False — real I/O)
-  - WRITE/EXEC : edit_file, write_file, bash               (deterministic=False — mutates the host,
-    ungated)
-
-A real agent topology passes `file_and_shell_suite`. NEXT (docs/tool-loop/tool-loop-tool-suite.md):
-per-tool msgspec input schemas; an OPT-IN `pause_await_input` gate for operators who want one; a
-substrate-native `delegate` tool.
-
-SAFETY: `edit_file`/`write_file`/`bash` mutate the host — by design, ungated by default. An operator
-runs the suite knowing it is autonomous; sandbox the run if that autonomy is unwanted.
-"""
+"""The names of the delegate, run, review and build tools, and the launch variables a session's
+shell does not inherit."""
 
 from __future__ import annotations
 
 from typing import Final
 
-from substrate.agents.tools.tool import LIBRARY_TOOL_NAMES
-
 TOOL_NAME_DELEGATE: Final[str] = "delegate"
 TOOL_NAME_RUN: Final[str] = "run"
 TOOL_NAME_REVIEW: Final[str] = "review"
 TOOL_NAME_BUILD: Final[str] = "build"
-TOOL_NAME_LIST_RECORDS: Final[str] = "list_records"
-TOOL_NAME_LIST_SESSIONS: Final[str] = "list_sessions"
-TOOL_NAME_LIST_TOPOLOGIES: Final[str] = "list_topologies"
-TOOL_NAME_LIST_APPLICATIONS: Final[str] = "list_applications"
-TOOL_NAME_RUN_TOPOLOGY: Final[str] = "run_topology"
-TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
-
-TOOL_NAMES: Final[frozenset[str]] = LIBRARY_TOOL_NAMES | {
-    TOOL_NAME_DELEGATE,
-    TOOL_NAME_LIST_RECORDS,
-    TOOL_NAME_LIST_SESSIONS,
-    TOOL_NAME_LIST_TOPOLOGIES,
-    TOOL_NAME_LIST_APPLICATIONS,
-    TOOL_NAME_RUN_TOPOLOGY,
-    TOOL_NAME_RUN_TOPOLOGY_POLL,
-}
 
 
 SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
