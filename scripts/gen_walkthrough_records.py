@@ -10,25 +10,27 @@ reference-topology change that alters the recorded event shape.
 
 Note: each record's wall-clock `t` field varies per generation (it is excluded from D-8
 log-equivalence); the EVENT SEQUENCE is what is stable and asserted by
-tests/topologies/test_reference_topologies.py.
+examples/tests/spec_references/test_reference_topologies.py.
 """
 
 from __future__ import annotations
 
 import asyncio
 import shutil
+import sys
 from pathlib import Path
 
-from substrate.kernel.runtime import Runtime
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.topologies.r1_ensemble import ensemble_topology
-from substrate.topologies.r2_pipeline import operator_override, pipeline_topology
-from substrate.topologies.r3_codesynth import codesynth_composed_topology
+from substrate.kernel.runtime import Runtime
 
-RECORDS = Path(__file__).resolve().parent.parent / "docs" / "walkthroughs" / "records"
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+RECORDS = REPO / "docs" / "walkthroughs" / "records"
 
 
 async def _gen_r1(root: Path) -> None:
+    from examples.spec_references.ensemble import ensemble_topology
+
     members = {
         f"m{i}": DeterministicResponder(seed=i, menu=["Paris", "Lyon", "Nice"]) for i in range(5)
     }
@@ -43,6 +45,8 @@ async def _gen_r1(root: Path) -> None:
 
 
 async def _gen_r2(root: Path) -> None:
+    from examples.spec_references.pipeline import operator_override, pipeline_topology
+
     topo = pipeline_topology(
         ["alpha", "beta", "gamma", "delta"],
         transform_model=DeterministicResponder(seed=0),
@@ -56,6 +60,8 @@ async def _gen_r2(root: Path) -> None:
 
 
 async def _gen_r3(outer: Path, inner: Path) -> None:
+    from examples.spec_references.codesynth import codesynth_composed_topology
+
     chunks = ["def add(a, b):\n", "    return a + b\n", "def mul(a, b):\n    return a * b\n"]
     topo = codesynth_composed_topology(chunks, str(inner), deterministic=True)
     await Runtime(outer).run(topo)

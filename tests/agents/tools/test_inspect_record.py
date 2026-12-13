@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate import topologies as bundled
+from substrate.agents.patterns.code_review.ci_configuration import RECORD
 from substrate.kernel.log.record_reader import read_record
 from substrate.agents.tools.record_tools import (
     cap_tokens,
@@ -27,7 +27,7 @@ from substrate.agents.testing.tool_arguments import run_decoded
 
 @pytest.fixture(scope="module")
 def record() -> Path:
-    root = bundled.record_path("code_review")
+    root = RECORD
     if not root.exists():
         pytest.skip(f"CI record for code_review not on disk at {root}")
     return root

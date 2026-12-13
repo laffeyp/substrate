@@ -12,18 +12,20 @@ from . import main
 from ._common import (
     EXIT_CONFIG,
     _err,
-    _load_topology,
+    _load_attr,
 )
 
 
 @main.command()
-@click.option("--topology-module", "topology_module", required=True, help="path/to/module.py:func")
+@click.option(
+    "--topology-module", "topology_module", required=True, help="path/to/module.py:attribute"
+)
 def validate(topology_module: str) -> None:
     """Static topology lint (F-CLI-3): registration, plus undeclared event-kind references, a
     missing TerminationPolicy, wall-clock cooldown flags, and a counts summary. Runs nothing.
     Exit 0 (clean) / 64 (registration error or a lint failure)."""
     try:
-        topology = _load_topology(topology_module)
+        topology = _load_attr(topology_module)
         reg = topology.to_registration()
     except click.ClickException as exc:
         _err.print(f"[FAIL] {exc.message}")

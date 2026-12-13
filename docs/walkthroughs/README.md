@@ -3,7 +3,7 @@
 Each reference topology (product §8) is **dual-mode**:
 
 - **CI mode** — deterministic stand-in Producers. Exercises the wiring on every
-  commit (`tests/topologies/test_reference_topologies.py`). The spec is explicit that CI mode alone
+  commit (`examples/tests/spec_references/test_reference_topologies.py`). The spec is explicit that CI mode alone
   "sanitizes away the thing each topology exists to demonstrate," so it does not
   substitute for the walkthrough.
 - **Walkthrough mode** — real local LLMs through the openai-compat adapter. Shows

@@ -92,7 +92,7 @@ asyncio_mode = "auto"
 # pytest-asyncio 1.4 warns while this is unset; "function" (its announced future default) gives each
 # async fixture a fresh loop (UI sprint 107).
 asyncio_default_fixture_loop_scope = "function"
-testpaths = ["tests", "research/tests"]
+testpaths = ["tests", "examples/tests", "research/tests"]
 # Every run ends with one line per test that did not pass (failed, error, skipped, xfail, xpass)
 # and its reason, so a run that skips a test names it however its output is cut.
 addopts = "-ra"
@@ -154,6 +154,8 @@ max-doc-length = 100
 "tests/**" = ["S101", "S102", "S108", "S310", "S110", "BLE001"]
 "src/substrate/agents/testing/**" = ["S101"]
 "scripts/**" = ["S101", "S108", "S310", "S311"]
+"examples/**" = ["S101"]
+"examples/tests/**" = ["S102", "S108", "S310", "S110", "BLE001"]
 "research/**" = ["S101"]
 "research/tests/**" = ["S108"]
 "research/scripts/**" = ["S108", "S310", "S311"]
@@ -183,24 +185,25 @@ root_package = "substrate"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "layers: each unit imports only units below it"
+name = "building blocks: each unit imports only units below it"
 type = "layers"
-# Top to bottom. Units in one layer separated by | are independent: neither imports the other.
-# Until 2026-10-08 no layers contract existed; topologies and assay imported each other, api and
-# bundles, api and conformance, and kernel and projections did too (lens audit F025, F042, F199).
 layers = [
   "substrate.cli",
-  "substrate.conformance",
-  "substrate.topologies",
-  "substrate.tools",
-  "substrate.models",
-  "substrate.agents",
-  "substrate.testing",
-  "substrate.predicates | substrate.record_views | substrate.replay",
-  "substrate.composition | substrate.termination | substrate.views",
+  "substrate.conformance | substrate.testing",
+  "substrate.record_views | substrate.replay",
+  "substrate.composition | substrate.joins | substrate.predicates | substrate.termination | substrate.views | substrate.failure | substrate.home | substrate.assay_format",
   "substrate.kernel",
-  "substrate.language",
 ]
+ignore_imports = []
+
+[[tool.importlinter.contracts]]
+name = "building blocks import no agent library, measure, example or research"
+type = "forbidden"
+source_modules = ["substrate.kernel", "substrate.composition", "substrate.joins",
+  "substrate.predicates", "substrate.termination", "substrate.views", "substrate.failure",
+  "substrate.home", "substrate.assay_format", "substrate.replay", "substrate.testing",
+  "substrate.record_views", "substrate.conformance", "substrate.cli"]
+forbidden_modules = ["substrate.agents", "substrate.language", "examples", "research"]
 
 [[tool.importlinter.contracts]]
 name = "kernel is closed"
@@ -224,7 +227,7 @@ source_modules = [
   "substrate.conformance", "substrate.failure", "substrate.home", "substrate.joins",
   "substrate.kernel", "substrate.language", "substrate.models", "substrate.predicates",
   "substrate.record_views", "substrate.replay", "substrate.termination",
-  "substrate.testing", "substrate.tools", "substrate.topologies", "substrate.views",
+  "substrate.testing", "substrate.tools", "substrate.views",
 ]
 forbidden_modules = ["substrate.agents.testing"]
 

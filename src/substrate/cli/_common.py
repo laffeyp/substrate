@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Helpers shared by the command modules: exit codes, the stderr console, topology loading,
-event-line formatting, and the tailing drivers."""
+"""Helpers shared by the command modules: exit codes, the stderr console, `path.py:attribute`
+loading, event-line formatting, and the tailing drivers."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import importlib.util
 import sys
 import uuid
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import click
 from rich.console import Console
@@ -18,8 +18,6 @@ from rich.console import Console
 from substrate.kernel.kinds import FAILURE_KINDS
 from substrate.kernel.log.live import attach
 from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.registration import get_topology
-from substrate import topologies as bundled
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -31,20 +29,9 @@ EXIT_SIGINT = 130
 _err = Console(stderr=True, markup=False)
 
 
-def _load_topology(spec: str) -> Any:
-    if ":" in spec and spec.split(":", 1)[0].endswith(".py"):
-        return _load_attr(spec)
-    try:
-        bundled.register_all()
-    except Exception:  # noqa: BLE001, S110 - bundled topologies are optional; never block a real run
-        pass
-    try:
-        return get_topology(spec)
-    except KeyError as exc:
-        raise click.ClickException(str(exc)) from exc
-
-
-def _load_attr(spec: str) -> Callable[..., Any]:
+def _load_attr(spec: str) -> Any:
+    if ":" not in spec:
+        raise click.ClickException(f"expected path/to/module.py:attribute, got {spec!r}")
     path_str, attr_name = spec.split(":", 1)
     path = Path(path_str)
     if not path.exists():
@@ -61,7 +48,7 @@ def _load_attr(spec: str) -> Callable[..., Any]:
         raise click.ClickException(f"failed to import {path}: {type(exc).__name__}: {exc}") from exc
     if not hasattr(module, attr_name):
         raise click.ClickException(f"module {path} has no attribute {attr_name!r}")
-    return getattr(module, attr_name)  # type: ignore[no-any-return]
+    return getattr(module, attr_name)
 
 
 _FAILURE_KINDS = FAILURE_KINDS

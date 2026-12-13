@@ -25,17 +25,16 @@ from ._common import (
     EXIT_SIGINT,
     _err,
     _failure_summary,
-    _load_topology,
+    _load_attr,
     _run_maybe_tailing,
 )
 
 
 @main.command()
-@click.option("--topology", "topology_name", help="bundled topology name")
 @click.option(
     "--topology-module",
     "topology_module",
-    help="path/to/module.py:func — EXECUTES that module as code with your privileges "
+    help="path/to/module.py:attribute — EXECUTES that module as code with your privileges "
     "(no sandbox); only point it at code you trust",
 )
 @click.option("--root", "root", default=None, help="record root (default: ./runs/<run-id>)")
@@ -52,7 +51,6 @@ from ._common import (
     "--strict", is_flag=True, help="exit nonzero if any Producer/input/predicate failure occurred"
 )
 def run(
-    topology_name: str | None,
     topology_module: str | None,
     root: str | None,
     persistent: bool,
@@ -69,13 +67,13 @@ def run(
     only; add --verbose for substrate.* lifecycle events too) over the read-only attach
     follower (F-PERS-4) — the run record is the source of truth, never the runtime's
     internals."""
-    spec = topology_module or topology_name
+    spec = topology_module
     if not spec:
-        _err.print("[config] one of --topology or --topology-module is required")
+        _err.print("[config] --topology-module is required")
         sys.exit(EXIT_CONFIG)
     record_root = Path(root) if root else Path("runs") / str(uuid.uuid4())
     try:
-        topology = _load_topology(spec)
+        topology = _load_attr(spec)
     except click.ClickException as exc:
         _err.print(f"[config] {exc.message}")
         click.echo(str(record_root))

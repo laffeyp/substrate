@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`swebench_repair` is research: the bundled registry does not hold it, its CI factory is
+"""`swebench_repair` is research: its CI factory is
 `research.swebench.solver.ci_configuration.swebench_repair_ci`, and the committed CI record
 round-trips.
 
-- `swebench_repair` is absent from `bundled.names()` and `bundled.BUNDLED`.
 - `swebench_repair_ci()` returns a `Topology`.
 - The committed record at `research/swebench/solver/records/ci_mode.record` reads back
   cleanly, contains a `RepairSummary` terminal, and includes the `SelectedPatch` +
@@ -16,16 +15,9 @@ a tmpdir so a fresh test box works without a pre-existing `~/.substrate/ci-fixtu
 
 from __future__ import annotations
 
-
 from research.swebench.solver.ci_configuration import swebench_repair_ci
 from substrate.kernel.topology import Topology
 from substrate.kernel.log.record_reader import read_record
-from substrate import topologies as bundled
-
-
-def test_swebench_repair_is_not_in_bundled_registry():
-    assert "swebench_repair" not in bundled.names()
-    assert "swebench_repair" not in bundled.BUNDLED
 
 
 def test_swebench_repair_factory_returns_a_topology(monkeypatch, tmp_path):

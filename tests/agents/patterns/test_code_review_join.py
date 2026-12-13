@@ -6,12 +6,12 @@ from pathlib import Path
 
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
-from substrate.topologies import _code_review
+from substrate.agents.patterns.code_review.ci_configuration import ci_configuration
 from tests.support.trigger_firings import firings
 
 
 async def test_code_review_judge_fires_once_at_the_quorum_critique(tmp_path: Path) -> None:
-    await Runtime(tmp_path / "run").run(_code_review())
+    await Runtime(tmp_path / "run").run(ci_configuration())
     events = list(read_record(tmp_path / "run"))
     critiques = [e for e in events if e["kind"] == "CritiquePosted"]
     fired = firings(events, "adjudicate")

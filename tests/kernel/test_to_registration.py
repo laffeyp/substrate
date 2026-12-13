@@ -2,9 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 464 — `Topology.to_registration()` is what the Runtime drives from.
 
-Declaration checks that outlive the one-time equivalence proof: every bundled topology is a
-`Topology`, a Producer with `state=` hands back one body per run from its `Registration`, and an
-`Embedded` Producer's export map reaches the `Registration` in wire form.
+Declaration checks that outlive the one-time equivalence proof: a Producer with `state=` hands back
+one body per run from its `Registration`, and an `Embedded` Producer's export map reaches the
+`Registration` in wire form.
 """
 
 from __future__ import annotations
@@ -16,19 +16,10 @@ import msgspec
 from substrate.composition import Embedded
 from substrate.kernel.producer import Producer
 from substrate.kernel.topology import Initial, Topology
-from substrate import topologies as bundled
 
 
 class Ping(msgspec.Struct, frozen=True):
     n: int
-
-
-def test_bundled_set_is_the_eleven() -> None:
-    names = bundled.names()
-    assert len(names) == 11
-    for key in names:
-        topo = bundled.BUNDLED[key]()
-        assert isinstance(topo, Topology), f"{key}: {type(topo)} is not a declaration"
 
 
 async def _body(_i: Ping) -> Any:  # pragma: no cover - never run

@@ -155,18 +155,18 @@ The catalogue's rule of thumb: a Producer is a **model** only where the work is 
 
 ## Add it to the catalogue
 
-To make it runnable by name (`substrate run --topology review_poll`), register it in `src/substrate/topologies/bundled.py`. Add a zero-arg factory returning the CI-configured `Topology` to the `BUNDLED` dict (`lambda: review_poll()`). The registry is the single source: the committed CI record and the live run come from the same factory, so `demo replay <name>` always matches `demo run <name>`.
+A topology is run by its module path: `substrate run --topology-module path/to/review_poll.py:review_poll_topology`, where the attribute is a `Topology` value. To ship it as an example, add a zero-argument factory returning the CI-configured `Topology` to `CI_CONFIGURATIONS` in `examples/ci_configurations.py`. That dict is the single source: the committed CI record and `substrate run --topology-module examples/ci_configurations.py:review_poll` come from the same factory.
 
 Three mechanical steps follow, mirroring every shipped topology.
 
-1. **Commit a CI record.** `uv run python scripts/gen_topology_records.py` regenerates the deterministic `records/ci_mode.record` for each bundled topology from the registry. The record embeds per-run ULIDs and timestamps, so its bytes change every regeneration; equivalence is by D-8, not byte identity — the tests check structure, not bytes.
+1. **Commit a CI record.** `uv run python scripts/gen_topology_records.py` regenerates the deterministic `ci_mode.record` of each example from `examples/ci_configurations.py`, beside the example. The record embeds per-run ULIDs and timestamps, so its bytes change every regeneration; equivalence is by D-8, not byte identity — the tests check structure, not bytes.
 2. **Add a test.** Run the topology and assert the record with the shipped helpers: `assert_event(rec, "Summary")`, `assert_sequence(...)`. Or read events directly as the conformance tests do. Assert substance — the claim happened — not just that an event exists.
-3. **If it runs real models**, add a gated walkthrough demo (see `tests/test_realmodel_demos.py`). It skips when the model is absent, hard-fails when the model is present but the claim is not demonstrated, and verifies the claim from the record with a deterministic predicate. Never an LLM-as-judge.
+3. **If it runs real models**, add a gated walkthrough demo (see `examples/tests/test_real_model_demos.py`). It skips when the model is absent, hard-fails when the model is present but the claim is not demonstrated, and verifies the claim from the record with a deterministic predicate. Never an LLM-as-judge.
 
 ## Where to look
 
 - `src/substrate/agents/patterns/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
-- `src/substrate/topologies/bundled.py` — how topologies register.
+- `examples/ci_configurations.py` — the CI configuration of each example, and how a record is regenerated.
 - `src/substrate/declaration.py` — `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
 - `src/substrate/agents/patterns/coding_flow/__init__.py` — a `Topology` composed from `best_of_n_fragment`.
 - `docs/api.md` — the full public surface: `Subscription`, the firing policies, the standard Views and policies, the record/inspection functions.
