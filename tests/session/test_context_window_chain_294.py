@@ -27,7 +27,7 @@ from substrate.session.transcript import (
     resolve_driver_context,
 )
 from substrate.session.views import TurnHistory
-from substrate.kernel.envelope import Event
+from substrate import Event
 
 
 def test_the_model_comes_from_the_command() -> None:

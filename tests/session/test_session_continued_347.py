@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
+from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session.registry import SessionManifest, SessionRegistry
 from tests.support.registry_build import build_registry, run_turn

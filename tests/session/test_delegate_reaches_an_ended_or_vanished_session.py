@@ -18,9 +18,7 @@ from pathlib import Path
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.kinds import RUN_FINALISED, RUN_STARTED
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.topology import Topology
+from substrate import RUN_FINALISED, RUN_STARTED, Topology, read_record
 from substrate.session import SessionEndRequested, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate

@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
+from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import (
     HarnessToolCall,

@@ -17,8 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.session import UserMessage
 
 from scripts.gen_parked_session_record import _parked_session_topology

@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.topology import Topology
+from substrate import Topology
 from substrate.session import UserMessage, session_topology
 from tests.support.ci_session import calculator_ci_session
 from substrate.session.vocabulary import (

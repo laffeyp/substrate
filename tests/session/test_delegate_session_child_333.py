@@ -12,12 +12,9 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
 from substrate.session import session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry
 from substrate.session.delegate import make_delegate

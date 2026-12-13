@@ -27,9 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.kinds import RUN_STARTED, TERMINATION_MATCHED
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.termination import Decision
+from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
 from tests.support.ci_session import calculator_ci_session
 from substrate.session.registry import (
     SessionManifest,

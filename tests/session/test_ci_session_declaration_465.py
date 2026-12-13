@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate.kernel.trigger import PerEvent
-from substrate.kernel.topology import Topology
+from substrate import PerEvent, Topology
 from substrate.kernel.registration import Registration
 from tests.support.ci_session import calculator_ci_session
 from substrate.session.vocabulary import (

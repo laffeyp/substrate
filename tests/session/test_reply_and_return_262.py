@@ -17,11 +17,8 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.registration import RegistrationError
+from substrate import RegistrationError, Runtime, quiescence, read_record
 from substrate.termination import all_completed, all_of, any_of, threshold_count
-from substrate.kernel.termination import quiescence
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import (
     UserMessage,

@@ -15,12 +15,9 @@ from unittest.mock import patch
 
 import pytest
 
-from substrate.kernel.termination import TerminationPolicy
-from substrate.kernel.registration import RegistrationError
+from substrate import RegistrationError, TerminationPolicy, Topology, quiescence
 from substrate.termination import all_completed, all_of, any_of, threshold_count
-from substrate.kernel.termination import quiescence
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.topology import Topology
 from substrate.session.topology import _refuse_all_completed, session_topology
 from tests.support.session_build import session_config
 
@@ -97,7 +94,7 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
 
 
 def test_similar_name_is_not_refused() -> None:
-    from substrate.kernel.termination import Decision, TerminationPolicy
+    from substrate import Decision, TerminationPolicy
 
     innocuous = TerminationPolicy(
         "all_completed_kids",

@@ -26,9 +26,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Topology
+from substrate import Runtime, Topology, read_record
 from substrate.session import (
     UserMessage,
     session_topology,

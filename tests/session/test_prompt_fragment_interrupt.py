@@ -20,13 +20,16 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
+from substrate import (
+    Initial,
+    PerEvent,
+    Producer,
+    Runtime,
+    Topology,
+    Trigger,
+    quiescence,
+    read_record,
+)
 from substrate.session import InterruptRequested, PromptFragment
 from substrate.session.interrupt_fragment_producer import (
     interrupt_fragment_producer_factory,

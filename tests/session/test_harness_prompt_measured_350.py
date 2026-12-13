@@ -16,9 +16,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
+from substrate import Event, read_record
 from substrate.agents.command_line.responder import CommandLineResponder
-from substrate.kernel.envelope import Event
 from substrate.session import UserMessage, session_topology
 from substrate.session.topology import _usage_of
 from substrate.agents.model_call import ModelUsage

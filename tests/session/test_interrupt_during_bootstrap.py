@@ -10,8 +10,7 @@ import pytest
 
 from tests.support import runtime_faults
 
-from substrate.kernel.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED
-from substrate.kernel.log.record_reader import read_record
+from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionManifest, SessionRegistry

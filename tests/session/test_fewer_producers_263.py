@@ -15,9 +15,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.kinds import PRODUCER_COMPLETED
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import PRODUCER_COMPLETED, Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from tests.support.ci_session import calculator_ci_session

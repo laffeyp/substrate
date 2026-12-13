@@ -17,8 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.kinds import PRODUCER_CANCELLED
-from substrate.kernel.log.record_reader import read_record
+from substrate import PRODUCER_CANCELLED, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session.registry import SessionRegistry, SessionStatus
 from substrate.agents.testing.responders import arespond_respond_to

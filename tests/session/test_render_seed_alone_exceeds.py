@@ -17,14 +17,11 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.kernel.registration import Registration
 from substrate.replay import assert_replayable
 from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
 from substrate.testing import assert_event
 from substrate.session import SessionWarning, session_topology
 from substrate.session.vocabulary import SessionProducerKind
