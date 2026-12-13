@@ -60,13 +60,33 @@ def test_recover_keeps_whole_frames_and_cuts_torn_tail():
     assert cut == len(good)
 
 
-def test_recover_cuts_at_crc_mismatch_in_the_middle():
+def test_recover_cuts_at_a_crc_mismatch_with_nothing_good_after_it():
     f1 = framing.frame(_env(1))
-    f2 = framing.frame(_env(2))
-    bad = f2.replace(b'"n":2', b'"n":9')
-    frames, cut = framing.recover(f1 + bad + framing.frame(_env(3)))
+    bad = framing.frame(_env(2)).replace(b'"n":2', b'"n":9')
+    frames, cut = framing.recover(f1 + bad)
     assert [f["seq"] for f in frames] == [1]
     assert cut == len(f1)
+
+
+def test_recover_cuts_at_several_bad_lines_with_nothing_good_after_them():
+    f1 = framing.frame(_env(1))
+    bad = framing.frame(_env(2)).replace(b'"n":2', b'"n":9')
+    frames, cut = framing.recover(f1 + bad + b"{not json\n" + b'{"seq":4,"ki')
+    assert [f["seq"] for f in frames] == [1]
+    assert cut == len(f1)
+
+
+def test_recover_raises_for_a_crc_mismatch_with_a_good_line_after_it():
+    f1 = framing.frame(_env(1))
+    bad = framing.frame(_env(2)).replace(b'"n":2', b'"n":9')
+    with pytest.raises(CRCMismatchError, match="line 1"):
+        framing.recover(f1 + bad + framing.frame(_env(3)))
+
+
+def test_recover_raises_for_an_unparseable_line_with_a_good_line_after_it():
+    f1 = framing.frame(_env(1))
+    with pytest.raises(CRCMismatchError, match="line 1"):
+        framing.recover(f1 + b"{not json\n" + framing.frame(_env(3)))
 
 
 @given(seqs=st.lists(st.integers(min_value=0, max_value=2**53 - 1), min_size=0, max_size=30))
