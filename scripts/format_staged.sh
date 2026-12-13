@@ -29,7 +29,13 @@ if [ "${#files[@]}" -gt 0 ]; then
 fi
 
 [ -f .prettierrc.json ] || exit 0
-staged '*.ts' '*.tsx' '*.cjs' '*.mjs' '*.css'
+staged '*.js' '*.cjs' '*.mjs' '*.css'
+if [ "${#files[@]}" -gt 0 ]; then
+  in_kernel python "$KERNEL/scripts/strip_comments.py" "${files[@]}"
+  git add -- "${files[@]}"
+fi
+
+staged '*.ts' '*.tsx'
 formatted=()
 for file in ${files[@]+"${files[@]}"}; do
   git -c core.excludesFile="$PWD/.prettierignore" check-ignore --quiet --no-index "$file" ||
