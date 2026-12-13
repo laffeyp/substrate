@@ -27,7 +27,7 @@ LICENCE = re.compile(r"# *(SPDX-|Copyright)")
 SCRIPT_READER = Path(__file__).with_name("strip_comments.cjs")
 SCRIPT_SUFFIXES = {".ts", ".tsx", ".js", ".cjs", ".mjs", ".css"}
 LEFT_ALONE = re.compile(
-    r"(^|/)(_deprecated|process|docs)/|^(harness|tests)/fixtures/|_gen\.py$|\.gen\.ts$"
+    r"(^|/)(_deprecated|process|docs|runs)/|^(harness|tests)/fixtures/|_gen\.py$|\.gen\.ts$"
 )
 DOCUMENTED = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
 
