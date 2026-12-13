@@ -9,13 +9,6 @@ from enum import StrEnum
 from typing import Final
 
 
-class Group(StrEnum):
-    LENGTH = "length"
-    TONE = "tone"
-    GUIDANCE = "guidance"
-    OTHER = "other"
-
-
 class Family(StrEnum):
     SIZE = "size and rhythm"
     DIVERSITY = "lexical diversity"
@@ -37,7 +30,6 @@ class Measure:
     short: str
     unit: str
     family: Family
-    group: Group
     low: float
     high: float
     explanation: str
@@ -55,7 +47,6 @@ def measure_entry(
     low: float,
     high: float,
     explanation: str,
-    group: Group = Group.OTHER,
 ) -> Measure:
     count = name in ("tokens", "words", "sentences", "paragraphs")
-    return Measure(name, short, unit, family, group, low, high, explanation, count)
+    return Measure(name, short, unit, family, low, high, explanation, count)

@@ -439,7 +439,7 @@ Measured later from the record, not live: a turn that ends in a model error or a
 | Field | Type | Meaning |
 |---|---|---|
 | `stream` | `LanguageStream` | `user` or `model` |
-| `measure` | str | one of `drift.WATCHED` |
+| `measure` | str | one of the measures the program watches (`WATCHED` in `orchestration/language/settings.py`) |
 | `direction` | `Direction` | `up` or `down` |
 | `statistic` | number | the Page–Hinkley value, in warm-up standard deviations |
 | `source_seq` | int | the seq of the text whose value raised it |
