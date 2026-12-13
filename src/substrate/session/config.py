@@ -26,8 +26,8 @@ from msgspec import Struct
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from ..agents.model_call import Responder
-    from ..kernel.termination import TerminationPolicy
+    from substrate.agents.model_call import Responder
+    from substrate import TerminationPolicy
     from .runs.hold import RunTable
     from .run import RunSpec
     from substrate.agents.tools.background_tasks import TaskTable

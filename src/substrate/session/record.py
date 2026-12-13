@@ -28,8 +28,7 @@ from typing import Any, cast
 
 from msgspec import Struct
 
-from ..kernel.log.read_model import Record
-from ..kernel.log.record_reader import resolve_blob_payload
+from substrate import Record, resolve_blob_payload
 from substrate.agents.tool_loop.events import FinalAnswer
 from .structs import ModelReply, ModelThinking, UserMessage
 from .vocabulary import (

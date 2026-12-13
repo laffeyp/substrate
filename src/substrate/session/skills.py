@@ -25,7 +25,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..kernel.errors import describe_error
+from substrate import describe_error
 from .naming import check_path_component
 from substrate.agents.tools.tool import Tool, ToolContext
 from .topology import PromptFragment, SessionWarning
@@ -46,7 +46,7 @@ def _shipped_skills_dir() -> Path:
 
 
 def _user_skills_dir() -> Path:
-    from substrate.home import substrate_home
+    from substrate import substrate_home
 
     return substrate_home() / "skills"
 

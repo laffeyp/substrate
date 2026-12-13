@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..kernel.registration import RegistrationError
+from substrate import RegistrationError
 from .naming import check_path_component
 
 
@@ -30,7 +30,7 @@ def shipped_prompts_dir() -> Path:
 
 
 def _user_prompts_dir() -> Path:
-    from substrate.home import substrate_home
+    from substrate import substrate_home
 
     return substrate_home() / "prompts"
 

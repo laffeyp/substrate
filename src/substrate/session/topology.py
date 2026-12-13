@@ -24,34 +24,45 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeGuard
 
-from substrate.kernel.log.record_reader import read_range
-from substrate.kernel.run_result import current_record_root
-from substrate.kernel.registration import RegistrationError
-from substrate.kernel.trigger import Once, PerEvent
-from substrate.termination import any_of, finalise_on, pause_await_input
-from substrate.views import KindBuffer, KindCount
-from ..agents.deterministic_responder import DeterministicResponder
-from ..agents.model_capabilities import (
+from substrate import (
+    BLOB_THRESHOLD_BYTES,
+    Ctx,
+    Initial,
+    KindBuffer,
+    KindCount,
+    Once,
+    PerEvent,
+    Producer,
+    ProducerCancelled,
+    ProducerCompleted,
+    ProducerFailed,
+    RegistrationError,
+    RunStarted,
+    TerminationPolicy,
+    Topology,
+    Trigger,
+    View,
+    ViewName,
+    any_of,
+    current_record_root,
+    finalise_on,
+    pause_await_input,
+    read_range,
+)
+from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.agents.model_capabilities import (
     CommandMetadata,
     StreamingResponder,
     ToolCallingResponder,
     VisionCapable,
 )
-from ..agents.model_call import Responder, ModelRequest, ModelUsage
-from ..agents.command_line.stream_parsers import CLAUDE_STREAM_JSON
-from ..kernel.trigger import Ctx, Trigger
-from ..kernel.topology import Initial, Topology
-from ..kernel.producer import Producer
-from ..kernel.view import View
-from ..kernel.names import ViewName
-from ..kernel.termination import TerminationPolicy
-from ..kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
+from substrate.agents.model_call import Responder, ModelRequest, ModelUsage
+from substrate.agents.command_line.stream_parsers import CLAUDE_STREAM_JSON
 from substrate.agents.tool_loop.events import ToolCallOrigin
 from substrate.agents.tool_loop.tool_runner import tool_runner
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite, ollama_tools, parse_tool_call
 from .notices import background_notice, run_notice
-from ..kernel.constants import BLOB_THRESHOLD_BYTES
 from .vocabulary import (
     SessionProducerKind,
     SessionTriggerId,
@@ -653,7 +664,7 @@ async def _harness_stream(
     import contextlib
     import time
 
-    from ..agents.command_line.stream_parsers import (
+    from substrate.agents.command_line.stream_parsers import (
         StreamReply,
         StreamText,
         StreamThinking,
@@ -661,8 +672,8 @@ async def _harness_stream(
         StreamToolResult,
         StreamUsage,
     )
-    from ..models.harness_streams import calls_substrate_mcp
-    from ..agents.model_call import joined_prompt
+    from substrate.models.harness_streams import calls_substrate_mcp
+    from substrate.agents.model_call import joined_prompt
     from substrate.agents.tools.tool_arguments import named_to_positional
     from .mcp_channel import McpCall
 
@@ -831,8 +842,7 @@ def _own_record() -> Path:
 def _image_payloads(results: list[dict[str, Any]], record_root: Path) -> tuple[str, ...]:
     import base64
 
-    from ..kernel.log.blobstore import BlobStore
-    from ..kernel.envelope import BlobRef
+    from substrate import BlobRef, BlobStore
 
     out: list[str] = []
     for r in results:
@@ -1625,7 +1635,7 @@ from .session_prompt_producer import (  # noqa: E402
     session_prompt_sources,
 )
 from .skills import skill_fragment_producer_factory  # noqa: E402
-from ..agents.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
+from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
 from .turn import Phase  # noqa: E402  # the phase the Triggers read via phase_is
 from .transcript import (  # noqa: E402
     TURN_EVENT_KINDS,

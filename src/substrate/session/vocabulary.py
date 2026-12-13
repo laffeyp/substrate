@@ -15,7 +15,7 @@ Every reference to a session-vocabulary kind name inside
 `tests/test_trigger_names_264.py` scans the package for raw kind strings.
 
 The kernel-side reserved lifecycle kinds (RunStarted, RunFinalised, …)
-live in `substrate.kernel.kinds`; that side is enforced by the same rule
+live in the kernel's `kinds` module; that side is enforced by the same rule
 via `is_reserved(kind)`. The two vocabularies do not overlap by design.
 """
 
@@ -27,7 +27,7 @@ from typing import Any, Final
 
 from msgspec import Struct
 
-from ..language.drift import Direction
+from substrate.language.drift import Direction
 from substrate.tools import TOOL_NAME_BUILD, TOOL_NAME_DELEGATE, TOOL_NAME_REVIEW
 
 

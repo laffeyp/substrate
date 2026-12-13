@@ -14,8 +14,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from ..kernel.kinds import PRODUCER_STARTED, RUN_STARTED
-from ..kernel.envelope import Event, Subscription
+from substrate import Event, PRODUCER_STARTED, RUN_STARTED, Subscription
 from substrate.agents.tool_loop.events import ToolResult
 from .structs import (
     ModelReply,

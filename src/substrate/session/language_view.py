@@ -16,9 +16,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
-from ..language.catalog import CATALOG
-from ..language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
+from substrate import read_record
+from substrate.language.catalog import CATALOG
+from substrate.language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
 from .language_lines import language_lines
 from .vocabulary import (
     LanguageStream,

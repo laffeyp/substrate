@@ -56,7 +56,7 @@ _SHIPPED_APPLICATION_BUNDLES = Path(__file__).parent.parent / "topologies" / "ap
 
 
 def _default_bundles_root() -> Path:
-    from substrate.home import substrate_home
+    from substrate import substrate_home
 
     substrate_home = substrate_home
 

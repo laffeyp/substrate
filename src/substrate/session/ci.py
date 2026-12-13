@@ -30,13 +30,17 @@ from pathlib import Path
 from typing import Any
 
 from substrate.agents.tools.tool import Tool
-from substrate.kernel.registration import RegistrationError
-from substrate.kernel.trigger import PerEvent
-from substrate.termination import threshold_count
-from ..agents.deterministic_responder import DeterministicResponder
-from ..kernel.trigger import Ctx, Trigger
-from ..kernel.topology import Initial, Topology
-from ..kernel.producer import Producer
+from substrate import (
+    Ctx,
+    Initial,
+    PerEvent,
+    Producer,
+    RegistrationError,
+    Topology,
+    Trigger,
+    threshold_count,
+)
+from substrate.agents.deterministic_responder import DeterministicResponder
 from .topology import Park, Returned, SessionEnded, UserMessage, session_topology
 from .config import SessionConfig
 from .vocabulary import SessionProducerKind, SessionTriggerId
