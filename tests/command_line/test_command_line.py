@@ -401,3 +401,30 @@ def test_cli_validate_flags_undeclared_kind(tmp_path):
     res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:dead"])
     assert res.exit_code == EXIT_CONFIG, res.output
     assert "'Ghost'" in res.output and "no Producer declares" in res.output
+
+
+PROGRAM_VERBS = ("builder", "bundle", "chat", "daemon", "handoff", "language", "session")
+
+
+def _listed_commands(output):
+    return [line.split()[0] for line in output.split("Commands:")[1].splitlines() if line.strip()]
+
+
+def test_help_lists_no_program_verb():
+    result = CliRunner().invoke(main, ["--help"])
+    assert result.exit_code == EXIT_OK, result.output
+    listed = _listed_commands(result.output)
+    assert "run" in listed and "replay" in listed
+    assert not set(listed) & set(PROGRAM_VERBS)
+
+
+def test_no_verb_prints_the_help_and_starts_no_chat():
+    result = CliRunner().invoke(main, [])
+    assert result.exit_code == EXIT_OK, result.output
+    assert result.output == CliRunner().invoke(main, ["--help"]).output
+
+
+def test_a_program_verb_is_not_a_command():
+    result = CliRunner().invoke(main, ["chat"])
+    assert result.exit_code != EXIT_OK
+    assert "No such command" in result.output

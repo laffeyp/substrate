@@ -6,14 +6,11 @@ the record as topology calls per turn."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 import pytest
-from click.testing import CliRunner
 
-from substrate.cli import main
 from substrate.session.handoff import handoff_calls
 from substrate.session.session_prompt_producer import control_fragments
 from substrate.session.vocabulary import HANDOFF_TEXTS, HandoffPosition
@@ -93,12 +90,3 @@ def test_topology_calls_are_counted_per_turn_with_the_position() -> None:
             "tools": ["delegate", "review", "build"],
         },
     ]
-
-
-def test_the_command_prints_a_line_per_turn(tmp_path: Path) -> None:
-    root, driver = tmp_path / "record", Capture()
-    run_turn(root, driver, "FIRST", 0, length="normal", tone="neutral", handoff="eager")
-    result = CliRunner().invoke(main, ["handoff", str(root)])
-    assert result.exit_code == 0, result.output
-    (line,) = [json.loads(x) for x in result.stdout.splitlines() if x.startswith("{")]
-    assert line == {"turn": 0, "position": "eager", "model": "capture", "calls": 0, "tools": []}

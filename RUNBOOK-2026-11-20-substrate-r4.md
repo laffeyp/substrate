@@ -148,8 +148,8 @@ The commands that run a topology and read its record, each run on 2026-11-20 aga
 | `substrate narrate ROOT` | the record as prose | 0 |
 | `substrate tail ROOT` | stream events from a live or closed record | 0 |
 | `substrate replay ROOT` | replay at an honesty tier | 0 |
-| `substrate language ROOT` | language measures, one JSON line | 0 |
-| `substrate handoff ROOT` | topology calls per turn | 0 |
+| `python -m command_line language ROOT`, run from substrate-ui | language measures, one JSON line | 0 |
+| `python -m command_line handoff ROOT`, run from substrate-ui | topology calls per turn | 0 |
 | `substrate stats ROOT` | the off-bus writer_stats / diagnostics sidecar | 0 |
 | `substrate score ROOT` | score Grade events | 64 when the record has none |
 | `substrate conformance [--no-perf]` | the 17 conformance checks | 0 |
