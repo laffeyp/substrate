@@ -7,11 +7,5 @@ from __future__ import annotations
 from typing import Final
 
 SHELL_EXCLUSIONS: Final[frozenset[str]] = frozenset(
-    {
-        "SUBSTRATE_PYTHONHOME",
-        "SUBSTRATE_HOME",
-        "SUBSTRATE_TRACE_DIR",
-        "SUBSTRATE_BOOT_ID",
-        "SUBSTRATE_PARENT_PID",
-    }
+    {"EXCLUDED_FROM_THE_SHELL", "ALSO_EXCLUDED_FROM_THE_SHELL"}
 )
