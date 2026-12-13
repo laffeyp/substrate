@@ -141,3 +141,16 @@ def test_inspect_bad_producer_ref_is_clean_error(tmp_path):
     assert res.exit_code != EXIT_OK
     assert "[config]" in res.output
     assert "Traceback" not in res.output
+
+
+def test_an_error_that_names_a_long_path_stays_on_one_line(tmp_path: Path) -> None:
+    folder = tmp_path / ("long" * 20) / ("path" * 20)
+    folder.mkdir(parents=True)
+    module = folder / "module.py"
+    module.write_text("present = 1\n")
+    result = CliRunner().invoke(
+        main,
+        ["run", "--topology-module", f"{module}:absent", "--root", str(tmp_path / "record")],
+    )
+    assert result.exit_code == 64
+    assert f"module {module} has no attribute 'absent'" in result.output

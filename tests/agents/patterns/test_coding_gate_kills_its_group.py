@@ -9,6 +9,7 @@ running in a deleted sandbox (lens audit F176: measured with `sleep 8; echo done
 
 from __future__ import annotations
 
+import os
 import subprocess
 import time
 
@@ -31,3 +32,17 @@ def test_a_timed_out_gate_leaves_no_grandchild(gate: str) -> None:
     while _sleepers(f"sleep 8.{tag}") and time.monotonic() < deadline:
         time.sleep(0.05)
     assert _sleepers(f"sleep 8.{tag}") == []
+
+
+def test_a_group_that_ended_before_the_kill_still_answers_timed_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    kill_group = os.killpg
+
+    def kill_then_refuse(group: int, number: int) -> None:
+        kill_group(group, number)
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(os, "killpg", kill_then_refuse)
+    result = run_gate({"a.txt": "x"}, "sleep 8", timeout=0.5)
+    assert not result.passed and "timed out" in result.summary
