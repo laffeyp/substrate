@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from typing import Final
 
-from .measure import PER_K, Family, Group, Measure, measure_entry
+from .measure import PER_K, Family, Measure, measure_entry
 
-_F, _G = Family, Group
+_F = Family
 FORM_ENTRIES: Final[tuple[Measure, ...]] = (
     measure_entry(
         "tokens",
@@ -27,8 +27,7 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.SIZE,
         0,
         800,
-        "How long the text is, in words; code, links and email addresses are not counted. The length setting is meant to move it.",
-        _G.LENGTH,
+        "How long the text is, in words; code, links and email addresses are not counted.",
     ),
     measure_entry(
         "sentences",
@@ -55,8 +54,7 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.SIZE,
         0,
         40,
-        "The average number of words in a sentence. The length and guidance settings can move it.",
-        _G.LENGTH,
+        "The average number of words in a sentence.",
     ),
     measure_entry(
         "sentence_length_sd",
@@ -230,8 +228,7 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.FORMAT,
         0,
         60,
-        "List items per 1,000 words. The guidance texts prefer prose to lists.",
-        _G.GUIDANCE,
+        "List items per 1,000 words.",
     ),
     measure_entry(
         "format_table_rows", "table rows", PER_K, _F.FORMAT, 0, 60, "Table rows per 1,000 words."
@@ -261,8 +258,7 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.FORMAT,
         0,
         30,
-        "Bold phrases per 1,000 words. The guidance texts ask for bold only where it marks something.",
-        _G.GUIDANCE,
+        "Bold phrases per 1,000 words.",
     ),
     measure_entry(
         "format_em_dashes",
@@ -271,8 +267,7 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.FORMAT,
         0,
         20,
-        "Em-dashes (—) per 1,000 words. The guidance texts ask for them sparingly.",
-        _G.GUIDANCE,
+        "Em-dashes (—) per 1,000 words.",
     ),
     measure_entry(
         "format_exclamations",
@@ -281,8 +276,7 @@ FORM_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.FORMAT,
         0,
         10,
-        "Exclamation marks per 1,000 words. The dry tone asks for none.",
-        _G.TONE,
+        "Exclamation marks per 1,000 words.",
     ),
     measure_entry(
         "format_questions",
