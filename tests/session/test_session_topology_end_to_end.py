@@ -26,7 +26,7 @@ from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.testing import assert_event, assert_no_event
 from substrate.session import UserMessage, session_topology
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

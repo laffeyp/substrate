@@ -18,7 +18,7 @@ import pytest
 from substrate.agents.testing.tool_arguments import assert_schema_matches_literal
 from tests.support.tool_bytes import GOLDEN_SCHEMAS, observe
 
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.web_tools import WEB_FETCH_MAX_BYTES
 
 from tests.support.tool_argument_suite import file_and_shell_tools

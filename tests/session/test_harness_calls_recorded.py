@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.command_line.stream_parsers import CURSOR_STREAM_JSON
 from substrate import Runtime, read_record
 from substrate.session import UserMessage, session_topology

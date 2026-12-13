@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate import Topology
 from substrate.session.ci import ci_session_topology
 

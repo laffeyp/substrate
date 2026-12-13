@@ -25,7 +25,7 @@ from substrate.session import (
     session_topology,
 )
 from substrate.session.topology import _refuse_all_completed
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite

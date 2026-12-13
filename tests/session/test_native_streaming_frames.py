@@ -12,7 +12,7 @@ from substrate import Runtime, read_record
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.session import UserMessage, session_topology
 from substrate.session.transcript import TURN_EVENT_KINDS
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from tests.support.session_build import session_config
 
 CALL_1 = [

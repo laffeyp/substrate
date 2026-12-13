@@ -32,7 +32,7 @@ from substrate.session import (
     session_topology,
 )
 from substrate.agents.tools.tool import Tool, ToolContext
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.testing.responders import arespond_respond_to
 from tests.support.session_build import session_config
 

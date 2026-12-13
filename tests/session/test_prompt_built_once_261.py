@@ -17,7 +17,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from substrate.session import UserMessage, session_topology
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.testing.responders import plain_respond_to
 from tests.support.session_build import session_config
 

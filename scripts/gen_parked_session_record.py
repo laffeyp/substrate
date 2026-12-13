@@ -44,7 +44,7 @@ from substrate.session.vocabulary import SessionProducerKind, SessionTriggerId
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from examples.tool_loop.calculator import CALCULATOR  # noqa: E402
+from substrate.agents.testing.calculator import CALCULATOR  # noqa: E402
 
 _FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "golden" / "parked_session.record"
 _TURNS = ("what is (2 + 3) times 4?",)

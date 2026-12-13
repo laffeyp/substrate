@@ -32,7 +32,7 @@ from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.testing.tool_arguments import positional
-from examples.tool_loop.calculator import CALCULATOR, Add, Mul
+from substrate.agents.testing.calculator import CALCULATOR, Add, Mul
 from substrate.agents.tools.file_tools import EditFile, Glob, Grep, ListDir, WriteFile
 from substrate.agents.tools.image_tools import FetchUrlImage, ReadImage
 from substrate.agents.tools.shell_tool import (

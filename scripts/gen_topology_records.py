@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from examples.tool_loop.calculator import CALCULATOR  # noqa: E402
+from substrate.agents.testing.calculator import CALCULATOR  # noqa: E402
 from substrate import topologies as bundled  # noqa: E402
 from substrate.kernel.runtime import Runtime  # noqa: E402
 from substrate.session.ci import ci_session_topology  # noqa: E402

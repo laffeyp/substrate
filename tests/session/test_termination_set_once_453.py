@@ -14,7 +14,7 @@ from substrate import TerminationPolicy
 from substrate.session import SessionEnded, session_topology
 from tests.support.ci_session import calculator_ci_session
 from substrate.session.config import SessionConfig
-from examples.tool_loop.calculator import CALCULATOR
+from substrate.agents.testing.calculator import CALCULATOR
 
 
 def _config(**over: object) -> SessionConfig:

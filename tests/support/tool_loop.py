@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from examples.tool_loop import calculator
+from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.suite import file_and_shell_suite
@@ -28,7 +29,7 @@ SUITE = file_and_shell_suite(
 def scripted_loop(
     *,
     script: list[tuple[str, list[Any]]] | None = None,
-    tools: dict[str, Tool] = calculator.CALCULATOR,
+    tools: dict[str, Tool] = CALCULATOR,
     **options: Any,
 ) -> Topology:
     return tool_loop_topology(model_step=calculator.model_step(script), tools=tools, **options)
