@@ -7,11 +7,8 @@ read from the index with `git show :<path>`, never from the working tree) and re
 whose dotted name has a part containing one of the names.
 `from pkg import name` counts as an import of `pkg.name` when `pkg.name` is a tracked module.
 
-BASELINE holds the imports that exist today, each by file and imported module: the CLI's
-daemon client, `cli/_daemon.py`, and the four files that reach it, plus `cli/chat.py` and
-`cli/__init__.py` (its command-module import list) reaching `cli/daemon.py`. The baseline
-empties when B17 moves the program's verbs out. An entry that no longer matches an import fails
-the check, so the baseline can only shrink.
+BASELINE holds the imports that exist today; it is empty. An entry that no longer matches an
+import fails the check, so the baseline can only shrink.
 
 Usage: check_package_names.py   (exit 1 and print file:line for each import not in the baseline)
 """
@@ -25,16 +22,7 @@ from pathlib import Path
 
 PACKAGE_DIR = "src/substrate"
 FORBIDDEN_IN_NAME = ("daemon", "pane", "substrate_ui", "substrate-ui")
-BASELINE = frozenset(
-    {
-        ("src/substrate/cli/builder.py", "substrate.cli._daemon"),
-        ("src/substrate/cli/chat.py", "substrate.cli._daemon"),
-        ("src/substrate/cli/__init__.py", "substrate.cli.daemon"),
-        ("src/substrate/cli/chat.py", "substrate.cli.daemon"),
-        ("src/substrate/cli/daemon.py", "substrate.cli._daemon"),
-        ("src/substrate/cli/session.py", "substrate.cli._daemon"),
-    }
-)
+BASELINE: frozenset[tuple[str, str]] = frozenset()
 
 
 def _run_git(*arguments: str) -> str:

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 308: `substrate language <record>` measures every text of a session record.
+"""Kernel sprint 308: `language_lines` measures every text of a session record.
 
 A record is built with a driver that answers from a script, so each expected value is counted by
 hand: two turns with a length change between them, then a delegate-written message.
@@ -14,12 +14,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from click.testing import CliRunner
-
 from substrate.kernel.runtime import Runtime
 from substrate.session.language_lines import language_lines
 from substrate.session.language_lines import line_json
-from substrate.cli import main
 from substrate.language import profile
 from substrate.language.profile import LIBRARY_VERSION
 from substrate.session import UserMessage, session_topology
@@ -166,13 +163,3 @@ def test_the_record_is_unchanged_and_two_runs_give_the_same_bytes(tmp_path: Path
     second = [line_json(x) for x in language_lines(root)]
     assert first == second and digest() == before
     assert all(json.loads(x) == json.loads(line_json(json.loads(x))) for x in first)
-
-
-def test_the_cli_writes_the_same_lines(tmp_path: Path) -> None:
-    root = _record(tmp_path)
-    out = tmp_path / "lines.jsonl"
-    result = CliRunner().invoke(main, ["language", str(root), "--out", str(out)])
-    assert result.exit_code == 0, result.output
-    assert out.read_text(encoding="utf-8").splitlines() == [
-        line_json(x) for x in language_lines(root)
-    ]
