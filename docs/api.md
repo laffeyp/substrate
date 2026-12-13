@@ -425,6 +425,14 @@ all_divergences(rec_a, rec_b, name_map=None) -> list[FrameDiff]
 
 Every frame difference between two records of one topology, in seq order. `name_map` is an old-to-new name map applied to record A's topology names before comparison, for records that straddle a rename; `load_name_map(path)` reads one from a file.
 
+### `RUN_FINALISED`
+
+```python
+RUN_FINALISED = "substrate.RunFinalised"
+```
+
+The `kind` of the frame that ends a run. A run writes exactly one, as its last frame, so a reader that follows a record and wants one run's end compares each envelope's `kind` with this name. A record that was resumed holds one per run, so seeing it does not mean no further run will start.
+
 ## Supporting types
 
 ### `Initial`
