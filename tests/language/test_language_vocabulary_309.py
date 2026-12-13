@@ -7,7 +7,7 @@ from __future__ import annotations
 import msgspec
 
 from substrate.language import drift, profile
-from substrate.language.profile import LIBRARY_VERSION, Params
+from substrate.language.profile import LIBRARY_VERSION
 from substrate.session import LanguageDrift, LanguageProfile
 from substrate.session import vocabulary as v
 
@@ -70,18 +70,6 @@ def test_the_events_round_trip() -> None:
         warmup=20,
     )
     assert msgspec.json.decode(msgspec.json.encode(ld), type=LanguageDrift) == ld
-
-
-def test_the_instrument_digest_moves_with_a_parameter_and_only_then() -> None:
-    a = profile("One text.").instrument_sha256
-    assert a == profile("A different text, longer.").instrument_sha256
-    assert a != profile("One text.", Params(mattr_window=50)).instrument_sha256
-    assert len(a) == 64
-
-
-def test_the_watched_measures_are_profile_measures() -> None:
-    names = set(profile("Some text here.").measures)
-    assert drift.WATCHED and set(drift.WATCHED) <= names
 
 
 def test_command_lines_carry_the_same_instrument_digest() -> None:

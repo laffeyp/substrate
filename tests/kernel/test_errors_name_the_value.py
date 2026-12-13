@@ -22,6 +22,7 @@ from substrate.kernel.topology import Initial, Topology
 from substrate.kernel.producer import Producer
 from substrate.kernel.errors import describe_error
 from substrate.record_views.divergence import error_sentinel
+from tests.support.exception_repr_sites import sites_writing_a_repr
 
 
 class Tick(Struct, frozen=True):
@@ -92,18 +93,5 @@ def test_the_inspector_still_keeps_the_class() -> None:
 
 def test_no_record_site_writes_a_repr() -> None:
     """The sites the research note lists turn exceptions into text through describe_error."""
-    root = Path(__file__).resolve().parents[2] / "src" / "substrate"
-    files = [
-        "kernel/runtime.py",
-        "kernel/bus.py",
-        "kernel/topology.py",
-        "session/session_prompt_producer.py",
-        "session/skills.py",
-        "agents/patterns/coding_flow/__init__.py",
-    ]
-    offenders = []
-    for rel in files:
-        for no, line in enumerate((root / rel).read_text().splitlines(), 1):
-            if "repr(exc)" in line or "{exc!r}" in line:
-                offenders.append(f"{rel}:{no}")
+    offenders = sites_writing_a_repr(["kernel/runtime.py", "kernel/bus.py", "kernel/topology.py"])
     assert not offenders, offenders

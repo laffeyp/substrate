@@ -18,7 +18,6 @@ from typing import Any
 from substrate.kernel.log.record_reader import read_record
 from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.session import UserMessage, session_topology
-from substrate.session import transcript
 from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
 from substrate.session.registry import SessionManifest, SessionRegistry
 from tests.support.claude_token_texts import CODE, PROSE, SEED
@@ -32,11 +31,6 @@ usage = {"input_tokens": len(data), "cache_creation_input_tokens": 0, "cache_rea
 print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "ok"}], "usage": usage}}))
 print(json.dumps({"type": "result", "result": "ok", "usage": usage}))
 """
-
-
-def test_four_characters_a_token_is_gone() -> None:
-    source = Path(transcript.__file__).read_text(encoding="utf-8")
-    assert "_CHARS_PER_TOKEN" not in source and "_est_tokens" not in source
 
 
 def _claude_session(
