@@ -33,9 +33,6 @@ from substrate.kernel.registration import register_topology
 from ..agents.deterministic_responder import DeterministicResponder
 from ..kernel.topology import Topology
 from .adversarial_pair import adversarial_pair_topology
-from .applications.best_of_n_verified import best_of_n_verified_topology
-from .applications.fanout_review import fanout_review_topology
-from .applications.research_sweep import research_sweep_topology
 from ..agents.patterns.code_review import DEFAULT_ROLES, code_review_topology
 from .debate import debate_topology
 from .game_of_life import game_of_life_topology, glider
@@ -75,67 +72,6 @@ def _recursive() -> _Topo:
     )
 
 
-def _fanout_review_ci() -> _Topo:
-    import subprocess
-
-    from substrate.home import substrate_home
-
-    fixture = substrate_home() / "ci-fixtures" / "fanout_review_repo"
-    if not (fixture / ".git").is_dir():
-        fixture.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "init", "-q", str(fixture)], check=True)
-        subprocess.run(
-            ["git", "-C", str(fixture), "config", "user.email", "ci@substrate"], check=True
-        )
-        subprocess.run(["git", "-C", str(fixture), "config", "user.name", "ci"], check=True)
-        (fixture / "app.py").write_text("def f(x):\n    return x\n", encoding="utf-8")
-        subprocess.run(["git", "-C", str(fixture), "add", "app.py"], check=True)
-        subprocess.run(["git", "-C", str(fixture), "commit", "-qm", "initial"], check=True)
-        (fixture / "app.py").write_text("def f(x):\n    return x / 0\n", encoding="utf-8")
-        subprocess.run(["git", "-C", str(fixture), "add", "app.py"], check=True)
-        subprocess.run(["git", "-C", str(fixture), "commit", "-qm", "divide-by-zero"], check=True)
-    return fanout_review_topology(
-        repo=str(fixture),
-        ref="HEAD~1",
-        responders={role: DeterministicResponder(seed=i) for i, role in enumerate(DEFAULT_ROLES)},
-        judge=DeterministicResponder(seed=99),
-        quorum=3,
-    )
-
-
-def _has_answer_six(response: str) -> tuple[bool, str]:
-    if "6" in response:
-        return True, "found 6"
-    return False, "did not find 6"
-
-
-def _best_of_n_verified_ci() -> _Topo:
-    return best_of_n_verified_topology(
-        task="double 3 to produce 6",
-        drafter=DeterministicResponder(seed=11),
-        verify=_has_answer_six,
-        n=2,
-        max_rounds=1,
-        deterministic=True,
-    )
-
-
-def _research_sweep_ci() -> _Topo:
-    documents = [
-        ("doc_a", "The answer to 40 plus 2 is 42, per the arithmetic table."),
-        ("doc_b", "42 is the sum of 40 and 2."),
-        ("doc_c", "See doc_a for the sum of 40 and 2."),
-    ]
-    return research_sweep_topology(
-        question="what is 40 plus 2?",
-        documents=documents,
-        reader=DeterministicResponder(seed=21),
-        critic=DeterministicResponder(seed=22),
-        synthesizer=DeterministicResponder(seed=23),
-        deterministic=True,
-    )
-
-
 BUNDLED: dict[str, Callable[[], _Topo]] = {
     "code_review": _code_review,
     "pair_coding_chunked": _pair_coding,
@@ -148,9 +84,6 @@ BUNDLED: dict[str, Callable[[], _Topo]] = {
     "adversarial_pair": adversarial_pair_topology,
     "game_of_life": game_of_life_topology,
     "game_of_life_glider": lambda: game_of_life_topology(initial=glider(), generations=4),
-    "fanout_review": _fanout_review_ci,
-    "best_of_n_verified": _best_of_n_verified_ci,
-    "research_sweep": _research_sweep_ci,
 }
 
 _KEY_TO_RECORD_DIR: dict[str, str] = {"pair_coding_chunked": "pair_coding"}

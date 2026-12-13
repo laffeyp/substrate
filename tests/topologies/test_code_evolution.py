@@ -103,7 +103,7 @@ _TASK = CodingTask(
 )
 
 
-def test_topology_runs_generations_and_reaches_evolved(tmp_path):
+def test_code_evolution_runs_generations_and_reaches_evolved(tmp_path):
     topo = code_evolution_topology(
         _TASK, responders=ci_responders(_GENOME, 2), n=2, max_gens=2, patience=5, deterministic=True
     )

@@ -10,8 +10,8 @@ The only model work on the DRAFT side is the drafter.
 The validator is CODE by default — a gate, the SEARCH/REPLACE applier — never a model grading its
 OWN work (the coding consumers: coding_flow, the swebench Repairer, code_evolution). The one
 sanctioned exception is an INDEPENDENT judge: a model of a DISJOINT family from the drafter, for
-prose/design where no mechanical check exists (finding #42, used by
-`applications/best_of_n_verified`). "Never a model" is about SELF-grading; a disjoint-family judge
+prose/design where no mechanical check exists (finding #42, used by the program's
+`best_of_n_verified` application). "Never a model" is about SELF-grading; a disjoint-family judge
 is not self-grading. `Verdict.source` names which it was — `"gate"` / `"check"` / `"model"` — so a
 reader can tell a real process exit from a model's 0/1 proxy (field added).
 
