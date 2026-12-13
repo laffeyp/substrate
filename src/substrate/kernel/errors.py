@@ -9,6 +9,8 @@ fsync, reentrancy). All carry the same kind of typed fields the log events would
 
 from __future__ import annotations
 
+from typing import Any
+
 
 def describe_error(exc: BaseException, *, _depth: int = 0) -> str:
     text = str(exc)
@@ -33,6 +35,13 @@ class TornFrameError(SubstrateError):
 
 class CRCMismatchError(SubstrateError):
     pass
+
+
+class SegmentDamagedError(CRCMismatchError):
+    def __init__(self, message: str, *, frames: list[dict[str, Any]], cut: int) -> None:
+        super().__init__(message)
+        self.frames = frames
+        self.cut = cut
 
 
 class RecordIncompleteError(SubstrateError):

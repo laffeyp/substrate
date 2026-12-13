@@ -12,6 +12,9 @@ as the writer appends. The follower's contract is satisfied BY CONSTRUCTION (F-P
 Sealed segments are read in full (immutable forever). The hot (`.open`) segment is
 tailed: read complete newline-terminated lines, CRC-verify each (the same §3.3 check as
 recovery), and IGNORE the trailing partial line (a frame the writer has not finished).
+A complete line that fails its checksum with a good line after it is damage, never a line
+still being written: the follower gives the frames before it and sets `damage` to the
+message; a bad last line with nothing after it waits, as a torn tail does.
 Change detection is polling: the hot segment is append-only, so `stat().st_size` growth
 is a complete signal that there is more to read (`POLL_INTERVAL_MS`, default 100).
 
@@ -28,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from ..constants import POLL_INTERVAL_MS
+from ..errors import SegmentDamagedError
 from ..kinds import RUN_FINALISED
 from . import framing
 from .record_reader import hot_segment, resolve_blob_payload, sealed_segments, segment_index
@@ -41,6 +45,9 @@ class LiveRecord:
         self._poll_s = poll_ms / 1000.0
         self._resolve_blobs = resolve_blobs
         self._cursors: dict[int, int] = {}
+        self._lines: dict[int, int] = {}
+        self._next_seq = 0
+        self.damage: str | None = None
         self.runs_seen = 0
         self.last_kind: str | None = None
 
@@ -60,8 +67,18 @@ class LiveRecord:
             window = _read_all(fd)
         finally:
             os.close(fd)
-        frames, consumed = framing.recover(window)
+        read_so_far = self._lines.get(idx, 0)
+        try:
+            frames, consumed = framing.recover(
+                window, segment=path.name, first_line=read_so_far, first_seq=self._next_seq
+            )
+        except SegmentDamagedError as damaged:
+            frames, consumed = damaged.frames, damaged.cut
+            self.damage = str(damaged)
         self._cursors[idx] = start + consumed
+        self._lines[idx] = read_so_far + len(frames)
+        if frames:
+            self._next_seq = int(frames[-1].get("seq", -1)) + 1
         yield from frames
 
     def _redeem(self, env: dict[str, Any]) -> dict[str, Any]:
@@ -70,6 +87,7 @@ class LiveRecord:
         return env if resolved is payload else {**env, "payload": resolved}
 
     def read_new(self) -> list[dict[str, Any]]:
+        self.damage = None
         out: list[dict[str, Any]] = []
         for seg in sealed_segments(self.root):
             out.extend(self._read_segment_new(seg))
