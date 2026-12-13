@@ -143,7 +143,7 @@ async def check_14_diagnostic_invariance(root: Path) -> CheckResult:
 
 async def check_15_perf(root: Path) -> CheckResult:
     # A LIGHTWEIGHT floor probe (the full pytest-benchmark gate + regression-vs-previous-tag
-    # is the dedicated benchmark, test_perf.py). Here: measure append throughput at the
+    # is the dedicated benchmark, test_performance.py). Here: measure append throughput at the
     # F-PRED-1 filtered reference shape and report the REAL number. v1.0 first release has no
     # previous tag, so the regression clause is N/A; the floor is the gate. Honest: if the
     # floor is not met on THIS hardware, FAIL with the measured rate (do not fudge).

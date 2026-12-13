@@ -190,7 +190,7 @@ def test_wall_seconds_budget_no_longer_warns_after_sprint_199() -> None:
 
 
 def test_event_counts_budget_registers_without_a_warning() -> None:
-    """`event_counts` is enforced since kernel sprint 251 (tests/test_runtime_liveness_251.py),
+    """`event_counts` is enforced since kernel sprint 251 (tests/kernel/test_runtime_liveness.py),
     so declaring one no longer warns that it is not."""
     import warnings
 

@@ -11,7 +11,7 @@ throughput (events appended / elapsed) with NoFsync so the disk does not dominat
 kernel-cycle measurement the floor is about.
 
 This is the LIGHTWEIGHT probe the conformance harness (check 15) calls for a quick honest
-floor read. The dedicated pytest-benchmark gate (test_perf.py) is the regression-vs-previous-
+floor read. The dedicated pytest-benchmark gate (test_performance.py) is the regression-vs-previous-
 release-tag mechanism; both measure the same shape. Numbers are REAL — never fudged; if the
 floor is not met on the host, the caller reports the measured rate and FAILS honestly.
 

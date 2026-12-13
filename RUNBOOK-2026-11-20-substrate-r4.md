@@ -98,7 +98,7 @@ scripts/ci_local.sh            # all three Python versions; or: scripts/ci_local
 The performance floor (conformance check 15, N-PERF-1) is hardware-sensitive and runs separately:
 
 ```
-SUBSTRATE_PERF_GATE=1 uv run pytest tests/test_perf.py    # or: uv run substrate conformance   (no --no-perf)
+SUBSTRATE_PERF_GATE=1 uv run pytest tests/conformance/test_performance.py    # or: uv run substrate conformance   (no --no-perf)
 ```
 
 The floor is ≥40,000 reference-shape appends per second (amendment A2.1, recalibrated from 100,000) and ≤20% regression against the previous release tag.
@@ -164,7 +164,7 @@ The real-model demos and `substrate demo run` against a live model need Ollama u
 uv run pytest                              # the whole suite
 uv run pytest -m "not realmodel"           # skip the live-model tests
 uv run pytest -m "not swebench_harness"    # skip the Docker gold-differential test
-uv run pytest tests/test_perf.py           # the perf test (floor gated by SUBSTRATE_PERF_GATE=1)
+uv run pytest tests/conformance/test_performance.py           # the perf test (floor gated by SUBSTRATE_PERF_GATE=1)
 uv run substrate conformance --no-perf     # the 17 conformance checks without the perf floor
 ```
 

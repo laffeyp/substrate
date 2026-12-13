@@ -9,7 +9,8 @@ artifact the product is about. `docs/walkthroughs/README.md` points `substrate t
 reference-topology change that alters the recorded event shape.
 
 Note: each record's wall-clock `t` field varies per generation (it is excluded from D-8
-log-equivalence); the EVENT SEQUENCE is what is stable and asserted by tests/test_reference.py.
+log-equivalence); the EVENT SEQUENCE is what is stable and asserted by
+tests/topologies/test_reference_topologies.py.
 """
 
 from __future__ import annotations

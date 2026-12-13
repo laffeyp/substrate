@@ -4,7 +4,7 @@
 
 Replaces test_sealing.py: the kernel no longer seals inputs (read-only mappings, tuples); it
 validates them here and hands each Producer a fresh decode of the recorded bytes
-(test_input_isolation_267.py). The rejections are unchanged.
+(test_input_isolation.py). The rejections are unchanged.
 """
 
 import datetime

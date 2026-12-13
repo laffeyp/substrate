@@ -13,7 +13,7 @@ stage 10 points the readers here.
 
 The contract this stage proves is byte-identity. Each Struct, encoded through
 `encoding.canonical_bytes` (the RFC-8785 pipeline), produces the exact bytes the current
-dict literal produces for the same values. `tests/test_lifecycle_structs_366.py` asserts
+dict literal produces for the same values. `tests/kernel/test_lifecycle_structs.py` asserts
 all twelve.
 
 `omit_defaults=True` and `msgspec.UNSET` carry the optional fields. A field absent from

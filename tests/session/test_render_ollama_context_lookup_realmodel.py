@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 208.5 — live /api/show driver-context lookup against the local Ollama daemon.
 
-The unit tests at `test_render_ollama_context_lookup.py` monkey-patch `httpx` so
+The unit tests at `tests/agents/models/test_ollama_context_tokens.py` monkey-patch `httpx` so
 they run in CI without a daemon. This suite runs the same read against a REAL
 daemon and asserts that `resolve_driver_context_tokens` matches the value the
 daemon returns directly for the same tag.

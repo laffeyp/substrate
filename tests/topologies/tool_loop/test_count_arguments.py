@@ -19,7 +19,6 @@ from substrate.kernel.producer import Producer
 from substrate.agents.tools.record_tools import INSPECT_RECORD_SCHEMA, make_inspect_record
 from substrate.topologies.tool_loop.substrate_tools import _LIST_RECORDS_SCHEMA, make_list_records
 from substrate.agents.testing.tool_arguments import run_decoded
-from substrate.agents.tools.tool import positive_integer
 
 
 def _seed(root: Path, n: int) -> None:
@@ -29,14 +28,6 @@ def _seed(root: Path, n: int) -> None:
         (d / "manifest.json").write_text(
             json.dumps({"session_id": d.name, "created_at": 1000.0 + i})
         )
-
-
-def test_positive_int_defaults_and_rejects() -> None:
-    assert positive_integer(None, "limit", 20) == 20
-    assert positive_integer("5", "limit", 20) == 5
-    for bad in (0, -1, "x"):
-        with pytest.raises(ValueError, match="limit must be"):
-            positive_integer(bad, "limit", 20)
 
 
 def test_list_records_rejects_limit_zero_and_honors_a_valid_limit(tmp_path: Path) -> None:
@@ -79,18 +70,6 @@ async def test_inspect_record_pages_by_limit(tmp_path: Path) -> None:
     assert page["has_more"] is True
     nxt = run_decoded(tool, [{"continue_from": page["cursor"], "format": "events", "limit": 2}])
     assert [e["payload"]["n"] for e in nxt["events"]] == [2, 3]
-
-
-async def test_read_first_envelope_reads_only_the_first_frame(tmp_path: Path) -> None:
-    from substrate.kernel.kinds import RUN_STARTED
-    from substrate.kernel.log.record_reader import read_first_envelope, read_record
-
-    root = tmp_path / "run"
-    await Runtime(root).run(_topo)
-    first = read_first_envelope(root)
-    assert first == next(iter(read_record(root)))
-    assert first["kind"] == RUN_STARTED and first["seq"] == 0
-    assert read_first_envelope(tmp_path / "missing") is None
 
 
 async def test_run_name_is_recorded_and_list_records_filters_on_it(tmp_path: Path) -> None:

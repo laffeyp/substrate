@@ -12,8 +12,6 @@ text) plus every call the body made to what it fronts. The passthrough tools run
 
 from __future__ import annotations
 
-import json
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -26,37 +24,12 @@ from substrate.session.runs import review as new_review
 from substrate.session.runs.build import BuildArgs, Card
 from substrate.session.runs.hold import RunArgs, make_run_tool
 from substrate.session.runs.review import ReviewArgs
-from substrate.session import skills as new_skills
-from substrate.session.skills import SkillArgs
 from substrate.agents.tools.tool import Tool
-from substrate.agents.tools.tool_arguments import (
-    arguments_schema,
-    decode_arguments,
-    ollama_tools,
-    parse_tool_call,
-    required_parameters,
-    schema_for,
-)
-from substrate.agents.testing.tool_arguments import outcome, run_decoded
+from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, schema_for
 from tests.support.tool_bytes import mask_root
 
-
-def _calls(name: str, named: dict[str, Any], suite: dict[str, Tool]) -> list[Any]:
-    kind, (called, args) = parse_tool_call(
-        {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
-    )
-    assert kind == "tool" and called == name
-    return list(args)
-
-
-def _new_outcome(tool: Tool, args: list[Any]) -> tuple[str, Any]:
-    kind, text = outcome(lambda a: run_decoded(tool, a), list(args))
-    return (kind, json.loads(text)) if kind == "ok" else (kind, text)
-
-
-@pytest.fixture(autouse=True)
-def _no_shipped_skills(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(new_skills, "_shipped_skills_dir", lambda: tmp_path / "no-shipped-skills")
+from tests.support.tool_argument_calls import decoded_outcome, recorded_arguments
+from tests.support.tool_argument_tables import pair, table_rows
 
 
 # ---------------------------------------------------------------- the shapes of the Structs
@@ -99,78 +72,8 @@ def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path)
     assert msgspec.json.encode(shown) == msgspec.json.encode(own)
 
 
-# ---------------------------------------------------------------- skill
-
-
-def _skill_repo(tmp_path: Path) -> Path:
-    d = tmp_path / ".substrate" / "skills" / "polish"
-    d.mkdir(parents=True)
-    (d / "SKILL.md").write_text("---\nname: polish\ndescription: tidy prose\n---\nbody\n")
-    return tmp_path
-
-
-def test_skill_schema_is_the_args_schema(tmp_path: Path) -> None:
-    tool = new_skills.make_skill_tool(_skill_repo(tmp_path))
-    assert tool.args_type is SkillArgs
-    assert tool.schema == {
-        "type": "object",
-        "properties": {"name": {"type": "string"}},
-        "required": ["name"],
-    }
-    assert arguments_schema(SkillArgs) == tool.schema
-    suite = {"skill": tool}
-    assert schema_for("skill", suite) == tool.schema
-    shown = next(t["function"]["parameters"] for t in ollama_tools(suite))
-    assert msgspec.json.encode(shown) == msgspec.json.encode(tool.schema)
-    assert tool.describe == (
-        "skill(name) -> the full guide for a named task; load one only when the user asks for "
-        "it. Available: polish: tidy prose"
-    )
-
-
-_TABLES = json.loads(
-    (
-        Path(__file__).resolve().parents[2] / "fixtures" / "tool_args" / "skill_and_runs.json"
-    ).read_text(encoding="utf-8")
-)
-
-
-def _pair(value: Any) -> tuple[Any, ...] | None:
-    return None if value is None else tuple(value)
-
-
 def _tuples(value: Any) -> list[tuple[Any, ...]]:
     return [tuple(item) for item in value]
-
-
-def _rows(key: str, **convert: Callable[[Any], Any]) -> list[tuple[Any, ...]]:
-    return [
-        tuple(convert[field](value) if field in convert else value for field, value in case.items())
-        for case in _TABLES[key]
-    ]
-
-
-_SKILL_CASES = _rows("skill_cases", result=_pair)
-
-
-@pytest.mark.parametrize(
-    ("named", "args", "result"), _SKILL_CASES, ids=[str(c[0]) for c in _SKILL_CASES]
-)
-def test_skill_pinned(tmp_path: Path, named: dict[str, Any], args: list[Any], result: Any) -> None:
-    suite = {"skill": new_skills.make_skill_tool(_skill_repo(tmp_path))}
-    assert _calls("skill", named, suite) == args
-    assert _new_outcome(suite["skill"], args) == result
-
-
-def test_skill_bare_list_and_missing_name(tmp_path: Path) -> None:
-    tool = new_skills.make_skill_tool(_skill_repo(tmp_path))
-    assert _new_outcome(tool, ["polish"]) == (
-        "ok",
-        "---\nname: polish\ndescription: tidy prose\n---\nbody\n",
-    )
-    suite = {"skill": tool}
-    assert required_parameters("skill", suite) == ["name"]
-    assert _calls("skill", {}, suite) == []
 
 
 # ---------------------------------------------------------------- run
@@ -208,9 +111,9 @@ class _FakeTable:
 # The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict first
 # item. The raw lists a caller (not the loop) can hand a body: a bare string, nothing, a non-dict
 # first item.
-_RUN_CASES = _rows("run_cases", result=_pair, calls=_tuples)
+_RUN_CASES = table_rows("skill_and_runs", "run_cases", result=pair, calls=_tuples)
 
-_RUN_RAW_CASES = _rows("run_raw_cases", result=_pair, calls=_tuples)
+_RUN_RAW_CASES = table_rows("skill_and_runs", "run_raw_cases", result=pair, calls=_tuples)
 
 
 @pytest.mark.parametrize(
@@ -219,8 +122,8 @@ _RUN_RAW_CASES = _rows("run_raw_cases", result=_pair, calls=_tuples)
 def test_run_pinned(named: dict[str, Any], result: Any, calls: list[tuple[Any, ...]]) -> None:
     table = _FakeTable()
     tool = make_run_tool("s_owner", table)
-    assert _calls("run", named, {"run": tool}) == [named]
-    assert _new_outcome(tool, [named]) == result
+    assert recorded_arguments("run", named, {"run": tool}) == [named]
+    assert decoded_outcome(tool, [named]) == result
     assert table.calls == calls
 
 
@@ -229,7 +132,7 @@ def test_run_pinned(named: dict[str, Any], result: Any, calls: list[tuple[Any, .
 )
 def test_run_raw_lists_pinned(raw: list[Any], result: Any, calls: list[tuple[Any, ...]]) -> None:
     table = _FakeTable()
-    assert _new_outcome(make_run_tool("s_owner", table), raw) == result
+    assert decoded_outcome(make_run_tool("s_owner", table), raw) == result
     assert table.calls == calls
 
 
@@ -254,9 +157,9 @@ def _prep_build_root(tmp_path: Path) -> Path:
 # raw-list input that differs: `card_from_form` reads `form.get("task") or ""`, and the Struct
 # cannot tell a bare `0` from `{"task": 0}`. The loop never produces it: a passthrough call is
 # always `[dict]`.)
-_BUILD_CASES = _rows("build_cases", result=_pair)
+_BUILD_CASES = table_rows("skill_and_runs", "build_cases", result=pair)
 
-_BUILD_RAW_CASES = _rows("build_raw_cases", result=_pair)
+_BUILD_RAW_CASES = table_rows("skill_and_runs", "build_raw_cases", result=pair)
 
 
 @pytest.mark.parametrize(
@@ -267,8 +170,8 @@ def test_build_pinned(
 ) -> None:
     root = _prep_build_root(tmp_path)
     tool, started = _build_tool(root)
-    assert _calls("build", named, {"build": tool}) == [named]
-    assert mask_root(_new_outcome(tool, [named]), root) == result
+    assert recorded_arguments("build", named, {"build": tool}) == [named]
+    assert mask_root(decoded_outcome(tool, [named]), root) == result
     assert [msgspec.to_builtins(c) for c in started] == cards
 
 
@@ -280,7 +183,7 @@ def test_build_raw_lists_pinned(
 ) -> None:
     root = _prep_build_root(tmp_path)
     tool, started = _build_tool(root)
-    assert mask_root(_new_outcome(tool, raw), root) == result
+    assert mask_root(decoded_outcome(tool, raw), root) == result
     assert [msgspec.to_builtins(c) for c in started] == cards
 
 
@@ -300,9 +203,9 @@ def _review_tool() -> tuple[Tool, list[tuple[str, list[str], str]]]:
 # (A bare `[None]` differs, as for build: `decode_arguments` skips a `None` element
 # so the field default
 # applies, where the old body read `str(None)`. The loop never produces it.)
-_REVIEW_CASES = _rows("review_cases", result=_pair, seen=_tuples)
+_REVIEW_CASES = table_rows("skill_and_runs", "review_cases", result=pair, seen=_tuples)
 
-_REVIEW_RAW_CASES = _rows("review_raw_cases", result=_pair, seen=_tuples)
+_REVIEW_RAW_CASES = table_rows("skill_and_runs", "review_raw_cases", result=pair, seen=_tuples)
 
 
 @pytest.mark.parametrize(
@@ -312,8 +215,8 @@ def test_review_pinned(
     named: dict[str, Any], result: Any, seen: list[tuple[str, list[str], str]]
 ) -> None:
     tool, started = _review_tool()
-    assert _calls("review", named, {"review": tool}) == [named]
-    assert _new_outcome(tool, [named]) == result
+    assert recorded_arguments("review", named, {"review": tool}) == [named]
+    assert decoded_outcome(tool, [named]) == result
     assert started == seen
 
 
@@ -324,7 +227,7 @@ def test_review_raw_lists_pinned(
     raw: list[Any], result: Any, seen: list[tuple[str, list[str], str]]
 ) -> None:
     tool, started = _review_tool()
-    assert _new_outcome(tool, raw) == result
+    assert decoded_outcome(tool, raw) == result
     assert started == seen
 
 

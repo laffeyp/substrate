@@ -29,7 +29,8 @@ _SYSTEM = "you are a terse incident analyst; name the sequence number"
 
 # A real, deterministic CLI double: reads the prompt from stdin (K348) and echoes it with a marker
 # prefix so the reply is never empty.
-# Mirrors tests/test_reference.py's CommandLineResponder stand-in.
+# Mirrors tests/agents/models/test_command_line_and_ollama_responders.py's CommandLineResponder
+# stand-in.
 _ECHO_CMD = ["python3", "-c", "import sys; print('cli:' + sys.stdin.read().strip())"]
 
 
