@@ -123,11 +123,11 @@ class Runtime:
         if self._persistent:
             lock_fd = locking.acquire_lock(self._record_root, start_time=time.time())
         self._resume_envelopes: list[dict[str, Any]] = []
-        if resuming:
-            self._resume_envelopes = recover_and_read(self._record_root, resolve_blobs=True)
-        elif self._record_root.exists() and hot_segment(self._record_root) is not None:
-            recover_open_segment(self._record_root)
         try:
+            if resuming:
+                self._resume_envelopes = recover_and_read(self._record_root, resolve_blobs=True)
+            elif self._record_root.exists() and hot_segment(self._record_root) is not None:
+                recover_open_segment(self._record_root)
             record = RecordWriter(self._record_root, fsync=self._fsync, resume=resuming)
         except BaseException:
             if lock_fd is not None:

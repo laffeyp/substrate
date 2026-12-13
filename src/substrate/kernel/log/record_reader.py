@@ -193,7 +193,11 @@ def _read_record_raw(
                 yield _checked(envelope)
     if hot_frames is None:
         hot = hot_segment(root)
-        hot_frames = framing.recover(_read_bytes_nofollow(hot))[0] if hot is not None else []
+        hot_frames = (
+            framing.recover(_read_bytes_nofollow(hot), segment=hot.name, first_seq=expected)[0]
+            if hot is not None
+            else []
+        )
     for envelope in hot_frames:
         yield _checked(envelope)
 
@@ -280,17 +284,22 @@ def _hot_tail_frames(path: Path, from_seq: int) -> list[dict[str, Any]]:
                 break
             if pos == 0:
                 break
-        frames: list[dict[str, Any]] = []
-        for line in buffer.splitlines(keepends=True):
-            if not line.endswith(b"\n"):
-                break
-            try:
-                frames.append(framing.verify_line(line[:-1]))
-            except (CRCMismatchError, TornFrameError):
-                break
-        return frames
+        return framing.recover(buffer, segment=path.name, first_line=None)[0]
     finally:
         os.close(fd)
+
+
+def _hot_first_seq(root: Path) -> int | None:
+    sealed = sealed_segments(root)
+    if not sealed:
+        return 0
+    line = _last_complete_line(sealed[-1])
+    if line is None:
+        return None
+    try:
+        return int(framing.verify_line(line).get("seq", -1)) + 1
+    except (CRCMismatchError, TornFrameError):
+        return None
 
 
 def _recover_hot(root: Path) -> list[dict[str, Any]] | None:
@@ -298,7 +307,7 @@ def _recover_hot(root: Path) -> list[dict[str, Any]] | None:
     if hot is None:
         return None
     data = _read_bytes_nofollow(hot)
-    frames, cut = framing.recover(data)
+    frames, cut = framing.recover(data, segment=hot.name, first_seq=_hot_first_seq(root))
     if cut < len(data):
         fd = os.open(hot, os.O_RDWR)
         try:

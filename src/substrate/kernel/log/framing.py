@@ -13,8 +13,11 @@ kept distinct (§3.3):
 
 CRC32 (zlib polynomial, 8 lowercase hex digits) is a torn-write integrity check,
 NOT authenticity; content hashes (sha256) do identity work. Recovery proves each
-line independently: the first line that is unterminated, unparseable, or
-crc-mismatched is the cut point, and everything before it is intact by construction.
+line independently. The first line that is unterminated, unparseable, or crc-mismatched
+is the cut point, and everything before it is intact by construction, when no complete
+line after it passes its checksum: a crash cut the last write short and nothing follows.
+A bad line with a good line after it is damage, not a torn tail; recovery raises
+SegmentDamagedError and cuts nothing.
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ import rfc8785
 
 from ..constants import FRAME_MAX_BYTES
 from ..encoding import to_canonical_builtins
-from ..errors import CRCMismatchError, FrameTooLargeError, TornFrameError
+from ..errors import CRCMismatchError, FrameTooLargeError, SegmentDamagedError, TornFrameError
 
 
 def _crc8(data: bytes) -> str:
@@ -76,7 +79,36 @@ def verify_line(line: bytes) -> dict[str, Any]:
     return rest
 
 
-def recover(data: bytes) -> tuple[list[dict[str, Any]], int]:
+def _good_line_follows(data: bytes, start: int) -> bool:
+    while True:
+        newline = data.find(b"\n", start)
+        if newline == -1:
+            return False
+        try:
+            verify_line(data[start:newline])
+        except (TornFrameError, CRCMismatchError):
+            start = newline + 1
+        else:
+            return True
+
+
+def _damage_message(segment: str, line: int | None, expected_seq: int | None) -> str:
+    where = segment or "the open segment"
+    at_line = f" at line {line}" if line is not None else ""
+    expecting = f"; expected seq {expected_seq}" if expected_seq is not None else ""
+    return (
+        f"damage in {where}{at_line}: a line that fails its checksum has a good line after it, "
+        f"so it is not a torn tail{expecting}. The file is left as it is."
+    )
+
+
+def recover(
+    data: bytes,
+    *,
+    segment: str = "",
+    first_line: int | None = 0,
+    first_seq: int | None = None,
+) -> tuple[list[dict[str, Any]], int]:
     frames: list[dict[str, Any]] = []
     offset = 0
     n = len(data)
@@ -87,6 +119,17 @@ def recover(data: bytes) -> tuple[list[dict[str, Any]], int]:
         try:
             frames.append(verify_line(data[offset:nl]))
         except (TornFrameError, CRCMismatchError):
+            if _good_line_follows(data, nl + 1):
+                expected = int(frames[-1].get("seq", -1)) + 1 if frames else first_seq
+                line = first_line + len(frames) if first_line is not None else None
+                raise SegmentDamagedError(
+                    _damage_message(segment, line, expected),
+                    frames=frames,
+                    cut=offset,
+                    segment=segment,
+                    line=line,
+                    expected_seq=expected,
+                ) from None
             break
         offset = nl + 1
     return frames, offset

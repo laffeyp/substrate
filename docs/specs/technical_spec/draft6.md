@@ -282,10 +282,20 @@ Recovery (run on the `.open` segment only, at attach or restart):
    JSON; reject if unparseable. Remove `crc`; re-serialize the
    remainder per §4 to recover `B_hash`; recompute crc32; compare.
 2. The first line that is unterminated, unparseable, or crc-mismatched
-   marks the cut point. Truncate the file there (`ftruncate`),
-   `fsync`.
-3. Everything before the cut point is intact **by construction**, not
-   by assumption: each line independently proves itself.
+   marks the cut point. If no complete line after it passes its crc,
+   it is a torn tail: truncate the file there (`ftruncate`), `fsync`.
+3. If a complete line after it does pass its crc, the bad line is
+   **damage**, not a torn tail: a crash cuts the last write short and
+   leaves nothing after it. Recovery raises, naming the segment, the
+   line and the `seq` it expected there, and changes no byte of the
+   file. Every reader of the `.open` segment (`read_record`, recovery,
+   resume, an append at rest) raises the same way, as for a sealed
+   segment. A follower of a live record gives the frames before the
+   damage and reports it. A damaged last line with nothing after it
+   cannot be told from a torn tail and is cut as in step 2.
+4. Everything before the cut point is intact **by construction**, not
+   by assumption: each line independently proves itself. The check of
+   step 3 runs only after a bad line; a record with none is read once.
 
 **Edge cases:** A frame longer than `FRAME_MAX_BYTES` (default 1 MiB)
 MUST be rejected at validation — payloads that large belong in the
