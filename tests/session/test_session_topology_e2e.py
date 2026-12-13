@@ -39,11 +39,9 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, Topology, read_record
 from substrate.replay import assert_replayable
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.topology import Topology
 from substrate.testing import assert_event, assert_no_event, assert_sequence
 from substrate.session import UserMessage, session_topology
 from tests.support.ci_session import calculator_ci_session

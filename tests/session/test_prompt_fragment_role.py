@@ -30,9 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.registration import RegistrationError
+from substrate import RegistrationError, Runtime, read_record
 from tests.support.ci_session import calculator_ci_session
 from substrate.session.roles import (
     resolve_role_prompt,

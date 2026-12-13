@@ -18,9 +18,9 @@ from typing import Any
 
 import msgspec
 
-from substrate.kernel.log.record_reader import read_range
-from ..language import PREPROCESSING, profile
-from ..language.drift import DEFAULT_DRIFT, WATCHED, detect
+from substrate import read_range
+from substrate.language import PREPROCESSING, profile
+from substrate.language.drift import DEFAULT_DRIFT, WATCHED, detect
 from .language_lines import relation_values
 from .record import turn_pairings
 from .vocabulary import (

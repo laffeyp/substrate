@@ -7,7 +7,7 @@ from __future__ import annotations
 from substrate.session import PromptFragment
 from substrate.session.views import FragmentCohort
 from substrate.session.vocabulary import parse_prompt_source
-from substrate.kernel.envelope import Event
+from substrate import Event
 
 
 def _fragment(seq: int, source: str) -> Event:

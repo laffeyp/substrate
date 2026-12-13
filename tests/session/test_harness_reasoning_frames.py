@@ -13,8 +13,7 @@ from substrate.agents.command_line.stream_parsers import (
     StreamReply,
     parser_for,
 )
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.session import UserMessage, session_topology
 from tests.support.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
 from tests.support.session_build import session_config

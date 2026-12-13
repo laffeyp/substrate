@@ -15,8 +15,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.agents.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     StreamReply,

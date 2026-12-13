@@ -24,7 +24,7 @@ from msgspec import Struct
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.home import substrate_home
+from substrate import substrate_home
 from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_REVIEW
 from .. import session_topology
 from ..config import SessionConfig

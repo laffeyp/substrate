@@ -45,10 +45,8 @@ import httpx
 import pytest
 
 from substrate.session.vocabulary import turn_replies
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, Topology, read_record
 from substrate.agents.ollama.responder import OllamaResponder
-from substrate.kernel.topology import Topology
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import SessionRegistry
 from substrate.session.delegate import make_delegate

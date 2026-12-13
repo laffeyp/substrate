@@ -31,13 +31,13 @@ from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
 
-from ..kernel.kinds import PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED, RUN_STARTED
+from substrate import PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED, RUN_STARTED
 from substrate.agents.tool_loop.events import ToolResult
 from .structs import ModelReply, Returned, SessionEnded, UserMessage
 from .vocabulary import SessionProducerKind
 
 if TYPE_CHECKING:
-    from ..kernel.envelope import Event
+    from substrate import Event
 
 
 class Phase(Enum):

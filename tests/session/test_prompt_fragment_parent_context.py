@@ -19,8 +19,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from tests.support.ci_session import calculator_ci_session
 from substrate.session.context_slice import (
     extract_context_slice,

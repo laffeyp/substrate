@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.termination import TerminationPolicy
+from substrate import TerminationPolicy
 from substrate.session import SessionEnded, session_topology
 from tests.support.ci_session import calculator_ci_session
 from substrate.session.config import SessionConfig

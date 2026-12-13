@@ -29,7 +29,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
+from substrate import read_record
 from substrate.session import ModelReply, ModelThinking, UserMessage
 from substrate.session.record import (
     SessionRecord,
@@ -181,7 +181,7 @@ def test_turn_is_build_time_only() -> None:
 
 @pytest.mark.parametrize("name", sorted(_COMMITTED_RECORDS))
 def test_session_record_of_a_path_gives_the_turns_the_resolved_iterable_gave(name: str) -> None:
-    from substrate.kernel.log.read_model import Record
+    from substrate import Record
 
     root = _COMMITTED_RECORDS[name]
     from_path = SessionRecord.of(root)
@@ -199,8 +199,7 @@ def test_session_record_of_a_path_gives_the_turns_the_resolved_iterable_gave(nam
 def test_a_blob_stubbed_model_reply_reads_as_the_resolved_text(tmp_path: Path) -> None:
     import json
 
-    from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-    from substrate.kernel.log.blobstore import BlobStore
+    from substrate import BLOB_THRESHOLD_BYTES, BlobStore
 
     big = "z" * (BLOB_THRESHOLD_BYTES + 1)
     payload = {"text": big, "stop_reason": StopReason.END_TURN}

@@ -18,9 +18,8 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
+from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.runtime import Runtime
 from substrate.session import UserMessage, session_topology
 from substrate.session.registry import (
     PENDING_INTERRUPT,

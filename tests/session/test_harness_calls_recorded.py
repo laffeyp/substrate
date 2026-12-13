@@ -7,8 +7,7 @@ from pathlib import Path
 
 from examples.tool_loop.calculator import CALCULATOR
 from substrate.agents.command_line.stream_parsers import CURSOR_STREAM_JSON
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.session import UserMessage, session_topology
 from tests.support.harness_stream_replay import replaying
 from tests.support.session_build import session_config

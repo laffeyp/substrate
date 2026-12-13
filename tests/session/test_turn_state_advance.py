@@ -36,13 +36,14 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.kinds import (
+from substrate import (
+    Event,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
     RUN_STARTED,
+    read_record,
 )
 from substrate.session.turn import (
     INITIAL_TURN_STATE,
@@ -53,7 +54,6 @@ from substrate.session.turn import (
 from substrate.session import ModelReply, Returned, SessionEnded, UserMessage
 from substrate.session.vocabulary import SessionProducerKind
 from substrate.agents.tool_loop.events import ToolCall, ToolResult
-from substrate.kernel.envelope import Event
 
 _REPO = Path(__file__).resolve().parents[2]
 _COMMITTED_RECORDS: dict[str, Path] = {

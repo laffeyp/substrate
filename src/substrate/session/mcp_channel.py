@@ -25,7 +25,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Final
 
-from ..models.harness_streams import SUBSTRATE_MCP_SERVER
+from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import ollama_tools
 

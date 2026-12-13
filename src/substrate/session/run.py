@@ -16,11 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.trigger import Once
-from ..kernel.topology import Fragment
-from ..kernel.producer import Producer
-from ..kernel.trigger import Trigger
+from substrate import Fragment, Once, Producer, Trigger, read_record
 from .topology import ReportWritten, Returned, UserMessage
 from .vocabulary import (
     RUN_SLASH_SOURCE,

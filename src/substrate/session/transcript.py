@@ -20,19 +20,19 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ..agents.deterministic_responder import DeterministicResponder
-from ..agents.model_capabilities import (
+from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.agents.model_capabilities import (
     ContextLengthUnknown,
     IntrospectionUnavailable,
     CommandMetadata,
     ModelIntrospection,
 )
-from ..agents.model_call import Responder
+from substrate.agents.model_call import Responder
 from .bundles import LEGACY_BUNDLE_NAMES
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from .model_class import LEVEL_BUNDLES
 from .notices import ended_run_line, ended_task_line
-from ..agents.token_count import count_tokens
+from substrate.agents.token_count import count_tokens
 from .structs import (
     BackgroundTaskEnded,
     HarnessToolCall,
@@ -112,7 +112,7 @@ def resolve_driver_context(
     now: float | None = None,
     cache: DriverContextCache,
 ) -> tuple[int, str]:
-    from substrate.home import substrate_home
+    from substrate import substrate_home
 
     from .context_windows import (
         CONTEXT_SOURCE_FIXED,

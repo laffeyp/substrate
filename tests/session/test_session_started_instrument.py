@@ -12,9 +12,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate.kernel.log.record_reader import read_record
+from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.runtime import Runtime
 from substrate.session import (
     SessionStarted,
     UserMessage,

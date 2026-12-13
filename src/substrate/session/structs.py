@@ -16,7 +16,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..language.drift import Direction
+from substrate.language.drift import Direction
 from .vocabulary import Attachment, LanguagePairing, LanguageStream, RunOutcome, RunSession
 
 

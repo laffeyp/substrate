@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from .bundles import Bundle, resolve_extends
-from ..kernel.errors import describe_error
+from substrate import describe_error
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite
 from .topology import PromptFragment, SessionChanged, SessionWarning
@@ -156,7 +156,7 @@ def per_turn_fragments(per_turn: str, bundle: str | None) -> list[PromptFragment
 
 
 def memory_dirs(repo_root: Path | None) -> list[tuple[str, Path]]:
-    from substrate.home import substrate_home
+    from substrate import substrate_home
 
     dirs = [("operator", substrate_home() / "memory")]
     if repo_root is not None:

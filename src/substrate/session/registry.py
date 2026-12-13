@@ -73,24 +73,27 @@ from typing import TYPE_CHECKING, Any, cast
 
 from msgspec import Struct
 
-from substrate.kernel.kinds import RUN_FINALISED, RunStatus, TERMINATION_MATCHED
-from substrate.kernel.errors import RecordGapError
-from substrate.kernel.log.record_reader import (
+from substrate import (
+    CRCMismatchError,
+    Decision,
+    RUN_FINALISED,
+    RecordGapError,
+    RecordNotAtRestError,
+    RunStatus,
+    Runtime,
+    TERMINATION_MATCHED,
+    append_at_rest,
     has_torn_tail,
     read_first_envelope,
     read_last_envelope,
     read_record,
     resolve_blob_payload,
 )
-from substrate.kernel.external_event import RecordNotAtRestError, append_at_rest
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.termination import Decision
 from substrate.models import DriverParamKey
-from substrate.kernel.errors import CRCMismatchError
 from .mcp_channel import McpChannels
 
 if TYPE_CHECKING:
-    from substrate.kernel.topology import Topology
+    from substrate import Topology
 
 
 class SessionStatus(StrEnum):
@@ -107,7 +110,7 @@ class WorkspaceShape(StrEnum):
 
 
 def _sessions_base_default() -> Path:
-    from substrate.home import substrate_home
+    from substrate import substrate_home
 
     return substrate_home() / "sessions"
 

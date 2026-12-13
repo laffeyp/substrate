@@ -21,9 +21,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.record_views.divergence import all_divergences
+from substrate import Runtime, all_divergences, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session import UserMessage, session_topology
 from substrate.testing import normalize

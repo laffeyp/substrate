@@ -25,11 +25,7 @@ import json
 from pathlib import Path
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.record_views.divergence import all_divergences
-from substrate.kernel.topology import Topology
-from substrate import topologies as bundled
+from substrate import Runtime, Topology, all_divergences, read_record, topologies as bundled
 from substrate.session import session_topology
 from tests.support.ci_session import calculator_ci_session
 from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult

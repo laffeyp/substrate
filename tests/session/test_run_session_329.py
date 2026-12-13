@@ -12,8 +12,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.session.run import RunSpec, write_report
 from substrate.session import session_topology

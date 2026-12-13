@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime
 from substrate.session.language_lines import language_lines
 from substrate.session.language_lines import line_json
 from substrate.language import profile

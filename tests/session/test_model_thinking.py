@@ -22,10 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import BLOB_THRESHOLD_BYTES, Runtime, read_record
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
 from substrate.session import UserMessage, session_topology, thinking_frames
 from substrate.session.transcript import TURN_EVENT_KINDS
 from tests.support.session_build import session_config

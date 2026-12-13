@@ -16,8 +16,7 @@ from typing import Any
 import pytest
 
 from substrate.agents.testing.tool_arguments import run_decoded
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.session import UserMessage, session_topology
 from substrate.session.skills import list_skills, make_skill_tool, resolve_skill
 from substrate.agents.testing.responders import plain_respond_to

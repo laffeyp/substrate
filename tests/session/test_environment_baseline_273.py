@@ -14,8 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.session import UserMessage, session_topology
 from substrate.agents.testing.responders import channel_respond_to
 from substrate.session.environment import (

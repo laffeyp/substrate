@@ -22,8 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.session.bundles import Bundle
 from substrate.session import session_prompt_producer as sp
 from tests.support.ci_session import calculator_ci_session

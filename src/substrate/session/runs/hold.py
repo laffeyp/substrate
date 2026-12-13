@@ -27,11 +27,7 @@ from typing import Any
 import msgspec
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.replay import replay
-from ...kernel.topology import Topology
-from ...kernel.errors import describe_error
+from substrate import Runtime, Topology, describe_error, read_record, replay
 from substrate.agents.tool_loop.events import ToolCall
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import TOOL_NAME_RUN

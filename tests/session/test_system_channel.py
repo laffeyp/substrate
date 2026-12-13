@@ -15,8 +15,7 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate import Runtime, read_record
 from substrate.agents.model_call import ModelRequest
 from substrate.agents.testing.responders import channel_respond_to
 from substrate.agents.testing.responders import plain_respond_to

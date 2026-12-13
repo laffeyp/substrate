@@ -10,10 +10,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate.kernel.log.blobstore import BlobStore
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.run_result import current_record_root
-from substrate.kernel.runtime import Runtime
+from substrate import BlobStore, Runtime, current_record_root, read_record
 from substrate.agents.model_capabilities import VisionCapable
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.agents.model_call import ModelRequest, ModelResponse
