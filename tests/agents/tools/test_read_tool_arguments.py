@@ -41,7 +41,7 @@ from substrate.agents.tools.tool_arguments import arguments_schema, decode_argum
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 
 def _png(path: Path, w: int, h: int) -> None:
@@ -72,7 +72,7 @@ def _suite(root: Path) -> dict[str, Tool]:
         root,
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )
 
 
@@ -81,7 +81,7 @@ def test_read_family_tools_carry_their_structs() -> None:
         Path("."),
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )
     expected = {
         "read_file": ReadFile,
@@ -285,7 +285,7 @@ def test_decode_builds_each_struct_by_field_order() -> None:
         Path("."),
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )
     assert decode_arguments(suite["read_image"], ["p"]) == ReadImage("p")
     assert decode_arguments(suite["fetch_url_image"], ["http://x"]) == FetchUrlImage("http://x")

@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 513: the bash tool strips Substrate's launch variables from the shell it starts.
-
-A session's shell must not inherit `SUBSTRATE_PYTHONHOME`, `SUBSTRATE_HOME`,
-`SUBSTRATE_TRACE_DIR`, `SUBSTRATE_BOOT_ID`, or `SUBSTRATE_PARENT_PID`. In particular,
-`SUBSTRATE_PYTHONHOME` leaks to `uv run python` as `PYTHONHOME` and makes it import
-the encodings module from the wrong home."""
+"""The bash tool leaves the names it is given out of the shell it starts, and keeps the rest."""
 
 from __future__ import annotations
 
@@ -17,23 +12,15 @@ from substrate.agents.tools.shell_tool import Bash
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 from tests.support.python_home import BUNDLE
 
 SHOW = 'printf "%s" "${PYTHONHOME-unset}"'
 
-LAUNCH_VARS = (
-    "SUBSTRATE_PYTHONHOME",
-    "SUBSTRATE_HOME",
-    "SUBSTRATE_TRACE_DIR",
-    "SUBSTRATE_BOOT_ID",
-    "SUBSTRATE_PARENT_PID",
-)
-
 
 @pytest.fixture
-def launch_vars_set(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    for var in LAUNCH_VARS:
+def exclusions_set(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    for var in sorted(SHELL_EXCLUSIONS):
         monkeypatch.setenv(var, str(tmp_path / f"value-of-{var}"))
 
 
@@ -44,19 +31,19 @@ def _assert_var_not_set(stdout: str, var: str) -> None:
     )
 
 
-def test_bash_strips_substrate_launch_vars(launch_vars_set: None, tmp_path: Path) -> None:
+def test_bash_leaves_excluded_names_out(exclusions_set: None, tmp_path: Path) -> None:
     out = file_and_shell_suite(
         tmp_path,
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )["bash"].run(Bash("env | sort"))
     stdout = str(out.get("stdout", ""))
-    for var in LAUNCH_VARS:
+    for var in SHELL_EXCLUSIONS:
         _assert_var_not_set(stdout, var)
 
 
-def test_bash_keeps_other_variables(launch_vars_set: None, tmp_path: Path) -> None:
+def test_bash_keeps_other_variables(exclusions_set: None, tmp_path: Path) -> None:
     import os
 
     os.environ["KEEP_ME"] = "still-here"
@@ -65,11 +52,11 @@ def test_bash_keeps_other_variables(launch_vars_set: None, tmp_path: Path) -> No
             tmp_path,
             owner="test",
             tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+            environment_exclusions=SHELL_EXCLUSIONS,
         )["bash"].run(Bash("env | sort"))
         stdout = str(out.get("stdout", ""))
         assert "KEEP_ME=still-here" in stdout
-        for var in LAUNCH_VARS:
+        for var in SHELL_EXCLUSIONS:
             _assert_var_not_set(stdout, var)
     finally:
         os.environ.pop("KEEP_ME", None)
@@ -80,6 +67,6 @@ def test_a_sessions_bash_gets_no_home(released: None, tmp_path: Path) -> None:
         tmp_path,
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )["bash"].run(Bash(SHOW))
     assert "unset" in str(out) and BUNDLE not in str(out)

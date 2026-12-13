@@ -16,7 +16,7 @@ from substrate.agents.tools.shell_tool import Bash
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 
 def _bash(root: Path, command: str) -> dict[str, object]:
@@ -24,7 +24,7 @@ def _bash(root: Path, command: str) -> dict[str, object]:
         root,
         owner="t295",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )["bash"].run(Bash(command))
     assert isinstance(out, dict)
     return out

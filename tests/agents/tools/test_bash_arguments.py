@@ -23,7 +23,7 @@ from substrate.agents.testing.tool_arguments import observe
 
 from substrate.agents.tools.shell_tool import Bash, bash
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
 from substrate.agents.testing.tool_argument_tables import pair, table_rows
@@ -83,7 +83,7 @@ def test_bash_pinned(
     ws = tmp_path / "ws"
     ws.mkdir()
     base = file_and_shell_suite(
-        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
     )["bash"]
     suite = file_and_shell_tools(ws, wrap={"bash": lambda s: _one_shell(_norm(base.run(s)))})
     assert mask_root(observe(suite, "bash", at_root(named, ws)), ws) == (args, result)
@@ -128,7 +128,7 @@ def test_bash_output_pinned(
     ws = tmp_path / "ws"
     ws.mkdir()
     new_tool = file_and_shell_suite(
-        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
     )["bash_output"]
     suite = file_and_shell_tools(
         ws, wrap={"bash_output": _with_task(ws, new_tool.run, _put_struct)}
@@ -148,7 +148,7 @@ def test_bash_stop_pinned(
     ws = tmp_path / "ws"
     ws.mkdir()
     new_tool = file_and_shell_suite(
-        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
     )["bash_stop"]
     suite = file_and_shell_tools(ws, wrap={"bash_stop": _with_task(ws, new_tool.run, _put_struct)})
     assert mask_root(observe(suite, "bash_stop", at_root(named, ws)), ws) == (args, result)
@@ -169,7 +169,7 @@ def test_bash_tasks_pinned(
     ws.mkdir()
     owner = f"{TASKS_OWNER}:{tmp_path.name}"
     base = file_and_shell_suite(
-        ws, owner=owner, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        ws, owner=owner, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
     )["bash_tasks"]
     suite = file_and_shell_tools(ws, wrap={"bash_tasks": lambda s: _norm(base.run(s))})
     try:
