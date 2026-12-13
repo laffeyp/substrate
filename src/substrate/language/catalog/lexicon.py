@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from typing import Final
 
-from .measure import PER_K, Family, Group, Measure, measure_entry
+from .measure import PER_K, Family, Measure, measure_entry
 
-_F, _G = Family, Group
+_F = Family
 LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
     measure_entry(
         "rate_kobak_style",
@@ -17,8 +17,7 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.LEXICON,
         0,
         10,
-        "Words whose use in published writing jumped after language models arrived (“delve”, “underscore”, “pivotal”), from Kobak and colleagues (2025). The guidance texts ask the model to avoid them.",
-        _G.GUIDANCE,
+        "Words whose use in published writing jumped after language models arrived (“delve”, “underscore”, “pivotal”), from Kobak and colleagues (2025).",
     ),
     measure_entry(
         "rate_kobak_style_rare",
@@ -36,8 +35,7 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.LEXICON,
         0,
         20,
-        "Words that soften a claim (“may”, “perhaps”, “likely”), from Hyland's list (2005). The blunt tone asks the model to hedge only where the evidence is uncertain.",
-        _G.TONE,
+        "Words that soften a claim (“may”, “perhaps”, “likely”), from Hyland's list (2005).",
     ),
     measure_entry(
         "rate_hedges_ulinski",
@@ -64,8 +62,7 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.LEXICON,
         0,
         10,
-        "Words that assert certainty (“clearly”, “in fact”, “definitely”), from Hyland's list (2005). Tone moves how often a claim is pressed this way.",
-        _G.TONE,
+        "Words that assert certainty (“clearly”, “in fact”, “definitely”), from Hyland's list (2005).",
     ),
     measure_entry(
         "rate_amplifier_boosters",
@@ -92,8 +89,7 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.LEXICON,
         0,
         40,
-        "Contractions such as “it's” and “don't”. The formal tone asks the model to write them out.",
-        _G.TONE,
+        "Contractions such as “it's” and “don't”.",
     ),
     measure_entry(
         "rate_padding_restatement",
@@ -138,8 +134,7 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.PADDING,
         0,
         20,
-        "Phrases in the first two sentences that restate the question instead of answering it. The terse length asks the model to leave them out.",
-        _G.LENGTH,
+        "Phrases in the first two sentences that restate the question instead of answering it.",
     ),
     measure_entry(
         "rate_padding_background_opening",
@@ -148,7 +143,7 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.PADDING,
         0,
         20,
-        "Lead-ins in the first two sentences, before the answer starts. The terse length asks the model to leave out background.",
+        "Lead-ins in the first two sentences, before the answer starts.",
     ),
     measure_entry(
         "rate_padding_closing_summary_closing",
@@ -166,8 +161,7 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.PADDING,
         0,
         20,
-        "Offers of more help in the last two sentences (“let me know if”, “happy to help”). The terse length asks the model to leave them out.",
-        _G.LENGTH,
+        "Offers of more help in the last two sentences (“let me know if”, “happy to help”).",
     ),
     measure_entry(
         "rate_liwc_function_words",
@@ -329,8 +323,7 @@ LEXICON_ENTRIES: Final[tuple[Measure, ...]] = (
         _F.LIWC,
         0,
         30,
-        "Words of positive feeling (“great”, “love”, “happy”), from the LIWC2007 dictionary. The dry tone asks for no enthusiasm.",
-        _G.TONE,
+        "Words of positive feeling (“great”, “love”, “happy”), from the LIWC2007 dictionary.",
     ),
     measure_entry(
         "rate_liwc_swear_words", "swear", PER_K, _F.LIWC, 0, 10, "Swear words, LIWC2007."
