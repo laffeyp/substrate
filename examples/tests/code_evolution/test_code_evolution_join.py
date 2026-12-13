@@ -10,8 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate.agents.testing.time_budget import run_as_recorded
 from examples.code_evolution import ci_responders, code_evolution_topology
 from examples.tests.code_evolution_task import GENOME, TASK
 from tests.support.trigger_firings import firings
@@ -29,8 +28,7 @@ async def test_code_evolution_breeder_fires_once_per_generation_at_its_nth_fitne
         patience=5,
         deterministic=True,
     )
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
+    events = await run_as_recorded(tmp_path / "run", lambda: topo)
     assert [e["payload"] for e in events if e["kind"] == "substrate.ProducerFailed"] == []
     fitness = [e for e in events if e["kind"] == "Fitness"]
     fired = firings(events, "breed-on-fitness")

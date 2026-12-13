@@ -12,6 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate.kernel.log.record_reader import read_record
+from substrate.agents.testing.time_budget import NO_BUDGET_US
 from substrate.kernel.runtime import Runtime
 from substrate.kernel.topology import Topology
 from examples.code_evolution import ci_responders, code_evolution_topology
@@ -38,7 +39,7 @@ def test_code_evolution_is_a_topology() -> None:
 
 async def test_declaration_run_reaches_evolved_at_the_genomes_cost(tmp_path: Path) -> None:
     root = tmp_path / "new"
-    await Runtime(root).run(
+    await Runtime(root, budget_us=NO_BUDGET_US).run(
         code_evolution_topology(TASK, responders=ci_responders(GENOME, 2), **_cfg())
     )  # type: ignore[arg-type]
     events = list(read_record(str(root)))

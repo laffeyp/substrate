@@ -11,8 +11,7 @@ not this.
 
 import asyncio
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate.agents.testing.time_budget import run_as_recorded
 from examples.code_evolution import (
     _ast_cost,
     _decide,
@@ -107,8 +106,7 @@ def test_code_evolution_runs_generations_and_reaches_evolved(tmp_path):
     topo = code_evolution_topology(
         _TASK, responders=ci_responders(_GENOME, 2), n=2, max_gens=2, patience=5, deterministic=True
     )
-    asyncio.run(Runtime(tmp_path).run(topo))
-    rec = list(read_record(tmp_path))
+    rec = asyncio.run(run_as_recorded(tmp_path, lambda: topo))
     evolved = [e for e in rec if e["kind"] == "Evolved"]
     assert len(evolved) == 1
     expected = _ast_cost(sanitize_candidate_artifacts(parse_artifacts(_GENOME)))
