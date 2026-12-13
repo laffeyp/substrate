@@ -45,15 +45,16 @@ def _repository(root: Path) -> Path:
     return file
 
 
-def test_comments_and_docstrings_wrap_and_strings_stay(tmp_path: Path) -> None:
+def test_the_top_docstring_wraps_other_comments_go_and_strings_stay(tmp_path: Path) -> None:
     file = _repository(tmp_path)
     _format_staged(tmp_path)
     staged = _git(tmp_path, "show", ":long.py")
     assert staged == file.read_text()
     over = [line for line in staged.splitlines() if len(line) > 100]
     assert over == [f'MODEL_TEXT = "{WORDS}"']
-    words = [word for word in staged.split() if word != "#"]
-    assert words == [word for word in SOURCE.split() if word != "#"]
+    top, text = SOURCE.split('"""\n\n# ')
+    assert staged.split() == f'{top}""" MODEL_TEXT = "{WORDS}"'.split()
+    assert "and the paragraph goes on" in text
     docstring = ast.get_docstring(ast.parse(staged), clean=False) or ""
     assert "\n- word" in docstring and "\n  word" in docstring
 

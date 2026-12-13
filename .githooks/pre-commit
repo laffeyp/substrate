@@ -10,6 +10,8 @@ RUFF="$(command -v ruff || echo .venv/bin/ruff)"
 fail=0
 echo "pre-commit: format the staged files"
 bash scripts/format_staged.sh || fail=1
+echo "pre-commit: no comment below the top of a file"
+"$(command -v uv || echo .venv/bin/uv)" run python scripts/strip_comments.py --check || fail=1
 echo "pre-commit: ruff format --check"
 "$RUFF" format --check || { echo "  -> run: ruff format"; fail=1; }
 echo "pre-commit: ruff check"
