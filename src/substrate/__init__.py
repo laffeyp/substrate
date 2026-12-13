@@ -24,7 +24,8 @@ from .failure import on_failure
 from .home import substrate_home
 from .joins import Join
 from .kernel.bus import Bus
-from .kernel.envelope import Event
+from .kernel.constants import BLOB_THRESHOLD_BYTES
+from .kernel.envelope import BlobRef, Event, Subscription
 from .kernel.errors import (
     BusLockedError,
     CRCMismatchError,
@@ -40,19 +41,40 @@ from .kernel.errors import (
     TornFrameError,
     UnsupportedFrameVersion,
     UnsupportedPlatformError,
+    describe_error,
 )
-from .kernel.external_event import ExternalEvent, RecordNotAtRestError
-from .kernel.kinds import RUN_FINALISED, RunStatus
+from .kernel.external_event import ExternalEvent, RecordNotAtRestError, append_at_rest
+from .kernel.kinds import (
+    PRODUCER_CANCELLED,
+    PRODUCER_COMPLETED,
+    PRODUCER_FAILED,
+    PRODUCER_STARTED,
+    RUN_FINALISED,
+    RUN_STARTED,
+    TERMINATION_MATCHED,
+    TRIGGER_FIRED,
+    RunStatus,
+)
+from .kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
+from .kernel.log.blobstore import BlobStore
 from .kernel.log.live import LiveRecord, attach
 from .kernel.log.read_model import Record
-from .kernel.log.record_reader import read_record
+from .kernel.log.record_reader import (
+    has_torn_tail,
+    read_first_envelope,
+    read_last_envelope,
+    read_range,
+    read_record,
+    resolve_blob_payload,
+)
+from .kernel.names import ViewName
 from .kernel.producer import Producer
 from .kernel.registration import Budget, Cap, RegistrationError
 from .kernel.route import Route, Slot
-from .kernel.run_result import RunResult
+from .kernel.run_result import RunResult, current_record_root
 from .kernel.runtime import Runtime
 from .kernel.termination import Decision, TerminationPolicy, quiescence
-from .kernel.topology import Initial, Topology
+from .kernel.topology import Fragment, Initial, Topology
 from .kernel.trigger import Ctx, Once, PerEvent, PerKey, Predicate, Trigger, WhileTrue
 from .kernel.view import View
 from .predicates import completed
@@ -161,6 +183,31 @@ __all__ = [
     "first_divergence",
     "all_divergences",
     "RUN_FINALISED",
+    "RUN_STARTED",
+    "PRODUCER_STARTED",
+    "PRODUCER_COMPLETED",
+    "PRODUCER_FAILED",
+    "PRODUCER_CANCELLED",
+    "TRIGGER_FIRED",
+    "TERMINATION_MATCHED",
+    "BLOB_THRESHOLD_BYTES",
+    "BlobRef",
+    "BlobStore",
+    "Subscription",
+    "ViewName",
+    "Fragment",
+    "describe_error",
+    "append_at_rest",
+    "current_record_root",
+    "has_torn_tail",
+    "read_first_envelope",
+    "read_last_envelope",
+    "read_range",
+    "resolve_blob_payload",
+    "RunStarted",
+    "ProducerCompleted",
+    "ProducerFailed",
+    "ProducerCancelled",
     "SubstrateError",
     "BusLockedError",
     "CRCMismatchError",

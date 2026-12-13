@@ -107,6 +107,14 @@ ExternalEvent(event, entry)
 
 An application event arriving from outside the topology, and the one check it must pass. `entry` names the door it used: `"resume"` (`Runtime.resume`), `"inject"` (`Runtime.inject_event`) or `"at_rest"` (appending to a record whose run is paused and has no live writer). All three refuse an event whose kind is in the reserved `substrate.` namespace and a payload outside the canonical type whitelist, each by raising `RegistrationError`. The frame on disk is the same whichever door was used: `producer` null, schema `<kind>@<lifecycle version>`.
 
+### `append_at_rest`
+
+```python
+append_at_rest(record_root, event) -> int
+```
+
+Append an application event to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event's frame. The event passes the `ExternalEvent` check (`entry="at_rest"`). It takes the record's lock first, so it never overlaps a Runtime. After a pause it writes the event and restates the pause. After a `RunFinalised` it writes the next run's `RunStarted`, the event and a pause. Raises `RecordNotAtRestError` when there is no record, the record has no frames, or its last frame is neither a pause nor `RunFinalised`.
+
 ### `RunResult`
 
 ```python
@@ -114,6 +122,14 @@ RunResult(run_id, record_root, status, final_event, elapsed_seconds, finalisatio
 ```
 
 What `Runtime.run` and `Runtime.resume` return: the run's id, where its record lives, its `status`, the last `Event`, the elapsed seconds and the policy's finalisation payload. `status` is `RunStatus.FINALISED`, `PAUSED` or `FAILED`; `final_event` is the last Event on the Bus, or `None`.
+
+### `current_record_root`
+
+```python
+current_record_root() -> Path | None
+```
+
+The record root of the run the calling code is executing under, read from a context variable that `Runtime` sets for the duration of its run. `None` when no run is executing in the calling context.
 
 ### `RunStatus`
 
@@ -300,6 +316,14 @@ on_failure(body, *, emit) -> body
 
 Wrap a Producer body so an exception it raises becomes one event, `emit(input, exc)`. Events the body yielded before raising pass through in order, the `emit` event follows them, and the wrapped body ends normally. It catches `Exception`, never `BaseException`, so cancellation passes through. Without it, an exception from a body becomes a `substrate.ProducerFailed` event.
 
+### `describe_error`
+
+```python
+describe_error(exc) -> str
+```
+
+An exception as one line: `ExceptionType: message`, and for an exception with a `__cause__`, `; caused by` and the cause's line, to two levels. The text a `ProducerFailed.error` carries.
+
 ### `substrate_home`
 
 ```python
@@ -344,6 +368,46 @@ read_record(root, *, resolve_blobs=False) -> Iterator[dict]
 ```
 
 Every recoverable envelope of the record at `root`, in seq order, as stored. With `resolve_blobs=True`, a blob stub payload is replaced by the payload it stands for. Readers that consume payload contents pass `True`; integrity readers keep the default and see the record as written. It streams, so it suits a record too large to materialise.
+
+### `has_torn_tail`
+
+```python
+has_torn_tail(root) -> bool
+```
+
+True when the hot segment of the record at `root` is non-empty and does not end in a newline, which is what a writer killed mid-frame leaves. `False` for a record with no hot segment and for a clean one. It reads the file and changes nothing.
+
+### `read_first_envelope`
+
+```python
+read_first_envelope(root) -> dict | None
+```
+
+The first envelope of the record at `root`, read from its first segment without reading the rest. `None` when the record has no segment, the first line is torn or fails its crc, or the frame's `seq` is not 0.
+
+### `read_last_envelope`
+
+```python
+read_last_envelope(root) -> dict | None
+```
+
+The last complete, crc-valid envelope of the record at `root`, found from the newest segment backwards without reading the rest. `None` when the record holds no complete line or the last one fails its crc.
+
+### `read_range`
+
+```python
+read_range(root, from_seq, to_seq, *, resolve_blobs=False) -> Iterator[dict]
+```
+
+The envelopes of the record at `root` with `from_seq <= seq <= to_seq`, in seq order. Sealed segments that lie wholly outside the range are skipped by their manifest bounds. A torn sealed segment raises `RecordGapError`, a corrupt one `CRCMismatchError`, and a hole in the sequence `RecordGapError`. With `resolve_blobs=True`, a blob stub payload is replaced by the payload it stands for.
+
+### `resolve_blob_payload`
+
+```python
+resolve_blob_payload(payload, root) -> Any
+```
+
+A payload as stored, made whole: a blob stub (`{"$blob": ..., "bytes": ...}`) is replaced by the JSON it stands for, read from the blob store under `root`; any other payload is returned as given. A stub whose blob is missing or fails its content hash raises from the blob store.
 
 ### `run_name`
 
@@ -457,6 +521,52 @@ RUN_FINALISED = "substrate.RunFinalised"
 
 The `kind` of the frame that ends a run. A run writes exactly one, as its last frame, so a reader that follows a record and wants one run's end compares each envelope's `kind` with this name. A record that was resumed holds one per run, so seeing it does not mean no further run will start.
 
+### `RUN_STARTED`, `PRODUCER_STARTED`, `PRODUCER_COMPLETED`, `PRODUCER_FAILED`, `PRODUCER_CANCELLED`, `TRIGGER_FIRED`, `TERMINATION_MATCHED`
+
+```python
+RUN_STARTED = "substrate.RunStarted"
+PRODUCER_STARTED = "substrate.ProducerStarted"
+PRODUCER_COMPLETED = "substrate.ProducerCompleted"
+PRODUCER_FAILED = "substrate.ProducerFailed"
+PRODUCER_CANCELLED = "substrate.ProducerCancelled"
+TRIGGER_FIRED = "substrate.TriggerFired"
+TERMINATION_MATCHED = "substrate.TerminationMatched"
+```
+
+The `kind` of each lifecycle frame the runtime writes, beside `RUN_FINALISED`. A reader compares an envelope's `kind` with one of these names. `RunStarted`, `ProducerCompleted`, `ProducerFailed` and `ProducerCancelled` below are the payload structs of four of them; the other three carry payloads substrate does not export.
+
+### `RunStarted`
+
+```python
+RunStarted(run_id, topology, baseline, config, name=UNSET, previous_run_id=UNSET)
+```
+
+The payload of the first frame of a run: its id, the recorded topology manifest, the baseline and config, the name it was started under and, for a run that follows another on the same record, `previous_run_id`.
+
+### `ProducerCompleted`
+
+```python
+ProducerCompleted(producer)
+```
+
+The payload that says one Producer instance ended normally; `producer` is its `ProducerRef`.
+
+### `ProducerFailed`
+
+```python
+ProducerFailed(producer, error, inner_run_id=UNSET, budget_exceeded=UNSET)
+```
+
+The payload that says one Producer instance raised: `error` holds the exception as `describe_error` writes it, `inner_run_id` the failed inner run of an Embedded Producer, and `budget_exceeded` the cap that was breached when a budget ended it.
+
+### `ProducerCancelled`
+
+```python
+ProducerCancelled(producer, cause=UNSET, caller=UNSET)
+```
+
+The payload that says one Producer instance was cancelled, with the `cause` and the `caller` that asked when they are known.
+
 ## Supporting types
 
 ### `Initial`
@@ -522,6 +632,46 @@ The typed cause `explain_producer` returns: the TriggerFired that scheduled an i
 ### `TopologyGraph`
 
 The static structure `topology_graph` returns: Producer nodes, Trigger and Route edges, View names; defined in `substrate.record_views.graph`.
+
+### `BlobRef`
+
+The reference a blob stub on disk stands for: `sha256` (`"sha256:<hex>"`) and `bytes`; the value `BlobStore.put` returns and `BlobStore.get` takes. Defined in `substrate.kernel.envelope`.
+
+### `BlobStore`
+
+```python
+BlobStore(root)
+```
+
+The content-addressed store of payloads too large to sit in a frame, under `<root>/blobs/sha256/`. `put(data) -> BlobRef` writes the bytes durably before returning and skips a write whose hash is already stored; `get(ref) -> bytes` reads them back and raises `CRCMismatchError` when the bytes no longer hash to the reference. Defined in `substrate.kernel.log.blobstore`.
+
+### `BLOB_THRESHOLD_BYTES`
+
+```python
+BLOB_THRESHOLD_BYTES = 64 * 1024
+```
+
+The size above which a payload's canonical encoding is written to the blob store and a stub is framed in its place.
+
+### `Subscription`
+
+```python
+Subscription(kinds=frozenset(), producers=frozenset())
+```
+
+The event kinds and the Producer kinds or instances a View or Route listens to. `matches(event)` is true when the event's kind is listed or its producer's kind or instance is listed; `is_empty()` is true when neither set holds a name. Defined in `substrate.kernel.envelope`.
+
+### `ViewName`
+
+A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate.kernel.names`.
+
+### `Fragment`
+
+```python
+Fragment(producers=(), views=(), triggers=(), routes=())
+```
+
+An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. `Topology.as_fragment()` returns one. Defined in `substrate.kernel.topology`.
 
 ## Errors
 
