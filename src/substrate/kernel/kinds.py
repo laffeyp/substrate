@@ -13,7 +13,7 @@ Topology, Trigger, Body, Fragment, Initial, Join as design entities, plus the se
 names — is at 0.8 (`current.json` -> `0.8.json`). v0.5 to v0.7 changed no lifecycle kind
 (their rationale docs) and left the emitted stamp at 0.4. v0.8 adds `RunStarted.previous_run_id`
 and states the run boundary per run; building blocks B9 emits it and sets the stamp to 0.8.
-`tests/kernel/test_vocabulary_parity_394.py` gates the twelve kinds against `kernel/lifecycle.py`.
+`tests/kernel/test_vocabulary_parity.py` gates the twelve kinds against `kernel/lifecycle.py`.
 """
 
 from __future__ import annotations

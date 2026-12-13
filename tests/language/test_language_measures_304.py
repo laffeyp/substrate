@@ -247,7 +247,7 @@ def test_every_reply_profiles() -> None:
 
 @pytest.mark.skipif(
     os.environ.get("SUBSTRATE_PERF_GATE") != "1",
-    reason="wall-clock bound; opt in with SUBSTRATE_PERF_GATE=1 on a quiet box, as tests/test_perf.py",
+    reason="wall-clock bound; opt in with SUBSTRATE_PERF_GATE=1 on a quiet box, as tests/conformance/test_performance.py",
 )
 def test_a_1500_token_reply_measures_in_under_5_ms() -> None:
     text = ""
