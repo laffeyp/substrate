@@ -6,10 +6,20 @@ from __future__ import annotations
 
 import click
 
+from ..kernel.errors import CRCMismatchError, RecordGapError
 from ._common import _resolve_version
 
 
+class RecordReadingGroup(click.Group):
+    def invoke(self, ctx: click.Context) -> object:
+        try:
+            return super().invoke(ctx)
+        except (CRCMismatchError, RecordGapError) as exc:
+            raise click.ClickException(str(exc)) from exc
+
+
 @click.group(
+    cls=RecordReadingGroup,
     invoke_without_command=True,
     help="Substrate — a concurrent streaming dataflow runtime. Read the run record; never the "
     "runtime's mind. Every command cites sequence numbers.",
