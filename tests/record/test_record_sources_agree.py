@@ -4,7 +4,8 @@
 `decisions_between` read through `Record`.
 
 Each gives one result for an opened `Record`, a record path and an envelope list, on every
-committed `ci_mode` record plus the parked-session fixture; and a held `Record` is read once.
+record the record tests write themselves plus the parked-session fixture; and a held `Record` is
+read once.
 """
 
 from collections import Counter
@@ -19,15 +20,14 @@ from substrate.record_views.provenance import decisions_between, view_at
 from substrate.replay import assert_replayable, replay
 from substrate.views import KindCount
 from substrate.kernel.log.read_model import Record
+from tests.record.support import TOPOLOGIES, committed_record
 
-_ROOT = Path(__file__).resolve().parent.parent.parent
-RECORDS = sorted(
-    list((_ROOT / "src/substrate/topologies").glob("*/records/ci_mode.record"))
-    + list((_ROOT / "src/substrate/agents/patterns").glob("*/records/ci_mode.record"))
-) + [_ROOT / "tests/golden/parked_session.record"]
+RECORDS = [committed_record(name) for name in TOPOLOGIES] + [
+    Path(__file__).resolve().parents[1] / "golden" / "parked_session.record"
+]
 
 
-@pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.parent.parent.name + "/" + p.name)
+@pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.name)
 def test_every_projection_agrees_across_record_path_and_envelope_list(path: Path) -> None:
     envs = list(read_record(path))
     last = envs[-1]["seq"]
@@ -53,7 +53,7 @@ def test_every_projection_agrees_across_record_path_and_envelope_list(path: Path
             assert view_at(source, mid, KindCount(kind)) == expected
 
 
-@pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.parent.parent.name + "/" + p.name)
+@pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.name)
 def test_replay_verdict_is_the_same_through_assert_replayable(path: Path) -> None:
     # replay reads the frames as written: Level 2 re-hashes every recorded input and finds no
     # mismatch on a committed record, and assert_replayable returns the same ReplayResult.

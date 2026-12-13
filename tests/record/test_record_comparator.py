@@ -7,7 +7,7 @@ committed old->new name map to record A's names and returns EVERY post-mapping f
 each naming the frame seq and the field, excluding exactly what `first_divergence` excludes
 (run_id, instance ULIDs, `t`). This file is the card's observation contract, run for real:
 
-  1. Two equivalent records -> empty list (a fresh session run vs its committed record).
+  1. Two equivalent records -> empty list (a fresh round-robin run vs its committed record).
   2. One flipped payload field in a copy of the committed record -> the comparator names that
      frame seq and the field.
   3. A renamed producer in a copy + the matching map -> no difference; remove the map entry and
@@ -27,21 +27,14 @@ from typing import Any
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.runtime import Runtime
 from substrate.record_views.divergence import all_divergences, first_divergence, load_name_map
-from tests.support.ci_session import calculator_ci_session
+from tests.record.support import TOPOLOGIES, committed_record
 
-_COMMITTED_RECORD = (
-    Path(__file__).resolve().parent.parent.parent
-    / "src"
-    / "substrate"
-    / "session"
-    / "records"
-    / "ci_mode.record"
-)
+_COMMITTED_RECORD = committed_record("round_robin")
 _NAME_MAP_FILE = Path(__file__).resolve().parent.parent / "golden" / "name_map.json"
 
 
 def _committed_envs() -> list[dict[str, Any]]:
-    """The committed session record as a fresh list of envelope dicts (read-only on disk)."""
+    """The committed round-robin record as a fresh list of envelope dicts (read-only on disk)."""
     return list(read_record(_COMMITTED_RECORD))
 
 
@@ -58,10 +51,10 @@ def _rename_value(value: Any, old: str, new: str) -> Any:
     return value
 
 
-async def _fresh_session_root(tmp_path: Path) -> Path:
-    """Run the bundled CI session to a fresh record root (new run_id / instance ULIDs / t)."""
-    root = tmp_path / "sess-fresh"
-    await Runtime(root).run(calculator_ci_session())
+async def _fresh_round_robin_root(tmp_path: Path) -> Path:
+    """Run the round-robin topology to a fresh record root (new run_id / instance ULIDs / t)."""
+    root = tmp_path / "round-robin-fresh"
+    await Runtime(root).run(TOPOLOGIES["round_robin"]())
     return root
 
 
@@ -69,8 +62,8 @@ async def _fresh_session_root(tmp_path: Path) -> Path:
 
 
 async def test_equivalent_records_give_empty_list(tmp_path: Path) -> None:
-    assert _COMMITTED_RECORD.exists(), f"committed CI record missing at {_COMMITTED_RECORD}"
-    fresh = await _fresh_session_root(tmp_path)
+    assert _COMMITTED_RECORD.exists(), f"committed record missing at {_COMMITTED_RECORD}"
+    fresh = await _fresh_round_robin_root(tmp_path)
     name_map = load_name_map(_NAME_MAP_FILE)  # the committed stage-1 map: {}
     assert name_map == {}
     diffs = all_divergences(fresh, _COMMITTED_RECORD, name_map)
@@ -86,23 +79,20 @@ async def test_equivalent_records_give_empty_list(tmp_path: Path) -> None:
 async def test_flipped_payload_field_is_named(tmp_path: Path) -> None:
     base = _committed_envs()
     mutated = copy.deepcopy(base)
-    target = next(i for i, e in enumerate(mutated) if e["kind"] == "UserMessage")
+    target = next(i for i, e in enumerate(mutated) if e["kind"] == "Line")
     flipped_seq = int(mutated[target]["seq"])
     original_text = mutated[target]["payload"]["text"]
     mutated[target]["payload"]["text"] = original_text + " [flipped by test]"
 
     diffs = all_divergences(base, mutated, {})
-    print(
-        f"[demo 2] flipped UserMessage.text at seq {flipped_seq} -> "
-        f"{[(d.seq, d.field) for d in diffs]}"
-    )
+    print(f"[demo 2] flipped Line.text at seq {flipped_seq} -> {[(d.seq, d.field) for d in diffs]}")
     assert len(diffs) == 1
     (d,) = diffs
     assert d.seq == flipped_seq
     assert d.field == "text"
     assert d.value_a == original_text
     assert d.value_b == original_text + " [flipped by test]"
-    assert d.kind_a == "UserMessage" and d.kind_b == "UserMessage"
+    assert d.kind_a == "Line" and d.kind_b == "Line"
     # the committed record on disk was not touched
     assert _committed_envs()[target]["payload"]["text"] == original_text
     # verdict matches first_divergence: a real difference, non-empty both ways
@@ -115,11 +105,11 @@ async def test_flipped_payload_field_is_named(tmp_path: Path) -> None:
 
 async def test_mapped_rename_reconciles_unmapped_rename_reported() -> None:
     base = _committed_envs()
-    renamed = _rename_value(copy.deepcopy(base), "driver_stepper", "stepper")
+    renamed = _rename_value(copy.deepcopy(base), "speaker-1", "talker-1")
     assert renamed != base  # the rename did change the copy
 
     # with the matching map, applied to record A, the rename reads as no difference
-    reconciled = all_divergences(base, renamed, {"driver_stepper": "stepper"})
+    reconciled = all_divergences(base, renamed, {"speaker-1": "talker-1"})
     print(f"[demo 3a] renamed producer + matching map -> {len(reconciled)} differences")
     assert reconciled == []
 
@@ -132,8 +122,8 @@ async def test_mapped_rename_reconciles_unmapped_rename_reported() -> None:
     )
     assert reported != []
     # the producer kind is a top-level scalar in substrate.TriggerFired.factory
-    assert all(va == "driver_stepper" and vb == "stepper" for _, va, vb in factory_diffs)
-    assert len(factory_diffs) == 3  # the three driver_stepper firings
+    assert all(va == "speaker-1" and vb == "talker-1" for _, va, vb in factory_diffs)
+    assert len(factory_diffs) == 3  # the three speaker-1 firings
     # and first_divergence agrees the two records differ without the map
     assert first_divergence(base, renamed) is not None
 
@@ -145,13 +135,13 @@ async def test_empty_map_verdict_matches_first_divergence(tmp_path: Path) -> Non
     base = _committed_envs()
 
     # equivalent pair (fresh run vs committed): both say "same"
-    fresh = await _fresh_session_root(tmp_path)
+    fresh = await _fresh_round_robin_root(tmp_path)
     assert (all_divergences(fresh, _COMMITTED_RECORD, {}) == []) is True
     assert first_divergence(fresh, _COMMITTED_RECORD) is None
 
     # flipped-field pair: both say "different"
     flipped = copy.deepcopy(base)
-    i = next(k for k, e in enumerate(flipped) if e["kind"] == "ModelReply")
+    i = next(k for k, e in enumerate(flipped) if e["kind"] == "Line")
     flipped[i]["payload"]["text"] = flipped[i]["payload"]["text"] + "!"
     assert (all_divergences(base, flipped, {}) == []) == (first_divergence(base, flipped) is None)
     assert all_divergences(base, flipped, {}) != []

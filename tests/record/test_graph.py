@@ -12,38 +12,37 @@ import pathlib
 from substrate.kernel.log.record_reader import read_record
 from substrate.kernel.errors import RecordIncompleteError, SubstrateError
 from substrate.record_views.graph import run_graph, topology_graph
-from substrate import topologies as bundled
+from tests.record.support import committed_record
 
-CODE_REVIEW = bundled.record_path("code_review")
-NAT_CONV = bundled.record_path("natural_conversation")
+FAN_OUT = committed_record("fan_out_and_cancel")
+ROUND_ROBIN = committed_record("round_robin")
 
 
 # ── topology_graph (static) ─────────────────────────────────────────────────────────────────
 def test_topology_graph_nodes_and_roots() -> None:
-    g = topology_graph(CODE_REVIEW)
+    g = topology_graph(FAN_OUT)
     by_kind = {n.kind: n for n in g.producers}
     assert set(by_kind) == {
-        "reviewer-security",
-        "reviewer-performance",
-        "reviewer-style",
-        "reviewer-correctness",
-        "reviewer-clarity",
+        "scout-alpha",
+        "scout-beta",
+        "scout-gamma",
+        "scout-delta",
+        "scout-epsilon",
         "judge",
     }
-    # the five reviewers are the entry points (initial); the judge is spawned by adjudicate.
-    assert by_kind["reviewer-security"].is_initial is True
+    # the five scouts are the entry points (initial); the judge is spawned by its trigger.
+    assert by_kind["scout-alpha"].is_initial is True
     assert by_kind["judge"].is_initial is False
-    # C-7: reviewers + judge now also meter their model call, so ModelUsage is a declared emit
-    # (emits is the declared schema set, sorted).
-    assert by_kind["reviewer-security"].emits == ("CritiquePosted", "ModelUsage")
-    assert by_kind["judge"].emits == ("ModelUsage", "VerdictRendered")
+    # emits is the declared schema set, sorted.
+    assert by_kind["scout-alpha"].emits == ("Finding",)
+    assert by_kind["judge"].emits == ("Ruling",)
 
 
 def test_topology_graph_is_initial_is_correct_for_a_cyclic_topology() -> None:
-    # the round-robin footgun: natural_conversation's `after-N` trigger wraps to START speaker-1,
-    # so "no incoming trigger edge" would wrongly report ZERO entry points. is_initial reads the
-    # __initial__ firings instead, so speaker-1 is correctly an entry point despite being a target.
-    g = topology_graph(NAT_CONV)
+    # the round-robin footgun: the wrap-around trigger starts speaker-1 again, so "no incoming
+    # trigger edge" would wrongly report ZERO entry points. is_initial reads the __initial__
+    # firings instead, so speaker-1 is correctly an entry point despite being a target.
+    g = topology_graph(ROUND_ROBIN)
     by_kind = {n.kind: n for n in g.producers}
     assert by_kind["speaker-1"].is_initial is True
     assert by_kind["speaker-2"].is_initial is False  # only ever spawned by a Trigger
@@ -51,17 +50,17 @@ def test_topology_graph_is_initial_is_correct_for_a_cyclic_topology() -> None:
 
 
 def test_topology_graph_trigger_edges() -> None:
-    g = topology_graph(CODE_REVIEW)
-    adj = next(t for t in g.triggers if t.id == "adjudicate")
+    g = topology_graph(FAN_OUT)
+    adj = next(t for t in g.triggers if t.id == "judge-on-finding")
     assert adj.starts == "judge"
-    assert adj.on == ("CritiquePosted",)
+    assert adj.on == ("Finding",)
     assert adj.policy == "Once"
 
 
 def test_topology_graph_routes_and_views() -> None:
-    g = topology_graph(NAT_CONV)  # natural_conversation has Routes (the instruments stage forward)
+    g = topology_graph(ROUND_ROBIN)  # the round robin routes each line into a slot
     slots = {r.slot for r in g.routes}
-    assert {"cg", "repair"} <= slots
+    assert slots == {"latest"}
     assert "transcript" in g.views
     assert g.termination  # the TerminationPolicy descriptor is present
 
@@ -79,35 +78,34 @@ def test_topology_graph_no_manifest_raises_typed_error() -> None:
 
 
 def test_topology_graph_accepts_path_and_iterable() -> None:
-    from_path = topology_graph(CODE_REVIEW)
-    from_iter = topology_graph(list(read_record(CODE_REVIEW)))
+    from_path = topology_graph(FAN_OUT)
+    from_iter = topology_graph(list(read_record(FAN_OUT)))
     assert from_path == from_iter  # frozen Structs compare by value
 
 
 # ── run_graph (dynamic) ─────────────────────────────────────────────────────────────────────
 def test_run_graph_spawn_forest() -> None:
-    g = run_graph(CODE_REVIEW)
+    g = run_graph(FAN_OUT)
     assert g.status == "finalised" and g.final_reason is None and g.paused_on is None
     by_kind = {i.kind: i for i in g.instances}
     assert len(g.instances) == 6
     # initials: trigger __initial__, no parent.
-    sec = by_kind["reviewer-security"]
-    assert sec.trigger_id == "__initial__" and sec.parent is None and sec.status == "completed"
-    # C-7: the metered model call is emitted first (ModelUsage), then the critique.
-    assert sec.emitted == ("ModelUsage", "CritiquePosted")
-    # the judge: spawned by adjudicate, parented to the reviewer instance whose critique fired it.
+    scout = by_kind["scout-alpha"]
+    assert scout.trigger_id == "__initial__" and scout.parent is None
+    assert scout.status == "completed" and scout.emitted == ("Finding",)
+    # the judge: spawned by its trigger, parented to the scout instance whose finding fired it.
     judge = by_kind["judge"]
-    assert judge.trigger_id == "adjudicate" and judge.parent is not None
-    assert judge.emitted == ("ModelUsage", "VerdictRendered")
-    # the two slow reviewers were cancelled (started, never completed, emitted nothing).
-    assert by_kind["reviewer-correctness"].status == "cancelled"
-    assert by_kind["reviewer-clarity"].emitted == ()
+    assert judge.trigger_id == "judge-on-finding" and judge.parent is not None
+    assert judge.emitted == ("Ruling",)
+    # the two slow scouts were cancelled (started, never completed, emitted nothing).
+    assert by_kind["scout-delta"].status == "cancelled"
+    assert by_kind["scout-epsilon"].emitted == ()
 
 
 def test_run_graph_carries_the_firing_anchor() -> None:
     # fired_seq (the TriggerFired seq) is the t-free concurrency anchor the run-as-graph renders
     # on — it precedes started_seq (scheduled before it ran). review #29 follow-up.
-    g = run_graph(CODE_REVIEW)
+    g = run_graph(FAN_OUT)
     judge = next(i for i in g.instances if i.kind == "judge")
     assert judge.fired_seq is not None and judge.started_seq is not None
     assert judge.fired_seq < judge.started_seq  # scheduled (fired) before it began running
@@ -118,13 +116,13 @@ def test_run_graph_carries_the_firing_anchor() -> None:
 
 
 def test_run_graph_is_in_spawn_order() -> None:
-    seqs = [i.started_seq for i in run_graph(CODE_REVIEW).instances]
+    seqs = [i.started_seq for i in run_graph(FAN_OUT).instances]
     assert seqs == sorted(s for s in seqs if s is not None)
 
 
 def test_run_graph_spans_encode_concurrency() -> None:
     # the design's load-bearing fact: producers run at once. Max concurrent spans must exceed 1.
-    g = run_graph(CODE_REVIEW)
+    g = run_graph(FAN_OUT)
     spans = [
         (i.started_seq, i.ended_seq)
         for i in g.instances
@@ -279,11 +277,11 @@ def test_run_graph_clean_finalise_with_producer_failures_is_still_finalised() ->
 
 
 def test_run_graph_is_deterministic() -> None:
-    a, b = run_graph(CODE_REVIEW), run_graph(CODE_REVIEW)
+    a, b = run_graph(FAN_OUT), run_graph(FAN_OUT)
     assert a == b
 
 
 def test_run_graph_accepts_path_and_iterable(tmp_path: pathlib.Path) -> None:
-    from_path = run_graph(CODE_REVIEW)
-    from_iter = run_graph(list(read_record(CODE_REVIEW)))
+    from_path = run_graph(FAN_OUT)
+    from_iter = run_graph(list(read_record(FAN_OUT)))
     assert from_path == from_iter

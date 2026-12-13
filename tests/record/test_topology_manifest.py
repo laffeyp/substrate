@@ -25,10 +25,10 @@ from substrate.kernel.errors import RecordIncompleteError
 from substrate.kernel.lifecycle import TopologyManifest
 from substrate.record_views.graph import topology_graph
 from substrate.kernel.log.read_model import Record
-from substrate import topologies as bundled
+from tests.record.support import TOPOLOGIES, committed_record
 
 _ROOT = Path(__file__).resolve().parent.parent.parent
-_ALL = sorted([*bundled.names(), "daily", "session"])
+_ALL = sorted(TOPOLOGIES)
 
 
 def _initial_firings(record: Record) -> list[str]:
@@ -41,11 +41,11 @@ def _initial_firings(record: Record) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("name", ["code_review", "natural_conversation"])
+@pytest.mark.parametrize("name", ["fan_out_and_cancel", "round_robin"])
 async def test_fresh_run_manifest_initial_producers_equal_topology_initial(
     name: str, tmp_path: Path
 ) -> None:
-    topology = bundled.BUNDLED[name]()
+    topology = TOPOLOGIES[name]()
     await Runtime(tmp_path / "rec").run(topology)
     manifest = Record.open(tmp_path / "rec").topology()
     assert isinstance(manifest, TopologyManifest)
@@ -58,7 +58,7 @@ def test_committed_record_manifest_roundtrips_and_matches_initial_firings(name: 
     """The writer's output is exactly what the Struct encodes: decoding a committed manifest and
     re-encoding it gives back the recorded dict (one schema, nothing the Struct drops), and the
     field restates the record's own `__initial__` firings."""
-    record = Record.open(bundled.record_path(name))
+    record = Record.open(committed_record(name))
     manifest = record.topology()
     raw_topology = next(e for e in record.events_raw() if e["kind"] == RUN_STARTED)["payload"][
         "topology"
@@ -71,7 +71,7 @@ def test_committed_record_manifest_roundtrips_and_matches_initial_firings(name: 
 def test_is_initial_matches_the_old_inference(name: str) -> None:
     """Same graph, new source: `is_initial` from `initial_producers` equals membership in the
     `__initial__` firings, for every Producer of every committed record."""
-    record = Record.open(bundled.record_path(name))
+    record = Record.open(committed_record(name))
     inferred = set(_initial_firings(record))
     graph = topology_graph(record)
     assert {n.kind: n.is_initial for n in graph.producers} == {
@@ -81,7 +81,7 @@ def test_is_initial_matches_the_old_inference(name: str) -> None:
 
 
 def test_topology_graph_takes_record_path_and_envelopes_and_keeps_no_inference() -> None:
-    path = bundled.record_path("code_review")
+    path = committed_record("fan_out_and_cancel")
     assert topology_graph(Record.open(path)) == topology_graph(path)
     assert topology_graph(path) == topology_graph(list(read_record(path)))
 
@@ -91,7 +91,7 @@ def test_a_fieldless_manifest_keeps_the_old_inference(name: str) -> None:
     """A record written before v0.7 has no `initial_producers`. `Record.topology()` fills it from
     the `__initial__` firings, so `topology_graph` gives the same graph the inference gave (and
     the same graph as the with-field record, whose field restates those firings)."""
-    path = bundled.record_path(name)
+    path = committed_record(name)
     frames = list(read_record(path))
     with_field = topology_graph(frames)
     del frames[0]["payload"]["topology"]["initial_producers"]
@@ -112,7 +112,7 @@ def test_a_present_field_is_read_without_inferring(monkeypatch: pytest.MonkeyPat
         raise AssertionError("inference ran for a manifest that states initial_producers")
 
     monkeypatch.setattr(Record, "_initial_firings", _boom)
-    path = bundled.record_path("code_review")
+    path = committed_record("fan_out_and_cancel")
     assert topology_graph(path).producers  # field present: no inference
     frames = list(read_record(path))
     frames[0]["payload"]["topology"]["initial_producers"] = []
@@ -144,6 +144,6 @@ def test_vocabulary_is_v08_with_its_ratified_proposals_and_the_stamp_is_08() -> 
         assert ratified["ratified"] is True and ratified["ratified_into"] == "0.8"
     assert any(field["field"] == "previous_run_id" for field in runstarted["payload"])
     assert VOCAB_VERSION == "0.8"
-    record = Record.open(bundled.record_path("code_review"))
+    record = Record.open(committed_record("fan_out_and_cancel"))
     run_started = next(e for e in record.events_raw() if e["kind"] == RUN_STARTED)
     assert run_started["payload"]["config"]["vocab_version"] == "0.8"
