@@ -16,13 +16,13 @@ from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool
 from substrate.home import substrate_home
 from substrate.kernel.topology import Topology
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 SUITE = file_and_shell_suite(
     Path("."),
     owner="test",
     tasks=TaskTable(substrate_home() / "bash"),
-    environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    environment_exclusions=SHELL_EXCLUSIONS,
 )
 
 

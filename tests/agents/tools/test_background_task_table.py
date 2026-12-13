@@ -10,7 +10,7 @@ import pytest
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 from substrate.agents.testing.background_task_start import start_background_task
 
 
@@ -18,7 +18,7 @@ def _suite(tmp_path: Path) -> tuple[dict[str, Any], TaskTable, Path]:
     folder = tmp_path / "bash"
     tasks = TaskTable(folder)
     suite = file_and_shell_suite(
-        tmp_path, owner="o", tasks=tasks, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        tmp_path, owner="o", tasks=tasks, environment_exclusions=SHELL_EXCLUSIONS
     )
     return suite, tasks, folder
 
@@ -33,13 +33,13 @@ def test_two_suites_built_with_their_own_tables_do_not_share_tasks(tmp_path: Pat
             tmp_path,
             owner="o",
             tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+            environment_exclusions=SHELL_EXCLUSIONS,
         ),
         file_and_shell_suite(
             tmp_path,
             owner="o",
             tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+            environment_exclusions=SHELL_EXCLUSIONS,
         ),
     )
     task_id = start_background_task(one)

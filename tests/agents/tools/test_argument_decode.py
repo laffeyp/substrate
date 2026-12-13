@@ -31,7 +31,7 @@ from substrate.agents.tools.tool_arguments import (
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 from substrate.agents.testing.tool_arguments import positional
 from substrate.agents.testing.calculator import CALCULATOR, Add, Mul
 from substrate.agents.tools.file_tools import EditFile, Glob, Grep, ListDir, WriteFile
@@ -124,7 +124,7 @@ def test_recorded_args_and_pinned_result(
         tmp_path,
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )
     assert suite["read_file"].args_type is ReadFile
     assert mask_root(observe(suite, "read_file", at_root(named, tmp_path)), tmp_path) == (
@@ -140,7 +140,7 @@ def test_offset_zero_error_text_is_positive_ints(tmp_path: Path) -> None:
         tmp_path,
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )["read_file"]
     kind, text = outcome(lambda a: tool.run(decode_arguments(tool, a)), [str(f), 0])
     assert (kind, text) == ("ValueError", "offset must be >= 1 (got 0); omit it for 1")
@@ -151,7 +151,7 @@ def test_unknown_key_stays_the_recorded_arg_error(tmp_path: Path) -> None:
         tmp_path,
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )
     kind, (name, args) = parse_tool_call(
         {
@@ -171,7 +171,7 @@ def test_none_skips_only_optional_fields() -> None:
         Path("."),
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )["read_file"]
     assert decode_arguments(tool, ["p", None, None]) == ReadFile("p")
     assert decode_arguments(tool, [None]) == ReadFile(None)  # type: ignore[arg-type]
@@ -207,7 +207,7 @@ def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
             Path("."),
             owner="test",
             tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+            environment_exclusions=SHELL_EXCLUSIONS,
         ),
         "read_file",
     )
@@ -221,7 +221,7 @@ def test_read_file_defaults_are_offset_one_and_the_read_cap(default: int) -> Non
 
 def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
     suite = file_and_shell_suite(
-        Path("."), owner="test", tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+        Path("."), owner="test", tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
     )
     assert {n: t.args_type for n, t in suite.items() if t.args_type is not None} == {
         "read_file": ReadFile,
@@ -285,7 +285,7 @@ def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -
     suite = {
         **CALCULATOR,
         **file_and_shell_suite(
-            tmp_path, owner=OWNER, tasks=TASKS, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+            tmp_path, owner=OWNER, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
         ),
     }
     underspecified = {

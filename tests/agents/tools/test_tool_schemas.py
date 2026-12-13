@@ -30,7 +30,7 @@ from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 _GOLDEN = json.loads(GOLDEN_SCHEMAS.read_text())
 
@@ -42,7 +42,7 @@ def _builtin_suite() -> dict[str, Tool]:
             Path("."),
             owner="test",
             tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+            environment_exclusions=SHELL_EXCLUSIONS,
         ),
     }
 

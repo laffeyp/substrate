@@ -17,7 +17,7 @@ from substrate.agents.tools.shell_tool import Bash
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 from tests.support.python_home import BUNDLE
 
 SHOW = 'printf "%s" "${PYTHONHOME-unset}"'
@@ -49,7 +49,7 @@ def test_bash_strips_substrate_launch_vars(launch_vars_set: None, tmp_path: Path
         tmp_path,
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )["bash"].run(Bash("env | sort"))
     stdout = str(out.get("stdout", ""))
     for var in LAUNCH_VARS:
@@ -65,7 +65,7 @@ def test_bash_keeps_other_variables(launch_vars_set: None, tmp_path: Path) -> No
             tmp_path,
             owner="test",
             tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+            environment_exclusions=SHELL_EXCLUSIONS,
         )["bash"].run(Bash("env | sort"))
         stdout = str(out.get("stdout", ""))
         assert "KEEP_ME=still-here" in stdout
@@ -80,6 +80,6 @@ def test_a_sessions_bash_gets_no_home(released: None, tmp_path: Path) -> None:
         tmp_path,
         owner="test",
         tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        environment_exclusions=SHELL_EXCLUSIONS,
     )["bash"].run(Bash(SHOW))
     assert "unset" in str(out) and BUNDLE not in str(out)

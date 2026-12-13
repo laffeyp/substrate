@@ -225,9 +225,9 @@ source_modules = [
   "substrate.agents.rate_limit", "substrate.agents.token_count", "substrate.agents.tool_loop",
   "substrate.agents.tools", "substrate.assay_format", "substrate.cli", "substrate.composition",
   "substrate.conformance", "substrate.failure", "substrate.home", "substrate.joins",
-  "substrate.kernel", "substrate.language", "substrate.models", "substrate.predicates",
+  "substrate.kernel", "substrate.language", "substrate.predicates",
   "substrate.record_views", "substrate.replay", "substrate.termination",
-  "substrate.testing", "substrate.tools", "substrate.views",
+  "substrate.testing", "substrate.views",
 ]
 forbidden_modules = ["substrate.agents.testing"]
 
