@@ -9,25 +9,28 @@ artifact the product is about. `docs/walkthroughs/README.md` points `substrate t
 reference-topology change that alters the recorded event shape.
 
 Note: each record's wall-clock `t` field varies per generation (it is excluded from D-8
-log-equivalence); the EVENT SEQUENCE is what is stable and asserted by tests/test_reference.py.
+log-equivalence); the EVENT SEQUENCE is what is stable and asserted by
+examples/tests/spec_references/test_reference_topologies.py.
 """
 
 from __future__ import annotations
 
 import asyncio
 import shutil
+import sys
 from pathlib import Path
 
-from substrate.kernel.runtime import Runtime
-from substrate.models import DeterministicResponder
-from substrate.topologies.r1_ensemble import ensemble_topology
-from substrate.topologies.r2_pipeline import operator_override, pipeline_topology
-from substrate.topologies.r3_codesynth import codesynth_composed_topology
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.runtime.execution import Runtime
 
-RECORDS = Path(__file__).resolve().parent.parent / "docs" / "walkthroughs" / "records"
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+RECORDS = REPO / "docs" / "walkthroughs" / "records"
 
 
 async def _gen_r1(root: Path) -> None:
+    from substrate.examples.spec_references.ensemble import ensemble_topology
+
     members = {
         f"m{i}": DeterministicResponder(seed=i, menu=["Paris", "Lyon", "Nice"]) for i in range(5)
     }
@@ -42,6 +45,8 @@ async def _gen_r1(root: Path) -> None:
 
 
 async def _gen_r2(root: Path) -> None:
+    from substrate.examples.spec_references.pipeline import operator_override, pipeline_topology
+
     topo = pipeline_topology(
         ["alpha", "beta", "gamma", "delta"],
         transform_model=DeterministicResponder(seed=0),
@@ -50,11 +55,13 @@ async def _gen_r2(root: Path) -> None:
         malformed_row=3,
         deterministic=True,
     )
-    await Runtime(root, persistent=True).run(topo)  # runs to the pause
+    await Runtime(root, persistent=True).run(topo)
     await Runtime(root, persistent=True).resume(topo, resume_event=operator_override(row=2))
 
 
 async def _gen_r3(outer: Path, inner: Path) -> None:
+    from substrate.examples.spec_references.codesynth import codesynth_composed_topology
+
     chunks = ["def add(a, b):\n", "    return a + b\n", "def mul(a, b):\n    return a * b\n"]
     topo = codesynth_composed_topology(chunks, str(inner), deterministic=True)
     await Runtime(outer).run(topo)
@@ -67,8 +74,6 @@ async def main() -> None:
     await _gen_r1(RECORDS / "r1")
     await _gen_r2(RECORDS / "r2")
     await _gen_r3(RECORDS / "r3", RECORDS / "r3-inner")
-    # The persistent-mode r2 run leaves a .lock file (an exclusive-lock marker for a LIVE run);
-    # it is runtime state, not part of the durable record, so drop it from the committed set.
     for lock in RECORDS.rglob(".lock"):
         lock.unlink()
     print(f"wrote CI-mode records under {RECORDS}")

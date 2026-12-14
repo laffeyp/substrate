@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "arm_name": "swebench_solver",
+    "arms_mode": "pass1",
+    "assay_kind": "swebench",
+    "batch_grade": false,
+    "config_fp": "15c3abae4099",
+    "control_arm": "n_drafts_repair_ensemble",
+    "dataset": "princeton-nlp/SWE-bench_Lite",
+    "ensemble": [
+      "deepseek-v4-flash:cloud"
+    ],
+    "k_calls": 0,
+    "limit": 10,
+    "margin": 0.1,
+    "models": [
+      "deepseek-v4-flash:cloud"
+    ],
+    "n": 3,
+    "role": "full",
+    "run_id": "run-1786412265",
+    "run_timeout": 2400.0,
+    "skip_base_pytest": false,
+    "split": "test",
+    "trials": 1,
+    "_provenance": "verified"
+  },
+  "report": {
+    "suite": "swebench",
+    "version": "0.1",
+    "primary_metric": "resolved",
+    "null_rule": "reconstructed from cells; the original run's null_rule is authoritative",
+    "control_check": {
+      "state": "fail",
+      "detail": "control arm has no committed record (RunFinalised) for cases ['mwaskom_1776_seaborn-2848', 'mwaskom_1776_seaborn-3010', 'mwaskom_1776_seaborn-3190', 'mwaskom_1776_seaborn-3407', 'pallets_1776_flask-4045', 'pallets_1776_flask-4992', 'pallets_1776_flask-5063', 'psf_1776_requests-1963', 'psf_1776_requests-2148', 'psf_1776_requests-2317'] \u2014 a result without a real run cannot back a delta"
+    },
+    "arms": [
+      {
+        "arm": "n_drafts_repair_ensemble",
+        "role": "full",
+        "n_cases": 10,
+        "passes": 3,
+        "pass_rate": 0.3,
+        "pass_at_1": 0.3,
+        "complete": true,
+        "delta_vs_control": null,
+        "discordant_control_only": null,
+        "discordant_arm_only": null,
+        "p_value": null,
+        "delta_pass_k": null,
+        "ci_low": null,
+        "ci_high": null,
+        "bootstrap_p": null,
+        "equivalence": null,
+        "fdr_significant": null,
+        "completion_tokens": 9442,
+        "elapsed_ms": 64060,
+        "inference_ms": 59188,
+        "model_calls": 23,
+        "estimated_usage": false,
+        "model_ensemble_id": "",
+        "split_id": "",
+        "repro_2x2": null,
+        "repro_kappa": null,
+        "repro_agreement_rate": null,
+        "resolve_per_call": 0.13043478260869565,
+        "mean_recall_at_k": 1.0,
+        "full_recall_at_k_rate": 1.0,
+        "n_attempted": 10,
+        "n_no_verdict": 0,
+        "graded_rate": 1.0,
+        "verdict_counts": {
+          "pass": 3,
+          "fail": 7
+        },
+        "reason_counts": {}
+      }
+    ],
+    "control_arm": "n_drafts_repair_ensemble",
+    "unpublishable": []
+  }
+}

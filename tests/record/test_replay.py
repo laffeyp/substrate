@@ -8,16 +8,17 @@ from enum import StrEnum
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.replay import assert_replayable, replay
-from substrate.termination import quiescence, threshold_count
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.replay import ReplayError
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import PerEvent
+from substrate.record.replay import assert_replayable, replay
+from substrate.termination.recipes import threshold_count
+from substrate.termination.policy import quiescence
+from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate.record.replay import ReplayError
 
 
 class CountReached(Struct, frozen=True):
@@ -43,7 +44,6 @@ class _TriggerId(StrEnum):
     BIG = "big"
 
 
-# both kinds author-flagged deterministic, no wall-clock cooldown -> ceiling 3a
 _counter = Producer(counter, (CountReached,), deterministic=True)
 _doubler = Producer(doubler, (Doubled,), deterministic=True)
 
@@ -63,7 +63,6 @@ _det_topo = Topology(
     termination=quiescence(),
 )
 
-# counter NOT flagged deterministic -> Level 3a must refuse
 _nondet_counter = Producer(counter, (CountReached,))
 _nondet_topo = Topology(
     producers=(_nondet_counter,),
@@ -72,7 +71,6 @@ _nondet_topo = Topology(
 )
 
 
-# ── Level 1 ───────────────────────────────────────────────────────────────────
 async def test_level1_reconstructs_stream_and_counts(tmp_path):
     await Runtime(tmp_path / "run").run(_det_topo)
     r = replay(tmp_path / "run", level="1")
@@ -84,19 +82,16 @@ async def test_level1_reconstructs_stream_and_counts(tmp_path):
     assert r.frame_count == len(list(read_record(tmp_path / "run")))
 
 
-# ── Level 2 (D-5 input-hash verification) ──────────────────────────────────────
 async def test_level2_verifies_every_trigger_fired_input_hash(tmp_path):
     await Runtime(tmp_path / "run").run(_det_topo)
     r = replay(tmp_path / "run", level="2")
     assert r.level == "2"
-    # 1 initial firing + 3 double-each firings = 4 TriggerFired, all with verifiable hashes
     assert r.decisions_verified == 4
     assert r.mismatches == ()
 
 
 async def test_level2_detects_a_tampered_input_hash(tmp_path):
     await Runtime(tmp_path / "run").run(_det_topo)
-    # tamper: load the record, corrupt one TriggerFired's input_sha256, replay the iterable
     envs = list(read_record(tmp_path / "run"))
     for e in envs:
         if (
@@ -111,8 +106,6 @@ async def test_level2_detects_a_tampered_input_hash(tmp_path):
 
 
 async def test_level2_flags_a_malformed_firing_missing_both_input_fields(tmp_path):
-    # a TriggerFired with input_sha256 but NEITHER resolved_input nor input_blob violates
-    # D-5 ("exactly one present") -> Level 2 flags it rather than silently skipping.
     await Runtime(tmp_path / "run").run(_det_topo)
     envs = list(read_record(tmp_path / "run"))
     for e in envs:
@@ -126,8 +119,6 @@ async def test_level2_flags_a_malformed_firing_missing_both_input_fields(tmp_pat
 
 
 async def test_level2_handles_blob_offloaded_input(tmp_path):
-    # a >16 KiB resolved input is blob-offloaded; Level 2 must re-hash the blob bytes and
-    # match input_sha256.
     _big_topo = Topology(
         producers=(_counter, _doubler),
         initial=(Initial(_counter, input=None),),
@@ -145,20 +136,17 @@ async def test_level2_handles_blob_offloaded_input(tmp_path):
     )
 
     await Runtime(tmp_path / "run").run(_big_topo)
-    # confirm at least one TriggerFired used the blob form
     envs = list(read_record(tmp_path / "run"))
     assert any(e["kind"] == "substrate.TriggerFired" and "input_blob" in e["payload"] for e in envs)
     r = replay(tmp_path / "run", level="2")
-    assert r.mismatches == ()  # blob bytes re-hash to the recorded input_sha256
+    assert r.mismatches == ()
 
 
-# ── Level 3(a) precondition gate ───────────────────────────────────────────────
 async def test_level3a_preconditions_ok_for_deterministic_3a_ceiling(tmp_path):
     await Runtime(tmp_path / "run").run(_det_topo)
     r = replay(tmp_path / "run", level="3a")
     assert r.preconditions_ok is True
     assert r.refusal_reason is None
-    # assert_replayable returns without raising
     assert_replayable(tmp_path / "run", "3a")
 
 
@@ -171,7 +159,6 @@ async def test_level3a_refuses_nondeterministic_producer(tmp_path):
         assert_replayable(tmp_path / "run", "3a")
 
 
-# ── Level 3(b) deferred ─────────────────────────────────────────────────────--
 async def test_level3b_is_deferred_not_faked(tmp_path):
     await Runtime(tmp_path / "run").run(_det_topo)
     with pytest.raises(NotImplementedError):

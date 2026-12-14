@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The calculator example: add and mul as tools, and the two model steps that drive them.
+
+`model_step` is the deterministic policy: a scripted list of (tool, arguments) calls, or add 2 and
+3 then multiply the sum by 4. `walkthrough_model_step` hands the same tools to a real local model.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from typing import Any, Final
+
+from substrate.models.model_call import Responder
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall
+from substrate.topologies.tool_loop.model_step import (
+    ModelStep,
+    answer_text,
+    step_input,
+    stopped_answer,
+    trailing_failures,
+)
+from substrate.topologies.tool_loop.model_step import model_step as responder_model_step
+from substrate.testing_support.calculator import CALCULATOR
+
+WALKTHROUGH_MODEL: Final[str] = "llama3.2:1b"
+WALKTHROUGH_TASK: Final[str] = "Use the available tools to help."
+
+
+def model_step(script: list[tuple[str, list[Any]]] | None = None) -> ModelStep:
+
+    async def model(inp: Any) -> AsyncIterator[ToolCall | FinalAnswer]:
+        step, results, final = step_input(inp)
+        if final:
+            yield FinalAnswer(text=answer_text(results), steps=step)
+            return
+        if trailing_failures(results):
+            yield stopped_answer(results, step)
+            return
+        if script is not None:
+            if step < len(script):
+                tool, call_arguments = script[step]
+                yield ToolCall(call_id=f"c{step}", tool=tool, args=list(call_arguments), step=step)
+            else:
+                yield FinalAnswer(text=answer_text(results), steps=step)
+            return
+        if step == 0:
+            yield ToolCall(call_id="c0", tool="add", args=[2, 3], step=0)
+        elif step == 1:
+            yield ToolCall(call_id="c1", tool="mul", args=[results[-1].get("output", 0), 4], step=1)
+        else:
+            yield FinalAnswer(text=str(results[-1].get("output", "")), steps=step)
+
+    return model
+
+
+def walkthrough_model_step(
+    task: str = WALKTHROUGH_TASK, responder: Responder | None = None
+) -> ModelStep:
+    return responder_model_step(responder or OllamaResponder(WALKTHROUGH_MODEL), CALCULATOR, task)

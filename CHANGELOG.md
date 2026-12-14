@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+A bad line with a good line after it in the open segment is damage, not a torn tail.
+
+- **Damage is refused, not cut.** `framing.recover` raised no error for a line that failed its
+  checksum in the middle of the open segment; it took that line as the end of the record, and
+  the next resume truncated the file there, erasing every good line after it. Now a bad line
+  with any complete, checksum-valid line after it raises `SegmentDamagedError` (a
+  `CRCMismatchError`, now public) naming the segment, the line and the `seq` expected there, and no byte of the file changes. `read_record`,
+  `recover_open_segment`, `recover_and_read`, `Runtime.resume`, `Runtime.run` over an existing
+  record and `append_at_rest` all raise it. A torn tail, and a bad last line with nothing after
+  it, are cut at the same byte as before.
+- **A failed recovery frees the lock.** A persistent-bus `Runtime` whose recovery raised kept
+  the `.lock` descriptor open.
+- **The command line.** `substrate tail`, `narrate` and `inspect` on such a record end with one
+  line of error and exit 1, not a traceback.
+- **Live follower.** `LiveRecord` gives the frames before the damage and sets `damage` to the
+  message; a partial last line is a write in progress and sets nothing.
+  At damage it stops: a bad line in a sealed segment, the last line too, is damage, no later
+  segment is read, and every later read names the same line. Before, it went on to the next segment.
+- **Guides and scripts.** The tutorial, the topology guide and the tool-loop guide import names that
+  exist, and a test holds them to it; `scripts/run_tool_agent.py`, `scripts/eval_agent_models.py` and
+  `research/scripts/agency_assay.py` build their tools again.
+
 ## 1.1.2 — 2026-10-08
 
 Agent work runs until it finishes or the user stops it, and every stop reaches the work.

@@ -1,0 +1,1025 @@
+{
+ "read_image_cases": [
+  {
+   "label": "png",
+   "named": {
+    "path": "small.png"
+   },
+   "args": [
+    "small.png"
+   ],
+   "outside_run": [
+    "RuntimeError",
+    "read_image: no active run record (the tool runs outside a run)"
+   ],
+   "in_run": [
+    "ok",
+    {
+     "width": 8,
+     "height": 6
+    }
+   ]
+  },
+  {
+   "label": "downscaled png",
+   "named": {
+    "path": "big.png"
+   },
+   "args": [
+    "big.png"
+   ],
+   "outside_run": [
+    "RuntimeError",
+    "read_image: no active run record (the tool runs outside a run)"
+   ],
+   "in_run": [
+    "ok",
+    {
+     "width": 1568,
+     "height": 37
+    }
+   ]
+  },
+  {
+   "label": "absolute",
+   "named": {
+    "path": "<root>/small.png"
+   },
+   "args": [
+    "<root>/small.png"
+   ],
+   "outside_run": [
+    "RuntimeError",
+    "read_image: no active run record (the tool runs outside a run)"
+   ],
+   "in_run": [
+    "ok",
+    {
+     "width": 8,
+     "height": 6
+    }
+   ]
+  },
+  {
+   "label": "not an image",
+   "named": {
+    "path": "not_image.txt"
+   },
+   "args": [
+    "not_image.txt"
+   ],
+   "outside_run": [
+    "ValueError",
+    "invalid literal for int() with base 10: '<nil>'"
+   ],
+   "in_run": [
+    "ValueError",
+    "invalid literal for int() with base 10: '<nil>'"
+   ]
+  },
+  {
+   "label": "missing file",
+   "named": {
+    "path": "nope.png"
+   },
+   "args": [
+    "nope.png"
+   ],
+   "outside_run": [
+    "ValueError",
+    "read_image: <root>/nope.png is not an image (sips could not read it)"
+   ],
+   "in_run": [
+    "ValueError",
+    "read_image: <root>/nope.png is not an image (sips could not read it)"
+   ]
+  },
+  {
+   "label": "path null",
+   "named": {
+    "path": null
+   },
+   "args": [
+    null
+   ],
+   "outside_run": [
+    "ValueError",
+    "read_image: <root>/None is not an image (sips could not read it)"
+   ],
+   "in_run": [
+    "ValueError",
+    "read_image: <root>/None is not an image (sips could not read it)"
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "path": "small.png",
+    "bogus": 1
+   },
+   "args": [
+    {
+     "__arg_error__": "read_image: unknown argument(s) ['bogus']; it takes path"
+    }
+   ],
+   "outside_run": null,
+   "in_run": null
+  }
+ ],
+ "fetch_url_image_cases": [
+  {
+   "label": "file scheme",
+   "named": {
+    "url": "file:///etc/passwd"
+   },
+   "args": [
+    "file:///etc/passwd"
+   ],
+   "result": [
+    "ValueError",
+    "fetch_url_image takes an http(s) URL, not 'file:///etc/passwd'"
+   ]
+  },
+  {
+   "label": "ftp scheme",
+   "named": {
+    "url": "ftp://x/y"
+   },
+   "args": [
+    "ftp://x/y"
+   ],
+   "result": [
+    "ValueError",
+    "fetch_url_image takes an http(s) URL, not 'ftp://x/y'"
+   ]
+  },
+  {
+   "label": "bare word",
+   "named": {
+    "url": "example"
+   },
+   "args": [
+    "example"
+   ],
+   "result": [
+    "ValueError",
+    "fetch_url_image takes an http(s) URL, not 'example'"
+   ]
+  },
+  {
+   "label": "url not str",
+   "named": {
+    "url": 5
+   },
+   "args": [
+    5
+   ],
+   "result": [
+    "ValueError",
+    "fetch_url_image takes an http(s) URL, not '5'"
+   ]
+  },
+  {
+   "label": "url null",
+   "named": {
+    "url": null
+   },
+   "args": [
+    null
+   ],
+   "result": [
+    "ValueError",
+    "fetch_url_image takes an http(s) URL, not 'None'"
+   ]
+  },
+  {
+   "label": "http",
+   "named": {
+    "url": "http://example.invalid/"
+   },
+   "args": [
+    "http://example.invalid/"
+   ],
+   "result": [
+    "OSError",
+    "stubbed: no browser launched"
+   ]
+  },
+  {
+   "label": "https",
+   "named": {
+    "url": "https://example.invalid/"
+   },
+   "args": [
+    "https://example.invalid/"
+   ],
+   "result": [
+    "OSError",
+    "stubbed: no browser launched"
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "url": "http://x",
+    "bogus": 1
+   },
+   "args": [
+    {
+     "__arg_error__": "fetch_url_image: unknown argument(s) ['bogus']; it takes url"
+    }
+   ],
+   "result": null
+  }
+ ],
+ "list_dir_cases": [
+  {
+   "label": "relative dir",
+   "named": {
+    "path": "src"
+   },
+   "args": [
+    "src"
+   ],
+   "result": [
+    "ok",
+    [
+     "a.py",
+     "pkg/"
+    ]
+   ]
+  },
+  {
+   "label": "dot",
+   "named": {
+    "path": "."
+   },
+   "args": [
+    "."
+   ],
+   "result": [
+    "ok",
+    [
+     ".hidden",
+     "bin.dat",
+     "notes.txt",
+     "src/"
+    ]
+   ]
+  },
+  {
+   "label": "absolute",
+   "named": {
+    "path": "<root>/src/pkg"
+   },
+   "args": [
+    "<root>/src/pkg"
+   ],
+   "result": [
+    "ok",
+    [
+     "b.py"
+    ]
+   ]
+  },
+  {
+   "label": "file not dir",
+   "named": {
+    "path": "notes.txt"
+   },
+   "args": [
+    "notes.txt"
+   ],
+   "result": [
+    "NotADirectoryError",
+    "[Errno 20] Not a directory: '<root>/notes.txt'"
+   ]
+  },
+  {
+   "label": "missing",
+   "named": {
+    "path": "nope"
+   },
+   "args": [
+    "nope"
+   ],
+   "result": [
+    "FileNotFoundError",
+    "[Errno 2] No such file or directory: '<root>/nope'"
+   ]
+  },
+  {
+   "label": "path null",
+   "named": {
+    "path": null
+   },
+   "args": [
+    null
+   ],
+   "result": [
+    "FileNotFoundError",
+    "[Errno 2] No such file or directory: '<root>/None'"
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "path": "src",
+    "bogus": 1
+   },
+   "args": [
+    {
+     "__arg_error__": "list_dir: unknown argument(s) ['bogus']; it takes path"
+    }
+   ],
+   "result": null
+  }
+ ],
+ "glob_cases": [
+  {
+   "label": "pattern only",
+   "named": {
+    "pattern": "**/*.py"
+   },
+   "args": [
+    "**/*.py"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/src/a.py",
+     "<root>/src/pkg/b.py"
+    ]
+   ]
+  },
+  {
+   "label": "pattern + root",
+   "named": {
+    "pattern": "*.py",
+    "root": "src"
+   },
+   "args": [
+    "*.py",
+    "src"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/src/a.py"
+    ]
+   ]
+  },
+  {
+   "label": "root dot",
+   "named": {
+    "pattern": "*.txt",
+    "root": "."
+   },
+   "args": [
+    "*.txt",
+    "."
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/notes.txt"
+    ]
+   ]
+  },
+  {
+   "label": "root null via gap",
+   "named": {
+    "pattern": "*.txt",
+    "root": null
+   },
+   "args": [
+    "*.txt",
+    null
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/notes.txt"
+    ]
+   ]
+  },
+  {
+   "label": "absolute root",
+   "named": {
+    "pattern": "*.py",
+    "root": "<root>/src"
+   },
+   "args": [
+    "*.py",
+    "<root>/src"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/src/a.py"
+    ]
+   ]
+  },
+  {
+   "label": "root is a file",
+   "named": {
+    "pattern": "*",
+    "root": "notes.txt"
+   },
+   "args": [
+    "*",
+    "notes.txt"
+   ],
+   "result": [
+    "ok",
+    []
+   ]
+  },
+  {
+   "label": "dotfile",
+   "named": {
+    "pattern": ".*"
+   },
+   "args": [
+    ".*"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/.hidden"
+    ]
+   ]
+  },
+  {
+   "label": "no match",
+   "named": {
+    "pattern": "**/*.zzz"
+   },
+   "args": [
+    "**/*.zzz"
+   ],
+   "result": [
+    "ok",
+    []
+   ]
+  },
+  {
+   "label": "capped",
+   "named": {
+    "pattern": "many/*.m"
+   },
+   "args": [
+    "many/*.m"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/many/f0000.m",
+     "<root>/many/f0001.m",
+     "<root>/many/f0002.m",
+     "<root>/many/f0003.m",
+     "<root>/many/f0004.m",
+     "<root>/many/f0005.m",
+     "<root>/many/f0006.m",
+     "<root>/many/f0007.m",
+     "<root>/many/f0008.m",
+     "<root>/many/f0009.m",
+     "<root>/many/f0010.m",
+     "<root>/many/f0011.m",
+     "<root>/many/f0012.m",
+     "<root>/many/f0013.m",
+     "<root>/many/f0014.m",
+     "<root>/many/f0015.m",
+     "<root>/many/f0016.m",
+     "<root>/many/f0017.m",
+     "<root>/many/f0018.m",
+     "<root>/many/f0019.m",
+     "<root>/many/f0020.m",
+     "<root>/many/f0021.m",
+     "<root>/many/f0022.m",
+     "<root>/many/f0023.m",
+     "<root>/many/f0024.m",
+     "<root>/many/f0025.m",
+     "<root>/many/f0026.m",
+     "<root>/many/f0027.m",
+     "<root>/many/f0028.m",
+     "<root>/many/f0029.m",
+     "<root>/many/f0030.m",
+     "<root>/many/f0031.m",
+     "<root>/many/f0032.m",
+     "<root>/many/f0033.m",
+     "<root>/many/f0034.m",
+     "<root>/many/f0035.m",
+     "<root>/many/f0036.m",
+     "<root>/many/f0037.m",
+     "<root>/many/f0038.m",
+     "<root>/many/f0039.m",
+     "<root>/many/f0040.m",
+     "<root>/many/f0041.m",
+     "<root>/many/f0042.m",
+     "<root>/many/f0043.m",
+     "<root>/many/f0044.m",
+     "<root>/many/f0045.m",
+     "<root>/many/f0046.m",
+     "<root>/many/f0047.m",
+     "<root>/many/f0048.m",
+     "<root>/many/f0049.m",
+     "<root>/many/f0050.m",
+     "<root>/many/f0051.m",
+     "<root>/many/f0052.m",
+     "<root>/many/f0053.m",
+     "<root>/many/f0054.m",
+     "<root>/many/f0055.m",
+     "<root>/many/f0056.m",
+     "<root>/many/f0057.m",
+     "<root>/many/f0058.m",
+     "<root>/many/f0059.m",
+     "<root>/many/f0060.m",
+     "<root>/many/f0061.m",
+     "<root>/many/f0062.m",
+     "<root>/many/f0063.m",
+     "<root>/many/f0064.m",
+     "<root>/many/f0065.m",
+     "<root>/many/f0066.m",
+     "<root>/many/f0067.m",
+     "<root>/many/f0068.m",
+     "<root>/many/f0069.m",
+     "<root>/many/f0070.m",
+     "<root>/many/f0071.m",
+     "<root>/many/f0072.m",
+     "<root>/many/f0073.m",
+     "<root>/many/f0074.m",
+     "<root>/many/f0075.m",
+     "<root>/many/f0076.m",
+     "<root>/many/f0077.m",
+     "<root>/many/f0078.m",
+     "<root>/many/f0079.m",
+     "<root>/many/f0080.m",
+     "<root>/many/f0081.m",
+     "<root>/many/f0082.m",
+     "<root>/many/f0083.m",
+     "<root>/many/f0084.m",
+     "<root>/many/f0085.m",
+     "<root>/many/f0086.m",
+     "<root>/many/f0087.m",
+     "<root>/many/f0088.m",
+     "<root>/many/f0089.m",
+     "<root>/many/f0090.m",
+     "<root>/many/f0091.m",
+     "<root>/many/f0092.m",
+     "<root>/many/f0093.m",
+     "<root>/many/f0094.m",
+     "<root>/many/f0095.m",
+     "<root>/many/f0096.m",
+     "<root>/many/f0097.m",
+     "<root>/many/f0098.m",
+     "<root>/many/f0099.m",
+     "<root>/many/f0100.m",
+     "<root>/many/f0101.m",
+     "<root>/many/f0102.m",
+     "<root>/many/f0103.m",
+     "<root>/many/f0104.m",
+     "<root>/many/f0105.m",
+     "<root>/many/f0106.m",
+     "<root>/many/f0107.m",
+     "<root>/many/f0108.m",
+     "<root>/many/f0109.m",
+     "<root>/many/f0110.m",
+     "<root>/many/f0111.m",
+     "<root>/many/f0112.m",
+     "<root>/many/f0113.m",
+     "<root>/many/f0114.m",
+     "<root>/many/f0115.m",
+     "<root>/many/f0116.m",
+     "<root>/many/f0117.m",
+     "<root>/many/f0118.m",
+     "<root>/many/f0119.m",
+     "<root>/many/f0120.m",
+     "<root>/many/f0121.m",
+     "<root>/many/f0122.m",
+     "<root>/many/f0123.m",
+     "<root>/many/f0124.m",
+     "<root>/many/f0125.m",
+     "<root>/many/f0126.m",
+     "<root>/many/f0127.m",
+     "<root>/many/f0128.m",
+     "<root>/many/f0129.m",
+     "<root>/many/f0130.m",
+     "<root>/many/f0131.m",
+     "<root>/many/f0132.m",
+     "<root>/many/f0133.m",
+     "<root>/many/f0134.m",
+     "<root>/many/f0135.m",
+     "<root>/many/f0136.m",
+     "<root>/many/f0137.m",
+     "<root>/many/f0138.m",
+     "<root>/many/f0139.m",
+     "<root>/many/f0140.m",
+     "<root>/many/f0141.m",
+     "<root>/many/f0142.m",
+     "<root>/many/f0143.m",
+     "<root>/many/f0144.m",
+     "<root>/many/f0145.m",
+     "<root>/many/f0146.m",
+     "<root>/many/f0147.m",
+     "<root>/many/f0148.m",
+     "<root>/many/f0149.m",
+     "<root>/many/f0150.m",
+     "<root>/many/f0151.m",
+     "<root>/many/f0152.m",
+     "<root>/many/f0153.m",
+     "<root>/many/f0154.m",
+     "<root>/many/f0155.m",
+     "<root>/many/f0156.m",
+     "<root>/many/f0157.m",
+     "<root>/many/f0158.m",
+     "<root>/many/f0159.m",
+     "<root>/many/f0160.m",
+     "<root>/many/f0161.m",
+     "<root>/many/f0162.m",
+     "<root>/many/f0163.m",
+     "<root>/many/f0164.m",
+     "<root>/many/f0165.m",
+     "<root>/many/f0166.m",
+     "<root>/many/f0167.m",
+     "<root>/many/f0168.m",
+     "<root>/many/f0169.m",
+     "<root>/many/f0170.m",
+     "<root>/many/f0171.m",
+     "<root>/many/f0172.m",
+     "<root>/many/f0173.m",
+     "<root>/many/f0174.m",
+     "<root>/many/f0175.m",
+     "<root>/many/f0176.m",
+     "<root>/many/f0177.m",
+     "<root>/many/f0178.m",
+     "<root>/many/f0179.m",
+     "<root>/many/f0180.m",
+     "<root>/many/f0181.m",
+     "<root>/many/f0182.m",
+     "<root>/many/f0183.m",
+     "<root>/many/f0184.m",
+     "<root>/many/f0185.m",
+     "<root>/many/f0186.m",
+     "<root>/many/f0187.m",
+     "<root>/many/f0188.m",
+     "<root>/many/f0189.m",
+     "<root>/many/f0190.m",
+     "<root>/many/f0191.m",
+     "<root>/many/f0192.m",
+     "<root>/many/f0193.m",
+     "<root>/many/f0194.m",
+     "<root>/many/f0195.m",
+     "<root>/many/f0196.m",
+     "<root>/many/f0197.m",
+     "<root>/many/f0198.m",
+     "<root>/many/f0199.m",
+     "… (more than 200 files; narrow the pattern or root)"
+    ]
+   ]
+  },
+  {
+   "label": "pattern not str",
+   "named": {
+    "pattern": 7
+   },
+   "args": [
+    7
+   ],
+   "result": [
+    "ok",
+    []
+   ]
+  },
+  {
+   "label": "pattern null",
+   "named": {
+    "pattern": null
+   },
+   "args": [
+    null
+   ],
+   "result": [
+    "ok",
+    []
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "pattern": "*",
+    "path": "."
+   },
+   "args": [
+    {
+     "__arg_error__": "glob: unknown argument(s) ['path']; it takes pattern, root"
+    }
+   ],
+   "result": null
+  }
+ ],
+ "grep_cases": [
+  {
+   "label": "regex only",
+   "named": {
+    "regex": "beta"
+   },
+   "args": [
+    "beta"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/.hidden:1: beta hidden",
+     "<root>/notes.txt:1: beta line",
+     "<root>/src/a.py:2: beta = 2",
+     "<root>/src/pkg/b.py:1: beta = 3"
+    ]
+   ]
+  },
+  {
+   "label": "regex + path",
+   "named": {
+    "regex": "beta",
+    "path": "src"
+   },
+   "args": [
+    "beta",
+    "src"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/src/a.py:2: beta = 2",
+     "<root>/src/pkg/b.py:1: beta = 3"
+    ]
+   ]
+  },
+  {
+   "label": "path dot",
+   "named": {
+    "regex": "gamma",
+    "path": "."
+   },
+   "args": [
+    "gamma",
+    "."
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/src/pkg/b.py:2: gamma = 4"
+    ]
+   ]
+  },
+  {
+   "label": "path null via gap",
+   "named": {
+    "regex": "beta",
+    "path": null
+   },
+   "args": [
+    "beta",
+    null
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/.hidden:1: beta hidden",
+     "<root>/notes.txt:1: beta line",
+     "<root>/src/a.py:2: beta = 2",
+     "<root>/src/pkg/b.py:1: beta = 3"
+    ]
+   ]
+  },
+  {
+   "label": "path is a file",
+   "named": {
+    "regex": "beta",
+    "path": "notes.txt"
+   },
+   "args": [
+    "beta",
+    "notes.txt"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/notes.txt:1: beta line"
+    ]
+   ]
+  },
+  {
+   "label": "absolute path",
+   "named": {
+    "regex": "alpha",
+    "path": "<root>/src"
+   },
+   "args": [
+    "alpha",
+    "<root>/src"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/src/a.py:1: alpha = 1"
+    ]
+   ]
+  },
+  {
+   "label": "real regex",
+   "named": {
+    "regex": "^\\s+gamma\\s*="
+   },
+   "args": [
+    "^\\s+gamma\\s*="
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/src/pkg/b.py:2: gamma = 4"
+    ]
+   ]
+  },
+  {
+   "label": "invalid regex",
+   "named": {
+    "regex": "("
+   },
+   "args": [
+    "("
+   ],
+   "result": [
+    "ValueError",
+    "grep: invalid regex '(': missing ), unterminated subpattern at position 0"
+   ]
+  },
+  {
+   "label": "no match",
+   "named": {
+    "regex": "zzzz"
+   },
+   "args": [
+    "zzzz"
+   ],
+   "result": [
+    "ok",
+    []
+   ]
+  },
+  {
+   "label": "capped",
+   "named": {
+    "regex": "hit"
+   },
+   "args": [
+    "hit"
+   ],
+   "result": [
+    "ok",
+    [
+     "<root>/big.txt:1: hit",
+     "<root>/big.txt:2: hit",
+     "<root>/big.txt:3: hit",
+     "<root>/big.txt:4: hit",
+     "<root>/big.txt:5: hit",
+     "<root>/big.txt:6: hit",
+     "<root>/big.txt:7: hit",
+     "<root>/big.txt:8: hit",
+     "<root>/big.txt:9: hit",
+     "<root>/big.txt:10: hit",
+     "<root>/big.txt:11: hit",
+     "<root>/big.txt:12: hit",
+     "<root>/big.txt:13: hit",
+     "<root>/big.txt:14: hit",
+     "<root>/big.txt:15: hit",
+     "<root>/big.txt:16: hit",
+     "<root>/big.txt:17: hit",
+     "<root>/big.txt:18: hit",
+     "<root>/big.txt:19: hit",
+     "<root>/big.txt:20: hit",
+     "<root>/big.txt:21: hit",
+     "<root>/big.txt:22: hit",
+     "<root>/big.txt:23: hit",
+     "<root>/big.txt:24: hit",
+     "<root>/big.txt:25: hit",
+     "<root>/big.txt:26: hit",
+     "<root>/big.txt:27: hit",
+     "<root>/big.txt:28: hit",
+     "<root>/big.txt:29: hit",
+     "<root>/big.txt:30: hit",
+     "<root>/big.txt:31: hit",
+     "<root>/big.txt:32: hit",
+     "<root>/big.txt:33: hit",
+     "<root>/big.txt:34: hit",
+     "<root>/big.txt:35: hit",
+     "<root>/big.txt:36: hit",
+     "<root>/big.txt:37: hit",
+     "<root>/big.txt:38: hit",
+     "<root>/big.txt:39: hit",
+     "<root>/big.txt:40: hit",
+     "<root>/big.txt:41: hit",
+     "<root>/big.txt:42: hit",
+     "<root>/big.txt:43: hit",
+     "<root>/big.txt:44: hit",
+     "<root>/big.txt:45: hit",
+     "<root>/big.txt:46: hit",
+     "<root>/big.txt:47: hit",
+     "<root>/big.txt:48: hit",
+     "<root>/big.txt:49: hit",
+     "<root>/big.txt:50: hit",
+     "<root>/big.txt:51: hit",
+     "<root>/big.txt:52: hit",
+     "<root>/big.txt:53: hit",
+     "<root>/big.txt:54: hit",
+     "<root>/big.txt:55: hit",
+     "<root>/big.txt:56: hit",
+     "<root>/big.txt:57: hit",
+     "<root>/big.txt:58: hit",
+     "<root>/big.txt:59: hit",
+     "<root>/big.txt:60: hit",
+     "<root>/big.txt:61: hit",
+     "<root>/big.txt:62: hit",
+     "<root>/big.txt:63: hit",
+     "<root>/big.txt:64: hit",
+     "<root>/big.txt:65: hit",
+     "<root>/big.txt:66: hit",
+     "<root>/big.txt:67: hit",
+     "<root>/big.txt:68: hit",
+     "<root>/big.txt:69: hit",
+     "<root>/big.txt:70: hit",
+     "<root>/big.txt:71: hit",
+     "<root>/big.txt:72: hit",
+     "<root>/big.txt:73: hit",
+     "<root>/big.txt:74: hit",
+     "<root>/big.txt:75: hit",
+     "<root>/big.txt:76: hit",
+     "<root>/big.txt:77: hit",
+     "<root>/big.txt:78: hit",
+     "<root>/big.txt:79: hit",
+     "<root>/big.txt:80: hit",
+     "<root>/big.txt:81: hit",
+     "<root>/big.txt:82: hit",
+     "<root>/big.txt:83: hit",
+     "<root>/big.txt:84: hit",
+     "<root>/big.txt:85: hit",
+     "<root>/big.txt:86: hit",
+     "<root>/big.txt:87: hit",
+     "<root>/big.txt:88: hit",
+     "<root>/big.txt:89: hit",
+     "<root>/big.txt:90: hit",
+     "<root>/big.txt:91: hit",
+     "<root>/big.txt:92: hit",
+     "<root>/big.txt:93: hit",
+     "<root>/big.txt:94: hit",
+     "<root>/big.txt:95: hit",
+     "<root>/big.txt:96: hit",
+     "<root>/big.txt:97: hit",
+     "<root>/big.txt:98: hit",
+     "<root>/big.txt:99: hit",
+     "<root>/big.txt:100: hit",
+     "… (capped at 100 matches; narrow the pattern or path)"
+    ]
+   ]
+  },
+  {
+   "label": "regex not str",
+   "named": {
+    "regex": 7
+   },
+   "args": [
+    7
+   ],
+   "result": [
+    "ok",
+    []
+   ]
+  },
+  {
+   "label": "regex null",
+   "named": {
+    "regex": null
+   },
+   "args": [
+    null
+   ],
+   "result": [
+    "ok",
+    []
+   ]
+  },
+  {
+   "label": "unknown key",
+   "named": {
+    "regex": "beta",
+    "pattern": "x"
+   },
+   "args": [
+    {
+     "__arg_error__": "grep: unknown argument(s) ['pattern']; it takes regex, path"
+    }
+   ],
+   "result": null
+  }
+ ]
+}

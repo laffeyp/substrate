@@ -8,6 +8,10 @@ set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
 RUFF="$(command -v ruff || echo .venv/bin/ruff)"
 fail=0
+echo "pre-commit: format the staged files"
+bash scripts/format_staged.sh || fail=1
+echo "pre-commit: no comment below the top of a file"
+"$(command -v uv || echo .venv/bin/uv)" run python scripts/strip_comments.py --check || fail=1
 echo "pre-commit: ruff format --check"
 "$RUFF" format --check || { echo "  -> run: ruff format"; fail=1; }
 echo "pre-commit: ruff check"
@@ -46,6 +50,12 @@ fi
 # imports only the units below it (pyproject [tool.importlinter]). About 2 s.
 echo "pre-commit: lint-imports"
 "$UV" run lint-imports > "$MYPY_LOG" 2>&1 || { tail -20 "$MYPY_LOG"; fail=1; }
+
+echo "pre-commit: package names gate"
+"$UV" run python scripts/check_package_names.py || fail=1
+
+echo "pre-commit: string-load gate"
+bash scripts/check_string_loads.sh || fail=1
 
 # Status-literal gate (Sprint 224h; UI sprint 107; lens audit F292): one script, both repos.
 echo "pre-commit: status-literal-comparison gate"

@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Sprint 359 — the all-frames, name-map record comparator.
+
+`all_divergences(rec_a, rec_b, name_map)` is the sibling of `first_divergence`: it applies a
+committed old->new name map to record A's names and returns EVERY post-mapping frame difference,
+each naming the frame seq and the field, excluding exactly what `first_divergence` excludes
+(run_id, instance ULIDs, `t`). This file is the card's observation contract, run for real:
+
+  1. Two equivalent records -> empty list (a fresh round-robin run vs its committed record).
+  2. One flipped payload field in a copy of the committed record -> the comparator names that
+     frame seq and the field.
+  3. A renamed producer in a copy + the matching map -> no difference; remove the map entry and
+     the rename is reported, naming the field.
+
+Plus the card invariant: an empty map's verdict equals `first_divergence is None`, in both
+directions. The committed record is read-only; every mutation is on an in-memory deep copy
+(`load_envelopes` accepts an iterable of envelopes), so no committed record is ever altered.
+"""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+from typing import Any
+
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.record.projections.divergence import all_divergences, first_divergence, load_name_map
+from tests.record.support import TOPOLOGIES, committed_record
+
+_COMMITTED_RECORD = committed_record("round_robin")
+
+
+def _committed_envs() -> list[dict[str, Any]]:
+    return list(read_record(_COMMITTED_RECORD))
+
+
+def _rename_value(value: Any, old: str, new: str) -> Any:
+    if isinstance(value, str):
+        return new if value == old else value
+    if isinstance(value, dict):
+        return {k: _rename_value(v, old, new) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_rename_value(v, old, new) for v in value]
+    return value
+
+
+async def _fresh_round_robin_root(tmp_path: Path) -> Path:
+    root = tmp_path / "round-robin-fresh"
+    await Runtime(root).run(TOPOLOGIES["round_robin"]())
+    return root
+
+
+async def test_equivalent_records_give_empty_list(tmp_path: Path, repository_root: Path) -> None:
+    assert _COMMITTED_RECORD.exists(), f"committed record missing at {_COMMITTED_RECORD}"
+    fresh = await _fresh_round_robin_root(tmp_path)
+    name_map = load_name_map(repository_root / "tests" / "golden" / "name_map.json")
+    assert name_map == {}
+    diffs = all_divergences(fresh, _COMMITTED_RECORD, name_map)
+    print(f"[demo 1] fresh run vs committed, empty map -> {len(diffs)} differences")
+    assert diffs == []
+    assert (diffs == []) == (first_divergence(fresh, _COMMITTED_RECORD) is None)
+
+
+async def test_flipped_payload_field_is_named(tmp_path: Path) -> None:
+    base = _committed_envs()
+    mutated = copy.deepcopy(base)
+    target = next(i for i, e in enumerate(mutated) if e["kind"] == "Line")
+    flipped_seq = int(mutated[target]["seq"])
+    original_text = mutated[target]["payload"]["text"]
+    mutated[target]["payload"]["text"] = original_text + " [flipped by test]"
+
+    diffs = all_divergences(base, mutated, {})
+    print(f"[demo 2] flipped Line.text at seq {flipped_seq} -> {[(d.seq, d.field) for d in diffs]}")
+    assert len(diffs) == 1
+    (d,) = diffs
+    assert d.seq == flipped_seq
+    assert d.field == "text"
+    assert d.value_a == original_text
+    assert d.value_b == original_text + " [flipped by test]"
+    assert d.kind_a == "Line" and d.kind_b == "Line"
+    assert _committed_envs()[target]["payload"]["text"] == original_text
+    assert (diffs == []) == (first_divergence(base, mutated) is None)
+    assert first_divergence(base, mutated) is not None
+
+
+async def test_mapped_rename_reconciles_unmapped_rename_reported() -> None:
+    base = _committed_envs()
+    renamed = _rename_value(copy.deepcopy(base), "speaker-1", "talker-1")
+    assert renamed != base
+
+    reconciled = all_divergences(base, renamed, {"speaker-1": "talker-1"})
+    print(f"[demo 3a] renamed producer + matching map -> {len(reconciled)} differences")
+    assert reconciled == []
+
+    reported = all_divergences(base, renamed, {})
+    factory_diffs = [(d.seq, d.value_a, d.value_b) for d in reported if d.field == "factory"]
+    print(
+        f"[demo 3b] renamed producer, empty map -> {len(reported)} differences; "
+        f"fields: {sorted({d.field for d in reported})}; factory diffs: {factory_diffs}"
+    )
+    assert reported != []
+    assert all(va == "speaker-1" and vb == "talker-1" for _, va, vb in factory_diffs)
+    assert len(factory_diffs) == 3
+    assert first_divergence(base, renamed) is not None
+
+
+async def test_empty_map_verdict_matches_first_divergence(tmp_path: Path) -> None:
+    base = _committed_envs()
+
+    fresh = await _fresh_round_robin_root(tmp_path)
+    assert (all_divergences(fresh, _COMMITTED_RECORD, {}) == []) is True
+    assert first_divergence(fresh, _COMMITTED_RECORD) is None
+
+    flipped = copy.deepcopy(base)
+    i = next(k for k, e in enumerate(flipped) if e["kind"] == "Line")
+    flipped[i]["payload"]["text"] = flipped[i]["payload"]["text"] + "!"
+    assert (all_divergences(base, flipped, {}) == []) == (first_divergence(base, flipped) is None)
+    assert all_divergences(base, flipped, {}) != []
+
+    shorter = copy.deepcopy(base)[:-1]
+    drop_diffs = all_divergences(base, shorter, {})
+    assert (drop_diffs == []) == (first_divergence(base, shorter) is None)
+    assert drop_diffs and drop_diffs[-1].field == "<frame-only-in-a>"

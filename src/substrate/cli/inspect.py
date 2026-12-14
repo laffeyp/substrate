@@ -8,9 +8,14 @@ import sys
 
 import click
 
-from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
-from substrate.kernel.log.record import read_record
-from substrate.record import decisions_between, explain_producer, first_divergence, trace_ancestry
+from substrate._support.errors import ProducerNotFound, SequenceOutOfRange
+from substrate.record.record_reader import read_record
+from substrate.record.projections.provenance import (
+    decisions_between,
+    explain_producer,
+    trace_ancestry,
+)
+from substrate.record.projections.divergence import first_divergence
 
 from . import main
 from ._common import (
@@ -51,7 +56,7 @@ def inspect(
         try:
             chain = list(trace_ancestry(root, producer))
         except (ProducerNotFound, SequenceOutOfRange) as exc:
-            _err.print(f"[config] {exc}")  # a bad producer ref is a config error, not a traceback
+            _err.print(f"[config] {exc}")
             sys.exit(EXIT_CONFIG)
         for exp in chain:
             click.echo(
@@ -63,7 +68,7 @@ def inspect(
         try:
             exp = explain_producer(root, producer)
         except (ProducerNotFound, SequenceOutOfRange) as exc:
-            _err.print(f"[config] {exc}")  # clean error, consistent with run's [config] shape
+            _err.print(f"[config] {exc}")
             sys.exit(EXIT_CONFIG)
         click.echo(f"producer={exp.kind}[{exp.instance}]")
         click.echo(f"parent={exp.parent}")

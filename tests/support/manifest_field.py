@@ -15,8 +15,6 @@ FIELD = "initial_producers"
 
 
 def without_initial_producers(diffs: list[Any]) -> list[Any]:
-    """`diffs` minus the seq-0 `topology` difference whose only cause is `initial_producers`
-    (the old side lacks the field; the new side equals the old plus the field)."""
     kept = []
     for d in diffs:
         a, b = d.value_a, d.value_b

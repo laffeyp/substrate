@@ -20,9 +20,6 @@ from pathlib import Path
 
 SHA256 = "e586afedd2bc4cab9960b45dbacfab0c2c5329cd70824968efa0911db049c535"
 COPY = "github.com/illidanlab/subject-harmonization at 418369867f80a6c006988928cb3be623011a2e0d"
-# LIWC2007 category name -> the name used here. The nine LSM categories follow Ireland et al.'s
-# Table 1; the rest are the persons (address), tentative and certainty words, positive emotion
-# (enthusiasm) and the informal markers (swear words, assent, nonfluencies, fillers).
 WANTED = {
     "funct": "function_words",
     "ppron": "personal_pronouns",

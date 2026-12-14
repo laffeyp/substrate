@@ -86,27 +86,37 @@ each ToolCall/ToolResult/FinalAnswer and where the full replayable record landed
 
 ### Run it — from Python
 
-The agent is the `tool_loop` topology in walkthrough mode with a real Responder and the real suite:
+The agent is the `tool_loop` topology with a real model's step and the file and shell suite:
 
 ```python
 import asyncio
 from pathlib import Path
-from substrate.api import Runtime, read_record
-from substrate.adapters import OllamaResponder
-from substrate.topologies.tool_loop import tool_loop_topology
-from substrate.topologies.tool_loop.tools import FULL_SUITE
+from substrate import Runtime, read_record
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.topologies.tool_loop.model_step import model_step
+from substrate.topologies.tool_loop.topology import tool_loop_topology
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.suite import file_and_shell_suite
 
 async def main() -> None:
     workdir = Path("/tmp/agent-run")          # a scratch dir the agent may write into
+    workdir.mkdir(parents=True, exist_ok=True)
     record = workdir / "record"
+    tools = file_and_shell_suite(
+        workdir,
+        owner=str(workdir),
+        tasks=TaskTable(workdir / "tasks"),  # where a background command's output is kept
+        environment_exclusions=frozenset(),
+    )
+    task = (
+        f"Create a file at {workdir / 'out.txt'} containing exactly: substrate works. "
+        "Use write_file, then give a one-line final answer."
+    )
     result = await Runtime(record).run(
         tool_loop_topology(
-            model=OllamaResponder("qwen2.5-coder:7b", max_tokens=256),
-            walkthrough=True,            # real model, not the CI stand-in
-            deterministic=False,         # real I/O tools => not byte-reproducible (honest)
-            tools=FULL_SUITE,            # read/write/edit/grep/glob/bash/web_fetch + calculator
-            task=f"Create a file at {workdir/'out.txt'} containing exactly: substrate works. "
-                 "Use write_file, then give a one-line final answer.",
+            model_step=model_step(OllamaResponder("qwen2.5-coder:7b"), tools, task),
+            tools=tools,
+            deterministic=False,         # the tools touch the host, so a run cannot be repeated
             max_steps=6,
         )
     )
@@ -134,11 +144,9 @@ Run it: `cd substrate && uv run python your_script.py`.
 
 | arg | meaning |
 |---|---|
-| `model` | the `Responder` (e.g. `OllamaResponder("llama3.2:1b")`); `walkthrough=True` defaults it to `llama3.2:1b` |
-| `walkthrough` | `True` = real model; `False` = the deterministic CI stand-in (calculator) |
-| `deterministic` | must be `False` with real-I/O tools (they mutate the host / hit the network) |
-| `tools` | `FULL_SUITE`, `CALCULATOR`, or your own `dict[str, Tool]` |
-| `task` | the plain-English instruction the model works toward |
+| `model_step` | `model_step(responder, tools, task)`: the model, the tools it may call, and the plain-English instruction it works toward |
+| `tools` | `file_and_shell_suite(...)`, or your own `dict[str, Tool]`; the same dict the step was given |
+| `deterministic` | must be `False` with tools that touch the host or the network |
 | `max_steps` | tool-call budget; at the budget the model answers with tools off |
 
 ### Choosing a model

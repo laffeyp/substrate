@@ -47,12 +47,6 @@ dev = [
   "mypy", "ruff==0.15.17", "hypothesis", "coverage",
   "import-linter",                  # enforces the F-API-6 cli-imports-only-api contract (below)
   "httpx",                          # so dev + CI type-check/test the [openai-compat] reference adapter
-  # Sprint 304: the published implementations the language measures are checked against. Tests
-  # only; the measure library itself imports none of them. textstat is left out on purpose: its
-  # wheel installs a top-level `tests` package that shadows this repo's; the comparison script
-  # runs it with `uv run --with textstat==0.7.13`.
-  "lexicalrichness", "nolds", "powerlaw", "cmudict",
-  "river",                          # sprint 305: Page-Hinkley reference
 ]
 openai-compat = ["httpx"]           # optional extra; kernel imports none of these
 # The SWE-bench confirmatory + host + agent scripts hard-import `datasets` (HuggingFace, to
@@ -92,7 +86,7 @@ asyncio_mode = "auto"
 # pytest-asyncio 1.4 warns while this is unset; "function" (its announced future default) gives each
 # async fixture a fresh loop (UI sprint 107).
 asyncio_default_fixture_loop_scope = "function"
-testpaths = ["tests"]
+testpaths = ["tests", "research/tests"]
 # Every run ends with one line per test that did not pass (failed, error, skipped, xfail, xpass)
 # and its reason, so a run that skips a test names it however its output is cut.
 addopts = "-ra"
@@ -107,7 +101,7 @@ markers = [
   "realmodel: runs against a live local model (Ollama); skips if the model is absent",
   # SWE-bench harness binding gold-differential checks. Runs the OFFICIAL swebench evaluation harness
   # in Docker against a real instance (gold patch → resolved; empty patch → not-resolved). The one
-  # end-to-end check that pins substrate.assay.swebench's binding to the harness on-disk contract.
+  # end-to-end check that pins research.swebench.harness's binding to the harness on-disk contract.
   # Skips when swebench isn't importable OR Docker isn't running OR the eval image isn't pullable.
   # Long: an emulated x86 image pull + evaluation on arm64 can take 10+ min. Deselect with
   # `-m "not swebench_harness"`. Restored from the deleted swebench_smoke.py + assay_swebench_smoke.py
@@ -140,22 +134,32 @@ extend-exclude = ["docs/specs/kernel_spec", "docs/proof", "process"]
 # ruff's defaults plus BLE (blind except) and S (bandit). Until 2026-10-08 neither ran, so the
 # 82 `# noqa: BLE001` and 10 `# noqa: S…` comments, and the pre-commit BLE001-rationale gate,
 # policed rules that were off (lens audit F008).
-extend-select = ["BLE", "S"]
+# W505 holds comments and docstrings to 100 columns; `ruff format` wraps the code, and strings are data.
+extend-select = ["BLE", "S", "W505"]
 # S603/S607: every subprocess call here passes an argv list (no shell) to a tool the code names
 # (git, docker, uv, the interpreter). The one shell=True call (the coding gate) is marked where it is.
 ignore = ["S603", "S607"]
 
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 100
+
 [tool.ruff.lint.per-file-ignores]
 # Tests assert, write scratch paths, exec fixtures and open local URLs by design.
 "tests/**" = ["S101", "S102", "S108", "S310", "S110", "BLE001"]
+"src/substrate/testing_support/**" = ["S101"]
 "scripts/**" = ["S101", "S108", "S310", "S311"]
+"src/substrate/examples/**" = ["S101"]
+"examples/tests/**" = ["S102", "S108", "S310", "S110", "BLE001"]
+"research/**" = ["S101"]
+"research/tests/**" = ["S108"]
+"research/scripts/**" = ["S108", "S310", "S311"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 files = ["src/substrate"]
 
-# `swebench` is an optional, env-gated dependency: the SWE-bench Adapter (substrate.assay.swebench)
+# `swebench` is an optional, env-gated dependency: the SWE-bench Adapter (research.swebench.harness)
 # lazy-imports it only on the Architect's box for a real Docker eval run. It ships no type stubs and is
 # not installed in CI, so declare its imports untyped here rather than scattering fragile inline
 # `type: ignore[import-not-found]` comments (which churn as mypy dedups the missing package).
@@ -168,73 +172,118 @@ ignore_missing_imports = true
 module = "datasets"
 ignore_missing_imports = true
 
-# Enforced by `uv run lint-imports` (import-linter), run in CI. The src layout means the
-# package must be importable; the editable install (`uv pip install -e`) provides that.
+# Exact replacement for Substrate's existing import-linter section.
+# Primitive implementations are concrete leaves because producer/view/topology/termination
+# now also contain public facades and higher-level helpers. Root/public facades remain
+# outside the layer groups, as substrate.__init__ did before. Import chains THROUGH a facade
+# still count: core implementations cannot use it to reach a forbidden helper or CLI.
+# Runtime and _support contain only core modules and are protected as complete packages.
+# Predicate.definition (Predicate plus the existing completed recipe) and Context are
+# intentionally core after extraction; the typed builder only assembles that core representation.
+# No generic layering redesign is introduced.
 [tool.importlinter]
 root_package = "substrate"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "layers: each unit imports only units below it"
+name = "building blocks: preserve the mapped dependency layers"
 type = "layers"
-# Top to bottom. Units in one layer separated by | are independent: neither imports the other.
-# Until 2026-10-08 no layers contract existed; topologies and assay imported each other, api and
-# bundles, api and conformance, and kernel and projections did too (lens audit F025, F042, F199).
 layers = [
   "substrate.cli",
-  "substrate.assay | substrate.conformance",
-  "substrate.session",
-  "substrate.topologies",
-  "substrate.tools",
-  "substrate.models",
-  "substrate.predicates | substrate.record | substrate.replay | substrate.testing",
-  "substrate.composition | substrate.termination | substrate.views",
-  "substrate.kernel",
-  "substrate.language",
+  "substrate.conformance | substrate.testing_support.assertions",
+  "substrate.record.projections | substrate.record.replay",
+  "substrate.producer.embedded | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.failure | substrate.installation.home | substrate.evaluation.assay_format",
+  "substrate._support : substrate.bus : substrate.trigger.context : substrate.event : substrate.predicate.definition : substrate.producer.definition : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.route : substrate.runtime : substrate.termination.policy : substrate.topology.builder : substrate.topology.definition : substrate.topology.registration : substrate.trigger.definition : substrate.view.definition",
 ]
-ignore_imports = [
-  # The assay module reaches into cli.interpreter to release the Python home around a
-  # swebench subprocess invocation; the topology gate uses the same interpreter helpers.
-  "substrate.assay.swebench -> substrate.cli.interpreter",
-  "substrate.topologies.coding_flow.gate -> substrate.cli.interpreter",
-  # Lazy accessor in topologies/__init__.py: `ci_session_topology` is registered in the
-  # bundled dict, and its body calls `from substrate.session.ci import ci_session_topology`
-  # at runtime. Import-linter's static graph sees the edge even though it only runs after
-  # every module has loaded. Not a cycle at runtime.
-  "substrate.topologies -> substrate.session.ci",
-  # tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
-  # classify sessions by lifecycle in list_sessions. Lifting the import creates a cycle.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
-  # kernel.producer.Embedded.of imports substrate.composition function-local so the kernel
-  # can carry an Embedded producer declaration without pulling composition into module-load.
-  "substrate.kernel.producer -> substrate.composition",
-  # kernel.view.kind_buffer imports substrate.views function-local for KindBuffer at call
-  # time; the kernel module-load never reaches views.
-  "substrate.kernel.view -> substrate.views",
-  # kernel.topology.Topology.to_registration imports substrate.termination.quiescence at
-  # call time to default the termination policy. kernel module-load never pulls termination.
-  "substrate.kernel.topology -> substrate.termination",
-]
+ignore_imports = []
 
 [[tool.importlinter.contracts]]
-name = "topologies: applications > tool_loop"
-type = "layers"
-containers = ["substrate.topologies"]
-layers = [
-  "applications",
-  "tool_loop",
+name = "core implementations remain closed to helpers and higher layers"
+type = "forbidden"
+source_modules = [
+  "substrate._support",
+  "substrate.bus",
+  "substrate.trigger.context",
+  "substrate.event",
+  "substrate.predicate.definition",
+  "substrate.producer.definition",
+  "substrate.record.blobstore",
+  "substrate.record.framing",
+  "substrate.record.inputs",
+  "substrate.record.live",
+  "substrate.record.locking",
+  "substrate.record.read_model",
+  "substrate.record.record_reader",
+  "substrate.record.record_writer",
+  "substrate.record.sidecar",
+  "substrate.route",
+  "substrate.runtime",
+  "substrate.termination.policy",
+  "substrate.topology.builder",
+  "substrate.topology.definition",
+  "substrate.topology.registration",
+  "substrate.trigger.definition",
+  "substrate.view.definition",
 ]
-exhaustive = false
-# Two documented exceptions. Each pins ONE specific import that the project accepts, so a
-# DIFFERENT module-level import of the same disallowed direction would still fail the contract.
-ignore_imports = [
-  # 1. tool_loop.substrate_tools reaches session.registry.SessionStatus function-local to
-  #    classify sessions by lifecycle in list_sessions (BLACKBOARD 2026-12-03 "SessionStatus
-  #    handled"). Lifting the import creates a module-load cycle.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.session.registry",
-  # 2. tool_loop.substrate_tools reaches the bundled topology registry function-local inside
-  #    _make_list_topologies_impl to enumerate names (`from substrate import topologies as
-  #    bundled`). substrate.topologies is the project's shared registry; it imports every
-  #    topology family at module level by design. The lookup is function-local so the registry
-  #    does not load at tool_loop's import time.
-  "substrate.topologies.tool_loop.substrate_tools -> substrate.topologies",
+forbidden_modules = [
+  "substrate.producer.embedded",
+  "substrate.topology.join",
+  "substrate.termination.recipes",
+  "substrate.view.standard",
+  "substrate.producer.failure",
+  "substrate.installation.home",
+  "substrate.evaluation.assay_format",
+  "substrate.record.projections",
+  "substrate.record.replay",
+  "substrate.conformance",
+  "substrate.testing_support",
+  "substrate.cli",
+  "substrate.models",
+  "substrate.tools",
+  "substrate.topologies",
+  "substrate.examples",
+  "research",
 ]
+allow_indirect_imports = false
+
+[[tool.importlinter.contracts]]
+name = "general computation imports no adapters, concrete topologies, examples or research"
+type = "forbidden"
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate._support", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.failure", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance"]
+forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "substrate.examples", "research"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "production code imports no test support"
+type = "forbidden"
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate._support", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.failure", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance", "substrate.models", "substrate.tools", "substrate.topologies", "substrate.cli"]
+forbidden_modules = ["substrate.testing_support"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "adapters import no product topology, examples or CLI"
+type = "forbidden"
+source_modules = ["substrate.models", "substrate.tools"]
+forbidden_modules = ["substrate.topologies", "substrate.examples", "substrate.cli", "research"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "reusable topologies import no examples, research or CLI"
+type = "forbidden"
+source_modules = ["substrate.topologies"]
+forbidden_modules = ["substrate.examples", "research", "substrate.cli"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "public package does not import private UI or research"
+type = "forbidden"
+source_modules = ["substrate"]
+forbidden_modules = ["topologies", "launch", "daemon", "server", "orchestration", "research"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "examples do not import CLI"
+type = "forbidden"
+source_modules = ["substrate.examples"]
+forbidden_modules = ["substrate.cli"]
+allow_indirect_imports = true

@@ -2,7 +2,7 @@
 
 The `tool_loop` topology (`src/substrate/topologies/tool_loop/`) is the classic agent loop —
 a model that calls tools, reads results, and calls again until it answers — expressed as a
-Substrate topology. It ships, with a committed CI record (`substrate demo replay tool_loop`).
+Substrate topology. It ships, with a committed CI record (`substrate tail examples/tool_loop/records/ci_mode.record`).
 
 The reason it is worth writing down where it goes: in Substrate the loop, the history, the
 error handling, and the replay are the runtime's job, not the topology's. A hand-written agent

@@ -36,11 +36,11 @@ Substrate (paths relative to `/Users/peterlaffey/Documents/Claude/Projects/Agent
 - `docs/adding-a-topology.md` (163 lines) — the on-ramp; the `review_poll` template
 - `src/substrate/types.py` (78 lines) — `Event`, `ProducerRef`, `BlobRef`, `Subscription`
 - `src/substrate/protocols.py` (95 lines) — `Producer`, `Responder`, `View`, `TriggerContext` structural protocols
-- `src/substrate/kernel/topology.py` (336 lines) — `TopologyBuilder`, `Registration`, `register_topology`
+- `src/substrate/topology/definition.py` (336 lines) — `TopologyBuilder`, `Registration`, `register_topology`
 - `src/substrate/kernel/triggers.py` (109 lines) — `Once`, `PerEvent`, `PerKey`, `WhileTrue`; `Logical`, `WallClock` cooldowns
 - `src/substrate/kernel/views.py` (124 lines) — `BufferView`, `KindBuffer`, `KindCount`, `PerKindLatest`, `StartedCompletedCounts`
 - `src/substrate/kernel/policies.py` (190 lines) — `TerminationPolicy`, `Decision`, `threshold_count`, `all_completed`, `quiescence_with_watchdog`, `pause_await_input`, `any_of`, `all_of`
-- `src/substrate/kernel/runtime.py` (777 lines) — the `Runtime` class, run/resume, writer loop, producer tasks, termination consultation, stuck-quiescence guard
+- `src/substrate/runtime/execution.py` (777 lines) — the `Runtime` class, run/resume, writer loop, producer tasks, termination consultation, stuck-quiescence guard
 - `src/substrate/kernel/sequencer.py` (427 lines) — `AppendCycle`, the six-step append cycle, view failure terminal, quarantine, blob offload
 - `src/substrate/kernel/composition.py` (236 lines) — `embedded_substrate`, `EmbeddedRunFailed`, `InnerRootRequired`
 - `src/substrate/topologies/best_of_n/{__init__.py,contracts.py}` (184 + 62 lines) — a complete reference topology: `Draft`, `Candidate`, `Verdict`, `Solved`, `Exhausted`

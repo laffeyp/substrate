@@ -21,15 +21,12 @@ OWN_PYTHONHOME = "SUBSTRATE_PYTHONHOME"
 
 
 def release_python_home() -> None:
-    """Move `PYTHONHOME` out of this process's environment, kept as `SUBSTRATE_PYTHONHOME`."""
     home = os.environ.pop("PYTHONHOME", None)
     if home is not None:
         os.environ[OWN_PYTHONHOME] = home
 
 
 def own_interpreter_env(env: Mapping[str, str] | None = None) -> dict[str, str]:
-    """`env` (this process's when None) for a process that runs the app's own interpreter: its
-    `PYTHONHOME` restored when `release_python_home` moved it."""
     out = dict(os.environ if env is None else env)
     home = out.get(OWN_PYTHONHOME)
     if home and "PYTHONHOME" not in out:

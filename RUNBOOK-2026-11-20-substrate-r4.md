@@ -98,7 +98,7 @@ scripts/ci_local.sh            # all three Python versions; or: scripts/ci_local
 The performance floor (conformance check 15, N-PERF-1) is hardware-sensitive and runs separately:
 
 ```
-SUBSTRATE_PERF_GATE=1 uv run pytest tests/test_perf.py    # or: uv run substrate conformance   (no --no-perf)
+SUBSTRATE_PERF_GATE=1 uv run pytest tests/conformance/test_performance.py    # or: uv run substrate conformance   (no --no-perf)
 ```
 
 The floor is ≥40,000 reference-shape appends per second (amendment A2.1, recalibrated from 100,000) and ≤20% regression against the previous release tag.
@@ -132,7 +132,7 @@ Before a release: bump `version` in `pyproject.toml`, add a `CHANGELOG.md` entry
 ```
 uv venv --python 3.12                 # a project venv
 uv pip install -e ".[dev]"            # editable install; the src layout and import-linter need it
-uv run substrate run --topology game_of_life_glider --root ./runs/gol   # run a bundled topology (no model) to a record
+uv run substrate run --topology-module examples/ci_configurations.py:game_of_life_glider --root ./runs/gol   # run an example (no model) to a record
 uv run substrate narrate ./runs/gol   # read that record as prose
 ```
 
@@ -141,22 +141,19 @@ The commands that run a topology and read its record, each run on 2026-11-20 aga
 | Command | What it does | Ran, exit |
 |---|---|---|
 | `substrate --version` | prints the version (1.1.2) | 0 |
-| `substrate run --topology <name> [--root R]` | run a bundled topology to a record; `--topology-module path:func` runs a module instead | 0 |
-| `substrate topology list` | the bundled topology names | 0 |
+| `substrate run --topology-module path.py:attribute [--root R]` | run a topology module to a record | 0 |
 | `substrate validate --topology-module path:func` | static topology lint; the flag is required | 64 on a package topology (relative import) |
 | `substrate inspect ROOT (--seq N / --why --producer / --ancestry --producer / --between A B)` | deterministic record queries; a query flag is required | 0 |
 | `substrate narrate ROOT` | the record as prose | 0 |
 | `substrate tail ROOT` | stream events from a live or closed record | 0 |
 | `substrate replay ROOT` | replay at an honesty tier | 0 |
-| `substrate language ROOT` | language measures, one JSON line | 0 |
-| `substrate handoff ROOT` | topology calls per turn | 0 |
+| `python -m command_line language ROOT`, run from substrate-ui | language measures, one JSON line | 0 |
+| `python -m command_line handoff ROOT`, run from substrate-ui | topology calls per turn | 0 |
 | `substrate stats ROOT` | the off-bus writer_stats / diagnostics sidecar | 0 |
-| `substrate score ROOT` | score Grade events | 64 when the record has none |
+| `python -m examples.conversation.score ROOT` | score Grade events | 64 when the record has none |
 | `substrate conformance [--no-perf]` | the 17 conformance checks | 0 |
-| `substrate demo replay <name>` | replay a committed demo record | 0 |
-| `substrate demo run <name>` | run a bundled demo live | 0 |
 
-The real-model demos and `substrate demo run` against a live model need Ollama up with the model the topology names.
+The real-model demos against a live model need Ollama up with the model the topology names.
 
 ## Tests only
 
@@ -164,7 +161,7 @@ The real-model demos and `substrate demo run` against a live model need Ollama u
 uv run pytest                              # the whole suite
 uv run pytest -m "not realmodel"           # skip the live-model tests
 uv run pytest -m "not swebench_harness"    # skip the Docker gold-differential test
-uv run pytest tests/test_perf.py           # the perf test (floor gated by SUBSTRATE_PERF_GATE=1)
+uv run pytest tests/conformance/test_performance.py           # the perf test (floor gated by SUBSTRATE_PERF_GATE=1)
 uv run substrate conformance --no-perf     # the 17 conformance checks without the perf floor
 ```
 

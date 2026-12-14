@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Verify DockerTestRunner against the LIVE flask-4045 image: pull it, apply the gold patch, run flask's
-own blueprint tests in the container, confirm they run and pass (regression holds). Real, slow."""
+"""Verify DockerTestRunner against the LIVE flask-4045 image: pull it, apply the gold patch, run
+flask's own blueprint tests in the container, confirm they run and pass (regression holds). Real,
+slow."""
 
 import subprocess
 import sys
 
 from datasets import load_dataset
 
-from substrate.topologies.swebench_solver.select_docker import DockerTestRunner, instance_image
-from substrate.topologies.swebench_solver.select_exec import regression_passed
+from research.swebench.solver.docker_test_runner import DockerTestRunner, instance_image
+from research.swebench.solver.select_execution import regression_passed
 
 IID = "pallets__flask-4045"
 

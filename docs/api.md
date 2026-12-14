@@ -1,0 +1,780 @@
+# The public API
+
+Every name in `substrate.__all__`, and no other. Import them from the package root:
+
+```python
+from substrate import Runtime, Topology, Producer, Trigger, Event
+```
+
+This page lists the package-root API. Model adapters, tools and reusable topology APIs have
+named packages under `substrate.models`, `substrate.tools` and `substrate.topologies`; the
+[topology guide](adding-a-topology.md) and [tool-loop guide](tool-loop/tool-loop-agent.md)
+show their supported imports. `_support` and other private implementation modules are not
+consumer APIs. See [source-path migration](architecture/public-api-migration.md).
+
+Import the replay operation with `from substrate import replay`. Its implementation module is
+`substrate.record.replay`; a module object is not a substitute for the callable.
+
+The sections follow the README's nouns: the nine ideas a topology is built from, then the run, the standard Views, termination, composition, replay, and the run record, the types the names above take and return, and the errors substrate raises.
+
+## The nine nouns
+
+### `Topology`
+
+```python
+Topology(producers, views=(), triggers=(), routes=(), initial=(), termination=None,
+         baseline={}, external=())
+```
+
+A frozen declaration of which Producers run and what connects them: Views, Triggers, Routes, the initial Producers and the TerminationPolicy. The constructor refuses a malformed arrangement before any run: two Producers that derive one kind, a Trigger that starts an undeclared Producer, a Trigger or Route on an event no Producer emits (declare events that arrive from outside in `external`), or no initial Producer. `Runtime.run` takes a Topology. `to_registration()` lowers it to the structure the runtime drives, and `as_fragment()` returns the arrangement without its initials and termination, for composing.
+
+### `TopologyBuilder`
+
+Collect typed topology declarations incrementally. Call `build()` to create and validate a `Topology`.
+
+### `Registration`
+
+```python
+Topology.to_registration() -> Registration
+```
+
+What `Topology.to_registration()` returns and the runtime reads: `producer_kinds` and `views` by name, `triggers`, `routes` and `initials` in registration order, `termination`, `baseline`, `external_kinds` and whether any Trigger has a wall-clock cooldown. A test calls `to_registration()` to read which Producers and Triggers a topology registers, and to fire one Trigger's predicate and input directly.
+
+### `Producer`
+
+```python
+Producer(body, emits, key=None, deterministic=False, name=None, namespace=None,
+         state=None, budget=None, author_version=None, schema_version=1)
+```
+
+A computation declared from its typed body: an async generator function that takes the input and yields payload Structs. The runtime sees the input and the output, nothing between. The kind on the wire derives from the body function's name (a leading underscore dropped, `key` appended for N copies) unless `name` pins it to a closed enum. `emits` lists the Struct types the body may yield; `deterministic=True` declares that the same input yields the same output, which `replay` level `3a` requires.
+
+### `Event`
+
+```python
+Event(seq, kind, schema, producer, t, payload)
+```
+
+One typed, immutable record of the Bus, persisted as one frame. `seq` is its place in the total order, `kind` the name of its payload Struct, `producer` the `ProducerRef` of the Producer that emitted it (`None` for a runtime-emitted event, and for an external event appended through a door above), `t` the wall-clock time. Kinds that start with `substrate.` are the runtime's own lifecycle events (`RunStarted`, `ProducerStarted`, `ProducerCompleted`, `TriggerFired`, `RunFinalised` and the rest); a Producer may not emit one.
+
+### `Bus`
+
+```python
+Bus(reg, record, runtime, *, budget_us, hysteresis_k, admission_bound, poll_s, diagnostics=None)
+```
+
+The ordered, single-writer log of Events for one run: admission, the sequence counter, the append cycle and the write to the run record. Only Producers write to it, through admission. A `Runtime` makes one Bus per run; application code reads the log through a View, a `Record` or `attach`, and does not construct a Bus.
+
+### `View`
+
+```python
+View(name, make, decode, namespace=None)
+```
+
+A declaration-side handle on a projection of the Bus: its derived name, a factory that makes a fresh projection per run, and a `decode` that types what its value returns. A Predicate reads a View with `ctx[view]`. `kind_buffer` makes one; the standard View classes below are what `make` returns for the common cases.
+
+### `Predicate`
+
+```python
+type Predicate[E] = Callable[[Ctx[E]], bool]
+```
+
+The shape of a Trigger's `when` callback: it receives a `Ctx` (the event that fired the Trigger as `ctx.event`, its `seq` and `producer`, and View values through `ctx[view]`) and answers yes or no. `completed` builds one.
+
+### `Trigger`
+
+```python
+Trigger(on, start, input, when=always, policy=None, cooldown=None, name=None, namespace=None)
+```
+
+When an event of kind `on` is appended and `when` holds, start the Producer `start` with the input that `input(ctx)` builds. `on` may be several kinds. The firing policy (`Once`, `PerEvent`, `PerKey`, `WhileTrue`) decides how often one Trigger may fire; each run gets a fresh policy, so the declaration holds no run state. The Trigger's wire id derives as `<what-it-starts>-on-<event>` unless `name` pins it.
+
+### `Route`
+
+```python
+Route(on, into, transform, name=None, namespace=None)
+```
+
+On an event of kind `on`, stage `transform(payload)` into the Slot `into`, where a later Trigger's input can read it as `ctx[slot]`. A Route subscribes to the Bus as a View does, but extracts a value for a future Producer instead of projecting a summary.
+
+### `TerminationPolicy`
+
+```python
+TerminationPolicy(name, fn, resume_condition=None, finalisation=None, *, members=(), resumable=True)
+```
+
+A named callback that decides how a run ends. Each cycle `fn(term_context)` returns a `Decision`; the name is recorded in `substrate.TerminationMatched`. `finalisation`, when set, produces the run's final payload at finalise time, surfaced on `RunResult.finalisation_payload`. The recipes below build the common policies, and `any_of` and `all_of` compose them.
+
+## The run
+
+### `Runtime`
+
+```python
+Runtime(record_root, *, persistent=False, fsync=Interval(100), admission=1024,
+        budget_us=100, hysteresis_k=3, writer_stats=False, diagnostics=False)
+```
+
+Executes one topology and writes one run record at `record_root`. A Runtime is single-use. `await runtime.run(topology, name=None)` runs the topology to a fresh record and returns a `RunResult`. `await runtime.resume(topology, resume_event=...)` continues a run that a `pause_await_input` policy paused; it requires `persistent=True` and an event that passes the same check as `ExternalEvent`. On a live run, `inject_event(event)` appends an application event from outside any Producer, `cancel_producer(instance)` cancels one live Producer, `live_instances()` lists them, `is_running()` reports liveness and `loop` is the event loop the run drives.
+
+### `ExternalEvent`
+
+```python
+ExternalEvent(event, entry)
+```
+
+An application event arriving from outside the topology, and the one check it must pass. `entry` names the door it used: `"resume"` (`Runtime.resume`), `"inject"` (`Runtime.inject_event`) or `"at_rest"` (appending to a record whose run is paused and has no live writer). All three refuse an event whose kind is in the reserved `substrate.` namespace and a payload outside the canonical type whitelist, each by raising `RegistrationError`. The frame on disk is the same whichever door was used: `producer` null, schema `<kind>@<lifecycle version>`.
+
+### `append_at_rest`
+
+```python
+append_at_rest(record_root, event) -> int
+```
+
+Append an application event to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event's frame. The event passes the `ExternalEvent` check (`entry="at_rest"`). It takes the record's lock first, so it never overlaps a Runtime. After a pause it writes the event and restates the pause. After a `RunFinalised` it writes the next run's `RunStarted`, the event and a pause. Raises `RecordNotAtRestError` when there is no record, the record has no frames, or its last frame is neither a pause nor `RunFinalised`.
+
+### `RunResult`
+
+```python
+RunResult(run_id, record_root, status, final_event, elapsed_seconds, finalisation_payload)
+```
+
+What `Runtime.run` and `Runtime.resume` return: the run's id, where its record lives, its `status`, the last `Event`, the elapsed seconds and the policy's finalisation payload. `status` is `RunStatus.FINALISED`, `PAUSED` or `FAILED`; `final_event` is the last Event on the Bus, or `None`.
+
+### `current_record_root`
+
+```python
+current_record_root() -> Path | None
+```
+
+The record root of the run the calling code is executing under, read from a context variable that `Runtime` sets for the duration of its run. `None` when no run is executing in the calling context.
+
+### `RunStatus`
+
+```python
+RunStatus.INCOMPLETE | RunStatus.PAUSED | RunStatus.FINALISED | RunStatus.FAILED
+```
+
+A run's state as a string enum: `str(RunStatus.FINALISED)` is `"finalised"`, so a status read from JSON compares equal to the member. `RunResult.status` and the daemon's status answers use it.
+
+### `Decision`
+
+```python
+Decision.CONTINUE | Decision.FINALISE_RUN | Decision.CANCEL_OTHERS | Decision.PAUSE_AWAIT_INPUT
+```
+
+The verdict a TerminationPolicy returns each cycle. `CONTINUE` does nothing. `FINALISE_RUN` ends the run. `CANCEL_OTHERS` cancels every live Producer except the one that emitted the event just appended, and the run goes on. `PAUSE_AWAIT_INPUT` halts the run in a state `Runtime.resume` can continue.
+
+## Views
+
+### `BufferView`
+
+```python
+BufferView(producer)
+```
+
+The payloads of every event one Producer kind emitted, in order. Holds all of them for the run's lifetime, and `value()` copies the list, so a Predicate that scans it on each event costs time proportional to the history per event. Use `KindCount` or `PerKindLatest` for a high-volume kind.
+
+### `KindBuffer`
+
+```python
+KindBuffer(kind)
+```
+
+The payloads of every event of one kind, whichever Producer kind emitted it. The same memory cost as `BufferView`. `kind_buffer` wraps it as a typed `View`.
+
+### `KindCount`
+
+```python
+KindCount(kind)
+```
+
+The number of events of one kind. `value()` is an `int`.
+
+### `PerKindLatest`
+
+```python
+PerKindLatest(kind)
+```
+
+The payload of the latest event of one kind, or `None` before the first.
+
+### `StartedCompletedCounts`
+
+```python
+StartedCompletedCounts()
+```
+
+Per Producer kind, how many instances have started and how many have ended (completed, failed or cancelled). `value()` is a read-only mapping `{"started": {kind: n}, "ended": {kind: n}}`. It is the basis of progress-gating Predicates: a cohort has finished when `ended` meets `started`.
+
+### `kind_buffer`
+
+```python
+kind_buffer(of, name=None) -> View[tuple[E, ...]]
+```
+
+A `View` over every event of the Struct type `of`, decoded to a tuple of that Struct. The View's name derives from the kind (`kind-buffer-candidate`) unless `name` pins it. The same memory cost as `KindBuffer`.
+
+### `Join`
+
+```python
+Join(on, view, count, key=<whole view>)
+```
+
+A named fan-in: a group is ready when `count` events of type `on` have arrived in `view`. `key` groups the payloads; left out, the whole View is one group. `.ready` and `.group` serve a raw trigger context, `.ready_in` and `.group_in` the typed `Ctx`. A Join is a View plus a Predicate over public interfaces and adds no kernel primitive.
+
+## Predicates and termination
+
+### `completed`
+
+```python
+completed(producer) -> Callable[[event], bool]
+```
+
+A Predicate over the raw event that is true when a Producer completes. It compares the `producer.kind` of a `substrate.ProducerCompleted` event with the kind derived for `producer`, so the author types no kind string.
+
+### `all_completed`
+
+```python
+all_completed() -> TerminationPolicy
+```
+
+Finalise at quiescence once every started Producer has ended. Not resumable: it cannot decide correctly across a pause. A pausable topology finalises on a process-local terminal such as `quiescence` instead.
+
+### `all_of`
+
+```python
+all_of(*policies) -> TerminationPolicy
+```
+
+Finalise only when every composed policy agrees to finalise.
+
+### `any_of`
+
+```python
+any_of(*policies) -> TerminationPolicy
+```
+
+Act on the first composed policy that returns a decision other than `CONTINUE`: finalise, cancel the others or pause.
+
+### `cancel_all_others`
+
+```python
+cancel_all_others(when) -> TerminationPolicy
+```
+
+When `when(term_context)` holds, cancel every running Producer but the one that emitted the event just appended. The cancelled Producers emit `substrate.ProducerCancelled` and the run continues. Compose it with a finishing policy: `any_of(cancel_all_others(adjudicated), all_completed())`.
+
+### `finalise_on`
+
+```python
+finalise_on(kind) -> TerminationPolicy
+```
+
+Finalise when the event just appended is of `kind`.
+
+### `pause_await_input`
+
+```python
+pause_await_input(when, resume_condition) -> TerminationPolicy
+```
+
+When `when(term_context)` holds, pause the run and record `resume_condition`, a description of what the resuming event must be. `Runtime.resume` continues it.
+
+### `quiescence`
+
+```python
+quiescence() -> TerminationPolicy
+```
+
+Finalise when no Producer is running and no Trigger can fire. It sets no deadline; a time limit on one Producer is `Budget(wall_seconds=Cap(...))` on that Producer.
+
+### `threshold_count`
+
+```python
+threshold_count(kind, n) -> TerminationPolicy
+```
+
+Finalise once `n` events of `kind` have been appended.
+
+## Composition
+
+### `Embedded`
+
+```python
+Embedded.of(topology, emits, *, exports=None, default_export=None, inner_poll_ms=5, key=None, ...)
+```
+
+A Producer whose body runs an inner Runtime at its own record root and exports only the mapped inner kinds onto the outer Bus. `Embedded.of` builds one from an inner topology. Inner `substrate.*` kinds never cross unless an export rule maps them, and unmapped application kinds never cross. The outer record keeps one `ProducerFailed` carrying the inner run id if the inner run does not finalise normally (`EmbeddedRunFailed`), and the inner record stays complete at its own root.
+
+### `EmbeddedInput`
+
+```python
+EmbeddedInput(inner_root)
+```
+
+The typed input an Embedded Producer is fired with: the path of the inner record root. The outer `TriggerFired` records it, so the inner run is always citable from the outer record. Omitting it raises `InnerRootRequired`.
+
+### `embedded_substrate`
+
+```python
+embedded_substrate(topology, *, exports=None, default_export=None, inner_poll_ms=5)
+    -> Callable[[input], AsyncIterator[event]]
+```
+
+The `start` callable `Embedded` wraps: it runs `topology` as an inner substrate and yields the translated outer events. `exports` maps an inner event Struct to an outer Struct type, or to an `(outer_type, transform)` pair. An outer Producer may not emit a `substrate.*` kind, so the inner `RunFinalised` crosses only through `default_export`, an author-named carrier Struct.
+
+## Failure and home
+
+### `on_failure`
+
+```python
+on_failure(body, *, emit) -> body
+```
+
+Wrap a Producer body so an exception it raises becomes one event, `emit(input, exc)`. Events the body yielded before raising pass through in order, the `emit` event follows them, and the wrapped body ends normally. It catches `Exception`, never `BaseException`, so cancellation passes through. Without it, an exception from a body becomes a `substrate.ProducerFailed` event.
+
+### `describe_error`
+
+```python
+describe_error(exc) -> str
+```
+
+An exception as one line: `ExceptionType: message`, and for an exception with a `__cause__`, `; caused by` and the cause's line, to two levels. The text a `ProducerFailed.error` carries.
+
+### `substrate_home`
+
+```python
+substrate_home() -> Path
+```
+
+The root of substrate's per-user state: `$SUBSTRATE_HOME` when set, else `~/.substrate`.
+
+## Replay
+
+### `replay`
+
+```python
+replay(record, level="1") -> ReplayResult
+```
+
+Replay a record at one honesty tier. Level `"1"` reconstructs state and counts frames. Level `"2"` also re-verifies the input hash of every `TriggerFired`. Level `"3a"` also checks the preconditions for native re-execution (every kind deterministic, replay ceiling `3a`) and reports the gate result without re-running. Level `"3b"` is not built and raises `NotImplementedError`. The whole record is read into memory; stream a very large one with `read_record` or `attach`. `record` is a `Record`, a path, or an iterable of envelope dicts. `docs/replay.md` states what each level does and does not prove.
+
+### `assert_replayable`
+
+```python
+assert_replayable(record, level) -> ReplayResult
+```
+
+Run `replay` and raise `ReplayError` if the level is not honestly supported: a Level-2 hash mismatch or a failed Level-3(a) precondition. Returns the `ReplayResult` on success.
+
+## The run record
+
+### `Record`
+
+```python
+Record.open(path) -> Record
+Record.of(source) -> Record
+```
+
+The typed read handle on a run record, opened once. `open` reads and verifies every recoverable frame and raises `RecordGapError` or `CRCMismatchError` for a lost or corrupt sealed segment. `of` accepts a `Record` (returned as given), a path (opened), or envelope dicts in hand. `events_raw()` yields every frame as written; `events(resolve_blobs=True)` yields typed `Event`s; `topology()` returns the topology manifest recorded at `RunStarted`; `explain(instance)` returns the `Explanation` of a Producer instance. Every record View below takes a `Record`, a path or an envelope iterable.
+
+### `read_record`
+
+```python
+read_record(root, *, resolve_blobs=False) -> Iterator[dict]
+```
+
+Every recoverable envelope of the record at `root`, in seq order, as stored. With `resolve_blobs=True`, a blob stub payload is replaced by the payload it stands for. Readers that consume payload contents pass `True`; integrity readers keep the default and see the record as written. It streams, so it suits a record too large to materialise.
+
+### `has_torn_tail`
+
+```python
+has_torn_tail(root) -> bool
+```
+
+True when the hot segment of the record at `root` is non-empty and does not end in a newline, which is what a writer killed mid-frame leaves. `False` for a record with no hot segment and for a clean one. It reads the file and changes nothing.
+
+### `read_first_envelope`
+
+```python
+read_first_envelope(root) -> dict | None
+```
+
+The first envelope of the record at `root`, read from its first segment without reading the rest. `None` when the record has no segment, the first line is torn or fails its crc, or the frame's `seq` is not 0.
+
+### `read_last_envelope`
+
+```python
+read_last_envelope(root) -> dict | None
+```
+
+The last complete, crc-valid envelope of the record at `root`, found from the newest segment backwards without reading the rest. `None` when the record holds no complete line or the last one fails its crc.
+
+### `read_range`
+
+```python
+read_range(root, from_seq, to_seq, *, resolve_blobs=False) -> Iterator[dict]
+```
+
+The envelopes of the record at `root` with `from_seq <= seq <= to_seq`, in seq order. Sealed segments that lie wholly outside the range are skipped by their manifest bounds. A torn sealed segment raises `RecordGapError`, a corrupt one `CRCMismatchError`, and a hole in the sequence `RecordGapError`. With `resolve_blobs=True`, a blob stub payload is replaced by the payload it stands for.
+
+### `resolve_blob_payload`
+
+```python
+resolve_blob_payload(payload, root) -> Any
+```
+
+A payload as stored, made whole: a blob stub (`{"$blob": ..., "bytes": ...}`) is replaced by the JSON it stands for, read from the blob store under `root`; any other payload is returned as given. A stub whose blob is missing or fails its content hash raises from the blob store.
+
+### `run_name`
+
+```python
+run_name(record_root) -> str | None
+```
+
+The name a run was started under, read from the `RunStarted` payload of the first frame at `record_root`. `None` when the record is unreadable, empty, does not open with `RunStarted`, or the run had no name.
+
+### `terminal_output`
+
+```python
+terminal_output(record_root) -> Any
+```
+
+The payload of the last application event of the record at `record_root`, skipping events in the reserved `substrate.` namespace. `None` when the record is unreadable or holds no application event.
+
+### `attach`
+
+```python
+attach(root, *, poll_ms=100, resolve_blobs=False) -> LiveRecord
+```
+
+Open a read-only follower on a record that may still be growing. The follower takes no lock and never writes. `read_new()` returns the frames appended since the last call. `follow(until=None)` is a blocking generator that polls for growth and never stops on a frame kind by itself; the end of following is the caller's decision, through `until`, which stops after the first frame it accepts. `runs_seen` counts the `RunFinalised` frames read and `last_kind` is the kind of the last frame.
+
+### `narrate`
+
+```python
+narrate(record, *, lifecycle=False) -> Iterator[NarrationLine]
+```
+
+Narrate a record beat by beat, in seq order. The lifecycle bracketing (`ProducerStarted`, `ProducerCompleted`, `InjectionApplied`) is left out unless `lifecycle=True`.
+
+### `narration_summary`
+
+```python
+narration_summary(record) -> NarrationSummary
+```
+
+A digest of a record: whether it finalised, how many Producers ran, how many failed and which application events it produced. A finalised run with a nonzero failure count is a finalised but broken run, and the count makes that visible.
+
+### `topology_graph`
+
+```python
+topology_graph(record) -> TopologyGraph
+```
+
+The static structure from the `RunStarted` manifest: Producer kinds as nodes, with what each emits and whether the run starts it at open, and Triggers and Routes as edges. Raises `RecordIncompleteError` when the record has no `RunStarted`.
+
+### `run_graph`
+
+```python
+run_graph(record) -> RunGraph
+```
+
+The dynamic structure: every Producer instance with its spawn link, lifecycle span, status and emitted events, in spawn order, built from `TriggerFired` and the `ProducerStarted`, `ProducerCompleted`, `ProducerFailed` and `ProducerCancelled` events.
+
+### `explain_producer`
+
+```python
+explain_producer(record, producer) -> Explanation
+```
+
+The typed cause of a Producer instance's existence: the `TriggerFired` that scheduled it, or the run open for an initial Producer, with its resolved-input hash. Raises `ProducerNotFound` when the instance has no firing on the record.
+
+### `trace_ancestry`
+
+```python
+trace_ancestry(record, producer) -> tuple[Explanation, ...]
+```
+
+The spawn chain from `producer` up to the root, root last: index 0 is the Producer itself, each later entry its parent, ending at an initial Producer. A missing link raises `ProducerNotFound`.
+
+### `view_at`
+
+```python
+view_at(record, seq, view) -> Any
+```
+
+A View's value as observed at sequence `seq`: every matching event up to and including `seq` is folded into the given View instance (Level-1 replay, truncated), and its `value()` returned. Raises `SequenceOutOfRange` for a `seq` outside the record.
+
+### `decisions_between`
+
+```python
+decisions_between(record, a, b) -> tuple[Event, ...]
+```
+
+Every runtime decision, meaning every `substrate.*` frame, with `a <= seq <= b`, in seq order. A Level-2 read with no re-execution. Raises `SequenceOutOfRange` when `a > b`.
+
+### `first_divergence`
+
+```python
+first_divergence(rec_a, rec_b) -> Divergence | None
+```
+
+The first index at which two records' comparison sequences differ, or `None` when they are equivalent. The sequence is `(kind, canonical payload hash)` per frame in seq order, so `t`, run ids and per-run instance ids, which are supplementary metadata, never enter the comparison.
+
+### `all_divergences`
+
+```python
+all_divergences(rec_a, rec_b, name_map=None) -> list[FrameDiff]
+```
+
+Every frame difference between two records of one topology, in seq order. `name_map` is an old-to-new name map applied to record A's topology names before comparison, for records that straddle a rename; `load_name_map(path)` reads one from a file.
+
+### `RUN_FINALISED`
+
+```python
+RUN_FINALISED = "substrate.RunFinalised"
+```
+
+The `kind` of the frame that ends a run. A run writes exactly one, as its last frame, so a reader that follows a record and wants one run's end compares each envelope's `kind` with this name. A record that was resumed holds one per run, so seeing it does not mean no further run will start.
+
+### `LIFECYCLE_KINDS`
+
+The ordered tuple of reserved lifecycle kind strings emitted by the runtime. Import it from
+`substrate`; it is the same vocabulary tuple used internally, not a separate definition.
+
+### `RUN_STARTED`, `PRODUCER_STARTED`, `PRODUCER_COMPLETED`, `PRODUCER_FAILED`, `PRODUCER_CANCELLED`, `TRIGGER_FIRED`, `TERMINATION_MATCHED`
+
+```python
+RUN_STARTED = "substrate.RunStarted"
+PRODUCER_STARTED = "substrate.ProducerStarted"
+PRODUCER_COMPLETED = "substrate.ProducerCompleted"
+PRODUCER_FAILED = "substrate.ProducerFailed"
+PRODUCER_CANCELLED = "substrate.ProducerCancelled"
+TRIGGER_FIRED = "substrate.TriggerFired"
+TERMINATION_MATCHED = "substrate.TerminationMatched"
+```
+
+The `kind` of each lifecycle frame the runtime writes, beside `RUN_FINALISED`. A reader compares an envelope's `kind` with one of these names. `RunStarted`, `ProducerCompleted`, `ProducerFailed` and `ProducerCancelled` below are the payload structs of four of them; the other three carry payloads substrate does not export.
+
+### `RunStarted`
+
+```python
+RunStarted(run_id, topology, baseline, config, name=UNSET, previous_run_id=UNSET)
+```
+
+The payload of the first frame of a run: its id, the recorded topology manifest, the baseline and config, the name it was started under and, for a run that follows another on the same record, `previous_run_id`.
+
+### `ProducerCompleted`
+
+```python
+ProducerCompleted(producer)
+```
+
+The payload that says one Producer instance ended normally; `producer` is its `ProducerRef`.
+
+### `ProducerFailed`
+
+```python
+ProducerFailed(producer, error, inner_run_id=UNSET, budget_exceeded=UNSET)
+```
+
+The payload that says one Producer instance raised: `error` holds the exception as `describe_error` writes it, `inner_run_id` the failed inner run of an Embedded Producer, and `budget_exceeded` the cap that was breached when a budget ended it.
+
+### `ProducerCancelled`
+
+```python
+ProducerCancelled(producer, cause=UNSET, caller=UNSET)
+```
+
+The payload that says one Producer instance was cancelled, with the `cause` and the `caller` that asked when they are known.
+
+## Supporting types
+
+### `Initial`
+
+A Producer and the input it starts with, listed in `Topology(initial=...)`; defined in `substrate.topology.definition`.
+
+### `Slot`
+
+A typed Route target that a Trigger's `input` mapping reads as `ctx[slot]`; defined in `substrate.route`.
+
+### `Ctx`
+
+What a Trigger's `when` and `input` callbacks receive: the firing event, its `seq` and `producer`, and View and Slot values by index; defined in `substrate.trigger`.
+
+### `Budget`
+
+The resource caps of one Producer (`Producer(budget=...)`), each axis a `Cap` or `None`; defined in `substrate.topology.registration`.
+
+### `Cap`
+
+One ceiling in a `Budget`: a `limit` and the `reason` recorded when it is breached; defined in `substrate.topology.registration`.
+
+### `Once`
+
+The Trigger firing policy that fires on the first satisfaction only; defined in `substrate.trigger`.
+
+### `PerEvent`
+
+The Trigger firing policy that fires on every satisfying event; defined in `substrate.trigger`.
+
+### `PerKey`
+
+The Trigger firing policy that fires once per distinct key a function extracts from the event; defined in `substrate.trigger`.
+
+### `WhileTrue`
+
+The Trigger firing policy that fires continuously while the predicate holds, throttled by a cooldown; defined in `substrate.trigger`.
+
+### `LiveRecord`
+
+The read-only follower `attach` returns; defined in `substrate.record.live`.
+
+### `ReplayResult`
+
+The outcome `replay` and `assert_replayable` return: the level run, frame counts, any hash mismatches and the Level-3(a) gate result; defined in `substrate.record.replay`.
+
+### `NarrationLine`
+
+One beat `narrate` yields, with its `seq`, raw `kind` and rendered `text`; defined in `substrate.record.projections.narration`.
+
+### `NarrationSummary`
+
+The digest `narration_summary` returns; defined in `substrate.record.projections.narration`.
+
+### `RunGraph`
+
+The dynamic graph `run_graph` returns: each Producer instance with its status and the edges that caused it; defined in `substrate.record.projections.graph`.
+
+### `Explanation`
+
+The typed cause `explain_producer` returns: the TriggerFired that scheduled an instance and the events that drove it; defined in `substrate.record.read_model`.
+
+### `TopologyGraph`
+
+The static structure `topology_graph` returns: Producer nodes, Trigger and Route edges, View names; defined in `substrate.record.projections.graph`.
+
+### `BlobRef`
+
+The reference a blob stub on disk stands for: `sha256` (`"sha256:<hex>"`) and `bytes`; the value `BlobStore.put` returns and `BlobStore.get` takes. Defined in `substrate.event`.
+
+### `BlobStore`
+
+```python
+BlobStore(root)
+```
+
+The content-addressed store of payloads too large to sit in a frame, under `<root>/blobs/sha256/`. `put(data) -> BlobRef` writes the bytes durably before returning and skips a write whose hash is already stored; `get(ref) -> bytes` reads them back and raises `CRCMismatchError` when the bytes no longer hash to the reference. Defined in `substrate.record.blobstore`.
+
+### `BLOB_THRESHOLD_BYTES`
+
+```python
+BLOB_THRESHOLD_BYTES = 64 * 1024
+```
+
+The size above which a payload's canonical encoding is written to the blob store and a stub is framed in its place.
+
+### `Subscription`
+
+```python
+Subscription(kinds=frozenset(), producers=frozenset())
+```
+
+The event kinds and the Producer kinds or instances a View or Route listens to. `matches(event)` is true when the event's kind is listed or its producer's kind or instance is listed; `is_empty()` is true when neither set holds a name. Defined in `substrate.event`.
+
+### `ViewName`
+
+A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate._support.names`.
+
+### `Fragment`
+
+```python
+Fragment(producers=(), views=(), triggers=(), routes=())
+```
+
+An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. `Topology.as_fragment()` returns one. Defined in `substrate.topology.definition`.
+
+## Errors
+
+Every error substrate raises on its own account derives from `SubstrateError`, except `InnerRootRequired` (a `ValueError`) and `RecordNotAtRestError` (a `RuntimeError`).
+
+### `SubstrateError`
+
+The base of the errors below that derive from it.
+
+### `BusLockedError`
+
+A persistent record root is already locked by another runtime. Carries the advisory lock contents: pid, hostname, start time.
+
+### `CRCMismatchError`
+
+A frame's recomputed crc32 does not match the stored one: a torn write.
+
+### `SegmentDamagedError`
+
+A `CRCMismatchError` for a line that fails its checksum with a good line after it in a segment: damage, not a torn tail. Carries `segment`, `line` (zero-based, or `None` when the read began mid-file), `expected_seq`, and `frames` and `cut`, the frames before the damage and the byte offset where they end. The file is not changed. Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_at_rest` for the open segment.
+
+### `EmbeddedRunFailed`
+
+An embedded substrate's inner run did not finalise normally. Carries `inner_run_id` and `inner_root`. The outer runtime records one `ProducerFailed` for it.
+
+### `FrameTooLargeError`
+
+A framed event exceeds the frame limit. A payload that large belongs in the blob store.
+
+### `FsyncError`
+
+`fsync` failed and the medium cannot be trusted. The writer does not write `RunFinalised` on it; recovery reports the truncated tail.
+
+### `InnerRootRequired`
+
+An embedded substrate's resolved input did not carry `inner_root`. Raised inside the Embedded Producer, so it surfaces as a recorded outer failure.
+
+### `InputTypeError`
+
+A resolved Producer input contains a type outside the accepted set: raw bytes, handles, datetimes, arbitrary objects, mutable Structs or non-string mapping keys.
+
+### `ProducerNotFound`
+
+A provenance query named a Producer instance that is not in the record.
+
+### `RecordGapError`
+
+The reader found a hole in the seq sequence: a sealed segment was deleted, truncated or corrupted. A gap proves data loss, so the reader reports it and does not fold it away.
+
+### `RecordIncompleteError`
+
+A record has no terminal `RunFinalised`, for example because it was torn at some seq.
+
+### `RecordNotAtRestError`
+
+Appending to a record at rest found no record, or one whose last frame is not a pause. A run is live there, its writer died mid-run, or it finalised; nothing follows `RunFinalised`.
+
+### `ReentrantAppendError`
+
+A submit was reached synchronously from inside the append cycle, from a View, Predicate, input builder or transform. A programming error.
+
+### `RegistrationError`
+
+A topology is malformed, raised at build time before any run; also raised for an external event whose kind is reserved or whose payload is not canonical.
+
+### `ReplayError`
+
+A replay precondition failed, or the requested level is unsupported for the record.
+
+### `SequenceOutOfRange`
+
+A `view_at` or `decisions_between` query named a sequence number outside the record.
+
+### `TornFrameError`
+
+A frame line is unparseable or missing its crc: the cut point of recovery.
+
+### `UnsupportedFrameVersion`
+
+A frame's schema version is newer than this reader supports. Names the kind, the version the frame carries and the version supported. The reader refuses and does not reinterpret.
+
+### `UnsupportedPlatformError`
+
+A correctness primitive is unavailable on this platform, for example persistent records on Windows. Raised at configuration time.

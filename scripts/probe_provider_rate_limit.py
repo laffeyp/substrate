@@ -83,15 +83,12 @@ OUT_PATH = Path(
     )
 )
 
-# One prompt across every call so the response-length variance is bounded. Small enough that
-# the tier's true per-request limit fires before a payload-size limit kicks in.
 _PROMPT = "Write the number 1 in one word."
 
 
 async def _one_call(
     client: httpx.AsyncClient, attempt_n: int, worker_id: int, started_at: float
 ) -> dict[str, object]:
-    """Fire one /api/chat call, capture the response's shape whatever it is (200/429/503/other)."""
     started = time.monotonic()
     try:
         r = await client.post(
@@ -143,7 +140,6 @@ async def _worker(
     rows: list[dict[str, object]],
     concurrency_n: int,
 ) -> None:
-    """One worker fires calls back-to-back for `duration_s` seconds; each call's row lands in `rows`."""
     attempt = 0
     while (time.monotonic() - started_at) < duration_s:
         attempt += 1
@@ -153,7 +149,6 @@ async def _worker(
 
 
 async def _run_at_concurrency(n: int, duration_s: float) -> list[dict[str, object]]:
-    """Fire `n` concurrent workers against the endpoint for `duration_s` seconds; return all rows."""
     print(
         f"  concurrency={n:>2d} for {duration_s}s ...",
         end=" ",
@@ -221,7 +216,6 @@ async def _main() -> None:
         flush=True,
         file=sys.stderr,
     )
-    # A one-line summary the caller pastes into a decision log without opening the CSV.
     denied = sum(1 for r in all_rows if r["status_code"] in (429, 503))
     total = len(all_rows)
     print(

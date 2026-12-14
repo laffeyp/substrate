@@ -29,16 +29,17 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Budget, Cap
-from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, cancel_all_others, pause_await_input, quiescence
-from substrate.kernel.constants import PRODUCER_CANCELLED, RUN_FINALISED
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.kernel.event import ProducerCancelled
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topology.registration import Budget, Cap
+from substrate.trigger import PerEvent
+from substrate.termination.recipes import any_of, cancel_all_others, pause_await_input
+from substrate.termination.policy import quiescence
+from substrate._support.kinds import PRODUCER_CANCELLED, RUN_FINALISED
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate.runtime.lifecycle_events import ProducerCancelled
 
 
 class Tick(Struct, frozen=True):
@@ -56,7 +57,6 @@ async def _slow(_inp: object) -> AsyncIterator[Tick]:
 
 
 def _slow_topo() -> Topology:
-    """A topology with one slow producer that never completes on its own."""
 
     slow = Producer(_slow, (Tick,))
     return Topology(
@@ -67,7 +67,6 @@ def _slow_topo() -> Topology:
 
 
 def _park_on_cancel_topo() -> Topology:
-    """A topology whose park producer fires on ProducerCancelled."""
 
     async def _park(inp: Any) -> AsyncIterator[Park]:
         reason = str(inp.get("reason", "unknown")) if hasattr(inp, "get") else "unknown"
@@ -98,16 +97,10 @@ def _park_on_cancel_topo() -> Topology:
 
 
 def _live_instance(runtime: Runtime, kind: str) -> str | None:
-    """The first live instance of a kind, or None."""
     for inst, k in runtime.live_instances().items():
         if k == kind:
             return inst
     return None
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 1. Cancel returns ref; envelope carries cause + caller.
-# ─────────────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -136,17 +129,8 @@ async def test_cancel_producer_records_cause_and_caller(tmp_path):
     assert payload["caller"] == "test"
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 2. Cross-thread: call_soon_threadsafe from a worker.
-# ─────────────────────────────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 async def test_cancel_producer_cross_thread_via_call_soon_threadsafe(tmp_path):
-    """A worker thread schedules cancel_producer onto the runtime's event loop
-    via loop.call_soon_threadsafe. The record shows one ProducerCancelled with
-    the annotation the worker supplied.
-    """
     import time
     from functools import partial
 
@@ -155,10 +139,6 @@ async def test_cancel_producer_cross_thread_via_call_soon_threadsafe(tmp_path):
     fired = threading.Event()
 
     def _worker() -> None:
-        # Poll for the runtime to reach a live-instance state, then dispatch one
-        # cancel via call_soon_threadsafe. The run goes live and the instance appears
-        # once runtime.run enters _flush_scheduled. `cancel_producer` takes
-        # keyword-only cause/caller, so we schedule via functools.partial.
         for _ in range(500):
             if runtime.is_running():
                 inst = _live_instance(runtime, "slow")
@@ -189,11 +169,6 @@ async def test_cancel_producer_cross_thread_via_call_soon_threadsafe(tmp_path):
     assert payload["caller"] == "worker-thread"
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 3. Unknown instance returns None; no envelope.
-# ─────────────────────────────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 async def test_cancel_producer_unknown_instance_returns_none(tmp_path):
     runtime = Runtime(tmp_path / "rec")
@@ -210,13 +185,7 @@ async def test_cancel_producer_unknown_instance_returns_none(tmp_path):
 
     envs = list(read_record(tmp_path / "rec"))
     cancelled_envs = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
-    # exactly one — the cleanup, not the bogus id
     assert len(cancelled_envs) == 1
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 4. Already-done instance returns None; no second envelope.
-# ─────────────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -228,7 +197,6 @@ async def test_cancel_producer_already_done_returns_none(tmp_path):
         await asyncio.sleep(0.2)
         inst = _live_instance(runtime, "slow")
         outcome["first"] = runtime.cancel_producer(inst, caller="first")
-        # Give the CancelledError handler a tick to fire and remove the entry.
         await asyncio.sleep(0.3)
         outcome["second"] = runtime.cancel_producer(inst, caller="second")
 
@@ -241,16 +209,10 @@ async def test_cancel_producer_already_done_returns_none(tmp_path):
     assert len(cancelled_envs) == 1
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 5. wait_for composition — external cancel wins over budget path.
-# ─────────────────────────────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 async def test_cancel_producer_composes_with_wait_for_budget(tmp_path):
     runtime = Runtime(tmp_path / "rec")
 
-    # Wall budget of 10 seconds — plenty, so the external cancel wins the race.
     slow = Producer(_slow, (Tick,), budget=Budget(wall_seconds=Cap(limit=10.0, reason="cap")))
     topo = Topology(
         producers=(slow,),
@@ -271,11 +233,6 @@ async def test_cancel_producer_composes_with_wait_for_budget(tmp_path):
     assert len(cancelled_envs) == 1
     assert len(failed_envs) == 0
     assert cancelled_envs[0]["payload"]["cause"] == "external"
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 6. Policy path writes cause="policy".
-# ─────────────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -314,12 +271,7 @@ async def test_cancel_others_policy_writes_cause_policy(tmp_path):
     assert len(cancelled_envs) >= 1
     for env in cancelled_envs:
         assert env["payload"]["cause"] == "policy"
-        assert env["payload"]["caller"]  # non-empty policy name
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 7. Topology WITH park-on-cancel subscriber pauses cleanly.
-# ─────────────────────────────────────────────────────────────────────────────
+        assert env["payload"]["caller"]
 
 
 @pytest.mark.asyncio
@@ -340,11 +292,6 @@ async def test_cancel_producer_with_park_subscriber_pauses_run(tmp_path):
     assert "Park" in kinds
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 8. Topology WITHOUT any ProducerCancelled subscriber ends at quiescence.
-# ─────────────────────────────────────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 async def test_cancel_producer_without_subscriber_ends_at_quiescence(tmp_path):
     runtime = Runtime(tmp_path / "rec")
@@ -360,11 +307,6 @@ async def test_cancel_producer_without_subscriber_ends_at_quiescence(tmp_path):
     envs = list(read_record(tmp_path / "rec"))
     assert any(e["kind"] == PRODUCER_CANCELLED for e in envs)
     assert envs[-1]["kind"] == RUN_FINALISED
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 9. Cancel before run raises RuntimeError.
-# ─────────────────────────────────────────────────────────────────────────────
 
 
 def test_cancel_producer_before_run_raises(tmp_path):

@@ -2,7 +2,7 @@
 
 A counter Producer emits three numbers. A Trigger fires a doubler Producer for each. That is the whole tutorial. New to the nine pieces? [The README](../README.md#the-nine-pieces) names them.
 
-Everything uses `substrate.api` only. Shape from design-spec §3.
+Everything uses `substrate` only. Shape from design-spec §3.
 
 ## 0. Install
 
@@ -23,8 +23,8 @@ A Producer is an async generator. It takes typed input and yields typed Events �
 ```python
 import asyncio
 from msgspec import Struct
-from substrate.api import Runtime, threshold_count
-from substrate.declaration import Initial, Producer, Topology
+from substrate import Runtime, threshold_count
+from substrate import Initial, Producer, Topology
 
 
 class CountReached(Struct, frozen=True):
@@ -68,8 +68,8 @@ What you declared:
 A Trigger creates new Producers when a Predicate over the bus holds. Fire a `doubler` on each `CountReached`:
 
 ```python
-from substrate.api import quiescence
-from substrate.declaration import Trigger
+from substrate import quiescence
+from substrate import Trigger
 
 
 class Doubled(Struct, frozen=True):
@@ -116,8 +116,8 @@ A Trigger takes `on` (the event Struct class, or a tuple of them), `start` (the 
 A `when` that is always true fires on every event. Views gate on accumulated state — "fire once three are in":
 
 ```python
-from substrate.api import Once
-from substrate.declaration import kind_buffer
+from substrate import Once
+from substrate import kind_buffer
 
 seen = kind_buffer(CountReached)             # a View over every CountReached, decoded to a tuple
 
@@ -150,7 +150,7 @@ A View is a deterministic incremental projection over the bus, declared in `view
 A Route stages data from an event into a typed `Slot`. A later Trigger's `input` reads it as `c[slot]`, which is `None` until the Route has staged a value. That is how context flows into a Producer's next instantiation. A Route's `transform` takes the typed event payload directly, since it runs per event before any Trigger:
 
 ```python
-from substrate.declaration import Route, Slot
+from substrate import Route, Slot
 
 
 class LastDoubled(Struct, frozen=True):
@@ -218,7 +218,7 @@ caused_by:
 From code:
 
 ```python
-from substrate.api import read_record, explain_producer, narrate, view_at, KindCount
+from substrate import read_record, explain_producer, narrate, view_at, KindCount
 
 events = list(read_record("./runs/first"))                 # every envelope, in seq order
 story = list(narrate("./runs/first"))                      # NarrationLine(seq, kind, text) per beat
@@ -244,4 +244,4 @@ Levels 1, 2, and 3(a) ship in v1.0, along with **D-8 log-equivalence** for diffi
 - Worked reference topologies (ensemble + adjudicator, error cascade, composed code-synth) with real local-LLM runs: `docs/walkthroughs/README.md`.
 - The full public API: `docs/api.md`.
 - Evolving event schemas without breaking old records: `docs/schema-evolution.md`.
-- A custom LLM backend: implement `Responder` (`from substrate.reference import Responder`).
+- A custom LLM backend: implement `Responder` (`from substrate.models.model_call import Responder`).

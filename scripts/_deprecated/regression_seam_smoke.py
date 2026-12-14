@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""NET #2 (review #69): smoke the REAL regression SEAM end to end on the live flask-4045 image — the seam
-the gold-fed solve sidestepped with _PassRunner. This drives the ACTUAL firewall-clean regression command
-(proximity picker -> build_regression_command, reusing swebench's own install + test_cmd) through the real
-DockerTestRunner, with the gold patch applied, and confirms the picked UNRELATED tests pass (regression
-holds) — proving the command + container before the signal is ever trusted to drive selection.
+"""NET #2 (review #69): smoke the REAL regression SEAM end to end on the live flask-4045 image — the
+seam the gold-fed solve sidestepped with _PassRunner. This drives the ACTUAL firewall-clean
+regression command (proximity picker -> build_regression_command, reusing swebench's own install +
+test_cmd) through the real DockerTestRunner, with the gold patch applied, and confirms the picked
+UNRELATED tests pass (regression holds) — proving the command + container before the signal is ever
+trusted to drive selection.
 
-Also runs the per-instance firewall assertion and prints exclude_delta (the harness-assist disclosure).
-Real, slow, env-gated (Docker + the cached image). Run on the Architect's box, never in CI.
+Also runs the per-instance firewall assertion and prints exclude_delta (the harness-assist
+disclosure). Real, slow, env-gated (Docker + the cached image). Run on the Architect's box, never in
+CI.
 """
 
 import subprocess
@@ -15,14 +17,14 @@ import sys
 
 from datasets import load_dataset
 
-from substrate.topologies.swebench_solver.firewall import firewall_check
-from substrate.topologies.swebench_solver.select_docker import (
+from research.swebench.solver.firewall import firewall_check
+from research.swebench.solver.docker_test_runner import (
     DockerTestRunner,
     instance_image,
     repo_test_spec,
 )
-from substrate.topologies.swebench_solver.select_exec import passed_tests, regression_held
-from substrate.topologies.swebench_solver.select_regression import (
+from research.swebench.solver.select_execution import passed_tests, regression_held
+from research.swebench.solver.select_regression import (
     discover_test_modules,
     exclude_delta,
     make_regression_planner,
@@ -50,7 +52,8 @@ def main() -> None:
     if not ok:
         sys.exit(2)
 
-    # 2. discover the repo's OWN test files from the container at base_commit (the checkout, not PASS_TO_PASS)
+    # 2. discover the repo's OWN test files from the container at base_commit (the checkout, not
+    #    PASS_TO_PASS)
     print(f"image: {img}\ndiscovering repo test files in-container...", flush=True)
     ls = subprocess.run(
         [
@@ -70,7 +73,8 @@ def main() -> None:
     if ls.returncode != 0:
         print("ls FAILED:\n" + ls.stderr[-1500:], flush=True)
         sys.exit(2)
-    # filter to pytest-collectable test MODULES — not fixture/support files (which error on collection).
+    # filter to pytest-collectable test MODULES — not fixture/support files (which error on
+    # collection).
     repo_tests = discover_test_modules([ln for ln in ls.stdout.splitlines() if ln.strip()])
     print(f"  {len(repo_tests)} repo test modules (e.g. {repo_tests[:3]})", flush=True)
 
@@ -93,8 +97,10 @@ def main() -> None:
         flush=True,
     )
 
-    # 4. BASE run (no patch) -> the base-passing set. flask has pre-existing base failures (warnings-as-
-    # errors), so the signal is "no base-passing test now fails", not "all pass" (#69 NET #2, #149 finding).
+    # 4. BASE run (no patch) -> the base-passing set. flask has pre-existing base failures
+    #    (warnings-as-
+    # errors), so the signal is "no base-passing test now fails", not "all pass" (#69 NET #2, #149
+    # finding).
     runner = DockerTestRunner(img, timeout=1800)
     print(
         "\nrunning the regression set at BASE (no patch) to get the base-passing set (slow)...",
@@ -113,8 +119,8 @@ def main() -> None:
         f"\nregression_held = {held}  (no test that passed at base regressed under the correct gold patch)",
         flush=True,
     )
-    # the gold patch is correct, so every base-passing test must still pass; a False means the SEAM is
-    # broken (env setup, command shape, parsing, or the runner), not the patch.
+    # the gold patch is correct, so every base-passing test must still pass; a False means the SEAM
+    # is broken (env setup, command shape, parsing, or the runner), not the patch.
     sys.exit(0 if held else 3)
 
 

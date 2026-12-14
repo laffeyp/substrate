@@ -17,14 +17,14 @@ from enum import StrEnum
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import Once, PerEvent, PerKey
-from substrate.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.kernel.trigger import Logical
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import Once, PerEvent, PerKey
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate.trigger import Logical
 
 
 class Tick(Struct, frozen=True):
@@ -35,13 +35,10 @@ class TriggerName(StrEnum):
     FEEDBACK = "feedback"
 
 
-# ── bounded by Once: a self-feeding Trigger fires exactly once, run terminates ─
 async def one_tick(_input):
     yield Tick(n=1)
 
 
-# the spawned producer "echo" emits Tick — the SAME kind the trigger subscribes to.
-# Without a bound this loops forever; the Once policy bounds it to a single firing.
 _once_seed = Producer(one_tick, (Tick,), key="seed")
 _once_echo = Producer(one_tick, (Tick,), key="echo")
 _self_feed_once_topo = Topology(
@@ -69,19 +66,14 @@ async def test_self_feeding_trigger_bounded_by_once_terminates(tmp_path):
         for e in read_record(tmp_path / "run")
         if e["kind"] == "substrate.TriggerFired" and e["payload"]["trigger_id"] == "feedback"
     ]
-    assert len(fired) == 1  # Once: exactly one feedback firing, then quiescence
+    assert len(fired) == 1
 
 
-# ── bounded by a logical cooldown: self-feed throttled to a finite count ───────--
 async def emit_n(inp):
     for n in range(inp["count"]):
         yield Tick(n=n)
 
 
-# seed emits 3 Ticks; each spawned echo emits 1 Tick (also matching). A large cooldown
-# caps the feedback to one firing in the window — proving the cooldown gate bounds the
-# self-feeding loop. (This is the _cooldown_two_topo self-feeding shape the supervisor
-# named, made bounded.)
 _cooldown_seed = Producer(emit_n, (Tick,), key="seed")
 _cooldown_echo = Producer(one_tick, (Tick,), key="echo")
 _self_feed_cooldown_topo = Topology(
@@ -93,7 +85,7 @@ _self_feed_cooldown_topo = Topology(
             start=_cooldown_echo,
             input=lambda ctx: None,
             policy=PerEvent(),
-            cooldown=Logical(10_000),  # suppresses every refire within the window
+            cooldown=Logical(10_000),
             name=TriggerName.FEEDBACK,
         ),
     ),
@@ -110,15 +102,11 @@ async def test_self_feeding_trigger_bounded_by_cooldown_terminates(tmp_path):
         for e in read_record(tmp_path / "run")
         if e["kind"] == "substrate.TriggerFired" and e["payload"]["trigger_id"] == "feedback"
     ]
-    assert len(fired) == 1  # cooldown caps the self-feed to one firing
+    assert len(fired) == 1
 
 
-# ── bounded by PerKey dedup: each distinct key fires once, no runaway ──────────--
 _perkey_seed = Producer(emit_n, (Tick,), key="seed")
 _perkey_echo = Producer(one_tick, (Tick,), key="echo")
-# key on the Tick value; echo always emits Tick(n=1), so its feedback dedupes against
-# the seed's Tick(n=1). Distinct keys: seed emits 0,1,2 -> 3 firings; echo's n=1 is a
-# duplicate of seed's n=1, so no extra firing. Bounded.
 _self_feed_perkey_topo = Topology(
     producers=(_perkey_seed, _perkey_echo),
     initial=(Initial(_perkey_seed, input={"count": 3}),),
@@ -144,5 +132,4 @@ async def test_self_feeding_trigger_bounded_by_perkey_terminates(tmp_path):
         for e in read_record(tmp_path / "run")
         if e["kind"] == "substrate.TriggerFired" and e["payload"]["trigger_id"] == "feedback"
     ]
-    # distinct keys 0,1,2 from the seed; echo's n=1 dedupes -> exactly 3 firings, no runaway
     assert len(fired) == 3

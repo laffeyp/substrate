@@ -8,8 +8,8 @@ import sys
 
 import click
 
-from substrate.record import first_divergence
-from substrate.replay import replay as _replay
+from substrate.record.projections.divergence import first_divergence
+from substrate.record.replay import replay as _replay
 
 from . import main
 from ._common import (
@@ -35,8 +35,6 @@ def replay(root: str, level: str, diff_root: str | None) -> None:
     try:
         result = _replay(root, level=level)  # type: ignore[arg-type]
     except NotImplementedError as exc:
-        # Level 3(b) is a documented deferral (spec amendment A1.1), surfaced as a distinct
-        # message, NOT a silent pass and NOT an opaque crash.
         _err.print(f"[deferred] {exc}")
         sys.exit(EXIT_FAILED)
     if result.mismatches:
@@ -48,10 +46,6 @@ def replay(root: str, level: str, diff_root: str | None) -> None:
         _err.print(f"[FAIL] Level 3(a) refused: {result.refusal_reason}")
         sys.exit(EXIT_FAILED)
     if level == "3a":
-        # Level 3(a) gate-checks the re-execution PRECONDITIONS (replay ceiling 3a + every
-        # Producer kind author-deterministic) and re-verifies the Level-2 input hashes; it does
-        # NOT itself re-execute the Producers (re-execution is the Runtime's job, against the
-        # same record). Say so plainly rather than implying a re-run happened.
         click.echo("[OK] Level 3(a) preconditions verified (re-execution NOT performed).")
     else:
         click.echo(f"[OK] Level {level} replay successful.")

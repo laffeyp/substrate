@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Real-model coverage for the assay layer's model-bearing path (Ollama present).
+
+The rest of the assay suite is deterministic CI (a stand-in responder), which proves the WIRING. The
+one thing a stand-in cannot show is whether the metered seam captures a REAL provider's
+token/latency accounting and lands it on the record as provider-truth (estimated=False) — the
+Sprint-1 review flagged exactly this as "the metered glue CI can't see". These run the live local
+model and assert it from the record, never from the model's words.
+
+GATING (the repo convention): a required model ABSENT -> SKIP (names the model); model PRESENT but
+the claim FAILS -> HARD FAIL (the seam did not work). Run as part of `uv run pytest`; deselect with
+`pytest -m "not realmodel"`.
+"""
+
+from __future__ import annotations
+
+import pytest
+from msgspec import Struct
+
+from substrate.termination.recipes import all_completed
+from research.assay import (
+    BASELINE,
+    PASS,
+    Arm,
+    Case,
+    LogProjectionOracle,
+    Suite,
+    build_report,
+    run_suite,
+)
+from substrate.models.model_call import ModelRequest
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.models.model_call import ModelUsage
+
+pytestmark = pytest.mark.realmodel
+
+_OLLAMA_V1 = "http://localhost:11434/v1"
+_MODEL = "qwen2.5:7b-instruct"
+
+
+def _require(*models: str) -> None:
+    try:
+        import httpx
+
+        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
+    except Exception as exc:  # noqa: BLE001 - any unreachability is a SKIP
+        pytest.skip(f"real-model assay skipped — Ollama not reachable ({type(exc).__name__})")
+    missing = [m for m in models if m not in ids]
+    if missing:
+        pytest.skip(f"real-model assay skipped — model(s) absent: {', '.join(missing)}")
+
+
+@pytest.mark.timeout(120)
+async def test_metered_seam_captures_real_provider_accounting():
+    _require(_MODEL)
+    r = OllamaResponder(_MODEL, max_tokens=64)
+    _resp = await r.respond(
+        ModelRequest(prompt="In one short sentence, what is an append-only log?")
+    )
+    text, usage = _resp.text, _resp.usage
+    assert usage.estimated is False, (
+        f"metered seam did not mark live usage as provider truth: {usage}"
+    )
+    assert usage.prompt_tokens > 0, f"no real prompt tokens from the provider: {usage}"
+    assert usage.completion_tokens > 0, f"no real completion tokens from the provider: {usage}"
+    assert usage.wall_ms > 0, f"no real inference latency from the provider: {usage}"
+    assert usage.model == _MODEL
+    assert text.strip(), "the live model returned empty content"
+
+
+class _Answer(Struct, frozen=True):
+    text: str
+
+
+def _real_metered_topology(model_name: str):  # noqa: ANN201
+
+    async def answerer(_inp):  # noqa: ANN001, ANN202
+        r = OllamaResponder(model_name, max_tokens=32)
+        _resp = await r.respond(ModelRequest(prompt="Reply with a single word: ready"))
+        text, usage = _resp.text, _resp.usage
+        yield usage
+        yield _Answer(text=text)
+
+    producer = Producer(answerer, (ModelUsage, _Answer), deterministic=False)
+    return Topology(
+        producers=(producer,),
+        initial=(Initial(producer, input=None),),
+        termination=all_completed(),
+    )
+
+
+@pytest.mark.timeout(180)
+async def test_assay_aggregates_real_usage_end_to_end(tmp_path):
+    _require(_MODEL)
+
+    def _produced_answer(envelopes):  # noqa: ANN001, ANN202
+        finals = [e for e in envelopes if e["kind"] == "_Answer"]
+        return bool(finals and str(finals[-1]["payload"]["text"]).strip())
+
+    suite = Suite(
+        name="realmodel-smoke",
+        version="0.1",
+        cases=(Case("c1", {}, True),),
+        arms=(
+            Arm(name="baseline", role=BASELINE, build=lambda case: _real_metered_topology(_MODEL)),
+        ),
+        oracle=LogProjectionOracle(extract=_produced_answer, metric="produced_answer"),
+        control_arm="baseline",
+        primary_metric="produced_answer",
+        null_rule="n/a (smoke test, single arm)",
+    )
+    results = await run_suite(suite, tmp_path, trials=1)
+    report = build_report(suite, results)
+    arm = report.arms[0]
+    assert report.control_check.state == PASS
+    assert arm.model_calls >= 1, "no model call landed on the record"
+    assert arm.completion_tokens > 0, "no real completion tokens aggregated into the report"
+    assert arm.estimated_usage is False, "real provider usage was mislabeled as a stand-in estimate"

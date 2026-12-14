@@ -12,12 +12,12 @@ import pathlib
 
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
-from substrate.kernel.protocols import ProducerFactory, Responder
-from substrate.kernel.runtime import Runtime
-from substrate.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
+from substrate.record.record_reader import read_record
+from substrate._support.contracts import ProducerFactory
+from substrate.runtime.execution import Runtime
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
 
 
 class Tick(Struct, frozen=True):
@@ -37,32 +37,7 @@ async def _marker(inp):
     yield Mark(saw=inp["n"])
 
 
-# ── item 4: Responder on substrate.api ──────────────────────────────────────────────────────
-def test_responder_is_on_api_and_is_structural() -> None:
-    from substrate.models import Responder as RefResponder
-
-    # the public Responder IS the one the reference adapters now satisfy (single definition).
-    assert Responder is RefResponder
-    from substrate.models import DeterministicResponder
-
-    assert isinstance(DeterministicResponder(seed=1), Responder)  # runtime_checkable, by shape
-
-    from substrate.kernel.event import ModelRequest, ModelResponse, ModelUsage
-
-    class MyModel:
-        async def respond(self, request: ModelRequest) -> ModelResponse:
-            text = request.prompt.upper()
-            return ModelResponse(
-                text=text,
-                usage=ModelUsage(model="my", prompt_tokens=0, completion_tokens=0, wall_ms=0),
-            )
-
-    assert isinstance(MyModel(), Responder)  # a user model satisfies it by shape, no inheritance
-
-
-# ── Producer(body) declaration + ProducerFactory ──────────────────────────────────────
 def test_producer_factory_alias_is_public() -> None:
-    # the public alias exists so authors stop redeclaring `_Factory = Callable[[], Any]`.
     fac: ProducerFactory = lambda: _ticker  # noqa: E731 - exercising the alias as an annotation
     assert callable(fac) and fac() is _ticker
 
@@ -84,8 +59,6 @@ def test_start_sugar_runs_and_produces_the_events(tmp_path: pathlib.Path) -> Non
 
 
 def test_start_sugar_records_the_real_producer_in_the_manifest(tmp_path: pathlib.Path) -> None:
-    # the manifest names the actual producer body (_ticker), not the opaque wrapper or a bare
-    # <lambda>.
     import asyncio
     import json
 

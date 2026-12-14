@@ -2,14 +2,15 @@
 # Copyright (C) 2026 Peter Laffey
 """Run the tool-loop agent: a real local Ollama model driving substrate's tool loop.
 
-The runnable entrypoint for `docs/tool-loop/tool-loop-agent.md`. Give it a task and a model; it runs the
-`tool_loop` topology in walkthrough mode with the real tool suite, then prints what the model did
-(the ToolCalls / ToolResults / FinalAnswer) and where the full replayable record landed.
+The runnable entrypoint for `docs/tool-loop/tool-loop-agent.md`. Give it a task and a model; it runs
+the `tool_loop` topology in walkthrough mode with the real tool suite, then prints what the model
+did (the ToolCalls / ToolResults / FinalAnswer) and where the full replayable record landed.
 
 Examples:
     cd substrate
     uv run python scripts/run_tool_agent.py \
-        --task "Create a file at {workdir}/out.txt containing exactly: substrate works. Then answer."
+        --task "Create a file at {workdir}/out.txt containing exactly: substrate works. Then
+        answer."
     uv run python scripts/run_tool_agent.py --model llama3.2:1b --read-only \
         --task "List the .py files under {workdir} and tell me how many there are."
 
@@ -24,18 +25,29 @@ import asyncio
 import tempfile
 from pathlib import Path
 
-from substrate.models import OllamaResponder
-from substrate.kernel.constants import RunStatus
-from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.topologies.tool_loop import tool_loop_topology
-from substrate.session.delegate import make_delegate
-from substrate.tools import CALCULATOR, Tool, full_suite
+from substrate.models.ollama.responder import OllamaResponder
+from substrate._support.kinds import RunStatus
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topologies.tool_loop.model_step import model_step
+from substrate.topologies.tool_loop.topology import tool_loop_topology
+from substrate.tools.tool import Tool
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.suite import file_and_shell_suite
+
+
+def _workspace_suite(root: Path) -> dict[str, Tool]:
+    return file_and_shell_suite(
+        root,
+        owner=str(root.resolve()),
+        tasks=TaskTable(root / "tasks"),
+        environment_exclusions=frozenset(),
+    )
 
 
 def _read_only_suite(root: Path) -> dict[str, Tool]:
     keep = {"read_file", "list_dir", "glob", "grep", "web_fetch"}
-    return {**CALCULATOR, **{k: v for k, v in full_suite(root).items() if k in keep}}
+    return {k: v for k, v in _workspace_suite(root).items() if k in keep}
 
 
 async def _run(args: argparse.Namespace) -> int:
@@ -43,42 +55,24 @@ async def _run(args: argparse.Namespace) -> int:
     workdir.mkdir(parents=True, exist_ok=True)
     record = workdir / "record"
     task = args.task.replace("{workdir}", str(workdir))
-    # the suite is ROOTED at the workspace: relative paths and bash resolve inside workdir (the way
-    # Claude Code operates in a repo), so the task can say "out.txt", not just an absolute path.
-    child_suite_factory = _read_only_suite if args.read_only else full_suite
-    suite = child_suite_factory(workdir)
-    if args.delegate:
-        # a real sub-agent seam: the model hands a subtask to a child agent that runs the REAL model on
-        # the REAL task as its own record and folds the answer back. The child inherits THIS run's suite
-        # factory, so --read-only survives into the child (F-5). Depth/fan-out capped; the timeout is a
-        # safety net above the child's own bound (child_max_steps × the model call timeout).
-        suite = {
-            **suite,
-            "delegate": make_delegate(
-                responder=OllamaResponder(
-                    args.model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
-                ),
-                root=workdir,
-                child_suite_factory=child_suite_factory,
-                child_max_steps=args.max_steps,
-                timeout_seconds=args.timeout * (args.max_steps + 1),
-            ),
-        }
+    suite = (_read_only_suite if args.read_only else _workspace_suite)(workdir)
 
     print(
-        f"model={args.model}  workdir={workdir}  tools={'read-only' if args.read_only else 'FULL_SUITE'}"
+        f"model={args.model}  workdir={workdir}  tools={'read-only' if args.read_only else 'file-and-shell'}"
     )
     print(f"task: {task}\n")
 
     result = await Runtime(record).run(
         tool_loop_topology(
-            model=OllamaResponder(
-                args.model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
+            model_step=model_step(
+                OllamaResponder(
+                    args.model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
+                ),
+                suite,
+                task,
             ),
-            walkthrough=True,
-            deterministic=False,
             tools=suite,
-            task=task,
+            deterministic=False,
             max_steps=args.max_steps,
         )
     )
@@ -115,11 +109,6 @@ def main() -> int:
     )
     ap.add_argument(
         "--read-only", action="store_true", help="inspect-only suite (no edit/write/bash)"
-    )
-    ap.add_argument(
-        "--delegate",
-        action="store_true",
-        help="add the delegate tool: the agent can hand a subtask to a child agent (own record, folds back)",
     )
     ap.add_argument(
         "--think",

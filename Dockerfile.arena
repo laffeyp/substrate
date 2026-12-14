@@ -4,7 +4,7 @@
 # Code operating in your project. Containerizing THAT would be pointless — it needs your real
 # machine, your files, your Ollama.
 #
-# This image is a DISPOSABLE ARENA. A model drives the real FULL_SUITE (read/write/edit/bash/
+# This image is a DISPOSABLE ARENA. A model drives the real tool suite (read/write/edit/bash/
 # glob/grep) against a throwaway filesystem, so we can let models go wild on open-ended tasks —
 # "build me X", weird questions, whatever — and capture the crashes and edge cases we'd never
 # think to script (the `glob **/*.py` → blob-offload → wedged-loop bug was exactly this shape).

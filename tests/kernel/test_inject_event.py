@@ -19,14 +19,14 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.kernel.topology import RegistrationError
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import PerEvent
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate.topology.registration import RegistrationError
 
 
 class Beat(Struct, frozen=True):
@@ -43,9 +43,6 @@ class MarkResponse(Struct, frozen=True):
 
 
 async def _pulse(_inp: object) -> AsyncIterator[Beat]:
-    """A short-lived pulse producer keeps the run alive long enough for an
-    external injection to reach the inbox, then completes so quiescence can
-    finalise the run."""
     for i in range(1, 5):
         await asyncio.sleep(0.1)
         yield Beat(n=i)
@@ -57,9 +54,6 @@ async def _respond(inp: Any) -> AsyncIterator[MarkResponse]:
 
 
 def _inject_topo() -> Any:
-    """A pulse producer holds the run open ~0.4s; a trigger fires a response
-    producer whenever an ExternalMark envelope lands. Quiescence finalises the
-    run once both producers complete and the inbox drains."""
 
     pulse = Producer(_pulse, (Beat,))
     responder = Producer(_respond, (MarkResponse,))
@@ -93,18 +87,13 @@ async def test_inject_event_lands_on_record_with_producer_null_and_fires_trigger
     marks = [e for e in envs if e["kind"] == "ExternalMark"]
     assert len(marks) == 1
     assert marks[0]["payload"] == {"label": "hello", "tier": "soft"}
-    # producer=null: the frame is externally-supplied, not Producer-emitted.
     assert marks[0].get("producer") is None
-    # The trigger fired: MarkResponse landed carrying the injected label.
     responses = [e for e in envs if e["kind"] == "MarkResponse"]
     assert len(responses) == 1
     assert responses[0]["payload"]["saw"] == "hello"
 
 
 def test_inject_event_refuses_a_reserved_substrate_kind(tmp_path):
-    """type(event).__name__ starting with 'substrate.' is refused — a caller
-    cannot forge a lifecycle frame. The check runs before any run state is
-    consulted, so this test does not need a live runtime."""
 
     class _ForgedLifecycle(Struct, frozen=True):
         pass
@@ -112,8 +101,6 @@ def test_inject_event_refuses_a_reserved_substrate_kind(tmp_path):
     _ForgedLifecycle.__name__ = "substrate.ProducerStarted"
 
     runtime = Runtime(tmp_path / "rec")
-    # The reserved-kind check runs before the "no live state" check would fire,
-    # so this raises RegistrationError, not RuntimeError.
     with pytest.raises(RegistrationError, match="reserved"):
         runtime.inject_event(_ForgedLifecycle())
 
@@ -125,7 +112,6 @@ async def test_inject_event_cross_thread_via_call_soon_threadsafe(tmp_path):
     runtime = Runtime(tmp_path / "rec")
 
     async def _await_live() -> None:
-        # Wait until the run is live.
         while not runtime.is_running():
             await asyncio.sleep(0.01)
 

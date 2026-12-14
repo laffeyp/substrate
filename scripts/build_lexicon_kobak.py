@@ -46,18 +46,15 @@ def select(counts_path: Path, annotations_path: Path) -> tuple[list[str], list[s
     style: list[tuple[str, float]] = []
     for row in rows[1:-1]:
         word = row[0]
-        # Cell 3: lowercase ASCII letters only, four or more.
         if len(word) < 4 or not all("a" <= ch <= "z" for ch in word):
             continue
         freq = [(int(v) + 1) / (totals[i] + 1) for i, v in enumerate(row[1:])]
         p, p1 = freq[col[target]], freq[col[target - 1]]
         if p < cutoff or p1 < cutoff:
             continue
-        # Cell 7: the projection from the two years before the previous one.
         q2, q3 = freq[col[target - 2]], freq[col[target - 3]]
         projection = q2 + max((q2 - q3) * 2, 0.0)
         ratio, diff = p / projection, p - projection
-        # Cell 12: above the frequency-dependent ratio line, or a gap above 0.01.
         line = math.log10(2) - (math.log10(p) + 4) * (math.log10(2) / 4)
         if math.log10(ratio) > line or diff > 0.01:
             if kind.get(word) == "style":

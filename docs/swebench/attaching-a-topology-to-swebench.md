@@ -85,7 +85,7 @@ The Arm contract:
 Two shapes come out per run:
 
 1. **Cells JSONL**: one line per (arm × case × trial), whatever your `on_outcome` callback
-   writes. Substrate's built-in runner (`scripts/assay_swebench_confirmatory.py`) writes a
+   writes. Substrate's built-in runner (`research/scripts/assay_swebench_confirmatory.py`) writes a
    detailed row: `verdict`, `reason`, `source`, `elapsed_ms`, `model_calls`, `prompt_tokens`,
    `completion_tokens`, `reproduction`, `recall_at_k`. Your own topology-attachment reader can
    record whatever fields it needs.
@@ -96,7 +96,7 @@ Two shapes come out per run:
 
 ## When to use the built-in runner vs. rolling your own
 
-The built-in runner `scripts/assay_swebench_confirmatory.py` is designed for the substrate
+The built-in runner `research/scripts/assay_swebench_confirmatory.py` is designed for the substrate
 project's own comparative experiments: multiple pre-registered arm modes (`solver`, `pass1`,
 `matrix`, `solve_and_grade`), pre-registration gate, foreign-config resume guard, model
 preflight, image prepull, batch-grade opt-in. It reads a large env-var configuration surface.

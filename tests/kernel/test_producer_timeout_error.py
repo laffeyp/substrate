@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
 """A Producer whose own code raises TimeoutError fails like any other Producer.
 
 asyncio.TimeoutError IS the builtin TimeoutError on 3.11+. The runtime caught it for the wall
@@ -15,13 +17,13 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.kernel.constants import PRODUCER_FAILED
-from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Budget, Cap
-from substrate.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
+from substrate._support.kinds import PRODUCER_FAILED
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topology.registration import Budget, Cap
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
 
 
 class Never(Struct, frozen=True):
@@ -29,7 +31,7 @@ class Never(Struct, frozen=True):
 
 
 async def _times_out(_inp: object) -> AsyncIterator[Never]:
-    raise TimeoutError("read timed out")  # what urllib / socket raise
+    raise TimeoutError("read timed out")
     yield Never(n=0)  # pragma: no cover — makes this an async generator
 
 

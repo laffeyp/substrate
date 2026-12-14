@@ -1,14 +1,13 @@
 # Application catalogue (Phase 2, sprint-100)
 
-*The runnable application library is [applications.md](applications.md). This file
-is the strategic catalogue behind it.*
+Public example topologies live in `src/substrate/examples/`, beside the reusable
+`src/substrate/topologies/` compositions. Substrate UI's mature daily-driver program lives
+in its own `topologies/session/` and consumes the public library. This refactor organizes
+existing examples; it does not redesign them into complete applications.
 
-What the substrate is for, in two lists: the 12 topologies shipped in the `BUNDLED`
-registry (code_review, pair_coding, recursive_decomposition, debate,
-prisoners_dilemma, intel_asymmetry, natural_conversation,
-natural_conversation_bare, adversarial_pair, game_of_life, game_of_life_glider,
-tool_loop), and the candidates the precursor pulled out
-(`docs/research/precursor-application-ideas.md`) worth building next.
+This catalogue retains the Phase 2 design rationale and candidate list. The current executable
+CI inventory is `CI_CONFIGURATIONS` in `src/substrate/examples/ci_configurations.py`, not the
+historical `BUNDLED` registry. It contains ten deterministic example configurations.
 
 ## The organizing axis: instrument emergence, don't fake it
 
@@ -26,8 +25,8 @@ prompt, or post-hoc stitch two monologues together. The shape arrives because th
 prompt wrote it. Pull the prompt and it disappears.
 
 The natural-conversation ablation makes the distinction runnable:
-`substrate demo replay natural_conversation` (instruments on) versus
-`natural_conversation_bare` (off). Same prompts, different dynamics. The delta is
+`substrate tail src/substrate/examples/natural_conversation/records/ci_mode.record` (instruments on) versus
+`src/substrate/examples/natural_conversation_bare/records/ci_mode.record` (off). Same prompts, different dynamics. The delta is
 the substrate.
 
 ## The axes a topology varies (the design space)
@@ -37,7 +36,7 @@ Every application is a point in this space (the precursor's "axes that vary"):
 role symmetry · goal alignment · participant count (N) · memory across rounds · information
 asymmetry · round cadence · output type per role.
 
-## Built (Phase 2) — runnable via `substrate run --topology <name>`
+## Built (Phase 2) — runnable via `substrate run --topology-module src/substrate/examples/ci_configurations.py:<name>`
 
 | Topology | Structural driver (what it instruments) | Primitives exercised |
 |---|---|---|
@@ -50,11 +49,13 @@ asymmetry · round cadence · output type per role.
 | `natural_conversation` (+`_bare`) | the emergence ablation: common-ground + repair + scoring instruments toggled | conversation + 3 instruments (Producer+View+Route), the cheap-talk scoring loop |
 | `adversarial_pair` | writer vs vulnerability-finder, attempt-count-bounded refinement loop (GAN/red-team) | View-of-buffer + predicate-bounded loop |
 
-## Built (application library) — launched via `scripts/run_*.py`, documented in [applications.md](applications.md)
+## Additional public examples and product delegation
 
-A separate track from the table above. These are not in the `substrate run --topology`
-registry (`BUNDLED`). They compose the primitives on real input, launch from a script,
-and each run lands as a replayable record.
+`fanout_review.py`, `best_of_n_verified.py` and `research_sweep.py` live in the public
+`src/substrate/examples/` package. Their manifests and templates are public resources there.
+They are not entries in the ten-factory CI inventory. The `delegate` tool belongs to
+Substrate UI's session program. The table describes composition, not a claim that this
+organizational refactor has completed or revalidated every proposed live-model workflow.
 
 | Application | Structural driver | Composition |
 |---|---|---|

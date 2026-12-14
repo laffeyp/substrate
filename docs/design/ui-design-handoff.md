@@ -400,14 +400,13 @@ Application events (e.g. `CritiquePosted`, `VerdictRendered`, `Turn`, `CodeChunk
 
 Command-line reader (each has a programmatic equivalent the UI would call directly):
 
-- `run` / `demo run` — execute a topology to a record (optionally streaming live).
+- `run` — execute a topology to a record (optionally streaming live).
 - `tail` — the raw ordered events, filterable by kind / Producer / seq; can follow a live run.
 - `narrate` — the legible story; `--summary` for the one-glance honest digest.
 - `inspect` — provenance ("why did this Producer exist," the ancestry chain), a single event,
   the decisions in a seq range, or a diff against another record.
 - `replay` — re-execute a record and verify it reproduces.
-- `topology list` / `demo replay` — discover and replay the bundled topologies.
-- `score` — score a run's calibration-style outputs (topology-specific).
+- `python -m substrate.examples.conversation.score` — score a run's calibration-style outputs (the conversation examples').
 
 Everything the UI needs to show is reachable through this surface. The design problem is
 comprehension and interaction, not computation.

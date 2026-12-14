@@ -6,17 +6,16 @@ import math
 
 import pytest
 
-from substrate.kernel.encoding import (
+from substrate._support.encoding import (
     NonCanonicalValueError,
     canonical_bytes,
     content_hash,
     sha256_hex,
 )
-from substrate.kernel.event import Event, ProducerRef
+from substrate.event import Event, ProducerRef
 
 
 def test_key_order_independence_is_deterministic():
-    # Same logical value -> identical bytes regardless of insertion order (RFC 8785).
     a = canonical_bytes({"b": 1, "a": 2, "c": [3, 2, 1]})
     b = canonical_bytes({"c": [3, 2, 1], "a": 2, "b": 1})
     assert a == b
@@ -34,7 +33,6 @@ def test_canonical_bytes_on_a_struct():
     )
     out = canonical_bytes(ev)
     assert isinstance(out, bytes)
-    # keys are sorted; supplementary fields are present but ordering is canonical
     assert out.index(b'"kind"') < out.index(b'"payload"') < out.index(b'"producer"')
 
 
@@ -46,7 +44,6 @@ def test_content_hash_prefix_and_stability():
 
 
 def test_sha256_hex_of_known_bytes():
-    # sha256("") well-known digest.
     assert (
         sha256_hex(b"") == "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     )
@@ -74,5 +71,4 @@ def test_non_str_key_rejected():
 
 
 def test_bool_is_not_treated_as_int():
-    # bool is a subclass of int; must serialize as JSON true/false, not be range-checked away.
     assert canonical_bytes({"ok": True, "no": False}) == b'{"no":false,"ok":true}'

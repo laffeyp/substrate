@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Kernel sprint 297: an error names the value it failed on (design spec §6.2).
+
+`repr()` of an `OSError` keeps errno and the OS text and drops the path, so a session's record read
+`FileNotFoundError(2, 'No such file or directory')` for a working folder no one could see. Each test
+reads the text a reader of the record, or of a raised error, actually gets.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+from msgspec import Struct
+
+from substrate._support.kinds import PRODUCER_FAILED
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate._support.errors import describe_error
+from substrate.record.projections.divergence import error_sentinel
+from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
+
+
+class Tick(Struct, frozen=True):
+    n: int
+
+
+def _real_oserror(path: Path) -> OSError:
+    try:
+        path.open()
+    except OSError as exc:
+        return exc
+    raise AssertionError("the path exists")
+
+
+def test_an_oserror_names_its_path(tmp_path: Path) -> None:
+    missing = tmp_path / "no-such-folder" / "file.txt"
+    text = describe_error(_real_oserror(missing))
+    assert text.startswith("FileNotFoundError: ")
+    assert str(missing) in text
+
+
+def test_a_chained_error_names_its_cause(tmp_path: Path) -> None:
+    missing = tmp_path / "gone"
+    try:
+        try:
+            missing.open()
+        except OSError as inner:
+            raise RuntimeError("could not load the role file") from inner
+    except RuntimeError as outer:
+        text = describe_error(outer)
+    assert text.startswith(
+        "RuntimeError: could not load the role file; caused by FileNotFoundError: "
+    )
+    assert str(missing) in text
+
+
+def test_an_empty_message_names_the_class() -> None:
+    assert describe_error(TimeoutError()) == "TimeoutError"
+
+
+async def test_producer_failed_names_the_path(tmp_path: Path) -> None:
+    missing = tmp_path / "missing-input.txt"
+
+    async def _reads(_inp: object) -> AsyncIterator[Tick]:
+        missing.read_text()
+        yield Tick(n=1)
+
+    reader = Producer(_reads, (Tick,))
+    topo = Topology(
+        producers=(reader,), initial=(Initial(reader, input=None),), termination=quiescence()
+    )
+
+    await Runtime(tmp_path / "rec").run(topo)
+    failed = [e["payload"] for e in read_record(tmp_path / "rec") if e["kind"] == PRODUCER_FAILED]
+    assert len(failed) == 1
+    assert str(missing) in failed[0]["error"], failed[0]["error"]
+
+
+def test_the_inspector_still_keeps_the_class() -> None:
+    assert (
+        error_sentinel("FileNotFoundError: [Errno 2] No such file or directory: '/x'")
+        == "<FileNotFoundError>"
+    )
+    assert (
+        error_sentinel("FileNotFoundError(2, 'No such file or directory')") == "<FileNotFoundError>"
+    )
+
+
+def test_no_record_site_writes_a_repr() -> None:
+    offenders = sites_writing_a_repr(["runtime/execution.py", "bus.py", "topology/definition.py"])
+    assert not offenders, offenders

@@ -5,7 +5,8 @@ each model does. The test the usage transcript demanded: write a poem, create a 
 software. It surfaces real behavior — e.g. a model that REFUSES to write a poem because it thinks it
 can only act through tools (the bug this eval helped catch and the prompt fix addresses).
 
-Real-model, slow, non-deterministic → a DIAGNOSTIC script, NOT a CI gate (like the walkthrough tests).
+Real-model, slow, non-deterministic → a DIAGNOSTIC script, NOT a CI gate (like the walkthrough
+tests).
 
     cd substrate
     uv run python scripts/eval_agent_models.py                                  # default tiers
@@ -21,11 +22,13 @@ import re
 import tempfile
 from pathlib import Path
 
-from substrate.models import OllamaResponder
-from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.topologies.tool_loop import tool_loop_topology
-from substrate.tools.tools import FULL_SUITE
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topologies.tool_loop.model_step import model_step
+from substrate.topologies.tool_loop.topology import tool_loop_topology
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.suite import file_and_shell_suite
 
 _REFUSAL = re.compile(
     r"can'?t|cannot|unable to|none of the tools|don'?t have a tool|not able to", re.I
@@ -35,7 +38,7 @@ _REFUSAL = re.compile(
 def _judge_poem(final: str, wd: Path) -> tuple[str, str]:
     snippet = final.replace("\n", " ").strip()[:80]
     if _REFUSAL.search(final):
-        return "REFUSED", snippet  # the bug: it won't just GENERATE (thinks it needs a tool)
+        return "REFUSED", snippet
     return ("PASS" if len(final.split()) >= 8 else "WEAK"), snippet
 
 
@@ -69,13 +72,17 @@ TASKS: dict[str, tuple[str, object]] = {
 async def _run_one(model: str, template: str, judge) -> tuple[str, int, str]:  # type: ignore[no-untyped-def]
     wd = Path(tempfile.mkdtemp(prefix="eval-"))
     task = template.format(wd=wd)
+    suite = file_and_shell_suite(
+        wd,
+        owner=str(wd.resolve()),
+        tasks=TaskTable(wd / "tasks"),
+        environment_exclusions=frozenset(),
+    )
     await Runtime(wd / "run").run(
         tool_loop_topology(
-            model=OllamaResponder(model),
-            walkthrough=True,
+            model_step=model_step(OllamaResponder(model), suite, task),
+            tools=suite,
             deterministic=False,
-            tools=FULL_SUITE,
-            task=task,
             max_steps=6,
         )
     )
