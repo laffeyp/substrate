@@ -46,6 +46,7 @@ from .kernel.errors import (
 )
 from .kernel.external_event import ExternalEvent, RecordNotAtRestError, append_at_rest
 from .kernel.kinds import (
+    LIFECYCLE_KINDS,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
@@ -184,6 +185,7 @@ __all__ = [
     "decisions_between",
     "first_divergence",
     "all_divergences",
+    "LIFECYCLE_KINDS",
     "RUN_FINALISED",
     "RUN_STARTED",
     "PRODUCER_STARTED",

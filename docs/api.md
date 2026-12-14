@@ -521,6 +521,14 @@ all_divergences(rec_a, rec_b, name_map=None) -> list[FrameDiff]
 
 Every frame difference between two records of one topology, in seq order. `name_map` is an old-to-new name map applied to record A's topology names before comparison, for records that straddle a rename; `load_name_map(path)` reads one from a file.
 
+### `LIFECYCLE_KINDS`
+
+```python
+LIFECYCLE_KINDS: tuple[str, ...]
+```
+
+All reserved runtime lifecycle kind strings in vocabulary order.
+
 ### `RUN_FINALISED`
 
 ```python
