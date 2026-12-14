@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from ..predicate.definition import Predicate as Predicate
-    from .context import Ctx as Ctx
+    from .context import Ctx
     from .definition import (
         Cooldown as Cooldown,
         FiringPolicy as FiringPolicy,
