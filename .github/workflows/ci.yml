@@ -24,7 +24,12 @@ jobs:
         run: uv venv --python ${{ matrix.python }}
 
       - name: Install (editable, with dev extras)
-        run: uv pip install -e ".[dev]"
+        # pip resolves the locked pins through the index, warming the metadata as well as
+        # wheels needed by the offline installed-wheel gate's fresh environment.
+        run: |
+          uv export --locked --extra dev --no-hashes --python ${{ matrix.python }} \
+            --output-file "$RUNNER_TEMP/requirements.txt"
+          uv pip install --python .venv/bin/python -r "$RUNNER_TEMP/requirements.txt"
 
       - name: Lint
         run: uv run ruff check
@@ -45,14 +50,15 @@ jobs:
       # tests' own docstrings say. UI sprint 106: this step ran them, and an unguarded realmodel
       # test failed every job.
       # UI sprint 107: the suite runs under an empty HOME and fails if it writes there (hermetic
-      # tests; Software Engineering at Google, ch. 14). uv keeps its caches in the real HOME.
+      # tests; Software Engineering at Google, ch. 14). Preserve setup-uv's cache and Python
+      # installation paths; resolve platform defaults before changing HOME if they are unset.
       - name: Tests (under an empty HOME)
         run: |
-          REAL_HOME="$HOME"
+          export UV_CACHE_DIR="${UV_CACHE_DIR:-$(uv cache dir)}"
+          export UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$(uv python dir)}"
           TEST_HOME="$(mktemp -d)"
-          HOME="$TEST_HOME" UV_CACHE_DIR="$REAL_HOME/.cache/uv" \
-            UV_PYTHON_INSTALL_DIR="$REAL_HOME/.local/share/uv/python" \
-            uv run pytest -m "not realmodel and not swebench_harness"
+          HOME="$TEST_HOME" uv run --locked --extra dev --python ${{ matrix.python }} \
+            pytest -m "not realmodel and not swebench_harness"
           LEAKED="$(find "$TEST_HOME" -mindepth 1 | head -20)"
           if [ -n "$LEAKED" ]; then echo "the test suite wrote into HOME:"; echo "$LEAKED"; exit 1; fi
 
