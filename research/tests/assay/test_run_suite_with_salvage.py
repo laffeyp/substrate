@@ -26,19 +26,19 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Topology
-from substrate.termination import threshold_count
+from substrate.runtime.execution import Runtime
+from substrate.topology.definition import Topology
+from substrate.termination.recipes import threshold_count
 from research.assay.oracle import LogProjectionOracle
-from substrate.assay_format import CellSource, Verdict
+from substrate.evaluation.assay_format import CellSource, Verdict
 from research.assay.run import (
     CellOutcome,
     PerCellBudget,
     run_suite_with_salvage,
 )
 from research.assay.suite import Arm, Case, Suite
-from substrate.kernel.topology import Initial
-from substrate.kernel.producer import Producer
+from substrate.topology.definition import Initial
+from substrate.producer.definition import Producer
 
 
 class _Answer(Struct, frozen=True):

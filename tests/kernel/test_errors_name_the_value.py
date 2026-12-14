@@ -14,15 +14,15 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.kernel.kinds import PRODUCER_FAILED
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.errors import describe_error
-from substrate.record_views.divergence import error_sentinel
-from substrate.agents.testing.exception_repr_sites import sites_writing_a_repr
+from substrate._support.kinds import PRODUCER_FAILED
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate._support.errors import describe_error
+from substrate.record.projections.divergence import error_sentinel
+from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
 
 
 class Tick(Struct, frozen=True):
@@ -92,5 +92,5 @@ def test_the_inspector_still_keeps_the_class() -> None:
 
 
 def test_no_record_site_writes_a_repr() -> None:
-    offenders = sites_writing_a_repr(["kernel/runtime.py", "kernel/bus.py", "kernel/topology.py"])
+    offenders = sites_writing_a_repr(["runtime/execution.py", "bus.py", "topology/definition.py"])
     assert not offenders, offenders

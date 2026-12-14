@@ -16,8 +16,8 @@ from __future__ import annotations
 import msgspec
 import pytest
 
-from substrate.kernel import lifecycle
-from substrate.kernel.kinds import (
+from substrate.runtime import lifecycle_events as lifecycle
+from substrate._support.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     LIFECYCLE_KINDS,
@@ -34,8 +34,8 @@ from substrate.kernel.kinds import (
     InvalidReason,
     RunFailureReason,
 )
-from substrate.kernel.encoding import canonical_bytes
-from substrate.kernel.envelope import ProducerRef
+from substrate._support.encoding import canonical_bytes
+from substrate.event import ProducerRef
 
 _REF_DICT = {"kind": "answer", "instance": "01JABCDEFGHJKMNPQRSTVWX000", "parent": None}
 _REF = ProducerRef(kind="answer", instance="01JABCDEFGHJKMNPQRSTVWX000", parent=None)

@@ -9,12 +9,12 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_last_envelope, read_record
-from substrate.kernel.runtime import Runtime
-from substrate.termination import threshold_count
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.log import framing
+from substrate.record.record_reader import read_last_envelope, read_record
+from substrate.runtime.execution import Runtime
+from substrate.termination.recipes import threshold_count
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.record import framing
 
 
 class Tick(Struct, frozen=True):

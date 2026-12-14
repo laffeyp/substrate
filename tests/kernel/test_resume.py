@@ -16,19 +16,19 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.registration import RegistrationError
-from substrate.termination import (
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topology.registration import RegistrationError
+from substrate.termination.recipes import (
     all_completed,
     any_of,
     pause_await_input,
     threshold_count,
 )
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.testing import normalize
-from substrate.testing import pin_frames
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.testing_support.assertions import normalize
+from substrate.testing_support.assertions import pin_frames
 from tests.support.pause_resume import (
     ApprovalGranted,
     on_approval_trigger,

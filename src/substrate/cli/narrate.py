@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import click
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.record_views.narration import narrate as _narrate, narration_summary
+from substrate.record.record_reader import read_record
+from substrate.record.projections.narration import narrate as _narrate, narration_summary
 
 from . import main
 from ._common import (

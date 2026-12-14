@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
-from substrate.agents.testing.background_task_start import start_background_task
+from substrate.testing_support.background_task_start import start_background_task
 
 
 def _suite(tmp_path: Path) -> tuple[dict[str, Any], TaskTable, Path]:

@@ -3,10 +3,10 @@
 from collections.abc import AsyncIterator
 from typing import Any
 
-from substrate.kernel.topology import Initial, Topology
-from substrate.termination import any_of, threshold_count
-from substrate.kernel.termination import quiescence
-from substrate.agents.patterns.best_of_n import Candidate, Verdict, best_of_n_fragment
+from substrate.topology.definition import Initial, Topology
+from substrate.termination.recipes import any_of, threshold_count
+from substrate.termination.policy import quiescence
+from substrate.topologies.best_of_n import Candidate, Verdict, best_of_n_fragment
 
 
 def draft_factory(good_from_round: int):  # type: ignore[no-untyped-def]

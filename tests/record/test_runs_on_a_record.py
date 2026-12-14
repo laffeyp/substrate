@@ -8,14 +8,14 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.external_event import append_at_rest
-from substrate.kernel.kinds import RUN_FINALISED, RUN_STARTED, RunStatus
-from substrate.kernel.log.read_model import Record
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.record_views.graph import ProducerStatus, run_graph
-from substrate.record_views.narration import narrate, narration_summary
-from substrate.replay import replay
+from substrate.runtime.external_event import append_at_rest
+from substrate._support.kinds import RUN_FINALISED, RUN_STARTED, RunStatus
+from substrate.record.read_model import Record
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.record.projections.graph import ProducerStatus, run_graph
+from substrate.record.projections.narration import narrate, narration_summary
+from substrate.record.replay import replay
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 

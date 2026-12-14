@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-import substrate.kernel.log.read_model as read_model
-from substrate.kernel.log.record_reader import read_record
-from substrate.record_views.graph import run_graph
-from substrate.record_views.provenance import decisions_between, view_at
-from substrate.replay import assert_replayable, replay
-from substrate.views import KindCount
-from substrate.kernel.log.read_model import Record
+import substrate.record.read_model as read_model
+from substrate.record.record_reader import read_record
+from substrate.record.projections.graph import run_graph
+from substrate.record.projections.provenance import decisions_between, view_at
+from substrate.record.replay import assert_replayable, replay
+from substrate.view.standard import KindCount
+from substrate.record.read_model import Record
 from tests.record.support import TOPOLOGIES, committed_record
 
 RECORDS = [committed_record(name) for name in TOPOLOGIES]

@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.shell_tool import BASH_MAX_TIMEOUT_S, Bash, bash
-from substrate.agents.testing.tool_arguments import cancel_ctx, positional
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.shell_tool import BASH_MAX_TIMEOUT_S, Bash, bash
+from substrate.testing_support.tool_arguments import cancel_ctx, positional
 
 OWNER = "test:bash_deadline_101"
 TASKS = TaskTable(substrate_home() / "bash")

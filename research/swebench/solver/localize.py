@@ -16,7 +16,7 @@ import re
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from substrate.agents.model_call import Responder, ModelRequest
+from substrate.models.model_call import Responder, ModelRequest
 from research.swebench.solver.records import EditLocations, SuspectFiles
 
 _Factory = Callable[[], Any]

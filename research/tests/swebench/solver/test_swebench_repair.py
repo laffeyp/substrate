@@ -13,14 +13,14 @@ lands.
 import subprocess
 from pathlib import Path
 
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.termination import any_of, threshold_count
-from substrate.kernel.termination import quiescence
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Initial, Topology
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.patterns.best_of_n import Verdict, best_of_n_fragment
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.termination.recipes import any_of, threshold_count
+from substrate.termination.policy import quiescence
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topology.definition import Initial, Topology
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.topologies.best_of_n import Verdict, best_of_n_fragment
 from research.swebench.solver.records import AppliedPatch
 from research.swebench.solver.repair import (
     repair_drafter_factory,

@@ -12,9 +12,9 @@ import datetime
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.errors import InputTypeError
-from substrate.kernel.log.inputs import check_input
-from substrate.kernel.envelope import BlobRef
+from substrate._support.errors import InputTypeError
+from substrate.record.inputs import check_input
+from substrate.event import BlobRef
 
 
 class Frozen(Struct, frozen=True):

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import click
 
-from ..kernel.errors import CRCMismatchError, RecordGapError
+from .._support.errors import CRCMismatchError, RecordGapError
 from ._common import _resolve_version
 
 

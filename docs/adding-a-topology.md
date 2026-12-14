@@ -1,6 +1,6 @@
 # Adding a topology
 
-The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/agents/patterns/code_review/__init__.py` is a working template alongside.
+The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/topologies/code_review/__init__.py` is a working template alongside.
 
 Prerequisites: the tutorial's mental model. Producers emit typed Events. A Trigger fires a Producer when its `when` predicate holds over the Views. A TerminationPolicy ends the run.
 
@@ -42,8 +42,8 @@ from substrate import (
     completed,
     kind_buffer,
 )
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelRequest, Responder
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, Responder
 
 
 # 1. The events. Producer event schemas are frozen msgspec Structs. The bus validates every
@@ -160,25 +160,25 @@ topology = review_poll()                                # CI default: Determinis
 live = review_poll(OllamaResponder("llama3.2:1b"))      # a walkthrough: the same declaration, a real model
 ```
 
-`OllamaResponder` is in `substrate.agents.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `code_review.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `examples/spec_references/walkthrough.py` runs the three reference topologies for real.
+`OllamaResponder` is in `substrate.models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `code_review.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `src/substrate/examples/spec_references/walkthrough.py` runs the three reference topologies for real.
 
 The catalogue's rule of thumb: a Producer is a **model** only where the work is generative or judgement — a reviewer, a writer, a debater. Everything deterministic (a validator, a payoff calculator, a typechecker, a transform) is plain code. Producers are heterogeneous by design. Reaching for a model to do a deterministic job is the wrong tool.
 
 ## Add it to the catalogue
 
-A topology is run by its module path: `substrate run --topology-module path/to/review_poll.py:review_poll_topology`, where the attribute is a `Topology` value. To ship it as an example, add a zero-argument factory returning the CI-configured `Topology` to `CI_CONFIGURATIONS` in `examples/ci_configurations.py`. That dict is the single source: the committed CI record and `substrate run --topology-module examples/ci_configurations.py:review_poll` come from the same factory.
+A topology is run by its module path: `substrate run --topology-module path/to/review_poll.py:review_poll_topology`, where the attribute is a `Topology` value. To ship it as an example, add a zero-argument factory returning the CI-configured `Topology` to `CI_CONFIGURATIONS` in `src/substrate/examples/ci_configurations.py`. That dict is the single source: the committed CI record and `substrate run --topology-module src/substrate/examples/ci_configurations.py:review_poll` come from the same factory.
 
 Three mechanical steps follow, mirroring every shipped topology.
 
-1. **Commit a CI record.** `uv run python scripts/gen_topology_records.py` regenerates the deterministic `ci_mode.record` of each example from `examples/ci_configurations.py`, beside the example. The record embeds per-run ULIDs and timestamps, so its bytes change every regeneration; equivalence is by D-8, not byte identity — the tests check structure, not bytes.
+1. **Commit a CI record.** `uv run python scripts/gen_topology_records.py` regenerates the deterministic `ci_mode.record` of each example from `src/substrate/examples/ci_configurations.py`, beside the example. The record embeds per-run ULIDs and timestamps, so its bytes change every regeneration; equivalence is by D-8, not byte identity — the tests check structure, not bytes.
 2. **Add a test.** Run the topology and assert the record with the shipped helpers: `assert_event(rec, "Summary")`, `assert_sequence(...)`. Or read events directly as the conformance tests do. Assert substance — the claim happened — not just that an event exists.
-3. **If it runs real models**, add a gated walkthrough demo (see `examples/tests/test_real_model_demos.py`). It skips when the model is absent, hard-fails when the model is present but the claim is not demonstrated, and verifies the claim from the record with a deterministic predicate. Never an LLM-as-judge.
+3. **If it runs real models**, add a gated walkthrough demo (see `tests/examples/test_real_model_demos.py`). It skips when the model is absent, hard-fails when the model is present but the claim is not demonstrated, and verifies the claim from the record with a deterministic predicate. Never an LLM-as-judge.
 
 ## Where to look
 
-- `src/substrate/agents/patterns/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
-- `examples/ci_configurations.py` — the CI configuration of each example, and how a record is regenerated.
+- `src/substrate/topologies/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
+- `src/substrate/examples/ci_configurations.py` — the CI configuration of each example, and how a record is regenerated.
 - `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
-- `src/substrate/agents/patterns/coding_flow/__init__.py` — a `Topology` composed from `best_of_n_fragment`.
+- `src/substrate/topologies/coding_flow/__init__.py` — a `Topology` composed from `best_of_n_fragment`.
 - `docs/api.md` — the full public surface: `Subscription`, the firing policies, the standard Views and policies, the record/inspection functions.
 - `docs/specs/product_spec/draft7.md` §8 — the dual-mode discipline, normatively.

@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from substrate.kernel.runtime import Runtime  # noqa: E402
+from substrate.runtime.execution import Runtime  # noqa: E402
 from tests.record.support import RECORDS_DIRECTORY, TOPOLOGIES, committed_record  # noqa: E402
 
 

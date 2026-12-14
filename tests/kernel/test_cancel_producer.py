@@ -29,17 +29,17 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.registration import Budget, Cap
-from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, cancel_all_others, pause_await_input
-from substrate.kernel.termination import quiescence
-from substrate.kernel.kinds import PRODUCER_CANCELLED, RUN_FINALISED
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.kernel.lifecycle import ProducerCancelled
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topology.registration import Budget, Cap
+from substrate.trigger import PerEvent
+from substrate.termination.recipes import any_of, cancel_all_others, pause_await_input
+from substrate.termination.policy import quiescence
+from substrate._support.kinds import PRODUCER_CANCELLED, RUN_FINALISED
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate.runtime.lifecycle_events import ProducerCancelled
 
 
 class Tick(Struct, frozen=True):

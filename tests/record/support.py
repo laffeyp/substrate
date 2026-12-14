@@ -8,16 +8,16 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.kernel.names import ViewName
-from substrate.kernel.producer import Producer
-from substrate.kernel.route import Route, Slot
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.trigger import Once, PerEvent, Trigger
-from substrate.kernel.view import View
-from substrate.predicates import completed
-from substrate.termination import all_completed, any_of, cancel_all_others
-from substrate.views import KindBuffer, kind_buffer
+from substrate._support.names import ViewName
+from substrate.producer.definition import Producer
+from substrate.route import Route, Slot
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.trigger import Once, PerEvent, Trigger
+from substrate.view.definition import View
+from substrate.predicate.definition import completed
+from substrate.termination.recipes import all_completed, any_of, cancel_all_others
+from substrate.view.standard import KindBuffer, kind_buffer
 
 RECORDS_DIRECTORY = Path(__file__).resolve().parent.parent / "fixtures" / "records"
 SCOUTS_BEFORE_RULING = 3

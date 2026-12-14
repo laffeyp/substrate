@@ -17,16 +17,16 @@ from typing import Any, Final
 
 import msgspec
 import pytest
-from substrate.agents.testing.tool_arguments import positional
-from substrate.agents.testing.tool_arguments import at_root, mask_root
-from substrate.agents.testing.tool_arguments import observe
+from substrate.testing_support.tool_arguments import positional
+from substrate.testing_support.tool_arguments import at_root, mask_root
+from substrate.testing_support.tool_arguments import observe
 
-from substrate.agents.tools.shell_tool import Bash, bash
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools.shell_tool import Bash, bash
+from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
-from substrate.agents.testing.tool_argument_tables import pair, table_rows
+from substrate.testing_support.tool_argument_tables import pair, table_rows
 
 
 TASKS_OWNER: Final[str] = "test:tool_args_433:tasks"

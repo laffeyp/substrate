@@ -7,7 +7,7 @@ from tests.support.tool_loop import SUITE
 
 
 def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_arguments
+    from substrate.tools.tool_arguments import decode_arguments
 
     _tool = SUITE["read_file"]
 
@@ -35,7 +35,7 @@ def test_read_file_is_line_numbered_with_offset_limit_and_no_silent_truncation(t
 
 
 def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_arguments
+    from substrate.tools.tool_arguments import decode_arguments
 
     _grep = SUITE["grep"]
 
@@ -52,7 +52,7 @@ def test_grep_is_a_real_regex_and_invalid_pattern_is_a_typed_failure(tmp_path):
 
 
 def test_glob_matches_files_by_pattern_sorted(tmp_path):
-    from substrate.agents.tools.tool_arguments import decode_arguments
+    from substrate.tools.tool_arguments import decode_arguments
 
     _glob = SUITE["glob"]
 

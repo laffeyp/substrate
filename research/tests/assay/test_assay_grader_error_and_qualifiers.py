@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 from msgspec import Struct
 
-from substrate.termination import all_completed
+from substrate.termination.recipes import all_completed
 from research.assay import (
     BASELINE,
     FULL,
@@ -25,12 +25,12 @@ from research.assay import (
     run_suite,
 )
 from research.assay.oracle import LOG_PROJECTION
-from substrate.assay_format import Verdict
-from substrate.agents.model_call import ModelRequest
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelUsage
+from substrate.evaluation.assay_format import Verdict
+from substrate.models.model_call import ModelRequest
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage
 
 
 def test_result_grader_error_band_defaults_none() -> None:

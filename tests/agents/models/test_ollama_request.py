@@ -4,7 +4,7 @@ import pytest
 
 
 def test_ollama_requests_are_always_capped_and_truncation_fails_loud() -> None:
-    from substrate.agents.ollama.responder import OllamaResponder
+    from substrate.models.ollama.responder import OllamaResponder
 
     r = OllamaResponder("m")
     _headers, payload = r.chat_request("hi")

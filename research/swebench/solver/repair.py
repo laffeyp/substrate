@@ -25,8 +25,8 @@ import tempfile
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from substrate.agents.model_call import Responder, ModelRequest
-from substrate.agents.patterns.best_of_n.contracts import Candidate, Verdict
+from substrate.models.model_call import Responder, ModelRequest
+from substrate.topologies.best_of_n.contracts import Candidate, Verdict
 from research.swebench.solver.applier import apply_candidate
 from research.swebench.solver.records import AppliedPatch
 

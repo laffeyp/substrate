@@ -13,20 +13,21 @@ kernel spec (v15), product spec (DRAFT 7), technical spec (DRAFT 5) and the
 locked vocabulary at process/signals/current.json govern the code behind them.
 """
 
-from .composition import (
+from .producer.embedded import (
     Embedded,
     EmbeddedInput,
     EmbeddedRunFailed,
     InnerRootRequired,
     embedded_substrate,
 )
-from .failure import on_failure
-from .home import substrate_home
-from .joins import Join
-from .kernel.bus import Bus
-from .kernel.constants import BLOB_THRESHOLD_BYTES
-from .kernel.envelope import BlobRef, Event, Subscription
-from .kernel.errors import (
+from .producer.failure import on_failure
+from .installation.home import substrate_home
+from .topology.join import Join
+from .bus import Bus
+from ._support.limits import BLOB_THRESHOLD_BYTES
+from .context import Ctx
+from .event import BlobRef, Event, Subscription
+from ._support.errors import (
     BusLockedError,
     CRCMismatchError,
     FrameTooLargeError,
@@ -44,8 +45,9 @@ from .kernel.errors import (
     UnsupportedPlatformError,
     describe_error,
 )
-from .kernel.external_event import ExternalEvent, RecordNotAtRestError, append_at_rest
-from .kernel.kinds import (
+from .runtime.external_event import ExternalEvent, RecordNotAtRestError, append_at_rest
+from ._support.kinds import (
+    LIFECYCLE_KINDS,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
@@ -56,11 +58,16 @@ from .kernel.kinds import (
     TRIGGER_FIRED,
     RunStatus,
 )
-from .kernel.lifecycle import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
-from .kernel.log.blobstore import BlobStore
-from .kernel.log.live import LiveRecord, attach
-from .kernel.log.read_model import Record
-from .kernel.log.record_reader import (
+from .runtime.lifecycle_events import (
+    ProducerCancelled,
+    ProducerCompleted,
+    ProducerFailed,
+    RunStarted,
+)
+from .record.blobstore import BlobStore
+from .record.live import LiveRecord, attach
+from .record.read_model import Record
+from .record.record_reader import (
     has_torn_tail,
     read_first_envelope,
     read_last_envelope,
@@ -68,25 +75,36 @@ from .kernel.log.record_reader import (
     read_record,
     resolve_blob_payload,
 )
-from .kernel.names import ViewName
-from .kernel.producer import Producer
-from .kernel.registration import Budget, Cap, Registration, RegistrationError
-from .kernel.route import Route, Slot
-from .kernel.run_result import RunResult, current_record_root
-from .kernel.runtime import Runtime
-from .kernel.termination import Decision, TerminationPolicy, quiescence
-from .kernel.topology import Fragment, Initial, Topology
-from .kernel.trigger import Ctx, Once, PerEvent, PerKey, Predicate, Trigger, WhileTrue
-from .kernel.view import View
-from .predicates import completed
-from .record_views.divergence import all_divergences, first_divergence
-from .kernel.log.read_model import Explanation
-from .record_views.graph import RunGraph, TopologyGraph, run_graph, topology_graph
-from .record_views.narration import NarrationLine, NarrationSummary, narrate, narration_summary
-from .record_views.provenance import decisions_between, explain_producer, trace_ancestry, view_at
-from .record_views.summary import run_name, terminal_output
-from .replay import ReplayError, ReplayResult, assert_replayable, replay
-from .termination import (
+from ._support.names import ViewName
+from .producer.definition import Producer
+from .topology.registration import Budget, Cap, Registration, RegistrationError
+from .route import Route, Slot
+from .runtime.run_result import RunResult, current_record_root
+from .runtime.execution import Runtime
+from .termination.policy import Decision, TerminationPolicy, quiescence
+from .topology.builder import TopologyBuilder
+from .topology.definition import Fragment, Initial, Topology
+from .trigger import Once, PerEvent, PerKey, Trigger, WhileTrue
+from .view.definition import View
+from .predicate.definition import Predicate, completed
+from .record.projections.divergence import all_divergences, first_divergence
+from .record.read_model import Explanation
+from .record.projections.graph import RunGraph, TopologyGraph, run_graph, topology_graph
+from .record.projections.narration import (
+    NarrationLine,
+    NarrationSummary,
+    narrate,
+    narration_summary,
+)
+from .record.projections.provenance import (
+    decisions_between,
+    explain_producer,
+    trace_ancestry,
+    view_at,
+)
+from .record.projections.summary import run_name, terminal_output
+from .record.replay import ReplayError, ReplayResult, assert_replayable, replay
+from .termination.recipes import (
     all_completed,
     all_of,
     any_of,
@@ -95,7 +113,7 @@ from .termination import (
     pause_await_input,
     threshold_count,
 )
-from .views import (
+from .view.standard import (
     BufferView,
     KindBuffer,
     KindCount,
@@ -116,6 +134,7 @@ del _dist_version, PackageNotFoundError
 
 __all__ = [
     "Topology",
+    "TopologyBuilder",
     "Registration",
     "Producer",
     "Event",
@@ -186,6 +205,7 @@ __all__ = [
     "all_divergences",
     "RUN_FINALISED",
     "RUN_STARTED",
+    "LIFECYCLE_KINDS",
     "PRODUCER_STARTED",
     "PRODUCER_COMPLETED",
     "PRODUCER_FAILED",

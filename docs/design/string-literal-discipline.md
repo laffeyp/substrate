@@ -136,7 +136,7 @@ DAEMON_PORT: Final[int] = 8765
 | SessionWarning kind | StrEnum | `topologies/session/vocabulary.py::SessionWarningKind` |
 | SessionManifest status | StrEnum (already partial via `STATUS_*` module consts — promote) | `session_registry.py::SessionStatus` |
 | Workspace shape | StrEnum | `session_registry.py::WorkspaceShape` |
-| SlotSpec kind | StrEnum | substrate-ui `orchestration/applications/catalog.py::SlotKind` |
+| SlotSpec kind | StrEnum | substrate-ui `launch/catalog.py::SlotKind` |
 | Session-topology producer kinds | `Final[str]` + frozenset | `topologies/session/vocabulary.py::PRODUCER_KIND_*` (new block) |
 | Session-topology trigger ids | `Final[str]` + frozenset | `topologies/session/vocabulary.py::TRIGGER_ID_*` (new block) |
 | Tool-loop tool names | `Final[str]` + frozenset | `topologies/tool_loop/tools.py::TOOL_NAME_*` |
@@ -214,7 +214,7 @@ Named-const home today: **none**. Split into two idioms: `DriverFamily(StrEnum)`
 Values: `prose`, `line`, `bool`, `int`, `choice` (slot kinds); `think`, `max_tokens`, `num_ctx`, `timeout` (driver params).
 
 Sites:
-- substrate-ui `orchestration/applications/catalog.py:_parse_slot_spec` (slot kinds).
+- substrate-ui `launch/catalog.py:_parse_slot_spec` (slot kinds).
 - `session_registry.py:568, 587, 591, 595` (driver params keys).
 
 Named-const home today: **none**. Both are closed sets; both are StrEnum candidates.

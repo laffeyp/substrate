@@ -9,7 +9,7 @@ migrated off the heavy `swebench_solver_topology_with_test_selection` — both n
 light `swebench_repair_topology`. The pre-Sprint-199c per-file DeprecationWarning filter is
 gone; the migration removed the last live callers of the deprecated heavy topology."""
 
-from substrate.kernel.topology import Topology
+from substrate.topology.definition import Topology
 from research.assay.suite import BASELINE, FULL, Case
 from research.swebench.arms import solver_topology_from_payload, swebench_solver_arm
 from research.swebench.suite import safe_case_id, swebench_suite
@@ -42,7 +42,7 @@ def _case():
 
 
 def test_solver_topology_from_payload_returns_a_topology():
-    from substrate.agents.deterministic_responder import DeterministicResponder
+    from substrate.models.deterministic_responder import DeterministicResponder
 
     topo = solver_topology_from_payload(
         _PAYLOAD, [DeterministicResponder(), DeterministicResponder()], n=2, max_rounds=1

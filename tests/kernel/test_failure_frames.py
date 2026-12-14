@@ -25,18 +25,18 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.kernel.envelope import Subscription
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.record_views.divergence import all_divergences
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.view import View
-from substrate.kernel.names import ViewName
-from substrate.kernel.termination import Decision, TerminationPolicy
-from substrate.testing import normalize
-from substrate.testing import pin_frames
+from substrate.event import Subscription
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.record.projections.divergence import all_divergences
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.view.definition import View
+from substrate._support.names import ViewName
+from substrate.termination.policy import Decision, TerminationPolicy
+from substrate.testing_support.assertions import normalize
+from substrate.testing_support.assertions import pin_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 

@@ -7,11 +7,11 @@ that accepts user values must record an event or sanitize, never crash the write
 
 import math
 
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.encoding import safe_raw, try_canonical
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.testing import assert_event, assert_no_event
+from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate._support.encoding import safe_raw, try_canonical
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.testing_support.assertions import assert_event, assert_no_event
 from tests.kernel.robustness_topologies import (
     bad_initial_input_topo,
     bad_int_topo,

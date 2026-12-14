@@ -6,13 +6,13 @@ from collections.abc import AsyncIterator, Mapping
 
 from msgspec import Struct
 
-from substrate.termination import all_completed, any_of, cancel_all_others
-from substrate.agents.model_call import ModelRequest, Responder
-from substrate.kernel.producer import Producer
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.trigger import Once, Trigger
-from substrate.predicates import completed
-from substrate.views import kind_buffer
+from substrate.termination.recipes import all_completed, any_of, cancel_all_others
+from substrate.models.model_call import ModelRequest, Responder
+from substrate.producer.definition import Producer
+from substrate.topology.definition import Initial, Topology
+from substrate.trigger import Once, Trigger
+from substrate.predicate.definition import completed
+from substrate.view.standard import kind_buffer
 
 
 class Candidate(Struct, frozen=True):

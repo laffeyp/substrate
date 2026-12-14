@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Peter Laffey
 from __future__ import annotations
 
-from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
-from substrate.agents.testing.claude_token_texts import CODE, PROSE, SEED
+from substrate.models.token_count import CLAUDE_FACTOR, count_tokens
+from substrate.testing_support.claude_token_texts import CODE, PROSE, SEED
 
 
 def test_the_tokenizer_counts() -> None:

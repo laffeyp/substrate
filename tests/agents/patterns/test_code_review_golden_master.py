@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.agents.patterns.code_review.ci_configuration import RECORD, ci_configuration
-from substrate.agents.testing.time_budget import run_as_recorded
-from substrate.record_views.divergence import all_divergences, first_divergence
+from substrate.topologies.code_review.ci_configuration import RECORD, ci_configuration
+from substrate.testing_support.time_budget import run_as_recorded
+from substrate.record.projections.divergence import all_divergences, first_divergence
 
 
 async def test_fresh_ci_run_matches_committed_record(tmp_path: Path) -> None:

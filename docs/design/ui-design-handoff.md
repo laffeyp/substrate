@@ -406,7 +406,7 @@ Command-line reader (each has a programmatic equivalent the UI would call direct
 - `inspect` — provenance ("why did this Producer exist," the ancestry chain), a single event,
   the decisions in a seq range, or a diff against another record.
 - `replay` — re-execute a record and verify it reproduces.
-- `python -m examples.conversation.score` — score a run's calibration-style outputs (the conversation examples').
+- `python -m substrate.examples.conversation.score` — score a run's calibration-style outputs (the conversation examples').
 
 Everything the UI needs to show is reachable through this surface. The design problem is
 comprehension and interaction, not computation.

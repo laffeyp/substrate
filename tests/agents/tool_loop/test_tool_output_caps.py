@@ -3,9 +3,9 @@
 
 import pytest
 
-from substrate.kernel.encoding import canonical_bytes
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate._support.encoding import canonical_bytes
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
 from tests.support.host_tools import requires_sips
 from tests.support.tool_loop import SUITE, scripted_loop
 
@@ -13,7 +13,7 @@ from tests.support.tool_loop import SUITE, scripted_loop
 def test_glob_caps_and_reports_a_huge_match(tmp_path):
     for i in range(250):
         (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
-    from substrate.agents.tools.tool_arguments import decode_arguments
+    from substrate.tools.tool_arguments import decode_arguments
 
     glob = SUITE["glob"]
     hits = glob.run(decode_arguments(glob, ["**/*.py", str(tmp_path)]))
@@ -90,8 +90,8 @@ async def test_read_image_stores_pixels_in_blob_not_inline(tmp_path):
     import struct
     import zlib
 
-    from substrate.kernel.log.blobstore import BlobStore
-    from substrate.kernel.envelope import BlobRef
+    from substrate.record.blobstore import BlobStore
+    from substrate.event import BlobRef
 
     def _chunk(tag: bytes, data: bytes) -> bytes:
         body = tag + data

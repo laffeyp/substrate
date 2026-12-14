@@ -10,16 +10,16 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.composition import Embedded, EmbeddedSubstrate
-from substrate.kernel.envelope import Subscription
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.termination import threshold_count
-from substrate.kernel.termination import quiescence
-from substrate.kernel.producer import Producer
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.view import View
-from substrate.kernel.names import ViewName
+from substrate.producer.embedded import Embedded, EmbeddedSubstrate
+from substrate.event import Subscription
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.termination.recipes import threshold_count
+from substrate.termination.policy import quiescence
+from substrate.producer.definition import Producer
+from substrate.topology.definition import Initial, Topology
+from substrate.view.definition import View
+from substrate._support.names import ViewName
 
 
 class _Kind(StrEnum):
@@ -360,7 +360,7 @@ async def _embedded_resolved_input_and_kinds(tmp_path, input_for):
 
 
 async def test_embedded_input_records_the_same_resolved_input_as_the_dict(tmp_path):
-    from substrate.composition import EmbeddedInput
+    from substrate.producer.embedded import EmbeddedInput
 
     typed_dir, dict_dir = tmp_path / "typed", tmp_path / "dict"
     typed_dir.mkdir()
@@ -380,7 +380,7 @@ async def test_embedded_input_records_the_same_resolved_input_as_the_dict(tmp_pa
 def test_inner_root_from_input_reads_the_typed_field_and_refuses_when_absent():
     import pytest
 
-    from substrate.composition import (
+    from substrate.producer.embedded import (
         EmbeddedInput,
         InnerRootRequired,
         _inner_root_from_input,

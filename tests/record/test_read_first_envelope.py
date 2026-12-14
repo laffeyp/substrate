@@ -5,10 +5,10 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
+from substrate.runtime.execution import Runtime
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
 
 
 class Tick(Struct, frozen=True):
@@ -27,8 +27,8 @@ _topo = Topology(
 
 
 async def test_read_first_envelope_reads_only_the_first_frame(tmp_path: Path) -> None:
-    from substrate.kernel.kinds import RUN_STARTED
-    from substrate.kernel.log.record_reader import read_first_envelope, read_record
+    from substrate._support.kinds import RUN_STARTED
+    from substrate.record.record_reader import read_first_envelope, read_record
 
     root = tmp_path / "run"
     await Runtime(root).run(_topo)

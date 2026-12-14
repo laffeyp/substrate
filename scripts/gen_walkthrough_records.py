@@ -20,8 +20,8 @@ import shutil
 import sys
 from pathlib import Path
 
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.kernel.runtime import Runtime
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.runtime.execution import Runtime
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
@@ -29,7 +29,7 @@ RECORDS = REPO / "docs" / "walkthroughs" / "records"
 
 
 async def _gen_r1(root: Path) -> None:
-    from examples.spec_references.ensemble import ensemble_topology
+    from substrate.examples.spec_references.ensemble import ensemble_topology
 
     members = {
         f"m{i}": DeterministicResponder(seed=i, menu=["Paris", "Lyon", "Nice"]) for i in range(5)
@@ -45,7 +45,7 @@ async def _gen_r1(root: Path) -> None:
 
 
 async def _gen_r2(root: Path) -> None:
-    from examples.spec_references.pipeline import operator_override, pipeline_topology
+    from substrate.examples.spec_references.pipeline import operator_override, pipeline_topology
 
     topo = pipeline_topology(
         ["alpha", "beta", "gamma", "delta"],
@@ -60,7 +60,7 @@ async def _gen_r2(root: Path) -> None:
 
 
 async def _gen_r3(outer: Path, inner: Path) -> None:
-    from examples.spec_references.codesynth import codesynth_composed_topology
+    from substrate.examples.spec_references.codesynth import codesynth_composed_topology
 
     chunks = ["def add(a, b):\n", "    return a + b\n", "def mul(a, b):\n    return a * b\n"]
     topo = codesynth_composed_topology(chunks, str(inner), deterministic=True)

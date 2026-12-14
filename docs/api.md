@@ -6,9 +6,14 @@ Every name in `substrate.__all__`, and no other. Import them from the package ro
 from substrate import Runtime, Topology, Producer, Trigger, Event
 ```
 
-A name that is not listed here is internal. It may move or change between releases without notice. The CLI, the examples and the research code import these names and nothing else; `substrate.kernel`, `substrate.record_views` and any module whose name starts with an underscore are not API.
+This page lists the package-root API. Model adapters, tools and reusable topology APIs have
+named packages under `substrate.models`, `substrate.tools` and `substrate.topologies`; the
+[topology guide](adding-a-topology.md) and [tool-loop guide](tool-loop/tool-loop-agent.md)
+show their supported imports. `_support` and other private implementation modules are not
+consumer APIs. See [source-path migration](architecture/public-api-migration.md).
 
-One caution on spelling: `replay` is both a function in `substrate` and the module `substrate/replay.py`. `from substrate.replay import replay` resolves the module and takes the function from it. `import substrate.replay` followed by `substrate.replay.replay(...)` does not work, because `substrate.replay` is the function.
+Import the replay operation with `from substrate import replay`. Its implementation module is
+`substrate.record.replay`; a module object is not a substitute for the callable.
 
 The sections follow the README's nouns: the nine ideas a topology is built from, then the run, the standard Views, termination, composition, replay, and the run record, the types the names above take and return, and the errors substrate raises.
 
@@ -22,6 +27,10 @@ Topology(producers, views=(), triggers=(), routes=(), initial=(), termination=No
 ```
 
 A frozen declaration of which Producers run and what connects them: Views, Triggers, Routes, the initial Producers and the TerminationPolicy. The constructor refuses a malformed arrangement before any run: two Producers that derive one kind, a Trigger that starts an undeclared Producer, a Trigger or Route on an event no Producer emits (declare events that arrive from outside in `external`), or no initial Producer. `Runtime.run` takes a Topology. `to_registration()` lowers it to the structure the runtime drives, and `as_fragment()` returns the arrangement without its initials and termination, for composing.
+
+### `TopologyBuilder`
+
+Collect typed topology declarations incrementally. Call `build()` to create and validate a `Topology`.
 
 ### `Registration`
 
@@ -529,6 +538,11 @@ RUN_FINALISED = "substrate.RunFinalised"
 
 The `kind` of the frame that ends a run. A run writes exactly one, as its last frame, so a reader that follows a record and wants one run's end compares each envelope's `kind` with this name. A record that was resumed holds one per run, so seeing it does not mean no further run will start.
 
+### `LIFECYCLE_KINDS`
+
+The ordered tuple of reserved lifecycle kind strings emitted by the runtime. Import it from
+`substrate`; it is the same vocabulary tuple used internally, not a separate definition.
+
 ### `RUN_STARTED`, `PRODUCER_STARTED`, `PRODUCER_COMPLETED`, `PRODUCER_FAILED`, `PRODUCER_CANCELLED`, `TRIGGER_FIRED`, `TERMINATION_MATCHED`
 
 ```python
@@ -579,71 +593,71 @@ The payload that says one Producer instance was cancelled, with the `cause` and 
 
 ### `Initial`
 
-A Producer and the input it starts with, listed in `Topology(initial=...)`; defined in `substrate.kernel.topology`.
+A Producer and the input it starts with, listed in `Topology(initial=...)`; defined in `substrate.topology.definition`.
 
 ### `Slot`
 
-A typed Route target that a Trigger's `input` mapping reads as `ctx[slot]`; defined in `substrate.kernel.route`.
+A typed Route target that a Trigger's `input` mapping reads as `ctx[slot]`; defined in `substrate.route`.
 
 ### `Ctx`
 
-What a Trigger's `when` and `input` callbacks receive: the firing event, its `seq` and `producer`, and View and Slot values by index; defined in `substrate.kernel.trigger`.
+What a Trigger's `when` and `input` callbacks receive: the firing event, its `seq` and `producer`, and View and Slot values by index; defined in `substrate.trigger`.
 
 ### `Budget`
 
-The resource caps of one Producer (`Producer(budget=...)`), each axis a `Cap` or `None`; defined in `substrate.kernel.registration`.
+The resource caps of one Producer (`Producer(budget=...)`), each axis a `Cap` or `None`; defined in `substrate.topology.registration`.
 
 ### `Cap`
 
-One ceiling in a `Budget`: a `limit` and the `reason` recorded when it is breached; defined in `substrate.kernel.registration`.
+One ceiling in a `Budget`: a `limit` and the `reason` recorded when it is breached; defined in `substrate.topology.registration`.
 
 ### `Once`
 
-The Trigger firing policy that fires on the first satisfaction only; defined in `substrate.kernel.trigger`.
+The Trigger firing policy that fires on the first satisfaction only; defined in `substrate.trigger`.
 
 ### `PerEvent`
 
-The Trigger firing policy that fires on every satisfying event; defined in `substrate.kernel.trigger`.
+The Trigger firing policy that fires on every satisfying event; defined in `substrate.trigger`.
 
 ### `PerKey`
 
-The Trigger firing policy that fires once per distinct key a function extracts from the event; defined in `substrate.kernel.trigger`.
+The Trigger firing policy that fires once per distinct key a function extracts from the event; defined in `substrate.trigger`.
 
 ### `WhileTrue`
 
-The Trigger firing policy that fires continuously while the predicate holds, throttled by a cooldown; defined in `substrate.kernel.trigger`.
+The Trigger firing policy that fires continuously while the predicate holds, throttled by a cooldown; defined in `substrate.trigger`.
 
 ### `LiveRecord`
 
-The read-only follower `attach` returns; defined in `substrate.kernel.log.live`.
+The read-only follower `attach` returns; defined in `substrate.record.live`.
 
 ### `ReplayResult`
 
-The outcome `replay` and `assert_replayable` return: the level run, frame counts, any hash mismatches and the Level-3(a) gate result; defined in `substrate.replay`.
+The outcome `replay` and `assert_replayable` return: the level run, frame counts, any hash mismatches and the Level-3(a) gate result; defined in `substrate.record.replay`.
 
 ### `NarrationLine`
 
-One beat `narrate` yields, with its `seq`, raw `kind` and rendered `text`; defined in `substrate.record_views.narration`.
+One beat `narrate` yields, with its `seq`, raw `kind` and rendered `text`; defined in `substrate.record.projections.narration`.
 
 ### `NarrationSummary`
 
-The digest `narration_summary` returns; defined in `substrate.record_views.narration`.
+The digest `narration_summary` returns; defined in `substrate.record.projections.narration`.
 
 ### `RunGraph`
 
-The dynamic graph `run_graph` returns: each Producer instance with its status and the edges that caused it; defined in `substrate.record_views.graph`.
+The dynamic graph `run_graph` returns: each Producer instance with its status and the edges that caused it; defined in `substrate.record.projections.graph`.
 
 ### `Explanation`
 
-The typed cause `explain_producer` returns: the TriggerFired that scheduled an instance and the events that drove it; defined in `substrate.kernel.log.read_model`.
+The typed cause `explain_producer` returns: the TriggerFired that scheduled an instance and the events that drove it; defined in `substrate.record.read_model`.
 
 ### `TopologyGraph`
 
-The static structure `topology_graph` returns: Producer nodes, Trigger and Route edges, View names; defined in `substrate.record_views.graph`.
+The static structure `topology_graph` returns: Producer nodes, Trigger and Route edges, View names; defined in `substrate.record.projections.graph`.
 
 ### `BlobRef`
 
-The reference a blob stub on disk stands for: `sha256` (`"sha256:<hex>"`) and `bytes`; the value `BlobStore.put` returns and `BlobStore.get` takes. Defined in `substrate.kernel.envelope`.
+The reference a blob stub on disk stands for: `sha256` (`"sha256:<hex>"`) and `bytes`; the value `BlobStore.put` returns and `BlobStore.get` takes. Defined in `substrate.event`.
 
 ### `BlobStore`
 
@@ -651,7 +665,7 @@ The reference a blob stub on disk stands for: `sha256` (`"sha256:<hex>"`) and `b
 BlobStore(root)
 ```
 
-The content-addressed store of payloads too large to sit in a frame, under `<root>/blobs/sha256/`. `put(data) -> BlobRef` writes the bytes durably before returning and skips a write whose hash is already stored; `get(ref) -> bytes` reads them back and raises `CRCMismatchError` when the bytes no longer hash to the reference. Defined in `substrate.kernel.log.blobstore`.
+The content-addressed store of payloads too large to sit in a frame, under `<root>/blobs/sha256/`. `put(data) -> BlobRef` writes the bytes durably before returning and skips a write whose hash is already stored; `get(ref) -> bytes` reads them back and raises `CRCMismatchError` when the bytes no longer hash to the reference. Defined in `substrate.record.blobstore`.
 
 ### `BLOB_THRESHOLD_BYTES`
 
@@ -667,11 +681,11 @@ The size above which a payload's canonical encoding is written to the blob store
 Subscription(kinds=frozenset(), producers=frozenset())
 ```
 
-The event kinds and the Producer kinds or instances a View or Route listens to. `matches(event)` is true when the event's kind is listed or its producer's kind or instance is listed; `is_empty()` is true when neither set holds a name. Defined in `substrate.kernel.envelope`.
+The event kinds and the Producer kinds or instances a View or Route listens to. `matches(event)` is true when the event's kind is listed or its producer's kind or instance is listed; `is_empty()` is true when neither set holds a name. Defined in `substrate.event`.
 
 ### `ViewName`
 
-A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate.kernel.names`.
+A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate._support.names`.
 
 ### `Fragment`
 
@@ -679,7 +693,7 @@ A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`).
 Fragment(producers=(), views=(), triggers=(), routes=())
 ```
 
-An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. `Topology.as_fragment()` returns one. Defined in `substrate.kernel.topology`.
+An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. `Topology.as_fragment()` returns one. Defined in `substrate.topology.definition`.
 
 ## Errors
 

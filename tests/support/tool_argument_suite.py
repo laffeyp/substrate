@@ -6,10 +6,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final
 
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.agents.tools.tool import Tool
-from substrate.home import substrate_home
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.suite import file_and_shell_suite
+from substrate.tools.tool import Tool
+from substrate.installation.home import substrate_home
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 TASKS: Final[TaskTable] = TaskTable(substrate_home() / "bash")

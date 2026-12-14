@@ -19,15 +19,15 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.testing import runtime_faults
+from substrate.testing_support import runtime_faults
 from msgspec import Struct
 
-from substrate.kernel.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.producer import Producer
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.termination import quiescence
+from substrate._support.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
+from substrate.record.record_reader import read_record
+from substrate.producer.definition import Producer
+from substrate.runtime.execution import Runtime
+from substrate.topology.definition import Initial, Topology
+from substrate.termination.policy import quiescence
 
 
 class Tick(Struct, frozen=True):

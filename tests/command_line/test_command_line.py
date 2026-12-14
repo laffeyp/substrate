@@ -6,10 +6,10 @@ Click's CliRunner, asserting the documented output shapes and exit codes (§5.1)
 from click.testing import CliRunner
 from msgspec import Struct
 
-from substrate.kernel.runtime import Runtime
-from substrate.termination import threshold_count
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
+from substrate.runtime.execution import Runtime
+from substrate.termination.recipes import threshold_count
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
 from substrate.cli import main
 from substrate.cli._common import (
     EXIT_CONFIG,
@@ -20,12 +20,12 @@ from substrate.cli._common import (
 
 _PAUSE_RESUME_MODULE = """
 from msgspec import Struct
-from substrate.kernel.trigger import PerEvent
+from substrate.trigger import PerEvent
 from substrate.termination import any_of, pause_await_input
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
 
 
 class S1(Struct, frozen=True):
@@ -105,7 +105,7 @@ def test_cli_resume_continues_paused_run(tmp_path):
     assert resumed.exit_code == EXIT_OK, resumed.output
     assert str(root) in resumed.stdout
 
-    from substrate.kernel.log.record_reader import read_record
+    from substrate.record.record_reader import read_record
 
     kinds = [e["kind"] for e in read_record(root)]
     assert "Approve" in kinds and "S2" in kinds and "substrate.RunFinalised" in kinds
@@ -196,7 +196,7 @@ def test_run_topology_module_with_future_annotations_and_dataclass(tmp_path):
         "from dataclasses import dataclass\n"
         "from msgspec import Struct\n"
         "from substrate.termination import threshold_count\n"
-        "from substrate.kernel.producer import Producer\nfrom substrate.kernel.topology import Initial, Topology\n"
+        "from substrate.producer.definition import Producer\nfrom substrate.topology.definition import Initial, Topology\n"
         "class Ping(Struct, frozen=True):\n    n: int\n"
         "@dataclass\nclass Config:\n    reps: int = 3\n"
         "async def pinger(_i):\n    yield Ping(n=1)\n"
@@ -265,7 +265,7 @@ def test_tail_filters_compose(tmp_path):
 
 def test_inspect_why_cites_seq(tmp_path):
     root = _run_record(tmp_path)
-    from substrate.kernel.log.record_reader import read_record
+    from substrate.record.record_reader import read_record
 
     started = next(e for e in read_record(root) if e["kind"] == "substrate.ProducerStarted")
     inst = started["payload"]["producer"]["instance"]
@@ -297,7 +297,7 @@ def test_validate_module(tmp_path):
     mod.write_text(
         "from msgspec import Struct\n"
         "from substrate.termination import threshold_count\n"
-        "from substrate.kernel.producer import Producer\nfrom substrate.kernel.topology import Initial, Topology\n"
+        "from substrate.producer.definition import Producer\nfrom substrate.topology.definition import Initial, Topology\n"
         "class E(Struct, frozen=True):\n    n: int\n"
         "async def p(_):\n    yield E(n=1)\n"
         "_p = Producer(p, (E,))\n"
@@ -346,9 +346,9 @@ def test_stats_reads_writer_stats_sidecar(tmp_path):
 
 _VALIDATE_MODULE = """
 from msgspec import Struct
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger, Once
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger, Once
 from substrate.termination import all_completed
 class Note(Struct, frozen=True):
     text: str
@@ -373,7 +373,7 @@ class _DeadReference:
     # a Registrable whose Trigger subscribes to a kind no Producer declares and no `external` names
     def to_registration(self):
         from dataclasses import replace
-        from substrate.kernel.envelope import Subscription
+        from substrate.event import Subscription
 
         reg = good.to_registration()
         live = reg.triggers[0]

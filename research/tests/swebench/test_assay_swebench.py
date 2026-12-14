@@ -16,7 +16,7 @@ import json
 import pytest
 
 from research.assay.oracle import EXTERNAL_GRADER
-from substrate.assay_format import (
+from substrate.evaluation.assay_format import (
     REASON_CONTAINER_CRASHED,
     REASON_DOCKER_ERROR,
     REASON_FIREWALL_VIOLATION,

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """The SWE-bench matrix wiring — suite assembly + arm topology build (no Docker, no model)."""
 
-from substrate.kernel.topology import Topology
+from substrate.topology.definition import Topology
 import pytest
 
 from research.assay.suite import BASELINE, FULL

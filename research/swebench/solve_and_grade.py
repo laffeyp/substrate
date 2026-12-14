@@ -13,7 +13,7 @@ from typing import Any
 
 from research.swebench.solver.assemble import swebench_repair_topology
 from substrate import Topology, any_of, quiescence, threshold_count
-from substrate.agents.model_call import Responder
+from substrate.models.model_call import Responder
 
 
 def swebench_solve_and_grade_topology(

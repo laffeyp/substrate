@@ -42,7 +42,7 @@ from substrate import read_record
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.assay import run_arm_on_case  # noqa: E402
-from substrate.assay_format import CellSource  # noqa: E402
+from substrate.evaluation.assay_format import CellSource  # noqa: E402
 from research.assay.coding import coding_suite  # noqa: E402
 from research.assay.coding_problems import coding_problem_bank  # noqa: E402
 from research.assay.preregistration import fingerprint as _fingerprint  # noqa: E402
@@ -138,7 +138,7 @@ _CONFIG_FP = ""
 
 def _print_report() -> None:
     from research.assay.cells import write_report_file
-    from substrate.assay_format import read_rows
+    from substrate.evaluation.assay_format import read_rows
     from research.assay.statistics import equivalence_power_floor
 
     if not CELLS.exists():

@@ -8,26 +8,26 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from ..kernel.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
-from ..kernel.producer import Producer
-from ..kernel.topology import Initial, Topology
-from ..kernel.trigger import Trigger
-from ..kernel.errors import BusLockedError, ProducerNotFound
-from ..kernel.termination import quiescence
-from ..termination import threshold_count
-from ..kernel.runtime import Runtime
-from ..kernel.trigger import PerEvent
-from ..views import KindCount
-from ..record_views.provenance import trace_ancestry, view_at
-from ..record_views.divergence import first_divergence
-from ..replay import replay
-from ..kernel.log.record_reader import read_record
+from .._support.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
+from ..producer.definition import Producer
+from ..topology.definition import Initial, Topology
+from ..trigger import Trigger
+from .._support.errors import BusLockedError, ProducerNotFound
+from ..termination.policy import quiescence
+from ..termination.recipes import threshold_count
+from ..runtime.execution import Runtime
+from ..trigger import PerEvent
+from ..view.standard import KindCount
+from ..record.projections.provenance import trace_ancestry, view_at
+from ..record.projections.divergence import first_divergence
+from ..record.replay import replay
+from ..record.record_reader import read_record
 from .result import CheckResult, Status
 from .run_checks import BASIC, COUNTER, CountReached
 
 
 async def check_10_locking(root: Path) -> CheckResult:
-    from ..kernel.log import locking
+    from ..record import locking
 
     persist = root.parent / "c10-persist"
     fd = locking.acquire_lock(persist, start_time=time.time())

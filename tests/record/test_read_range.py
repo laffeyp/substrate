@@ -9,12 +9,12 @@ from typing import Any
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_range
-from substrate.kernel.errors import RecordGapError
-from substrate.kernel.log import record_reader as reader_mod
-from substrate.kernel.log import record_writer as record_mod
-from substrate.kernel.log.record_reader import read_record, sealed_segments
-from substrate.kernel.log.record_writer import RecordWriter
+from substrate.record.record_reader import read_range
+from substrate._support.errors import RecordGapError
+from substrate.record import record_reader as reader_mod
+from substrate.record import record_writer as record_mod
+from substrate.record.record_reader import read_record, sealed_segments
+from substrate.record.record_writer import RecordWriter
 
 
 def _write(root: Path, n: int, monkeypatch: pytest.MonkeyPatch) -> None:

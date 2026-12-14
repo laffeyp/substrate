@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 
 USAGE = ModelUsage(model="stub", prompt_tokens=3, completion_tokens=2, wall_ms=0, estimated=True)
 

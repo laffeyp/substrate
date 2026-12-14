@@ -13,9 +13,9 @@ from typing import Any
 
 import msgspec
 
-from substrate.composition import Embedded
-from substrate.kernel.producer import Producer
-from substrate.kernel.topology import Initial, Topology
+from substrate.producer.embedded import Embedded
+from substrate.producer.definition import Producer
+from substrate.topology.definition import Initial, Topology
 
 
 class Ping(msgspec.Struct, frozen=True):

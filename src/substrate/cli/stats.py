@@ -8,7 +8,7 @@ from pathlib import Path
 
 import click
 
-from substrate.kernel.log.sidecar import read_sidecar
+from substrate.record.sidecar import read_sidecar
 
 from . import main
 from ._common import (

@@ -9,7 +9,7 @@ import pytest
 from click.testing import CliRunner
 
 from substrate.cli import main
-from substrate.kernel.runtime import Runtime
+from substrate.runtime.execution import Runtime
 from tests.support.pause_resume import pause_resume_topology
 
 

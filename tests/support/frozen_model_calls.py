@@ -6,8 +6,8 @@ live code; it is the 'before.' Mirrors the pre*.py snapshot convention."""
 
 import asyncio
 
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelUsage, Responder, joined_prompt
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage, Responder, joined_prompt
 
 
 def _has_system_channel(responder: object) -> bool:

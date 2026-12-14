@@ -29,11 +29,11 @@ from pathlib import Path
 import msgspec
 
 from substrate import Runtime, read_record
-from substrate.agents.ollama.responder import OllamaResponder
-from substrate.agents.tool_loop.model_step import model_step
-from substrate.agents.tool_loop.topology import tool_loop_topology
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.topologies.tool_loop.model_step import model_step
+from substrate.topologies.tool_loop.topology import tool_loop_topology
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.suite import file_and_shell_suite
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 

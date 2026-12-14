@@ -19,16 +19,16 @@ gated @realmodel walkthroughs, not here — the same dual-mode boundary every to
 
 from msgspec import Struct
 
-from substrate.termination import all_completed
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.record_views.divergence import first_divergence
-from substrate.agents.model_call import ModelRequest
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.ollama.responder import OllamaResponder
-from substrate.agents.model_call import ModelUsage
+from substrate.termination.recipes import all_completed
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.record.projections.divergence import first_divergence
+from substrate.models.model_call import ModelRequest
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.models.model_call import ModelUsage
 
 _PROMPT = "compute the joint cost"
 

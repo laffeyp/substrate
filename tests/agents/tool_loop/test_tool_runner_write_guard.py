@@ -8,11 +8,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from substrate.agents.tool_loop.events import ToolResult
-from substrate.agents.tool_loop.tool_runner import tool_runner
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.agents.tools.tool import Tool
+from substrate.topologies.tool_loop.events import ToolResult
+from substrate.topologies.tool_loop.tool_runner import tool_runner
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.suite import file_and_shell_suite
+from substrate.tools.tool import Tool
 
 
 def _suite(root: Path) -> dict[str, Tool]:

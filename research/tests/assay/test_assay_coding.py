@@ -11,7 +11,7 @@ model does.
 from research.assay.coding import CodingProblem, coding_oracle, coding_suite
 from research.assay.coding_problems import coding_problem_bank
 from research.assay.oracle import EXTERNAL_GRADER
-from substrate.agents.patterns.coding_flow.gate import (
+from substrate.topologies.coding_flow.gate import (
     parse_artifacts,
     run_gate,
     sanitize_candidate_artifacts,
@@ -56,7 +56,7 @@ def test_provenance_detects_a_tampered_margin():
     import hashlib
     import json as _json
 
-    from substrate.assay_format import provenance_status
+    from substrate.evaluation.assay_format import provenance_status
 
     cfg = {"strong_model": "s", "weak_models": ["w"], "trials": 10, "margin": 0.1}
     fp = hashlib.sha256(_json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12]

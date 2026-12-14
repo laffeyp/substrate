@@ -15,8 +15,8 @@ exercised.
 
 from __future__ import annotations
 
-from substrate.kernel.subscription_index import SubscriptionIndex
-from substrate.kernel.envelope import Event, ProducerRef, Subscription
+from substrate.runtime.subscription_index import SubscriptionIndex
+from substrate.event import Event, ProducerRef, Subscription
 
 
 def _scan(subs: list[Subscription], event: Event) -> list[int]:

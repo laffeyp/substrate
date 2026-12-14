@@ -9,9 +9,9 @@ from typing import Any
 
 import click
 
-from substrate.kernel.kinds import RUN_FINALISED
-from substrate.kernel.log.live import attach
-from substrate.kernel.log.record_reader import read_record
+from substrate._support.kinds import RUN_FINALISED
+from substrate.record.live import attach
+from substrate.record.record_reader import read_record
 
 from . import main
 from ._common import (

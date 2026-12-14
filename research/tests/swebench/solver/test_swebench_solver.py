@@ -10,9 +10,9 @@ tests that drove only it."""
 import subprocess
 from pathlib import Path
 
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
 from research.swebench.solver.assemble import swebench_repair_topology
 
 _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>>>>>>> REPLACE\n"

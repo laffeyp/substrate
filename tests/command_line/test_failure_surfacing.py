@@ -12,14 +12,14 @@ from pathlib import Path
 from click.testing import CliRunner
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.producer import Producer
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.termination import quiescence
+from substrate.record.record_reader import read_record
+from substrate.producer.definition import Producer
+from substrate.topology.definition import Initial, Topology
+from substrate.termination.policy import quiescence
 from substrate.cli import main
 from substrate.cli._common import EXIT_FAILED, EXIT_OK
-from substrate.testing import normalize
-from substrate.testing import pin_frames
+from substrate.testing_support.assertions import normalize
+from substrate.testing_support.assertions import pin_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
@@ -41,9 +41,9 @@ _good_topology = Topology(
 _GOOD = f"{__file__}:_good_topology"
 
 _BROKEN = """
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
 from msgspec import Struct
 
 

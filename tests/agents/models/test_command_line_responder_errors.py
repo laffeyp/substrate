@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.command_line.responder import CommandLineResponder
-from substrate.agents.model_call import ModelRequest
-from substrate.kernel.errors import describe_error
+from substrate.models.command_line.responder import CommandLineResponder
+from substrate.models.model_call import ModelRequest
+from substrate._support.errors import describe_error
 
 
 async def test_cli_names_a_missing_working_folder(tmp_path: Path) -> None:

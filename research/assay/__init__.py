@@ -9,7 +9,7 @@ session (docs/benchmarking/benchmarking-design-round1.md §8.4). Sprint 2 ships 
 later sprints add the control-ran conformance check and the control plane (Suite / Arm / Trial /
 Report).
 
-Layering: research imports `substrate` and `substrate.agents` by public name and the `research`
+Layering: research imports `substrate` and `substrate.models` by public name and the `research`
 modules beside it; nothing in the `substrate` package imports research.
 """
 

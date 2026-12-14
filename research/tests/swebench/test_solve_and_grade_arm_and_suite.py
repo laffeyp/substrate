@@ -18,7 +18,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from substrate.kernel.topology import Topology
+from substrate.topology.definition import Topology
 
 
 def _fixture_repo() -> str:

@@ -27,7 +27,7 @@ from typing import Any
 from research.swebench.harness import HarnessOutcome, run_swebench_one
 from research.swebench.solver.records import GradeResult, SelectedPatch
 from substrate import Once, Producer, Trigger
-from substrate.assay_format import Verdict as _V
+from substrate.evaluation.assay_format import Verdict as _V
 
 _Factory = Callable[[], Any]
 

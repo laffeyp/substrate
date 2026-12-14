@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.tools import file_tools
-from substrate.agents.tools.file_tools import MAX_GLOB_HITS, MAX_GREP_HITS, Glob, Grep, glob, grep
-from substrate.agents.tools.tool import ToolCancelled
-from substrate.agents.testing.tool_arguments import cancel_ctx
+from substrate.tools import file_tools
+from substrate.tools.file_tools import MAX_GLOB_HITS, MAX_GREP_HITS, Glob, Grep, glob, grep
+from substrate.tools.tool import ToolCancelled
+from substrate.testing_support.tool_arguments import cancel_ctx
 
 
 def test_glob_over_a_tree_larger_than_the_cap_stops_at_the_cap(tmp_path: Path) -> None:

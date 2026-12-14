@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.agents.patterns.code_review.ci_configuration import ci_configuration
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topologies.code_review.ci_configuration import ci_configuration
 from tests.support.trigger_firings import firings
 
 

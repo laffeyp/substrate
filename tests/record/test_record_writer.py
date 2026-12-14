@@ -7,10 +7,10 @@ manifest-is-advisory / segments-are-authoritative invariant (§3.5)."""
 
 import pytest
 
-import substrate.kernel.log.record_writer as record
-from substrate.kernel.errors import RecordGapError
-from substrate.kernel.log.record_reader import read_record, recover_open_segment
-from substrate.kernel.log.record_writer import Always, RecordWriter
+import substrate.record.record_writer as record
+from substrate._support.errors import RecordGapError
+from substrate.record.record_reader import read_record, recover_open_segment
+from substrate.record.record_writer import Always, RecordWriter
 
 
 def _env(seq, kind="K"):

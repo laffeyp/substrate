@@ -3,10 +3,10 @@
 
 import pytest
 
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.errors import BusLockedError
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate._support.errors import BusLockedError
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
 from tests.kernel.robustness_topologies import (
     big_resolved_topo,
     cooldown_topo,
@@ -20,7 +20,7 @@ async def test_persistent_lock_blocks_a_second_runtime(tmp_path):
     root = tmp_path / "persist"
     import time as _time
 
-    from substrate.kernel.log import locking
+    from substrate.record import locking
 
     fd = locking.acquire_lock(root, start_time=_time.time())
     try:

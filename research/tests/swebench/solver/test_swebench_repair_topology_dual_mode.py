@@ -20,8 +20,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
 from research.swebench.solver.assemble import swebench_repair_topology
 
 _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
@@ -72,7 +72,7 @@ def test_responders_none_defaults_to_deterministic(tmp_path):
 def test_responders_explicit_list_still_works(tmp_path):
     import asyncio
 
-    from substrate.agents.deterministic_responder import DeterministicResponder
+    from substrate.models.deterministic_responder import DeterministicResponder
 
     repo = _fixture_repo(tmp_path)
     files = ["m.py"]

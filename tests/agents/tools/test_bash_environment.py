@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.tools.shell_tool import Bash
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools.shell_tool import Bash
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 from tests.support.python_home import BUNDLE
 

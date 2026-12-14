@@ -18,7 +18,7 @@ from __future__ import annotations
 import pytest
 from msgspec import Struct
 
-from substrate.termination import all_completed
+from substrate.termination.recipes import all_completed
 from research.assay import (
     BASELINE,
     PASS,
@@ -29,11 +29,11 @@ from research.assay import (
     build_report,
     run_suite,
 )
-from substrate.agents.model_call import ModelRequest
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.agents.ollama.responder import OllamaResponder
-from substrate.agents.model_call import ModelUsage
+from substrate.models.model_call import ModelRequest
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.models.model_call import ModelUsage
 
 pytestmark = pytest.mark.realmodel
 

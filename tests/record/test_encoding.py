@@ -6,13 +6,13 @@ import math
 
 import pytest
 
-from substrate.kernel.encoding import (
+from substrate._support.encoding import (
     NonCanonicalValueError,
     canonical_bytes,
     content_hash,
     sha256_hex,
 )
-from substrate.kernel.envelope import Event, ProducerRef
+from substrate.event import Event, ProducerRef
 
 
 def test_key_order_independence_is_deterministic():

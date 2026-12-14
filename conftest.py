@@ -66,7 +66,7 @@ def _event_gist(env: dict[str, object]) -> str:
 
 
 def _follow_records(tmp_path: Path, name: str, stop: "threading.Event", started: float) -> None:
-    from substrate.kernel.log.live import attach
+    from substrate.record.live import attach
 
     followers: dict[Path, object] = {}
 

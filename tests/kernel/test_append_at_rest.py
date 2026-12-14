@@ -16,16 +16,16 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.kinds import RUN_FINALISED, RUN_STARTED, TERMINATION_MATCHED, VOCAB_VERSION
-from substrate.kernel.errors import BusLockedError
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.producer import Producer
-from substrate.kernel.external_event import RecordNotAtRestError, append_at_rest
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.termination import Decision
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.registration import RegistrationError
+from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate._support.kinds import RUN_FINALISED, RUN_STARTED, TERMINATION_MATCHED, VOCAB_VERSION
+from substrate._support.errors import BusLockedError
+from substrate.record.record_reader import read_record
+from substrate.producer.definition import Producer
+from substrate.runtime.external_event import RecordNotAtRestError, append_at_rest
+from substrate.runtime.execution import Runtime
+from substrate.termination.policy import Decision
+from substrate.topology.definition import Initial, Topology
+from substrate.topology.registration import RegistrationError
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 

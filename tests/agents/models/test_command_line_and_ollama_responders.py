@@ -5,8 +5,8 @@ import pytest
 
 
 async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> None:
-    from substrate.agents.command_line.responder import CommandLineResponder
-    from substrate.agents.model_call import ModelRequest
+    from substrate.models.command_line.responder import CommandLineResponder
+    from substrate.models.model_call import ModelRequest
 
     echo = CommandLineResponder(["python3", "-c", "import sys; print('cli:' + sys.stdin.read())"])
     assert (await echo.respond(ModelRequest(prompt="hello"))).text == "cli:hello"
@@ -21,7 +21,7 @@ async def test_cli_responder_shells_any_command_line_model_and_fails_loud() -> N
 
 
 def test_ollama_base_url_env_lets_a_run_reach_ollama_across_a_boundary(monkeypatch) -> None:
-    from substrate.agents.ollama.responder import OllamaResponder
+    from substrate.models.ollama.responder import OllamaResponder
 
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434")
     assert OllamaResponder("m")._endpoint == "http://host.docker.internal:11434/api/chat"

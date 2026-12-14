@@ -13,12 +13,12 @@ import json
 from pathlib import Path
 
 import msgspec
-from substrate.agents.testing.tool_arguments import golden_tool_schema
+from substrate.testing_support.tool_arguments import golden_tool_schema
 from tests.support.tool_bytes import GOLDEN_SCHEMAS
 
-from substrate.agents.tools.tool import Tool
-from substrate.agents.tools import tool_arguments as T
-from substrate.agents.tools.tool_arguments import (
+from substrate.tools.tool import Tool
+from substrate.tools import tool_arguments as T
+from substrate.tools.tool_arguments import (
     arguments_schema,
     named_to_positional,
     ollama_tools,
@@ -26,10 +26,10 @@ from substrate.agents.tools.tool_arguments import (
     required_parameters,
     schema_for,
 )
-from substrate.agents.testing.calculator import CALCULATOR
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.testing_support.calculator import CALCULATOR
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 _GOLDEN = json.loads(GOLDEN_SCHEMAS.read_text())

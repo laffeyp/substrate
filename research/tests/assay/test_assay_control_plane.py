@@ -13,7 +13,7 @@ directly.
 import pytest
 from msgspec import Struct
 
-from substrate.termination import all_completed
+from substrate.termination.recipes import all_completed
 from research.assay import (
     BASELINE,
     FAIL,
@@ -29,11 +29,11 @@ from research.assay import (
     exact_mcnemar_p,
     run_suite,
 )
-from substrate.agents.model_call import ModelRequest
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelUsage
+from substrate.models.model_call import ModelRequest
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage
 
 
 class _Final(Struct, frozen=True):

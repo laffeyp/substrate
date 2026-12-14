@@ -6,8 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-import substrate.kernel.log.framing as framing
-from substrate.kernel.errors import CRCMismatchError, FrameTooLargeError, TornFrameError
+import substrate.record.framing as framing
+from substrate._support.errors import CRCMismatchError, FrameTooLargeError, TornFrameError
 
 
 def _env(seq, payload=None):
@@ -100,7 +100,7 @@ def test_property_frame_then_recover_roundtrips(seqs):
 def test_crc_splice_is_byte_identical_to_full_reencode():
     import rfc8785
 
-    from substrate.kernel.encoding import to_canonical_builtins
+    from substrate._support.encoding import to_canonical_builtins
 
     cases = [
         {

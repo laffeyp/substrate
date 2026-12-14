@@ -9,8 +9,8 @@ failure), (c) the summary tally, and (d) that it accepts both a root path and an
 of envelopes — the inspect-surface contract.
 """
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.record_views.narration import narrate, narration_summary
+from substrate.record.record_reader import read_record
+from substrate.record.projections.narration import narrate, narration_summary
 from tests.record.support import committed_record
 
 REC = committed_record("fan_out_and_cancel")
@@ -262,8 +262,8 @@ def test_summary_counts_failures_on_a_broken_run() -> None:
 
 
 def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanation() -> None:
-    from substrate.record_views.provenance import explain_producer, trace_ancestry
-    from substrate.kernel.log.read_model import Record
+    from substrate.record.projections.provenance import explain_producer, trace_ancestry
+    from substrate.record.read_model import Record
 
     rec = Record.open(REC)
     assert list(narrate(rec, lifecycle=True)) == list(narrate(REC, lifecycle=True))
@@ -277,9 +277,9 @@ def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanati
 
 
 def test_a_path_reads_the_record_once_and_a_record_not_again(monkeypatch) -> None:
-    import substrate.kernel.log.read_model as read_model
-    from substrate.record_views.provenance import trace_ancestry
-    from substrate.kernel.log.read_model import Record
+    import substrate.record.read_model as read_model
+    from substrate.record.projections.provenance import trace_ancestry
+    from substrate.record.read_model import Record
 
     reads = []
     real = read_model._read_record_raw

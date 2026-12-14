@@ -24,16 +24,16 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import Once
-from substrate.termination import all_completed
-from substrate.kernel.topology import Fragment, Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.route import Route, Slot
-from substrate.kernel.trigger import Trigger
-from substrate.views import kind_buffer
-from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import Once
+from substrate.termination.recipes import all_completed
+from substrate.topology.definition import Fragment, Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.route import Route, Slot
+from substrate.trigger import Trigger
+from substrate.view.standard import kind_buffer
+from substrate.models.deterministic_responder import DeterministicResponder
 
 from tests.support.typed_ensemble import (
     Candidate,

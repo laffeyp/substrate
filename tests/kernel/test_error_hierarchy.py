@@ -3,7 +3,7 @@
 
 
 def test_public_exception_hierarchy_is_rooted_at_substrate_error():
-    from substrate.kernel.errors import (
+    from substrate._support.errors import (
         BusLockedError,
         FsyncError,
         InputTypeError,
@@ -13,8 +13,8 @@ def test_public_exception_hierarchy_is_rooted_at_substrate_error():
         SubstrateError,
         UnsupportedPlatformError,
     )
-    from substrate.kernel.registration import RegistrationError
-    from substrate.replay import ReplayError
+    from substrate.topology.registration import RegistrationError
+    from substrate.record.replay import ReplayError
 
     for cls in (
         BusLockedError,

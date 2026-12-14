@@ -16,8 +16,8 @@ a tmpdir so a fresh test box works without a pre-existing `~/.substrate/ci-fixtu
 from __future__ import annotations
 
 from research.swebench.solver.ci_configuration import swebench_repair_ci
-from substrate.kernel.topology import Topology
-from substrate.kernel.log.record_reader import read_record
+from substrate.topology.definition import Topology
+from substrate.record.record_reader import read_record
 
 
 def test_swebench_repair_factory_returns_a_topology(monkeypatch, tmp_path):

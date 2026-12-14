@@ -11,9 +11,9 @@ from pathlib import Path
 
 import click
 
-from substrate.kernel.errors import BusLockedError, UnsupportedPlatformError
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.registration import RegistrationError
+from substrate._support.errors import BusLockedError, UnsupportedPlatformError
+from substrate.runtime.execution import Runtime
+from substrate.topology.registration import RegistrationError
 
 from . import main
 from ._common import (

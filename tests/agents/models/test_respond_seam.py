@@ -17,11 +17,11 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.agents.command_line.responder import CommandLineResponder
-from substrate.agents.ensemble_responder import EnsembleResponder
-from substrate.agents.rate_limit import ProviderQuota, RateLimitedResponder
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.agents.rate_limit import SemaphorePool
+from substrate.models.command_line.responder import CommandLineResponder
+from substrate.models.ensemble_responder import EnsembleResponder
+from substrate.models.rate_limit import ProviderQuota, RateLimitedResponder
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.models.rate_limit import SemaphorePool
 from tests.support.frozen_model_calls import call_responder_metered
 
 _PROMPT = "summarise the three retry paths and say which one failed"

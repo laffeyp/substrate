@@ -42,9 +42,9 @@ from substrate import (
     quiescence,
     threshold_count,
 )
-from substrate.agents.model_call import ModelUsage, Responder
-from substrate.agents.patterns.best_of_n import best_of_n_fragment
-from substrate.agents.patterns.best_of_n.contracts import Exhausted, Solved, Verdict
+from substrate.models.model_call import ModelUsage, Responder
+from substrate.topologies.best_of_n import best_of_n_fragment
+from substrate.topologies.best_of_n.contracts import Exhausted, Solved, Verdict
 
 _Factory = Callable[[], Any]
 
@@ -184,7 +184,7 @@ def swebench_repair_topology(
     firewall_instance: Any = None,
 ) -> Topology:
     if responders is None:
-        from substrate.agents.deterministic_responder import DeterministicResponder
+        from substrate.models.deterministic_responder import DeterministicResponder
 
         responders = [DeterministicResponder(seed=i) for i in range(n)]
     if firewall_instance is not None:

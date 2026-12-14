@@ -3,14 +3,14 @@
 
 import pytest
 
-from substrate.kernel.names import ViewName
-from substrate.kernel.envelope import Subscription
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.registration import RegistrationError
-from substrate.kernel.view import View
-from substrate.testing import assert_event
+from substrate._support.names import ViewName
+from substrate.event import Subscription
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topology.definition import Initial, Topology
+from substrate.topology.registration import RegistrationError
+from substrate.view.definition import View
+from substrate.testing_support.assertions import assert_event
 from tests.kernel.robustness_topologies import (
     bad_final_payload_topo,
     count_three_producer,

@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.tools.shell_tool import (
+from substrate.tools.shell_tool import (
     Bash,
     BashOutput,
     BashStop,
@@ -25,9 +25,9 @@ from substrate.agents.tools.shell_tool import (
     bash_stop,
     bash_tasks,
 )
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.testing.tool_arguments import positional
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.testing_support.tool_arguments import positional
 
 
 def _alive(pid: int) -> bool:

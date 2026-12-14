@@ -47,12 +47,6 @@ dev = [
   "mypy", "ruff==0.15.17", "hypothesis", "coverage",
   "import-linter",                  # enforces the F-API-6 cli-imports-only-api contract (below)
   "httpx",                          # so dev + CI type-check/test the [openai-compat] reference adapter
-  # Sprint 304: the published implementations the language measures are checked against. Tests
-  # only; the measure library itself imports none of them. textstat is left out on purpose: its
-  # wheel installs a top-level `tests` package that shadows this repo's; the comparison script
-  # runs it with `uv run --with textstat==0.7.13`.
-  "lexicalrichness", "nolds", "powerlaw", "cmudict",
-  "river",                          # sprint 305: Page-Hinkley reference
 ]
 openai-compat = ["httpx"]           # optional extra; kernel imports none of these
 # The SWE-bench confirmatory + host + agent scripts hard-import `datasets` (HuggingFace, to
@@ -92,7 +86,7 @@ asyncio_mode = "auto"
 # pytest-asyncio 1.4 warns while this is unset; "function" (its announced future default) gives each
 # async fixture a fresh loop (UI sprint 107).
 asyncio_default_fixture_loop_scope = "function"
-testpaths = ["tests", "examples/tests", "research/tests"]
+testpaths = ["tests", "research/tests"]
 # Every run ends with one line per test that did not pass (failed, error, skipped, xfail, xpass)
 # and its reason, so a run that skips a test names it however its output is cut.
 addopts = "-ra"
@@ -152,9 +146,9 @@ max-doc-length = 100
 [tool.ruff.lint.per-file-ignores]
 # Tests assert, write scratch paths, exec fixtures and open local URLs by design.
 "tests/**" = ["S101", "S102", "S108", "S310", "S110", "BLE001"]
-"src/substrate/agents/testing/**" = ["S101"]
+"src/substrate/testing_support/**" = ["S101"]
 "scripts/**" = ["S101", "S108", "S310", "S311"]
-"examples/**" = ["S101"]
+"src/substrate/examples/**" = ["S101"]
 "examples/tests/**" = ["S102", "S108", "S310", "S110", "BLE001"]
 "research/**" = ["S101"]
 "research/tests/**" = ["S108"]
@@ -178,61 +172,118 @@ ignore_missing_imports = true
 module = "datasets"
 ignore_missing_imports = true
 
-# Enforced by `uv run lint-imports` (import-linter), run in CI. The src layout means the
-# package must be importable; the editable install (`uv pip install -e`) provides that.
+# Exact replacement for Substrate's existing import-linter section.
+# Primitive implementations are concrete leaves because producer/view/topology/termination
+# now also contain public facades and higher-level helpers. Root/public facades remain
+# outside the layer groups, as substrate.__init__ did before. Import chains THROUGH a facade
+# still count: core implementations cannot use it to reach a forbidden helper or CLI.
+# Runtime and _support contain only core modules and are protected as complete packages.
+# Predicate.definition (Predicate plus the existing completed recipe) and Context are
+# intentionally core after extraction; the typed builder only assembles that core representation.
+# No generic layering redesign is introduced.
 [tool.importlinter]
 root_package = "substrate"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "building blocks: each unit imports only units below it"
+name = "building blocks: preserve the mapped dependency layers"
 type = "layers"
 layers = [
   "substrate.cli",
-  "substrate.conformance | substrate.testing",
-  "substrate.record_views | substrate.replay",
-  "substrate.composition | substrate.joins | substrate.predicates | substrate.termination | substrate.views | substrate.failure | substrate.home | substrate.assay_format",
-  "substrate.kernel",
+  "substrate.conformance | substrate.testing_support.assertions",
+  "substrate.record.projections | substrate.record.replay",
+  "substrate.producer.embedded | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.failure | substrate.installation.home | substrate.evaluation.assay_format",
+  "substrate._support : substrate.bus : substrate.context : substrate.event : substrate.predicate.definition : substrate.producer.definition : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.route : substrate.runtime : substrate.termination.policy : substrate.topology.builder : substrate.topology.definition : substrate.topology.registration : substrate.trigger : substrate.view.definition",
 ]
 ignore_imports = []
 
 [[tool.importlinter.contracts]]
-name = "building blocks import no agent library, measure, example or research"
+name = "core implementations remain closed to helpers and higher layers"
 type = "forbidden"
-source_modules = ["substrate.kernel", "substrate.composition", "substrate.joins",
-  "substrate.predicates", "substrate.termination", "substrate.views", "substrate.failure",
-  "substrate.home", "substrate.assay_format", "substrate.replay", "substrate.testing",
-  "substrate.record_views", "substrate.conformance", "substrate.cli"]
-forbidden_modules = ["substrate.agents", "substrate.language", "examples", "research"]
-
-[[tool.importlinter.contracts]]
-name = "kernel is closed"
-type = "forbidden"
-source_modules = ["substrate.kernel"]
-forbidden_modules = ["substrate.composition", "substrate.views", "substrate.termination",
-  "substrate.joins", "substrate.predicates", "substrate.replay", "substrate.record_views",
-  "substrate.failure", "substrate.home", "substrate.assay_format", "substrate.cli",
-  "substrate.conformance", "substrate.language", "substrate.agents"]
+source_modules = [
+  "substrate._support",
+  "substrate.bus",
+  "substrate.context",
+  "substrate.event",
+  "substrate.predicate.definition",
+  "substrate.producer.definition",
+  "substrate.record.blobstore",
+  "substrate.record.framing",
+  "substrate.record.inputs",
+  "substrate.record.live",
+  "substrate.record.locking",
+  "substrate.record.read_model",
+  "substrate.record.record_reader",
+  "substrate.record.record_writer",
+  "substrate.record.sidecar",
+  "substrate.route",
+  "substrate.runtime",
+  "substrate.termination.policy",
+  "substrate.topology.builder",
+  "substrate.topology.definition",
+  "substrate.topology.registration",
+  "substrate.trigger",
+  "substrate.view.definition",
+]
+forbidden_modules = [
+  "substrate.producer.embedded",
+  "substrate.topology.join",
+  "substrate.termination.recipes",
+  "substrate.view.standard",
+  "substrate.producer.failure",
+  "substrate.installation.home",
+  "substrate.evaluation.assay_format",
+  "substrate.record.projections",
+  "substrate.record.replay",
+  "substrate.conformance",
+  "substrate.testing_support",
+  "substrate.cli",
+  "substrate.models",
+  "substrate.tools",
+  "substrate.topologies",
+  "substrate.examples",
+  "research",
+]
 allow_indirect_imports = false
 
 [[tool.importlinter.contracts]]
-name = "no product module imports the agent library's test doubles"
+name = "general computation imports no adapters, concrete topologies, examples or research"
 type = "forbidden"
-source_modules = [
-  "substrate.agents.command_line", "substrate.agents.deterministic_responder",
-  "substrate.agents.ensemble_responder", "substrate.agents.model_call",
-  "substrate.agents.model_capabilities", "substrate.agents.ollama", "substrate.agents.patterns",
-  "substrate.agents.rate_limit", "substrate.agents.token_count", "substrate.agents.tool_loop",
-  "substrate.agents.tools", "substrate.assay_format", "substrate.cli", "substrate.composition",
-  "substrate.conformance", "substrate.failure", "substrate.home", "substrate.joins",
-  "substrate.kernel", "substrate.language", "substrate.predicates",
-  "substrate.record_views", "substrate.replay", "substrate.termination",
-  "substrate.testing", "substrate.views",
-]
-forbidden_modules = ["substrate.agents.testing"]
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger", "substrate.route", "substrate.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate._support", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.failure", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance"]
+forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "substrate.examples", "research"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "nothing in the package imports examples or research"
+name = "production code imports no test support"
+type = "forbidden"
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger", "substrate.route", "substrate.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate._support", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.failure", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance", "substrate.models", "substrate.tools", "substrate.topologies", "substrate.cli"]
+forbidden_modules = ["substrate.testing_support"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "adapters import no product topology, examples or CLI"
+type = "forbidden"
+source_modules = ["substrate.models", "substrate.tools"]
+forbidden_modules = ["substrate.topologies", "substrate.examples", "substrate.cli", "research"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "reusable topologies import no examples, research or CLI"
+type = "forbidden"
+source_modules = ["substrate.topologies"]
+forbidden_modules = ["substrate.examples", "research", "substrate.cli"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "public package does not import private UI or research"
 type = "forbidden"
 source_modules = ["substrate"]
-forbidden_modules = ["examples", "research"]
+forbidden_modules = ["topologies", "launch", "daemon", "server", "orchestration", "research"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "examples do not import CLI"
+type = "forbidden"
+source_modules = ["substrate.examples"]
+forbidden_modules = ["substrate.cli"]
+allow_indirect_imports = true

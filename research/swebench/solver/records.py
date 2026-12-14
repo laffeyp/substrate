@@ -18,7 +18,7 @@ import enum
 
 from msgspec import Struct
 
-from substrate.agents.patterns.best_of_n.contracts import (
+from substrate.topologies.best_of_n.contracts import (
     Candidate,
     Draft,
     Exhausted,

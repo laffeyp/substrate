@@ -9,9 +9,9 @@ the spawn forest with lifecycle spans, the concurrency the spans encode, and the
 
 import pathlib
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.errors import RecordIncompleteError, SubstrateError
-from substrate.record_views.graph import run_graph, topology_graph
+from substrate.record.record_reader import read_record
+from substrate._support.errors import RecordIncompleteError, SubstrateError
+from substrate.record.projections.graph import run_graph, topology_graph
 from tests.record.support import committed_record
 
 FAN_OUT = committed_record("fan_out_and_cancel")

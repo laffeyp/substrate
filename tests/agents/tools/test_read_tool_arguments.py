@@ -17,17 +17,17 @@ from typing import Any
 
 import msgspec
 import pytest
-from substrate.agents.testing.tool_arguments import (
+from substrate.testing_support.tool_arguments import (
     assert_schema_matches_literal,
     cancel_ctx,
     golden_tool_schema,
 )
 from tests.support.host_tools import requires_sips
-from substrate.agents.testing.tool_arguments import at_root, mask_root
+from substrate.testing_support.tool_arguments import at_root, mask_root
 from tests.support.tool_bytes import GOLDEN_SCHEMAS
-from substrate.agents.testing.tool_arguments import observe
+from substrate.testing_support.tool_arguments import observe
 
-from substrate.agents.tools.file_tools import (
+from substrate.tools.file_tools import (
     MAX_GLOB_HITS,
     MAX_GREP_HITS,
     Glob,
@@ -35,12 +35,12 @@ from substrate.agents.tools.file_tools import (
     ListDir,
     ReadFile,
 )
-from substrate.agents.tools.image_tools import FetchUrlImage, ReadImage
-from substrate.agents.tools.tool import Tool, as_boolean
-from substrate.agents.tools.tool_arguments import arguments_schema, decode_arguments
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools.image_tools import FetchUrlImage, ReadImage
+from substrate.tools.tool import Tool, as_boolean
+from substrate.tools.tool_arguments import arguments_schema, decode_arguments
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 

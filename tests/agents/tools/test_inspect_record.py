@@ -16,18 +16,18 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.producer import Producer
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, Topology
-from substrate.agents.tools.record_tools import (
+from substrate.record.record_reader import read_record
+from substrate.producer.definition import Producer
+from substrate.runtime.execution import Runtime
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, Topology
+from substrate.tools.record_tools import (
     cap_tokens,
     make_inspect_record,
     sign_cursor,
     verify_cursor,
 )
-from substrate.agents.testing.tool_arguments import run_decoded
+from substrate.testing_support.tool_arguments import run_decoded
 
 
 class Verdict(Struct, frozen=True):

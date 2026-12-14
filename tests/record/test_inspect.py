@@ -9,19 +9,19 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.record_views.provenance import explain_producer, trace_ancestry, view_at
-from substrate.record_views.divergence import first_divergence
-from substrate.termination import threshold_count
-from substrate.kernel.termination import quiescence
-from substrate.views import KindCount
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
-from substrate.record_views.provenance import decisions_between
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import PerEvent
+from substrate.record.projections.provenance import explain_producer, trace_ancestry, view_at
+from substrate.record.projections.divergence import first_divergence
+from substrate.termination.recipes import threshold_count
+from substrate.termination.policy import quiescence
+from substrate.view.standard import KindCount
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate._support.errors import ProducerNotFound, SequenceOutOfRange
+from substrate.record.projections.provenance import decisions_between
 
 
 class CountReached(Struct, frozen=True):
@@ -274,7 +274,7 @@ async def test_first_divergence_excludes_measured_us_on_quarantine(tmp_path):
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None
 
 
-from substrate.kernel.termination import Decision, TerminationPolicy  # noqa: E402
+from substrate.termination.policy import Decision, TerminationPolicy  # noqa: E402
 
 
 def _raising_finalisation_topo():
@@ -312,7 +312,7 @@ async def test_first_divergence_normalizes_finalisation_payload_dropped(tmp_path
 
 
 def test_error_sentinel_is_class_preserving():
-    from substrate.record_views.divergence import error_sentinel
+    from substrate.record.projections.divergence import error_sentinel
 
     assert error_sentinel("ValueError('boom at /tmp/x')") == "<ValueError>"
     assert error_sentinel("finalisation callback raised: RuntimeError(...)") == "<RuntimeError>"

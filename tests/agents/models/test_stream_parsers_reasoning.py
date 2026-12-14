@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from substrate.agents.command_line.stream_parsers import (
+from substrate.models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
     CURSOR_STREAM_JSON,
@@ -16,7 +16,7 @@ from substrate.agents.command_line.stream_parsers import (
     StreamUsage,
     parser_for,
 )
-from substrate.agents.testing.claude_harness_lines import (
+from substrate.testing_support.claude_harness_lines import (
     CLAUDE_LINES,
     FINAL,
     INTERIM,

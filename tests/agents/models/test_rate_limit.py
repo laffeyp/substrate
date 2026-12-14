@@ -24,8 +24,8 @@ import asyncio
 import httpx
 import pytest
 
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage, ProviderStatusError
-from substrate.agents.rate_limit import (
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage, ProviderStatusError
+from substrate.models.rate_limit import (
     OllamaQuota,
     ProviderQuota,
     ProviderRateLimited,
@@ -128,7 +128,7 @@ def test_wrapper_honours_retry_after_header(gates):
         sleeps.append(delay)
 
     async def _run():
-        import substrate.agents.rate_limit as rl_module
+        import substrate.models.rate_limit as rl_module
 
         real_sleep = asyncio.sleep
         rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
@@ -185,7 +185,7 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
     healthy.respond = _tracked_respond  # type: ignore[assignment,method-assign]
 
     async def _run():
-        import substrate.agents.rate_limit as rl_module
+        import substrate.models.rate_limit as rl_module
 
         real_sleep = asyncio.sleep
         rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
@@ -290,7 +290,7 @@ async def test_only_a_provider_status_error_is_retried(
     async def fake_sleep(delay: float) -> None:
         slept.append(delay)
 
-    monkeypatch.setattr("substrate.agents.rate_limit.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("substrate.models.rate_limit.asyncio.sleep", fake_sleep)
     inner = _RaisingResponder(error)
     wrapper = RateLimitedResponder(
         inner,
@@ -315,7 +315,7 @@ async def test_a_503_without_retry_after_backs_off_by_doubling(
     async def fake_sleep(delay: float) -> None:
         slept.append(delay)
 
-    monkeypatch.setattr("substrate.agents.rate_limit.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("substrate.models.rate_limit.asyncio.sleep", fake_sleep)
     inner = _Failing429Responder(retry_after=None, status=503)
     wrapper = RateLimitedResponder(
         inner,

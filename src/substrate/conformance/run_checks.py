@@ -10,7 +10,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..kernel.kinds import (
+from .._support.kinds import (
     PREDICATE_QUARANTINED,
     PRODUCER_COMPLETED,
     PRODUCER_EMITTED_INVALID,
@@ -22,19 +22,19 @@ from ..kernel.kinds import (
     RunStatus,
 )
 
-from ..kernel.producer import Producer
-from ..kernel.topology import Initial, Topology
-from ..kernel.trigger import Trigger
-from ..composition import Embedded, EmbeddedInput
-from ..kernel.termination import Decision, TerminationPolicy, quiescence
-from ..termination import threshold_count
-from ..kernel.external_event import append_at_rest
-from ..kernel.runtime import Runtime
-from ..kernel.trigger import Once, PerEvent
-from ..kernel.lifecycle import ProducerFailed
-from ..record_views.divergence import first_divergence
-from ..replay import replay
-from ..kernel.log.record_reader import read_record
+from ..producer.definition import Producer
+from ..topology.definition import Initial, Topology
+from ..trigger import Trigger
+from ..producer.embedded import Embedded, EmbeddedInput
+from ..termination.policy import Decision, TerminationPolicy, quiescence
+from ..termination.recipes import threshold_count
+from ..runtime.external_event import append_at_rest
+from ..runtime.execution import Runtime
+from ..trigger import Once, PerEvent
+from ..runtime.lifecycle_events import ProducerFailed
+from ..record.projections.divergence import first_divergence
+from ..record.replay import replay
+from ..record.record_reader import read_record
 from .result import CheckResult, Status
 
 

@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.model_capabilities import ContextLengthUnknown
-from substrate.agents.ollama.responder import OllamaResponder
+from substrate.models.model_capabilities import ContextLengthUnknown
+from substrate.models.ollama.responder import OllamaResponder
 
 
 class _StubResponse:

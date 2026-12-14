@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
-from substrate.kernel.topology import Fragment
+from substrate.topology.definition import Fragment
 
 
 def test_best_of_n_fragment_returns_a_fragment_of_bodies() -> None:
-    from substrate.agents.patterns.best_of_n import best_of_n_fragment
+    from substrate.topologies.best_of_n import best_of_n_fragment
 
     async def _draft(_inp: object) -> object:
         yield None

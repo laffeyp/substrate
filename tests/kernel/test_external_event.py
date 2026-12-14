@@ -19,12 +19,12 @@ import pytest
 import rfc8785
 from msgspec import Struct
 
-from substrate.kernel.external_event import ExternalEvent, append_at_rest
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.producer import Producer
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.termination import quiescence
-from substrate.kernel.topology import Initial, RegistrationError, Topology
+from substrate.runtime.external_event import ExternalEvent, append_at_rest
+from substrate.record.record_reader import read_record
+from substrate.producer.definition import Producer
+from substrate.runtime.execution import Runtime
+from substrate.termination.policy import quiescence
+from substrate.topology.definition import Initial, RegistrationError, Topology
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 

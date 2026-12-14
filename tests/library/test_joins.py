@@ -11,11 +11,11 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.joins import Join
-from substrate.kernel.names import ViewName
-from substrate.kernel.trigger import Ctx
-from substrate.kernel.view import View
-from substrate.views import KindBuffer
+from substrate.topology.join import Join
+from substrate._support.names import ViewName
+from substrate.trigger import Ctx
+from substrate.view.definition import View
+from substrate.view.standard import KindBuffer
 
 
 class Verdict(Struct, frozen=True):

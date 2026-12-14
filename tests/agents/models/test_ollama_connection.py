@@ -11,11 +11,11 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from substrate.agents.model_call import ModelRequest, ProviderStatusError
-from substrate.agents.model_capabilities import IntrospectionUnavailable
-from substrate.agents.ollama.connection import post_chat, show_model, stream_chat
-from substrate.agents.ollama.responder import OllamaResponder
-from substrate.agents.rate_limit import ProviderQuota, RateLimitedResponder, SemaphorePool
+from substrate.models.model_call import ModelRequest, ProviderStatusError
+from substrate.models.model_capabilities import IntrospectionUnavailable
+from substrate.models.ollama.connection import post_chat, show_model, stream_chat
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.models.rate_limit import ProviderQuota, RateLimitedResponder, SemaphorePool
 
 ENDPOINT = "http://ollama.test/api/chat"
 OK = {"message": {"content": "hi"}, "done": True}
@@ -43,7 +43,7 @@ def _no_sleep(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def fake(delay: float) -> None:
         slept.append(delay)
 
-    monkeypatch.setattr("substrate.agents.ollama.connection.asyncio.sleep", fake)
+    monkeypatch.setattr("substrate.models.ollama.connection.asyncio.sleep", fake)
     return slept
 
 

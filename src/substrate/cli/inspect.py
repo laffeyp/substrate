@@ -8,10 +8,14 @@ import sys
 
 import click
 
-from substrate.kernel.errors import ProducerNotFound, SequenceOutOfRange
-from substrate.kernel.log.record_reader import read_record
-from substrate.record_views.provenance import decisions_between, explain_producer, trace_ancestry
-from substrate.record_views.divergence import first_divergence
+from substrate._support.errors import ProducerNotFound, SequenceOutOfRange
+from substrate.record.record_reader import read_record
+from substrate.record.projections.provenance import (
+    decisions_between,
+    explain_producer,
+    trace_ancestry,
+)
+from substrate.record.projections.divergence import first_divergence
 
 from . import main
 from ._common import (

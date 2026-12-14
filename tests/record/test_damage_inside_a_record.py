@@ -11,19 +11,19 @@ from typing import Any
 
 import pytest
 
-import substrate.kernel.log.record_writer as record_writer
-from substrate.kernel.errors import CRCMismatchError, SegmentDamagedError
-from substrate.kernel.external_event import append_at_rest
-from substrate.kernel.log import framing
-from substrate.kernel.log.live import LiveRecord
-from substrate.kernel.log.locking import acquire_lock, release_lock
-from substrate.kernel.log.record_reader import (
+import substrate.record.record_writer as record_writer
+from substrate._support.errors import CRCMismatchError, SegmentDamagedError
+from substrate.runtime.external_event import append_at_rest
+from substrate.record import framing
+from substrate.record.live import LiveRecord
+from substrate.record.locking import acquire_lock, release_lock
+from substrate.record.record_reader import (
     read_record,
     recover_and_read,
     recover_open_segment,
 )
-from substrate.kernel.log.record_writer import Always, RecordWriter
-from substrate.kernel.runtime import Runtime
+from substrate.record.record_writer import Always, RecordWriter
+from substrate.runtime.execution import Runtime
 from tests.kernel.test_append_at_rest import Note
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 

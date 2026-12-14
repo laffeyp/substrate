@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.agents.tool_loop.events import FinalAnswer
-from substrate.agents.tool_loop.model_step import model_step
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.topologies.tool_loop.events import FinalAnswer
+from substrate.topologies.tool_loop.model_step import model_step
 
 
 class _Done:

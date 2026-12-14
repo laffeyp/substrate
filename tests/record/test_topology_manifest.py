@@ -17,14 +17,14 @@ from typing import Any
 import msgspec
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.constants import INITIAL_TRIGGER_ID
-from substrate.kernel.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
-from substrate.kernel.errors import RecordIncompleteError
-from substrate.kernel.lifecycle import TopologyManifest
-from substrate.record_views.graph import topology_graph
-from substrate.kernel.log.read_model import Record
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate._support.limits import INITIAL_TRIGGER_ID
+from substrate._support.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
+from substrate._support.errors import RecordIncompleteError
+from substrate.runtime.lifecycle_events import TopologyManifest
+from substrate.record.projections.graph import topology_graph
+from substrate.record.read_model import Record
 from tests.record.support import TOPOLOGIES, committed_record
 
 _ALL = sorted(TOPOLOGIES)

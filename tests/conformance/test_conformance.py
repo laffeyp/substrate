@@ -34,7 +34,7 @@ async def test_check_6_is_deferred_not_pass():
 @pytest.mark.timeout(60)
 async def test_check_6_fails_on_a_level2_mismatch_not_masked_as_deferred():
     import substrate.conformance.run_checks as conf
-    from substrate.replay import HashMismatch, ReplayResult
+    from substrate.record.replay import HashMismatch, ReplayResult
 
     real_replay = conf.replay
 

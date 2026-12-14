@@ -12,31 +12,31 @@ import msgspec
 import pytest
 from msgspec import Struct
 
-import substrate.kernel.log.read_model as read_model
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.record_views.provenance import explain_producer
-from substrate.termination import any_of
-from substrate.kernel.termination import quiescence
-from substrate.views import PerKindLatest
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.kinds import LIFECYCLE_KINDS
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.kernel.view import View
-from substrate.kernel.names import ViewName
-from substrate.kernel.errors import ProducerNotFound
-from substrate.kernel.lifecycle import (
+import substrate.record.read_model as read_model
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import PerEvent
+from substrate.record.projections.provenance import explain_producer
+from substrate.termination.recipes import any_of
+from substrate.termination.policy import quiescence
+from substrate.view.standard import PerKindLatest
+from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate._support.kinds import LIFECYCLE_KINDS
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate.view.definition import View
+from substrate._support.names import ViewName
+from substrate._support.errors import ProducerNotFound
+from substrate.runtime.lifecycle_events import (
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerCompleted,
     ProducerStarted,
     RunStarted,
     TriggerFired,
 )
-from substrate.kernel.log.read_model import Record
-from substrate.kernel.envelope import Event
+from substrate.record.read_model import Record
+from substrate.event import Event
 from tests.record.support import TOPOLOGIES, committed_record
 
 CI_RECORD = committed_record("fan_out_and_cancel")

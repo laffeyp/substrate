@@ -25,9 +25,9 @@ Tests pin the row-level distinction:
 from __future__ import annotations
 
 
-from substrate.assay_format import Verdict
+from substrate.evaluation.assay_format import Verdict
 from research.swebench.oracles import swebench_log_projection_oracle
-from substrate.assay_format import (
+from substrate.evaluation.assay_format import (
     REASON_DOCKER_ERROR,
     REASON_GIT_ERROR,
     REASON_HARNESS_ERROR,

@@ -11,18 +11,18 @@ handed the View the stub, so a Trigger reading a field of it raised and was quar
 
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record, resolve_blob_payload
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.termination import any_of, pause_await_input
-from substrate.kernel.termination import quiescence
-from substrate.views import PerKindLatest
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.trigger import Ctx, Trigger
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.view import View
-from substrate.kernel.names import ViewName
+from substrate.record.record_reader import read_record, resolve_blob_payload
+from substrate.runtime.execution import Runtime
+from substrate.trigger import PerEvent
+from substrate.termination.recipes import any_of, pause_await_input
+from substrate.termination.policy import quiescence
+from substrate.view.standard import PerKindLatest
+from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate.trigger import Ctx, Trigger
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.view.definition import View
+from substrate._support.names import ViewName
 
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1
 
@@ -128,8 +128,8 @@ async def test_record_keeps_the_stub_and_resolve_redeems_it(tmp_path):
 
 
 async def test_follower_and_view_at_redeem_the_claim_check(tmp_path):
-    from substrate.kernel.log.live import attach
-    from substrate.record_views.provenance import view_at
+    from substrate.record.live import attach
+    from substrate.record.projections.provenance import view_at
 
     root = tmp_path / "run"
     await Runtime(root, persistent=True).run(topo)

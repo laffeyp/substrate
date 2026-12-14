@@ -25,7 +25,7 @@ from research.assay.cells import (
     suite_from_meta,
     write_report_file,
 )
-from substrate.assay_format import (
+from substrate.evaluation.assay_format import (
     CODING_ASSAY_KIND,
     SWEBENCH_ASSAY_KIND,
     read_cases_sidecar,

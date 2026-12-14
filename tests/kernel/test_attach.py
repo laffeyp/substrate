@@ -11,12 +11,12 @@ import os
 
 from msgspec import Struct
 
-from substrate.kernel.log.live import LiveRecord, attach
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.termination import threshold_count
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
+from substrate.record.live import LiveRecord, attach
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.termination.recipes import threshold_count
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
 
 
 class CountReached(Struct, frozen=True):
@@ -58,7 +58,7 @@ async def test_follow_stops_at_run_finalised(tmp_path):
 async def test_follower_ignores_a_partial_trailing_frame(tmp_path):
     root = tmp_path / "run"
     root.mkdir()
-    from substrate.kernel.log import framing
+    from substrate.record import framing
 
     complete = framing.frame(
         {"seq": 0, "kind": "X", "schema": "X@1", "producer": None, "t": 1.0, "payload": {"n": 1}}
@@ -77,7 +77,7 @@ async def test_follower_ignores_a_partial_trailing_frame(tmp_path):
 
 
 async def test_follow_across_a_segment_roll_no_duplicate_or_skipped_frames(tmp_path, monkeypatch):
-    import substrate.kernel.log.record_writer as record_mod
+    import substrate.record.record_writer as record_mod
 
     monkeypatch.setattr(record_mod, "SEGMENT_MAX_BYTES", 256)
 
@@ -133,7 +133,7 @@ async def test_follower_opens_files_read_only(tmp_path, monkeypatch):
         seen_flags.append(flags)
         return real_open(path, flags, *a, **k)
 
-    monkeypatch.setattr("substrate.kernel.log.live.os.open", spy_open)
+    monkeypatch.setattr("substrate.record.live.os.open", spy_open)
     live = attach(tmp_path / "run")
     live.read_new()
     assert seen_flags, "the follower opened at least one segment"

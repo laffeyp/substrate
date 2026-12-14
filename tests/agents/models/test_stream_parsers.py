@@ -20,8 +20,8 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.command_line.responder import CommandLineResponder
-from substrate.agents.command_line.stream_parsers import (
+from substrate.models.command_line.responder import CommandLineResponder
+from substrate.models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
     CURSOR_STREAM_JSON,
@@ -32,8 +32,8 @@ from substrate.agents.command_line.stream_parsers import (
     StreamUsage,
     parser_for,
 )
-from substrate.agents.model_call import ModelRequest
-from substrate.agents.testing.harness_stream_replay import FIXTURES, REPLAY, replaying
+from substrate.models.model_call import ModelRequest
+from substrate.testing_support.harness_stream_replay import FIXTURES, REPLAY, replaying
 
 
 def _parse(fmt: str, name: str) -> tuple[list[Any], str | None]:

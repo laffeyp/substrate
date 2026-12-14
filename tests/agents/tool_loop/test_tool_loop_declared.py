@@ -23,16 +23,19 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.record_views.divergence import all_divergences
-from substrate.kernel.topology import Topology
-from substrate.agents.tool_loop.tool_runner import tool_runner
+import substrate.examples
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.record.projections.divergence import all_divergences
+from substrate.topology.definition import Topology
+from substrate.topologies.tool_loop.tool_runner import tool_runner
 from tests.support.tool_loop import scripted_loop
-from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
+from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 
 _GOLDEN = Path(__file__).parent.parent.parent / "golden"
-_COMMITTED = Path(__file__).parents[3] / "examples" / "tool_loop" / "records" / "ci_mode.record"
+_COMMITTED = (
+    Path(substrate.examples.__file__).resolve().parent / "tool_loop" / "records" / "ci_mode.record"
+)
 
 
 def _name_map() -> dict[str, str]:

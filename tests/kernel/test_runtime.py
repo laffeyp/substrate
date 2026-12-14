@@ -7,15 +7,15 @@ sequence is asserted exactly (single-producer) or by event/count (concurrent).""
 
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.termination import threshold_count
-from substrate.kernel.termination import quiescence
-from substrate.testing import assert_event, assert_no_event, assert_sequence
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import PerEvent
+from substrate.termination.recipes import threshold_count
+from substrate.termination.policy import quiescence
+from substrate.testing_support.assertions import assert_event, assert_no_event, assert_sequence
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
 
 
 class CountReached(Struct, frozen=True):

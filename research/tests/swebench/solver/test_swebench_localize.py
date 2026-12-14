@@ -4,14 +4,14 @@
 producer is run in a minimal topology and the SuspectFiles / EditLocations records are the
 observable (#24)."""
 
-from substrate.termination import any_of, threshold_count
-from substrate.kernel.termination import quiescence
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelUsage
+from substrate.termination.recipes import any_of, threshold_count
+from substrate.termination.policy import quiescence
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage
 from research.swebench.solver.localize import (
     full_recall_at_k,
     localizer_factory,

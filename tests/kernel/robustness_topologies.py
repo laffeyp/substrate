@@ -4,16 +4,16 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.names import ViewName
-from substrate.kernel.envelope import Subscription
-from substrate.kernel.producer import Producer
-from substrate.kernel.termination import Decision, TerminationPolicy
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.trigger import Logical, PerEvent, PerKey, Trigger
-from substrate.kernel.view import View
-from substrate.termination import threshold_count
-from substrate.kernel.termination import quiescence
+from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate._support.names import ViewName
+from substrate.event import Subscription
+from substrate.producer.definition import Producer
+from substrate.termination.policy import Decision, TerminationPolicy
+from substrate.topology.definition import Initial, Topology
+from substrate.trigger import Logical, PerEvent, PerKey, Trigger
+from substrate.view.definition import View
+from substrate.termination.recipes import threshold_count
+from substrate.termination.policy import quiescence
 
 
 class Kind(StrEnum):

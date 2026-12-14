@@ -35,19 +35,19 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.kernel.kinds import PRODUCER_COMPLETED
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.termination import threshold_count
-from substrate.views import KindCount
-from ..kernel.topology import Initial, Topology
-from ..kernel.producer import Producer
-from ..kernel.trigger import Trigger
-from ..kernel.protocols import ViewShape
-from ..kernel.view import View
-from ..kernel.names import ViewName
-from ..kernel.log.record_writer import NoFsync
+from substrate._support.kinds import PRODUCER_COMPLETED
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import PerEvent
+from substrate.termination.recipes import threshold_count
+from substrate.view.standard import KindCount
+from ..topology.definition import Initial, Topology
+from ..producer.definition import Producer
+from ..trigger import Trigger
+from .._support.contracts import ViewShape
+from ..view.definition import View
+from .._support.names import ViewName
+from ..record.record_writer import NoFsync
 
 _BURST = 20_000
 

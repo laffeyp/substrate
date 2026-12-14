@@ -8,8 +8,8 @@ import sys
 
 import click
 
-from substrate.record_views.divergence import first_divergence
-from substrate.replay import replay as _replay
+from substrate.record.projections.divergence import first_divergence
+from substrate.record.replay import replay as _replay
 
 from . import main
 from ._common import (

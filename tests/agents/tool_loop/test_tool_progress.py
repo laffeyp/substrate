@@ -24,13 +24,13 @@ from pathlib import Path
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
 from tests.support.tool_loop import scripted_loop
-from substrate.agents.tool_loop.events import ToolProgress
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.topologies.tool_loop.events import ToolProgress
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 
@@ -98,9 +98,9 @@ async def test_bash_progress_stream_is_byte_identical_to_the_contextvar_era(tmp_
 def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_result(
     tmp_path: Path,
 ) -> None:
-    from substrate.agents.tools.background_tasks import TaskTable
-    from substrate.agents.tools.tool import ToolContext
-    from substrate.agents.tools.shell_tool import Bash, bash
+    from substrate.tools.background_tasks import TaskTable
+    from substrate.tools.tool import ToolContext
+    from substrate.tools.shell_tool import Bash, bash
 
     tasks = TaskTable(substrate_home() / "bash")
 

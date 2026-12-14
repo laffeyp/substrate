@@ -19,7 +19,8 @@ from typing import Any
 
 import msgspec
 
-from substrate.kernel import producer as _prod, topology as _topo
+from substrate.producer import definition as _prod
+from substrate.topology import definition as _topo
 
 
 class decl:

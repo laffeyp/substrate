@@ -22,27 +22,27 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.kinds import (
+from substrate._support.kinds import (
     PRODUCER_COMPLETED,
     PRODUCER_STARTED,
     RUN_STARTED,
     RunStatus,
     TERMINATION_MATCHED,
 )
-from substrate.kernel.errors import FrameTooLargeError
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.termination import Decision
-from substrate.kernel.trigger import PerEvent
-from substrate.record_views.graph import run_graph
-from substrate.record_views.narration import narrate
-from substrate.termination import pause_await_input, threshold_count
-from substrate.kernel.constants import BLOB_THRESHOLD_BYTES
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.kernel.log import framing
-from substrate.kernel.log.sidecar import read_sidecar
+from substrate._support.errors import FrameTooLargeError
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.termination.policy import Decision
+from substrate.trigger import PerEvent
+from substrate.record.projections.graph import run_graph
+from substrate.record.projections.narration import narrate
+from substrate.termination.recipes import pause_await_input, threshold_count
+from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate.record import framing
+from substrate.record.sidecar import read_sidecar
 
 
 class Note(Struct, frozen=True):
@@ -94,7 +94,7 @@ async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_p
 async def test_a_failed_append_consumes_no_seq(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate.kernel.log.record_writer import RecordWriter
+    from substrate.record.record_writer import RecordWriter
 
     real_append = RecordWriter.append
     state = {"failed": False}

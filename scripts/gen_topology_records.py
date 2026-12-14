@@ -29,9 +29,9 @@ SWEBENCH_REPAIR_RECORD = REPO / "research" / "swebench" / "solver" / "records" /
 
 
 def record_sources() -> dict[str, tuple[Callable[[], Topology], Path]]:
-    from examples.ci_configurations import CI_CONFIGURATIONS, record_path
+    from substrate.examples.ci_configurations import CI_CONFIGURATIONS, record_path
     from research.swebench.solver.ci_configuration import swebench_repair_ci
-    from substrate.agents.patterns.code_review.ci_configuration import RECORD, ci_configuration
+    from substrate.topologies.code_review.ci_configuration import RECORD, ci_configuration
 
     sources = {name: (factory, record_path(name)) for name, factory in CI_CONFIGURATIONS.items()}
     sources["code_review"] = (ci_configuration, RECORD)

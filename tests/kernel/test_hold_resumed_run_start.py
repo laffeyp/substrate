@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.testing import runtime_faults
-from substrate.kernel.runtime import Runtime
+from substrate.testing_support import runtime_faults
+from substrate.runtime.execution import Runtime
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 HOLD_SECONDS = 2.0

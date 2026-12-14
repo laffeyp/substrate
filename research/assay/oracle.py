@@ -26,7 +26,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from msgspec import Struct
 
-from substrate.assay_format import Verdict
+from substrate.evaluation.assay_format import Verdict
 
 Envelope = Mapping[str, Any]
 Record = Iterable[Envelope]

@@ -12,15 +12,15 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.log.sidecar import read_sidecar
-from substrate.kernel.runtime import Runtime
-from substrate.record_views.divergence import first_divergence
-from substrate.termination import threshold_count
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.trigger import Trigger
-from substrate.kernel.trigger import PerEvent
+from substrate.record.record_reader import read_record
+from substrate.record.sidecar import read_sidecar
+from substrate.runtime.execution import Runtime
+from substrate.record.projections.divergence import first_divergence
+from substrate.termination.recipes import threshold_count
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate.trigger import PerEvent
 
 
 class CountReached(Struct, frozen=True):

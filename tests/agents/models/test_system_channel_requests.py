@@ -9,8 +9,8 @@ Either way `PromptComposed.system` and `.text` are what the driver read.
 
 from __future__ import annotations
 
-from substrate.agents.command_line.responder import CommandLineResponder
-from substrate.agents.ollama.responder import OllamaResponder
+from substrate.models.command_line.responder import CommandLineResponder
+from substrate.models.ollama.responder import OllamaResponder
 
 
 def test_cli_call_with_and_without_a_flag() -> None:

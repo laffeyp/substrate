@@ -15,15 +15,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from substrate.agents.testing.tool_arguments import assert_schema_matches_literal
+from substrate.testing_support.tool_arguments import assert_schema_matches_literal
 from tests.support.tool_bytes import GOLDEN_SCHEMAS
-from substrate.agents.testing.tool_arguments import observe
+from substrate.testing_support.tool_arguments import observe
 
-from substrate.agents.testing.calculator import CALCULATOR
-from substrate.agents.tools.web_tools import WEB_FETCH_MAX_BYTES
+from substrate.testing_support.calculator import CALCULATOR
+from substrate.tools.web_tools import WEB_FETCH_MAX_BYTES
 
 from tests.support.tool_argument_suite import file_and_shell_tools
-from substrate.agents.testing.tool_argument_tables import pair, table_rows
+from substrate.testing_support.tool_argument_tables import pair, table_rows
 
 
 class _Page:

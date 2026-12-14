@@ -11,41 +11,41 @@ from typing import Any
 
 import msgspec
 import pytest
-from substrate.agents.testing.tool_arguments import (
+from substrate.testing_support.tool_arguments import (
     assert_schema_matches_literal,
     golden_tool_schema,
     outcome,
 )
-from substrate.agents.testing.tool_arguments import at_root, mask_root
+from substrate.testing_support.tool_arguments import at_root, mask_root
 from tests.support.tool_bytes import GOLDEN_SCHEMAS
-from substrate.agents.testing.tool_arguments import observe
+from substrate.testing_support.tool_arguments import observe
 
-from substrate.agents.tools.tool import Tool
-from substrate.agents.tools.file_tools import MAX_READ_LINES, ReadFile
-from substrate.agents.tools.tool_arguments import (
+from substrate.tools.tool import Tool
+from substrate.tools.file_tools import MAX_READ_LINES, ReadFile
+from substrate.tools.tool_arguments import (
     ARGUMENT_ERROR_KEY,
     arguments_schema,
     decode_arguments,
     parse_tool_call,
 )
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
-from substrate.agents.testing.tool_arguments import positional
-from substrate.agents.testing.calculator import CALCULATOR, Add, Mul
-from substrate.agents.tools.file_tools import EditFile, Glob, Grep, ListDir, WriteFile
-from substrate.agents.tools.image_tools import FetchUrlImage, ReadImage
-from substrate.agents.tools.shell_tool import (
+from substrate.testing_support.tool_arguments import positional
+from substrate.testing_support.calculator import CALCULATOR, Add, Mul
+from substrate.tools.file_tools import EditFile, Glob, Grep, ListDir, WriteFile
+from substrate.tools.image_tools import FetchUrlImage, ReadImage
+from substrate.tools.shell_tool import (
     BASH_DEFAULT_TIMEOUT_S,
     Bash,
     BashOutput,
     BashStop,
     BashTasks,
 )
-from substrate.agents.tools.tool_arguments import required_parameters
-from substrate.agents.tools.tool import as_boolean, positive_integer, resolve_path
-from substrate.agents.tools.web_tools import WebFetch
+from substrate.tools.tool_arguments import required_parameters
+from substrate.tools.tool import as_boolean, positive_integer, resolve_path
+from substrate.tools.web_tools import WebFetch
 from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
 
 

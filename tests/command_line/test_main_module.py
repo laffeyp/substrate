@@ -13,10 +13,10 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.kernel.producer import Producer
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.termination import quiescence
+from substrate.producer.definition import Producer
+from substrate.runtime.execution import Runtime
+from substrate.topology.definition import Initial, Topology
+from substrate.termination.policy import quiescence
 
 
 class _Tick(Struct, frozen=True):

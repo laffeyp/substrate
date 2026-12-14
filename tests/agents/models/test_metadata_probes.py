@@ -16,10 +16,10 @@ card-400 finding: no concrete driver carries both surfaces). Without this, the
 
 from __future__ import annotations
 
-from substrate.agents.command_line.responder import CommandLineResponder
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_capabilities import CommandMetadata, ModelIntrospection
-from substrate.agents.ollama.responder import OllamaResponder
+from substrate.models.command_line.responder import CommandLineResponder
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_capabilities import CommandMetadata, ModelIntrospection
+from substrate.models.ollama.responder import OllamaResponder
 
 
 def _ollama() -> OllamaResponder:

@@ -8,14 +8,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from examples.tool_loop import calculator
-from substrate.agents.testing.calculator import CALCULATOR
-from substrate.agents.tool_loop.topology import tool_loop_topology
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.agents.tools.tool import Tool
-from substrate.home import substrate_home
-from substrate.kernel.topology import Topology
+from substrate.examples.tool_loop import calculator
+from substrate.testing_support.calculator import CALCULATOR
+from substrate.topologies.tool_loop.topology import tool_loop_topology
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.suite import file_and_shell_suite
+from substrate.tools.tool import Tool
+from substrate.installation.home import substrate_home
+from substrate.topology.definition import Topology
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 SUITE = file_and_shell_suite(

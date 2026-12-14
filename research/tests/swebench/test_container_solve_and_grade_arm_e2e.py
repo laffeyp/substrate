@@ -22,8 +22,8 @@ import subprocess
 
 import pytest
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
 from research.swebench.matrix import _backend_topology_with_grade
 
 

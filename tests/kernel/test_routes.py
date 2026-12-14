@@ -6,15 +6,15 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.kernel.termination import quiescence
-from substrate.testing import assert_event
-from substrate.kernel.trigger import Ctx, Trigger
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.producer import Producer
-from substrate.kernel.route import Route, Slot
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.trigger import PerEvent
+from substrate.termination.policy import quiescence
+from substrate.testing_support.assertions import assert_event
+from substrate.trigger import Ctx, Trigger
+from substrate.topology.definition import Initial, Topology
+from substrate.producer.definition import Producer
+from substrate.route import Route, Slot
 
 
 class CountReached(Struct, frozen=True):

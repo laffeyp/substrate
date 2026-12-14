@@ -26,10 +26,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.record_views.divergence import all_divergences
-from substrate.kernel.topology import Topology
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.record.projections.divergence import all_divergences
+from substrate.topology.definition import Topology
 from research.swebench.solver.ci_configuration import swebench_repair_ci
 
 _NAME_MAP = Path(__file__).parent / "name_map_swebench_repair_384.json"

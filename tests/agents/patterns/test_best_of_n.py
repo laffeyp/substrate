@@ -14,9 +14,9 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.kernel.log.record_reader import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.agents.patterns.best_of_n import Verdict
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from substrate.topologies.best_of_n import Verdict
 from tests.support.best_of_n_parts import draft_factory, topology, validate_factory
 
 

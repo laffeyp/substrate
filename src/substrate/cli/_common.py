@@ -15,9 +15,9 @@ from typing import Any
 import click
 from rich.console import Console
 
-from substrate.kernel.kinds import FAILURE_KINDS
-from substrate.kernel.log.live import attach
-from substrate.kernel.log.record_reader import read_record
+from substrate._support.kinds import FAILURE_KINDS
+from substrate.record.live import attach
+from substrate.record.record_reader import read_record
 
 EXIT_OK = 0
 EXIT_FAILED = 1

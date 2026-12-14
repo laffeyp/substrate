@@ -25,7 +25,7 @@ from research.assay.suite import FULL, Arm  # noqa: E402
 from research.swebench.oracles import swebench_record_oracle  # noqa: E402
 from research.swebench.arms import solver_topology_from_payload  # noqa: E402
 from research.swebench.suite import prepare_swebench_case  # noqa: E402
-from substrate.agents.ollama.responder import OllamaResponder  # noqa: E402
+from substrate.models.ollama.responder import OllamaResponder  # noqa: E402
 from research.swebench.solver.firewall import firewall_check  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 8
