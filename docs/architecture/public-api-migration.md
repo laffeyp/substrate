@@ -22,9 +22,9 @@ implementation module.
 
 | Former source owner | Current owner |
 |---|---|
-| `kernel/types.py` | `event.py` |
+| `kernel/envelope.py` | `event.py` |
 | `kernel/bus.py` | `bus.py` |
-| Typed context inside the trigger module | `context.py` |
+| Typed context inside the trigger module | `trigger/context.py` |
 | Typed predicate alias inside the trigger module | `predicate/definition.py` |
 | Producer definition, embedding and failure helpers | `producer/` |
 | View definition and root view helpers | `view/` |

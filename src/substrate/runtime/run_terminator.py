@@ -3,7 +3,7 @@
 """How a run ends: consulting the TerminationPolicy, the stuck-quiescent guard, and the
 kernel-error terminal frame (technical §6.1, §6.3).
 
-The writer loop (substrate.kernel.bus.Bus) calls `consult` after each event and on each
+The writer loop (substrate.bus.Bus) calls `consult` after each event and on each
 quiescent idle poll, and `fail_stuck_quiescent` when the policy will never finalise. The
 Runtime calls `record_kernel_error` when the writer itself raises. Each is a decision about
 how the run ends, and each writes a terminal frame through the Bus. The terminator owns the

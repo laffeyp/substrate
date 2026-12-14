@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
 
 from .._support.kinds import PRODUCER_COMPLETED
-from ..context import Ctx
+from ..trigger.context import Ctx
 
 if TYPE_CHECKING:
     from ..producer.definition import Producer

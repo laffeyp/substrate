@@ -35,7 +35,7 @@ from typing import Any
 from substrate.trigger import PerEvent
 from substrate.view.standard import KindBuffer
 from ...models.model_call import ModelUsage
-from ...context import Ctx
+from ...trigger.context import Ctx
 from ...trigger import Trigger
 from ...topology.definition import Fragment
 from ...producer.definition import Producer

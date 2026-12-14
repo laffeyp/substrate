@@ -3,7 +3,7 @@
 """The standard TerminationPolicy recipes (kernel §8; F-TERM-1, F-LIFE-2).
 
 Named convenience constructors built on the kernel primitives `Decision`, `TermContext` and
-`TerminationPolicy` (`kernel/policies.py`). v0.1 ships the run-scoped recipes the reference
+`TerminationPolicy` (`termination/policy.py`). v0.1 ships the run-scoped recipes the reference
 topologies need.
 """
 

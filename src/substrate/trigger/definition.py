@@ -15,11 +15,11 @@ from typing import Any
 
 from msgspec import Struct
 
-from ._support.encoding import canonical_bytes
-from ._support.names import TriggerId, always, kebab
+from .._support.encoding import canonical_bytes
+from .._support.names import TriggerId, always, kebab
 from .context import Ctx
-from .event import Event
-from .predicate.definition import Predicate
+from ..event import Event
+from ..predicate.definition import Predicate
 
 
 class Logical(Struct, frozen=True):
@@ -103,7 +103,7 @@ FiringPolicy = Once | PerEvent | PerKey | WhileTrue
 
 from enum import StrEnum  # noqa: E402
 
-from .producer.definition import Producer  # noqa: E402
+from ..producer.definition import Producer  # noqa: E402
 
 
 from dataclasses import dataclass as _dataclass  # noqa: E402

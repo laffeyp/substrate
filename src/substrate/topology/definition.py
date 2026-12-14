@@ -33,7 +33,7 @@ from ..event import Subscription as _Subscription
 from .._support.names import always as _always_pred  # noqa: F401  (re-export stability)
 from ..producer.definition import Body as _Body, Producer as _Producer
 from ..route import Route as _Route
-from ..context import Ctx as _Ctx
+from ..trigger.context import Ctx as _Ctx
 from ..trigger import (
     Logical as _Logical,
     PerEvent as _PerEvent,

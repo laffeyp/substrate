@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING, Any, overload
 
 import msgspec
 
-from .event import ProducerRef
+from ..event import ProducerRef
 
 if TYPE_CHECKING:
-    from .route import Slot
-    from .view.definition import View
+    from ..route import Slot
+    from ..view.definition import View
 
 
 class Ctx[E]:
@@ -40,7 +40,7 @@ class Ctx[E]:
     def __getitem__[S](self, key: "Slot[S]") -> S | None: ...
 
     def __getitem__(self, key: Any) -> Any:
-        from .route import Slot
+        from ..route import Slot
 
         if isinstance(key, Slot):
             raw = self._raw.staged.get(key.wire_name)

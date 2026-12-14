@@ -25,7 +25,7 @@ from typing import Any
 import msgspec
 
 from substrate._support.contracts import TriggerContext
-from ..context import Ctx
+from ..trigger.context import Ctx
 from ..view.definition import View
 
 __all__ = ["Join"]

@@ -8,14 +8,14 @@ parent (`kind_by_instance`, `parent_by_instance`), the cancel-reason annotations
 (`cancel_reasons`), the per-instance began set, and the per-producer wall-clock and
 event-count budget enforcement. It exposes `live_instances()` — the instance -> kind map
 the session registry and the interrupt tests read to find a live model or tool — so no
-caller outside the kernel reaches into the run's private state for it.
+caller outside the runtime reaches into the run's private state for it.
 
 This is a behaviour-preserving extraction (Extract Class + Hide Delegate): every recorded
 frame is byte-identical to the Runtime-owned version — the ProducerStarted/Completed
 frames, the ProducerFailed budget block, and the ProducerCancelled cause are unchanged, and
 budget enforcement and cancellation ordering are unchanged. Only the HOME of the supervision
 state and jobs changed. The Runtime constructs one supervisor per run, wires it to the Bus,
-and delegates to it; the Bus submits a Producer's emissions through `_submit_emission` and
+and delegates to it; the Bus submits a Producer's emissions through `submit_emission` and
 starts scheduled Producers through the supervisor's `flush_scheduled`.
 """
 

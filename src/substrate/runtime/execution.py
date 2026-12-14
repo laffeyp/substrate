@@ -5,9 +5,9 @@
 One asyncio event loop. Exactly one writer driving the append cycle; N Producer tasks
 that emit by submitting to a credit-gated inbox (the credit pool = the admission bound;
 control/lifecycle messages bypass credits, so a full admission queue cannot starve them
-— technical §6.1). The Bus (substrate.kernel.bus.Bus) is the single writer: it owns
+— technical §6.1). The Bus (substrate.bus.Bus) is the single writer: it owns
 admission, submission, the writer loop, the sequence counter and the six-step append
-cycle. The ProducerSupervisor (substrate.kernel.supervisor.ProducerSupervisor) owns the
+cycle. The ProducerSupervisor (substrate.runtime.producer_supervisor.ProducerSupervisor) owns the
 Producer tasks, their wall-clock and event-count budgets, and cancellation. The Runtime
 owns the run lifecycle, locking, and termination; it constructs the Bus and the supervisor,
 wires them together, delegates each event to the Bus and each cancellation to the supervisor.

@@ -47,7 +47,7 @@ from substrate.view.standard import KindBuffer
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.ollama.responder import OllamaResponder
 from substrate.models.model_call import Responder, ModelRequest
-from substrate.context import Ctx
+from substrate.trigger.context import Ctx
 from substrate.trigger import Trigger
 from substrate.topology.definition import Fragment, Initial, Topology
 from substrate.producer.definition import Producer

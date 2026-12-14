@@ -13,9 +13,9 @@ simulation. Neither a model nor a user interface is required.
 | Producer | Typed input and output declaration around a computation | `producer/definition.py` |
 | Bus | Admission, serial append, projections, routes and trigger evaluation | `bus.py` |
 | View | A projection of preceding events | `view/definition.py`; standard projections in `view/standard.py` |
-| Context | The event and declared inputs a trigger can inspect | `context.py` |
+| Context | The event and declared inputs a trigger can inspect | `trigger/context.py` |
 | Predicate | The typed condition a trigger evaluates | `predicate/definition.py` |
-| Trigger | Event subscription, condition, input construction and firing policy | `trigger.py` |
+| Trigger | Event subscription, condition, input construction and firing policy | `trigger/definition.py` |
 | Route | Stage a value derived from an event for later producer input | `route.py` |
 | Termination | Pause or finish according to declared conditions | `termination/policy.py`, `termination/recipes.py` |
 | Topology | Validate and compose the complete declaration | `topology/definition.py`, `topology/registration.py`, `topology/join.py` |

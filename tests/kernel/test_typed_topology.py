@@ -46,6 +46,74 @@ from tests.support.typed_ensemble import (
 _NEGATIVES = Path(__file__).parent / "typed_topology_negatives.py"
 
 
+@pytest.mark.parametrize(
+    "first_module",
+    [
+        "substrate.predicate.definition",
+        "substrate.trigger.context",
+        "substrate.trigger.definition",
+        "substrate.trigger",
+    ],
+)
+@pytest.mark.parametrize("isolated_package", [False, True])
+def test_trigger_import_orders_and_exports(first_module: str, isolated_package: bool) -> None:
+    source = Path(__file__).resolve().parents[2] / "src"
+    script = """
+import importlib
+import sys
+import types
+from pathlib import Path
+from typing import get_args, get_origin
+
+source = Path(sys.argv[1])
+sys.path.insert(0, str(source))
+isolated = sys.argv[3] == "True"
+if isolated:
+    package = types.ModuleType("substrate")
+    package.__path__ = [str(source / "substrate")]
+    sys.modules["substrate"] = package
+
+importlib.import_module(sys.argv[2])
+facade = importlib.import_module("substrate.trigger")
+context = importlib.import_module("substrate.trigger.context")
+predicate = importlib.import_module("substrate.predicate.definition")
+definition = importlib.import_module("substrate.trigger.definition")
+assert Path(context.__file__).resolve() == source / "substrate/trigger/context.py"
+assert Path(definition.__file__).resolve() == source / "substrate/trigger/definition.py"
+expected = {
+    "Trigger", "Ctx", "Predicate", "Once", "PerEvent", "PerKey", "WhileTrue",
+    "Logical", "WallClock", "Cooldown", "FiringPolicy",
+}
+assert set(facade.__all__) == expected
+for name in expected:
+    owner = context if name == "Ctx" else predicate if name == "Predicate" else definition
+    value = getattr(facade, name)
+    assert value is getattr(owner, name)
+    assert facade.__dict__[name] is value
+arguments, result = get_args(predicate.Predicate.__value__)
+assert get_origin(arguments[0]) is context.Ctx
+assert result is bool
+try:
+    facade.missing_export
+except AttributeError:
+    pass
+else:
+    raise AssertionError("unknown trigger attribute was accepted")
+if not isolated:
+    import substrate
+    for name in expected.intersection(substrate.__all__):
+        assert getattr(substrate, name) is getattr(facade, name)
+print("staging source import-order and export identities passed")
+"""
+    proc = subprocess.run(
+        [sys.executable, "-I", "-c", script, str(source), first_module, str(isolated_package)],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "staging source import-order and export identities passed" in proc.stdout
+
+
 def _members() -> Mapping[str, DeterministicResponder]:
     return {
         f"m{i}": DeterministicResponder(seed=i, menu=["Paris", "Lyon", "Nice"]) for i in range(5)

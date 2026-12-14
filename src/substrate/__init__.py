@@ -25,7 +25,7 @@ from .installation.home import substrate_home
 from .topology.join import Join
 from .bus import Bus
 from ._support.limits import BLOB_THRESHOLD_BYTES
-from .context import Ctx
+from .trigger.context import Ctx
 from .event import BlobRef, Event, Subscription
 from ._support.errors import (
     BusLockedError,

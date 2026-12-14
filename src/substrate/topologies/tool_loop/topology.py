@@ -26,7 +26,7 @@ from substrate._support.names import ViewName
 from substrate.producer.definition import Producer
 from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
-from substrate.context import Ctx
+from substrate.trigger.context import Ctx
 from substrate.trigger import PerEvent, Trigger
 from substrate.view.definition import View
 from substrate.termination.recipes import any_of, threshold_count

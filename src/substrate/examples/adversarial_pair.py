@@ -34,7 +34,7 @@ from msgspec import Struct
 from substrate.trigger import PerEvent
 from substrate.termination.policy import quiescence
 from substrate.models.model_call import Responder, ModelRequest
-from substrate.context import Ctx
+from substrate.trigger.context import Ctx
 from substrate.trigger import Trigger
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
