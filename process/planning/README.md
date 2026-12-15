@@ -1,6 +1,6 @@
 # process/planning — index
 
-Current 2026-12-14: [completed paired refactor and final documents](../../../substrate-ui/process/planning/2026-12-13-topology-refactor-assessment/README.md); [new package-boundary research and plan](../../../substrate-ui/process/planning/2026-12-14-package-boundary/README.md). The prior boundary/stage sequences are superseded; remaining execution is WON'T DO. Unrelated feature statuses below were not re-audited.
+Current 2026-12-14: [completed paired refactor and final documents](../../../substrate-ui/process/planning/2026-12-13-substrate-and-substrate-ui-refactor/README.md); [new package-boundary research and plan](../../../substrate-ui/process/planning/2026-12-14-package-boundary/README.md). The prior boundary/stage sequences are superseded; remaining execution is WON'T DO. Unrelated feature statuses below were not re-audited.
 
 
 *Current as of 2026-11-20. One folder per piece of work, named by the date the work began and its subject. Each folder holds its documents, with earlier rounds of each in its `superseded/`. The current round of anything is the one at the folder top; this index carries the status. A new piece of work gets a folder and a row on the day its first document is written; its status changes when its closing document is written.*
