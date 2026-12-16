@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "checks": [
+    "dry-run leaves destination bytes/pointer unchanged",
+    "test lock metadata/source edition set only in temporary staging",
+    "historical0.8 unchanged",
+    "current pointer switched only in temporary staging",
+    "schema package byte-identical",
+    "runtime schema/rationale references rebased",
+    "source citation paths and hashes frozen",
+    "same metadata byte-idempotent",
+    "different locked output refused",
+    "missing staging flag refused"
+  ],
+  "scope": "Temporary checkout only. Synthetic test metadata is not production ratification. No repository vocabulary/current pointer changed."
+}

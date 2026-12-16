@@ -1,0 +1,1945 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:substrate:core-candidate:r2:lifecycle-data",
+  "title": "Substrate core r2 target lifecycle/data schemas",
+  "description": "Candidate exact target, not current production compatibility schema. Lifecycle @2; observed @1 evidence remains in integrated rationale. x-relations and x-boundary-validation are normative semantic checks beyond JSON Schema shape.",
+  "status": "candidate",
+  "locked": false,
+  "lifecycle_schema_version": 2,
+  "$ref": "#/$defs/LifecycleEnvelope",
+  "$defs": {
+    "CanonicalValue": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number",
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CanonicalValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CanonicalValue"
+          }
+        }
+      ],
+      "x-boundary-validation": "Python integer inputs must be within \u00b1(2^53-1), booleans checked before integers; Python floats finite. JSON Schema cannot distinguish a serialized integral float from a Python int; apply canonical_bytes admission check before serialization. Valid Unicode/RFC8785 encodability is also required."
+    },
+    "CanonicalObject": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/CanonicalValue"
+      }
+    },
+    "ContentHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "ProducerRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "instance",
+        "parent"
+      ],
+      "additionalProperties": false
+    },
+    "BlobRef": {
+      "type": "object",
+      "properties": {
+        "$blob": {
+          "$ref": "#/$defs/ContentHash"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "$blob",
+        "bytes"
+      ],
+      "additionalProperties": false
+    },
+    "ResumeConditionDescriptor": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!substrate\\.).+$"
+        }
+      },
+      "required": [
+        "producer",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "x-relation": "producer resolves to actual Producer in Topology; kind is an output schema declared by that same Producer; Runtime.resume Initial refers to that same actual Producer."
+    },
+    "Fingerprint": {
+      "type": "object",
+      "properties": {
+        "qualname": {
+          "type": "string",
+          "minLength": 1
+        },
+        "author_version": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/ContentHash"
+        }
+      },
+      "required": [
+        "qualname",
+        "author_version"
+      ],
+      "additionalProperties": false
+    },
+    "WallCap": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "number",
+          "maximum": 1.7976931348623157e+308,
+          "exclusiveMinimum": 0
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "limit",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "EventCap": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "limit",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Budget": {
+      "type": "object",
+      "properties": {
+        "wall_seconds": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WallCap"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_counts": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/EventCap"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "LogicalCooldown": {
+      "type": "object",
+      "properties": {
+        "basis": {
+          "const": "logical"
+        },
+        "appends": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "basis",
+        "appends"
+      ],
+      "additionalProperties": false
+    },
+    "WallClockCooldown": {
+      "type": "object",
+      "properties": {
+        "basis": {
+          "const": "wall-clock"
+        },
+        "seconds": {
+          "type": "number",
+          "maximum": 1.7976931348623157e+308,
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "basis",
+        "seconds"
+      ],
+      "additionalProperties": false,
+      "x-scope": "Historical/future descriptor only; target Topology validation rejects WallClock before leases/resources/IO."
+    },
+    "Cooldown": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/LogicalCooldown"
+        },
+        {
+          "$ref": "#/$defs/WallClockCooldown"
+        }
+      ]
+    },
+    "ProducerKindManifest": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemas": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CanonicalObject"
+          }
+        },
+        "deterministic": {
+          "type": "boolean"
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/Fingerprint"
+        },
+        "export_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minProperties": 1
+        },
+        "budget": {
+          "$ref": "#/$defs/Budget"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "schemas",
+        "deterministic",
+        "fingerprint"
+      ],
+      "additionalProperties": false,
+      "x-relations": [
+        "schemas maps declared kind to full JSON Schema; one version applies to this Producer declaration",
+        "export_map keys identify declared inner exported kinds; values name outer schemas declared by this Producer",
+        "Nested Producer requires its nonempty explicitly declared inner-kind\u2192outer-kind export_map. Select only mapped inner schemas and validate each transformed result against the mapped outer schema; ordinary Producer omits mapping. No inferred map from arbitrary transform code."
+      ]
+    },
+    "TriggerManifest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "__initial__",
+              "__resume__"
+            ]
+          }
+        },
+        "subscription": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "firing_policy": {
+          "enum": [
+            "Once",
+            "PerEvent",
+            "PerKey",
+            "WhileTrue"
+          ]
+        },
+        "starts": {
+          "type": "string",
+          "minLength": 1
+        },
+        "predicate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cooldown": {
+          "$ref": "#/$defs/LogicalCooldown"
+        }
+      },
+      "required": [
+        "id",
+        "subscription",
+        "firing_policy",
+        "starts",
+        "predicate",
+        "cooldown"
+      ],
+      "additionalProperties": false
+    },
+    "RouteManifest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "TopologyManifest": {
+      "type": "object",
+      "properties": {
+        "producer_kinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProducerKindManifest"
+          }
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TriggerManifest"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RouteManifest"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "predicates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "initial_producers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "producer_kinds",
+        "triggers",
+        "routes",
+        "views",
+        "predicates",
+        "slots",
+        "policies",
+        "initial_producers"
+      ],
+      "additionalProperties": false,
+      "x-relations": [
+        "identifiers unique within their category",
+        "Trigger.starts resolves Producer; Trigger.predicate resolves Predicate; Route.slot resolves Slot",
+        "all initial_producers resolve actual Producers; descriptor does not authorize executing them again on resume",
+        "manifest is descriptive projection, never another executable Topology",
+        "User Trigger IDs must not equal reserved __initial__ or __resume__, preserving root provenance.",
+        "No Topology-level exports aggregate at @2; exact typed export maps belong to each nested Producer, preventing ambiguous cross-Producer name merges."
+      ]
+    },
+    "RunConfig": {
+      "type": "object",
+      "properties": {
+        "fsync": {
+          "enum": [
+            "NoFsync",
+            "Interval",
+            "Always"
+          ]
+        },
+        "fsync_interval_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "admission": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "budget_us": {
+          "type": "number",
+          "maximum": 1.7976931348623157e+308,
+          "exclusiveMinimum": 0
+        },
+        "hysteresis_k": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "replay_ceiling": {
+          "const": "3a"
+        },
+        "vocab_version": {
+          "const": "0.9"
+        },
+        "blob_threshold_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "poll_interval_ms": {
+          "type": "number",
+          "maximum": 1.7976931348623157e+308,
+          "exclusiveMinimum": 0
+        },
+        "watchdog_seconds": {
+          "oneOf": [
+            {
+              "type": "number",
+              "maximum": 1.7976931348623157e+308,
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "fsync",
+        "admission",
+        "budget_us",
+        "hysteresis_k",
+        "replay_ceiling",
+        "vocab_version",
+        "blob_threshold_bytes",
+        "poll_interval_ms",
+        "watchdog_seconds"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "fsync": {
+                "const": "Interval"
+              }
+            },
+            "required": [
+              "fsync"
+            ]
+          },
+          "then": {
+            "required": [
+              "fsync_interval_ms"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "fsync_interval_ms"
+              ]
+            }
+          }
+        }
+      ],
+      "x-relation": "Actual target accepts Logical only and emits 3a; historical WallClock/3b configuration remains legacy read-only evidence. All effective values come from supplied components.",
+      "x-python-type": "RunConfiguration (schema key retained as RunConfig)"
+    },
+    "RunStarted": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topology": {
+          "$ref": "#/$defs/TopologyManifest"
+        },
+        "baseline": {
+          "$ref": "#/$defs/CanonicalObject"
+        },
+        "config": {
+          "$ref": "#/$defs/RunConfig"
+        },
+        "name": {
+          "type": "string"
+        },
+        "previous_run_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "run_id",
+        "topology",
+        "baseline",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "TriggerFired": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "trigger_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "firing_key": {
+              "$ref": "#/$defs/CanonicalValue"
+            },
+            "factory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "input_sha256": {
+              "$ref": "#/$defs/ContentHash"
+            },
+            "resolved_input": {
+              "$ref": "#/$defs/CanonicalValue"
+            }
+          },
+          "required": [
+            "trigger_id",
+            "firing_key",
+            "factory",
+            "instance",
+            "input_sha256",
+            "resolved_input"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "trigger_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "firing_key": {
+              "$ref": "#/$defs/CanonicalValue"
+            },
+            "factory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "input_sha256": {
+              "$ref": "#/$defs/ContentHash"
+            },
+            "input_blob": {
+              "$ref": "#/$defs/BlobRef"
+            }
+          },
+          "required": [
+            "trigger_id",
+            "firing_key",
+            "factory",
+            "instance",
+            "input_sha256",
+            "input_blob"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "x-relations": [
+        "hash of canonical resolved input must equal input_sha256; inline null is a real required value, not missing",
+        "trigger_id resolves Trigger or reserved __initial__/__resume__ root; root firing_key equals root id",
+        "factory resolves actual Producer; instance uniquely identifies selected invocation within Run",
+        "input passed to body is isolated canonical copy represented by exactly these bytes",
+        "After declared input decoding validates shape, kernel independently reconstructs from retained canonical bytes again. Body never receives a caller/decoder-cached mutable graph; frozen root Struct reconstructed to its concrete schema, ordinary JSON decoded fresh."
+      ]
+    },
+    "TriggerInputBuildFailed": {
+      "type": "object",
+      "properties": {
+        "trigger_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "firing_key": {
+          "$ref": "#/$defs/CanonicalValue"
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "trigger_id",
+        "firing_key",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "RouteInputBuildFailed": {
+      "type": "object",
+      "properties": {
+        "route_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "firing_key": {
+          "const": null
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "route_id",
+        "firing_key",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "InputBuildFailed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TriggerInputBuildFailed"
+        },
+        {
+          "$ref": "#/$defs/RouteInputBuildFailed"
+        }
+      ],
+      "x-relations": [
+        "Trigger branch: firing-policy callback/key extraction, builder, type/isolation/canonicalization may fail; no invocation selected by that failed attempt",
+        "Route branch: no contribution staged, other Routes and independently eligible Triggers continue",
+        "noncanonical attempted firing keys are diagnostic-safe-normalized before storing; no extra phase field is invented"
+      ]
+    },
+    "ProducerStarted": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "$ref": "#/$defs/ProducerRef"
+        }
+      },
+      "required": [
+        "producer"
+      ],
+      "additionalProperties": false,
+      "x-lifecycle": "Exactly one terminal for individually completed invocation while Bus accepts lifecycle events; Run terminal/pause/failed medium may leave Started unmatched because cleanup cannot append after terminal/pause. Resume does not restore old tasks. Run boundary does not fabricate per-invocation body outcome."
+    },
+    "ProducerCompleted": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "$ref": "#/$defs/ProducerRef"
+        }
+      },
+      "required": [
+        "producer"
+      ],
+      "additionalProperties": false
+    },
+    "ProducerEmittedInvalidEvent": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "$ref": "#/$defs/ProducerRef"
+        },
+        "reason": {
+          "enum": [
+            "unknown_kind",
+            "schema_violation",
+            "non_canonical_value"
+          ]
+        },
+        "raw_payload": {
+          "$ref": "#/$defs/CanonicalValue"
+        },
+        "at_path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "producer",
+        "reason",
+        "raw_payload"
+      ],
+      "additionalProperties": false,
+      "x-relations": [
+        "raw_payload is diagnostic-safe canonical representation, not an assertion original object was canonical",
+        "at_path included when boundary validation identifies one; malformed object must not make diagnostic serialization fail",
+        "invalid value never enters application history under its declared kind"
+      ]
+    },
+    "WallSecondsExceeded": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "const": "wall_seconds"
+        },
+        "limit": {
+          "type": "number",
+          "maximum": 1.7976931348623157e+308,
+          "exclusiveMinimum": 0
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "axis",
+        "limit",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "EventCountExceeded": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "const": "event_counts"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "axis",
+        "kind",
+        "limit",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "BudgetExceeded": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/WallSecondsExceeded"
+        },
+        {
+          "$ref": "#/$defs/EventCountExceeded"
+        }
+      ]
+    },
+    "ProducerFailed": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "producer": {
+              "$ref": "#/$defs/ProducerRef"
+            },
+            "error": {
+              "type": "string",
+              "minLength": 1
+            },
+            "inner_run_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "producer",
+            "error"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "producer": {
+              "$ref": "#/$defs/ProducerRef"
+            },
+            "error": {
+              "const": "budget_exceeded"
+            },
+            "budget_exceeded": {
+              "$ref": "#/$defs/BudgetExceeded"
+            }
+          },
+          "required": [
+            "producer",
+            "error",
+            "budget_exceeded"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "x-relations": [
+        "body-raised TimeoutError is ordinary failure; wall_seconds variant only own timeout expired",
+        "event cap counts yielded schema kind before submission; zero cap permits no emission",
+        "inner_run_id present only for identified inner failure, not arbitrary null",
+        "generic error text budget_exceeded alone does not establish budget expiration; discriminator is budget_exceeded object presence"
+      ]
+    },
+    "ProducerCancelled": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "$ref": "#/$defs/ProducerRef"
+        },
+        "cause": {
+          "type": "string"
+        },
+        "caller": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "producer"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "caller"
+            ]
+          },
+          "then": {
+            "required": [
+              "cause"
+            ]
+          }
+        }
+      ],
+      "x-relations": [
+        "cause and caller are open application/control labels, not closed enum; known cause policy or external does not exhaust domain",
+        "caller never serialized null; omit if unavailable",
+        "pre-start cancellation may emit Started+Cancelled without body entry",
+        "after terminal Bus closure host cleanup changes task state without writing post-terminal lifecycle frames"
+      ]
+    },
+    "InjectionApplied": {
+      "type": "object",
+      "properties": {
+        "route_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_input_slot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message_sha256": {
+          "$ref": "#/$defs/ContentHash"
+        },
+        "instance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_sha256": {
+          "$ref": "#/$defs/ContentHash"
+        },
+        "source_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "route_id",
+        "target_input_slot",
+        "message_sha256",
+        "instance",
+        "input_sha256",
+        "source_seq"
+      ],
+      "additionalProperties": false,
+      "x-relations": [
+        "emit only after successful input build explicitly consumes this staged contribution",
+        "instance/input_sha256 identify same successful TriggerFired; source_seq names Event whose Route transform produced the value",
+        "no firing, unconsumed slot read, predicate read, or failed builder produces this fact",
+        "apply transformation result hash; do not claim entire resolved input equals the contributed message"
+      ]
+    },
+    "PredicateQuarantined": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "predicate_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "trigger_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "k": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "reason": {
+              "const": "exception"
+            },
+            "measured_us": {
+              "const": 0.0
+            },
+            "error": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "predicate_id",
+            "trigger_id",
+            "k",
+            "reason",
+            "measured_us",
+            "error"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "predicate_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "trigger_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "k": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "reason": {
+              "const": "budget"
+            },
+            "measured_us": {
+              "type": "number",
+              "maximum": 1.7976931348623157e+308,
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "predicate_id",
+            "trigger_id",
+            "k",
+            "reason",
+            "measured_us"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "x-relations": [
+        "predicate_id is actual Predicate identity, trigger_id identifies consulting Trigger (observed code incorrectly duplicates Trigger id into both)",
+        "exception bypasses hysteresis; measured_us=0 is legacy no-measurement sentinel, not measured zero execution",
+        "budget branch measured_us exceeds effective budget after consecutive exceedances reach k; k is configured threshold",
+        "shared Predicate quarantine applies to actual Predicate across all referencing Triggers"
+      ]
+    },
+    "Decision": {
+      "enum": [
+        "continue",
+        "let-finish",
+        "finalise-run",
+        "cancel-others",
+        "pause-await-input"
+      ]
+    },
+    "TerminationMatched": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "policy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "enum": [
+                "let-finish",
+                "finalise-run",
+                "cancel-others"
+              ]
+            }
+          },
+          "required": [
+            "policy",
+            "decision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "policy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "const": "pause-await-input"
+            },
+            "resume_condition": {
+              "$ref": "#/$defs/ResumeConditionDescriptor"
+            }
+          },
+          "required": [
+            "policy",
+            "decision",
+            "resume_condition"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "policy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "enum": [
+                "let-finish",
+                "cancel-others"
+              ]
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subtree": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "policy",
+            "decision",
+            "scope",
+            "subtree"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "x-relations": [
+        "continue is valid policy return but emits no TerminationMatched",
+        "scope and subtree occur together only for scoped consequential decisions; scope is Producer name, subtree records explicit propagation choice",
+        "pause/finalise-run are run-only; pause condition resolves actual Producer/schema",
+        "cancel-others with no selected victim produces no cancellation claim",
+        "let-finish records transition to draining, rejects new scoped Trigger work, lets admitted/pending work finish, and only then permits run finalisation"
+      ]
+    },
+    "RunFinalisedNormal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "finalisation_payload": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/CanonicalValue"
+                },
+                {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "finalisation_payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "finalisation_payload_dropped": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "finalisation_payload_dropped"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RunFinalisedViewFailure": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "const": "view_failure"
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "reason",
+        "view",
+        "seq",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "RunFinalisedKernelError": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "const": "kernel_error"
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "reason",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "RunFinalisedStuckQuiescent": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "const": "stuck_quiescent"
+        },
+        "policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "reason",
+        "policy",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "RunFinalised": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RunFinalisedNormal"
+        },
+        {
+          "$ref": "#/$defs/RunFinalisedViewFailure"
+        },
+        {
+          "$ref": "#/$defs/RunFinalisedKernelError"
+        },
+        {
+          "$ref": "#/$defs/RunFinalisedStuckQuiescent"
+        }
+      ],
+      "x-relations": [
+        "normal outcome follows recorded finalising policy decision; empty object valid when no finalisation callback value",
+        "finalisation callback None means empty payload; canonical non-null result can be inline or outer offload; callback exception/noncanonical result yields dropped diagnostic, not false success payload",
+        "View failure terminal appended without re-invoking failed View; remaining reactions stop",
+        "failed medium produces no manufactured terminal; incomplete prefix is not success",
+        "stuck_quiescent must not fire while active input Producer, pending invocation, pending timer or eligible unfired Trigger exists"
+      ]
+    },
+    "LifecycleEnvelope": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.RunStarted"
+            },
+            "schema": {
+              "const": "substrate.RunStarted@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RunStarted"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.TriggerFired"
+            },
+            "schema": {
+              "const": "substrate.TriggerFired@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TriggerFired"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.InputBuildFailed"
+            },
+            "schema": {
+              "const": "substrate.InputBuildFailed@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/InputBuildFailed"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.ProducerStarted"
+            },
+            "schema": {
+              "const": "substrate.ProducerStarted@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProducerStarted"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.ProducerEmittedInvalidEvent"
+            },
+            "schema": {
+              "const": "substrate.ProducerEmittedInvalidEvent@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProducerEmittedInvalidEvent"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.ProducerCompleted"
+            },
+            "schema": {
+              "const": "substrate.ProducerCompleted@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProducerCompleted"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.ProducerFailed"
+            },
+            "schema": {
+              "const": "substrate.ProducerFailed@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProducerFailed"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.ProducerCancelled"
+            },
+            "schema": {
+              "const": "substrate.ProducerCancelled@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProducerCancelled"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.InjectionApplied"
+            },
+            "schema": {
+              "const": "substrate.InjectionApplied@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/InjectionApplied"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.PredicateQuarantined"
+            },
+            "schema": {
+              "const": "substrate.PredicateQuarantined@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PredicateQuarantined"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.TerminationMatched"
+            },
+            "schema": {
+              "const": "substrate.TerminationMatched@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TerminationMatched"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "substrate.RunFinalised"
+            },
+            "schema": {
+              "const": "substrate.RunFinalised@2"
+            },
+            "producer": {
+              "type": "null"
+            },
+            "t": {
+              "type": "number",
+              "minimum": -1.7976931348623157e+308,
+              "maximum": 1.7976931348623157e+308
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RunFinalised"
+                },
+                {
+                  "$ref": "#/$defs/BlobRef"
+                }
+              ]
+            },
+            "crc": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$"
+            }
+          },
+          "required": [
+            "seq",
+            "kind",
+            "schema",
+            "producer",
+            "t",
+            "payload"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "x-relations": [
+        "decode and validate hydrated payload against selected kind schema when outer payload is BlobRef",
+        "CRC is disk framing field; full lifecycle record validation uses framing checksum as well as this schema",
+        "sequence scoped to Bus history; run correlation derived from RunStarted boundaries, not extra repeated run_id field",
+        "all reserved facts validated before appending; application submissions never enter this trusted route"
+      ]
+    }
+  },
+  "wire_kinds": {
+    "substrate.RunStarted": {
+      "$ref": "#/$defs/RunStarted"
+    },
+    "substrate.TriggerFired": {
+      "$ref": "#/$defs/TriggerFired"
+    },
+    "substrate.InputBuildFailed": {
+      "$ref": "#/$defs/InputBuildFailed"
+    },
+    "substrate.ProducerStarted": {
+      "$ref": "#/$defs/ProducerStarted"
+    },
+    "substrate.ProducerEmittedInvalidEvent": {
+      "$ref": "#/$defs/ProducerEmittedInvalidEvent"
+    },
+    "substrate.ProducerCompleted": {
+      "$ref": "#/$defs/ProducerCompleted"
+    },
+    "substrate.ProducerFailed": {
+      "$ref": "#/$defs/ProducerFailed"
+    },
+    "substrate.ProducerCancelled": {
+      "$ref": "#/$defs/ProducerCancelled"
+    },
+    "substrate.InjectionApplied": {
+      "$ref": "#/$defs/InjectionApplied"
+    },
+    "substrate.PredicateQuarantined": {
+      "$ref": "#/$defs/PredicateQuarantined"
+    },
+    "substrate.TerminationMatched": {
+      "$ref": "#/$defs/TerminationMatched"
+    },
+    "substrate.RunFinalised": {
+      "$ref": "#/$defs/RunFinalised"
+    }
+  },
+  "sources": {
+    "emitters": [
+      "src/substrate/runtime/lifecycle_events.py",
+      "src/substrate/runtime/trigger_firing.py",
+      "src/substrate/runtime/run_start.py",
+      "src/substrate/runtime/run_manifest.py",
+      "src/substrate/runtime/producer_supervisor.py",
+      "src/substrate/runtime/run_finalisation.py",
+      "src/substrate/runtime/run_terminator.py",
+      "src/substrate/bus.py",
+      "src/substrate/runtime/payload_resolution.py",
+      "src/substrate/_support/encoding.py"
+    ],
+    "normative": [
+      "docs/specs/kernel_spec/v17.md",
+      "docs/specs/technical_spec/draft6.md",
+      "docs/specs/AMENDMENT-2026-10-09-input-isolation.md",
+      "process/BLACKBOARD.md:2026-12-14 user decisions"
+    ],
+    "target": "../final-state-r2/API.py.txt"
+  },
+  "safe_raw_contract": {
+    "status": "required",
+    "algorithm": [
+      "Try msgspec.to_builtins; if conversion fails, try guarded repr of original object.",
+      "Walk converted acyclic structure: retain canonical null/bool/string/safe-int/finite-float; map arrays recursively; stringify out-of-range integers, nonfinite floats, non-string keys and unsupported objects with guarded repr.",
+      "Guard repr exceptions, cycles and recursion failure. If any rendering or final canonical encoding fails, use the literal string <unrepresentable>. Never retry an unsafe repr to describe its own failure.",
+      "Check final value with canonical_bytes before embedding/offloading diagnostic. Preserve valid diagnostic structure where possible; fallback is diagnostic evidence, never valid application output."
+    ],
+    "observed_gap": "safe_raw and _stringify_non_canonical use unguarded repr and recursive traversal; conversion error path also reprs exception unguarded. This target closes failure of invalid-emission recording without claiming original malformed object is recoverable.",
+    "error_text": "Guard error __str__/repr too; fallback to exception type name when diagnostic formatting raises. Never let diagnostic text generation turn a specified failure into silent missing evidence."
+  },
+  "scope": {
+    "wall_clock_cooldown": "unsupported target; reject before resources, retain historical descriptor",
+    "replay_3b": "A1 deferral retained; NotImplementedError, no scheduler/substitution implementation in refactor"
+  },
+  "planned_runtime_vocabulary": {
+    "version": "0.9",
+    "lifecycle_schema_version": 2,
+    "status": "planned; not yet production locked",
+    "grammar": "process/signals/0.9.json",
+    "schema": "process/signals/0.9-lifecycle.schema.json",
+    "packaged_schema": "src/substrate/event/lifecycle-v2.schema.json",
+    "current_pointer": "process/signals/current.json -> 0.9.json",
+    "preserve": "all historical0.8 and @1 evidence unchanged",
+    "materialization": "record actual lock date/agent at implementation; rebase schema/rationale/source references for destination; package self-contained schema byte-identically"
+  }
+}

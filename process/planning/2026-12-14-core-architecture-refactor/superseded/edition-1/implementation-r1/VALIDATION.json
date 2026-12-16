@@ -1,0 +1,43 @@
+{
+  "timestamp": "2026-12-15T03:53:14.767702+00:00",
+  "status": "pass",
+  "scope": "planning inventories, ownership/card contracts and static API feasibility only",
+  "implementation_started": false,
+  "production_behavior_verified": false,
+  "independent_review": "no remaining blocking findings in reviewed specification outputs",
+  "checks": [
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "python",
+        "process/planning/2026-12-14-core-type-system/final-state-r1/verify_inventory.py"
+      ],
+      "exit_code": 0,
+      "output": "{\"status\": \"pass\", \"mode\": \"specification\", \"core_sources\": 62, \"source_symbols\": 342, \"target_files\": 146, \"declared_target_symbols\": 327}\n"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "python",
+        "process/planning/2026-12-14-core-type-system/implementation-r1/verify_specification.py"
+      ],
+      "exit_code": 0,
+      "output": "{\"status\": \"pass\", \"sprints\": 16, \"scope_rows\": 152, \"implementation_started\": false, \"owned_api_declarations_checked\": 67}\n"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "python",
+        "process/planning/2026-12-14-core-type-system/evidence/verify_exact_api.py"
+      ],
+      "exit_code": 0,
+      "output": "positive:\nSuccess: no issues found in 2 source files\n\nnegative:\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-api-a8vl5yi9/negative.py:8: error: Argument 1 to \"invocation\" of \"Producer\" has incompatible type \"str\"; expected \"int\"  [arg-type]\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-api-a8vl5yi9/negative.py:9: error: Argument 1 to \"stage\" of \"Slot\" has incompatible type \"int\"; expected \"str\"  [arg-type]\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-api-a8vl5yi9/negative.py:10: error: \"Topology\" has no attribute \"to_registration\"  [attr-defined]\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-api-a8vl5yi9/negative.py:11: error: \"Topology\" has no attribute \"as_fragment\"  [attr-defined]\nFound 4 errors in 1 file (checked 2 source files)\n\n"
+    }
+  ]
+}

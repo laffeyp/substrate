@@ -1,6 +1,8 @@
 # process/planning — index
 
-Current 2026-12-14: [completed paired refactor and final documents](../../../substrate-ui/process/planning/2026-12-13-substrate-and-substrate-ui-refactor/README.md); [new package-boundary research and plan](../../../substrate-ui/process/planning/2026-12-14-package-boundary/README.md). The prior boundary/stage sequences are superseded; remaining execution is WON'T DO. Unrelated feature statuses below were not re-audited.
+Current core refactor: [Core Substrate final specification](2026-12-14-core-architecture-refactor/README.md) — edition3 target and ledgers complete; correctness review PASS. Implementation = translate ledgers to k2-beta sprint cards then execute ([translation guide](2026-12-14-core-architecture-refactor/GUIDE-2026-12-15-implementation-translation.md)); `implementation-r3/cards/` not dispatch authority. Substrate UI adaptation follows core completion.
+
+Current 2026-12-14: [completed paired refactor and final documents](../../../substrate-ui/process/planning/2026-12-13-substrate-and-substrate-ui-refactor/README.md); [new package-boundary research and plan](../../../substrate-ui/process/planning/2026-12-14-package-boundary/README.md); [orchestration core topologies](2026-12-14-orchestration-core-topologies/README.md) — kernel core catalog (r2: class claim, universality, discovery, tooling); Bus as port; compose + producer plug-ins. The prior boundary/stage sequences are superseded; remaining execution is WON'T DO. Unrelated feature statuses below were not re-audited.
 
 
 *Current as of 2026-11-20. One folder per piece of work, named by the date the work began and its subject. Each folder holds its documents, with earlier rounds of each in its `superseded/`. The current round of anything is the one at the folder top; this index carries the status. A new piece of work gets a folder and a row on the day its first document is written; its status changes when its closing document is written.*

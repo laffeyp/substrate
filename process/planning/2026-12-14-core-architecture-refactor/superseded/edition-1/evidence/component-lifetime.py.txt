@@ -1,0 +1,49 @@
+from __future__ import annotations
+from collections.abc import AsyncIterator, Callable
+from typing import Protocol
+import asyncio
+
+class ExecutionComponent(Protocol):
+    def begin_execution(self) -> None: ...
+
+class Producer[Input, Output]:
+    def __init__(self, create_body: Callable[[], Callable[[Input], AsyncIterator[Output]]]) -> None:
+        self.create_body = create_body
+        self.body: Callable[[Input], AsyncIterator[Output]] | None = None
+    def begin_execution(self) -> None:
+        self.body = self.create_body()
+    async def produce(self, input: Input) -> AsyncIterator[Output]:
+        if self.body is None:
+            raise RuntimeError('execution has not begun')
+        async for output in self.body(input):
+            yield output
+
+class View[Value]:
+    def __init__(self, initial_value: Callable[[], Value]) -> None:
+        self.initial_value = initial_value
+        self.value = initial_value()
+    def begin_execution(self) -> None:
+        self.value = self.initial_value()
+
+class CountingBody:
+    def __init__(self) -> None:
+        self.count = 0
+    async def __call__(self, input: str) -> AsyncIterator[int]:
+        self.count += 1
+        yield self.count
+
+async def main() -> None:
+    producer = Producer[str, int](CountingBody)
+    view = View[list[int]](list)
+    components: tuple[ExecutionComponent, ...] = (producer, view)
+    identities = tuple(id(component) for component in components)
+    for _ in range(2):
+        for component in components:
+            component.begin_execution()
+        view.value.extend([value async for value in producer.produce('first')])
+        view.value.extend([value async for value in producer.produce('second')])
+        assert view.value == [1, 2]
+        assert tuple(id(component) for component in components) == identities
+    print('same components; producer body once per execution; view reset: passed')
+
+asyncio.run(main())

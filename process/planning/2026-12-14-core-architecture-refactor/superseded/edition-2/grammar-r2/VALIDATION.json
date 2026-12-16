@@ -1,0 +1,9 @@
+{
+  "status": "pass for reviewed planning candidate",
+  "production_vocabulary_changed": false,
+  "locked": false,
+  "schema_evidence": "SCHEMA-VALIDATION.json",
+  "materialization_evidence": "MATERIALIZATION-VALIDATION.json",
+  "correctness_review": "../reviews/REVIEW-2026-12-14-core-correctness-r2.md",
+  "scope": "137 schema-shape cases and 10 temporary materialization checks; runtime relations and behavior remain implementation acceptance obligations."
+}

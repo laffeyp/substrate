@@ -1,0 +1,21 @@
+old_owner	old_operation	new_owner	new_operation	rule
+src/substrate/topology/definition.py	Topology.to_registration			delete duplicate representation; validation on Topology.validate, schemas on Event catalog, initialization on actual components
+src/substrate/topology/definition.py	Topology.as_fragment			delete; pass actual Topology
+src/substrate/topology/definition.py	Fragment.namespaced			delete partial cloning feature
+src/substrate/runtime/producer_supervisor.py	ProducerSupervisor.flush_scheduled	src/substrate/topology/topology.py	Topology.activate_scheduled	Consume actual invocation queue only while RUNNING; call Runtime.spawn
+src/substrate/runtime/producer_supervisor.py	ProducerSupervisor._producer_task	src/substrate/producer/invocation.py	ProducerInvocation.execute	Body iteration/budget/output/lifecycle through bound Bus
+src/substrate/runtime/producer_supervisor.py	ProducerSupervisor.cancel_others	src/substrate/termination/policy.py	TerminationPolicy.select_cancellations	Flat active/pending victim identities; host only delivers
+src/substrate/runtime/producer_supervisor.py	ProducerSupervisor.cancel_producer	src/substrate/topology/topology.py	Topology.request_cancellation	Find actual invocation identity; deliver through Runtime
+src/substrate/runtime/producer_supervisor.py	ProducerSupervisor.live_instances	src/substrate/producer/producer.py	Producer.live_invocations	Actual invocation references; no shared registration table
+src/substrate/runtime/trigger_firing.py	Firing.evaluate	src/substrate/trigger/trigger.py	Trigger.evaluate	Actual component policy/quarantine/input state
+src/substrate/runtime/trigger_firing.py	Firing._quarantine	src/substrate/trigger/trigger.py	Trigger.quarantine	Record policy failure through bound Bus
+src/substrate/runtime/run_terminator.py	RunTerminator.consult	src/substrate/bus/bus.py	Bus.consult_termination	Policy decides against immutable observation batch; Bus applies outcome
+src/substrate/runtime/run_terminator.py	RunTerminator.record_kernel_error	src/substrate/bus/bus.py	Bus.fail	One terminal bookkeeping path
+src/substrate/runtime/run_terminator.py	RunTerminator.fail_stuck_quiescent	src/substrate/bus/bus.py	Bus.fail	Existing bounded stuck idle failure with accurate final_event
+src/substrate/runtime/execution.py	Runtime._bootstrap	src/substrate/topology/topology.py	Topology.begin_execution	Initial.prepare records then schedule; no tasks until cycle completes
+src/substrate/runtime/execution.py	Runtime._resume_bootstrap	src/substrate/topology/topology.py	Topology.resume_execution	History/Views/counters restore contract
+src/substrate/runtime/execution.py	Runtime._flush_scheduled			delete forwarding hop
+src/substrate/runtime/execution.py	Runtime.inject_event	src/substrate/topology/topology.py	Topology.inject_event	Actual Bus external admission with active-state check
+src/substrate/runtime/external_event.py	append_at_rest	src/substrate/bus/bus.py	Bus.append_at_rest	Same recorded offline semantics, actual Bus history authority
+src/substrate/runtime/run_start.py	opening_frames	src/substrate/topology/initial.py	Initial.prepare	Emit initial lifecycle through actual components; no frame/schedule tuple intermediary
+src/substrate/bus.py	Bus._view_failure	src/substrate/bus/bus.py	Bus.fail	No Runtime private-state writes

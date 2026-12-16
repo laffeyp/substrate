@@ -1,0 +1,34 @@
+from typing import assert_type
+from msgspec import Struct
+from core_target_api import Event, Missing, Slot, Subscription, TriggerContext, View
+
+class Alpha(Struct, frozen=True):
+    text: str
+class Beta(Struct, frozen=True):
+    number: int
+
+def reduce_count(total: int, event: Event[Alpha | Beta]) -> int:
+    return total + (len(event.payload.text) if isinstance(event.payload, Alpha) else event.payload.number)
+
+def validate_text(value: object) -> str | None:
+    if value is None or isinstance(value, str):
+        return value
+    raise ValueError('expected text or null')
+
+selection = Subscription[Alpha | Beta]((Alpha, Beta))
+view = View(name='union-count', subscription=selection, initial_value=lambda: 0, reduce=reduce_count)
+slot = Slot[str | None](name='nullable-text', validate=validate_text)
+
+def typed_input(context: TriggerContext[Alpha | Beta]) -> int:
+    assert_type(context.view(view), int)
+    assert_type(context.slot(slot), str | None | Missing)
+    assert_type(context.consume(slot), str | None | Missing)
+    value = context.event.payload
+    return len(value.text) if isinstance(value, Alpha) else value.number
+
+# History reads canonical data; selecting a schema is explicit and checked.
+from core_target_api import BusHistory, CanonicalValue, decode_payload, encode_payload, encode_event, decode_event
+def storage_boundary(history: BusHistory, item: Event[Alpha]) -> Event[Alpha]:
+    history.append(item)
+    stored: tuple[Event[CanonicalValue], ...] = history.read()
+    return decode_payload(stored[0], schema=Alpha, schema_version=1)

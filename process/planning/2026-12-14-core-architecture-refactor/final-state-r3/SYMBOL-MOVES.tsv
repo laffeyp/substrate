@@ -1,0 +1,343 @@
+old_owner	old_symbol	new_owner	new_symbol	rule	action
+src/substrate/__init__.py	__all__	src/substrate/__init__.py	__all__	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/contracts.py	ProducerShape			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/_support/contracts.py	ProducerFactory			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/_support/contracts.py	EmbeddedShape			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/_support/contracts.py	ViewShape			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/_support/contracts.py	TriggerContext			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/_support/encoding.py	NonCanonicalValueError	src/substrate/bus/history/encoding.py	NonCanonicalValueError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	_check	src/substrate/bus/history/encoding.py	_check	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	to_canonical_builtins	src/substrate/bus/history/encoding.py	to_canonical_builtins	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	canonical_bytes	src/substrate/bus/history/encoding.py	canonical_bytes	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	sha256_hex	src/substrate/bus/history/encoding.py	sha256_hex	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	content_hash	src/substrate/bus/history/encoding.py	content_hash	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	SafeCanonical	src/substrate/bus/history/encoding.py	SafeCanonical	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	safe_raw	src/substrate/bus/history/encoding.py	safe_raw	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	_stringify_non_canonical	src/substrate/bus/history/encoding.py	_stringify_non_canonical	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/encoding.py	try_canonical	src/substrate/bus/history/encoding.py	try_canonical	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	describe_error	src/substrate/errors/errors.py	describe_error	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	SubstrateError	src/substrate/errors/errors.py	SubstrateError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	FrameTooLargeError	src/substrate/errors/errors.py	EncodedEventTooLargeError	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/_support/errors.py	TornFrameError	src/substrate/errors/errors.py	InvalidEventEncodingError	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/_support/errors.py	CRCMismatchError	src/substrate/errors/errors.py	EventChecksumMismatchError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	SegmentDamagedError	src/substrate/errors/errors.py	SegmentDamagedError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	RecordIncompleteError	src/substrate/errors/errors.py	RecordIncompleteError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	RecordGapError	src/substrate/errors/errors.py	RecordGapError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	UnsupportedFrameVersion	src/substrate/errors/errors.py	UnsupportedEventSchemaVersion	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/_support/errors.py	FsyncError	src/substrate/errors/errors.py	FsyncError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	BusLockedError	src/substrate/errors/errors.py	BusLockedError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	UnsupportedPlatformError	src/substrate/errors/errors.py	UnsupportedPlatformError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	ReentrantAppendError	src/substrate/errors/errors.py	ReentrantAppendError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	InputTypeError	src/substrate/errors/errors.py	InputTypeError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	ProducerNotFound	src/substrate/errors/errors.py	ProducerNotFound	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/errors.py	SequenceOutOfRange	src/substrate/errors/errors.py	SequenceOutOfRange	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	VOCAB_VERSION	src/substrate/event/kinds.py	VOCAB_VERSION	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	InvalidReason	src/substrate/event/kinds.py	InvalidReason	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	RESERVED_PREFIX	src/substrate/event/kinds.py	RESERVED_PREFIX	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	RUN_STARTED	src/substrate/event/kinds.py	RUN_STARTED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	TRIGGER_FIRED	src/substrate/event/kinds.py	TRIGGER_FIRED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	INPUT_BUILD_FAILED	src/substrate/event/kinds.py	INPUT_BUILD_FAILED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	PRODUCER_STARTED	src/substrate/event/kinds.py	PRODUCER_STARTED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	PRODUCER_EMITTED_INVALID	src/substrate/event/kinds.py	PRODUCER_EMITTED_INVALID	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	PRODUCER_COMPLETED	src/substrate/event/kinds.py	PRODUCER_COMPLETED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	PRODUCER_FAILED	src/substrate/event/kinds.py	PRODUCER_FAILED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	PRODUCER_CANCELLED	src/substrate/event/kinds.py	PRODUCER_CANCELLED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	INJECTION_APPLIED	src/substrate/event/kinds.py	INJECTION_APPLIED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	PREDICATE_QUARANTINED	src/substrate/event/kinds.py	PREDICATE_QUARANTINED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	TERMINATION_MATCHED	src/substrate/event/kinds.py	TERMINATION_MATCHED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	RUN_FINALISED	src/substrate/event/kinds.py	RUN_FINALISED	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	LIFECYCLE_SCHEMA_VERSION	src/substrate/event/kinds.py	LIFECYCLE_SCHEMA_VERSION	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	LIFECYCLE_KINDS	src/substrate/event/kinds.py	LIFECYCLE_KINDS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	is_reserved	src/substrate/event/kinds.py	is_reserved	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	RunStatus	src/substrate/topology/execution_state.py	RunStatus	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/kinds.py	RunFailureReason	src/substrate/event/kinds.py	RunFailureReason	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	FAILURE_KINDS	src/substrate/event/kinds.py	FAILURE_KINDS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/kinds.py	RunPhase	src/substrate/topology/execution_state.py	RunPhase	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	SEGMENT_MAX_BYTES	src/substrate/bus/limits.py	SEGMENT_MAX_BYTES	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	FRAME_MAX_BYTES	src/substrate/bus/limits.py	ENCODED_EVENT_MAX_BYTES	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/_support/limits.py	BLOB_THRESHOLD_BYTES	src/substrate/bus/limits.py	BLOB_THRESHOLD_BYTES	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	ADMISSION_BOUND	src/substrate/bus/limits.py	ADMISSION_BOUND	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	FSYNC_INTERVAL_MS	src/substrate/bus/limits.py	FSYNC_INTERVAL_MS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	BUDGET_US	src/substrate/bus/limits.py	BUDGET_US	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	HYSTERESIS_K	src/substrate/bus/limits.py	HYSTERESIS_K	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	POLL_INTERVAL_MS	src/substrate/bus/limits.py	POLL_INTERVAL_MS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	SIDECAR_FLUSH_MS	src/substrate/bus/limits.py	SIDECAR_FLUSH_MS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	WRITER_STATS_INTERVAL_MS	src/substrate/bus/limits.py	WRITER_STATS_INTERVAL_MS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	JSON_SAFE_INT_MAX	src/substrate/bus/limits.py	JSON_SAFE_INT_MAX	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	JSON_SAFE_INT_MIN	src/substrate/bus/limits.py	JSON_SAFE_INT_MIN	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/limits.py	INITIAL_TRIGGER_ID	src/substrate/bus/limits.py	INITIAL_TRIGGER_ID	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	ProducerKind	src/substrate/topology/identifiers.py	ProducerKind	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	TriggerId	src/substrate/topology/identifiers.py	TriggerId	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	RouteId	src/substrate/topology/identifiers.py	RouteId	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	ViewName	src/substrate/topology/identifiers.py	ViewName	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	InstanceId	src/substrate/topology/identifiers.py	InstanceId	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	ContentHash	src/substrate/topology/identifiers.py	ContentHash	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	CanonicalValue	src/substrate/bus/history/encoding.py	CanonicalValue	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/_support/names.py	kebab	src/substrate/topology/identifiers.py	kebab	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	_wire_kind	src/substrate/event/schema.py	_wire_kind	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/_support/names.py	always	src/substrate/predicate/recipes.py	always	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/bus.py	_STUCK_QUIESCENT_POLLS	src/substrate/bus/bus.py	_STUCK_QUIESCENT_POLLS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/bus.py	Bus	src/substrate/bus/bus.py	Bus	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/event.py	ProducerRef	src/substrate/event/identity.py	ProducerRef	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/event.py	BlobRef	src/substrate/event/identity.py	BlobRef	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/event.py	Event	src/substrate/event/event.py	Event	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/event.py	Subscription	src/substrate/event/subscription.py	Subscription	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/event.py	build_envelope			Remove duplicate event-field constructor; Event supplies metadata once and the history codec serializes it.	remove
+src/substrate/predicate/__init__.py	__all__	src/substrate/predicate/__init__.py	__all__	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/predicate/definition.py	Predicate	src/substrate/predicate/predicate.py	Predicate	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/predicate/definition.py	completed	src/substrate/predicate/recipes.py	completed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/producer/__init__.py	__all__	src/substrate/producer/__init__.py	__all__	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/producer/definition.py	Body	src/substrate/producer/producer.py	Body	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/producer/definition.py	ContextBody			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/definition.py	Producer	src/substrate/producer/producer.py	Producer	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/producer/embedded.py	ExportRule			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/embedded.py	EmbeddedRunFailed	src/substrate/producer/nested.py	NestedRunFailed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/producer/embedded.py	_default_transform			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/embedded.py	_inner_kind			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/embedded.py	_to_rule			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/embedded.py	EmbeddedSubstrate			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/embedded.py	Embedded			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/embedded.py	embedded_substrate	src/substrate/producer/nested.py	nested_topology	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/producer/embedded.py	InnerRootRequired			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/embedded.py	EmbeddedInput			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/embedded.py	_INNER_ROOT_MESSAGE	src/substrate/producer/nested.py	_INNER_ROOT_MESSAGE	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/producer/embedded.py	_inner_root_from_input			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/producer/failure.py	on_failure	src/substrate/producer/failure.py	on_failure	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/record/blobstore.py	_SHA256_HEX	src/substrate/bus/history/blobstore.py	_SHA256_HEX	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/blobstore.py	is_blob_hex	src/substrate/bus/history/blobstore.py	is_blob_hex	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/blobstore.py	BlobStore	src/substrate/bus/history/blobstore.py	BlobStore	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/blobstore.py	_read_all	src/substrate/bus/history/blobstore.py	_read_all	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/blobstore.py	fsync_dir	src/substrate/bus/history/blobstore.py	fsync_dir	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/framing.py	_crc8	src/substrate/bus/history/event_encoding.py	_checksum_hex	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/framing.py	frame	src/substrate/bus/history/event_encoding.py	encode_event	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/framing.py	_reject_constant	src/substrate/bus/history/event_encoding.py	_reject_constant	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/framing.py	verify_line	src/substrate/bus/history/event_encoding.py	decode_event	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/framing.py	_good_line_follows	src/substrate/bus/history/event_encoding.py	_good_line_follows	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/framing.py	_damage_message	src/substrate/bus/history/event_encoding.py	_damage_message	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/framing.py	sealed_damage_message	src/substrate/bus/history/event_encoding.py	sealed_damage_message	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/framing.py	recover	src/substrate/bus/history/event_encoding.py	recover_events	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/inputs.py	check_input	src/substrate/bus/history/inputs.py	check_input	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/live.py	LiveRecord	src/substrate/bus/history/live.py	HistoryFollower	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/live.py	attach	src/substrate/bus/history/live.py	attach	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/live.py	_read_all	src/substrate/bus/history/live.py	_read_all	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/locking.py	acquire_lock	src/substrate/bus/history/locking.py	acquire_lock	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/locking.py	release_lock	src/substrate/bus/history/locking.py	release_lock	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/locking.py	_read_advisory	src/substrate/bus/history/locking.py	_read_advisory	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	Divergence	src/substrate/bus/history/projections/divergence.py	Divergence	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	FrameDiff	src/substrate/bus/history/projections/divergence.py	EventDifference	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/projections/divergence.py	first_divergence	src/substrate/bus/history/projections/divergence.py	first_divergence	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	all_divergences	src/substrate/bus/history/projections/divergence.py	all_divergences	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_D8_DROP_KEYS	src/substrate/bus/history/projections/divergence.py	_D8_DROP_KEYS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_D8_NORMALIZE_KEYS	src/substrate/bus/history/projections/divergence.py	_D8_NORMALIZE_KEYS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_EXC_CLASS_RE	src/substrate/bus/history/projections/divergence.py	_EXC_CLASS_RE	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	error_sentinel	src/substrate/bus/history/projections/divergence.py	error_sentinel	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_d8_normalize_lifecycle	src/substrate/bus/history/projections/divergence.py	_d8_normalize_lifecycle	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_normalized_payload	src/substrate/bus/history/projections/divergence.py	_normalized_payload	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	frame_sort_key	src/substrate/bus/history/projections/divergence.py	event_sort_key	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_payload_hash	src/substrate/bus/history/projections/divergence.py	_payload_hash	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_MISSING	src/substrate/bus/history/projections/divergence.py	_MISSING	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_NAME_MAP_SKIP_KEYS	src/substrate/bus/history/projections/divergence.py	_NAME_MAP_SKIP_KEYS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_apply_name_map	src/substrate/bus/history/projections/divergence.py	_apply_name_map	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_map_names	src/substrate/bus/history/projections/divergence.py	_map_names	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	_payload_field_diffs	src/substrate/bus/history/projections/divergence.py	_payload_field_diffs	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/divergence.py	load_name_map	src/substrate/bus/history/projections/divergence.py	load_name_map	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	ProducerStatus	src/substrate/bus/history/projections/graph.py	ProducerStatus	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	_END_KINDS	src/substrate/bus/history/projections/graph.py	_END_KINDS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	_RUN_FAILURE_REASONS	src/substrate/bus/history/projections/graph.py	_RUN_FAILURE_REASONS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	ProducerNode	src/substrate/bus/history/projections/graph.py	ProducerNode	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	TriggerEdge	src/substrate/bus/history/projections/graph.py	TriggerEdge	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	RouteEdge	src/substrate/bus/history/projections/graph.py	RouteEdge	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	TopologyGraph	src/substrate/bus/history/projections/graph.py	TopologyGraph	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	topology_graph	src/substrate/bus/history/projections/graph.py	topology_graph	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	ProducerInstance	src/substrate/bus/history/projections/graph.py	ProducerInstance	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	RunGraph	src/substrate/bus/history/projections/graph.py	RunGraph	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/graph.py	run_graph	src/substrate/bus/history/projections/graph.py	run_graph	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_LIFECYCLE_NOISE	src/substrate/bus/history/projections/narration.py	_LIFECYCLE_NOISE	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_ELIDE	src/substrate/bus/history/projections/narration.py	_ELIDE	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	NarrationLine	src/substrate/bus/history/projections/narration.py	NarrationLine	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	NarrationSummary	src/substrate/bus/history/projections/narration.py	NarrationSummary	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_short	src/substrate/bus/history/projections/narration.py	_short	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_producer_kind	src/substrate/bus/history/projections/narration.py	_producer_kind	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_fields	src/substrate/bus/history/projections/narration.py	_fields	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_run_started	src/substrate/bus/history/projections/narration.py	_run_started	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_trigger_fired	src/substrate/bus/history/projections/narration.py	_trigger_fired	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_producer_cancelled	src/substrate/bus/history/projections/narration.py	_producer_cancelled	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_producer_failed	src/substrate/bus/history/projections/narration.py	_producer_failed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_input_build_failed	src/substrate/bus/history/projections/narration.py	_input_build_failed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_predicate_quarantined	src/substrate/bus/history/projections/narration.py	_predicate_quarantined	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_invalid_emission	src/substrate/bus/history/projections/narration.py	_invalid_emission	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_termination_matched	src/substrate/bus/history/projections/narration.py	_termination_matched	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_run_finalised	src/substrate/bus/history/projections/narration.py	_run_finalised	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_producer_started	src/substrate/bus/history/projections/narration.py	_producer_started	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_producer_completed	src/substrate/bus/history/projections/narration.py	_producer_completed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_injection_applied	src/substrate/bus/history/projections/narration.py	_injection_applied	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_BEATS	src/substrate/bus/history/projections/narration.py	_BEATS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	_render	src/substrate/bus/history/projections/narration.py	_render	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	narrate	src/substrate/bus/history/projections/narration.py	narrate	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/narration.py	narration_summary	src/substrate/bus/history/projections/narration.py	narration_summary	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/provenance.py	explain_producer	src/substrate/bus/history/projections/provenance.py	explain_producer	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/provenance.py	trace_ancestry	src/substrate/bus/history/projections/provenance.py	trace_ancestry	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/provenance.py	view_at	src/substrate/bus/history/projections/provenance.py	view_at	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/provenance.py	decisions_between	src/substrate/bus/history/projections/provenance.py	decisions_between	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/summary.py	run_name	src/substrate/bus/history/projections/summary.py	run_name	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/projections/summary.py	terminal_output	src/substrate/bus/history/projections/summary.py	terminal_output	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/read_model.py	Explanation	src/substrate/bus/history/history.py	Explanation	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/read_model.py	RunSpan	src/substrate/bus/history/history.py	RunSpan	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/read_model.py	_span	src/substrate/bus/history/history.py	_span	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/read_model.py	_instance_of	src/substrate/bus/history/history.py	_instance_of	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/read_model.py	_frame_version	src/substrate/bus/history/history.py	_event_schema_version	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/read_model.py	_typed	src/substrate/bus/history/history.py	_typed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/read_model.py	Record	src/substrate/bus/history/history.py	BusHistory	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/record_reader.py	sealed_segments	src/substrate/bus/history/reader.py	sealed_segments	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	hot_segment	src/substrate/bus/history/reader.py	hot_segment	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	segment_index	src/substrate/bus/history/reader.py	segment_index	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	_read_bytes_nofollow	src/substrate/bus/history/reader.py	_read_bytes_nofollow	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	load_envelopes	src/substrate/bus/history/reader.py	load_events	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/record_reader.py	has_torn_tail	src/substrate/bus/history/reader.py	has_torn_tail	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	read_first_envelope	src/substrate/bus/history/reader.py	read_first_event	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/record_reader.py	read_last_envelope	src/substrate/bus/history/reader.py	read_last_event	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/record_reader.py	_last_complete_line	src/substrate/bus/history/reader.py	_last_complete_line	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	_is_blob_stub	src/substrate/bus/history/reader.py	_is_blob_stub	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	resolve_blob_payload	src/substrate/bus/history/reader.py	resolve_blob_payload	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	_resolved	src/substrate/bus/history/reader.py	_resolved	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	read_record	src/substrate/bus/history/reader.py	read_events	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	_read_record_raw	src/substrate/bus/history/reader.py	_read_events_unhydrated	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/record_reader.py	read_range	src/substrate/bus/history/reader.py	read_event_range	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	_TAIL_BLOCK	src/substrate/bus/history/reader.py	_TAIL_BLOCK	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	_hot_tail_frames	src/substrate/bus/history/reader.py	_hot_tail_events	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/record_reader.py	_hot_first_seq	src/substrate/bus/history/reader.py	_hot_first_seq	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	_recover_hot	src/substrate/bus/history/reader.py	_recover_hot	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	recover_open_segment	src/substrate/bus/history/reader.py	recover_open_segment	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_reader.py	recover_and_read	src/substrate/bus/history/reader.py	recover_and_read_events	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_writer.py	NoFsync	src/substrate/bus/history/writer.py	NoFsync	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_writer.py	Interval	src/substrate/bus/history/writer.py	Interval	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_writer.py	Always	src/substrate/bus/history/writer.py	Always	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_writer.py	FsyncPolicy	src/substrate/bus/history/writer.py	FsyncPolicy	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_writer.py	_fullfsync_const	src/substrate/bus/history/writer.py	_fullfsync_const	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/record_writer.py	RecordWriter	src/substrate/bus/history/writer.py	HistoryWriter	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/record/replay.py	ReplayLevel	src/substrate/bus/history/replay.py	ReplayLevel	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	ReplayError	src/substrate/bus/history/replay.py	ReplayError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	HashMismatch	src/substrate/bus/history/replay.py	HashMismatch	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	ReplayResult	src/substrate/bus/history/replay.py	ReplayResult	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	_load	src/substrate/bus/history/replay.py	_load	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	_level1	src/substrate/bus/history/replay.py	_level1	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	_UNRESOLVABLE	src/substrate/bus/history/replay.py	_UNRESOLVABLE	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	_resolved_input_hash	src/substrate/bus/history/replay.py	_resolved_input_hash	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	_level2	src/substrate/bus/history/replay.py	_level2	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	_replay_ceiling	src/substrate/bus/history/replay.py	_replay_ceiling	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	_producer_kinds_deterministic	src/substrate/bus/history/replay.py	_producer_kinds_deterministic	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	replay	src/substrate/bus/history/replay.py	replay	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/replay.py	assert_replayable	src/substrate/bus/history/replay.py	assert_replayable	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/sidecar.py	Sidecar	src/substrate/bus/history/sidecar.py	Sidecar	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/sidecar.py	DiagnosticSidecar	src/substrate/bus/history/sidecar.py	DiagnosticSidecar	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/sidecar.py	WriterStatsSidecar	src/substrate/bus/history/sidecar.py	WriterStatsSidecar	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/record/sidecar.py	read_sidecar	src/substrate/bus/history/sidecar.py	read_sidecar	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/route.py	Slot	src/substrate/route/slot.py	Slot	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/route.py	Route	src/substrate/route/route.py	Route	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/execution.py	_QUIESCENCE_POLL_S	src/substrate/runtime/runtime.py	_QUIESCENCE_POLL_S	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/execution.py	Runtime	src/substrate/runtime/runtime.py	Runtime	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/external_event.py	_ENTRY_LABEL			Delete external application bypass, offline synthesized lifecycle and validation wrapper; no renamed ingress.	remove
+src/substrate/runtime/external_event.py	ExternalEvent			Delete external application bypass, offline synthesized lifecycle and validation wrapper; no renamed ingress.	remove
+src/substrate/runtime/external_event.py	RecordNotAtRestError			Delete external application bypass, offline synthesized lifecycle and validation wrapper; no renamed ingress.	remove
+src/substrate/runtime/external_event.py	_is_pause			Delete external application bypass, offline synthesized lifecycle and validation wrapper; no renamed ingress.	remove
+src/substrate/runtime/external_event.py	_next_run_frames			Delete external application bypass, offline synthesized lifecycle and validation wrapper; no renamed ingress.	remove
+src/substrate/runtime/external_event.py	append_at_rest			Delete external application bypass, offline synthesized lifecycle and validation wrapper; no renamed ingress.	remove
+src/substrate/runtime/lifecycle_events.py	Fingerprint	src/substrate/event/manifest.py	ProducerCodeMetadata	Use direct event/history terminology and exact target contract; retain tested storage algorithm where applicable.	rewrite
+src/substrate/runtime/lifecycle_events.py	ProducerKindManifest	src/substrate/event/manifest.py	ProducerKindManifest	Exact version-2 data descriptor; not executable composition.	rewrite
+src/substrate/runtime/lifecycle_events.py	TriggerManifest	src/substrate/event/manifest.py	TriggerManifest	Exact version-2 data descriptor; not executable composition.	rewrite
+src/substrate/runtime/lifecycle_events.py	RouteManifest	src/substrate/event/manifest.py	RouteManifest	Exact version-2 data descriptor; not executable composition.	rewrite
+src/substrate/runtime/lifecycle_events.py	TopologyManifest	src/substrate/event/manifest.py	TopologyManifest	Exact version-2 data descriptor; not executable composition.	rewrite
+src/substrate/runtime/lifecycle_events.py	RunStarted	src/substrate/event/lifecycle.py	RunStarted	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	TriggerFired	src/substrate/event/lifecycle.py	TriggerFired	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	InputBuildFailed	src/substrate/event/lifecycle.py	InputBuildFailed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	ProducerStarted	src/substrate/event/lifecycle.py	ProducerStarted	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	ProducerEmittedInvalidEvent	src/substrate/event/lifecycle.py	ProducerEmittedInvalidEvent	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	ProducerCompleted	src/substrate/event/lifecycle.py	ProducerCompleted	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	ProducerFailed	src/substrate/event/lifecycle.py	ProducerFailed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	ProducerCancelled	src/substrate/event/lifecycle.py	ProducerCancelled	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	InjectionApplied	src/substrate/event/lifecycle.py	InjectionApplied	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	PredicateQuarantined	src/substrate/event/lifecycle.py	PredicateQuarantined	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	TerminationMatched	src/substrate/event/lifecycle.py	TerminationMatched	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	RunFinalised	src/substrate/event/lifecycle.py	RunFinalised	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/lifecycle_events.py	LIFECYCLE_STRUCT_BY_KIND	src/substrate/event/lifecycle.py	LIFECYCLE_STRUCT_BY_KIND	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/runtime/payload_resolution.py	Emission	src/substrate/bus/admission.py	ProducerEmission	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/payload_resolution.py	Lifecycle	src/substrate/bus/admission.py	LifecycleEmission	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/payload_resolution.py	resolve_pending	src/substrate/bus/admission.py	resolve_pending	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/payload_resolution.py	offload_payload	src/substrate/bus/history/event_encoding.py	encode_payload	Serialize payload once in history; blob substitution is a storage operation, not Bus admission metadata reconstruction.	rewrite
+src/substrate/runtime/producer_input.py	producer_input	src/substrate/producer/input.py	producer_input	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/producer_supervisor.py	BUDGET_EXCEEDED_AXIS_WALL_SECONDS	src/substrate/producer/budget.py	BUDGET_EXCEEDED_AXIS_WALL_SECONDS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/producer_supervisor.py	BUDGET_EXCEEDED_AXIS_EVENT_COUNTS	src/substrate/producer/budget.py	BUDGET_EXCEEDED_AXIS_EVENT_COUNTS	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/producer_supervisor.py	BUDGET_EXCEEDED_ERROR_TAG	src/substrate/producer/budget.py	BUDGET_EXCEEDED_ERROR_TAG	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/producer_supervisor.py	_EventCapExceeded	src/substrate/producer/budget.py	_EventCapExceeded	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/producer_supervisor.py	ProducerSupervisor			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/runtime/run_finalisation.py	Finalisation	src/substrate/termination/outcome.py	Finalisation	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_finalisation.py	FailureTerminal	src/substrate/termination/outcome.py	FailureTerminal	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_finalisation.py	matched_payload	src/substrate/termination/outcome.py	matched_payload	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_finalisation.py	finalisation_payloads	src/substrate/termination/outcome.py	finalisation_payloads	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_finalisation.py	kernel_error_terminal	src/substrate/termination/outcome.py	kernel_error_terminal	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_finalisation.py	stuck_quiescent_terminal	src/substrate/termination/outcome.py	stuck_quiescent_terminal	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_manifest.py	run_manifest	src/substrate/bus/history/manifest.py	topology_manifest	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_result.py	RunResult	src/substrate/runtime/result.py	RunResult	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_result.py	CURRENT_RUNTIME			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/runtime/run_result.py	current_record_root			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/runtime/run_start.py	OpeningFrame			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/runtime/run_start.py	RestoredRun	src/substrate/bus/history/restoration.py	RestoredHistory	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_start.py	opening_frames			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/runtime/run_start.py	restore_run	src/substrate/bus/history/restoration.py	restore_run	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_start.py	fold_views	src/substrate/bus/history/restoration.py	restore_views	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/run_terminator.py	RunTerminator			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/runtime/subscription_index.py	SubscriptionIndex	src/substrate/bus/subscription_index.py	SubscriptionIndex	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/runtime/trigger_firing.py	Firing			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/termination/__init__.py	__all__	src/substrate/termination/__init__.py	__all__	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/policy.py	Decision	src/substrate/termination/policy.py	Decision	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/policy.py	TermContext	src/substrate/termination/policy.py	TerminationContext	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/policy.py	TerminationPolicy	src/substrate/termination/policy.py	TerminationPolicy	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/policy.py	quiescence	src/substrate/termination/policy.py	quiescence	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/recipes.py	threshold_count	src/substrate/termination/recipes.py	threshold_count	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/recipes.py	finalise_on	src/substrate/termination/recipes.py	finalise_on	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/recipes.py	all_completed	src/substrate/termination/recipes.py	all_completed	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/recipes.py	cancel_all_others	src/substrate/termination/recipes.py	cancel_all_others	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/recipes.py	pause_await_input	src/substrate/termination/recipes.py	pause_await_input	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/recipes.py	any_of	src/substrate/termination/recipes.py	any_of	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/termination/recipes.py	all_of	src/substrate/termination/recipes.py	all_of	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/__init__.py	__all__	src/substrate/topology/__init__.py	__all__	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/builder.py	TopologyBuilder	src/substrate/topology/builder.py	TopologyBuilder	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/definition.py	Initial	src/substrate/topology/initial.py	Initial	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/definition.py	Fragment			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/definition.py	Topology	src/substrate/topology/topology.py	Topology	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/definition.py	_fixed_factory			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/definition.py	_producer_kind_reg			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/definition.py	_lower			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/definition.py	_lower_transform			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/join.py	__all__	src/substrate/predicate/grouping.py	__all__	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/join.py	_whole_view	src/substrate/predicate/grouping.py	group_by	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/join.py	Join			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/registration.py	RegistrationError	src/substrate/errors/errors.py	TopologyValidationError	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	move
+src/substrate/topology/registration.py	Cap	src/substrate/producer/budget.py	Cap	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/registration.py	Budget	src/substrate/producer/budget.py	Budget	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/topology/registration.py	ProducerKindReg			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/registration.py	TriggerReg			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/registration.py	RouteReg			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/registration.py	InitialReg			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/registration.py	Registration			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/topology/registration.py	Registrable			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/trigger/__init__.py	__all__	src/substrate/trigger/__init__.py	__all__	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/__init__.py	__getattr__			Remove abstraction; actual operations distributed in OPERATION-MOVES.tsv.	remove
+src/substrate/trigger/context.py	Ctx	src/substrate/trigger/context.py	TriggerContext	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	Logical	src/substrate/trigger/cooldown.py	Logical	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	WallClock	src/substrate/trigger/cooldown.py	WallClock	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	Cooldown	src/substrate/trigger/cooldown.py	Cooldown	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	Once	src/substrate/trigger/policy.py	Once	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	PerEvent	src/substrate/trigger/policy.py	PerEvent	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	PerKey	src/substrate/trigger/policy.py	PerKey	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	WhileTrue	src/substrate/trigger/policy.py	WhileTrue	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	FiringPolicy	src/substrate/trigger/policy.py	FiringPolicy	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/trigger/definition.py	Trigger	src/substrate/trigger/trigger.py	Trigger	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/view/__init__.py	__all__	src/substrate/view/__init__.py	__all__	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/view/definition.py	View	src/substrate/view/view.py	View	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/view/standard.py	BufferView	src/substrate/view/recipes.py	producer_buffer	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/view/standard.py	KindBuffer	src/substrate/view/recipes.py	kind_buffer	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/view/standard.py	KindCount	src/substrate/view/recipes.py	kind_count	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/view/standard.py	PerKindLatest	src/substrate/view/recipes.py	latest_value	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/view/standard.py	StartedCompletedCounts	src/substrate/view/recipes.py	lifecycle_counts	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite
+src/substrate/view/standard.py	kind_buffer	src/substrate/view/recipes.py	kind_buffer	Implement named target contract; existing behavior and explicit corrections are in FINAL/card.	rewrite

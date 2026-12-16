@@ -1,0 +1,6 @@
+# Exact boundary contract, consumed by verify_core_target.py; no new dependencies.
+[core]
+roots = ["event", "bus", "producer", "view", "predicate", "trigger", "route", "termination", "topology", "runtime", "errors"]
+forbidden_imports = ["substrate._support", "substrate.record", "substrate.topology.registration", "substrate.examples", "substrate.topologies", "substrate.models", "substrate.tools", "substrate.cli", "topologies", "daemon", "server"]
+[execution]
+forbidden_names = ["Registration", "Registrable", "Fragment", "ProducerSupervisor", "RunTerminator", "Firing", "Embedded", "EmbeddedSubstrate", "Ctx", "to_registration", "as_fragment", "CURRENT_RUNTIME", "ExternalInput", "ExternalEvent", "inject_event", "append_at_rest"]

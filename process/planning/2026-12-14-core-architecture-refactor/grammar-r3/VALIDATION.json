@@ -1,0 +1,11 @@
+{
+  "status": "pass for reviewed unlocked planning candidate",
+  "production_vocabulary_changed": false,
+  "locked": false,
+  "review": "../reviews/REVIEW-2026-12-14-core-correctness-r3.md",
+  "schema_evidence": "SCHEMA-VALIDATION.json",
+  "materialization_evidence": "MATERIALIZATION-VALIDATION.json",
+  "review_status_label_updated": true,
+  "frozen_asset_hashes_current": true,
+  "scope": "145 schema-shape cases and10 temporary resource checks; no runtime implementation claim."
+}

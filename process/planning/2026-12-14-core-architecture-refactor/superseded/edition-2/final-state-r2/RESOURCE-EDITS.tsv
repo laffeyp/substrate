@@ -1,0 +1,5 @@
+repository	path	operation	reason
+substrate	process/signals/0.9.json	materialize grammar-r2 JSON; set version=0.9,prior_version=0.8; retarget schema links to0.9-lifecycle.schema.json; set actual lock metadata only after CR021 checks	No false0.8 stamp; complete reviewed grammar, no legacy ingress.
+substrate	process/signals/0.9-rationale.md	write actual sign-off/check evidence and named C1-C8, scoped policy, shared quarantine, schemas and Producer-input changes	Vocabulary is contract; lock justified on actual review and checks.
+substrate	process/signals/current.json	replace symlink target with0.9.json after materialization checks	Activate new grammar for target lifecycle writers; historical versions preserved.
+substrate	process/signals/0.9-materialization.json	materialize_vocabulary.py writes actual source/output digests and materialization provenance alongside vocabulary0.9	Audit materialization from reviewed grammar/schema inputs; no fabricated execution evidence.

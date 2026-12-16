@@ -1,0 +1,341 @@
+target_path	symbol	kind	export	contract
+src/substrate/__init__.py	__all__	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/admission.py	Admission	TypeAlias	concept-package; root for public authoring/history names	API.py.txt:414
+src/substrate/bus/admission.py	ControlEvent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:412
+src/substrate/bus/admission.py	ProducerEmission	ClassDef	concept-package; root for public authoring/history names	API.py.txt:407
+src/substrate/bus/admission.py	offload_payload	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/admission.py	resolve_pending	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/bus.py	Bus	ClassDef	concept-package; root for public authoring/history names	API.py.txt:416
+src/substrate/bus/bus.py	_STUCK_QUIESCENT_POLLS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/blobstore.py	BlobStore	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/blobstore.py	_SHA256_HEX	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/blobstore.py	_read_all	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/blobstore.py	fsync_dir	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/blobstore.py	is_blob_hex	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	CanonicalValue	TypeAlias	concept-package; root for public authoring/history names	API.py.txt:12
+src/substrate/bus/history/encoding.py	NonCanonicalValueError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	SafeCanonical	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	_check	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	_stringify_non_canonical	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	canonical_bytes	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	content_hash	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	safe_raw	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	sha256_hex	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	to_canonical_builtins	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/encoding.py	try_canonical	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/framing.py	_crc8	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/framing.py	_damage_message	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/framing.py	_good_line_follows	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/framing.py	_reject_constant	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/framing.py	frame	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/framing.py	recover	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/framing.py	sealed_damage_message	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/framing.py	verify_line	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/history.py	BusHistory	ClassDef	concept-package; root for public authoring/history names	API.py.txt:398
+src/substrate/bus/history/inputs.py	check_input	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/live.py	LiveRecord	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/live.py	_read_all	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/live.py	attach	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/locking.py	_read_advisory	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/locking.py	acquire_lock	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/locking.py	release_lock	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/manifest.py	topology_manifest	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	Divergence	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	FrameDiff	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_D8_DROP_KEYS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_D8_NORMALIZE_KEYS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_EXC_CLASS_RE	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_MISSING	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_NAME_MAP_SKIP_KEYS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_apply_name_map	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_d8_normalize_lifecycle	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_map_names	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_normalized_payload	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_payload_field_diffs	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	_payload_hash	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	all_divergences	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	error_sentinel	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	first_divergence	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	frame_sort_key	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/divergence.py	load_name_map	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	ProducerInstance	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	ProducerNode	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	ProducerStatus	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	RouteEdge	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	RunGraph	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	TopologyGraph	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	TriggerEdge	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	_END_KINDS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	_RUN_FAILURE_REASONS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	run_graph	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/graph.py	topology_graph	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	NarrationLine	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	NarrationSummary	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_BEATS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_ELIDE	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_LIFECYCLE_NOISE	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_fields	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_injection_applied	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_input_build_failed	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_invalid_emission	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_predicate_quarantined	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_producer_cancelled	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_producer_completed	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_producer_failed	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_producer_kind	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_producer_started	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_render	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_run_finalised	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_run_started	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_short	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_termination_matched	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	_trigger_fired	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	narrate	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/narration.py	narration_summary	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/provenance.py	decisions_between	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/provenance.py	explain_producer	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/provenance.py	trace_ancestry	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/provenance.py	view_at	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/summary.py	run_name	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/projections/summary.py	terminal_output	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_TAIL_BLOCK	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_hot_first_seq	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_hot_tail_frames	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_is_blob_stub	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_last_complete_line	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_read_bytes_nofollow	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_read_record_raw	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_recover_hot	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	_resolved	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	has_torn_tail	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	hot_segment	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	load_envelopes	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	read_first_envelope	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	read_last_envelope	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	read_range	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	read_record	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	recover_and_read	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	recover_open_segment	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	resolve_blob_payload	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	sealed_segments	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/reader.py	segment_index	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/record.py	Explanation	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/record.py	Record	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/record.py	RunSpan	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/record.py	_frame_version	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/record.py	_instance_of	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/record.py	_span	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/record.py	_typed	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	HashMismatch	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	ReplayError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	ReplayLevel	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	ReplayResult	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	_UNRESOLVABLE	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	_level1	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	_level2	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	_load	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	_producer_kinds_deterministic	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	_replay_ceiling	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	_resolved_input_hash	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	assert_replayable	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/replay.py	replay	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/restoration.py	RestoredHistory	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/restoration.py	restore_run	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/restoration.py	restore_views	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/sidecar.py	DiagnosticSidecar	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/sidecar.py	Sidecar	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/sidecar.py	WriterStatsSidecar	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/sidecar.py	read_sidecar	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/writer.py	Always	ClassDef	concept-package; root for public authoring/history names	API.py.txt:395
+src/substrate/bus/history/writer.py	FsyncPolicy	TypeAlias	concept-package; root for public authoring/history names	API.py.txt:396
+src/substrate/bus/history/writer.py	Interval	ClassDef	concept-package; root for public authoring/history names	API.py.txt:393
+src/substrate/bus/history/writer.py	NoFsync	ClassDef	concept-package; root for public authoring/history names	API.py.txt:392
+src/substrate/bus/history/writer.py	RecordWriter	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/history/writer.py	_fullfsync_const	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	ADMISSION_BOUND	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	BLOB_THRESHOLD_BYTES	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	BUDGET_US	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	FRAME_MAX_BYTES	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	FSYNC_INTERVAL_MS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	HYSTERESIS_K	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	INITIAL_TRIGGER_ID	AnnAssign	concept-package; root for public authoring/history names	API.py.txt:636
+src/substrate/bus/limits.py	JSON_SAFE_INT_MAX	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	JSON_SAFE_INT_MIN	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	POLL_INTERVAL_MS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	RESUME_TRIGGER_ID	AnnAssign	concept-package; root for public authoring/history names	API.py.txt:637
+src/substrate/bus/limits.py	SEGMENT_MAX_BYTES	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	SIDECAR_FLUSH_MS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/limits.py	WRITER_STATS_INTERVAL_MS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/bus/subscription_index.py	SubscriptionIndex	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	BusLockedError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	CRCMismatchError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	ComponentOwnershipError	ClassDef	concept-package; root for public authoring/history names	API.py.txt:69
+src/substrate/errors/errors.py	ExpiredContextError	ClassDef	concept-package; root for public authoring/history names	API.py.txt:71
+src/substrate/errors/errors.py	FrameTooLargeError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	FsyncError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	InactiveComponentError	ClassDef	concept-package; root for public authoring/history names	API.py.txt:70
+src/substrate/errors/errors.py	InputTypeError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	InvalidExecutionStateError	ClassDef	concept-package; root for public authoring/history names	API.py.txt:73
+src/substrate/errors/errors.py	ProducerNotFound	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	RecordGapError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	RecordIncompleteError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	ReentrantAppendError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	SegmentDamagedError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	SequenceOutOfRange	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	SubstrateError	ClassDef	concept-package; root for public authoring/history names	API.py.txt:67
+src/substrate/errors/errors.py	TopologyInUseError	ClassDef	concept-package; root for public authoring/history names	API.py.txt:72
+src/substrate/errors/errors.py	TopologyValidationError	ClassDef	concept-package; root for public authoring/history names	API.py.txt:68
+src/substrate/errors/errors.py	TornFrameError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	UnsupportedCooldownError	ClassDef	concept-package; root for public authoring/history names	API.py.txt:74
+src/substrate/errors/errors.py	UnsupportedFrameVersion	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	UnsupportedPlatformError	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/errors/errors.py	describe_error	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/envelope.py	build_envelope	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/event.py	Event	ClassDef	concept-package; root for public authoring/history names	API.py.txt:23
+src/substrate/event/identity.py	BlobRef	ClassDef	concept-package; root for public authoring/history names	API.py.txt:18
+src/substrate/event/identity.py	ProducerRef	ClassDef	concept-package; root for public authoring/history names	API.py.txt:14
+src/substrate/event/kinds.py	FAILURE_KINDS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	INJECTION_APPLIED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	INPUT_BUILD_FAILED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	InvalidReason	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	LIFECYCLE_KINDS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	LIFECYCLE_SCHEMA_VERSION	AnnAssign	concept-package; root for public authoring/history names	API.py.txt:634
+src/substrate/event/kinds.py	PREDICATE_QUARANTINED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	PRODUCER_CANCELLED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	PRODUCER_COMPLETED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	PRODUCER_EMITTED_INVALID	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	PRODUCER_FAILED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	PRODUCER_STARTED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	RESERVED_PREFIX	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	RUN_FINALISED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	RUN_STARTED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	RunFailureReason	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	TERMINATION_MATCHED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	TRIGGER_FIRED	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/kinds.py	VOCAB_VERSION	AnnAssign	concept-package; root for public authoring/history names	API.py.txt:633
+src/substrate/event/kinds.py	is_reserved	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/lifecycle.py	BudgetExceeded	TypeAlias	concept-package; root for public authoring/history names	API.py.txt:558
+src/substrate/event/lifecycle.py	EventCountExceeded	ClassDef	concept-package; root for public authoring/history names	API.py.txt:553
+src/substrate/event/lifecycle.py	InjectionApplied	ClassDef	concept-package; root for public authoring/history names	API.py.txt:597
+src/substrate/event/lifecycle.py	InputBuildFailed	ClassDef	concept-package; root for public authoring/history names	API.py.txt:574
+src/substrate/event/lifecycle.py	LIFECYCLE_STRUCT_BY_KIND	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/lifecycle.py	LifecyclePayload	TypeAlias	concept-package; root for public authoring/history names	API.py.txt:625
+src/substrate/event/lifecycle.py	PredicateQuarantined	ClassDef	concept-package; root for public authoring/history names	API.py.txt:604
+src/substrate/event/lifecycle.py	ProducerCancelled	ClassDef	concept-package; root for public authoring/history names	API.py.txt:593
+src/substrate/event/lifecycle.py	ProducerCompleted	ClassDef	concept-package; root for public authoring/history names	API.py.txt:581
+src/substrate/event/lifecycle.py	ProducerEmittedInvalidEvent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:583
+src/substrate/event/lifecycle.py	ProducerFailed	ClassDef	concept-package; root for public authoring/history names	API.py.txt:588
+src/substrate/event/lifecycle.py	ProducerStarted	ClassDef	concept-package; root for public authoring/history names	API.py.txt:579
+src/substrate/event/lifecycle.py	ResumeConditionDescriptor	ClassDef	concept-package; root for public authoring/history names	API.py.txt:546
+src/substrate/event/lifecycle.py	RunFinalised	ClassDef	concept-package; root for public authoring/history names	API.py.txt:617
+src/substrate/event/lifecycle.py	RunStarted	ClassDef	concept-package; root for public authoring/history names	API.py.txt:559
+src/substrate/event/lifecycle.py	TerminationMatched	ClassDef	concept-package; root for public authoring/history names	API.py.txt:611
+src/substrate/event/lifecycle.py	TriggerFired	ClassDef	concept-package; root for public authoring/history names	API.py.txt:566
+src/substrate/event/lifecycle.py	WallSecondsExceeded	ClassDef	concept-package; root for public authoring/history names	API.py.txt:549
+src/substrate/event/lifecycle.py	decode_lifecycle	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:629
+src/substrate/event/lifecycle.py	encode_lifecycle	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:628
+src/substrate/event/lifecycle.py	lifecycle_kind	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:626
+src/substrate/event/lifecycle.py	validate_lifecycle	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:627
+src/substrate/event/manifest.py	CooldownDescriptor	TypeAlias	concept-package; root for public authoring/history names	API.py.txt:504
+src/substrate/event/manifest.py	Fingerprint	ClassDef	concept-package; root for public authoring/history names	API.py.txt:494
+src/substrate/event/manifest.py	LogicalCooldown	ClassDef	concept-package; root for public authoring/history names	API.py.txt:498
+src/substrate/event/manifest.py	ProducerKindManifest	ClassDef	concept-package; root for public authoring/history names	API.py.txt:505
+src/substrate/event/manifest.py	RouteManifest	ClassDef	concept-package; root for public authoring/history names	API.py.txt:520
+src/substrate/event/manifest.py	RunConfiguration	ClassDef	concept-package; root for public authoring/history names	API.py.txt:532
+src/substrate/event/manifest.py	TopologyManifest	ClassDef	concept-package; root for public authoring/history names	API.py.txt:523
+src/substrate/event/manifest.py	TriggerManifest	ClassDef	concept-package; root for public authoring/history names	API.py.txt:513
+src/substrate/event/manifest.py	WallClockCooldown	ClassDef	concept-package; root for public authoring/history names	API.py.txt:501
+src/substrate/event/schema.py	_wire_kind	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/event/subscription.py	Subscription	ClassDef	concept-package; root for public authoring/history names	API.py.txt:33
+src/substrate/predicate/__init__.py	__all__	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/predicate/grouping.py	__all__	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/predicate/grouping.py	count_at_least	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:235
+src/substrate/predicate/grouping.py	group_by	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:234
+src/substrate/predicate/predicate.py	Predicate	ClassDef	concept-package; root for public authoring/history names	API.py.txt:230
+src/substrate/predicate/predicate.py	PredicateComponent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:120
+src/substrate/predicate/recipes.py	always	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:475
+src/substrate/predicate/recipes.py	completed	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:476
+src/substrate/producer/__init__.py	__all__	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/producer/budget.py	BUDGET_EXCEEDED_AXIS_EVENT_COUNTS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/producer/budget.py	BUDGET_EXCEEDED_AXIS_WALL_SECONDS	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/producer/budget.py	BUDGET_EXCEEDED_ERROR_TAG	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/producer/budget.py	Budget	ClassDef	concept-package; root for public authoring/history names	API.py.txt:201
+src/substrate/producer/budget.py	Cap	ClassDef	concept-package; root for public authoring/history names	API.py.txt:198
+src/substrate/producer/budget.py	_EventCapExceeded	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/producer/failure.py	on_failure	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/producer/input.py	producer_input	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/producer/invocation.py	Invocation	ClassDef	concept-package; root for public authoring/history names	API.py.txt:182
+src/substrate/producer/invocation.py	ProducerInvocation	ClassDef	concept-package; root for public authoring/history names	API.py.txt:211
+src/substrate/producer/nested.py	NestedRunFailed	ClassDef	concept-package; root for public authoring/history names	API.py.txt:217
+src/substrate/producer/nested.py	_INNER_ROOT_MESSAGE	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/producer/nested.py	nested_topology	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:221
+src/substrate/producer/producer.py	Body	ClassDef	concept-package; root for public authoring/history names	API.py.txt:205
+src/substrate/producer/producer.py	Producer	ClassDef	concept-package; root for public authoring/history names	API.py.txt:207
+src/substrate/producer/producer.py	ProducerComponent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:80
+src/substrate/route/route.py	Route	ClassDef	concept-package; root for public authoring/history names	API.py.txt:277
+src/substrate/route/route.py	RouteComponent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:165
+src/substrate/route/slot.py	MISSING	AnnAssign	concept-package; root for public authoring/history names	API.py.txt:65
+src/substrate/route/slot.py	Missing	ClassDef	concept-package; root for public authoring/history names	API.py.txt:64
+src/substrate/route/slot.py	Slot	ClassDef	concept-package; root for public authoring/history names	API.py.txt:239
+src/substrate/route/slot.py	SlotComponent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:132
+src/substrate/route/slot.py	SlotContribution	ClassDef	concept-package; root for public authoring/history names	API.py.txt:60
+src/substrate/runtime/result.py	RunResult	ClassDef	concept-package; root for public authoring/history names	API.py.txt:373
+src/substrate/runtime/runtime.py	Runtime	ClassDef	concept-package; root for public authoring/history names	API.py.txt:381
+src/substrate/runtime/runtime.py	_QUIESCENCE_POLL_S	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/termination/__init__.py	__all__	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/termination/outcome.py	FailureTerminal	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/termination/outcome.py	Finalisation	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/termination/outcome.py	finalisation_payloads	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/termination/outcome.py	kernel_error_terminal	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/termination/outcome.py	matched_payload	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/termination/outcome.py	stuck_quiescent_terminal	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/termination/policy.py	Decision	ClassDef	concept-package; root for public authoring/history names	API.py.txt:284
+src/substrate/termination/policy.py	ResumeCondition	ClassDef	concept-package; root for public authoring/history names	API.py.txt:291
+src/substrate/termination/policy.py	ScopedDecision	ClassDef	concept-package; root for public authoring/history names	API.py.txt:295
+src/substrate/termination/policy.py	TerminationContext	ClassDef	concept-package; root for public authoring/history names	API.py.txt:301
+src/substrate/termination/policy.py	TerminationPolicy	ClassDef	concept-package; root for public authoring/history names	API.py.txt:312
+src/substrate/termination/policy.py	quiescence	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:487
+src/substrate/termination/recipes.py	all_completed	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:480
+src/substrate/termination/recipes.py	all_of	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:485
+src/substrate/termination/recipes.py	any_of	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:484
+src/substrate/termination/recipes.py	cancel_all_others	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:481
+src/substrate/termination/recipes.py	finalise_on	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:479
+src/substrate/termination/recipes.py	let_finish	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:482
+src/substrate/termination/recipes.py	pause_await_input	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:483
+src/substrate/termination/recipes.py	threshold_count	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:478
+src/substrate/topology/__init__.py	__all__	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/topology/builder.py	TopologyBuilder	ClassDef	concept-package; root for public authoring/history names	API.py.txt:358
+src/substrate/topology/execution_state.py	CancellationReason	ClassDef	concept-package; root for public authoring/history names	API.py.txt:55
+src/substrate/topology/execution_state.py	ResourceState	ClassDef	concept-package; root for public authoring/history names	API.py.txt:50
+src/substrate/topology/execution_state.py	RunPhase	ClassDef	concept-package; root for public authoring/history names	API.py.txt:43
+src/substrate/topology/execution_state.py	RunStatus	ClassDef	concept-package; root for public authoring/history names	API.py.txt:38
+src/substrate/topology/identifiers.py	ContentHash	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/topology/identifiers.py	InstanceId	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/topology/identifiers.py	ProducerKind	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/topology/identifiers.py	RouteId	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/topology/identifiers.py	TriggerId	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/topology/identifiers.py	ViewName	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/topology/identifiers.py	kebab	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/topology/initial.py	Initial	ClassDef	concept-package; root for public authoring/history names	API.py.txt:329
+src/substrate/topology/initial.py	InitialWork	ClassDef	concept-package; root for public authoring/history names	API.py.txt:191
+src/substrate/topology/topology.py	Topology	ClassDef	concept-package; root for public authoring/history names	API.py.txt:334
+src/substrate/trigger/__init__.py	__all__	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/trigger/context.py	TriggerContext	ClassDef	concept-package; root for public authoring/history names	API.py.txt:246
+src/substrate/trigger/cooldown.py	Cooldown	TypeAlias	concept-package; root for public authoring/history names	API.py.txt:259
+src/substrate/trigger/cooldown.py	Logical	ClassDef	concept-package; root for public authoring/history names	API.py.txt:255
+src/substrate/trigger/cooldown.py	WallClock	ClassDef	concept-package; root for public authoring/history names	API.py.txt:257
+src/substrate/trigger/policy.py	FiringPolicy	TypeAlias	concept-package; root for public authoring/history names	API.py.txt:267
+src/substrate/trigger/policy.py	Once	ClassDef	concept-package; root for public authoring/history names	API.py.txt:261
+src/substrate/trigger/policy.py	PerEvent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:262
+src/substrate/trigger/policy.py	PerKey	ClassDef	concept-package; root for public authoring/history names	API.py.txt:263
+src/substrate/trigger/policy.py	WhileTrue	ClassDef	concept-package; root for public authoring/history names	API.py.txt:265
+src/substrate/trigger/trigger.py	Trigger	ClassDef	concept-package; root for public authoring/history names	API.py.txt:269
+src/substrate/trigger/trigger.py	TriggerComponent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:142
+src/substrate/view/__init__.py	__all__	relocated/reworked	internal unless explicitly public in canonical API or existing core read surface	SYMBOL-MOVES.tsv; owning card
+src/substrate/view/recipes.py	kind_buffer	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:469
+src/substrate/view/recipes.py	kind_count	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:471
+src/substrate/view/recipes.py	latest_value	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:472
+src/substrate/view/recipes.py	lifecycle_counts	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:473
+src/substrate/view/recipes.py	producer_buffer	FunctionDef	concept-package; root for public authoring/history names	API.py.txt:470
+src/substrate/view/view.py	View	ClassDef	concept-package; root for public authoring/history names	API.py.txt:225
+src/substrate/view/view.py	ViewComponent	ClassDef	concept-package; root for public authoring/history names	API.py.txt:103

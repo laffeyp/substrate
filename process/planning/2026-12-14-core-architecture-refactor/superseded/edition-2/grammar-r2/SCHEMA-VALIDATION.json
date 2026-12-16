@@ -1,0 +1,968 @@
+{
+  "meta_schema_valid": true,
+  "cases": 137,
+  "passed": 137,
+  "failed": [],
+  "scope": "JSON Schema shape validation only. x-relations, canonical Python boundary, safe diagnostic execution, blob content existence, provenance, ordering and live behavior NOT tested by this script.",
+  "results": [
+    {
+      "case": "RunStarted valid primary branch",
+      "schema": "RunStarted",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "RunStarted rejects extras",
+      "schema": "RunStarted",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "RunStarted @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "RunStarted @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "RunStarted outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "TriggerFired valid primary branch",
+      "schema": "TriggerFired",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "TriggerFired rejects extras",
+      "schema": "TriggerFired",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "TriggerFired @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "TriggerFired @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "TriggerFired outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "InputBuildFailed valid primary branch",
+      "schema": "InputBuildFailed",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "InputBuildFailed rejects extras",
+      "schema": "InputBuildFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "InputBuildFailed @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "InputBuildFailed @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "InputBuildFailed outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerStarted valid primary branch",
+      "schema": "ProducerStarted",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerStarted rejects extras",
+      "schema": "ProducerStarted",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerStarted @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerStarted @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerStarted outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerEmittedInvalidEvent valid primary branch",
+      "schema": "ProducerEmittedInvalidEvent",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerEmittedInvalidEvent rejects extras",
+      "schema": "ProducerEmittedInvalidEvent",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerEmittedInvalidEvent @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerEmittedInvalidEvent @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerEmittedInvalidEvent outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerCompleted valid primary branch",
+      "schema": "ProducerCompleted",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerCompleted rejects extras",
+      "schema": "ProducerCompleted",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerCompleted @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerCompleted @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerCompleted outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerFailed valid primary branch",
+      "schema": "ProducerFailed",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerFailed rejects extras",
+      "schema": "ProducerFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerFailed @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerFailed @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerFailed outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerCancelled valid primary branch",
+      "schema": "ProducerCancelled",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerCancelled rejects extras",
+      "schema": "ProducerCancelled",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerCancelled @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "ProducerCancelled @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerCancelled outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "InjectionApplied valid primary branch",
+      "schema": "InjectionApplied",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "InjectionApplied rejects extras",
+      "schema": "InjectionApplied",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "InjectionApplied @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "InjectionApplied @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "InjectionApplied outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "PredicateQuarantined valid primary branch",
+      "schema": "PredicateQuarantined",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "PredicateQuarantined rejects extras",
+      "schema": "PredicateQuarantined",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "PredicateQuarantined @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "PredicateQuarantined @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "PredicateQuarantined outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "TerminationMatched valid primary branch",
+      "schema": "TerminationMatched",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "TerminationMatched rejects extras",
+      "schema": "TerminationMatched",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "TerminationMatched @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "TerminationMatched @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "TerminationMatched outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "RunFinalised valid primary branch",
+      "schema": "RunFinalised",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "RunFinalised rejects extras",
+      "schema": "RunFinalised",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "RunFinalised @2 envelope",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "RunFinalised @1 rejected by target writer schema",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "RunFinalised outer blob shape",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "RunStarted rejects missing run_id",
+      "schema": "RunStarted",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "TriggerFired rejects missing input_sha256",
+      "schema": "TriggerFired",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "InputBuildFailed rejects missing error",
+      "schema": "InputBuildFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerStarted rejects missing producer",
+      "schema": "ProducerStarted",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerEmittedInvalidEvent rejects missing reason",
+      "schema": "ProducerEmittedInvalidEvent",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerCompleted rejects missing producer",
+      "schema": "ProducerCompleted",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerFailed rejects missing error",
+      "schema": "ProducerFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ProducerCancelled rejects missing producer",
+      "schema": "ProducerCancelled",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "InjectionApplied rejects missing instance",
+      "schema": "InjectionApplied",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "PredicateQuarantined rejects missing predicate_id",
+      "schema": "PredicateQuarantined",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "TerminationMatched rejects missing resume_condition",
+      "schema": "TerminationMatched",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "blob input branch",
+      "schema": "TriggerFired",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "both input forms rejected",
+      "schema": "TriggerFired",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "bad hash rejected",
+      "schema": "TriggerFired",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "route failure branch",
+      "schema": "InputBuildFailed",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "both failure scopes rejected",
+      "schema": "InputBuildFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "route firing key must be null",
+      "schema": "InputBuildFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "unknown_kind diagnostic branch",
+      "schema": "ProducerEmittedInvalidEvent",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "non_canonical_value diagnostic branch",
+      "schema": "ProducerEmittedInvalidEvent",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "unknown invalid reason rejected",
+      "schema": "ProducerEmittedInvalidEvent",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "wall_seconds budget branch",
+      "schema": "ProducerFailed",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "wall_seconds negative limit rejected",
+      "schema": "ProducerFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "wall_seconds error marker mismatch rejected",
+      "schema": "ProducerFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "event_counts budget branch",
+      "schema": "ProducerFailed",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "event_counts negative limit rejected",
+      "schema": "ProducerFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "event_counts error marker mismatch rejected",
+      "schema": "ProducerFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ordinary error string alone not budget discriminator",
+      "schema": "ProducerFailed",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "embedded failure branch",
+      "schema": "ProducerFailed",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "null embedded id rejected",
+      "schema": "ProducerFailed",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "unannotated cancellation branch",
+      "schema": "ProducerCancelled",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "open cause string accepted",
+      "schema": "ProducerCancelled",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "caller without cause rejected",
+      "schema": "ProducerCancelled",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "null caller rejected",
+      "schema": "ProducerCancelled",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "bool sequence rejected",
+      "schema": "InjectionApplied",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "budget quarantine branch",
+      "schema": "PredicateQuarantined",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "budget quarantine error extra rejected",
+      "schema": "PredicateQuarantined",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "exception not-measured sentinel exact",
+      "schema": "PredicateQuarantined",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "boolean hysteresis rejected",
+      "schema": "PredicateQuarantined",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "run decision finalise-run",
+      "schema": "TerminationMatched",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "run decision cancel-others",
+      "schema": "TerminationMatched",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "run decision let-finish",
+      "schema": "TerminationMatched",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "scoped decision cancel-others",
+      "schema": "TerminationMatched",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "scoped decision let-finish",
+      "schema": "TerminationMatched",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "continue is return but not emitted matched fact",
+      "schema": "TerminationMatched",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "scoped finalise rejected",
+      "schema": "TerminationMatched",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "null pause condition rejected",
+      "schema": "TerminationMatched",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "reserved application input kind rejected",
+      "schema": "TerminationMatched",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "finalisation variant {'finalisation_payload': False}",
+      "schema": "RunFinalised",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "finalisation variant {'finalisation_payload': {'result': 1}}",
+      "schema": "RunFinalised",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "finalisation variant {'finalisation_payload_dropped': 'ValueError'}",
+      "schema": "RunFinalised",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "finalisation variant {'reason': 'view_failure', 'view': 'v', 'seq': 1, 'error': 'ValueError'}",
+      "schema": "RunFinalised",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "finalisation variant {'reason': 'kernel_error', 'error': 'ValueError'}",
+      "schema": "RunFinalised",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "finalisation variant {'reason': 'stuck_quiescent', 'policy': 'p', 'error': 'RunStuckQuiescent'}",
+      "schema": "RunFinalised",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "invalid finalisation mix/missing {'finalisation_payload': None}",
+      "schema": "RunFinalised",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "invalid finalisation mix/missing {'finalisation_payload': 1, 'finalisation_payload_dropped': 'bad'}",
+      "schema": "RunFinalised",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "invalid finalisation mix/missing {'reason': 'view_failure', 'view': 'v', 'error': 'oops'}",
+      "schema": "RunFinalised",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "invalid finalisation mix/missing {'reason': 'kernel_error', 'view': 'v', 'error': 'oops'}",
+      "schema": "RunFinalised",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "invalid finalisation mix/missing {'reason': 'stuck_quiescent', 'error': 'oops'}",
+      "schema": "RunFinalised",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "effective interval config",
+      "schema": "RunConfig",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "bad config admission",
+      "schema": "RunConfig",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "bad config hysteresis_k",
+      "schema": "RunConfig",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "bad config budget_us",
+      "schema": "RunConfig",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "bad config replay_ceiling",
+      "schema": "RunConfig",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "bad config watchdog_seconds",
+      "schema": "RunConfig",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "Interval duration required",
+      "schema": "RunConfig",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "Interval duration forbidden for Always",
+      "schema": "RunConfig",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "Always config",
+      "schema": "RunConfig",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "logical trigger manifest",
+      "schema": "TriggerManifest",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "root id reserved __initial__",
+      "schema": "TriggerManifest",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "root id reserved __resume__",
+      "schema": "TriggerManifest",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "WallClock executable target rejected",
+      "schema": "TriggerManifest",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "historical descriptor remains recognizable",
+      "schema": "WallClockCooldown",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "new records cannot claim old vocabulary",
+      "schema": "RunConfig",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "ambiguous topology export aggregate removed",
+      "schema": "TopologyManifest",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "declared nested export map shape",
+      "schema": "ProducerKindManifest",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "case": "empty nested export mapping rejected",
+      "schema": "ProducerKindManifest",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "case": "target CRC lowercase",
+      "schema": "LifecycleEnvelope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    }
+  ]
+}

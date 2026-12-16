@@ -1,0 +1,3 @@
+source_repository	source_path	target_repository	target_path
+substrate	process/planning/2026-12-14-core-architecture-refactor/grammar-r3/LIFECYCLE-DATA-SCHEMAS-r3.json	substrate	src/substrate/event/lifecycle-v2.schema.json
+substrate	process/planning/2026-12-14-core-architecture-refactor/grammar-r3/LIFECYCLE-DATA-SCHEMAS-r3.json	substrate	process/signals/0.9-lifecycle.schema.json

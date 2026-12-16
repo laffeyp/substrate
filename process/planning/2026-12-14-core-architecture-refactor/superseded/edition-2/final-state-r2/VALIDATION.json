@@ -1,0 +1,31 @@
+{
+  "status": "specification-checks-pass-review-pending",
+  "production_implementation_started": false,
+  "inventory": {
+    "command": "python3 process/planning/2026-12-14-core-type-system/final-state-r2/verify_inventory.py",
+    "exit_code": 0,
+    "core_sources": 62,
+    "source_symbols": 342,
+    "target_files": 155,
+    "declared_target_symbols": 340
+  },
+  "typing": {
+    "command": "uv run --locked mypy --strict --python-version 3.12 /tmp/core_target_api.pyi /tmp/core_target_r2_authoring.py",
+    "inputs": {
+      "/tmp/core_target_api.pyi": "API.py.txt",
+      "/tmp/core_target_r2_authoring.py": "AUTHORING.py.txt"
+    },
+    "exit_code": 0,
+    "output": "Success: no issues found in 2 source files"
+  },
+  "installed_msgspec_probe": {
+    "recursive_CanonicalValue_decoder": "RecursionError maximum recursion depth exceeded while analyzing a type",
+    "tagged_union_conversion": "supported",
+    "consequence": "Lifecycle uses explicit fixed-type conditional validators and checked-field decoding, not generic recursive msgspec conversion."
+  },
+  "limitations": [
+    "Authoring artifact is a typed contract; no target production execution has occurred.",
+    "Schema fixtures validate field conditions, not x-relations, input provenance, identities, cycle timing or runtime traces.",
+    "No complete downstream suite or packaging acceptance claimed; CR090 must verify installed JSON resource."
+  ]
+}

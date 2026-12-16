@@ -1,0 +1,11 @@
+ M README.md
+ M docs/document-organization-guide-2026-10-30/GUIDE-2026-10-30-reorganizing-files-and-folders-r3.md
+ M substrate
+ M substrate-ui
+?? AGENTS.md
+?? docs/RESEARCH-2026-11-18-eia-petroleum-forensic-analysis.md
+?? docs/RESEARCH-2026-12-07-code-self-expression.md
+?? docs/REVIEW-2026-12-07-code-self-expression.md
+?? docs/sdd-k2-beta-adoption-2026-12-14/
+?? sdd-kit-k2-beta/
+?? worktrees/

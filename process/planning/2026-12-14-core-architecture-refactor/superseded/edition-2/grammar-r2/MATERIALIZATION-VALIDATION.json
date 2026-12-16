@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checks": [
+    "dry-run leaves all destination bytes/pointer unchanged",
+    "actual metadata/version set only in temporary staging",
+    "historical0.8 unchanged",
+    "current pointer atomically switched to0.9 in temporary staging",
+    "schema package byte-identical",
+    "all runtime schema refs and rationale local links rebased",
+    "historical source citations frozen as path+hash provenance",
+    "same timestamp/actor/review is byte-idempotent",
+    "different existing locked output refused",
+    "missing explicit staging flag refused"
+  ],
+  "scope": "Temporary checkout only. Test lock timestamp/actor are synthetic test fixtures, not production ratification. No actual repository vocabulary/current pointer changed.",
+  "command": "python materialize_vocabulary.py --destination TEMP --locked-at TIMESTAMP --locked-by ACTOR --review-reference REVIEW --prior-0.8-sha256 HASH --staging [--dry-run]"
+}

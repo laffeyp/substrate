@@ -1,0 +1,11 @@
+{
+  "observation_domain": "planning artifacts and kit copy only; no runtime execution",
+  "json_parse": true,
+  "candidate_unlocked": true,
+  "unique_core_wire_kinds": 12,
+  "missing_local_links": [],
+  "retained_kit_files": 70,
+  "kit_copy_differences": [],
+  "independent_review": "reviews/REVIEW-2026-12-14-k2-grammar-r1.md",
+  "implementation_dispatch_approved": false
+}

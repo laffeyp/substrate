@@ -1,0 +1,51 @@
+{
+  "status": "pass",
+  "phase": "reviewed planning specification",
+  "implementation_started": false,
+  "discarded_attempt": "CR-010 uncommitted worktree and branch core-architecture-refactor-r3 removed 2026-12-14. No source delta on main.",
+  "baseline": {
+    "card": "CR-001",
+    "status": "closed",
+    "substrate_head": "3e5e040c98ab60fda03cfb104e7338713cf87bfe",
+    "worktree": "worktrees/core-architecture-refactor-r3/substrate",
+    "branch": "core-architecture-refactor-r3",
+    "python": "3.12.13",
+    "import_exit": 0,
+    "import_contracts": "8 kept, 0 broken",
+    "pytest_exit": 0,
+    "pytest": "408 passed in 12.90s",
+    "evidence": "implementation-r3/baseline/CR-001"
+  },
+  "inventory": {
+    "exit_code": 0,
+    "core_sources": 62,
+    "source_declarations": 342,
+    "target_files": 153,
+    "target_declarations": 341
+  },
+  "handoff": {
+    "exit_code": 0,
+    "sprints": 17,
+    "scope_rows": 160,
+    "owned_api_declarations_checked": 129
+  },
+  "typing": {
+    "evidence": "../evidence-r3/TYPE-VALIDATION.json",
+    "positive_exit_code": 0,
+    "negative_exit_code": 1,
+    "expected_negative_errors": 8
+  },
+  "schemas": {
+    "evidence": "../grammar-r3/SCHEMA-VALIDATION.json",
+    "passed": 145,
+    "meta_schema_valid": true
+  },
+  "materialization": {
+    "evidence": "../grammar-r3/MATERIALIZATION-VALIDATION.json",
+    "checks_passed": 10,
+    "temporary_checkout_only": true
+  },
+  "review": "../reviews/REVIEW-2026-12-14-core-correctness-r3.md",
+  "review_verdict": "PASS",
+  "observation_domain": "Document/source inspection, schema-shape examples, static typing and temporary resource materialization. Runtime acceptance is future implementation work."
+}

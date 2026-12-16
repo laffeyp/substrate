@@ -1,0 +1,131 @@
+{
+  "format": 1,
+  "source_checkout_at_freeze": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/substrate",
+  "source_revision": "3e5e040c98ab60fda03cfb104e7338713cf87bfe",
+  "assets": {
+    "GRAMMAR-2026-12-14-core-substrate-r3.json": "8cf1b6af123dcbab036d47b9dbb0681928d56818a6be86c3dd8ee648d87db649",
+    "GRAMMAR-2026-12-14-core-substrate-r3.md": "4648a3674fc2900805ff8e42c0723e94532f41f20435bd2d300293430472f3f6",
+    "LIFECYCLE-DATA-SCHEMAS-r3.json": "054645aedbe4e13788a4b7051d6522f46a017b24bcacd71643d052aae7988a44"
+  },
+  "markdown_citations": {
+    "../superseded/edition-2/grammar-r2/GRAMMAR-2026-12-14-core-substrate-r2.md": {
+      "path": "substrate/process/planning/2026-12-14-core-architecture-refactor/superseded/edition-2/grammar-r2/GRAMMAR-2026-12-14-core-substrate-r2.md",
+      "sha256": "52a4adfc3ccccc99da68b0f5d887ec793d45f70737e291b26a84d44ad506c794"
+    },
+    "../../../BLACKBOARD.md": {
+      "path": "substrate/process/BLACKBOARD.md",
+      "sha256": "c1f3da0353f4de3eec444b353712c220b8945eaa9866d5ff5c96a763b624dd76"
+    },
+    "../../../../docs/specs/kernel_spec/v17.md": {
+      "path": "substrate/docs/specs/kernel_spec/v17.md",
+      "sha256": "0d0678e3264f26f90a1e4374d62812cdff21ae8b481dd12424e481defe6bbb92"
+    },
+    "../../../../docs/specs/technical_spec/draft6.md": {
+      "path": "substrate/docs/specs/technical_spec/draft6.md",
+      "sha256": "d59a506d80c3390edc295f208a786f030fb5bbcc37febe592f613252ea5aab7e"
+    },
+    "../research-and-design-rationale/RESEARCH-2026-12-14-core-type-system-r10.md": {
+      "path": "substrate/process/planning/2026-12-14-core-architecture-refactor/research-and-design-rationale/RESEARCH-2026-12-14-core-type-system-r10.md",
+      "sha256": "cdd05b2ec12d04db15e2e7110c9136dec5b67a0be0fd5947618f2fd3bb98a196"
+    },
+    "../research-and-design-rationale/RESEARCH-2026-12-14-model-code-correspondence-r1.md": {
+      "path": "substrate/process/planning/2026-12-14-core-architecture-refactor/research-and-design-rationale/RESEARCH-2026-12-14-model-code-correspondence-r1.md",
+      "sha256": "7ecd0b6d257ea5bdf85e3e6a8fc78cdcc383ac64ca2634ff1421e269212104a9"
+    },
+    "LIFECYCLE-DATA-SCHEMAS-r3.json": {
+      "path": "substrate/process/planning/2026-12-14-core-architecture-refactor/grammar-r3/LIFECYCLE-DATA-SCHEMAS-r3.json",
+      "sha256": "054645aedbe4e13788a4b7051d6522f46a017b24bcacd71643d052aae7988a44"
+    },
+    "../../../../docs/specs/AMENDMENT-2026-10-09-input-isolation.md": {
+      "path": "substrate/docs/specs/AMENDMENT-2026-10-09-input-isolation.md",
+      "sha256": "56a929e612c086d7853e1568829ad30a02259a173aa73e7c60a1ff84490c67f0"
+    },
+    "../superseded/edition-1/FINAL-2026-12-14-core-substrate-refactor-r1.md": {
+      "path": "substrate/process/planning/2026-12-14-core-architecture-refactor/superseded/edition-1/FINAL-2026-12-14-core-substrate-refactor-r1.md",
+      "sha256": "90b668f24eec9f5b4811c1104cb8e3df40718aeee8a094564ef051b7e4e009ad"
+    },
+    "../../../../src/substrate/runtime/lifecycle_events.py": {
+      "path": "substrate/src/substrate/runtime/lifecycle_events.py",
+      "sha256": "a3da4854cedd0012e98cf22dda807e932d95991dda32bc1f8d774ede2f28c807"
+    },
+    "../../../../src/substrate/_support/kinds.py": {
+      "path": "substrate/src/substrate/_support/kinds.py",
+      "sha256": "62b884acb8af92d805042e8d6b39624470cd4236c55591e6a04c4abe6ce436b4"
+    },
+    "../../../../src/substrate/runtime/payload_resolution.py": {
+      "path": "substrate/src/substrate/runtime/payload_resolution.py",
+      "sha256": "3e06b87d45f29ebeba48987de2e08b7bc166b390ef36c51536605211c579f9a4"
+    },
+    "../../../../src/substrate/bus.py": {
+      "path": "substrate/src/substrate/bus.py",
+      "sha256": "0425290ed39d302ecc74313a3a55a16df5828bb6cfa4e0c6f1a90f050ef97520"
+    },
+    "../../../../src/substrate/record/record_writer.py": {
+      "path": "substrate/src/substrate/record/record_writer.py",
+      "sha256": "9e1a25945fa7cb96ae13cedcdc77cb5d1ef26e826b005b23505ebdccdd88b814"
+    },
+    "../../../../../sdd-kit-k2-beta/reference/grammar.md": {
+      "path": "sdd-kit-k2-beta/reference/grammar.md",
+      "sha256": "c971bbee91cfba341a3a30e4c04a66e00bb62729f08fea4e91f9562663af65ee"
+    },
+    "../../../../../sdd-kit-k2-beta/procedures/vocabulary-session.md": {
+      "path": "sdd-kit-k2-beta/procedures/vocabulary-session.md",
+      "sha256": "8eb80cbb9ae9021dcd5d7335de5de288f715b8af513ca1f475106058d2d11a86"
+    },
+    "../../../../../sdd-kit-k2-beta/AGENTS.md": {
+      "path": "sdd-kit-k2-beta/AGENTS.md",
+      "sha256": "66019a91c56b707a8405bd3d790ab24cf31a90f46c55df62fdc2711f978a9806"
+    },
+    "../../../../docs/specs/product_spec/draft7_amendment_A1_replay_3b.md": {
+      "path": "substrate/docs/specs/product_spec/draft7_amendment_A1_replay_3b.md",
+      "sha256": "32efc42f3df44629075ce6b4bdb3283f59d0c30d5927f2c17222de23afd81b8b"
+    },
+    "SCHEMA-EXAMPLES.json": {
+      "path": "substrate/process/planning/2026-12-14-core-architecture-refactor/grammar-r3/SCHEMA-EXAMPLES.json",
+      "sha256": "09f2c1f7378ceccbd1b150edcd968d52b6195b5cdfc3661a374e0fcf578a0ec1"
+    },
+    "SCHEMA-VALIDATION.json": {
+      "path": "substrate/process/planning/2026-12-14-core-architecture-refactor/grammar-r3/SCHEMA-VALIDATION.json",
+      "sha256": "dd49b9880e7a7876290da834d9d8e8135bac7ec40055dfd3ff5f9304f3defd8c"
+    },
+    "BUILDER-SCHEMA-CONTRACT.md": {
+      "path": "substrate/process/planning/2026-12-14-core-architecture-refactor/grammar-r3/BUILDER-SCHEMA-CONTRACT.md",
+      "sha256": "4715ed028deef4c9e3fedc1574b648a4f601123fdf7e079aa495cdcfcc482fcd"
+    }
+  },
+  "grammar_source_citations": {
+    "U": "../../../BLACKBOARD.md: 2026-12-14 user decisions",
+    "K": "../../../../docs/specs/kernel_spec/v17.md",
+    "T": "../../../../docs/specs/technical_spec/draft6.md",
+    "R": "../research-and-design-rationale/RESEARCH-2026-12-14-core-type-system-r10.md",
+    "A": "../research-and-design-rationale/RESEARCH-2026-12-14-model-code-correspondence-r1.md",
+    "C": "../../../../src/substrate/runtime/lifecycle_events.py",
+    "B": "../../../../src/substrate/bus.py",
+    "F": "../superseded/edition-1/FINAL-2026-12-14-core-substrate-refactor-r1.md:5-6; input API superseded, ownership retained",
+    "A1": "../../../../docs/specs/product_spec/draft7_amendment_A1_replay_3b.md",
+    "S2": "LIFECYCLE-DATA-SCHEMAS-r3.json",
+    "I": "../../../../docs/specs/AMENDMENT-2026-10-09-input-isolation.md"
+  },
+  "schema_source_citations": {
+    "emitters": [
+      "src/substrate/runtime/lifecycle_events.py",
+      "src/substrate/runtime/trigger_firing.py",
+      "src/substrate/runtime/run_start.py",
+      "src/substrate/runtime/run_manifest.py",
+      "src/substrate/runtime/producer_supervisor.py",
+      "src/substrate/runtime/run_finalisation.py",
+      "src/substrate/runtime/run_terminator.py",
+      "src/substrate/bus.py",
+      "src/substrate/runtime/payload_resolution.py",
+      "src/substrate/_support/encoding.py"
+    ],
+    "normative": [
+      "docs/specs/kernel_spec/v17.md",
+      "docs/specs/technical_spec/draft6.md",
+      "docs/specs/AMENDMENT-2026-10-09-input-isolation.md",
+      "process/BLACKBOARD.md:2026-12-14 user decisions"
+    ],
+    "target": "../final-state-r3/API.py.txt"
+  },
+  "note": "Frozen edition-3 planning sources; concept/encoding names corrected with no production vocabulary materialization. Source citations identify inspected evidence, not target API aliases."
+}

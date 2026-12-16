@@ -1,0 +1,2 @@
+repository	commit	area	disposition	decision	whole_revert_risk
+substrate	3e5e040c98ab60fda03cfb104e7338713cf87bfe	current core source	source baseline	Retain real algorithms; rewrite representations as specified. No prior architecture restored.	Whole reverts restore forbidden registration/fragment architecture and unrelated changes.

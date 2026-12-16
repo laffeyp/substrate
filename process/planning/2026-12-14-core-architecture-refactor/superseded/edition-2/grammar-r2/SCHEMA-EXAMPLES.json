@@ -1,0 +1,2217 @@
+[
+  {
+    "schema": "RunStarted",
+    "value": {
+      "run_id": "r1",
+      "topology": {
+        "producer_kinds": [
+          {
+            "kind": "input",
+            "schema_version": 1,
+            "schemas": {
+              "Message": {
+                "type": "object"
+              }
+            },
+            "deterministic": true,
+            "fingerprint": {
+              "qualname": "test.input",
+              "author_version": null
+            }
+          }
+        ],
+        "triggers": [],
+        "routes": [],
+        "views": [],
+        "predicates": [],
+        "slots": [],
+        "policies": [
+          "finish"
+        ],
+        "initial_producers": [
+          "input"
+        ]
+      },
+      "baseline": {},
+      "config": {
+        "fsync": "Interval",
+        "fsync_interval_ms": 100,
+        "admission": 1,
+        "budget_us": 100,
+        "hysteresis_k": 3,
+        "replay_ceiling": "3a",
+        "vocab_version": "0.9",
+        "blob_threshold_bytes": 65536,
+        "poll_interval_ms": 10,
+        "watchdog_seconds": null
+      }
+    },
+    "valid": true,
+    "case": "RunStarted valid primary branch"
+  },
+  {
+    "schema": "RunStarted",
+    "value": {
+      "run_id": "r1",
+      "topology": {
+        "producer_kinds": [
+          {
+            "kind": "input",
+            "schema_version": 1,
+            "schemas": {
+              "Message": {
+                "type": "object"
+              }
+            },
+            "deterministic": true,
+            "fingerprint": {
+              "qualname": "test.input",
+              "author_version": null
+            }
+          }
+        ],
+        "triggers": [],
+        "routes": [],
+        "views": [],
+        "predicates": [],
+        "slots": [],
+        "policies": [
+          "finish"
+        ],
+        "initial_producers": [
+          "input"
+        ]
+      },
+      "baseline": {},
+      "config": {
+        "fsync": "Interval",
+        "fsync_interval_ms": 100,
+        "admission": 1,
+        "budget_us": 100,
+        "hysteresis_k": 3,
+        "replay_ceiling": "3a",
+        "vocab_version": "0.9",
+        "blob_threshold_bytes": 65536,
+        "poll_interval_ms": 10,
+        "watchdog_seconds": null
+      },
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "RunStarted rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.RunStarted",
+      "schema": "substrate.RunStarted@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "run_id": "r1",
+        "topology": {
+          "producer_kinds": [
+            {
+              "kind": "input",
+              "schema_version": 1,
+              "schemas": {
+                "Message": {
+                  "type": "object"
+                }
+              },
+              "deterministic": true,
+              "fingerprint": {
+                "qualname": "test.input",
+                "author_version": null
+              }
+            }
+          ],
+          "triggers": [],
+          "routes": [],
+          "views": [],
+          "predicates": [],
+          "slots": [],
+          "policies": [
+            "finish"
+          ],
+          "initial_producers": [
+            "input"
+          ]
+        },
+        "baseline": {},
+        "config": {
+          "fsync": "Interval",
+          "fsync_interval_ms": 100,
+          "admission": 1,
+          "budget_us": 100,
+          "hysteresis_k": 3,
+          "replay_ceiling": "3a",
+          "vocab_version": "0.9",
+          "blob_threshold_bytes": 65536,
+          "poll_interval_ms": 10,
+          "watchdog_seconds": null
+        }
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "RunStarted @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.RunStarted",
+      "schema": "substrate.RunStarted@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "run_id": "r1",
+        "topology": {
+          "producer_kinds": [
+            {
+              "kind": "input",
+              "schema_version": 1,
+              "schemas": {
+                "Message": {
+                  "type": "object"
+                }
+              },
+              "deterministic": true,
+              "fingerprint": {
+                "qualname": "test.input",
+                "author_version": null
+              }
+            }
+          ],
+          "triggers": [],
+          "routes": [],
+          "views": [],
+          "predicates": [],
+          "slots": [],
+          "policies": [
+            "finish"
+          ],
+          "initial_producers": [
+            "input"
+          ]
+        },
+        "baseline": {},
+        "config": {
+          "fsync": "Interval",
+          "fsync_interval_ms": 100,
+          "admission": 1,
+          "budget_us": 100,
+          "hysteresis_k": 3,
+          "replay_ceiling": "3a",
+          "vocab_version": "0.9",
+          "blob_threshold_bytes": 65536,
+          "poll_interval_ms": 10,
+          "watchdog_seconds": null
+        }
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "RunStarted @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.RunStarted",
+      "schema": "substrate.RunStarted@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "RunStarted outer blob shape"
+  },
+  {
+    "schema": "TriggerFired",
+    "value": {
+      "trigger_id": "__initial__",
+      "firing_key": "__initial__",
+      "factory": "input",
+      "instance": "i1",
+      "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "resolved_input": null
+    },
+    "valid": true,
+    "case": "TriggerFired valid primary branch"
+  },
+  {
+    "schema": "TriggerFired",
+    "value": {
+      "trigger_id": "__initial__",
+      "firing_key": "__initial__",
+      "factory": "input",
+      "instance": "i1",
+      "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "resolved_input": null,
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "TriggerFired rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.TriggerFired",
+      "schema": "substrate.TriggerFired@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "trigger_id": "__initial__",
+        "firing_key": "__initial__",
+        "factory": "input",
+        "instance": "i1",
+        "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "resolved_input": null
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "TriggerFired @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.TriggerFired",
+      "schema": "substrate.TriggerFired@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "trigger_id": "__initial__",
+        "firing_key": "__initial__",
+        "factory": "input",
+        "instance": "i1",
+        "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "resolved_input": null
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "TriggerFired @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.TriggerFired",
+      "schema": "substrate.TriggerFired@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "TriggerFired outer blob shape"
+  },
+  {
+    "schema": "InputBuildFailed",
+    "value": {
+      "trigger_id": "t1",
+      "firing_key": null,
+      "error": "InputTypeError: invalid"
+    },
+    "valid": true,
+    "case": "InputBuildFailed valid primary branch"
+  },
+  {
+    "schema": "InputBuildFailed",
+    "value": {
+      "trigger_id": "t1",
+      "firing_key": null,
+      "error": "InputTypeError: invalid",
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "InputBuildFailed rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.InputBuildFailed",
+      "schema": "substrate.InputBuildFailed@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "trigger_id": "t1",
+        "firing_key": null,
+        "error": "InputTypeError: invalid"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "InputBuildFailed @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.InputBuildFailed",
+      "schema": "substrate.InputBuildFailed@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "trigger_id": "t1",
+        "firing_key": null,
+        "error": "InputTypeError: invalid"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "InputBuildFailed @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.InputBuildFailed",
+      "schema": "substrate.InputBuildFailed@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "InputBuildFailed outer blob shape"
+  },
+  {
+    "schema": "ProducerStarted",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      }
+    },
+    "valid": true,
+    "case": "ProducerStarted valid primary branch"
+  },
+  {
+    "schema": "ProducerStarted",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "ProducerStarted rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerStarted",
+      "schema": "substrate.ProducerStarted@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        }
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerStarted @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerStarted",
+      "schema": "substrate.ProducerStarted@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        }
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "ProducerStarted @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerStarted",
+      "schema": "substrate.ProducerStarted@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerStarted outer blob shape"
+  },
+  {
+    "schema": "ProducerEmittedInvalidEvent",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "reason": "schema_violation",
+      "raw_payload": "<unrepresentable>"
+    },
+    "valid": true,
+    "case": "ProducerEmittedInvalidEvent valid primary branch"
+  },
+  {
+    "schema": "ProducerEmittedInvalidEvent",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "reason": "schema_violation",
+      "raw_payload": "<unrepresentable>",
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "ProducerEmittedInvalidEvent rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerEmittedInvalidEvent",
+      "schema": "substrate.ProducerEmittedInvalidEvent@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        },
+        "reason": "schema_violation",
+        "raw_payload": "<unrepresentable>"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerEmittedInvalidEvent @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerEmittedInvalidEvent",
+      "schema": "substrate.ProducerEmittedInvalidEvent@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        },
+        "reason": "schema_violation",
+        "raw_payload": "<unrepresentable>"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "ProducerEmittedInvalidEvent @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerEmittedInvalidEvent",
+      "schema": "substrate.ProducerEmittedInvalidEvent@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerEmittedInvalidEvent outer blob shape"
+  },
+  {
+    "schema": "ProducerCompleted",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      }
+    },
+    "valid": true,
+    "case": "ProducerCompleted valid primary branch"
+  },
+  {
+    "schema": "ProducerCompleted",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "ProducerCompleted rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerCompleted",
+      "schema": "substrate.ProducerCompleted@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        }
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerCompleted @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerCompleted",
+      "schema": "substrate.ProducerCompleted@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        }
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "ProducerCompleted @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerCompleted",
+      "schema": "substrate.ProducerCompleted@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerCompleted outer blob shape"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "TimeoutError"
+    },
+    "valid": true,
+    "case": "ProducerFailed valid primary branch"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "TimeoutError",
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "ProducerFailed rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerFailed",
+      "schema": "substrate.ProducerFailed@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        },
+        "error": "TimeoutError"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerFailed @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerFailed",
+      "schema": "substrate.ProducerFailed@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        },
+        "error": "TimeoutError"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "ProducerFailed @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerFailed",
+      "schema": "substrate.ProducerFailed@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerFailed outer blob shape"
+  },
+  {
+    "schema": "ProducerCancelled",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "cause": "policy",
+      "caller": "finish"
+    },
+    "valid": true,
+    "case": "ProducerCancelled valid primary branch"
+  },
+  {
+    "schema": "ProducerCancelled",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "cause": "policy",
+      "caller": "finish",
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "ProducerCancelled rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerCancelled",
+      "schema": "substrate.ProducerCancelled@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        },
+        "cause": "policy",
+        "caller": "finish"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerCancelled @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerCancelled",
+      "schema": "substrate.ProducerCancelled@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "producer": {
+          "kind": "input",
+          "instance": "i1",
+          "parent": null
+        },
+        "cause": "policy",
+        "caller": "finish"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "ProducerCancelled @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.ProducerCancelled",
+      "schema": "substrate.ProducerCancelled@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "ProducerCancelled outer blob shape"
+  },
+  {
+    "schema": "InjectionApplied",
+    "value": {
+      "route_id": "r1",
+      "target_input_slot": "s1",
+      "message_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "instance": "i1",
+      "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_seq": 2
+    },
+    "valid": true,
+    "case": "InjectionApplied valid primary branch"
+  },
+  {
+    "schema": "InjectionApplied",
+    "value": {
+      "route_id": "r1",
+      "target_input_slot": "s1",
+      "message_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "instance": "i1",
+      "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_seq": 2,
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "InjectionApplied rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.InjectionApplied",
+      "schema": "substrate.InjectionApplied@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "route_id": "r1",
+        "target_input_slot": "s1",
+        "message_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instance": "i1",
+        "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_seq": 2
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "InjectionApplied @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.InjectionApplied",
+      "schema": "substrate.InjectionApplied@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "route_id": "r1",
+        "target_input_slot": "s1",
+        "message_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instance": "i1",
+        "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_seq": 2
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "InjectionApplied @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.InjectionApplied",
+      "schema": "substrate.InjectionApplied@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "InjectionApplied outer blob shape"
+  },
+  {
+    "schema": "PredicateQuarantined",
+    "value": {
+      "predicate_id": "p1",
+      "trigger_id": "t1",
+      "reason": "exception",
+      "measured_us": 0,
+      "k": 3,
+      "error": "ValueError"
+    },
+    "valid": true,
+    "case": "PredicateQuarantined valid primary branch"
+  },
+  {
+    "schema": "PredicateQuarantined",
+    "value": {
+      "predicate_id": "p1",
+      "trigger_id": "t1",
+      "reason": "exception",
+      "measured_us": 0,
+      "k": 3,
+      "error": "ValueError",
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "PredicateQuarantined rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.PredicateQuarantined",
+      "schema": "substrate.PredicateQuarantined@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "predicate_id": "p1",
+        "trigger_id": "t1",
+        "reason": "exception",
+        "measured_us": 0,
+        "k": 3,
+        "error": "ValueError"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "PredicateQuarantined @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.PredicateQuarantined",
+      "schema": "substrate.PredicateQuarantined@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "predicate_id": "p1",
+        "trigger_id": "t1",
+        "reason": "exception",
+        "measured_us": 0,
+        "k": 3,
+        "error": "ValueError"
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "PredicateQuarantined @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.PredicateQuarantined",
+      "schema": "substrate.PredicateQuarantined@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "PredicateQuarantined outer blob shape"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "pause",
+      "decision": "pause-await-input",
+      "resume_condition": {
+        "producer": "input",
+        "kind": "Message"
+      }
+    },
+    "valid": true,
+    "case": "TerminationMatched valid primary branch"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "pause",
+      "decision": "pause-await-input",
+      "resume_condition": {
+        "producer": "input",
+        "kind": "Message"
+      },
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "TerminationMatched rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.TerminationMatched",
+      "schema": "substrate.TerminationMatched@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "policy": "pause",
+        "decision": "pause-await-input",
+        "resume_condition": {
+          "producer": "input",
+          "kind": "Message"
+        }
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "TerminationMatched @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.TerminationMatched",
+      "schema": "substrate.TerminationMatched@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "policy": "pause",
+        "decision": "pause-await-input",
+        "resume_condition": {
+          "producer": "input",
+          "kind": "Message"
+        }
+      },
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "TerminationMatched @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.TerminationMatched",
+      "schema": "substrate.TerminationMatched@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "TerminationMatched outer blob shape"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {},
+    "valid": true,
+    "case": "RunFinalised valid primary branch"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "unexpected_field": true
+    },
+    "valid": false,
+    "case": "RunFinalised rejects extras"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.RunFinalised",
+      "schema": "substrate.RunFinalised@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {},
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "RunFinalised @2 envelope"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.RunFinalised",
+      "schema": "substrate.RunFinalised@1",
+      "producer": null,
+      "t": 1.0,
+      "payload": {},
+      "crc": "0123abcd"
+    },
+    "valid": false,
+    "case": "RunFinalised @1 rejected by target writer schema"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.RunFinalised",
+      "schema": "substrate.RunFinalised@2",
+      "producer": null,
+      "t": 1.0,
+      "payload": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      },
+      "crc": "0123abcd"
+    },
+    "valid": true,
+    "case": "RunFinalised outer blob shape"
+  },
+  {
+    "schema": "RunStarted",
+    "value": {
+      "topology": {
+        "producer_kinds": [
+          {
+            "kind": "input",
+            "schema_version": 1,
+            "schemas": {
+              "Message": {
+                "type": "object"
+              }
+            },
+            "deterministic": true,
+            "fingerprint": {
+              "qualname": "test.input",
+              "author_version": null
+            }
+          }
+        ],
+        "triggers": [],
+        "routes": [],
+        "views": [],
+        "predicates": [],
+        "slots": [],
+        "policies": [
+          "finish"
+        ],
+        "initial_producers": [
+          "input"
+        ]
+      },
+      "baseline": {},
+      "config": {
+        "fsync": "Interval",
+        "fsync_interval_ms": 100,
+        "admission": 1,
+        "budget_us": 100,
+        "hysteresis_k": 3,
+        "replay_ceiling": "3a",
+        "vocab_version": "0.9",
+        "blob_threshold_bytes": 65536,
+        "poll_interval_ms": 10,
+        "watchdog_seconds": null
+      }
+    },
+    "valid": false,
+    "case": "RunStarted rejects missing run_id"
+  },
+  {
+    "schema": "TriggerFired",
+    "value": {
+      "trigger_id": "__initial__",
+      "firing_key": "__initial__",
+      "factory": "input",
+      "instance": "i1",
+      "resolved_input": null
+    },
+    "valid": false,
+    "case": "TriggerFired rejects missing input_sha256"
+  },
+  {
+    "schema": "InputBuildFailed",
+    "value": {
+      "trigger_id": "t1",
+      "firing_key": null
+    },
+    "valid": false,
+    "case": "InputBuildFailed rejects missing error"
+  },
+  {
+    "schema": "ProducerStarted",
+    "value": {},
+    "valid": false,
+    "case": "ProducerStarted rejects missing producer"
+  },
+  {
+    "schema": "ProducerEmittedInvalidEvent",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "raw_payload": "<unrepresentable>"
+    },
+    "valid": false,
+    "case": "ProducerEmittedInvalidEvent rejects missing reason"
+  },
+  {
+    "schema": "ProducerCompleted",
+    "value": {},
+    "valid": false,
+    "case": "ProducerCompleted rejects missing producer"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      }
+    },
+    "valid": false,
+    "case": "ProducerFailed rejects missing error"
+  },
+  {
+    "schema": "ProducerCancelled",
+    "value": {
+      "cause": "policy",
+      "caller": "finish"
+    },
+    "valid": false,
+    "case": "ProducerCancelled rejects missing producer"
+  },
+  {
+    "schema": "InjectionApplied",
+    "value": {
+      "route_id": "r1",
+      "target_input_slot": "s1",
+      "message_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_seq": 2
+    },
+    "valid": false,
+    "case": "InjectionApplied rejects missing instance"
+  },
+  {
+    "schema": "PredicateQuarantined",
+    "value": {
+      "trigger_id": "t1",
+      "reason": "exception",
+      "measured_us": 0,
+      "k": 3,
+      "error": "ValueError"
+    },
+    "valid": false,
+    "case": "PredicateQuarantined rejects missing predicate_id"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "pause",
+      "decision": "pause-await-input"
+    },
+    "valid": false,
+    "case": "TerminationMatched rejects missing resume_condition"
+  },
+  {
+    "schema": "TriggerFired",
+    "value": {
+      "trigger_id": "__initial__",
+      "firing_key": "__initial__",
+      "factory": "input",
+      "instance": "i1",
+      "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "input_blob": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      }
+    },
+    "valid": true,
+    "case": "blob input branch"
+  },
+  {
+    "schema": "TriggerFired",
+    "value": {
+      "trigger_id": "__initial__",
+      "firing_key": "__initial__",
+      "factory": "input",
+      "instance": "i1",
+      "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "resolved_input": null,
+      "input_blob": {
+        "$blob": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 20
+      }
+    },
+    "valid": false,
+    "case": "both input forms rejected"
+  },
+  {
+    "schema": "TriggerFired",
+    "value": {
+      "trigger_id": "__initial__",
+      "firing_key": "__initial__",
+      "factory": "input",
+      "instance": "i1",
+      "input_sha256": "bad",
+      "resolved_input": null
+    },
+    "valid": false,
+    "case": "bad hash rejected"
+  },
+  {
+    "schema": "InputBuildFailed",
+    "value": {
+      "route_id": "r",
+      "firing_key": null,
+      "error": "ValueError"
+    },
+    "valid": true,
+    "case": "route failure branch"
+  },
+  {
+    "schema": "InputBuildFailed",
+    "value": {
+      "trigger_id": "t1",
+      "firing_key": null,
+      "error": "InputTypeError: invalid",
+      "route_id": "r"
+    },
+    "valid": false,
+    "case": "both failure scopes rejected"
+  },
+  {
+    "schema": "InputBuildFailed",
+    "value": {
+      "route_id": "r",
+      "firing_key": "not-null",
+      "error": "ValueError"
+    },
+    "valid": false,
+    "case": "route firing key must be null"
+  },
+  {
+    "schema": "ProducerEmittedInvalidEvent",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "reason": "unknown_kind",
+      "raw_payload": {
+        "bad": "nan"
+      }
+    },
+    "valid": true,
+    "case": "unknown_kind diagnostic branch"
+  },
+  {
+    "schema": "ProducerEmittedInvalidEvent",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "reason": "non_canonical_value",
+      "raw_payload": {
+        "bad": "nan"
+      }
+    },
+    "valid": true,
+    "case": "non_canonical_value diagnostic branch"
+  },
+  {
+    "schema": "ProducerEmittedInvalidEvent",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "reason": "other",
+      "raw_payload": "<unrepresentable>"
+    },
+    "valid": false,
+    "case": "unknown invalid reason rejected"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "budget_exceeded",
+      "budget_exceeded": {
+        "axis": "wall_seconds",
+        "reason": "cap",
+        "limit": 1.2
+      }
+    },
+    "valid": true,
+    "case": "wall_seconds budget branch"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "budget_exceeded",
+      "budget_exceeded": {
+        "axis": "wall_seconds",
+        "reason": "cap",
+        "limit": -1
+      }
+    },
+    "valid": false,
+    "case": "wall_seconds negative limit rejected"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "TimeoutError",
+      "budget_exceeded": {
+        "axis": "wall_seconds",
+        "reason": "cap",
+        "limit": 1.2
+      }
+    },
+    "valid": false,
+    "case": "wall_seconds error marker mismatch rejected"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "budget_exceeded",
+      "budget_exceeded": {
+        "axis": "event_counts",
+        "reason": "cap",
+        "limit": 0,
+        "kind": "Message"
+      }
+    },
+    "valid": true,
+    "case": "event_counts budget branch"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "budget_exceeded",
+      "budget_exceeded": {
+        "axis": "event_counts",
+        "reason": "cap",
+        "limit": -1,
+        "kind": "Message"
+      }
+    },
+    "valid": false,
+    "case": "event_counts negative limit rejected"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "TimeoutError",
+      "budget_exceeded": {
+        "axis": "event_counts",
+        "reason": "cap",
+        "limit": 0,
+        "kind": "Message"
+      }
+    },
+    "valid": false,
+    "case": "event_counts error marker mismatch rejected"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "budget_exceeded"
+    },
+    "valid": true,
+    "case": "ordinary error string alone not budget discriminator"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "InnerFailure",
+      "inner_run_id": "inner"
+    },
+    "valid": true,
+    "case": "embedded failure branch"
+  },
+  {
+    "schema": "ProducerFailed",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "error": "TimeoutError",
+      "inner_run_id": null
+    },
+    "valid": false,
+    "case": "null embedded id rejected"
+  },
+  {
+    "schema": "ProducerCancelled",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      }
+    },
+    "valid": true,
+    "case": "unannotated cancellation branch"
+  },
+  {
+    "schema": "ProducerCancelled",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "cause": "application-specific"
+    },
+    "valid": true,
+    "case": "open cause string accepted"
+  },
+  {
+    "schema": "ProducerCancelled",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "caller": "tool"
+    },
+    "valid": false,
+    "case": "caller without cause rejected"
+  },
+  {
+    "schema": "ProducerCancelled",
+    "value": {
+      "producer": {
+        "kind": "input",
+        "instance": "i1",
+        "parent": null
+      },
+      "cause": "policy",
+      "caller": null
+    },
+    "valid": false,
+    "case": "null caller rejected"
+  },
+  {
+    "schema": "InjectionApplied",
+    "value": {
+      "route_id": "r1",
+      "target_input_slot": "s1",
+      "message_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "instance": "i1",
+      "input_sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_seq": true
+    },
+    "valid": false,
+    "case": "bool sequence rejected"
+  },
+  {
+    "schema": "PredicateQuarantined",
+    "value": {
+      "predicate_id": "p1",
+      "trigger_id": "t1",
+      "reason": "budget",
+      "measured_us": 101.5,
+      "k": 3
+    },
+    "valid": true,
+    "case": "budget quarantine branch"
+  },
+  {
+    "schema": "PredicateQuarantined",
+    "value": {
+      "predicate_id": "p1",
+      "trigger_id": "t1",
+      "reason": "budget",
+      "measured_us": 101.5,
+      "k": 3,
+      "error": "x"
+    },
+    "valid": false,
+    "case": "budget quarantine error extra rejected"
+  },
+  {
+    "schema": "PredicateQuarantined",
+    "value": {
+      "predicate_id": "p1",
+      "trigger_id": "t1",
+      "reason": "exception",
+      "measured_us": 1.0,
+      "k": 3,
+      "error": "ValueError"
+    },
+    "valid": false,
+    "case": "exception not-measured sentinel exact"
+  },
+  {
+    "schema": "PredicateQuarantined",
+    "value": {
+      "predicate_id": "p1",
+      "trigger_id": "t1",
+      "reason": "exception",
+      "measured_us": 0,
+      "k": false,
+      "error": "ValueError"
+    },
+    "valid": false,
+    "case": "boolean hysteresis rejected"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "p",
+      "decision": "finalise-run"
+    },
+    "valid": true,
+    "case": "run decision finalise-run"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "p",
+      "decision": "cancel-others"
+    },
+    "valid": true,
+    "case": "run decision cancel-others"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "p",
+      "decision": "let-finish"
+    },
+    "valid": true,
+    "case": "run decision let-finish"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "p",
+      "decision": "cancel-others",
+      "scope": "input",
+      "subtree": false
+    },
+    "valid": true,
+    "case": "scoped decision cancel-others"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "p",
+      "decision": "let-finish",
+      "scope": "input",
+      "subtree": false
+    },
+    "valid": true,
+    "case": "scoped decision let-finish"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "p",
+      "decision": "continue"
+    },
+    "valid": false,
+    "case": "continue is return but not emitted matched fact"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "p",
+      "decision": "finalise-run",
+      "scope": "input",
+      "subtree": false
+    },
+    "valid": false,
+    "case": "scoped finalise rejected"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "pause",
+      "decision": "pause-await-input",
+      "resume_condition": null
+    },
+    "valid": false,
+    "case": "null pause condition rejected"
+  },
+  {
+    "schema": "TerminationMatched",
+    "value": {
+      "policy": "pause",
+      "decision": "pause-await-input",
+      "resume_condition": {
+        "producer": "input",
+        "kind": "substrate.ProducerStarted"
+      }
+    },
+    "valid": false,
+    "case": "reserved application input kind rejected"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "finalisation_payload": false
+    },
+    "valid": true,
+    "case": "finalisation variant {'finalisation_payload': False}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "finalisation_payload": {
+        "result": 1
+      }
+    },
+    "valid": true,
+    "case": "finalisation variant {'finalisation_payload': {'result': 1}}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "finalisation_payload_dropped": "ValueError"
+    },
+    "valid": true,
+    "case": "finalisation variant {'finalisation_payload_dropped': 'ValueError'}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "reason": "view_failure",
+      "view": "v",
+      "seq": 1,
+      "error": "ValueError"
+    },
+    "valid": true,
+    "case": "finalisation variant {'reason': 'view_failure', 'view': 'v', 'seq': 1, 'error': 'ValueError'}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "reason": "kernel_error",
+      "error": "ValueError"
+    },
+    "valid": true,
+    "case": "finalisation variant {'reason': 'kernel_error', 'error': 'ValueError'}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "reason": "stuck_quiescent",
+      "policy": "p",
+      "error": "RunStuckQuiescent"
+    },
+    "valid": true,
+    "case": "finalisation variant {'reason': 'stuck_quiescent', 'policy': 'p', 'error': 'RunStuckQuiescent'}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "finalisation_payload": null
+    },
+    "valid": false,
+    "case": "invalid finalisation mix/missing {'finalisation_payload': None}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "finalisation_payload": 1,
+      "finalisation_payload_dropped": "bad"
+    },
+    "valid": false,
+    "case": "invalid finalisation mix/missing {'finalisation_payload': 1, 'finalisation_payload_dropped': 'bad'}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "reason": "view_failure",
+      "view": "v",
+      "error": "oops"
+    },
+    "valid": false,
+    "case": "invalid finalisation mix/missing {'reason': 'view_failure', 'view': 'v', 'error': 'oops'}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "reason": "kernel_error",
+      "view": "v",
+      "error": "oops"
+    },
+    "valid": false,
+    "case": "invalid finalisation mix/missing {'reason': 'kernel_error', 'view': 'v', 'error': 'oops'}"
+  },
+  {
+    "schema": "RunFinalised",
+    "value": {
+      "reason": "stuck_quiescent",
+      "error": "oops"
+    },
+    "valid": false,
+    "case": "invalid finalisation mix/missing {'reason': 'stuck_quiescent', 'error': 'oops'}"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Interval",
+      "fsync_interval_ms": 100,
+      "admission": 1,
+      "budget_us": 100,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": true,
+    "case": "effective interval config"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Interval",
+      "fsync_interval_ms": 100,
+      "admission": 0,
+      "budget_us": 100,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": false,
+    "case": "bad config admission"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Interval",
+      "fsync_interval_ms": 100,
+      "admission": 1,
+      "budget_us": 100,
+      "hysteresis_k": true,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": false,
+    "case": "bad config hysteresis_k"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Interval",
+      "fsync_interval_ms": 100,
+      "admission": 1,
+      "budget_us": 0,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": false,
+    "case": "bad config budget_us"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Interval",
+      "fsync_interval_ms": 100,
+      "admission": 1,
+      "budget_us": 100,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3b",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": false,
+    "case": "bad config replay_ceiling"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Interval",
+      "fsync_interval_ms": 100,
+      "admission": 1,
+      "budget_us": 100,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": 0
+    },
+    "valid": false,
+    "case": "bad config watchdog_seconds"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Interval",
+      "admission": 1,
+      "budget_us": 100,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": false,
+    "case": "Interval duration required"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Always",
+      "fsync_interval_ms": 100,
+      "admission": 1,
+      "budget_us": 100,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": false,
+    "case": "Interval duration forbidden for Always"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Always",
+      "admission": 1,
+      "budget_us": 100,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.9",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": true,
+    "case": "Always config"
+  },
+  {
+    "schema": "TriggerManifest",
+    "value": {
+      "id": "t",
+      "subscription": [
+        "Message"
+      ],
+      "firing_policy": "Once",
+      "starts": "input",
+      "predicate": "p",
+      "cooldown": {
+        "basis": "logical",
+        "appends": 0
+      }
+    },
+    "valid": true,
+    "case": "logical trigger manifest"
+  },
+  {
+    "schema": "TriggerManifest",
+    "value": {
+      "id": "__initial__",
+      "subscription": [
+        "Message"
+      ],
+      "firing_policy": "Once",
+      "starts": "input",
+      "predicate": "p",
+      "cooldown": {
+        "basis": "logical",
+        "appends": 0
+      }
+    },
+    "valid": false,
+    "case": "root id reserved __initial__"
+  },
+  {
+    "schema": "TriggerManifest",
+    "value": {
+      "id": "__resume__",
+      "subscription": [
+        "Message"
+      ],
+      "firing_policy": "Once",
+      "starts": "input",
+      "predicate": "p",
+      "cooldown": {
+        "basis": "logical",
+        "appends": 0
+      }
+    },
+    "valid": false,
+    "case": "root id reserved __resume__"
+  },
+  {
+    "schema": "TriggerManifest",
+    "value": {
+      "id": "t",
+      "subscription": [
+        "Message"
+      ],
+      "firing_policy": "Once",
+      "starts": "input",
+      "predicate": "p",
+      "cooldown": {
+        "basis": "wall-clock",
+        "seconds": 1
+      }
+    },
+    "valid": false,
+    "case": "WallClock executable target rejected"
+  },
+  {
+    "schema": "WallClockCooldown",
+    "value": {
+      "basis": "wall-clock",
+      "seconds": 1
+    },
+    "valid": true,
+    "case": "historical descriptor remains recognizable"
+  },
+  {
+    "schema": "RunConfig",
+    "value": {
+      "fsync": "Interval",
+      "fsync_interval_ms": 100,
+      "admission": 1,
+      "budget_us": 100,
+      "hysteresis_k": 3,
+      "replay_ceiling": "3a",
+      "vocab_version": "0.8",
+      "blob_threshold_bytes": 65536,
+      "poll_interval_ms": 10,
+      "watchdog_seconds": null
+    },
+    "valid": false,
+    "case": "new records cannot claim old vocabulary"
+  },
+  {
+    "schema": "TopologyManifest",
+    "value": {
+      "producer_kinds": [
+        {
+          "kind": "input",
+          "schema_version": 1,
+          "schemas": {
+            "Message": {
+              "type": "object"
+            }
+          },
+          "deterministic": true,
+          "fingerprint": {
+            "qualname": "test.input",
+            "author_version": null
+          }
+        }
+      ],
+      "triggers": [],
+      "routes": [],
+      "views": [],
+      "predicates": [],
+      "slots": [],
+      "policies": [
+        "finish"
+      ],
+      "initial_producers": [
+        "input"
+      ],
+      "exports": {}
+    },
+    "valid": false,
+    "case": "ambiguous topology export aggregate removed"
+  },
+  {
+    "schema": "ProducerKindManifest",
+    "value": {
+      "kind": "input",
+      "schema_version": 1,
+      "schemas": {
+        "Message": {
+          "type": "object"
+        }
+      },
+      "deterministic": true,
+      "fingerprint": {
+        "qualname": "test.input",
+        "author_version": null
+      },
+      "export_map": {
+        "Inner": "Message"
+      }
+    },
+    "valid": true,
+    "case": "declared nested export map shape"
+  },
+  {
+    "schema": "ProducerKindManifest",
+    "value": {
+      "kind": "input",
+      "schema_version": 1,
+      "schemas": {
+        "Message": {
+          "type": "object"
+        }
+      },
+      "deterministic": true,
+      "fingerprint": {
+        "qualname": "test.input",
+        "author_version": null
+      },
+      "export_map": {}
+    },
+    "valid": false,
+    "case": "empty nested export mapping rejected"
+  },
+  {
+    "schema": "LifecycleEnvelope",
+    "value": {
+      "seq": 0,
+      "kind": "substrate.RunFinalised",
+      "schema": "substrate.RunFinalised@2",
+      "producer": null,
+      "t": 1,
+      "payload": {},
+      "crc": "0123ABCD"
+    },
+    "valid": false,
+    "case": "target CRC lowercase"
+  }
+]

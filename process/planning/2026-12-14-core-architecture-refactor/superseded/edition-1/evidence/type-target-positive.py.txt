@@ -1,0 +1,167 @@
+from __future__ import annotations
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
+from typing import Protocol, cast
+import asyncio
+
+@dataclass(frozen=True)
+class Event[Payload]:
+    sequence: int
+    payload: Payload
+
+@dataclass(frozen=True)
+class EventSelection[Payload]:
+    schemas: tuple[type[Payload], ...]
+    def select(self, event: Event[object]) -> Event[Payload] | None:
+        if isinstance(event.payload, self.schemas):
+            return cast(Event[Payload], event)
+        return None
+
+class ViewComponent(Protocol):
+    def update(self, event: Event[object]) -> None: ...
+
+class ProducerComponent(Protocol):
+    @property
+    def name(self) -> str: ...
+
+class TriggerComponent(Protocol):
+    def evaluate(self, event: Event[object]) -> Invocation | None: ...
+
+class RouteComponent(Protocol):
+    def stage(self, event: Event[object]) -> None: ...
+
+class Invocation(Protocol):
+    async def execute(self) -> list[object]: ...
+
+class Producer[Input, Output]:
+    def __init__(self, name: str, body: Callable[[Input], AsyncIterator[Output]]) -> None:
+        self.name = name
+        self.body = body
+    def invoke(self, input: Input) -> ProducerInvocation[Input, Output]:
+        return ProducerInvocation(self, input)
+    async def produce(self, input: Input) -> AsyncIterator[Output]:
+        async for output in self.body(input):
+            yield output
+
+@dataclass(frozen=True)
+class ProducerInvocation[Input, Output]:
+    producer: Producer[Input, Output]
+    input: Input
+    async def execute(self) -> list[object]:
+        return [output async for output in self.producer.produce(self.input)]
+
+class Missing:
+    pass
+MISSING = Missing()
+
+class Slot[Value]:
+    def __init__(self) -> None:
+        self._value: Value | Missing = MISSING
+    def stage(self, value: Value) -> None:
+        self._value = value
+    def read(self) -> Value | Missing:
+        return self._value
+
+class View[Payload, Value]:
+    def __init__(self, selection: EventSelection[Payload], initial: Value,
+                 reduce: Callable[[Value, Event[Payload]], Value]) -> None:
+        self.selection = selection
+        self._value = initial
+        self.reduce = reduce
+    @property
+    def value(self) -> Value:
+        return self._value
+    def update(self, event: Event[object]) -> None:
+        matched = self.selection.select(event)
+        if matched is not None:
+            self._value = self.reduce(self._value, matched)
+
+@dataclass(frozen=True)
+class CallbackContext[Payload]:
+    event: Event[Payload]
+    def view[SelectedPayload, Value](self, view: View[SelectedPayload, Value]) -> Value:
+        return view.value
+    def slot[Value](self, slot: Slot[Value]) -> Value | Missing:
+        return slot.read()
+
+class Trigger[Payload, Input, Output]:
+    def __init__(self, selection: EventSelection[Payload], producer: Producer[Input, Output],
+                 build_input: Callable[[CallbackContext[Payload]], Input]) -> None:
+        self.selection = selection
+        self.producer = producer
+        self.build_input = build_input
+    def evaluate(self, event: Event[object]) -> Invocation | None:
+        matched = self.selection.select(event)
+        if matched is None:
+            return None
+        return self.producer.invoke(self.build_input(CallbackContext(matched)))
+
+class Route[Payload, Value]:
+    def __init__(self, selection: EventSelection[Payload], slot: Slot[Value],
+                 transform: Callable[[CallbackContext[Payload]], Value]) -> None:
+        self.selection = selection
+        self.slot = slot
+        self.transform = transform
+    def stage(self, event: Event[object]) -> None:
+        matched = self.selection.select(event)
+        if matched is not None:
+            self.slot.stage(self.transform(CallbackContext(matched)))
+
+@dataclass(frozen=True)
+class Alpha:
+    text: str
+@dataclass(frozen=True)
+class Beta:
+    number: int
+
+async def numbers(input: str) -> AsyncIterator[int]:
+    yield len(input)
+async def words(input: int) -> AsyncIterator[str]:
+    yield str(input)
+
+number_producer = Producer('numbers', numbers)
+word_producer = Producer('words', words)
+producers: tuple[ProducerComponent, ...] = (number_producer, word_producer)
+alpha_selection = EventSelection((Alpha,))
+multiple_selection = EventSelection[Alpha | Beta]((Alpha, Beta))
+text_slot = Slot[str | None]()
+
+def multiple_input(context: CallbackContext[Alpha | Beta]) -> str:
+    payload = context.event.payload
+    return payload.text if isinstance(payload, Alpha) else str(payload.number)
+
+def single_input(context: CallbackContext[Alpha]) -> int:
+    return len(context.event.payload.text)
+
+single_trigger = Trigger(alpha_selection, word_producer, single_input)
+multiple_trigger = Trigger(multiple_selection, number_producer, multiple_input)
+triggers: tuple[TriggerComponent, ...] = (single_trigger, multiple_trigger)
+view = View(alpha_selection, 0, lambda total, event: total + len(event.payload.text))
+views: tuple[ViewComponent, ...] = (view,)
+route = Route(multiple_selection, text_slot, multiple_input)
+routes: tuple[RouteComponent, ...] = (route,)
+
+async def main() -> None:
+    event = Event(1, Alpha('hello'))
+    for component in views:
+        component.update(event)
+    for staged_route in routes:
+        staged_route.stage(event)
+    results: list[list[object]] = []
+    for trigger in triggers:
+        invocation = trigger.evaluate(event)
+        if invocation is not None:
+            results.append(await invocation.execute())
+    assert results == [['5'], [5]]
+    assert view.value == 5
+    assert text_slot.read() == 'hello'
+    beta_invocation = multiple_trigger.evaluate(Event(2, Beta(7)))
+    assert beta_invocation is not None
+    assert await beta_invocation.execute() == [1]
+    assert single_trigger.evaluate(Event(2, Beta(7))) is None
+    text_slot.stage(None)
+    assert text_slot.read() is None
+    print('heterogeneous producers, typed view, single/multiple callbacks, nullable slot: passed')
+
+if __name__ == '__main__':
+    asyncio.run(main())

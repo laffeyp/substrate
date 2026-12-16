@@ -1,0 +1,18 @@
+finding	issue	resolution	integrated_location	sprints
+R01	Slot nullable schema descriptor rejected by mypy	Slot validate(object)->Value; no read decode	FINAL §3/API Slot	CR-032,CR-082
+R02	Unbounded output parameters refer to bounded Producer	Output:Struct in Trigger/Initial/Invocation and builder	API.py.txt	CR-030,CR-032,CR-050
+R03	Missing common protocol lifecycle/references	Complete protocol properties/bind/begin_execution signatures	API protocols; cards inline	CR-031,CR-032,CR-050
+R04	Generic arbitrary-input sealing promise unsound	Explicit typed seal_input plus canonical equality and mutable-alias validation	FINAL §5; CR-030	CR-030,CR-080
+R05	Policy consultation versus task activation ambiguity	Cycle/control then policy observations then permitted activation	FINAL C4; Bus/Topology cards	CR-040,CR-042,CR-050
+R06	Snapshot/cancellation/terminal feedback ambiguity	Immutable counters; pending separate; cancel non-stopping; exclude consequence cascades; suppress terminal scheduling	FINAL C2-C4	CR-040,CR-042
+R07	Partial activation/resource/lease leak	Outer-finally lease release after joined tasks/closed history; explicit pre/post RunStarted failures	FINAL common methods	CR-050,CR-060
+R08	Fresh rerun sequence over existing record unsafe	Continue sequence/new linked run after finalised; paused requires resume; no truncation	FINAL state contract	CR-040,CR-050
+R09	Cards lacked exact interfaces	Embed canonical API sections and immediate source scope in each behavior card	implementation cards	CR-020,CR-030,CR-031,CR-032,CR-040,CR-042,CR-050,CR-060
+R10	Nested execution import-rule and signature conflict	Narrow lazy Runtime import; exact typed nested_topology signature; synthetic nested proof	FINAL §7/API/CR-080	CR-030,CR-080
+R11	opening_frames contradictory ledger destinations	Delete old intermediary; behavior Initial.prepare and Topology initial scheduling	SYMBOL-MOVES/OPERATION-MOVES	CR-050,CR-070
+R12	New target symbols not inventoried	TARGET-SYMBOLS includes all signature declarations plus existing relocated symbols	TARGET-SYMBOLS.tsv	CR-070,CR-091
+R13	Duplicate ExternalInput declaration	Single admission value; remove ExternalEvent wrapper	API; TARGET-SYMBOLS; SYMBOL-MOVES	CR-040
+R14	Missing active cancellation reason path	Invocation.request_cancellation before Runtime.cancel	API; FINAL; cards	CR-030,CR-050,CR-060
+R15	Incomplete Bus state and execution result contracts	Explicit Bus state, Topology.external/baseline and RunResult fields	API; FINAL; cards	CR-040,CR-050,CR-060
+R16	Inconsistent domain error base	SubstrateError root with standard exception mixins	API; cards	CR-010
+R17	Owned definitions missing from builder cards	Embed complete owned contracts; check all 67 declarations verbatim against owning cards	verify_specification.py; cards	CR-010,CR-030,CR-032,CR-050

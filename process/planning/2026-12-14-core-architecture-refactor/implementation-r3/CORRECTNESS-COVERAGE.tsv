@@ -1,0 +1,33 @@
+finding	issue	resolution	integrated_location	sprints
+R01	Slot nullable schema descriptor rejected by mypy	Slot validate(object)->Value; no read decode	FINAL §3/API Slot	CR-032,CR-082
+R02	Unbounded output parameters refer to bounded Producer	Output:Struct in Trigger/Initial/Invocation and builder	API.py.txt	CR-030,CR-032,CR-050
+R03	Missing common protocol lifecycle/references	Complete protocol properties/bind/begin_execution signatures	API protocols; cards inline	CR-031,CR-032,CR-050
+R04	Recorded-input isolation must match ratified canonical representation	Typed decoder checks shape; kernel reconstructs fresh body graph from recorded bytes; no cached decoder alias	FINAL §5/C8	CR-030,CR-080
+R05	Policy consultation versus task activation ambiguity	Cycle/control then policy observations then permitted activation	FINAL C4; Bus/Topology cards	CR-040,CR-042,CR-050
+R06	Cancellation consequence observation and terminal feedback	Consult each consequence once; exclude only TerminationMatched; stop/failure dominance	FINAL C2-C4/§9	CR-040,CR-042
+R07	Partial activation/resource/lease leak	Outer-finally lease release after joined tasks/closed history; explicit pre/post RunStarted failures	FINAL common methods	CR-050,CR-060
+R08	Fresh rerun sequence over existing record unsafe	Continue sequence/new linked run after finalised; paused requires resume; no truncation	FINAL state contract	CR-040,CR-050
+R09	Cards lacked exact interfaces	Embed canonical API sections and immediate source scope in each behavior card	implementation cards	CR-020,CR-030,CR-031,CR-032,CR-040,CR-042,CR-050,CR-060
+R10	Nested execution import-rule and signature conflict	Narrow lazy Runtime import; exact typed nested_topology signature; synthetic nested proof	FINAL §7/API/CR-080	CR-030,CR-080
+R11	opening_frames contradictory ledger destinations	Delete old intermediary; behavior Initial.prepare and Topology initial scheduling	SYMBOL-MOVES/OPERATION-MOVES	CR-050,CR-070
+R12	New target symbols not inventoried	TARGET-SYMBOLS includes all signature declarations plus existing relocated symbols	TARGET-SYMBOLS.tsv	CR-070,CR-091
+R13	Special ExternalInput is a forbidden application bypass	Remove type, external catalog and direct input append; ordinary Producer roots	FINAL C5/§10	CR-020,CR-030,CR-040,CR-050
+R14	Missing active cancellation reason path	Invocation.request_cancellation before Runtime.cancel	API; FINAL; cards	CR-030,CR-050,CR-060
+R15	State contracts must distinguish history from live execution	Explicit state/result/properties, historical counters versus current running/pending, actual scoped refs	API/FINAL §5/§9/§10	CR-040,CR-042,CR-050,CR-060
+R16	Inconsistent domain error base	SubstrateError root with standard exception mixins	API; cards	CR-010
+R17	Owned definitions missing from builder cards	All canonical API declarations embedded verbatim in owning cards and checked	verify_specification.py	CR-010,CR-020,CR-021,CR-030,CR-031,CR-032,CR-040,CR-042,CR-050,CR-060
+R18	Permissive conditional lifecycle payloads	Exact finite branch schemas and @2 validation; historical @1 stays historical	grammar-r3/API/FINAL §11	CR-021,CR-080,CR-081
+R19	Route staging falsely claims contribution consumption	Explicit context.consume plus successful isolated-input invocation/hash/source-seq evidence	FINAL C6/§7	CR-032,CR-040,CR-080
+R20	Unsupported WallClock accepted as a flag	Reject before resources; retain history reading; no scheduler added	FINAL C7	CR-050,CR-080,CR-081
+R21	Nested transform lacked declared per-kind export contract	Typed explicit export map on ordinary Producer; enforce corresponding output schema	API/FINAL §7	CR-030,CR-021,CR-080
+R22	Producer policy scope and LET_FINISH absent or ambiguous	Actual scoped references; frozen roots/ancestry; scoped-first decisions and explicit drain gate	FINAL §9	CR-042,CR-050,CR-080
+R23	Generic recursive msgspec decoding infeasible	Explicit checked lifecycle finite validators/read construction; no new runtime dependency	FINAL §11	CR-021,CR-040
+R24	New lifecycle data would claim old vocabulary	Materialize reviewed0.9 with actual sign-off; schema@2 and package copy; preserve0.8	FINAL §10/materializer	CR-010,CR-021,CR-090
+R25	Frame concept inflation	Event vs encoded event; exact codec and no Frame object	FINAL §12	CR-010,CR-081
+R26	Generic envelope duplicates Event metadata	History append accepts actual Event; strict storage decoding	API/FINAL §12	CR-010,CR-020,CR-040,CR-081,CR-082
+R27	Pending ControlEvent misclassified as fact	LifecycleEmission and process_admission	API/grammar	CR-040,CR-082
+R28	Sealed input suggests immutability	Private canonical-copy isolation; mutable private input allowed	grammar/FINAL/cards	CR-030,CR-080
+R29	Invocation and ProducerRef conflation	Execution object versus identity value	grammar ontology	CR-030,CR-050
+R30	Run framing and manifest ambiguity	Execution interval; distinguish topology description and storage index	grammar/FINAL	CR-021,CR-040
+R31	Fingerprint oversells identity	ProducerCodeMetadata; historical wire spelling qualified	API/schema	CR-021
+R32	Frozen Event overclaims deep immutability	Fixed metadata and persisted bytes; read-only callback payload contract	FINAL §12	CR-020,CR-040,CR-080,CR-081

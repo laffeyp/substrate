@@ -1,0 +1,101 @@
+# Exact authoring/type contract. The executable acceptance fixture imports the completed
+# substrate package; specification checking imports API.py.txt as core_target_api.pyi.
+import asyncio
+from collections.abc import AsyncIterator
+from pathlib import Path
+import msgspec
+from core_target_api import (
+    Bus, Decision, Initial, Producer, ResumeCondition, Runtime, Subscription,
+    TerminationPolicy, Topology, TopologyBuilder, TriggerContext, Predicate,
+    Trigger, PerEvent, View,
+)
+
+class HumanMessage(msgspec.Struct, frozen=True):
+    text: str
+
+class Accepted(msgspec.Struct, frozen=True):
+    text: str
+
+
+def decode_message(data: bytes) -> HumanMessage:
+    return msgspec.json.decode(data, type=HumanMessage)
+
+
+def decode_none(data: bytes) -> None:
+    if data != b"null":
+        raise ValueError("expected canonical null input")
+    return None
+
+
+async def one_message(message: HumanMessage) -> AsyncIterator[HumanMessage]:
+    yield message
+
+
+async def accept(message: HumanMessage) -> AsyncIterator[Accepted]:
+    yield Accepted(message.text)
+
+
+def source_topology(root: Path, messages: asyncio.Queue[HumanMessage], *, builder: bool = False) -> Topology:
+    async def queue_body(start: None) -> AsyncIterator[HumanMessage]:
+        while True:
+            yield await messages.get()
+
+    source = Producer(name="human", emits=(HumanMessage,), decode_input=decode_none, body=queue_body)
+    worker = Producer(name="accept", emits=(Accepted,), decode_input=decode_message, body=accept)
+    selected = Subscription((HumanMessage,))
+    condition = Predicate[HumanMessage](name="nonempty", test=lambda context: bool(context.event.payload.text))
+    trigger = Trigger(name="accept-message", subscription=selected, predicate=condition, producer=worker,
+                      build_input=lambda context: context.event.payload, policy=PerEvent())
+    count = View[HumanMessage, int](name="messages", subscription=selected, initial_value=lambda: 0,
+                                    reduce=lambda total, event: total + 1)
+    stop = TerminationPolicy("done", lambda context: Decision.FINALISE_RUN
+                            if context.event is not None and isinstance(context.event.payload, Accepted)
+                            else Decision.CONTINUE)
+    bus = Bus(record_root=root)
+    initial = Initial(source, None)
+    if builder:
+        composition = TopologyBuilder(bus=bus, termination=stop)
+        composition.add_event(HumanMessage)
+        composition.add_event(Accepted)
+        composition.add_producer(source)
+        composition.add_producer(worker)
+        composition.add_view(count)
+        composition.add_predicate(condition)
+        composition.add_trigger(trigger)
+        composition.add_initial(initial)
+        return composition.build()
+    return Topology(bus=bus, events=(HumanMessage, Accepted), producers=(source, worker),
+                    views=(count,), predicates=(condition,), slots=(), routes=(),
+                    triggers=(trigger,), initial=(initial,), termination=stop)
+
+
+async def live_source(root: Path) -> None:
+    messages: asyncio.Queue[HumanMessage] = asyncio.Queue()
+    topology = source_topology(root, messages)
+    execution = asyncio.create_task(Runtime().run(topology))
+    await messages.put(HumanMessage("approve"))
+    await execution
+
+
+def paused_source(root: Path) -> tuple[Topology, Producer[HumanMessage, HumanMessage]]:
+    source = Producer(name="human", emits=(HumanMessage,), decode_input=decode_message, body=one_message)
+    condition = ResumeCondition(source, HumanMessage)
+    policy = TerminationPolicy("wait", lambda context: Decision.PAUSE_AWAIT_INPUT
+                               if context.quiescent else Decision.CONTINUE, resume_condition=condition)
+    topology = Topology(bus=Bus(record_root=root, persistent=True), events=(HumanMessage,), producers=(source,),
+                        views=(), predicates=(), slots=(), routes=(), triggers=(),
+                        initial=(Initial(source, HumanMessage("first")),), termination=policy)
+    return topology, source
+
+
+async def pause_then_resume(root: Path) -> None:
+    topology, source = paused_source(root)
+    await Runtime().run(topology)
+    await Runtime().resume(topology, initial=(Initial(source, HumanMessage("second")),))
+
+
+async def restart_paused(root: Path, pending: HumanMessage) -> None:
+    # A caller supplies pending data from its own durable transport; this does not
+    # append history until the actual source invocation executes below.
+    topology, source = paused_source(root)
+    await Runtime().resume(topology, initial=(Initial(source, pending),))

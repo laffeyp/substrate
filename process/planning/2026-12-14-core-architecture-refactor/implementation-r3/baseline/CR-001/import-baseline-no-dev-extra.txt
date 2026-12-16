@@ -1,0 +1,8 @@
+Using CPython 3.13.13
+Creating virtual environment at: .venv
+   Building substrate-kernel @ file:///Users/peterlaffey/Documents/Claude/Projects/Agent%20Orchestration/worktrees/core-architecture-refactor-r3/substrate
+      Built substrate-kernel @ file:///Users/peterlaffey/Documents/Claude/Projects/Agent%20Orchestration/worktrees/core-architecture-refactor-r3/substrate
+Installed 27 packages in 51ms
+error: Failed to spawn: `lint-imports`
+  Caused by: No such file or directory (os error 2)
+IMPORT_EXIT:2

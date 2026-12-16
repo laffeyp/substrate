@@ -1,0 +1,5 @@
+/tmp/substrate_type_target_negative.py:5: error: Argument 1 to "invoke" of "Producer" has incompatible type "int"; expected "str"  [arg-type]
+/tmp/substrate_type_target_negative.py:6: error: Argument 1 to "stage" of "Slot" has incompatible type "int"; expected "str | None"  [arg-type]
+/tmp/substrate_type_target_negative.py:7: error: Argument 3 to "Trigger" has incompatible type "Callable[[CallbackContext[Alpha]], int]"; expected "Callable[[CallbackContext[Alpha | Beta]], str]"  [arg-type]
+/tmp/substrate_type_target_negative.py:9: error: Incompatible types in assignment (expression has type "int", variable has type "str")  [assignment]
+Found 4 errors in 1 file (checked 1 source file)

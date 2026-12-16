@@ -1,0 +1,2 @@
+Success: no issues found in 1 source file
+same components; producer body once per execution; view reset: passed

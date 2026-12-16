@@ -1,0 +1,5 @@
+MULTI_EVENT: ValidationError Object missing required field `first`
+NAMESPACED_FRAGMENT: trigger member-produce-on-first-second: starts undeclared producer produce
+BAD_VIEW_FACTORY: 'object' object has no attribute 'subscription'
+STATIC_ACCEPTANCE: 0 Success: no issues found in 1 source file 
+All diagnostic expectations reproduced; these are findings, not passing safety guarantees.

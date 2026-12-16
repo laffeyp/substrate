@@ -1,0 +1,45 @@
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import assert_type
+from msgspec import Struct
+from core_target_api import Bus, Decision, Event, Initial, Predicate, Producer, Route, Slot, Subscription, TerminationPolicy, Topology, TopologyBuilder, Trigger, TriggerContext, View, PerEvent
+class Alpha(Struct, frozen=True):
+    text: str
+class Beta(Struct, frozen=True):
+    number: int
+async def body(value: int, /) -> AsyncIterator[Alpha]:
+    yield Alpha(str(value))
+def copy_input(value: int) -> int:
+    return value
+def validate_slot(value: object) -> str | None:
+    if value is None or isinstance(value, str):
+        return value
+    raise ValueError('not text or null')
+producer = Producer(name='producer', emits=(Alpha,), seal_input=copy_input, body=body)
+selection = Subscription[Alpha | Beta]((Alpha, Beta))
+def reduce(total: int, event: Event[Alpha | Beta]) -> int:
+    return total + 1
+view = View(name='count', subscription=selection, initial_value=lambda: 0, reduce=reduce)
+slot = Slot[str | None](name='text', validate=validate_slot)
+def condition(context: TriggerContext[Alpha | Beta]) -> bool:
+    assert_type(context.view(view), int)
+    return context.view(view) < 2
+predicate = Predicate(name='continue', test=condition)
+def build_input(context: TriggerContext[Alpha | Beta]) -> int:
+    payload = context.event.payload
+    return len(payload.text) if isinstance(payload, Alpha) else payload.number
+trigger = Trigger(name='repeat', subscription=selection, predicate=predicate, producer=producer, build_input=build_input, policy=PerEvent())
+route = Route(name='text', subscription=selection, slot=slot, transform=lambda context: None)
+bus = Bus(record_root=Path('/tmp/unused-contract-fixture'))
+termination = TerminationPolicy('done', lambda context: Decision.FINALISE_RUN if context.quiescent else Decision.CONTINUE)
+topology = Topology(bus=bus, events=(Alpha, Beta), producers=(producer,), views=(view,), predicates=(predicate,), slots=(slot,), routes=(route,), triggers=(trigger,), initial=(Initial(producer, 1),), termination=termination, external=(Beta,))
+builder = TopologyBuilder(bus=bus, termination=termination)
+assert_type(builder.add_producer(producer), Producer[int, Alpha])
+assert_type(builder.add_view(view), View[Alpha | Beta, int])
+
+from core_target_api import CancellationReason, RunPhase, RunResult, RunStatus
+invocation = producer.invocation(1, instance="test", parent=None)
+invocation.request_cancellation(CancellationReason("external", "fixture"))
+assert_type(bus.phase, RunPhase)
+assert_type(topology.external, tuple[type[Struct], ...])
+result = RunResult(run_id=bus.run_id, record_root=str(bus.history.root), status=RunStatus.FINALISED, final_event=bus.final_event, elapsed_seconds=0.0, finalisation_payload=bus.finalisation_payload)

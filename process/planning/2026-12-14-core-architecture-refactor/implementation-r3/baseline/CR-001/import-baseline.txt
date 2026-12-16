@@ -1,0 +1,30 @@
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 206 files, 1195 dependencies.
+--------------------------------------
+
+building blocks: preserve the mapped dependency layers KEPT
+core implementations remain closed to helpers and higher layers KEPT
+general computation imports no adapters, concrete topologies, examples or 
+research KEPT
+production code imports no test support KEPT
+adapters import no product topology, examples or CLI KEPT
+reusable topologies import no examples, research or CLI KEPT
+public package does not import private UI or research KEPT
+examples do not import CLI KEPT
+
+Contracts: 8 kept, 0 broken.
+IMPORT_EXIT:0

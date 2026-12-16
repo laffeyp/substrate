@@ -1,0 +1,38 @@
+{
+  "status": "pass",
+  "phase": "planning specification only",
+  "implementation_started": false,
+  "inventory": {
+    "exit_code": 0,
+    "core_sources": 62,
+    "source_symbols": 342,
+    "target_files": 155,
+    "declared_target_symbols": 340
+  },
+  "handoff": {
+    "exit_code": 0,
+    "sprints": 17,
+    "scope_rows": 162,
+    "owned_api_declarations_checked": 120
+  },
+  "typing": {
+    "evidence": "../evidence-r2/TYPE-VALIDATION.json",
+    "positive_exit_code": 0,
+    "negative_exit_code": 1,
+    "expected_negative_errors": 6
+  },
+  "schemas": {
+    "evidence": "../grammar-r2/SCHEMA-VALIDATION.json",
+    "meta_schema_valid": true,
+    "passed": 137,
+    "failed": 0
+  },
+  "materialization": {
+    "evidence": "../grammar-r2/MATERIALIZATION-VALIDATION.json",
+    "checks_passed": 10,
+    "temporary_checkout_only": true
+  },
+  "review": "../reviews/REVIEW-2026-12-14-core-correctness-r2.md",
+  "review_verdict": "PASS",
+  "observation_domain": "Document/source inspection, schema examples, static typing, temporary artifact materialization. No production runtime or downstream compatibility claim."
+}

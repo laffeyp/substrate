@@ -1,0 +1,153 @@
+sprint	repository	current_path	target_repository	target_path	role
+CR-070	substrate	src/substrate/__init__.py	substrate	src/substrate/__init__.py	write/delete exact listed path
+CR-070	substrate	src/substrate/_support/__init__.py	substrate		write/delete exact listed path
+CR-070	substrate	src/substrate/_support/contracts.py	substrate		write/delete exact listed path
+CR-010	substrate	src/substrate/_support/encoding.py	substrate	src/substrate/bus/history/encoding.py	write/delete exact listed path
+CR-010	substrate	src/substrate/_support/errors.py	substrate	src/substrate/errors/errors.py	write/delete exact listed path
+CR-010	substrate	src/substrate/_support/kinds.py	substrate	src/substrate/event/kinds.py	write/delete exact listed path
+CR-040	substrate	src/substrate/_support/limits.py	substrate	src/substrate/bus/limits.py	write/delete exact listed path
+CR-050	substrate	src/substrate/_support/names.py	substrate	src/substrate/topology/identifiers.py	write/delete exact listed path
+CR-040	substrate	src/substrate/bus.py	substrate	src/substrate/bus/bus.py	write/delete exact listed path
+CR-020	substrate	src/substrate/event.py	substrate	src/substrate/event/event.py	write/delete exact listed path
+CR-070	substrate	src/substrate/predicate/__init__.py	substrate	src/substrate/predicate/__init__.py	write/delete exact listed path
+CR-031	substrate	src/substrate/predicate/definition.py	substrate	src/substrate/predicate/predicate.py	write/delete exact listed path
+CR-070	substrate	src/substrate/producer/__init__.py	substrate	src/substrate/producer/__init__.py	write/delete exact listed path
+CR-030	substrate	src/substrate/producer/definition.py	substrate	src/substrate/producer/producer.py	write/delete exact listed path
+CR-030	substrate	src/substrate/producer/embedded.py	substrate	src/substrate/producer/nested.py	write/delete exact listed path
+CR-030	substrate	src/substrate/producer/failure.py	substrate	src/substrate/producer/failure.py	write/delete exact listed path
+CR-070	substrate	src/substrate/record/__init__.py	substrate	src/substrate/bus/history/__init__.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/blobstore.py	substrate	src/substrate/bus/history/blobstore.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/framing.py	substrate	src/substrate/bus/history/framing.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/inputs.py	substrate	src/substrate/bus/history/inputs.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/live.py	substrate	src/substrate/bus/history/live.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/locking.py	substrate	src/substrate/bus/history/locking.py	write/delete exact listed path
+CR-070	substrate	src/substrate/record/projections/__init__.py	substrate	src/substrate/bus/history/projections/__init__.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/projections/divergence.py	substrate	src/substrate/bus/history/projections/divergence.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/projections/graph.py	substrate	src/substrate/bus/history/projections/graph.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/projections/narration.py	substrate	src/substrate/bus/history/projections/narration.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/projections/provenance.py	substrate	src/substrate/bus/history/projections/provenance.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/projections/summary.py	substrate	src/substrate/bus/history/projections/summary.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/read_model.py	substrate	src/substrate/bus/history/record.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/record_reader.py	substrate	src/substrate/bus/history/reader.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/record_writer.py	substrate	src/substrate/bus/history/writer.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/replay.py	substrate	src/substrate/bus/history/replay.py	write/delete exact listed path
+CR-010	substrate	src/substrate/record/sidecar.py	substrate	src/substrate/bus/history/sidecar.py	write/delete exact listed path
+CR-032	substrate	src/substrate/route.py	substrate	src/substrate/route/route.py	write/delete exact listed path
+CR-070	substrate	src/substrate/runtime/__init__.py	substrate	src/substrate/runtime/__init__.py	write/delete exact listed path
+CR-060	substrate	src/substrate/runtime/execution.py	substrate	src/substrate/runtime/runtime.py	write/delete exact listed path
+CR-040	substrate	src/substrate/runtime/external_event.py	substrate	src/substrate/bus/external_input.py	write/delete exact listed path
+CR-010	substrate	src/substrate/runtime/lifecycle_events.py	substrate	src/substrate/event/lifecycle.py	write/delete exact listed path
+CR-040	substrate	src/substrate/runtime/payload_resolution.py	substrate	src/substrate/bus/admission.py	write/delete exact listed path
+CR-030	substrate	src/substrate/runtime/producer_input.py	substrate	src/substrate/producer/input.py	write/delete exact listed path
+CR-070	substrate	src/substrate/runtime/producer_supervisor.py	substrate		write/delete exact listed path
+CR-042	substrate	src/substrate/runtime/run_finalisation.py	substrate	src/substrate/termination/outcome.py	write/delete exact listed path
+CR-040	substrate	src/substrate/runtime/run_manifest.py	substrate	src/substrate/bus/history/manifest.py	write/delete exact listed path
+CR-060	substrate	src/substrate/runtime/run_result.py	substrate	src/substrate/runtime/result.py	write/delete exact listed path
+CR-040	substrate	src/substrate/runtime/run_start.py	substrate	src/substrate/bus/history/restoration.py	write/delete exact listed path
+CR-070	substrate	src/substrate/runtime/run_terminator.py	substrate		write/delete exact listed path
+CR-040	substrate	src/substrate/runtime/subscription_index.py	substrate	src/substrate/bus/subscription_index.py	write/delete exact listed path
+CR-070	substrate	src/substrate/runtime/trigger_firing.py	substrate		write/delete exact listed path
+CR-070	substrate	src/substrate/termination/__init__.py	substrate	src/substrate/termination/__init__.py	write/delete exact listed path
+CR-042	substrate	src/substrate/termination/policy.py	substrate	src/substrate/termination/policy.py	write/delete exact listed path
+CR-042	substrate	src/substrate/termination/recipes.py	substrate	src/substrate/termination/recipes.py	write/delete exact listed path
+CR-070	substrate	src/substrate/topology/__init__.py	substrate	src/substrate/topology/__init__.py	write/delete exact listed path
+CR-050	substrate	src/substrate/topology/builder.py	substrate	src/substrate/topology/builder.py	write/delete exact listed path
+CR-050	substrate	src/substrate/topology/definition.py	substrate	src/substrate/topology/topology.py	write/delete exact listed path
+CR-031	substrate	src/substrate/topology/join.py	substrate	src/substrate/predicate/grouping.py	write/delete exact listed path
+CR-070	substrate	src/substrate/topology/registration.py	substrate		write/delete exact listed path
+CR-070	substrate	src/substrate/trigger/__init__.py	substrate	src/substrate/trigger/__init__.py	write/delete exact listed path
+CR-032	substrate	src/substrate/trigger/context.py	substrate	src/substrate/trigger/context.py	write/delete exact listed path
+CR-032	substrate	src/substrate/trigger/definition.py	substrate	src/substrate/trigger/trigger.py	write/delete exact listed path
+CR-070	substrate	src/substrate/view/__init__.py	substrate	src/substrate/view/__init__.py	write/delete exact listed path
+CR-031	substrate	src/substrate/view/definition.py	substrate	src/substrate/view/view.py	write/delete exact listed path
+CR-031	substrate	src/substrate/view/standard.py	substrate	src/substrate/view/recipes.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/robustness_topologies.py	substrate	tests/core/execution/robustness_topologies.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_append_at_rest.py	substrate	tests/core/execution/test_append_at_rest.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_attach.py	substrate	tests/core/execution/test_attach.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_budget.py	substrate	tests/core/execution/test_budget.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_budget_wall_seconds.py	substrate	tests/core/execution/test_budget_wall_seconds.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_cancel_before_start.py	substrate	tests/core/execution/test_cancel_before_start.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_cancel_others.py	substrate	tests/core/execution/test_cancel_others.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_cancel_producer.py	substrate	tests/core/execution/test_cancel_producer.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_declaration_state_shared.py	substrate	tests/core/execution/test_declaration_state_shared.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_error_hierarchy.py	substrate	tests/core/execution/test_error_hierarchy.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_errors_name_the_value.py	substrate	tests/core/execution/test_errors_name_the_value.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_event_types.py	substrate	tests/core/execution/test_event_types.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_external_event.py	substrate	tests/core/execution/test_external_event.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_failure_frames.py	substrate	tests/core/execution/test_failure_frames.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_hold_resumed_run_start.py	substrate	tests/core/execution/test_hold_resumed_run_start.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_inject_event.py	substrate	tests/core/execution/test_inject_event.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_input_check.py	substrate	tests/core/execution/test_input_check.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_input_isolation.py	substrate	tests/core/execution/test_input_isolation.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_lifecycle_structs.py	substrate	tests/core/execution/test_lifecycle_structs.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_liveness.py	substrate	tests/core/execution/test_liveness.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_locking.py	substrate	tests/core/execution/test_locking.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_on_failure.py	substrate	tests/core/execution/test_on_failure.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_producer_runs_from_declaration.py	substrate	tests/core/execution/test_producer_runs_from_declaration.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_producer_timeout_error.py	substrate	tests/core/execution/test_producer_timeout_error.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_record_runs.py	substrate	tests/core/execution/test_record_runs.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_resume.py	substrate	tests/core/execution/test_resume.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_robustness_failures.py	substrate	tests/core/execution/test_robustness_failures.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_robustness_ingestion.py	substrate	tests/core/execution/test_robustness_ingestion.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_robustness_storage_and_cooldown.py	substrate	tests/core/execution/test_robustness_storage_and_cooldown.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_routes.py	substrate	tests/core/execution/test_routes.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_run_finalised_is_terminal.py	substrate	tests/core/execution/test_run_finalised_is_terminal.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_runtime.py	substrate	tests/core/execution/test_runtime.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_runtime_liveness.py	substrate	tests/core/execution/test_runtime_liveness.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_subscription_index.py	substrate	tests/core/execution/test_subscription_index.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_to_registration.py	substrate	tests/core/execution/test_no_intermediate_topology.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_typed_topology.py	substrate	tests/core/execution/test_typed_topology.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/test_vocabulary_parity.py	substrate	tests/core/execution/test_vocabulary_parity.py	write/delete exact listed path
+CR-080	substrate	tests/kernel/typed_topology_negatives.py	substrate	tests/core/execution/typed_topology_negatives.py	write/delete exact listed path
+CR-081	substrate	tests/record/support.py	substrate	tests/core/history/support.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_blob_claim_check.py	substrate	tests/core/history/test_blob_claim_check.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_blob_path_traversal.py	substrate	tests/core/history/test_blob_path_traversal.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_damage_inside_a_record.py	substrate	tests/core/history/test_damage_inside_a_record.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_encoding.py	substrate	tests/core/history/test_encoding.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_framing.py	substrate	tests/core/history/test_framing.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_graph.py	substrate	tests/core/history/test_graph.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_inspect.py	substrate	tests/core/history/test_inspect.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_narrate.py	substrate	tests/core/history/test_narrate.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_read_first_envelope.py	substrate	tests/core/history/test_read_first_envelope.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_read_last_envelope.py	substrate	tests/core/history/test_read_last_envelope.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_read_range.py	substrate	tests/core/history/test_read_range.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_record_comparator.py	substrate	tests/core/history/test_record_comparator.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_record_integrity.py	substrate	tests/core/history/test_record_integrity.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_record_read_model.py	substrate	tests/core/history/test_record_read_model.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_record_sources_agree.py	substrate	tests/core/history/test_record_sources_agree.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_record_writer.py	substrate	tests/core/history/test_record_writer.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_replay.py	substrate	tests/core/history/test_replay.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_runs_on_a_record.py	substrate	tests/core/history/test_runs_on_a_record.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_sidecar.py	substrate	tests/core/history/test_sidecar.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_topology_manifest.py	substrate	tests/core/history/test_topology_manifest.py	write/delete exact listed path
+CR-081	substrate	tests/record/test_unsupported_frame_version.py	substrate	tests/core/history/test_unsupported_frame_version.py	write/delete exact listed path
+CR-080	substrate	tests/topology/test_builder_equivalence.py	substrate	tests/core/topology/test_builder_equivalence.py	write/delete exact listed path
+CR-091	substrate		substrate	docs/architecture/core-topology-and-runtime.md	write/delete exact listed path
+CR-082	substrate		substrate	process/refactor/check_core.py	write/delete exact listed path
+CR-082	substrate		substrate	process/refactor/core-import-contracts.ini	write/delete exact listed path
+CR-082	substrate		substrate	process/refactor/verify_core_target.py	write/delete exact listed path
+CR-070	substrate		substrate	src/substrate/bus/__init__.py	write/delete exact listed path
+CR-040	substrate		substrate	src/substrate/bus/history/history.py	write/delete exact listed path
+CR-070	substrate		substrate	src/substrate/errors/__init__.py	write/delete exact listed path
+CR-070	substrate		substrate	src/substrate/event/__init__.py	write/delete exact listed path
+CR-010	substrate		substrate	src/substrate/event/envelope.py	write/delete exact listed path
+CR-010	substrate		substrate	src/substrate/event/identity.py	write/delete exact listed path
+CR-020	substrate		substrate	src/substrate/event/schema.py	write/delete exact listed path
+CR-020	substrate		substrate	src/substrate/event/subscription.py	write/delete exact listed path
+CR-031	substrate		substrate	src/substrate/predicate/recipes.py	write/delete exact listed path
+CR-030	substrate		substrate	src/substrate/producer/budget.py	write/delete exact listed path
+CR-030	substrate		substrate	src/substrate/producer/invocation.py	write/delete exact listed path
+CR-070	substrate		substrate	src/substrate/route/__init__.py	write/delete exact listed path
+CR-032	substrate		substrate	src/substrate/route/slot.py	write/delete exact listed path
+CR-050	substrate		substrate	src/substrate/topology/execution_state.py	write/delete exact listed path
+CR-050	substrate		substrate	src/substrate/topology/initial.py	write/delete exact listed path
+CR-032	substrate		substrate	src/substrate/trigger/cooldown.py	write/delete exact listed path
+CR-032	substrate		substrate	src/substrate/trigger/policy.py	write/delete exact listed path
+CR-080	substrate		substrate	tests/core/conftest.py	write/delete exact listed path
+CR-080	substrate		substrate	tests/core/support.py	write/delete exact listed path
+CR-082	substrate		substrate	tests/core/test_architecture.py	write/delete exact listed path
+CR-080	substrate		substrate	tests/core/test_component_identity.py	write/delete exact listed path
+CR-080	substrate		substrate	tests/core/test_execution_corrections.py	write/delete exact listed path
+CR-082	substrate		substrate	tests/core/test_public_types.py	write/delete exact listed path
+CR-082	substrate		substrate	tests/core/type_cases/negative.py.txt	write/delete exact listed path
+CR-082	substrate		substrate	tests/core/type_cases/positive.py	write/delete exact listed path

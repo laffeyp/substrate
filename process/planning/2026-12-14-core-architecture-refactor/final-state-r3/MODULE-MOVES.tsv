@@ -1,0 +1,63 @@
+repository	old_module	new_module	rule
+substrate	__init__	__init__	Core only; no downstream caller rewrite in this phase.
+substrate	event	event.event	Core only; no downstream caller rewrite in this phase.
+substrate	bus	bus.bus	Core only; no downstream caller rewrite in this phase.
+substrate	route	route.route	Core only; no downstream caller rewrite in this phase.
+substrate	_support.__init__		Core only; no downstream caller rewrite in this phase.
+substrate	_support.contracts		Core only; no downstream caller rewrite in this phase.
+substrate	_support.encoding	bus.history.encoding	Core only; no downstream caller rewrite in this phase.
+substrate	_support.errors	errors.errors	Core only; no downstream caller rewrite in this phase.
+substrate	_support.kinds	event.kinds	Core only; no downstream caller rewrite in this phase.
+substrate	_support.limits	bus.limits	Core only; no downstream caller rewrite in this phase.
+substrate	_support.names	topology.identifiers	Core only; no downstream caller rewrite in this phase.
+substrate	producer.definition	producer.producer	Core only; no downstream caller rewrite in this phase.
+substrate	producer.embedded	producer.nested	Core only; no downstream caller rewrite in this phase.
+substrate	producer.failure	producer.failure	Core only; no downstream caller rewrite in this phase.
+substrate	producer.__init__	producer.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	view.definition	view.view	Core only; no downstream caller rewrite in this phase.
+substrate	view.standard	view.recipes	Core only; no downstream caller rewrite in this phase.
+substrate	view.__init__	view.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	predicate.definition	predicate.predicate	Core only; no downstream caller rewrite in this phase.
+substrate	predicate.__init__	predicate.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	trigger.definition	trigger.trigger	Core only; no downstream caller rewrite in this phase.
+substrate	trigger.context	trigger.context	Core only; no downstream caller rewrite in this phase.
+substrate	trigger.__init__	trigger.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	topology.definition	topology.topology	Core only; no downstream caller rewrite in this phase.
+substrate	topology.builder	topology.builder	Core only; no downstream caller rewrite in this phase.
+substrate	topology.join	predicate.grouping	Core only; no downstream caller rewrite in this phase.
+substrate	topology.registration		Core only; no downstream caller rewrite in this phase.
+substrate	topology.__init__	topology.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	termination.policy	termination.policy	Core only; no downstream caller rewrite in this phase.
+substrate	termination.recipes	termination.recipes	Core only; no downstream caller rewrite in this phase.
+substrate	termination.__init__	termination.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.__init__	runtime.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.execution	runtime.runtime	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.run_result	runtime.result	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.lifecycle_events	event.lifecycle	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.subscription_index	bus.subscription_index	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.payload_resolution	bus.admission	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.producer_input	producer.input	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.run_manifest	bus.history.manifest	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.run_start	bus.history.restoration	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.run_finalisation	termination.outcome	Core only; no downstream caller rewrite in this phase.
+substrate	runtime.external_event		Remove entire application-input bypass module; use actual Producer work.
+substrate	runtime.producer_supervisor		Core only; no downstream caller rewrite in this phase.
+substrate	runtime.trigger_firing		Core only; no downstream caller rewrite in this phase.
+substrate	runtime.run_terminator		Core only; no downstream caller rewrite in this phase.
+substrate	record.sidecar	bus.history.sidecar	Core only; no downstream caller rewrite in this phase.
+substrate	record.record_reader	bus.history.reader	Core only; no downstream caller rewrite in this phase.
+substrate	record.__init__	bus.history.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	record.record_writer	bus.history.writer	Core only; no downstream caller rewrite in this phase.
+substrate	record.replay	bus.history.replay	Core only; no downstream caller rewrite in this phase.
+substrate	record.inputs	bus.history.inputs	Core only; no downstream caller rewrite in this phase.
+substrate	record.blobstore	bus.history.blobstore	Core only; no downstream caller rewrite in this phase.
+substrate	record.locking	bus.history.locking	Core only; no downstream caller rewrite in this phase.
+substrate	record.live	bus.history.live	Core only; no downstream caller rewrite in this phase.
+substrate	record.framing	bus.history.event_encoding	Core only; no downstream caller rewrite in this phase.
+substrate	record.read_model	bus.history.history	Core only; no downstream caller rewrite in this phase.
+substrate	record.projections.graph	bus.history.projections.graph	Core only; no downstream caller rewrite in this phase.
+substrate	record.projections.__init__	bus.history.projections.__init__	Core only; no downstream caller rewrite in this phase.
+substrate	record.projections.summary	bus.history.projections.summary	Core only; no downstream caller rewrite in this phase.
+substrate	record.projections.divergence	bus.history.projections.divergence	Core only; no downstream caller rewrite in this phase.
+substrate	record.projections.provenance	bus.history.projections.provenance	Core only; no downstream caller rewrite in this phase.
+substrate	record.projections.narration	bus.history.projections.narration	Core only; no downstream caller rewrite in this phase.

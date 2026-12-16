@@ -1,0 +1,18 @@
+from core_target_api import Producer, Slot, Topology, Bus, RouteComponent, Event
+from msgspec import Struct
+class Payload(Struct, frozen=True):
+    value: int
+producer: Producer[int, Payload]
+slot: Slot[str]
+topology: Topology
+bus: Bus
+route: RouteComponent
+producer.invocation("wrong input", instance="case", parent=None)  # expect: arg-type
+slot.stage(42, route=route, source_seq=1)  # expect: arg-type
+topology.to_registration()  # expect: attr-defined
+topology.as_fragment()  # expect: attr-defined
+topology.inject_event(Payload(1))  # expect: attr-defined
+bus.append_at_rest(Payload(1))  # expect: attr-defined
+
+bus.history.append({"seq": 0})  # expect: arg-type
+Event.from_envelope({"seq": 0})  # expect: attr-defined

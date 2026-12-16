@@ -1,0 +1,2044 @@
+{
+  "version": "core-candidate-r3",
+  "locked": false,
+  "locked_at": null,
+  "locked_by": null,
+  "prior_version": "core-candidate-r2",
+  "ontology": {
+    "entities": [
+      {
+        "name": "Topology",
+        "definition": "Complete composition including actual Bus and all actual component relationships",
+        "relationships": [
+          "bus",
+          "producers",
+          "views",
+          "predicates",
+          "triggers",
+          "routes",
+          "termination",
+          "initial"
+        ],
+        "status": "required",
+        "source": "U",
+        "also_operator": false,
+        "classification": "composition"
+      },
+      {
+        "name": "Producer",
+        "definition": "Private canonical-copy input to async stream of declared typed output",
+        "relationships": [
+          "input_schema",
+          "output_schemas",
+          "behavior",
+          "bus"
+        ],
+        "status": "required",
+        "source": "K: Producer; U input correction",
+        "also_operator": true,
+        "classification": "computational component"
+      },
+      {
+        "name": "Event",
+        "definition": "Accepted fact with fixed metadata and independently persisted bytes; payload callback use is read-only by contract, not deep-frozen by implementation",
+        "relationships": [
+          "seq",
+          "kind",
+          "schema",
+          "producer",
+          "payload"
+        ],
+        "status": "required",
+        "source": "T:3.4",
+        "also_operator": false,
+        "classification": "accepted fact/value"
+      },
+      {
+        "name": "Bus",
+        "definition": "Single append authority and ordered reaction cycle, owning saved history",
+        "relationships": [
+          "admission",
+          "control_queue",
+          "history",
+          "views",
+          "routes",
+          "triggers",
+          "termination"
+        ],
+        "status": "required",
+        "source": "U; K: The bus",
+        "also_operator": true,
+        "classification": "computational component"
+      },
+      {
+        "name": "View",
+        "definition": "Deterministic incremental projection with direct typed value",
+        "relationships": [
+          "subscription",
+          "update",
+          "value"
+        ],
+        "status": "required",
+        "source": "K: View; R:5",
+        "also_operator": true,
+        "classification": "computational component"
+      },
+      {
+        "name": "Predicate",
+        "definition": "Cheap deterministic gate with explicit subscription and evaluation eligibility",
+        "relationships": [
+          "subscription",
+          "condition",
+          "budget",
+          "quarantine"
+        ],
+        "status": "required",
+        "source": "K: Predicate",
+        "also_operator": true,
+        "classification": "computational component"
+      },
+      {
+        "name": "Trigger",
+        "definition": "Condition and firing policy resolve input for an actual Producer",
+        "relationships": [
+          "predicate",
+          "firing_policy",
+          "input_builder",
+          "producer"
+        ],
+        "status": "required",
+        "source": "K: Trigger; U",
+        "also_operator": true,
+        "classification": "computational component"
+      },
+      {
+        "name": "Route",
+        "definition": "Transforms observed Event into staged input for future invocation",
+        "relationships": [
+          "selection",
+          "transform",
+          "slot"
+        ],
+        "status": "required",
+        "source": "K: Route",
+        "also_operator": true,
+        "classification": "computational component"
+      },
+      {
+        "name": "TerminationPolicy",
+        "definition": "Interprets state and quiescence into execution decisions",
+        "relationships": [
+          "scope",
+          "decision"
+        ],
+        "status": "required",
+        "source": "K: TerminationPolicy",
+        "also_operator": true,
+        "classification": "computational component"
+      },
+      {
+        "name": "Runtime",
+        "definition": "Execution facilities for the supplied complete Topology",
+        "relationships": [
+          "topology",
+          "tasks",
+          "execution_resources"
+        ],
+        "status": "required",
+        "source": "U",
+        "also_operator": true,
+        "classification": "execution facility"
+      },
+      {
+        "name": "Run",
+        "definition": "One execution interval correlated by run_id, with baseline and outcome; not a separate executable representation",
+        "relationships": [
+          "run_id",
+          "topology",
+          "baseline",
+          "outcome"
+        ],
+        "status": "required",
+        "source": "T:7",
+        "also_operator": false,
+        "classification": "execution interval"
+      },
+      {
+        "name": "ProducerInvocation",
+        "definition": "One execution of a Producer on private canonical-copy input",
+        "relationships": [
+          "producer",
+          "instance",
+          "parent",
+          "input",
+          "lifecycle"
+        ],
+        "status": "required",
+        "source": "K: Producer",
+        "also_operator": false,
+        "classification": "invocation execution/state"
+      },
+      {
+        "name": "Slot",
+        "definition": "Typed staged message location used by Routes and input builders",
+        "relationships": [
+          "message_schema",
+          "staged_values"
+        ],
+        "status": "required",
+        "source": "K: Route",
+        "also_operator": false,
+        "classification": "Route/input state"
+      },
+      {
+        "name": "BusHistory",
+        "definition": "Bus-owned persisted Events and referenced payload bytes; ancillary diagnostics are outside the event sequence",
+        "relationships": [
+          "bus",
+          "segments",
+          "manifest",
+          "blobs"
+        ],
+        "status": "required",
+        "source": "U; B:append_envelope",
+        "also_operator": false,
+        "classification": "Bus-owned persisted Events"
+      },
+      {
+        "name": "Schema",
+        "definition": "Boundary value defining an emitted kind and version",
+        "relationships": [],
+        "status": "required",
+        "source": "T:3.4",
+        "also_operator": false,
+        "classification": "supporting value or operation"
+      },
+      {
+        "name": "ProducerRef",
+        "definition": "Value identifying kind, instance and parent in a Run",
+        "relationships": [],
+        "status": "required",
+        "source": "T:3.4",
+        "also_operator": false,
+        "classification": "supporting value or operation"
+      },
+      {
+        "name": "BlobRef",
+        "definition": "Content-addressed reference to persisted payload bytes",
+        "relationships": [],
+        "status": "required",
+        "source": "T:3.7",
+        "also_operator": false,
+        "classification": "supporting value or operation"
+      },
+      {
+        "name": "FiringPolicy",
+        "definition": "Eligibility configuration and state for Trigger",
+        "relationships": [],
+        "status": "required",
+        "source": "K: Trigger",
+        "also_operator": false,
+        "classification": "supporting value or operation"
+      },
+      {
+        "name": "Cooldown",
+        "definition": "Logical or wall-clock firing restriction",
+        "relationships": [],
+        "status": "required",
+        "source": "K: Trigger",
+        "also_operator": false,
+        "classification": "supporting value or operation"
+      },
+      {
+        "name": "Subscription",
+        "definition": "Selection of Event kinds or Producer identities",
+        "relationships": [],
+        "status": "required",
+        "source": "K: Views",
+        "also_operator": false,
+        "classification": "supporting value or operation"
+      },
+      {
+        "name": "ProducerRef",
+        "definition": "Recorded identity value for an invocation, not the invocation or a restored task",
+        "classification": "identity value",
+        "relationships": [
+          "kind",
+          "instance",
+          "parent"
+        ],
+        "status": "required",
+        "source": "T:3.4; U concept audit",
+        "also_operator": false
+      }
+    ],
+    "excluded_entities": [
+      "Registration",
+      "Registrable",
+      "Fragment",
+      "ExternalInput"
+    ],
+    "composition_constraints": [
+      {
+        "id": "complete-topology",
+        "subject": "Topology",
+        "requires": [
+          "Bus",
+          "Producer",
+          "View",
+          "Predicate",
+          "Trigger",
+          "Route",
+          "TerminationPolicy"
+        ],
+        "note": "Collections may be empty; defaults create actual parts. Event schemas describe possible flow, not fabricated historical Events.",
+        "source": "U",
+        "status": "required"
+      },
+      {
+        "id": "direct-execution",
+        "operation": "Runtime.run",
+        "argument": "Topology",
+        "same_object": true,
+        "forbidden": [
+          "to_registration",
+          "as_fragment",
+          "renamed executable representation",
+          "Runtime-created missing Bus"
+        ],
+        "source": "U",
+        "status": "required"
+      },
+      {
+        "id": "history-ownership",
+        "owner": "Bus",
+        "owned": "BusHistory",
+        "peer_topology_primitive": false,
+        "source": "U; B:append_envelope",
+        "status": "required"
+      },
+      {
+        "id": "application-admission",
+        "source": "ProducerInvocation",
+        "destination": "Bus",
+        "requires": [
+          "declared schema",
+          "actual invocation",
+          "provenance",
+          "bounded admission",
+          "append cycle"
+        ],
+        "forbidden": [
+          "nonreserved Lifecycle bypass",
+          "at-rest direct application append"
+        ],
+        "status": "required"
+      },
+      {
+        "id": "construction-equivalence",
+        "forms": [
+          "direct Python construction",
+          "builder"
+        ],
+        "result": "same complete Topology and actual relationships",
+        "status": "required"
+      },
+      {
+        "id": "execution-ownership",
+        "status": "decided",
+        "same_components_reusable": true,
+        "runtime_single_use": true,
+        "concurrent_execution": "exclusive Topology/component lease rejects concurrent/reentrant use",
+        "fresh_execution": "reset execution state",
+        "resume": "reconstruct state from retained history",
+        "clones": false,
+        "source": "F:5-6"
+      }
+    ]
+  },
+  "parameters": {
+    "parameters": [
+      {
+        "name": "admission_capacity",
+        "value": 1024,
+        "unit": "count",
+        "set_by": "T:19 normative configurable default",
+        "status": "required",
+        "note": "Effective configured value recorded for the Run."
+      },
+      {
+        "name": "predicate_budget_us",
+        "value": 100,
+        "unit": "us",
+        "set_by": "T:19 normative configurable default",
+        "status": "required",
+        "note": "Effective configured value recorded for the Run."
+      },
+      {
+        "name": "predicate_hysteresis_k",
+        "value": 3,
+        "unit": "count",
+        "set_by": "T:19 normative configurable default",
+        "status": "required",
+        "note": "Effective configured value recorded for the Run."
+      },
+      {
+        "name": "logical_cooldown",
+        "value": null,
+        "unit": "matching appends",
+        "set_by": "component configuration; effective values recorded with Run baseline",
+        "status": "required",
+        "note": "No new default selected by candidate."
+      },
+      {
+        "name": "wall_clock_cooldown",
+        "value": null,
+        "unit": "s",
+        "set_by": "component configuration; effective values recorded with Run baseline",
+        "status": "required",
+        "note": "No new default selected by candidate."
+      },
+      {
+        "name": "fsync_interval",
+        "value": 100,
+        "unit": "ms",
+        "set_by": "T:19 normative configurable default",
+        "status": "required",
+        "note": "Effective configured value recorded for the Run."
+      },
+      {
+        "name": "blob_threshold",
+        "value": 65536,
+        "unit": "bytes",
+        "set_by": "T:19 normative configurable default",
+        "status": "required",
+        "note": "Effective configured value recorded for the Run."
+      },
+      {
+        "name": "watchdog_duration",
+        "value": null,
+        "unit": "s",
+        "set_by": "component configuration; effective values recorded with Run baseline",
+        "status": "required",
+        "note": "No new default selected by candidate."
+      }
+    ]
+  },
+  "categories": [
+    {
+      "name": "admission",
+      "description": "admission architectural boundary"
+    },
+    {
+      "name": "input",
+      "description": "input architectural boundary"
+    },
+    {
+      "name": "predicate",
+      "description": "predicate architectural boundary"
+    },
+    {
+      "name": "producer",
+      "description": "producer architectural boundary"
+    },
+    {
+      "name": "route",
+      "description": "route architectural boundary"
+    },
+    {
+      "name": "run",
+      "description": "run architectural boundary"
+    },
+    {
+      "name": "termination",
+      "description": "termination architectural boundary"
+    },
+    {
+      "name": "trigger",
+      "description": "trigger architectural boundary"
+    }
+  ],
+  "tags": [
+    {
+      "name": "substrate.RunStarted",
+      "category": "run",
+      "stratum": "summary",
+      "note": "Opens Run with composition schemas configuration and baseline",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/RunStarted"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.TriggerFired",
+      "category": "trigger",
+      "stratum": "event",
+      "note": "Resolved input for the selected scheduled Producer invocation",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/TriggerFired"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.InputBuildFailed",
+      "category": "input",
+      "stratum": "incident",
+      "note": "Trigger input builder or Route transform failed",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/InputBuildFailed"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.ProducerStarted",
+      "category": "producer",
+      "stratum": "event",
+      "note": "Invocation started",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/ProducerStarted"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.ProducerEmittedInvalidEvent",
+      "category": "admission",
+      "stratum": "incident",
+      "note": "Invalid Producer output replaced by diagnostic Event",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/ProducerEmittedInvalidEvent"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.ProducerCompleted",
+      "category": "producer",
+      "stratum": "event",
+      "note": "Invocation completed",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/ProducerCompleted"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.ProducerFailed",
+      "category": "producer",
+      "stratum": "incident",
+      "note": "Invocation failed",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/ProducerFailed"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.ProducerCancelled",
+      "category": "producer",
+      "stratum": "event",
+      "note": "Invocation cancelled",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/ProducerCancelled"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.InjectionApplied",
+      "category": "route",
+      "stratum": "event",
+      "note": "Route contribution applied at invocation boundary; required meaning from T:10",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "observed_discrepancy": "B:stage_routes emits at staging even without firing; does not prove consumption",
+      "reconciliation": "P6 resolved in target: consumed contribution + instance/input_sha256/source_seq",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/InjectionApplied"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.PredicateQuarantined",
+      "category": "predicate",
+      "stratum": "incident",
+      "note": "Predicate no longer eligible for consultation",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/PredicateQuarantined"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.TerminationMatched",
+      "category": "termination",
+      "stratum": "summary",
+      "note": "Policy made a consequential boundary decision",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/TerminationMatched"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    },
+    {
+      "name": "substrate.RunFinalised",
+      "category": "run",
+      "stratum": "summary",
+      "note": "Final recorded boundary when recording is possible",
+      "status": "required",
+      "payload_status": "required",
+      "source": "r3 integrated Layer 2 and exact schema contract; observed emitters preserved separately",
+      "payload_schema": {
+        "$ref": "LIFECYCLE-DATA-SCHEMAS-r3.json#/$defs/RunFinalised"
+      },
+      "payload_fields_status": "historical field list only; exact required/optional branches from payload_schema"
+    }
+  ],
+  "sessions": {
+    "strata": [
+      {
+        "name": "Run",
+        "open_tag": "substrate.RunStarted",
+        "close_tag": "substrate.RunFinalised",
+        "correlate_by": [
+          "run_id"
+        ],
+        "events": [
+          "substrate.RunStarted",
+          "substrate.TriggerFired",
+          "substrate.InputBuildFailed",
+          "substrate.ProducerStarted",
+          "substrate.ProducerEmittedInvalidEvent",
+          "substrate.ProducerCompleted",
+          "substrate.ProducerFailed",
+          "substrate.ProducerCancelled",
+          "substrate.InjectionApplied",
+          "substrate.PredicateQuarantined",
+          "substrate.TerminationMatched",
+          "substrate.RunFinalised",
+          "topology-declared application kinds"
+        ],
+        "persistent_attributes": [
+          "topology",
+          "baseline",
+          "config"
+        ],
+        "pause_tag": "substrate.TerminationMatched",
+        "pause_condition": "decision == pause-await-input",
+        "missing_close": "failed medium or crash leaves incomplete prefix; never fabricate success",
+        "status": "required",
+        "source": "K; T:5.2,7"
+      },
+      {
+        "name": "ProducerInvocation",
+        "parent": "Run",
+        "open_tag": "substrate.ProducerStarted",
+        "close_tags": [
+          "substrate.ProducerCompleted",
+          "substrate.ProducerFailed",
+          "substrate.ProducerCancelled"
+        ],
+        "correlate_by": [
+          "run_id",
+          "subject_or_emitter_instance"
+        ],
+        "status": "required",
+        "source": "K: Producer"
+      }
+    ]
+  },
+  "temporal_invariants": {
+    "invariants": [
+      {
+        "id": "append-cycle",
+        "kind": "pairing",
+        "correlate_by": [
+          "bus",
+          "run_id",
+          "cycle_seq"
+        ],
+        "steps": [
+          {
+            "order": 1,
+            "operation": "validate",
+            "meaning": "Producer declared schema; replace invalid emission with diagnostic"
+          },
+          {
+            "order": 2,
+            "operation": "append",
+            "meaning": "assign seq N and append to Bus history"
+          },
+          {
+            "order": 3,
+            "operation": "views",
+            "meaning": "update subscribed actual Views synchronously"
+          },
+          {
+            "order": 4,
+            "operation": "routes",
+            "meaning": "stage matching typed values in actual Slots"
+          },
+          {
+            "order": 5,
+            "operation": "triggers",
+            "meaning": "same state after processing Event N; gate, resolve, independently copy, enqueue facts and schedule"
+          },
+          {
+            "order": 6,
+            "operation": "control",
+            "meaning": "FIFO full cycles before next admitted payload"
+          },
+          {
+            "order": 7,
+            "operation": "start",
+            "meaning": "execute scheduled bodies outside synchronous cycle"
+          }
+        ],
+        "source": "K: append cycle; T:6.2",
+        "status": "required"
+      },
+      {
+        "id": "same-cycle-state",
+        "kind": "pairing",
+        "correlate_by": [
+          "bus",
+          "run_id",
+          "cycle_seq"
+        ],
+        "condition": "all predicates and input builders read Views through N and staged messages through Route phase N",
+        "status": "required"
+      },
+      {
+        "id": "control-priority",
+        "kind": "pairing",
+        "condition": "control bypasses bounded payload admission and drains FIFO full cycles first",
+        "status": "required"
+      },
+      {
+        "id": "logical-cooldown",
+        "kind": "cooldown",
+        "duration_ref": "logical_cooldown",
+        "correlate_by": [
+          "run_id",
+          "trigger_id"
+        ],
+        "condition": "count only subscription-matching appends",
+        "status": "required"
+      },
+      {
+        "id": "wall-clock-cooldown",
+        "kind": "cooldown",
+        "duration_ref": "wall_clock_cooldown",
+        "correlate_by": [
+          "run_id",
+          "trigger_id"
+        ],
+        "condition": "Conditional future semantics only: current target rejects all WallClock before resources; historical descriptor/3b evidence remains readable, no scheduler work authorized",
+        "status": "required"
+      },
+      {
+        "id": "predicate-budget",
+        "kind": "window",
+        "duration_ref": "predicate_budget_us",
+        "correlate_by": [
+          "run_id",
+          "predicate_id"
+        ],
+        "condition": "hysteresis parameter applies to exceedance; exception quarantines immediately",
+        "status": "required"
+      },
+      {
+        "id": "no-reentrant-submit",
+        "kind": "forbidden_after",
+        "condition": "synchronous submit inside reaction callback raises ReentrantAppendError",
+        "status": "required"
+      },
+      {
+        "id": "policy-observation-order",
+        "kind": "pairing",
+        "correlate_by": [
+          "run_id"
+        ],
+        "status": "required",
+        "sequence": "each recorded Event once increasing seq after cycle/control drain, excluding TerminationMatched itself only",
+        "consequences": "descendants remain observable; new consequence observations after already captured lower-seq batch",
+        "stop": "no further consultation/activation after stop decision; cancellation idempotent",
+        "source": "r3 exact API C4; K/T policy/lifecycle requirements"
+      }
+    ]
+  },
+  "state_transitions": {
+    "rules": [
+      {
+        "id": "run-boundary",
+        "kind": "pairing_ordering",
+        "from_tag": "substrate.RunStarted",
+        "to_tags_allowed": [
+          "substrate.TriggerFired",
+          "substrate.InputBuildFailed",
+          "substrate.ProducerStarted",
+          "substrate.ProducerEmittedInvalidEvent",
+          "substrate.ProducerCompleted",
+          "substrate.ProducerFailed",
+          "substrate.ProducerCancelled",
+          "substrate.InjectionApplied",
+          "substrate.PredicateQuarantined",
+          "substrate.TerminationMatched",
+          "substrate.RunFinalised",
+          "application kinds"
+        ],
+        "correlate_by": [
+          "run_id"
+        ],
+        "status": "required"
+      },
+      {
+        "id": "invocation-terminal",
+        "kind": "pairing_ordering",
+        "from_tag": "substrate.ProducerStarted",
+        "to_tags_allowed": [
+          "substrate.ProducerCompleted",
+          "substrate.ProducerFailed",
+          "substrate.ProducerCancelled"
+        ],
+        "correlate_by": [
+          "run_id",
+          "subject_or_emitter_instance"
+        ],
+        "intervening": "application emissions and invalid-emission diagnostics allowed",
+        "terminal_count": "exactly one for an individually completed invocation while Bus accepts lifecycle Events; Run finalisation/pause/failed medium can leave Started unmatched because later cleanup emits no post-terminal event",
+        "status": "required",
+        "run_boundary_exception": "Run finalisation or pause stops execution without fabricating individual body outcomes; resume does not restore old tasks"
+      },
+      {
+        "id": "input-failure",
+        "kind": "forbidden_after",
+        "from_tag": "substrate.InputBuildFailed",
+        "to_tags_forbidden": [
+          "substrate.ProducerStarted"
+        ],
+        "correlate_by": [
+          "run_id",
+          "failed_attempt"
+        ],
+        "condition": "only failed Trigger input-build attempt; future retries legal; Route failure does not suppress independent Trigger",
+        "status": "required",
+        "payload_match": {
+          "trigger_id": "present",
+          "route_id": "absent"
+        }
+      },
+      {
+        "id": "run-terminal",
+        "kind": "terminal",
+        "from_tag": "substrate.RunFinalised",
+        "to_tags_forbidden": [
+          "all events in same Run"
+        ],
+        "correlate_by": [
+          "run_id"
+        ],
+        "status": "required"
+      },
+      {
+        "id": "pause-resume",
+        "kind": "allowed_set",
+        "from_tag": "substrate.TerminationMatched",
+        "payload_match": {
+          "decision": "pause-await-input"
+        },
+        "to_tags_allowed": [
+          "subsequent ordinary Producer lifecycle and application Events after resume"
+        ],
+        "correlate_by": [
+          "run_id"
+        ],
+        "condition": "pending transport input is outside Bus; actual designated Producer emits after resume",
+        "status": "required"
+      },
+      {
+        "id": "quarantine",
+        "kind": "forbidden_after",
+        "from_tag": "substrate.PredicateQuarantined",
+        "to_tags_forbidden": [],
+        "correlate_by": [
+          "run_id",
+          "predicate_id"
+        ],
+        "condition": "no further consultations of that Predicate; other Predicates may react to its quarantine",
+        "status": "required"
+      },
+      {
+        "id": "route-transform-failure",
+        "kind": "allowed_set",
+        "from_tag": "substrate.InputBuildFailed",
+        "payload_match": {
+          "route_id": "present",
+          "trigger_id": "absent"
+        },
+        "to_tags_allowed": [
+          "other Route contributions",
+          "independent TriggerFired"
+        ],
+        "correlate_by": [
+          "run_id",
+          "route_id",
+          "attempted_cycle"
+        ],
+        "condition": "failed transform stages no contribution; other reactions continue",
+        "status": "required",
+        "source": "T:6.3; B:stage_routes"
+      },
+      {
+        "id": "fatal-view-failure",
+        "kind": "terminal",
+        "from_tag": "substrate.RunFinalised",
+        "payload_match": {
+          "reason": "view_failure"
+        },
+        "correlate_by": [
+          "run_id"
+        ],
+        "condition": "record view, failing seq and error; stop reactions and control drain; terminal append does not call failed View again; failed-medium exception remains",
+        "status": "required",
+        "source": "T:6.3; B:_view_failure"
+      }
+    ],
+    "state_constraints": [
+      {
+        "id": "quiescence",
+        "all": [
+          "no running or scheduled Producers",
+          "admission empty",
+          "control empty",
+          "no true-now unfired eligible Trigger",
+          "no pending wall-clock cooldown firing"
+        ],
+        "status": "required",
+        "source": "K: TerminationPolicy"
+      },
+      {
+        "id": "flat-cancellation",
+        "condition": "subtree propagation only when explicitly composed",
+        "status": "required",
+        "source": "K: TerminationPolicy"
+      },
+      {
+        "id": "cancellation-is-not-compensation",
+        "condition": "Cancelling a Producer does not undo external effects or remove Bus history. Applications with compensation declare their own concrete relation and evidence.",
+        "status": "required",
+        "source": "K: append-only commitment; rationale Layer 5"
+      }
+    ]
+  },
+  "relations": {
+    "relations": [
+      {
+        "kind": "derives",
+        "target": "View.value",
+        "from": [
+          "Bus.history",
+          "View.subscription"
+        ],
+        "consistency": "immediate",
+        "progress": "seq",
+        "status": "required",
+        "source": "K: View"
+      },
+      {
+        "kind": "derives",
+        "target": "BusHistory",
+        "from": [
+          "Bus.history"
+        ],
+        "consistency": "eventual durability under configured fsync",
+        "progress": "last_fsynced_seq",
+        "status": "required",
+        "source": "B:append_envelope; T:5.2"
+      },
+      {
+        "kind": "replays",
+        "state": "View.value",
+        "history": [
+          "recorded Events"
+        ],
+        "order": "seq",
+        "initial": "recorded baseline",
+        "apply": "deterministic subscribed updates",
+        "effects_on_replay": "none",
+        "status": "required",
+        "source": "K: Replay"
+      },
+      {
+        "kind": "replays",
+        "state": "coordination decisions",
+        "history": [
+          "recorded Events",
+          "resolved inputs"
+        ],
+        "order": "seq",
+        "initial": "matching Topology and baseline",
+        "apply": "Level 2 reconstructs without real Producer calls",
+        "effects_on_replay": "none",
+        "status": "required",
+        "source": "T: replay"
+      },
+      {
+        "kind": "derives",
+        "target": "recorded topology description",
+        "from": [
+          "actual Topology components"
+        ],
+        "consistency": "at RunStarted",
+        "progress": "run_id",
+        "status": "required",
+        "source": "T:7"
+      },
+      {
+        "kind": "replays",
+        "state": "re-executed Run",
+        "history": [
+          "recorded baseline",
+          "recorded emissions of every Producer",
+          "recorded coordination decisions"
+        ],
+        "order": "seq",
+        "initial": "same topology code and recorded baseline/configuration",
+        "apply": "Level 3a runs real Producers only when every Producer kind is declared deterministic and replay_ceiling is 3a; refuse otherwise. Level 3b re-executes the kernel with every Producer replaced by a log-backed deterministic emitter, in recorded admission sequence order, for a byte-identical recorded output.",
+        "effects_on_replay": "3a really executes Producers and can repeat their external effects. 3b calls no real Producer bodies: all emissions are substituted from the record, and no live Producer external effect may be claimed.",
+        "preconditions": {
+          "3a": [
+            "declared deterministic Producers with required seeds and fixtures",
+            "no wall-clock cooldown demotion",
+            "matching topology/configuration and documented equivalence rules"
+          ],
+          "3b": [
+            "recorded emissions available for every Producer",
+            "every Producer replaced by a log-backed deterministic emitter",
+            "recorded sequence supplies admission order",
+            "substitution distinguished from live execution in report"
+          ]
+        },
+        "status": "required",
+        "source": "K:Replay and Trigger wall-clock cooldown; T: replay levels; rationale Layer 5",
+        "implementation_scope": "Level 3b semantics when supported; existing A1.1 deferral and explicit NotImplementedError remain. This grammar does not authorize adding the deferred feature or claim its execution."
+      }
+    ]
+  },
+  "operators": {
+    "operators": [
+      {
+        "name": "Producer",
+        "consumes": [
+          "private canonical-copy input",
+          "configured source"
+        ],
+        "emits": [
+          "substrate.ProducerStarted",
+          "substrate.ProducerCompleted",
+          "substrate.ProducerFailed",
+          "substrate.ProducerCancelled",
+          "declared application kinds"
+        ],
+        "responsibilities": "invocation, typed output and direct Bus relationship",
+        "model_route": null,
+        "fallback_chain": [],
+        "status": "required",
+        "source": "K; U; R:4-5"
+      },
+      {
+        "name": "Bus",
+        "consumes": [
+          "Producer submissions",
+          "kernel control facts"
+        ],
+        "emits": [
+          "substrate.RunStarted",
+          "substrate.TriggerFired",
+          "substrate.InputBuildFailed",
+          "substrate.ProducerStarted",
+          "substrate.ProducerEmittedInvalidEvent",
+          "substrate.ProducerCompleted",
+          "substrate.ProducerFailed",
+          "substrate.ProducerCancelled",
+          "substrate.InjectionApplied",
+          "substrate.PredicateQuarantined",
+          "substrate.TerminationMatched",
+          "substrate.RunFinalised"
+        ],
+        "responsibilities": "single writer validation, history and reaction cycle",
+        "model_route": null,
+        "fallback_chain": [],
+        "status": "required",
+        "source": "K; U; R:4-5"
+      },
+      {
+        "name": "View",
+        "consumes": [
+          "subscribed Events"
+        ],
+        "emits": [],
+        "responsibilities": "deterministic update and typed value",
+        "model_route": null,
+        "fallback_chain": [],
+        "status": "required",
+        "source": "K; U; R:4-5"
+      },
+      {
+        "name": "Route",
+        "consumes": [
+          "selected Events"
+        ],
+        "emits": [
+          "substrate.InputBuildFailed",
+          "substrate.InjectionApplied"
+        ],
+        "responsibilities": "typed staged future input",
+        "model_route": null,
+        "fallback_chain": [],
+        "status": "required",
+        "source": "K; U; R:4-5"
+      },
+      {
+        "name": "Predicate",
+        "consumes": [
+          "Event",
+          "Views"
+        ],
+        "emits": [
+          "substrate.PredicateQuarantined"
+        ],
+        "responsibilities": "budgeted deterministic gate",
+        "model_route": null,
+        "fallback_chain": [],
+        "status": "required",
+        "source": "K; U; R:4-5"
+      },
+      {
+        "name": "Trigger",
+        "consumes": [
+          "Event",
+          "Views",
+          "Slots"
+        ],
+        "emits": [
+          "substrate.TriggerFired",
+          "substrate.InputBuildFailed"
+        ],
+        "responsibilities": "firing policy and private canonical-copy input selection",
+        "model_route": null,
+        "fallback_chain": [],
+        "status": "required",
+        "source": "K; U; R:4-5"
+      },
+      {
+        "name": "TerminationPolicy",
+        "consumes": [
+          "lifecycle",
+          "application facts",
+          "quiescence"
+        ],
+        "emits": [
+          "substrate.TerminationMatched",
+          "substrate.RunFinalised"
+        ],
+        "responsibilities": "scoped continuation cancellation pause finalisation",
+        "model_route": null,
+        "fallback_chain": [],
+        "status": "required",
+        "source": "K; U; R:4-5"
+      },
+      {
+        "name": "Runtime",
+        "consumes": [
+          "complete Topology"
+        ],
+        "emits": [],
+        "responsibilities": "execution resources and scheduling, no replacement composition",
+        "model_route": null,
+        "fallback_chain": [],
+        "status": "required",
+        "source": "K; U; R:4-5"
+      }
+    ]
+  },
+  "evidence_constraints": {
+    "constraints": [
+      {
+        "id": "actual-composition",
+        "target": "Topology",
+        "constraint": "identity relationships and equivalent complete builder/direct construction",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "single-append-authority",
+        "target": "Bus",
+        "constraint": "all application submissions validate and cycle through Bus; no at-rest bypass",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "application-provenance",
+        "target": "Event.producer",
+        "constraint": "resolves to actual invocation, never a fabricated label",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "input-hash",
+        "target": "substrate.TriggerFired",
+        "constraint": "exactly one resolved_input/input_blob; canonical hash matches",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "build-location",
+        "target": "substrate.InputBuildFailed",
+        "constraint": "exactly one trigger_id/route_id and error; a failed Trigger input build starts no selected invocation; failed Route transform stages no contribution and does not suppress independent Triggers",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "incident-diagnostic",
+        "target": "incident tags",
+        "constraint": "cause-specific diagnostic and subject/location",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "summary-outcome",
+        "target": "summary tags",
+        "constraint": "Run baseline or policy decision/outcome from correlated sequence; normal empty RunFinalised valid when preceding TerminationMatched supplies outcome evidence",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "blob-evidence",
+        "target": "BlobRef",
+        "constraint": "exists, hash/size match, written before referencing event",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "immutable-input",
+        "target": "ProducerInvocation.input",
+        "constraint": "private canonical-copy input unaffected by later Routes",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "dense-order",
+        "target": "Event.seq",
+        "constraint": "dense healthy trace, immutable historical prefix",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "external-effect",
+        "target": "application effect claims",
+        "constraint": "authoritative artifact identifier required",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      },
+      {
+        "id": "no-replay-effects",
+        "target": "replay Level 1/2",
+        "constraint": "no actual Producer bodies or external effects",
+        "enforceability": "mechanical",
+        "status": "required",
+        "source": "K; T; U; rationale Layer 7"
+      }
+    ]
+  },
+  "report_binding": {
+    "observed_categories": [
+      "admission",
+      "input",
+      "predicate",
+      "producer",
+      "route",
+      "run",
+      "termination",
+      "trigger"
+    ],
+    "rendered_categories": [],
+    "notes_categories": [
+      "incident"
+    ],
+    "observed_witness": [
+      "grammar edition",
+      "run_id",
+      "seq",
+      "kind",
+      "payload",
+      "source observation"
+    ],
+    "expected": "candidate rule id",
+    "delta": "concrete mismatch",
+    "hypothesis": "separate proposed explanation",
+    "artifact_contract": "record evidence plus object/ownership assertions",
+    "status": "required"
+  },
+  "grammar_growth": {
+    "taxonomy_version": "K2-ten-proposal-kinds",
+    "project_overrides": [
+      "Preserve established substrate.PascalCase wire names; no uppercase-only rewrite",
+      "Candidate unlocked; no production vocabulary replacement",
+      "Observed payload fields are evidence, not final conditional schemas",
+      "Non-UI dual contract uses saved history and structural checks",
+      "Passive concepts require no invented emissions"
+    ],
+    "proposal_kinds": [
+      "NEW_TAG_PROPOSED",
+      "PAYLOAD_FIELD_PROPOSED",
+      "SEQUENCE_RULE_PROPOSED",
+      "INVARIANT_PROPOSED",
+      "TAG_SPLIT_PROPOSED",
+      "TAG_MERGE_PROPOSED",
+      "TAG_DEPRECATION_PROPOSED",
+      "ENTITY_MERGE_PROPOSED",
+      "RELATION_PROPOSED",
+      "STATUS_CHANGE_PROPOSED"
+    ]
+  },
+  "project": "Substrate",
+  "status": "candidate",
+  "authoritative_rationale": "GRAMMAR-2026-12-14-core-substrate-r3.md",
+  "production_vocabulary_changed": false,
+  "default_entry_status": "required",
+  "sources": {
+    "U": "../../../BLACKBOARD.md: 2026-12-14 user decisions",
+    "K": "../../../../docs/specs/kernel_spec/v17.md",
+    "T": "../../../../docs/specs/technical_spec/draft6.md",
+    "R": "../research-and-design-rationale/RESEARCH-2026-12-14-core-type-system-r10.md",
+    "A": "../research-and-design-rationale/RESEARCH-2026-12-14-model-code-correspondence-r1.md",
+    "C": "../../../../src/substrate/runtime/lifecycle_events.py",
+    "B": "../../../../src/substrate/bus.py",
+    "F": "../superseded/edition-1/FINAL-2026-12-14-core-substrate-refactor-r1.md:5-6; input API superseded, ownership retained",
+    "A1": "../../../../docs/specs/product_spec/draft7_amendment_A1_replay_3b.md",
+    "S2": "LIFECYCLE-DATA-SCHEMAS-r3.json",
+    "I": "../../../../docs/specs/AMENDMENT-2026-10-09-input-isolation.md"
+  },
+  "proposals": [
+    {
+      "id": "P1",
+      "kind": "STATUS_CHANGE_PROPOSED",
+      "status": "decided",
+      "candidate": "replace external application bypass with actual input Producer",
+      "resolved_rule": "pending transport input is not history; actual Producer emits on resume",
+      "remaining": "implement reviewed actual-Producer resume API and live/paused/idle/restart verification",
+      "source": "U; A"
+    },
+    {
+      "id": "P2",
+      "kind": "STATUS_CHANGE_PROPOSED",
+      "status": "required",
+      "candidate": "remove incomplete/duplicate topology and ninth-peer record model",
+      "remaining": "propagate settled corrected model into target specification",
+      "source": "U; A"
+    },
+    {
+      "id": "P3",
+      "kind": "INVARIANT_PROPOSED",
+      "status": "decided",
+      "candidate": "exact conditional lifecycle and supporting schemas resolved",
+      "resolution": "LIFECYCLE-DATA-SCHEMAS-r3.json plus integrated Layer 2; @2 target, historical @1 unchanged",
+      "remaining": "implement and execute tests, not schema discovery",
+      "source": "inspected emitters; K/T; input isolation amendment; exact API coordination"
+    },
+    {
+      "id": "P4",
+      "kind": "INVARIANT_PROPOSED",
+      "status": "decided",
+      "candidate": "exclusive component lease, same components with fresh single-use Runtime, reset/reconstruct, no clones",
+      "remaining": "carry into next API and verify repeated/concurrent use",
+      "source": "F:5-6"
+    },
+    {
+      "id": "P5",
+      "kind": "SEQUENCE_RULE_PROPOSED",
+      "status": "decided",
+      "candidate": "preserve established cascade/start/policy boundaries in exact representation",
+      "remaining": "implement and verify actual cascade/failure/cancellation traces",
+      "source": "K; T; B",
+      "resolution": "exact policy observation order above; old latest-only behavior distinguished"
+    },
+    {
+      "id": "P6",
+      "kind": "STATUS_CHANGE_PROPOSED",
+      "status": "decided",
+      "candidate": "InjectionApplied at contribution application/firing, not mere staging",
+      "observed": "Bus.stage_routes emits during staging, even without consumer firing",
+      "source": "T:10 line741; B:269-294",
+      "remaining": "implement resolved consumption/provenance contract and execute tests"
+    }
+  ],
+  "data_schema_contract": {
+    "file": "LIFECYCLE-DATA-SCHEMAS-r3.json",
+    "lifecycle_schema_version": 2,
+    "status": "required",
+    "scope": "target only; historical @1 unchanged",
+    "semantic_keywords": [
+      "x-relations",
+      "x-boundary-validation"
+    ]
+  },
+  "observed_payload_evidence_r1": [
+    {
+      "name": "substrate.RunStarted",
+      "category": "run",
+      "stratum": "summary",
+      "payload": [
+        "run_id",
+        "topology",
+        "baseline",
+        "config"
+      ],
+      "optional_payload": [
+        "name",
+        "previous_run_id"
+      ],
+      "payload_fields": [
+        {
+          "name": "run_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Run",
+          "required": true
+        },
+        {
+          "name": "topology",
+          "type": "TopologyManifest",
+          "status": "observed",
+          "references": "Topology",
+          "required": true
+        },
+        {
+          "name": "baseline",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "config",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "status": "observed",
+          "required": false
+        },
+        {
+          "name": "previous_run_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Run",
+          "required": false
+        }
+      ],
+      "note": "Opens Run with composition schemas configuration and baseline",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.TriggerFired",
+      "category": "trigger",
+      "stratum": "event",
+      "payload": [
+        "trigger_id",
+        "firing_key",
+        "factory",
+        "instance",
+        "input_sha256"
+      ],
+      "optional_payload": [
+        "resolved_input",
+        "input_blob"
+      ],
+      "payload_fields": [
+        {
+          "name": "trigger_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Trigger",
+          "required": true
+        },
+        {
+          "name": "firing_key",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "factory",
+          "type": "string",
+          "status": "observed",
+          "references": "Producer",
+          "required": true
+        },
+        {
+          "name": "instance",
+          "type": "string",
+          "status": "observed",
+          "references": "ProducerInvocation",
+          "required": true
+        },
+        {
+          "name": "input_sha256",
+          "type": "string",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "resolved_input",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": false
+        },
+        {
+          "name": "input_blob",
+          "type": "BlobRef",
+          "status": "observed",
+          "references": "BlobRef",
+          "required": false
+        }
+      ],
+      "note": "Resolved input for the selected scheduled Producer invocation",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.InputBuildFailed",
+      "category": "input",
+      "stratum": "incident",
+      "payload": [
+        "firing_key",
+        "error"
+      ],
+      "optional_payload": [
+        "trigger_id",
+        "route_id"
+      ],
+      "payload_fields": [
+        {
+          "name": "firing_key",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "trigger_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Trigger",
+          "required": false
+        },
+        {
+          "name": "route_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Route",
+          "required": false
+        }
+      ],
+      "note": "Trigger input builder or Route transform failed",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.ProducerStarted",
+      "category": "producer",
+      "stratum": "event",
+      "payload": [
+        "producer"
+      ],
+      "optional_payload": [],
+      "payload_fields": [
+        {
+          "name": "producer",
+          "type": "ProducerRef",
+          "status": "observed",
+          "references": "ProducerInvocation",
+          "required": true
+        }
+      ],
+      "note": "Invocation started",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.ProducerEmittedInvalidEvent",
+      "category": "admission",
+      "stratum": "incident",
+      "payload": [
+        "producer",
+        "reason",
+        "raw_payload"
+      ],
+      "optional_payload": [
+        "at_path"
+      ],
+      "payload_fields": [
+        {
+          "name": "producer",
+          "type": "ProducerRef",
+          "status": "observed",
+          "references": "ProducerInvocation",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "enum:unknown_kind|schema_violation|non_canonical_value",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "raw_payload",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "at_path",
+          "type": "string",
+          "status": "observed",
+          "required": false
+        }
+      ],
+      "note": "Invalid Producer output replaced by diagnostic Event",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.ProducerCompleted",
+      "category": "producer",
+      "stratum": "event",
+      "payload": [
+        "producer"
+      ],
+      "optional_payload": [],
+      "payload_fields": [
+        {
+          "name": "producer",
+          "type": "ProducerRef",
+          "status": "observed",
+          "references": "ProducerInvocation",
+          "required": true
+        }
+      ],
+      "note": "Invocation completed",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.ProducerFailed",
+      "category": "producer",
+      "stratum": "incident",
+      "payload": [
+        "producer",
+        "error"
+      ],
+      "optional_payload": [
+        "inner_run_id",
+        "budget_exceeded"
+      ],
+      "payload_fields": [
+        {
+          "name": "producer",
+          "type": "ProducerRef",
+          "status": "observed",
+          "references": "ProducerInvocation",
+          "required": true
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "inner_run_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Run",
+          "required": false
+        },
+        {
+          "name": "budget_exceeded",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": false
+        }
+      ],
+      "note": "Invocation failed",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.ProducerCancelled",
+      "category": "producer",
+      "stratum": "event",
+      "payload": [
+        "producer"
+      ],
+      "optional_payload": [
+        "cause",
+        "caller"
+      ],
+      "payload_fields": [
+        {
+          "name": "producer",
+          "type": "ProducerRef",
+          "status": "observed",
+          "references": "ProducerInvocation",
+          "required": true
+        },
+        {
+          "name": "cause",
+          "type": "string",
+          "status": "observed",
+          "required": false
+        },
+        {
+          "name": "caller",
+          "type": "string",
+          "status": "observed",
+          "required": false
+        }
+      ],
+      "note": "Invocation cancelled",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.InjectionApplied",
+      "category": "route",
+      "stratum": "event",
+      "payload": [
+        "route_id",
+        "target_input_slot",
+        "message_sha256"
+      ],
+      "optional_payload": [],
+      "payload_fields": [
+        {
+          "name": "route_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Route",
+          "required": true
+        },
+        {
+          "name": "target_input_slot",
+          "type": "string",
+          "status": "observed",
+          "references": "Slot",
+          "required": true
+        },
+        {
+          "name": "message_sha256",
+          "type": "string",
+          "status": "observed",
+          "required": true
+        }
+      ],
+      "note": "Route contribution applied at invocation boundary; required meaning from T:10",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "observed_discrepancy": "B:stage_routes emits at staging even without firing; does not prove consumption",
+      "reconciliation": "P6",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.PredicateQuarantined",
+      "category": "predicate",
+      "stratum": "incident",
+      "payload": [
+        "predicate_id",
+        "trigger_id",
+        "reason",
+        "measured_us",
+        "k"
+      ],
+      "optional_payload": [
+        "error"
+      ],
+      "payload_fields": [
+        {
+          "name": "predicate_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Predicate",
+          "required": true
+        },
+        {
+          "name": "trigger_id",
+          "type": "string",
+          "status": "observed",
+          "references": "Trigger",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "measured_us",
+          "type": "float",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "k",
+          "type": "int",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "status": "observed",
+          "required": false
+        }
+      ],
+      "note": "Predicate no longer eligible for consultation",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.TerminationMatched",
+      "category": "termination",
+      "stratum": "summary",
+      "payload": [
+        "policy",
+        "decision"
+      ],
+      "optional_payload": [
+        "resume_condition"
+      ],
+      "payload_fields": [
+        {
+          "name": "policy",
+          "type": "string",
+          "status": "observed",
+          "references": "TerminationPolicy",
+          "required": true
+        },
+        {
+          "name": "decision",
+          "type": "string",
+          "status": "observed",
+          "required": true
+        },
+        {
+          "name": "resume_condition",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": false
+        }
+      ],
+      "note": "Policy made a consequential boundary decision",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    },
+    {
+      "name": "substrate.RunFinalised",
+      "category": "run",
+      "stratum": "summary",
+      "payload": [],
+      "optional_payload": [
+        "reason",
+        "view",
+        "seq",
+        "error",
+        "policy",
+        "finalisation_payload",
+        "finalisation_payload_dropped"
+      ],
+      "payload_fields": [
+        {
+          "name": "reason",
+          "type": "enum:view_failure|kernel_error|stuck_quiescent",
+          "status": "observed",
+          "required": false
+        },
+        {
+          "name": "view",
+          "type": "string",
+          "status": "observed",
+          "references": "View",
+          "required": false
+        },
+        {
+          "name": "seq",
+          "type": "int",
+          "status": "observed",
+          "references": "Event",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "status": "observed",
+          "required": false
+        },
+        {
+          "name": "policy",
+          "type": "string",
+          "status": "observed",
+          "references": "TerminationPolicy",
+          "required": false
+        },
+        {
+          "name": "finalisation_payload",
+          "type": "CanonicalValue",
+          "status": "observed",
+          "required": false
+        },
+        {
+          "name": "finalisation_payload_dropped",
+          "type": "string",
+          "status": "observed",
+          "required": false
+        }
+      ],
+      "note": "Final recorded boundary when recording is possible",
+      "status": "required",
+      "payload_status": "observed",
+      "source": "C; T:3.4",
+      "historical_schema_resolution": "P3 resolved by r3 target contract; retained row describes r1 inspection only"
+    }
+  ],
+  "schema_reconciliation": {
+    "P3": "resolved target contract",
+    "P6": "resolved target payload and timing contract",
+    "no_production_change": true,
+    "no_schema_lock": true
+  },
+  "scope_limitations": {
+    "wall_clock_cooldown": "not implemented; Topology.validate rejects before resource acquisition",
+    "replay_3b": "existing amendment deferral retained"
+  },
+  "input_isolation": {
+    "status": "required",
+    "source": "I",
+    "meaning": "private canonical copy; own mutation allowed; no mutable sharing to View/Slot/other Producer",
+    "record_identity": "canonical bytes/hash equal input representation passed to body",
+    "struct": "frozen Struct restored to own type; other inputs canonical JSON shape",
+    "final_copy": "kernel independently reconstructs from retained canonical bytes after user decoder shape validation; no user cached mutable value reaches body"
+  },
+  "builder_contract": "BUILDER-SCHEMA-CONTRACT.md (supervisor source embedded into card; not another builder input)",
+  "planned_runtime_vocabulary": {
+    "version": "0.9",
+    "lifecycle_schema_version": 2,
+    "status": "planned implementation artifact; candidate currently unlocked",
+    "materialization": "process/signals/0.9.json +0.9-lifecycle.schema.json, packaged event/lifecycle-v2.schema.json; current pointer update only on implementation; references rebased, historical0.8 retained"
+  },
+  "event_encoding": {
+    "status": "required",
+    "fields": {
+      "seq": "nonnegative int",
+      "kind": "declared string",
+      "schema": "kind@version",
+      "producer": "ProducerRef|null",
+      "t": "float",
+      "payload": "declared schema or BlobRef",
+      "crc": "eight lowercase hexadecimal digits; CRC32 of canonical six-field JSON before crc insertion"
+    },
+    "application_producer": "required non-null actual invocation reference",
+    "kernel_producer": "null; subject identity in payload where applicable",
+    "source": "T:3.4; U",
+    "classification": "storage representation of Event, not another domain object",
+    "format": "canonical JSON plus one newline",
+    "metadata_authority": "derive once from accepted Event; encode/decode do not independently assign sequence, producer or timestamp",
+    "validation": "verify exact field set/types, canonical encoding, checksum, size, schema identity and payload/blob content; checksum alone is insufficient",
+    "append_input": "already-admitted Event[Payload], not mapping",
+    "codec_input": "Event[CanonicalValue | BlobRef]",
+    "codec_output": "newline-terminated canonical JSON bytes",
+    "decoded_value": "Event[CanonicalValue | BlobRef]",
+    "history_read": "Event[CanonicalValue] after verified blob resolution; explicit schema/version decode required before live typed application use",
+    "failure_rule": "checksum-valid invalid event data is a history error, never silently trimmed as an incomplete final write",
+    "complete_write": "writer handles short writes before reporting append success",
+    "canonical_bytes": "Decoding additionally re-encodes the parsed seven fields canonically and requires exact byte equality, including the terminating newline. A checksum-valid encoding with noncanonical bytes is invalid event data, not an incomplete final write eligible for truncation.",
+    "blob_marker_collision": "To distinguish application data from storage references, payload encoding forces blob storage whenever application canonical JSON has exactly the root keys {$blob, bytes}, regardless of the configured size threshold. This includes valid-looking and malformed-looking marker values. Reading resolves exactly one outer storage reference; the decoded application data is not recursively interpreted as another reference. This encoding rule applies to newly written history and is not asserted retroactively for historical bytes."
+  },
+  "concept_classification": {
+    "rule": "A name describes an actual component, value, execution state or owned operation; it must not promote a representation detail into a domain primitive.",
+    "pending_admission": "ProducerEmission and LifecycleEmission become Event only after Bus validation and ordering.",
+    "persistence": "Event encoding, checksum verification, disk append and recovery are Bus-history operations. There is no separate Frame or Envelope entity.",
+    "input": "Independent canonical-copy input; no shared mutable graph, private mutation permitted.",
+    "code_metadata": "ProducerCodeMetadata records qualname, author version and optional source hash; historical fingerprint wire key is not behavioral identity proof.",
+    "history": "Only persisted Events and referenced payloads are authoritative Bus history; the advisory segment index locates them and diagnostic sidecars remain outside that history.",
+    "descriptions": "RunStarted.topology describes actual computation; manifest.json is an advisory segment index. Neither is an executable topology.",
+    "state_axes": "RunPhase: live computation; RunStatus: recorded history/result (INCOMPLETE does not prove a running process); ResourceState: resource lifetime. A finalised computation may still be closing resources.",
+    "protocols": "Behavioral protocols describe the actual supplied component objects; they never allocate replacement representations."
+  }
+}

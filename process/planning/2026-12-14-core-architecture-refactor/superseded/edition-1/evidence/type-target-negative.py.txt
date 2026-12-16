@@ -1,0 +1,9 @@
+from substrate_type_target_probe import (
+    number_producer, text_slot, single_input, multiple_selection, Trigger,
+    CallbackContext, Alpha, view,
+)
+number_producer.invoke(42)
+text_slot.stage(42)
+wrong_callback = Trigger(multiple_selection, number_producer, single_input)
+context = CallbackContext[Alpha]
+wrong_view_value: str = view.value

@@ -1,0 +1,10 @@
+positive:
+Success: no issues found in 2 source files
+
+negative:
+/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-api-a8vl5yi9/negative.py:8: error: Argument 1 to "invocation" of "Producer" has incompatible type "str"; expected "int"  [arg-type]
+/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-api-a8vl5yi9/negative.py:9: error: Argument 1 to "stage" of "Slot" has incompatible type "int"; expected "str"  [arg-type]
+/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-api-a8vl5yi9/negative.py:10: error: "Topology" has no attribute "to_registration"  [attr-defined]
+/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-api-a8vl5yi9/negative.py:11: error: "Topology" has no attribute "as_fragment"  [attr-defined]
+Found 4 errors in 1 file (checked 2 source files)
+

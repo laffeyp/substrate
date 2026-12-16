@@ -1,0 +1,15 @@
+{
+  "observation_domain": "exact target stubs and authoring fixtures only",
+  "cases": [
+    {
+      "case": "positive",
+      "exit_code": 0,
+      "output": "Success: no issues found in 2 source files\n"
+    },
+    {
+      "case": "negative",
+      "exit_code": 1,
+      "output": "/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-r2-api-hsid_dte/negative.py:10: error: Argument 1 to \"invocation\" of \"Producer\" has incompatible type \"str\"; expected \"int\"  [arg-type]\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-r2-api-hsid_dte/negative.py:11: error: Argument 1 to \"stage\" of \"Slot\" has incompatible type \"int\"; expected \"str\"  [arg-type]\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-r2-api-hsid_dte/negative.py:12: error: \"Topology\" has no attribute \"to_registration\"  [attr-defined]\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-r2-api-hsid_dte/negative.py:13: error: \"Topology\" has no attribute \"as_fragment\"  [attr-defined]\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-r2-api-hsid_dte/negative.py:14: error: \"Topology\" has no attribute \"inject_event\"  [attr-defined]\n/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-core-r2-api-hsid_dte/negative.py:15: error: \"Bus\" has no attribute \"append_at_rest\"  [attr-defined]\nFound 6 errors in 1 file (checked 2 source files)\n"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+from core_target_api import Producer, Slot, Topology
+from msgspec import Struct
+class Payload(Struct):
+    value: int
+producer: Producer[int, Payload]
+slot: Slot[str]
+topology: Topology
+producer.invocation("wrong input", instance="test", parent=None)
+slot.stage(42)
+topology.to_registration()
+topology.as_fragment()

@@ -1,0 +1,35 @@
+ M CLAUDE.md
+ M process/BLACKBOARD.md
+ M process/KIT_DIARY.md
+ M process/WORKING_AGREEMENT.md
+ M process/planning/README.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/README.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/RESEARCH-2026-11-09-refactor-breakdown-workflow.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/RESEARCH-2026-11-09-substrate-design-and-boundary-r4.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/REVIEW-2026-11-26-stages-0-5.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/SEQUENCE-2026-11-09-substrate-refactor.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/evidence-topology-value/compare.py
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/evidence-topology-value/multi.py
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/evidence-topology-value/negative.py
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/evidence-topology-value/pinned_name.py
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/evidence-topology-value/r1_value.py
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/evidence-topology-value/today_protocol.py
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/evidence-topology-value/tv.py
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/evidence-topology-value/twice.py
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/PLAN-2026-11-09-substrate-refactor.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/RESEARCH-2026-11-09-boundary-and-runbook-prep.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/RESEARCH-2026-11-09-substrate-design-and-boundary-r2.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/RESEARCH-2026-11-09-substrate-design-and-boundary.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/REVIEW-2026-11-09-substrate-design-and-boundary-r3-round2-review.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/REVIEW-2026-11-09-substrate-design-and-boundary-r3-round2.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/REVIEW-2026-11-09-substrate-design-and-boundary-r3.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/REVIEW-2026-11-23-substrate-refactor-plan.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/RUNBOOK-2026-11-20-substrate-r1.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/RUNBOOK-2026-11-20-substrate-r2.md
+ D process/planning/substrate-boundary-and-runbook-2026-11-09/superseded/RUNBOOK-2026-11-20-substrate-r3.md
+?? AGENTS.md
+?? process/archive/WORKING_AGREEMENT-2026-12-14-before-k2-beta.md
+?? process/planning/2026-12-14-core-architecture-refactor/
+?? process/planning/2026-12-14-orchestration-core-topologies/
+?? process/planning/superseded/substrate-boundary-and-runbook-2026-11-09/

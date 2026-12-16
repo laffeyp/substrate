@@ -1,0 +1,70 @@
+from collections.abc import AsyncIterator
+from enum import Enum
+from pathlib import Path
+import subprocess
+import tempfile
+import sys
+from msgspec import Struct
+from substrate.topology import Topology, Fragment, Initial
+from substrate.producer.definition import Producer
+from substrate.trigger import Trigger
+from substrate._support.contracts import TriggerContext
+from substrate.event import Event
+from substrate.view.definition import View
+from substrate._support.names import ViewName
+
+class First(Struct, frozen=True):
+    first: int
+class Second(Struct, frozen=True):
+    second: int
+async def produce(value: int, /) -> AsyncIterator[First]:
+    yield First(value)
+producer = Producer(produce, (First,))
+trigger = Trigger(on=(First, Second), start=producer, input=lambda context: context.event.second)
+topology = Topology(producers=(producer,), triggers=(trigger,), initial=(Initial(producer, 1),), external=(Second,))
+registration = topology.to_registration()
+raw = TriggerContext(Event(1, 'Second', 'Second@1', None, 0.0, {'second': 2}), {}, {})
+try:
+    registration.triggers[0].input_builder(raw)
+except Exception as error:
+    print('MULTI_EVENT:', type(error).__name__, str(error))
+    assert type(error).__name__ == 'ValidationError'
+else:
+    raise AssertionError('Expected first-schema decoding failure')
+class Namespace(Enum):
+    MEMBER = 'member'
+fragment = Fragment(producers=(producer,), triggers=(trigger,)).namespaced(Namespace.MEMBER)
+try:
+    Topology(producers=fragment.producers, triggers=fragment.triggers, initial=(Initial(fragment.producers[0], 1),), external=(Second,))
+except ValueError as error:
+    print('NAMESPACED_FRAGMENT:', str(error))
+    assert 'undeclared producer' in str(error)
+else:
+    raise AssertionError('Expected unrebound producer reference')
+bad_view = View[int](ViewName('bad'), make=lambda: object(), decode=lambda raw: 1)
+try:
+    Topology(producers=(producer,), views=(bad_view,), initial=(Initial(producer, 1),)).to_registration()
+except AttributeError as error:
+    print('BAD_VIEW_FACTORY:', str(error))
+else:
+    raise AssertionError('Expected unchecked factory failure')
+source = '''from typing import assert_type
+from substrate.view.definition import View
+from substrate._support.names import ViewName
+from substrate.topology.builder import TopologyBuilder
+from substrate.topology import Topology
+from substrate.trigger.context import Ctx
+bad_view = View[int](ViewName("bad"), make=lambda: object(), decode=lambda raw: 1)
+assert_type(TopologyBuilder().add_view(bad_view), View[int])
+def read(context: Ctx[int]) -> int:
+    assert_type(context[bad_view], int)
+    return context[bad_view]
+invalid_policy = Topology(producers=(), termination="not a policy")
+'''
+with tempfile.TemporaryDirectory(prefix='substrate-typing-research-') as folder:
+    path = Path(folder) / 'probe_types.py'
+    path.write_text(source)
+    result = subprocess.run([sys.executable, '-m', 'mypy', '--strict', str(path)], text=True, capture_output=True)
+    print('STATIC_ACCEPTANCE:', result.returncode, result.stdout.strip(), result.stderr.strip())
+    assert result.returncode == 0
+print('All diagnostic expectations reproduced; these are findings, not passing safety guarantees.')
