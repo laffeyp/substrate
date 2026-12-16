@@ -127,14 +127,16 @@ scripts/ci_local.sh
 
 ## Layout
 
-`src/substrate/` is the installed library. Its primitives, `topology/`, `runtime/` and `record/` form the computation core; `models/`, `tools/`, `topologies/` and `examples/` are named consumers/adapters around it. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-11-20-substrate-r4.md` is how to build, test, release and recover it. Four specs govern the code:
+`src/substrate/` is the installed library. Its primitives, `topology/`, `runtime/` and `record/` form the computation core; `models/`, `tools/`, `topologies/` and `examples/` are named consumers/adapters around it. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-16-substrate-r5.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
 
 | Spec | Path |
 |---|---|
-| Kernel semantics | `docs/specs/kernel_spec/v15.md` |
-| Product | `docs/specs/product_spec/draft7.md` + addenda |
-| Technical | `docs/specs/technical_spec/draft5.md` + addenda |
-| Design | `docs/specs/design_spec/draft1.md` |
+| Kernel semantics | `docs/specs/kernel_spec/v17.md` (changes v15's piece count only; read `v15.md` and `v16_reconciliation_note.md` with it) |
+| Product | `docs/specs/product_spec/draft8.md` |
+| Technical | `docs/specs/technical_spec/draft6.md` |
+| Design | `docs/specs/design_spec/draft2.md` |
+
+Earlier drafts and their amendments stay beside the latest in each folder.
 
 ## Status
 

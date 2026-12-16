@@ -4,10 +4,12 @@
 
 Four documents govern. The code answers to them.
 
-- `docs/specs/kernel_spec/v15.md` — the eight primitives, the append cycle, replay. Read `v16_reconciliation_note.md` alongside.
-- `docs/specs/product_spec/draft7.md` — requirements, the 17 conformance checks, the reference topologies.
-- `docs/specs/technical_spec/draft5.md` — byte layout, writer cycle, public API.
-- `docs/specs/design_spec/draft1.md` — API ergonomics, CLI UX, error UX.
+- `docs/specs/kernel_spec/v17.md` — the nine pieces. It changes v15's piece count only; read `v15.md` (the append cycle, replay) and `v16_reconciliation_note.md` with it.
+- `docs/specs/product_spec/draft8.md` — requirements, the 17 conformance checks, the reference topologies.
+- `docs/specs/technical_spec/draft6.md` — byte layout, writer cycle, public API.
+- `docs/specs/design_spec/draft2.md` — API ergonomics, CLI UX, error UX.
+
+The drafts they replace (`draft7`, `draft5`, `draft1`) stay beside them.
 
 ### Amendments
 
@@ -19,7 +21,7 @@ A shipped spec is not edited. Changes land as amendment files next to the base d
 
 ## Signal-Driven Development
 
-Built under SDD; the kit is at `../sdd-kit-2/`. Locked signal vocabulary: `process/signals/0.2.json`, additive successor to `0.1.json`. Both stay on disk; `0.1.json` is the v0.1 audit trail. The 0.1 → 0.2 rationale is `process/signals/0.2-rationale.md`.
+Built under SDD; the kit is at `../sdd-kit-k2-beta/` (earlier work ran under `../sdd-kit-2/` and `../sdd-kit-3/`). Locked signal vocabulary: `process/signals/current.json`, a symlink to `0.8.json`; `0.1.json` through `0.7.json` and their rationale files stay on disk as the audit trail. Build, test and release steps are in `RUNBOOK-2026-12-16-substrate-r5.md`.
 
 Implementation roadmap: `process/sprints/PHASE1_PLAN.md`. Per-wave records: `process/BLACKBOARD.md`.
 
