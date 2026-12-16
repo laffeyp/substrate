@@ -21,7 +21,7 @@ A shipped spec is not edited. Changes land as amendment files next to the base d
 
 ## Signal-Driven Development
 
-Built under SDD; the kit is at `../sdd-kit-k2-beta/` (earlier work ran under `../sdd-kit-2/` and `../sdd-kit-3/`). Locked signal vocabulary: `process/signals/current.json`, a symlink to `0.8.json`; `0.1.json` through `0.7.json` and their rationale files stay on disk as the audit trail. Build, test and release steps are in `RUNBOOK-2026-12-16-substrate-r5.md`.
+Built under SDD; the kit is at `../sdd-kit-3/` (earlier work ran under `../sdd-kit-2/`). Locked signal vocabulary: `process/signals/current.json`, a symlink to `0.8.json`; `0.1.json` through `0.7.json` and their rationale files stay on disk as the audit trail. Build, test and release steps are in `RUNBOOK-2026-12-16-substrate-r5.md`.
 
 Implementation roadmap: `process/sprints/PHASE1_PLAN.md`. Per-wave records: `process/BLACKBOARD.md`.
 

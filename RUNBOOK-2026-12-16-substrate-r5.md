@@ -9,10 +9,10 @@
 | Scope | `substrate/` only |
 | Depends on | nothing in the workspace; `../substrate-ui/` consumes this library |
 | Workspace | `../README.md` maps every item around this repository |
-| Method | `CLAUDE.md` loads `../sdd-kit-k2-beta/AGENTS.md` |
+| Method | `CLAUDE.md` loads `../sdd-kit-3/AGENTS.md` |
 | Package | `substrate-kernel`; `pyproject.toml` version 2.0.0, not yet published; the last published version is 1.1.2 (tag `v1.1.2`); import name `substrate` |
 
-**What changed from the previous round.** Round 4 was written before the topology-foundation refactor (PR #1, merged `d2a8d4eb`) and the k2-beta kit adoption. This round records: the method is `../sdd-kit-k2-beta/`; the package version is 2.0.0; the session topology, `api.py` and `app` no longer live here (the session topology is in `../substrate-ui/topologies/session/`); the import-linter contracts are eight, not two; the latest specs are kernel v17, product draft8, technical draft6 and design draft2; the vocabulary `current.json` is `0.8.json`; the boundary plan round 4 named as live is superseded; and the closed core-refactor attempt of 2026-12-14 to 12-15 is recorded with the rule that replaces it.
+**What changed from the previous round.** Round 4 was written before the topology-foundation refactor (PR #1, merged `d2a8d4eb`). This round records: the method stays `../sdd-kit-3/` (the 2026-12-14 adoption of `../sdd-kit-k2-beta/` was an experiment and is not in use); the package version is 2.0.0; the session topology, `api.py` and `app` no longer live here (the session topology is in `../substrate-ui/topologies/session/`); the import-linter contracts are eight, not two; the latest specs are kernel v17, product draft8, technical draft6 and design draft2; the vocabulary `current.json` is `0.8.json`; the boundary plan round 4 named as live is superseded; and the closed core-refactor attempt of 2026-12-14 to 12-15 is recorded with the rule that replaces it.
 
 ---
 
@@ -20,7 +20,7 @@
 
 Read, in order, before doing anything. "Read" means the whole file unless a line says otherwise.
 
-- **The method.** `CLAUDE.md` loads `../sdd-kit-k2-beta/AGENTS.md`. A first session reads the whole kit: `AGENTS.md`, `explanation/`, `reference/`, `procedures/`, `templates/`. Earlier kits (`../sdd-kit-3/` and before) are history.
+- **The method.** `CLAUDE.md` loads `../sdd-kit-3/AGENTS.md`. A first session reads the whole kit: `AGENTS.md`, `README.md`, `TECHNIQUES.md`, `ADDENDUMS.md`, `ADDENDUM_PROMPT.md`, `foundations/01`–`04`, `grammar/`, `templates/`, `handoffs/`, `lib/sdd.py`, `example/`, and the two `process-not-prompt` files (not `_prior-2026-10-29/`). `../sdd-kit-k2-beta/` and `../sdd-kit-4/` are experiments, not in use.
 - **The records.** `README.md`, `process/WORKING_AGREEMENT.md`, the end of `process/BLACKBOARD.md`, the end of `process/KIT_DIARY.md`, `process/RESEARCH.md`. The commands that read the log:
   ```
   tail -n 80 process/BLACKBOARD.md
@@ -142,7 +142,7 @@ None among gates 1, 2, 3, 5 and 6. Check 6 DEFERRED and check 15 SKIPPED are by 
 
 ## Escalation
 
-The questions only the owner answers are the closed list in `../sdd-kit-k2-beta/AGENTS.md` "Questions only the user can answer": intent the artifacts lack; money, accounts, credentials; outward-facing or irreversible acts (a PyPI upload, a push); risk only the owner can accept; physical-world observation; contradictions in the owner's instructions. The project adds `spec_ambiguity` and `conformance_unmapped` (`process/WORKING_AGREEMENT.md`).
+The questions only the owner answers are the closed list in `../sdd-kit-3/AGENTS.md` "Questions only the user can answer": intent the artifacts lack; money, accounts, credentials; outward-facing or irreversible acts (a PyPI upload, a push); risk only the owner can accept; physical-world observation; contradictions in the owner's instructions. The project adds `spec_ambiguity` and `conformance_unmapped` (`process/WORKING_AGREEMENT.md`).
 
 ## Conventions
 
@@ -160,7 +160,7 @@ The specs under `docs/specs/`; `CONTRIBUTING.md`; `scripts/ci_local.sh`; `pyproj
 ## Session startup
 
 ```
-cat CLAUDE.md                                   # loads ../sdd-kit-k2-beta/AGENTS.md
+cat CLAUDE.md                                   # loads ../sdd-kit-3/AGENTS.md
 cat process/WORKING_AGREEMENT.md
 tail -n 80 process/BLACKBOARD.md
 grep -nE '^- \*\*[0-9-]{10} (user|agent-resolved)\*\*' process/BLACKBOARD.md

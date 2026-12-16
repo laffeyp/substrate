@@ -1,6 +1,6 @@
 # Project agent entry point
 
-Read `../sdd-kit-k2-beta/AGENTS.md` as the primary working method. Generic `sdd-kit/` paths there resolve to `../sdd-kit-k2-beta/`.
+Read `../sdd-kit-3/AGENTS.md` as the working method. `../sdd-kit-k2-beta/` is an experimental kit, kept for comparison and not in use.
 
 Supervisor/project context: `process/WORKING_AGREEMENT.md`, latest decisions and tail of `process/BLACKBOARD.md`, and `process/signals/current.json`. Current Architect decisions override older kit or project instructions.
 

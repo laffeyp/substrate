@@ -1,8 +1,8 @@
 # process/WORKING_AGREEMENT.md — Substrate
 
-*K2 adoption updated 2026-12-14; pre-adoption edition is preserved at `process/archive/WORKING_AGREEMENT-2026-12-14-before-k2-beta.md`. Historical scope and registry entries below do not override newer Architect decisions or the current core planning index.*
+*Kit references restored to sdd-kit-3 on 2026-12-16 (the k2-beta adoption of 2026-12-14 was an experiment); the edition before that adoption is `process/archive/WORKING_AGREEMENT-2026-12-14-before-k2-beta.md`. Historical scope and registry entries below do not override newer Architect decisions or the current core planning index.*
 
-*Project-specific overrides and additions on top of `sdd-kit-k2-beta/AGENTS.md` (imported by `CLAUDE.md` at the project root). The Agent reads AGENTS.md first (the methodology) then this file (the project specifics). Explicit Architect decisions govern over kit defaults. Project-specific overrides below apply to this repository.*
+*Project-specific overrides and additions on top of `sdd-kit-3/AGENTS.md` (imported by `CLAUDE.md` at the project root). The Agent reads AGENTS.md first (the methodology) then this file (the project specifics). Explicit Architect decisions govern over kit defaults. Project-specific overrides below apply to this repository.*
 
 ---
 
@@ -16,14 +16,14 @@ A file may open with one description of what it is. There is no other comment in
 - **Project type:** Python library + CLI (concurrent streaming dataflow runtime)
 - **Primary language(s):** Python 3.12+ (CI matrix 3.12, 3.13, 3.14); asyncio
 - **Primary build commands:** `uv run pytest` (suite) · `uv run substrate conformance` (release gate) · `uv run mypy --strict` (public-API type gate) · `uv run ruff check`
-- **Adopted SDD kit version:** `sdd-kit-k2-beta` (read-only canon at `../sdd-kit-k2-beta/`; earlier kits remain historical; copied unchanged from `/Users/peterlaffey/2026-12-12-kit-condensation/kits/K2`)
+- **Adopted SDD kit version:** `sdd-kit-3` (read-only canon at `../sdd-kit-3/`; earlier work ran under `sdd-kit-2`; `../sdd-kit-4/` and `../sdd-kit-k2-beta/` are kept for analysis, not in use)
 - **License:** Apache-2.0 (product D-1)
 
 ---
 
 ## Project class
 
-**Backend / data-pipeline** + **CLI / command-line** + (optional extras) **LLM-integration**. Consult `../sdd-kit-k2-beta/reference/techniques-by-project-class.md` → those three subsections during sprint composition. Notable class techniques in play: Wave-0 carry / pre-filled contract files (the public API surface is consumed by many subsystems); N.INT integration sprints at wave boundaries; always-emit-summary + paired-incident; operator-chain category alignment; exit-codes-as-contract; stdout-for-data/stderr-for-narration; flag-driven instrumentation; external-SDK reverse-engineer-first (msgspec, rfc8785).
+**Backend / data-pipeline** + **CLI / command-line** + (optional extras) **LLM-integration**. Consult `TECHNIQUES.md` Section 2 → those three subsections during sprint composition. Notable class techniques in play: Wave-0 carry / pre-filled contract files (the public API surface is consumed by many subsystems); N.INT integration sprints at wave boundaries; always-emit-summary + paired-incident; operator-chain category alignment; exit-codes-as-contract; stdout-for-data/stderr-for-narration; flag-driven instrumentation; external-SDK reverse-engineer-first (msgspec, rfc8785).
 
 ---
 
@@ -404,8 +404,10 @@ Names carry type and date (`TYPE-YYYY-MM-DD-subject.md`, a later round adding `-
 
 *process/WORKING_AGREEMENT.md for Substrate. Project class backend/library + CLI. Strict validator-extras. Orchestration (teams + worktrees + best-of-N) layered on top of the kit as project techniques CT-1..CT-5, never bypassing the dual contract or vocabulary lock. Canonical specs: kernel v17, product DRAFT 8, technical DRAFT 6, design DRAFT 2.*
 
-## K2 beta adoption — 2026-12-14
+## Kit — 2026-12-16
 
-The primary kit is `../sdd-kit-k2-beta/`. Generic `sdd-kit/` paths in its documents resolve there. Its updated eleven-layer grammar governs new grammar work; historical runtime vocabularies remain evidence and the contract for unchanged running code, not a template to mechanically convert into the new target model. The candidate core grammar lives in Substrate's `process/planning/2026-12-14-core-architecture-refactor/grammar-r1/`; it is not a locked replacement for either production vocabulary.
+The working kit is `../sdd-kit-3/`. The adoption of `../sdd-kit-k2-beta/` on 2026-12-14 was an experiment; that kit stays on disk for comparison and is not in use. The paragraph below records that adoption as it was written.
+
+K2 beta adoption, 2026-12-14, as written: the primary kit is `../sdd-kit-k2-beta/`. Generic `sdd-kit/` paths in its documents resolve there. Its updated eleven-layer grammar governs new grammar work; historical runtime vocabularies remain evidence and the contract for unchanged running code, not a template to mechanically convert into the new target model. The candidate core grammar lives in Substrate's `process/planning/2026-12-14-core-architecture-refactor/grammar-r1/`; it is not a locked replacement for either production vocabulary.
 
 The Architect's builder-context restriction (kit AGENTS.md plus self-contained card) overrides broader kit startup reading for execution builders. The supervisor maintains the full planning context. Explicitly authorized removal of Registration, Fragment and redundant core representations overrides generic preservation rules; historical records remain preserved. Earlier target/card editions remain reopened pending the integrated grammar-led revision. Kit hooks are not installed by this adoption.

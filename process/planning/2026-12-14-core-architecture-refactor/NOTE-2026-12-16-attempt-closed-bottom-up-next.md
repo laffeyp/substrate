@@ -18,7 +18,7 @@ No model carried out a refactor of the whole structure in one go. Every top-down
 
 ## What the kit already said
 
-`sdd-kit-3` and `sdd-kit-k2-beta` both state the limit this attempt hit.
+`sdd-kit-3`, the working kit, states the limit this attempt hit; the experimental `sdd-kit-k2-beta` keeps the same rules under the same numbers.
 
 - Hard rule 6: a sprint is at most two files and one concept; "bigger sprints fail unpredictably." The rule comes from soundfield's 130 sprints. CR-010 named 17 paths and touched 22 more.
 - `TECHNIQUES.md` #17: a refactor over five files splits into a chain of sprints of two files each, and each closes before the next dispatches.
