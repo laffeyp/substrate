@@ -72,8 +72,8 @@ Each card is `pass-N/cards/sprint-NNN-<slug>.md`, from `sdd-kit-3/templates/SPRI
 - [ ] **C5.** Every path the card creates is checked against the tree as it will stand when the card runs. Nothing collides with an existing file or package.
 - [ ] **C6.** Every file, test and command the card names exists when the card is dispatched, or a prerequisite card creates it.
 - [ ] **C7.** Every content assertion can be checked with `grep` or `python -c` in under a minute.
-- [ ] **C8.** The command exit codes include the tests that cover the changed modules, named by real path, and `uv run --locked --extra dev --python 3.12` with `ruff check .`, `mypy` and `lint-imports`.
-- [ ] **C9.** The observation contract names the run-record comparison. If a record changes by design, the card says which one and why.
+- [ ] **C8.** The card's commands check what the card changes: the tests that cover the changed files, named by real path, and `ruff check`, `ruff format --check` and `mypy` on the changed files, run with `uv run --locked --extra dev --python 3.12`. The full suite, `lint-imports`, conformance and the run records run once, at chunk close (G).
+- [ ] **C9.** If a card changes a run record by design, it says which one and why; the records themselves are compared at chunk close.
 - [ ] **C10.** The template's own self-review checklist is ticked.
 - [ ] **C11.** Every command in the card exits 0. A card never records a count of findings in place of a passing check.
 - [ ] **C12.** No card removes or skips a test, except a test that names a file or path the card itself moves; the card says which test and why.
@@ -113,6 +113,8 @@ The card-writing supervisor fixes each finding in the inventory, the deck or the
 - [ ] **E4.** If a card fails twice, do not stretch it. The card-writing supervisor cuts it smaller, and the new cards go through C and R.
 
 ## G — Close the pass (reviewing supervisor)
+
+Also run at the close of each chunk, before the next chunk's cards are carried out: the full suite, `ruff check .`, `ruff format --check .`, `mypy`, `lint-imports`, `substrate conformance --no-perf` and the run-record comparison.
 
 - [ ] **G1.** The pass's gate from the plan holds.
 - [ ] **G2.** The full test suite passes.
