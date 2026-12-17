@@ -2,7 +2,7 @@
 
 *2026-12-16. Checklist items B4 and C. Written against substrate `2f3fb7fc` and substrate-ui `ca6087b5`, from `INVENTORY-chunk-1.md`. Cards are in `cards/`. Every card was typed by the card-writing supervisor; no program wrote, laid out or filled any part of one, and no other agent was started.*
 
-**State of the deck: 44 cards are written (001–044); 87 are not (045–131).** The 44 change only files of chunk 1 and `pyproject.toml`, all read in full. The 87 depend on files outside the chunk that have not been read (109 importers, three documents, one test), or on those cards having run. They are listed below, each with its kind and its files, and must be written by a card-writing supervisor that has read each file a card names. Cards 001–044 leave the library working and every gate green on their own; they may be reviewed and carried out before the rest are written.
+**State of the deck: 73 cards are written (001–053, 109–120, 122–129); 58 are not (054–108, 121, 130, 131).** Chunk 1a wrote 001–044. Chunk 1b wrote 045–053, 109–120 and 122–129 on 2026-12-16 at substrate `93d58d4c`, whose source is that of `2f3fb7fc`; they change only files of chunk 1 and `pyproject.toml`, all read in full, and quote each file as cards 001–044 and the earlier 1b cards leave it. The 58 unwritten cards change files outside the chunk (109 importers, three documents, one test); they are listed below, each with its kind and its files, and must be written by a card-writing supervisor that has read each file a card names. Cards 001–044 leave the library working and every gate green on their own. Cards 045–053 do the same on top of them. Cards 109–114 need 046–053; cards 115–129 need the outside importers moved first (054–108) and, from 122 on, card 121.
 
 ## What the chunk looks like when pass 1 ends
 
@@ -85,9 +85,45 @@ Kinds are the checklist's (B3). "Prerequisites" names cards whose result the car
 
 Paths in the Files column are under `src/substrate/` unless they begin otherwise. Several cards change different lines of one file (for instance 010, 021 and 041 on `topology/registration.py`); each quotes the old text it replaces, so deck order is the order to run them in.
 
-### Not written: 045–131
+### Written by chunk 1b: 045–053, 109–120, 122–129
 
-**045–053 — new homes for the packages that become modules.** Chunk-1 files and `pyproject.toml` only. Each needs cards 001–044 to have run, because each quotes those files as they then stand.
+| Id | Slug | Kind | Files | Prerequisites |
+| --- | --- | --- | --- | --- |
+| 045 | view-standard-joins-bottom-layer | retarget | `pyproject.toml` | 014 |
+| 046 | view-into-package-init | fold | `view/__init__.py`, `view/definition.py` | 008, 019, 044, 045 |
+| 047 | standard-views-into-package-init | fold | `view/__init__.py`, `view/standard.py` | 019, 044, 046 |
+| 048 | predicate-into-package-init | fold | `predicate/__init__.py`, `predicate/definition.py` | 017, 042 |
+| 049 | embedded-module-at-package-root | move | `embedded.py` (new), `producer/embedded.py` | 012, 018, 043 |
+| 050 | import-contracts-name-embedded | retarget | `pyproject.toml` | 014, 045, 049 |
+| 051 | producer-into-package-init | fold | `producer/__init__.py`, `producer/definition.py` | 007, 013, 015, 018, 042 |
+| 052 | trigger-context-into-package-init | fold | `trigger/__init__.py`, `trigger/context.py` | 009 |
+| 053 | trigger-into-package-init | fold | `trigger/__init__.py`, `trigger/definition.py` | 020, 043, 052 |
+| 109 | retarget-predicate-and-trigger-packages | retarget | `predicate/__init__.py`, `trigger/__init__.py` | 046, 048, 051, 052, 053 |
+| 110 | retarget-embedded-and-bus | retarget | `embedded.py`, `bus.py` | 028, 049, 051, 052 |
+| 111 | retarget-topology-registration-and-definition-to-packages | retarget | `topology/registration.py`, `topology/definition.py` | 021, 046, 051, 052, 053 |
+| 112 | retarget-topology-builder-and-join | retarget | `topology/builder.py`, `topology/join.py` | 020, 046, 051, 052 |
+| 113 | retarget-run-start-and-trigger-firing-to-packages | retarget | `runtime/run_start.py`, `runtime/trigger_firing.py` | 025, 046, 052 |
+| 114 | retarget-package-root-to-packages | retarget | `src/substrate/__init__.py` | 029, 046–049, 051, 052 |
+| 115 | remove-producer-failure | remove | `producer/failure.py`, `pyproject.toml` | 013, 029, 045, 050, 067, 085 |
+| 116 | remove-producer-embedded | remove | `producer/embedded.py`, `pyproject.toml` | 049, 050, 065, 071, 091, 092, 114, 115 |
+| 117 | import-contracts-name-part-packages | retarget | `pyproject.toml` | 014, 045, 046–048, 050, 051–053, 115, 116 |
+| 118 | remove-support-errors-and-kinds | remove | `_support/errors.py`, `_support/kinds.py` | 001, 002, 005, 010, 012, 017–019, 021–029, 054–108 |
+| 119 | remove-support-limits-and-names | remove | `_support/limits.py`, `_support/names.py` | 003, 004, 005, 016, 018–021, 023, 025, 027, 029, 054–108 |
+| 120 | remove-support-encoding-and-contracts | remove | `_support/encoding.py`, `_support/contracts.py` | 005, 009, 020, 021, 023–025, 027, 028, 054–108, 118, 119 |
+| 122 | remove-predicate-definition-and-trigger-context | remove | `predicate/definition.py`, `trigger/context.py` | 048, 052, 054–108, 109–114, 117, 120, 121 |
+| 123 | remove-trigger-definition-and-view-definition | remove | `trigger/definition.py`, `view/definition.py` | 046, 053, 054–108, 109–114, 117, 120, 121 |
+| 124 | remove-view-standard-and-producer-definition | remove | `view/standard.py`, `producer/definition.py` | 047, 051, 054–108, 109–114, 115, 117, 120 |
+| 125 | predicate-module | move | `predicate/__init__.py` → `predicate.py` | 048, 109, 121, 122 |
+| 126 | producer-module | move | `producer/__init__.py` → `producer.py` | 051, 115, 116, 124 |
+| 127 | view-module | move | `view/__init__.py` → `view.py` | 046, 047, 123, 124 |
+| 128 | trigger-module | move | `trigger/__init__.py` → `trigger.py` | 052, 053, 109, 121, 122, 123 |
+| 129 | remove-support-package | remove | `_support/__init__.py`, `pyproject.toml` | 014, 117, 118, 119, 120 |
+
+The rows below, under "Not written", are the rows as chunk 1a planned them. For the cards in this table they are kept as the first plan; where a card differs from its row, "Chunk 1b corrections" says how.
+
+### Not written: 054–108, 121, 130, 131
+
+**045–053 — new homes for the packages that become modules (written by chunk 1b; table above).** Chunk-1 files and `pyproject.toml` only. Each needs cards 001–044 to have run, because each quotes those files as they then stand.
 
 | Id | Kind | Files | What |
 | --- | --- | --- | --- |
@@ -161,7 +197,7 @@ Paths in the Files column are under `src/substrate/` unless they begin otherwise
 | 107 | `research/tests/assay/test_assay_realmodel.py`, `research/tests/assay/test_run_suite_with_salvage.py` |
 | 108 | `research/tests/swebench/solver/test_swebench_localize.py` |
 
-**109–114 — the chunk's own files onto the package paths.** Kind: retarget. After 046–053 the part packages hold their code in `__init__.py`; these cards move the chunk's remaining imports of `.definition`, `.standard`, `.context` and `producer.embedded` to the package path.
+**109–114 — the chunk's own files onto the package paths (written by chunk 1b; table above).** Kind: retarget. After 046–053 the part packages hold their code in `__init__.py`; these cards move the chunk's remaining imports of `.definition`, `.standard`, `.context` and `producer.embedded` to the package path.
 
 | Id | Files |
 | --- | --- |
@@ -172,7 +208,7 @@ Paths in the Files column are under `src/substrate/` unless they begin otherwise
 | 113 | `src/substrate/runtime/run_start.py`, `src/substrate/runtime/trigger_firing.py` |
 | 114 | `src/substrate/__init__.py` |
 
-**115–131 — the old places go, and the packages become modules.**
+**115–131 — the old places go, and the packages become modules (115–120 and 122–129 written by chunk 1b; 121, 130 and 131 not written).**
 
 | Id | Kind | Files | What |
 | --- | --- | --- | --- |
@@ -194,30 +230,30 @@ Paths in the Files column are under `src/substrate/` unless they begin otherwise
 | 130 | retarget (docs) | `docs/architecture/topology-and-runtime.md`, `docs/architecture/public-api-migration.md` | the module paths they name (inventory T5); not yet read |
 | 131 | retarget (docs) | `docs/api.md`, `process/WORKING_AGREEMENT.md` | any module path `docs/api.md` names, and the canonical home registry rows for the homes this chunk moved; not yet read for this purpose |
 
-The list is 87 cards. A supervisor who reads the 109 importers may find a file that needs a card of its own (a path read as a string, a test double of a moved class); such a card is added after 131 and placed in the order where it belongs.
+The rows above are the 87 cards as chunk 1a planned them; 29 of them are now written. A supervisor who reads the 109 importers may find a file that needs a card of its own (a path read as a string, a test double of a moved class); such a card is added after 131 and placed in the order where it belongs.
 
 ## Coverage: every inventory instance and its card
 
 | Instance | Card |
 | --- | --- |
 | E1 `py.typed` | 032 |
-| E2 `_support/__init__.py` | 129 (not written) |
+| E2 `_support/__init__.py` | 129 |
 | E3 `runtime/__init__.py` | 030 |
 | E4 `topology/__init__.py` | 031 |
 | E5 `producer/__init__.py` | 015 |
-| P1 `predicate/` | 048, 122, 125 (not written) |
-| P2 `view/` | 045–047, 123, 124, 127 (not written) |
-| P3 `trigger/` | 052, 053, 121–123, 128 (not written) |
+| P1 `predicate/` | 048, 109, 122, 125 |
+| P2 `view/` | 045–047, 123, 124, 127 |
+| P3 `trigger/` | 052, 053, 109, 122, 123, 128; 121 (not written) |
 | P4 `termination/` | none: it stays a package (Settled 2) |
-| P5 `producer/` | 013, 015; 049–051, 115, 116, 124, 126 (not written) |
+| P5 `producer/` | 013, 015, 049–051, 115, 116, 124, 126 |
 | P6 `topology/` | none: it stays a package (Settled 2); 010 and 031 complete it |
-| N1 `producer/failure.py` | 013; 115 (not written) |
-| N2 `_support/errors.py` | 001; 118 (not written) |
-| N3 `_support/kinds.py` | 002; 118 (not written) |
-| N4 `_support/limits.py` | 003; 119 (not written) |
-| N5 `_support/names.py` | 004; 119 (not written) |
-| N6 `_support/encoding.py` | 005; 120 (not written) |
-| N7 `_support/contracts.py` | 007, 008, 009; 120 (not written) |
+| N1 `producer/failure.py` | 013, 115 |
+| N2 `_support/errors.py` | 001, 118 |
+| N3 `_support/kinds.py` | 002, 118 |
+| N4 `_support/limits.py` | 003, 119 |
+| N5 `_support/names.py` | 004, 119 |
+| N6 `_support/encoding.py` | 005, 120 |
+| N7 `_support/contracts.py` | 007, 008, 009, 120 |
 | X1 `NonCanonicalValueError` | 006 |
 | X2 `RegistrationError` | 010 |
 | X3 `RecordNotAtRestError` | 011 |
@@ -243,14 +279,14 @@ The list is 87 cards. A supervisor who reads the 109 importers may find a file t
 | D26, D29 | 041 |
 | D27, D28 | 040 |
 | D31, D32 | 044 |
-| D33 the three bare `__init__.py` | 046, 048, 051 (not written; the fold writes the description, Settled 5) |
+| D33 the three bare `__init__.py` | 046, 048, 051 (the fold writes the description, Settled 5: 046 writes a new sentence; 048 and 051 move in the file that holds the sentence 042 wrote) |
 | T1 `test_typed_topology.py` | 092, 121 (not written) |
 | T2 `test_errors_name_the_value.py:95` | none: the three paths it names do not move |
 | T3 two tests that import a package's submodule by name | 080, 084 (not written) |
-| T4 `pyproject.toml` contracts | 014; 045, 050, 115–117, 129 (not written) |
+| T4 `pyproject.toml` contracts | 014, 045, 050, 115–117, 129 |
 | T5 three documents | 130, 131 (not written) |
-| NOTE comments 1–14, 19 | none removes or rewrites one; 013 carries NOTE 14 with `on_failure`; 046, 048, 049, 051 will carry 9, 10, 13, 14 |
-| importers inside the chunk | 016–029; 109–114 (not written) |
+| NOTE comments 1–14, 19 | none removes or rewrites one; 013 carries NOTE 14 with `on_failure`; 046, 048, 049 and 051 carry NOTEs 9, 10, 13 and 14 with the files they move, and 125, 126 and 127 carry 10, 14 and 9 again to the root modules |
+| importers inside the chunk | 016–029, 109–114 |
 | importers outside the chunk (109) | 054–108 (not written) |
 | the 6 chunk-1 paths substrate-ui imports | none changes: `substrate`, `substrate.event`, `substrate.runtime.lifecycle_events`, `substrate.termination.recipes`, `substrate.topology.definition`, `substrate.trigger` |
 
@@ -285,6 +321,41 @@ Each choice was settled on the three grounds of `../sdd-kit-3/AGENTS.md` "Resolv
 - **C11.** At `2f3fb7fc` these exit 0: `ruff check .`, `ruff format --check .`, `mypy`, `lint-imports`, `python scripts/strip_comments.py --check`, `substrate conformance --no-perf`, `python scripts/diff_regenerated_records.py`, and pytest over `tests/kernel tests/library tests/topology tests/record tests/test_public_api.py tests/command_line tests/conformance/test_conformance.py tests/test_installed_public_examples.py`, which holds every test file the cards name. The assertions of cards 008 and 016 that hold before the card runs, and the import-order scenario of card 030, were run and exit 0. **No card has been carried out.** An assertion that can hold only after its card's edit was reasoned from the files and not run: the supervisor may not apply edits by program, and applying 44 cards by hand to a copy was not done. No card records a count of findings in place of a check.
 - **C12.** No card removes or skips a test. One unwritten card, 121, changes a test, for the reason the table gives.
 
+## Chunk 1b corrections
+
+Written by the chunk 1b supervisor, 2026-12-16. No row was wrong in its kind or its files. Each entry says where a card does more than its row, or does it another way, and why.
+
+1. **045.** The row moves `substrate.view.standard` "from the upper layer and the forbidden list into the bottom layer". The card also adds it to `source_modules` of the contract "core implementations remain closed to helpers and higher layers", as card 014 did for each module that joined the bottom layer. The two long `source_modules` lines of the other two contracts already hold the name and are left alone.
+2. **046, 048, 051.** The row says the code moves "into the package `__init__`". Each card does it with `git mv -f <package>/definition.py <package>/__init__.py` and then writes a new `definition.py`, so the history follows the code and no body is retyped. In 046 the import of `.standard` stands below the two classes, with `# noqa: E402`, for the length of one card: `view/standard.py` imports `View` back through `view/definition.py`, and `View` must exist first. Card 047 removes that import.
+3. **050.** The row says `substrate.embedded` is "named beside `substrate.producer.embedded`". In the forbidden list and the two source lists it is. In `layers` it takes an entry of its own, between the fourth entry and the bottom one: the fourth's members are joined by `|` and so may not import each other, `producer/embedded.py` (a member) imports `substrate.embedded`, and import-linter refuses an entry that mixes `|` and `:` (`importlinter/contracts/layers.py:75`). `layers` has six entries from card 050 on; cards 115, 116, 117 and 129 count on that.
+4. **053.** Two details the row does not give: `__getattr__` of `trigger/__init__.py` serves `Predicate` only, the other ten names being defined in the file; and the decorator `@_dataclass(frozen=True)` above `class Trigger` is respelled `@dataclass(frozen=True)`, since the three mid-file imports marked `# noqa: E402` go to the top of the file.
+5. **115.** The row says `substrate.producer.failure` "leaves the upper layer and the forbidden list". The card also takes it out of the two long `source_modules` lines: import-linter raises `Module '...' does not exist.` for a source module that is not in the graph (`importlinter/contracts/forbidden.py:178-183`). Card 116 does the same for `substrate.producer.embedded`.
+6. **117.** The card also rewrites one comment line above `[tool.importlinter]`, which named `Predicate.definition`. `substrate.view.standard`, which card 045 put in the bottom layer, leaves the contracts here together with `substrate.view.definition`; `substrate.view` stands for both.
+7. **129.** The card also rewrites the comment line above `[tool.importlinter]` that reads "Runtime and _support contain only core modules".
+8. **125–128.** The row says "one `git mv`; relative imports lose one dot". Each card also removes the folder left on disk when it holds only an untracked `__pycache__`, so that no folder shares the new module's name. Card 129 does the same for `_support/`.
+9. **The remove cards (115, 116, 118–120, 122–124, 129).** Each opens with a search that returns 0 when nothing names the module, and each lists `python -m pytest tests research/tests --collect-only -q`, which imports every test module (1,489 tests collected at `93d58d4c`). The searches for `_support` use `(^|[^a-z])_support import`: the plain `_support import` matches `from substrate.testing_support import runtime_faults` in `tests/kernel/test_cancel_before_start.py:22` and `tests/kernel/test_hold_resumed_run_start.py:12`.
+10. **Prerequisites.** The rows gave none. The table "Written by chunk 1b" gives them. Where a card needs the importers outside the chunk to have moved, it names 054–108 as a range and proves the point with its search.
+
+**What chunks 1c and 1d need from these cards.**
+
+- Every card from 054 to 108 runs after 053, so each target path exists: `substrate.view` holds `View` and `ViewShape` (046) and the standard Views (047); `substrate.predicate` holds `Predicate` and `completed` (048); `substrate.embedded` holds the embedded-run names (049); `substrate.producer` holds `Producer`, `Body`, `ContextBody`, the three shapes and `on_failure` (051); `substrate.trigger` holds `Ctx` and `TriggerContext` (052) and the Trigger, policies and cooldowns (053).
+- Five names are importable from their package without being in its `__all__`: `ViewShape` (`substrate.view`), `ProducerShape`, `ProducerFactory`, `EmbeddedShape` (`substrate.producer`), `TriggerContext` (`substrate.trigger`). `substrate.embedded` also holds `EmbeddedSubstrate` and the private `_inner_root_from_input`, both imported by `tests/library/test_composition.py`.
+- `substrate.embedded` sits one layer above the core in the import contract. A file in the bottom layer (the `record` modules among them) may not import it; `conformance/` and `examples/` may.
+- Three references that are not plain import lines, each of which a remove card's search will find if it is left: `tests/kernel/test_declaration_state_shared.py:22` (`from substrate.producer import definition as _prod`, with `_prod.Body` and `_prod.Producer`); `tests/command_line/test_command_line.py:199` and `:300` (the text `from substrate.producer.definition import Producer` inside a string).
+- **Card 121.** Cards 122, 123, 125 and 128 run `tests/kernel/test_typed_topology.py` and need it to pass. After 121 the test must import none of `substrate.predicate.definition`, `substrate.trigger.context` and `substrate.trigger.definition`, assert no file path under `trigger/`, and pass both while `predicate/` and `trigger/` are folders (121 runs before 122) and after they are `predicate.py` and `trigger.py`. `substrate.trigger.__all__` keeps its eleven names; `Predicate` is the object `substrate.predicate` holds and the other ten are defined in `substrate.trigger`. Under a bare `substrate` package, importing `substrate.trigger` does not load `substrate.predicate` (Settled 11), and `substrate.trigger.Predicate` loads it on first use.
+
+## Checklist C on the 29 cards of chunk 1b
+
+- **C1–C2, C10.** Each card has one scope paragraph naming one change and one checkable property, every section of `../sdd-kit-3/templates/SPRINT_CARD.md`, a signal contract that reads "None — behavior-preserving", and its six self-review boxes ticked. Checked by reading each card, and by counting nine `##` sections and six ticks in each of the 29 files.
+- **C3.** No card changes more than two files. Eight change one (045, 050, 114, 117, and the four moves 125–128, each one file from its old path to its new one); 21 change two. No card creates or changes a test file.
+- **C4.** Every old line a card quotes was read from the file at `93d58d4c`, or worked out by hand from the exact edits of cards 001–044 and of the earlier 1b cards, which the card names as prerequisites. Line numbers given for a file an earlier card shortens (047, 052, 053) are counted from that card's replacement and stated in the card's notes. A whole file moves by `git mv` plus the lines that change; a fold names the lines to carry by number and by their first and last text.
+- **C5.** The paths the cards create: `src/substrate/embedded.py`, `predicate.py`, `producer.py`, `view.py`, `trigger.py`. None exists at `93d58d4c`. `embedded` shares a name with no folder. Each of the other four takes the name of a folder that cards 115, 116 and 122–124 have emptied and that the move card removes. Cards 046, 048 and 051 create `definition.py` again in the step after `git mv -f` moves the old one.
+- **C6.** Every test file, script and source file a card names exists at `93d58d4c` or is created by a prerequisite card; the 31 test and script paths were checked with `test -e`.
+- **C7–C8.** Every content assertion is a `grep`, `test`, `sh -c` or `python -c` line. Every card lists `ruff check .`, `mypy` and `lint-imports` under `uv run --locked --extra dev --python 3.12`, and tests by real path; the fold, move and remove cards run `tests/kernel tests/library tests/topology tests/record tests/test_public_api.py`, because nearly every test imports a part package.
+- **C9.** Every card names `python scripts/diff_regenerated_records.py` and its expected last line; no card changes a record. The six cards that change `pyproject.toml` (045, 050, 115, 116, 117, 129) also name the last line of `lint-imports`.
+- **C11.** Run at `93d58d4c` and exiting 0: `python -m pytest tests research/tests --collect-only -q`, `python scripts/check_package_names.py`, `bash scripts/check_string_loads.sh`. The other gates were run by chunk 1a at `2f3fb7fc`, whose source is the same (`git diff --stat 2f3fb7fc 93d58d4c -- src tests pyproject.toml scripts research` prints nothing). **No card has been carried out.** An assertion that can hold only after its card's edit was reasoned from the files and not run. Three questions about the tools were answered by probes on small files typed for the purpose in a scratch folder, none a copy of a repository file and none a source of card text: ruff 0.15.17 accepts `# noqa: E402` on the first line of a parenthesised import and leaves it as formatted (046); `mypy --strict` and Python accept a package whose `__init__.py` defines a class, then imports a sibling that imports it back through a re-export module (046); `mypy --strict`, ruff and Python, in four import orders, accept the arrangement of 053 and 109, a trigger package that serves `Predicate` through `__getattr__` beside a predicate package that imports `Ctx` from it. No card records a count of findings in place of a check; every search a remove card runs is written `sh -c "! git grep ..."`, which returns 0 when nothing is found.
+- **C12.** No card removes or skips a test. Cards 122, 123, 125 and 128 remove or move paths that `test_trigger_import_orders_and_exports` names; the test is changed, not removed, by card 121, which each of them names as a prerequisite.
+
 ## What the next card-writing session reads first
 
-`INVENTORY-chunk-1.md`; this deck; cards 001–044; then, for each card it writes, both files the card names, in full. Cards 045–053, 109–120 and 122–129 can be written from the chunk's 47 files and `pyproject.toml` as cards 001–044 leave them; cards 054–108, 121, 130 and 131 need the outside files read first.
+`INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections" included; cards 001–053; then, for each card it writes, both files the card names, in full. Cards 054–108, 121, 130 and 131 remain. Cards 109–120 and 122–129 are written and come after them in the order of the deck, except 109–114, which need only 046–053.

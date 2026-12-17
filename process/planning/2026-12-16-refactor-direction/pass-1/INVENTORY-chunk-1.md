@@ -231,3 +231,55 @@ In full, at `2f3fb7fc` unless marked.
 **Chunk 1, all 47.** `src/substrate/__init__.py`, `__main__.py`, `py.typed`, `bus.py`, `event.py`, `route.py`; `_support/__init__.py`, `contracts.py`, `encoding.py`, `errors.py`, `kinds.py`, `limits.py`, `names.py`; `predicate/__init__.py`, `definition.py`; `producer/__init__.py`, `definition.py`, `embedded.py`, `failure.py`; `runtime/__init__.py`, `execution.py`, `external_event.py`, `lifecycle_events.py`, `payload_resolution.py`, `producer_input.py`, `producer_supervisor.py`, `run_finalisation.py`, `run_manifest.py`, `run_result.py`, `run_start.py`, `run_terminator.py`, `subscription_index.py`, `trigger_firing.py`; `termination/__init__.py`, `policy.py`, `recipes.py`; `topology/__init__.py`, `builder.py`, `definition.py`, `join.py`, `registration.py`; `trigger/__init__.py`, `context.py`, `definition.py`; `view/__init__.py`, `definition.py`, `standard.py`.
 
 **Outside the chunk.** `pyproject.toml`; `.githooks/pre-commit`; `scripts/strip_comments.py`. Read in part, for one fact each, and named where used: `tests/kernel/test_error_hierarchy.py` lines 1–40; `tests/kernel/test_typed_topology.py` lines 36–100; `tests/test_installed_public_examples.py` lines 1–30; `scripts/diff_regenerated_records.py` lines 1–30. None of the 109 importers listed above has been read in full; no written card changes one, and each must be read in full before its card is written.
+
+## Chunk 1b — searches and files read
+
+*2026-12-16, at substrate `93d58d4c` (source as at `2f3fb7fc`) and substrate-ui as it stood that day. Checklist items K4 and A2 for cards 045–053, 109–120 and 122–129. Typed by the chunk 1b supervisor; no other agent was started and no program wrote any part of a card.*
+
+### Searches (each from the substrate repository root)
+
+| # | Finds | Command |
+| --- | --- | --- |
+| B1 | import lines outside the chunk that name an inner module of the four part packages, by module | `git grep -nE "(from\|import) +(substrate\|\.+)\.?<module>( \|$)" -- '*.py' ':(exclude)process' ':(exclude)docs'` for `<module>` in `view\.definition`, `view\.standard`, `predicate\.definition`, `producer\.definition`, `producer\.embedded`, `producer\.failure`, `trigger\.context`, `trigger\.definition` |
+| B2 | a package's submodule imported by name | `git grep -nE "from +(substrate\|\.+)\.?(producer\|view\|trigger\|predicate) +import +(definition\|standard\|context\|embedded\|failure)" -- '*.py' ':(exclude)process'` |
+| B3 | every line, import or not, that names an inner module | `git grep -nE '<a>\.<b>\|<a> import <b>' -- src tests scripts research` for each of the eight pairs |
+| B4 | the names read from `producer/embedded.py` other than its public five | `git grep -nwE "ExportRule\|_default_transform\|_inner_kind\|_to_rule\|_INNER_ROOT_MESSAGE\|_inner_root_from_input\|EmbeddedSubstrate" -- src tests scripts research` |
+| B5 | a module patched by name | `git grep -nE "(setattr\|patch)\(.*(embedded\|definition\|standard\|context\|failure\|_support)" -- tests research scripts src` |
+| B6 | file paths of the part packages and `_support` in any tracked file | `git grep -nE '(_support\|predicate\|producer\|view\|trigger)/(definition\|standard\|context\|embedded\|failure\|__init__\|errors\|kinds\|limits\|names\|encoding\|contracts)\|substrate/(_support\|predicate\|producer\|view\|trigger)\b' -- ':(exclude)process' ':(exclude)docs' \| grep -v '^src/substrate/examples/.*records'` |
+| B7 | what `_support import` matches | `git grep -nE '_support import' -- src tests scripts research`, and the same with `(^\|[^a-z])_support import` |
+| B8 | the chunk-1 paths substrate-ui imports under the part packages | in `../substrate-ui`: `git grep -hoE '^\s*(from\|import) substrate\.(view\|producer\|predicate\|trigger\|_support\|embedded)[A-Za-z_0-9.]*' -- '*.py' ':(exclude)_deprecated' ':(exclude)runs' ':(exclude)process'` |
+
+What they printed:
+
+- B1, less the lines in the chunk's own files: `view.definition` 18 lines; `view.standard` 22; `predicate.definition` 4; `producer.definition` 66, two of them inside strings; `producer.embedded` 6 lines in 4 files; `producer.failure` 2; `trigger.context` 4; `trigger.definition` none.
+- B2: one line, `tests/kernel/test_declaration_state_shared.py:22`.
+- B3: beyond the import lines, six lines of `tests/kernel/test_typed_topology.py` (52–54, 78–80) and two strings in `tests/command_line/test_command_line.py` (199, 300).
+- B4: `tests/library/test_composition.py` imports `EmbeddedSubstrate` (line 13) and `_inner_root_from_input` (lines 383–387); no other file reads a private name of the module.
+- B5: nothing.
+- B6: two lines, `tests/kernel/test_typed_topology.py:81-82`.
+- B7: the plain pattern prints `tests/kernel/test_cancel_before_start.py:22` and `tests/kernel/test_hold_resumed_run_start.py:12`, both `from substrate.testing_support import runtime_faults`; the second pattern prints nothing.
+- B8: one line, `from substrate.trigger`.
+
+### Read in the installed tools, for one fact each
+
+- `.venv/lib/python3.12/site-packages/importlinter/contracts/layers.py`, lines found by `grep`: line 75, "Layer cannot have a mixture of independent and non-independent elements."
+- `.venv/lib/python3.12/site-packages/importlinter/contracts/forbidden.py`, lines 55–125 and 170–190: source modules are checked to exist (`_check_all_modules_exist_in_graph`, 178–183); a forbidden module not in the graph is skipped (line 78).
+- import-linter is 2.11; ruff is 0.15.17.
+
+### Files read
+
+In full, at `93d58d4c`.
+
+**Directions, plan, process.** `process/planning/2026-12-16-refactor-direction/DIRECTIONS-2026-12-16.md`; `PLAN-2026-12-16-refactor-direction-r4.md`; `PROCESS-2026-12-16-pass-to-sprint-cards-r4.md`; `pass-1/CHUNKS.md`; `pass-1/INVENTORY-chunk-1.md`; `pass-1/DECK-chunk-1.md`.
+
+**The kit.** `../sdd-kit-3/AGENTS.md`; `../sdd-kit-3/templates/SPRINT_CARD.md`. No other kit file is cited by a 1b card.
+
+**The cards.** `pass-1/cards/sprint-001-…` to `sprint-044-…`, all 44.
+
+**Chunk 1, 46 of its 47 files.** `src/substrate/__init__.py`, `__main__.py`, `bus.py`, `event.py`, `route.py`; `_support/__init__.py`, `contracts.py`, `encoding.py`, `errors.py`, `kinds.py`, `limits.py`, `names.py`; `predicate/__init__.py`, `definition.py`; `producer/__init__.py`, `definition.py`, `embedded.py`, `failure.py`; `runtime/__init__.py`, `execution.py`, `external_event.py`, `lifecycle_events.py`, `payload_resolution.py`, `producer_input.py`, `producer_supervisor.py`, `run_finalisation.py`, `run_manifest.py`, `run_result.py`, `run_start.py`, `run_terminator.py`, `subscription_index.py`, `trigger_firing.py`; `termination/__init__.py`, `policy.py`, `recipes.py`; `topology/__init__.py`, `builder.py`, `definition.py`, `join.py`, `registration.py`; `trigger/__init__.py`, `context.py`, `definition.py`; `view/__init__.py`, `definition.py`, `standard.py`. The 47th, `src/substrate/py.typed`, is zero bytes (`wc -c` prints 0); there is nothing in it to read.
+
+**Outside the chunk, in full.** `pyproject.toml`; `tests/kernel/test_typed_topology.py`; `tests/kernel/test_declaration_state_shared.py`; `scripts/strip_comments.py`; `scripts/check_package_names.py`.
+
+**Outside the chunk, in part, for one fact each.** `tests/library/test_composition.py`, lines 355–395 (the names it imports from `substrate.producer.embedded`); `.githooks/pre-commit`, its first 80 lines, which end at its `exit $fail` (the gates a commit runs); `scripts/diff_regenerated_records.py`, lines 1–30 (what the comparison is). No 1b card changes any of the three.
+
+No 1b card changes a file outside the 47 and `pyproject.toml`. Each file a 1b card changes was read in full before the card was written; the state a card quotes is that file after the exact edits of cards 001–044 and of the 1b cards before it, worked out by hand.

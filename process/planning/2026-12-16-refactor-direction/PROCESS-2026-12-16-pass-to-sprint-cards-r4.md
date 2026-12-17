@@ -28,8 +28,8 @@
 
 - [ ] **K1.** One supervisor per chunk (see A0), started fresh by the reviewing supervisor, each visible to the Architect.
 - [ ] **K2.** A supervisor never starts another agent of any kind: no subagent, fork, helper or parallel worker. What another agent knows cannot be checked.
-- [ ] **K3.** No program writes, assembles, lays out or fills any part of a card. Every old and new line a card gives is read from the real file by the supervisor, not copied from a program's output or a scripted edit.
-- [ ] **K4.** The supervisor reads every file of its chunk in full before writing any card, and lists each file read in the chunk's inventory. A file a card changes is read in full; no file is read in part.
+- [ ] **K3.** No program writes, assembles, lays out or fills any part of a card. Every old and new line a card gives is read from the real file by the supervisor, not copied from a program's output or a scripted edit. A probe on a small file the supervisor types, to learn how a tool behaves, is allowed and is recorded in the inventory; it never supplies card text.
+- [ ] **K4.** The supervisor reads every file of its chunk in full before writing any card, and lists each file read in the chunk's inventory. A file a card changes is read in full. A file a card only cites for one fact may be read at that fact; the inventory names the file and the lines read.
 
 ## Approval to begin the pass (Architect)
 
