@@ -1,6 +1,6 @@
 # CHECKLIST: turning a pass into sprint cards, and reviewing them
 
-*2026-12-16, round 2. Supersedes `superseded/PROCESS-2026-12-16-pass-to-sprint-cards.md`, which read as a procedure; this round is the checklist a person works through. It serves `PLAN-2026-12-16-refactor-direction-r2.md` and is worked once per pass, in order. A pass's cards are written in full and reviewed before any is dispatched. The next pass starts only after the previous pass's gate holds, because each pass changes the code the next one reads.*
+*2026-12-16, round 2. Supersedes `superseded/PROCESS-2026-12-16-pass-to-sprint-cards.md`, which read as a procedure; this round is the checklist a person works through. It serves `PLAN-2026-12-16-refactor-direction-r3.md` and is worked once per pass, in order. A pass's cards are written in full and reviewed before any is dispatched. The next pass starts only after the previous pass's gate holds, because each pass changes the code the next one reads.*
 
 *Nothing in this checklist is done by a program. The supervisor and the reviewer do every item by hand. Search commands (`grep`, `find`) are tools they use and record so the next person can repeat the search.*
 
@@ -109,7 +109,7 @@ The card-writing supervisor fixes each finding in the inventory, the deck or the
 
 ```
 process/planning/2026-12-16-refactor-direction/
-  PLAN-2026-12-16-refactor-direction-r2.md
+  PLAN-2026-12-16-refactor-direction-r3.md
   PROCESS-2026-12-16-pass-to-sprint-cards-r2.md
   pass-1/
     INVENTORY.md
