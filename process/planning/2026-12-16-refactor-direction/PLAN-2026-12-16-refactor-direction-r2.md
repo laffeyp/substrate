@@ -200,7 +200,7 @@ Comments 21–32. First the session topology moves to the new forms, then substr
 - **Predicates.** `topologies/session/predicates.py` holds `phase_is`, `answers_reply`, `turn_open` and `final_reply`, written as bare functions. No file under `topologies/` imports `Predicate`. They become Predicates.
 - **Outside input.** The session's input reaches the log through the external path, in `session_inputs/interrupt.py`, `session_inputs/append.py`, `turn_execution/dispatcher.py` and `build_and_review_runs/run_table.py`. It becomes an input Producer.
 - **Composition.** The session composes through Fragment: `build_and_review_runs/topology_fragment.py` and the prompt fragments. These become Topologies composed together.
-- **The topology's form.** `session_topology(config)` is a function returning `Topology(...)` with 8 to 10 Producers, 8 Views, 17 to 20 Triggers and no Routes. Its form follows the decision on comment 31.
+- **The topology's form.** `session_topology(config)` is a function returning `Topology(...)` with 8 to 10 Producers, 8 Views, 17 to 20 Triggers and no Routes. It becomes `SessionTopology(Topology)`, settled under comment 31 below.
 
 **Organization to the pass-1 standard.**
 - **The `__init__.py` files:** 32 in source, with the `dist-electron*` bundle copies excluded. 22 are empty, 8 hold a header or docstring, 2 have code.
@@ -326,6 +326,14 @@ The plan leaves no question for the Architect. Every choice inside a pass is set
 - the kit and SDD practice;
 - engineering standards with a named source.
 
-Each settlement is recorded in the pass's `DECK.md`. Among them: names, module placement, the form of a topology (comment 31, within the direction of comments 3 and 5: the Topology holds every part and runs itself), the APIs of the new forms, and the examples added.
+Each settlement is recorded in the pass's `DECK.md`. Among them: names, module placement, the APIs of the new forms, and the examples added.
+
+**Comment 31, the form of a topology: settled.**
+- **A topology is a named class.** `class SessionTopology(Topology)` takes typed constructor parameters and assembles its parts as fields. It holds every part, the Bus included, and runs itself: `SessionTopology(config).run()` (comments 3 and 5).
+- **Parts are instances composed into the topology, never subclassed.** This is composition over inheritance, the Gang of Four rule. PyTorch's `nn.Module` works the same way: a subclass assigns layer instances in `__init__`, and it does not subclass the layers.
+- **The class stays data.** The constructor only builds parts, so the Topology still describes itself into the run record. That keeps the property Keras credits to its functional form: "a data structure rather than a piece of code", and so "safely serializable" (keras.io, functional API guide).
+- **`TopologyBuilder` is removed** (pass 3; contract in pass 6). It is a mutable third statement of the declaration, the indirection comment 2 removes.
+
+The substrate examples (pass 4) and the session topology (pass 5) take this form.
 
 The Architect's part is the approvals in the checklist (P1 before card-writing, P3 before dispatch) and any outward act, such as a push or a release.
