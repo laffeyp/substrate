@@ -3,7 +3,9 @@
 """Remove every comment but the one at the top of a file, and check that the code is unchanged.
 
 Kept: the licence lines and the description at the top, instructions to a tool (`noqa`,
-`eslint-disable`, `type: ignore`), and text the program reads (a click command's help).
+`eslint-disable`, `type: ignore`), text the program reads (a click command's help), and a comment
+block that opens with `NOTE:`, the Architect's direction for the refactor, kept until a card
+removes it.
 
 `strip_comments.py FILE...` rewrites the files. `strip_comments.py --check [FILE...]` names the
 files that hold other comments and exits 1; with no file it reads every tracked one. Generated,
@@ -121,10 +123,21 @@ def script_metadata_lines(lines: list[str]) -> set[int]:
     return found
 
 
+def note_lines(lines: list[str]) -> set[int]:
+    found: set[int] = set()
+    inside = False
+    for number, line in enumerate(lines, 1):
+        text = line.strip()
+        inside = text.startswith("# NOTE:") or (inside and text.startswith("#"))
+        if inside:
+            found.add(number)
+    return found
+
+
 def strip_python(source: str) -> str:
     tree = ast.parse(source)
     lines = source.split("\n")
-    kept = top_comment_lines(source, tree) | script_metadata_lines(lines)
+    kept = top_comment_lines(source, tree) | script_metadata_lines(lines) | note_lines(lines)
     gone: set[int] = set()
     for node, alone in removable_texts(tree):
         last = node.end_lineno or node.lineno

@@ -40,11 +40,8 @@ dict.
 """
 
 
-"""
-    NOTE: This also seems like it could be part of the problem - These are fundamental things in here that are actually part of the topology
-    Why would topology lifecyle events live in the runtime????
-
-"""
+# NOTE: This also seems like it could be part of the problem - These are fundamental things in here
+# that are actually part of the topology Why would topology lifecyle events live in the runtime????
 
 from __future__ import annotations
 

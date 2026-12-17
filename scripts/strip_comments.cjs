@@ -7,7 +7,7 @@ const { createRequire } = require("node:module");
 const ts = createRequire(process.cwd() + "/package.json")("typescript");
 
 const DIRECTIVE =
-  /^(\/\/|\/\*\*?)\s*(eslint-|eslint |@ts-|@vite|prettier-|c8 |v8 |istanbul |<reference|@jsx|#__PURE__|@__PURE__|global |globals |Stryker )/;
+  /^(\/\/|\/\*\*?)\s*(eslint-|eslint |@ts-|@vite|prettier-|c8 |v8 |istanbul |<reference|@jsx|#__PURE__|@__PURE__|global |globals |Stryker |\n \* NOTE:|NOTE:)/;
 const LICENCE = /^\/[/*]\s*(SPDX-|Copyright)/;
 const LANGUAGES = { ".tsx": ts.ScriptKind.TSX, ".ts": ts.ScriptKind.TS };
 

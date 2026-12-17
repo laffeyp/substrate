@@ -2,11 +2,8 @@
 # Copyright (C) 2026 Peter Laffey
 """The `substrate` command: the kernel's verbs over a run record."""
 
-
-"""
-NOTE: what is the cli used for? I think this may be stalled out. Thats why substrate needs be become
-a much better more legible version of itself. 
-"""
+# NOTE: what is the cli used for? I think this may be stalled out. Thats why substrate needs be
+# become a much better more legible version of itself.
 from __future__ import annotations
 
 import click
