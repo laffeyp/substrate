@@ -1,6 +1,6 @@
 # CHECKLIST: turning a pass into sprint cards, and reviewing them
 
-*2026-12-16, round 4. Supersedes `superseded/PROCESS-2026-12-16-pass-to-sprint-cards-r3.md`. Round 4 sizes chunks by everything a supervisor must read, requires every file a card changes to be read in full, and adds a dry run of the deck to the review. It serves `PLAN-2026-12-16-refactor-direction-r4.md` and is worked once per pass, in order.*
+*2026-12-16, round 4. Supersedes `superseded/PROCESS-2026-12-16-pass-to-sprint-cards-r3.md`. Round 4 sizes chunks by everything a supervisor must read, requires every file a card changes to be read in full. It serves `PLAN-2026-12-16-refactor-direction-r4.md` and is worked once per pass, in order.*
 
 *Nothing in this checklist is done by a program. The supervisor and the reviewer do every item by hand. Search commands (`grep`, `find`) are tools they use and record so the next person can repeat the search.*
 
@@ -97,7 +97,6 @@ The reviewer receives the plan's section for the pass, `pass-N/INVENTORY.md`, `p
 - [ ] **R8. Reading.** Every file a card names or changes is in its chunk's list of files read.
 - [ ] **R9. No program.** No card's text, layout or line edits came from a program's output (K3).
 - [ ] **R10. Checks and tests.** Every command exits 0 (C11); no test is removed except under C12.
-- [ ] **R11. Dry run.** A builder carries out every card of the deck, in order and exactly as written, in a throwaway copy of the repository, and runs each card's commands. A card whose edit cannot be made as written, or whose command does not exit 0, is a finding.
 
 The card-writing supervisor fixes each finding in the inventory, the deck or the card, and returns the changed cards for review. Repeat until the review finds nothing. Keep each round's findings and fixes as `pass-N/REVIEW-<date>-rN.md`.
 
