@@ -52,7 +52,7 @@
 23. **What the result is.** The result is the Architect's words wherever they speak, and elsewhere the default at the point the path has reached.
 24. **What these directions are for.** Today's corrections were the inputs that moved that point. Read first, this document puts a new session at the point those corrections reached.
 
-## Ordinary engineering practice
+## Software engineering best practice
 
-25. **The baseline every engineer knows holds unless a direction says otherwise.** A change is checked by what it touches: the tests that cover it, lint and type-check on the files it changes. The full suite, the project-wide gates and the slow checks run at integration points, once per chunk and once per pass, not on every change (the commit build and later stages of continuous integration). Work is not repeated to check itself: execution, card by card with its own checks, is the test of a card. A mechanical change that tools make whole is not inflated into many hand-made pieces.
+25. **Software engineering best practice governs the work, unless a direction says otherwise.** A change is checked by what it touches: the tests that cover it, lint and type-check on the files it changes. The full suite, the project-wide gates and the slow checks run at integration points, once per chunk and once per pass, not on every change (the commit build and later stages of continuous integration). Work is not repeated to check itself: execution, card by card with its own checks, is the test of a card. A mechanical change that tools make whole is not inflated into many hand-made pieces.
    *Overrode:* every card running every project-wide check and regenerating every run record; a "dry run" that carried out the whole deck to check it.
