@@ -6,6 +6,20 @@
 
 **State of the deck before chunk 1d: 101 cards are written (001–081, 109–120, 122–129); 30 are not (082–108, 121, 130, 131).** Chunk 1a wrote 001–044. Chunk 1b wrote 045–053, 109–120 and 122–129 on 2026-12-16 at substrate `93d58d4c`, whose source is that of `2f3fb7fc`; they change only files of chunk 1 and `pyproject.toml`, all read in full, and quote each file as cards 001–044 and the earlier 1b cards leave it. Chunk 1c wrote 054–081 on 2026-12-16 at substrate `888e2f70`, whose source is again that of `2f3fb7fc`; they change 56 files outside the chunk, two a card, each read in full, and no earlier card changes any of the 56. The 30 unwritten cards change files outside the chunk (53 importers, three documents, one test); they are listed below, each with its kind and its files, and must be written by a card-writing supervisor that has read each file a card names. Cards 001–044 leave the library working and every gate green on their own. Cards 045–053 do the same on top of them. Cards 109–114 need 046–053; cards 115–129 need the outside importers moved first (054–108) and, from 122 on, card 121.
 
+## Edited under direction 25
+
+2026-12-16. Direction 25: a change is checked by what it touches, and the project-wide gates run once per chunk and once per pass. One edit was made, by hand, to all 131 cards; the deck still has 131 cards (001–131), with unchanged ids, files, steps and prerequisites.
+
+**The edit: each card checks what it changes.** In every card's "Command exit codes", `ruff check .`, `ruff format --check .` and the bare `mypy` became `ruff check`, `ruff format --check` and `mypy` on the card's changed files, run with `uv run --locked --extra dev --python 3.12`. `mypy` runs only on changed files under `src/substrate`, because `[tool.mypy] files = ["src/substrate"]` and a test file run through strict mode fails (`tests/kernel/test_attach.py`: 9 errors, probe on the current tree). A card that changes no Python file (014, 032, 045, 050, 117, 130, 131), or only deletes Python files (115, 116, 118–120, 122–124, 129), runs no `ruff` or `mypy` command. Each card's pytest lines, its searches and its content assertions are kept as they were, and so is the `--collect-only` import check on cards 108, 115, 116, 118–120 and 122–129.
+
+These were removed from every card and now run only at chunk close (checklist G): `substrate conformance --no-perf` (012, 028, 029, 046, 047, 049, 051–053, 064, 065, 110, 114, 116, 118–120, 122–129); `python scripts/diff_regenerated_records.py`, from every card's observation contract (each says instead that no record changes by design); `python scripts/strip_comments.py --check`; `scripts/check_string_loads.sh` (030, 061); and `scripts/check_package_names.py` (049). `lint-imports` stays only on the seven cards that change the import-linter contracts in `pyproject.toml`: 014, 045, 050, 115, 116, 117 and 129. Settled 1 and the C7–C9 and C11 entries below describe the commands as they stood before this edit.
+
+**Fold of the importer retargets: not made.** The planned second edit folded cards 054–108 into the cards that create the new paths, with the importers rewritten by a refactoring tool. Both tools tried fail on this tree's import forms, so 054–108 stay as hand-edit cards. Probes were run on small packages in a scratch folder, not on repository files:
+- rope 1.16.0 (`MoveModule` with `Rename`) raised `AttributeError: 'NoneType' object has no attribute 'parent'` in `find_relative_module` on a two-dot relative import, and rewrote nothing.
+- libcst 1.9.0 (`rename.RenameCommand`) left relative imports unchanged and turned `import a.b.c as e` into `import a.c`, dropping the alias.
+
+substrate's importers use both forms.
+
 ## What the chunk looks like when pass 1 ends
 
 ```

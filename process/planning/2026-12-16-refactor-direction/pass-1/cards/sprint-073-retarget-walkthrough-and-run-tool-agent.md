@@ -96,16 +96,16 @@ from substrate.event import RunStatus
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/examples/spec_references/walkthrough.py scripts/run_tool_agent.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/examples/spec_references/walkthrough.py scripts/run_tool_agent.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/examples/spec_references/walkthrough.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/scripts/test_run_tool_agent.py tests/examples/spec_references/test_reference_topologies.py -q`
+
+`mypy` checks `src/substrate` only (`pyproject.toml`, `[tool.mypy] files`), so it is run on the one changed file under it; `scripts/run_tool_agent.py` is covered by `ruff`, its `--help` assertion and its test.
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; the walkthrough runner and the script write no committed record.
+- No record changes by design; the walkthrough runner and the script write no committed record. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

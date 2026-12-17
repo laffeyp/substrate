@@ -120,16 +120,14 @@ from ..trigger.context import TriggerContext
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/runtime/run_start.py src/substrate/runtime/trigger_firing.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/runtime/run_start.py src/substrate/runtime/trigger_firing.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/runtime/run_start.py src/substrate/runtime/trigger_firing.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/kernel/test_resume.py tests/kernel/test_runtime.py tests/kernel/test_robustness_failures.py tests/kernel/test_robustness_storage_and_cooldown.py tests/kernel/test_typed_topology.py -q`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; the opening frames and every `TriggerFired` are built by the same code.
+- No record changes by design; the opening frames and every `TriggerFired` are built by the same code. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

@@ -128,16 +128,14 @@ from substrate.names import ViewName
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/examples/game_of_life.py src/substrate/examples/pair_coding.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/examples/game_of_life.py src/substrate/examples/pair_coding.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/examples/game_of_life.py src/substrate/examples/pair_coding.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/examples/test_game_of_life.py tests/examples/test_game_of_life_declared.py tests/examples/test_pair_coding.py tests/examples/test_golden_master.py tests/examples/test_examples_are_declarations.py -q`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; `game_of_life`, `game_of_life_glider` and `pair_coding` are three of the twelve records the comparison regenerates.
+- No record changes by design; `game_of_life`, `game_of_life_glider` and `pair_coding` are three of the twelve run records. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

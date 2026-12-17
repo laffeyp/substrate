@@ -140,16 +140,15 @@ from substrate.view import View
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check tests/record/support.py tests/kernel/robustness_topologies.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check tests/record/support.py tests/kernel/robustness_topologies.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/record/test_record_sources_agree.py tests/record/test_record_read_model.py tests/record/test_topology_manifest.py tests/record/test_record_comparator.py tests/record/test_narrate.py tests/record/test_graph.py tests/kernel/test_robustness_failures.py tests/kernel/test_robustness_ingestion.py tests/kernel/test_robustness_storage_and_cooldown.py -q`
+
+No `mypy` command: both changed files are under `tests/`, and `mypy` checks `src/substrate` only.
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; neither helper is among the twelve.
+- No record changes by design; neither helper is among the twelve run records. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

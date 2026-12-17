@@ -132,17 +132,16 @@ from substrate.exceptions import ProducerNotFound, SequenceOutOfRange
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check tests/record/test_graph.py tests/record/test_inspect.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check tests/record/test_graph.py tests/record/test_inspect.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/record/test_graph.py tests/record/test_inspect.py -q`
+
+No `mypy` command: both changed files are under `tests/`, and `mypy` checks `src/substrate` only.
 
 ## observation contract
 
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/record/test_graph.py tests/record/test_inspect.py -q` reports `33 passed`. `test_graph.py` reads the committed records `fan_out_and_cancel` and `round_robin` through `tests/record/support.py`; neither changes.
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- No record changes by design. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

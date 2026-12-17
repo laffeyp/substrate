@@ -13,7 +13,7 @@ Kind: fold (a zero-byte file gets its content). Written against substrate `2f3fb
 
 ## scope
 
-Write the one line `partial` into `src/substrate/py.typed`, which is zero bytes today. The property to check: the file is 8 bytes, the word `partial` and a newline, and `mypy` still passes.
+Write the one line `partial` into `src/substrate/py.typed`, which is zero bytes today. The property to check: the file is 8 bytes, the word `partial` and a newline, and the installed-wheel test still passes.
 
 ## prerequisites
 
@@ -63,15 +63,13 @@ None — behavior-preserving. No tag in `process/signals/current.json` changes.
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/test_public_api.py tests/test_installed_public_examples.py -q`
+
+The card changes no Python file, so it runs no `ruff` or `mypy` command (direction 25).
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; no Python code reads this file.
+- No record changes by design; no Python code reads this file. The run records, the full suite and the project-wide gates, `mypy` among them, are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

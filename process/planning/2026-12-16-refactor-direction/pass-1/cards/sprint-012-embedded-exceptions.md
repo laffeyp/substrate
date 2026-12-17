@@ -107,17 +107,14 @@ class InnerRootRequired(ValueError):
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/producer/embedded.py src/substrate/exceptions.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/producer/embedded.py src/substrate/exceptions.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/producer/embedded.py src/substrate/exceptions.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/library/test_composition.py tests/kernel/test_to_registration.py tests/kernel/test_error_hierarchy.py tests/test_public_api.py -q`
-- `uv run --locked --extra dev --python 3.12 substrate conformance --no-perf`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- No record changes by design. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 
@@ -127,7 +124,7 @@ Each from the repository root, each returns 0:
 
 - Inventory instances X4 and X5. The embedded-run code leaves `producer/` for a root module when `producer/` is collapsed (deck, remaining cards), so its exceptions belong to the root package's exceptions module (deck, Settled 4 and 10).
 - `substrate.producer.embedded` is one layer above `substrate._support` and `substrate.event` in the import contract; importing `substrate.exceptions`, which imports nothing, adds no edge the contract forbids.
-- Conformance check 7 runs an embedded run; it is in the command list for that reason.
+- Conformance check 7 runs an embedded run; it runs at chunk close (direction 25), and `tests/library/test_composition.py` covers the embedded run here.
 
 ## self-review checklist
 

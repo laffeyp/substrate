@@ -98,16 +98,14 @@ from ..exceptions import FsyncError
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/record/record_reader.py src/substrate/record/record_writer.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/record/record_reader.py src/substrate/record/record_writer.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/record/record_reader.py src/substrate/record/record_writer.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/record/test_read_first_envelope.py tests/record/test_read_last_envelope.py tests/record/test_read_range.py tests/record/test_record_writer.py tests/record/test_record_integrity.py -q`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; the writer appends the same frames and the reader checks them the same way.
+- No record changes by design; the writer appends the same frames and the reader checks them the same way. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

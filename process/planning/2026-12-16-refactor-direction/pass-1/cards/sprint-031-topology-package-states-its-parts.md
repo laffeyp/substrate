@@ -98,21 +98,18 @@ __all__ = [
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/topology/__init__.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/topology/__init__.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/topology/__init__.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/topology/test_builder_equivalence.py tests/library/test_joins.py tests/kernel/test_to_registration.py tests/kernel/test_typed_topology.py tests/kernel/test_declaration_state_shared.py -q`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 lint-imports` ends with the line `Contracts: 8 kept, 0 broken.`
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- No record changes by design. The card does not change the import-linter contracts, so `lint-imports` runs at chunk close with the run records, the full suite and the other project-wide gates (checklist G, direction 25); the third content assertion checks the property this card could break.
 
 ## done criteria
 
-The topology package imports and lists its nine public names, the eight import contracts are kept, and every command above returns 0.
+The topology package imports and lists its nine public names, no library module imports the package itself, and every command above returns 0.
 
 ## notes
 

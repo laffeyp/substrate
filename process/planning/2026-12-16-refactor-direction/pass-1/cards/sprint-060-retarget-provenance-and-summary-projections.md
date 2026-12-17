@@ -105,17 +105,14 @@ from ...event import RUN_STARTED
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/record/projections/provenance.py src/substrate/record/projections/summary.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/record/projections/provenance.py src/substrate/record/projections/summary.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/record/projections/provenance.py src/substrate/record/projections/summary.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/record/test_inspect.py tests/record/test_record_sources_agree.py tests/record/test_record_read_model.py tests/agents/tools/test_inspect_record.py tests/test_public_api.py -q`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 lint-imports` ends with the line `Contracts: 8 kept, 0 broken.`
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; both files only read a record.
+- No record changes by design; both files only read a record. The card does not change the import-linter contracts, so `lint-imports` runs at chunk close with the run records, the full suite and the other project-wide gates (checklist G, direction 25).
 
 ## done criteria
 

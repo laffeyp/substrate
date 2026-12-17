@@ -144,16 +144,14 @@ from substrate.names import ViewName
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/examples/code_evolution.py src/substrate/examples/conversation/engine.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/examples/code_evolution.py src/substrate/examples/conversation/engine.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/examples/code_evolution.py src/substrate/examples/conversation/engine.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/examples/test_code_evolution.py tests/examples/test_code_evolution_declared.py tests/examples/code_evolution/test_code_evolution_join.py tests/examples/conversation/test_conversation_engine.py tests/examples/conversation/test_conversation_declared.py tests/examples/conversation/test_conversation_demos.py -q`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; the comparison regenerates `debate`, `intel_asymmetry`, `natural_conversation`, `natural_conversation_bare` and `prisoners_dilemma` among its twelve, and the plan (pass 4) names the conversation examples as configurations of this engine.
+- No record changes by design; `debate`, `intel_asymmetry`, `natural_conversation`, `natural_conversation_bare` and `prisoners_dilemma` are among the twelve run records, and the plan (pass 4) names the conversation examples as configurations of this engine. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

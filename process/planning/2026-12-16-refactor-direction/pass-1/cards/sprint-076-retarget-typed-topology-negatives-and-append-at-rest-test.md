@@ -147,18 +147,17 @@ from substrate.topology.exceptions import RegistrationError
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check tests/kernel/typed_topology_negatives.py tests/kernel/test_append_at_rest.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check tests/kernel/typed_topology_negatives.py tests/kernel/test_append_at_rest.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/kernel/test_append_at_rest.py tests/kernel/test_typed_topology.py -q`
+
+No project `mypy` command: both changed files are under `tests/`, and `mypy` checks `src/substrate` only; `tests/kernel/test_typed_topology.py` runs its own `mypy --strict` over the negatives file.
 
 ## observation contract
 
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/kernel/test_append_at_rest.py -q` reports `7 passed`.
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/kernel/test_typed_topology.py -q -k test_four_wiring_mistakes_rejected_by_mypy` reports `1 passed`: `mypy --strict` over the negatives file still fails, and still prints the four messages the test looks for.
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- No record changes by design. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

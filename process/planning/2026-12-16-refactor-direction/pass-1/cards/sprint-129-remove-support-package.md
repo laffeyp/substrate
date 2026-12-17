@@ -134,19 +134,16 @@ source_modules = [
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
 - `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests research/tests --collect-only -q`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/kernel tests/library tests/topology tests/record tests/test_public_api.py tests/command_line tests/conformance/test_conformance.py tests/test_installed_public_examples.py -q`
-- `uv run --locked --extra dev --python 3.12 substrate conformance --no-perf`
+
+The card deletes its one Python file and edits no other, so there is no changed file for `ruff` or `mypy` to check (direction 25). `lint-imports` stays: the card changes the import-linter contracts. The `--collect-only` command runs no test; it imports every test module, so an importer of the removed package fails it.
 
 ## observation contract
 
 - `uv run --locked --extra dev --python 3.12 lint-imports` ends with the line `Contracts: 8 kept, 0 broken.`
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- No record changes by design. Conformance, the run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

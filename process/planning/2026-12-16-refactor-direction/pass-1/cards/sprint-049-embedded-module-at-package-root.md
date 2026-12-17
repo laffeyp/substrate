@@ -131,18 +131,14 @@ __all__ = [
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
-- `uv run --locked --extra dev --python 3.12 python scripts/check_package_names.py`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/embedded.py src/substrate/producer/embedded.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/embedded.py src/substrate/producer/embedded.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/embedded.py src/substrate/producer/embedded.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/library/test_composition.py tests/kernel/test_to_registration.py tests/kernel/test_error_hierarchy.py tests/test_public_api.py tests/test_installed_public_examples.py -q`
-- `uv run --locked --extra dev --python 3.12 substrate conformance --no-perf`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; a `RunStarted` manifest names a Producer by its `__qualname__`, which holds no module path.
+- No record changes by design; a `RunStarted` manifest names a Producer by its `__qualname__`, which holds no module path. The run records, the full suite and the project-wide gates (`scripts/check_package_names.py` and conformance among them) are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 
@@ -155,7 +151,7 @@ Each from the repository root, each returns 0:
 - The re-export lists the private `_inner_root_from_input` because `tests/library/test_composition.py:383-387` imports it from the old path, and `EmbeddedSubstrate` because line 13 of that test does. `ExportRule` is the module's one other public name.
 - Four files outside the chunk import `substrate.producer.embedded` (`src/substrate/conformance/run_checks.py`, `src/substrate/examples/spec_references/codesynth.py`, `tests/kernel/test_to_registration.py`, `tests/library/test_composition.py`); they move in sprints 054–108. `src/substrate/__init__.py` moves in sprint 114.
 - The import contracts do not name `substrate.embedded` yet; sprint 050 names it. Until then the contracts constrain only the modules they list, and no listed core module imports the new one.
-- Conformance check 7 runs an embedded run; the conformance command is in the list for that reason. `tests/test_installed_public_examples.py` builds and installs the wheel, which must now carry `embedded.py`.
+- Conformance check 7 runs an embedded run; it runs at chunk close, and `tests/library/test_composition.py` covers the embedded run here. `tests/test_installed_public_examples.py` builds and installs the wheel, which must now carry `embedded.py`.
 
 ## self-review checklist
 

@@ -99,17 +99,16 @@ from substrate.producer import Producer
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check tests/agents/tool_loop/test_tool_output_caps.py tests/agents/tools/test_inspect_record.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check tests/agents/tool_loop/test_tool_output_caps.py tests/agents/tools/test_inspect_record.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/agents/tool_loop/test_tool_output_caps.py tests/agents/tools/test_inspect_record.py -q`
+
+No `mypy` command: both changed files are under `tests/`, and `mypy` checks `src/substrate` only.
 
 ## observation contract
 
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/agents/tool_loop/test_tool_output_caps.py tests/agents/tools/test_inspect_record.py -q` reports `29 passed` on a machine with `sips` (macOS), as at `bac064fc`: six cases in the first file and 23 in the second. Where `sips` is absent, `test_read_image_stores_pixels_in_blob_not_inline` is skipped by its `requires_sips` mark, as it is before this card, and the command reports `28 passed, 1 skipped` and still returns 0.
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- No record changes by design. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

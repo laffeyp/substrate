@@ -141,18 +141,17 @@ assert result is bool
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check tests/kernel/test_typed_topology.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check tests/kernel/test_typed_topology.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/kernel/test_typed_topology.py -q`
+
+No `mypy` command: the changed file is under `tests/`, and `mypy` checks `src/substrate` only.
 
 ## observation contract
 
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/kernel/test_typed_topology.py -q` reports `11 passed`: four import-order cases (two first modules, each with and without a bare package) and seven other tests. Before this card the file reported fifteen; the four cases fewer are the cases that imported `substrate.predicate.definition`, `substrate.trigger.context` or `substrate.trigger.definition` first, with and without a bare package, modules that cards 122 and 123 remove.
 - The same command, run again after cards 122, 123, 125 and 128 (each lists it in its own observation contract), reports `11 passed`.
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- No record changes by design. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

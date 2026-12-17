@@ -101,16 +101,14 @@ from ..exceptions import (
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/record/blobstore.py src/substrate/record/framing.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/record/blobstore.py src/substrate/record/framing.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/record/blobstore.py src/substrate/record/framing.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/record/test_blob_claim_check.py tests/record/test_blob_path_traversal.py tests/record/test_framing.py tests/record/test_damage_inside_a_record.py -q`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; every frame is built and checked by the same code.
+- No record changes by design; every frame is built and checked by the same code. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

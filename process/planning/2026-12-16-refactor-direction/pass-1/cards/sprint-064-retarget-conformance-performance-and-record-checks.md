@@ -150,18 +150,14 @@ from ..view import KindCount
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/conformance/performance.py src/substrate/conformance/record_checks.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/conformance/performance.py src/substrate/conformance/record_checks.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/conformance/performance.py src/substrate/conformance/record_checks.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/conformance/test_conformance.py tests/conformance/test_performance.py -q`
-- `uv run --locked --extra dev --python 3.12 substrate conformance --no-perf`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 substrate conformance --no-perf` returns 0 with no check failed; at `2f3fb7fc` its summary reads 15 passed, 0 failed, 1 deferred, 1 skipped (inventory, the state of the gates). Checks 10 to 17 run from `record_checks.py`.
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- `tests/conformance/test_conformance.py` covers the checks `record_checks.py` defines (checks 10 to 17). No record changes by design. The `substrate conformance --no-perf` command, the run records, the full suite and the project-wide gates are run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

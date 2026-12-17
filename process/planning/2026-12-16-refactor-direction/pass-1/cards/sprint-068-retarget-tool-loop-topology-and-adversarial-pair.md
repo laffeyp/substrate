@@ -143,16 +143,14 @@ from substrate.view import kind_buffer
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/topologies/tool_loop/topology.py src/substrate/examples/adversarial_pair.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/topologies/tool_loop/topology.py src/substrate/examples/adversarial_pair.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/topologies/tool_loop/topology.py src/substrate/examples/adversarial_pair.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/agents/tool_loop/test_tool_loop.py tests/agents/tool_loop/test_tool_loop_declared.py tests/examples/test_adversarial_pair.py tests/examples/test_examples_are_declarations.py -q`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design; `adversarial_pair` is one of the twelve records the comparison regenerates (run at `888e2f70`, it prints `ok   adversarial_pair`), and the derived names in it (`kind-buffer-artifact`, `find-on-artifact`) come from the same `kebab` over the same class and function names. The tool loop is not among the twelve; its tests in the command list cover it.
+- No record changes by design; `adversarial_pair` is one of the twelve run records, and the derived names in it (`kind-buffer-artifact`, `find-on-artifact`) come from the same `kebab` over the same class and function names. The tool loop is not among the twelve; its tests in the command list cover it. The run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 

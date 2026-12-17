@@ -140,17 +140,14 @@ from .view import (
 
 Each from the repository root, each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check .`
-- `uv run --locked --extra dev --python 3.12 ruff format --check .`
-- `uv run --locked --extra dev --python 3.12 mypy`
-- `uv run --locked --extra dev --python 3.12 lint-imports`
-- `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check`
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/__init__.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/__init__.py`
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/__init__.py`
 - `uv run --locked --extra dev --python 3.12 python -m pytest tests/test_public_api.py tests/kernel/test_error_hierarchy.py tests/kernel/test_typed_topology.py tests/library/test_composition.py tests/command_line/test_main_module.py -q`
-- `uv run --locked --extra dev --python 3.12 substrate conformance --no-perf`
 
 ## observation contract
 
-- `uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py` returns 0 and its last line reads `12 of 12 records match their committed form`. No record changes by design.
+- No record changes by design. Conformance, the run records, the full suite and the project-wide gates are compared and run at chunk close (checklist G), not by this card (direction 25).
 
 ## done criteria
 
