@@ -348,3 +348,51 @@ They hold 8,906 lines (`wc -l`).
 **Commands run at `888e2f70`, each exiting 0** (checklist C11; the deck's "Checklist C on the 28 cards of chunk 1c" gives the figures): `ruff check .`, `ruff format --check .`, `mypy`, `lint-imports`, `python scripts/strip_comments.py --check`, `bash scripts/check_string_loads.sh`, `substrate conformance --no-perf`, `python scripts/diff_regenerated_records.py`, `python scripts/run_tool_agent.py --help`, `python -m pytest tests research/tests --collect-only -q`, and `python -m pytest` over the 81 test files the cards name.
 
 No 1c card changes a file of chunk 1 or `pyproject.toml`, and none changes a substrate-ui file.
+
+## Chunk 1d — files read
+
+*2026-12-16, at substrate `bac064fc` (source as at `2f3fb7fc`). Checklist items K4 and A2 for cards 082–108, 121, 130 and 131. Typed by the chunk 1d supervisor; no other agent was started, no program wrote or filled any part of a card, and no edit was applied by script.*
+
+### Searches (each from the substrate repository root)
+
+| # | Finds | Command |
+| --- | --- | --- |
+| D1 | the files under `tests`, `research` and `scripts` whose import lines name an old chunk-1 path | `git grep -lE '^ *(from\|import) (substrate\._support\|substrate\.(predicate\.definition\|producer\.(definition\|embedded\|failure)\|view\.(definition\|standard)\|trigger\.(context\|definition)))' -- tests research scripts`, each path then looked up in `DECK-chunk-1.md` |
+| D2 | the remaining `RegistrationError` imports from a module that does not define it | `git grep -nE '(from\|import) +\.\.?_support\|definition import .*RegistrationError\|registration import .*RegistrationError' -- tests research scripts` |
+| D3 | what reads `docs/api.md`, `docs/architecture/` or the working agreement | `git grep -nE 'api\.md\|architecture/\|WORKING_AGREEMENT' -- tests scripts research src pyproject.toml .githooks` |
+| D4 | each test file's collected count | `python -m pytest tests research/tests --collect-only -q`, the ids cut at `::` and counted per file |
+
+What they printed: D1, 69 files, every one in a row of 054–108. D2, seven lines: the four files "Chunk 1c corrections" left (082, 087 twice, 090) and three that 076, 080 and 081 already cover. D3: `tests/test_public_api.py` reads `docs/api.md` (its `###` headings); nothing reads the two architecture documents or the registry. D4: the per-file counts the cards' observation contracts give.
+
+### Probe (K3)
+
+One, after the cards were typed: a shell loop that took each "Old" block of cards 082–108, 121, 130 and 131 and looked for each of its lines, whole, in the files the card names (`grep -xF`). It printed nothing missing. It supplied no card text; it checked text already typed.
+
+### Files read
+
+**Directions, plan, process, in full.** `process/planning/2026-12-16-refactor-direction/DIRECTIONS-2026-12-16.md`; `PLAN-2026-12-16-refactor-direction-r4.md`; `PROCESS-2026-12-16-pass-to-sprint-cards-r4.md`; `pass-1/CHUNKS.md`; `pass-1/INVENTORY-chunk-1.md`; `pass-1/DECK-chunk-1.md`.
+
+**The kit, in full.** `../sdd-kit-3/AGENTS.md`; `../sdd-kit-3/templates/SPRINT_CARD.md`; `../sdd-kit-3/CLAUDE.md`.
+
+**The cards.** In full: `sprint-081-…`, `sprint-122-…`, `sprint-128-…`. Read for one fact each, by `grep` or `sed -n` on the lines named: `sprint-005-…` (line 98, `__all__` of `encoding.py`), `sprint-006-…` (lines 14–20 and 73, `NonCanonicalValueError` imported back by `encoding.py`), `sprint-012-…` (lines 16, 43, 73, 90–104, the two embedded exceptions), `sprint-049-…` (lines 42–128, the names `substrate.embedded` holds), `sprint-053-…` (lines 45, 114–148 and 230, `__getattr__` and its `globals()` store). The other cards of 001–081 and 109–129 were not read in full by this supervisor; the 1d cards depend on them through the deck's tables, "Chunk 1b corrections" and "Chunk 1c corrections", which were read in full.
+
+**The 53 files cards 082–108 change, each in full before its card was written.**
+
+- `tests/kernel/` (21): `test_failure_frames.py`, `test_inject_event.py`, `test_input_check.py`, `test_input_isolation.py`, `test_lifecycle_structs.py`, `test_liveness.py`, `test_locking.py`, `test_on_failure.py`, `test_producer_runs_from_declaration.py`, `test_producer_timeout_error.py`, `test_resume.py`, `test_robustness_failures.py`, `test_robustness_ingestion.py`, `test_robustness_storage_and_cooldown.py`, `test_routes.py`, `test_run_finalised_is_terminal.py`, `test_runtime.py`, `test_runtime_liveness.py`, `test_to_registration.py`, `test_vocabulary_parity.py`, `test_typed_topology.py` (also card 121's).
+- `tests/library/` (2): `test_composition.py`, `test_joins.py`.
+- `tests/command_line/` (3): `test_command_line.py`, `test_failure_surfacing.py`, `test_main_module.py`.
+- `tests/agents/` (4): `models/test_command_line_responder_errors.py`, `models/test_metering.py`, `tool_loop/test_tool_output_caps.py`, `tools/test_inspect_record.py`.
+- `tests/record/` (18): `test_blob_claim_check.py`, `test_damage_inside_a_record.py`, `test_encoding.py`, `test_framing.py`, `test_graph.py`, `test_inspect.py`, `test_read_first_envelope.py`, `test_read_last_envelope.py`, `test_read_range.py`, `test_record_integrity.py`, `test_record_read_model.py`, `test_record_sources_agree.py`, `test_record_writer.py`, `test_replay.py`, `test_runs_on_a_record.py`, `test_sidecar.py`, `test_topology_manifest.py`, `test_unsupported_frame_version.py`.
+- `research/tests/` (5): `assay/test_assay_control_plane.py`, `assay/test_assay_grader_error_and_qualifiers.py`, `assay/test_assay_realmodel.py`, `assay/test_run_suite_with_salvage.py`, `swebench/solver/test_swebench_localize.py`.
+
+**The four documents cards 130 and 131 change, each in full.** `docs/architecture/topology-and-runtime.md` (124 lines), `docs/architecture/public-api-migration.md` (81), `docs/api.md` (780), `process/WORKING_AGREEMENT.md` (413).
+
+**Read in part, for one fact each. No 1d card changes any of these.**
+
+- `tests/test_public_api.py`, all 27 lines (what it reads of `docs/api.md`).
+- `src/substrate/trigger/__init__.py`, lines 30–60 (`__getattr__` stores what it serves in the module's globals; card 121).
+- `src/substrate/_support/limits.py` line 25, `src/substrate/_support/kinds.py` lines 24 and 33, `src/substrate/_support/names.py` lines 15–24, by `grep` (`INITIAL_TRIGGER_ID`, `VOCAB_VERSION`, `RESERVED_PREFIX`, the naming functions; cards 091, 105).
+
+**Commands run at `bac064fc`, each exiting 0:** `python -m pytest` over the 53 test files of 082–108 (`421 passed`); `python -m pytest tests research/tests --collect-only -q`.
+
+No 1d card changes a file of chunk 1, `pyproject.toml` or a substrate-ui file.

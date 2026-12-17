@@ -2,7 +2,9 @@
 
 *2026-12-16. Checklist items B4 and C. Written against substrate `2f3fb7fc` and substrate-ui `ca6087b5`, from `INVENTORY-chunk-1.md`. Cards are in `cards/`. Every card was typed by the card-writing supervisor; no program wrote, laid out or filled any part of one, and no other agent was started.*
 
-**State of the deck: 101 cards are written (001–081, 109–120, 122–129); 30 are not (082–108, 121, 130, 131).** Chunk 1a wrote 001–044. Chunk 1b wrote 045–053, 109–120 and 122–129 on 2026-12-16 at substrate `93d58d4c`, whose source is that of `2f3fb7fc`; they change only files of chunk 1 and `pyproject.toml`, all read in full, and quote each file as cards 001–044 and the earlier 1b cards leave it. Chunk 1c wrote 054–081 on 2026-12-16 at substrate `888e2f70`, whose source is again that of `2f3fb7fc`; they change 56 files outside the chunk, two a card, each read in full, and no earlier card changes any of the 56. The 30 unwritten cards change files outside the chunk (53 importers, three documents, one test); they are listed below, each with its kind and its files, and must be written by a card-writing supervisor that has read each file a card names. Cards 001–044 leave the library working and every gate green on their own. Cards 045–053 do the same on top of them. Cards 109–114 need 046–053; cards 115–129 need the outside importers moved first (054–108) and, from 122 on, card 121.
+**State of the deck: all 131 cards are written (001–131).** Chunk 1d wrote 082–108, 121, 130 and 131 on 2026-12-16 at substrate `bac064fc`, whose source is that of `2f3fb7fc`; they change 53 importers outside the chunk, `tests/kernel/test_typed_topology.py` a second time (121, after 092), two architecture documents, `docs/api.md` and `process/WORKING_AGREEMENT.md`, each read in full (table "Written by chunk 1d", and "Chunk 1d corrections"). The paragraph that follows is the state as chunk 1c left it.
+
+**State of the deck before chunk 1d: 101 cards are written (001–081, 109–120, 122–129); 30 are not (082–108, 121, 130, 131).** Chunk 1a wrote 001–044. Chunk 1b wrote 045–053, 109–120 and 122–129 on 2026-12-16 at substrate `93d58d4c`, whose source is that of `2f3fb7fc`; they change only files of chunk 1 and `pyproject.toml`, all read in full, and quote each file as cards 001–044 and the earlier 1b cards leave it. Chunk 1c wrote 054–081 on 2026-12-16 at substrate `888e2f70`, whose source is again that of `2f3fb7fc`; they change 56 files outside the chunk, two a card, each read in full, and no earlier card changes any of the 56. The 30 unwritten cards change files outside the chunk (53 importers, three documents, one test); they are listed below, each with its kind and its files, and must be written by a card-writing supervisor that has read each file a card names. Cards 001–044 leave the library working and every gate green on their own. Cards 045–053 do the same on top of them. Cards 109–114 need 046–053; cards 115–129 need the outside importers moved first (054–108) and, from 122 on, card 121.
 
 ## What the chunk looks like when pass 1 ends
 
@@ -158,7 +160,44 @@ Kind: retarget, every one. Each changes the two files its row names, and only im
 
 The file-to-card mapping is the one chunk 1a planned: no file moved to another card. The 28 cards are independent of one another; each can run in any order among them once 053 has run.
 
-### Not written: 082–108, 121, 130, 131
+### Written by chunk 1d: 082–108, 121, 130, 131
+
+Kind: retarget, every one (130 and 131 on documents). 082–108 change import lines, and in 093 and 094 the same text inside strings a test writes out as a module; each changes the files its row names. The file-to-card mapping is chunk 1a's; no file moved to another card. Every card runs after 053; 121 runs after 120 and before 122; 130 and 131 run after 129.
+
+| Id | Slug | Files | Prerequisites |
+| --- | --- | --- | --- |
+| 082 | retarget-failure-frames-and-inject-event-tests | `tests/kernel/test_failure_frames.py`, `tests/kernel/test_inject_event.py` | 004, 010, 046, 051 |
+| 083 | retarget-input-check-and-input-isolation-tests | `tests/kernel/test_input_check.py`, `tests/kernel/test_input_isolation.py` | 001, 004, 046, 047, 051 |
+| 084 | retarget-lifecycle-structs-and-liveness-tests | `tests/kernel/test_lifecycle_structs.py`, `tests/kernel/test_liveness.py` | 002, 005, 051 |
+| 085 | retarget-locking-and-on-failure-tests | `tests/kernel/test_locking.py`, `tests/kernel/test_on_failure.py` | 001, 013, 015, 051 |
+| 086 | retarget-producer-runs-from-declaration-and-timeout-error-tests | `tests/kernel/test_producer_runs_from_declaration.py`, `tests/kernel/test_producer_timeout_error.py` | 002, 007, 051 |
+| 087 | retarget-resume-and-robustness-failures-tests | `tests/kernel/test_resume.py`, `tests/kernel/test_robustness_failures.py` | 004, 010, 046, 051 |
+| 088 | retarget-robustness-ingestion-and-storage-tests | `tests/kernel/test_robustness_ingestion.py`, `tests/kernel/test_robustness_storage_and_cooldown.py` | 001, 003, 005 |
+| 089 | retarget-routes-and-run-finalised-is-terminal-tests | `tests/kernel/test_routes.py`, `tests/kernel/test_run_finalised_is_terminal.py` | 002, 051 |
+| 090 | retarget-runtime-and-runtime-liveness-tests | `tests/kernel/test_runtime.py`, `tests/kernel/test_runtime_liveness.py` | 002, 010, 051 |
+| 091 | retarget-to-registration-and-vocabulary-parity-tests | `tests/kernel/test_to_registration.py`, `tests/kernel/test_vocabulary_parity.py` | 002, 049, 051 |
+| 092 | retarget-typed-topology-imports-and-composition-tests | `tests/kernel/test_typed_topology.py` (imports only), `tests/library/test_composition.py` | 004, 046, 047, 049, 051 |
+| 093 | retarget-joins-and-command-line-tests | `tests/library/test_joins.py`, `tests/command_line/test_command_line.py` | 004, 046, 047, 051 |
+| 094 | retarget-failure-surfacing-and-main-module-tests | `tests/command_line/test_failure_surfacing.py`, `tests/command_line/test_main_module.py` | 051 |
+| 095 | retarget-command-line-responder-errors-and-metering-tests | `tests/agents/models/test_command_line_responder_errors.py`, `tests/agents/models/test_metering.py` | 001, 051 |
+| 096 | retarget-tool-output-caps-and-inspect-record-tests | `tests/agents/tool_loop/test_tool_output_caps.py`, `tests/agents/tools/test_inspect_record.py` | 005, 051 |
+| 097 | retarget-blob-claim-check-and-damage-inside-a-record-tests | `tests/record/test_blob_claim_check.py`, `tests/record/test_damage_inside_a_record.py` | 001, 003, 004, 046, 047, 051 |
+| 098 | retarget-encoding-and-framing-tests | `tests/record/test_encoding.py`, `tests/record/test_framing.py` | 001, 005, 006 |
+| 099 | retarget-graph-and-inspect-tests | `tests/record/test_graph.py`, `tests/record/test_inspect.py` | 001, 047, 051 |
+| 100 | retarget-read-first-and-read-last-envelope-tests | `tests/record/test_read_first_envelope.py`, `tests/record/test_read_last_envelope.py` | 002, 051 |
+| 101 | retarget-read-range-and-record-integrity-tests | `tests/record/test_read_range.py`, `tests/record/test_record_integrity.py` | 001, 002, 003, 051 |
+| 102 | retarget-record-read-model-and-record-sources-agree-tests | `tests/record/test_record_read_model.py`, `tests/record/test_record_sources_agree.py` | 001–004, 046, 047, 051 |
+| 103 | retarget-record-writer-and-replay-tests | `tests/record/test_record_writer.py`, `tests/record/test_replay.py` | 001, 003, 051 |
+| 104 | retarget-runs-on-a-record-and-sidecar-tests | `tests/record/test_runs_on_a_record.py`, `tests/record/test_sidecar.py` | 002, 051 |
+| 105 | retarget-topology-manifest-and-unsupported-frame-version-tests | `tests/record/test_topology_manifest.py`, `tests/record/test_unsupported_frame_version.py` | 001, 002, 003 |
+| 106 | retarget-assay-control-plane-and-grader-error-tests | `research/tests/assay/test_assay_control_plane.py`, `research/tests/assay/test_assay_grader_error_and_qualifiers.py` | 051 |
+| 107 | retarget-assay-realmodel-and-run-suite-with-salvage-tests | `research/tests/assay/test_assay_realmodel.py`, `research/tests/assay/test_run_suite_with_salvage.py` | 051 |
+| 108 | retarget-swebench-localize-test | `research/tests/swebench/solver/test_swebench_localize.py` | 051; its last assertion needs 054–107 |
+| 121 | typed-topology-import-test-names-the-part-modules | `tests/kernel/test_typed_topology.py` | 048, 052, 053, 092, 109 |
+| 130 | architecture-documents-name-the-part-modules | `docs/architecture/topology-and-runtime.md`, `docs/architecture/public-api-migration.md` | 049, 125–129 |
+| 131 | api-document-and-registry-name-the-new-homes | `docs/api.md`, `process/WORKING_AGREEMENT.md` | 001–013, 049, 125–130 |
+
+### Not written: 082–108, 121, 130, 131 (the rows as chunk 1a planned them; all are now written, table above)
 
 **045–053 — new homes for the packages that become modules (written by chunk 1b; table above).** Chunk-1 files and `pyproject.toml` only. Each needs cards 001–044 to have run, because each quotes those files as they then stand.
 
@@ -280,7 +319,7 @@ The rows above are the 87 cards as chunk 1a planned them; 57 of them are now wri
 | E5 `producer/__init__.py` | 015 |
 | P1 `predicate/` | 048, 109, 122, 125 |
 | P2 `view/` | 045–047, 123, 124, 127 |
-| P3 `trigger/` | 052, 053, 109, 122, 123, 128; 121 (not written) |
+| P3 `trigger/` | 052, 053, 109, 121, 122, 123, 128 |
 | P4 `termination/` | none: it stays a package (Settled 2) |
 | P5 `producer/` | 013, 015, 049–051, 115, 116, 124, 126 |
 | P6 `topology/` | none: it stays a package (Settled 2); 010 and 031 complete it |
@@ -317,14 +356,16 @@ The rows above are the 87 cards as chunk 1a planned them; 57 of them are now wri
 | D27, D28 | 040 |
 | D31, D32 | 044 |
 | D33 the three bare `__init__.py` | 046, 048, 051 (the fold writes the description, Settled 5: 046 writes a new sentence; 048 and 051 move in the file that holds the sentence 042 wrote) |
-| T1 `test_typed_topology.py` | 092, 121 (not written) |
+| T1 `test_typed_topology.py` | 092, 121 |
 | T2 `test_errors_name_the_value.py:95` | none: the three paths it names do not move |
-| T3 two tests that import a package's submodule by name | 080; 084 (not written) |
+| T3 two tests that import a package's submodule by name | 080; 084 (its `substrate.runtime.lifecycle_events` stays) |
 | T4 `pyproject.toml` contracts | 014, 045, 050, 115–117, 129 |
-| T5 three documents | 130, 131 (not written) |
+| T5 three documents | 130, 131 |
+| the canonical home registry of `process/WORKING_AGREEMENT.md` | 131 |
 | NOTE comments 1–14, 19 | none removes or rewrites one; 013 carries NOTE 14 with `on_failure`; 046, 048, 049 and 051 carry NOTEs 9, 10, 13 and 14 with the files they move, and 125, 126 and 127 carry 10, 14 and 9 again to the root modules |
 | importers inside the chunk | 016–029, 109–114 |
-| importers outside the chunk (109) | 054–081 (56 files); 082–108 (53 files, not written) |
+| importers outside the chunk (109) | 054–081 (56 files); 082–108 (53 files) |
+| the text of a topology module inside a test string, `tests/command_line/test_command_line.py:27,199,300,350` and `tests/command_line/test_failure_surfacing.py:46` ("Chunk 1d corrections", 1) | 093, 094 |
 | `tests/kernel/test_external_event.py:27`, `RegistrationError` taken from `substrate.topology.definition` (found by reading; "Chunk 1c corrections", 1) | 081 |
 | the 6 chunk-1 paths substrate-ui imports | none changes: `substrate`, `substrate.event`, `substrate.runtime.lifecycle_events`, `substrate.termination.recipes`, `substrate.topology.definition`, `substrate.trigger` |
 
@@ -429,6 +470,37 @@ Written by the chunk 1c supervisor, 2026-12-16. No row was wrong in its kind or 
 - **C11.** Run at `888e2f70` and exiting 0: `ruff check .`; `ruff format --check .` (473 files); `mypy` (164 source files); `lint-imports` (8 kept, 0 broken); `python scripts/strip_comments.py --check`; `bash scripts/check_string_loads.sh`; `substrate conformance --no-perf` (15 passed, 0 failed, 1 deferred, 1 skipped); `python scripts/diff_regenerated_records.py` (12 of 12); `python scripts/run_tool_agent.py --help`; `python -m pytest tests research/tests --collect-only -q` (1,489 collected); and pytest over the 81 test files the 28 cards name (533 passed, 1 skipped, the skip being the opt-in floor gate of `tests/conformance/test_performance.py`). The figures the observation contracts of 076–081 quote (`7 passed`, `1 passed`, `18 passed`, `9 passed`, `11 passed`, `3 passed`, `13 passed`) were run and read off at that commit; a retarget changes none of them. **No card has been carried out.** An assertion that can hold only after its card's edit, and after the prerequisite cards have made the new modules, was reasoned from the files and not run: `substrate.exceptions`, `substrate.limits`, `substrate.names`, `substrate.encoding` and `substrate.embedded` do not exist at `888e2f70`. Two probes were run, neither a source of card text: `import substrate.cli.inspect as i` (and `resume`, `run`, `tail`) binds the submodule, not the click command it defines (cards 062, 063); `tests.support.pause_resume`, `tests.support.typed_ensemble`, `tests.record.support` and `tests.kernel.robustness_topologies` import by dotted name from the repository root (cards 074, 075). No card records a count of findings in place of a check; each search is written `sh -c "! grep -q ..."`, which returns 0 when nothing is found.
 - **C12.** No card removes, skips or renames a test. No test in the 56 files names a file or path that these cards move; `tests/kernel/test_errors_name_the_value.py:95` names three files that keep their places, and card 081 asserts the line is unchanged.
 
+## Chunk 1d corrections
+
+Written by the chunk 1d supervisor, 2026-12-16. No row was wrong in its kind; no file changed cards. Each entry says where a card does more than its row, or where the code differs from what the deck led a reader to expect.
+
+1. **093 and 094, four string lines the deck did not list.** "Chunk 1b corrections" (what chunks 1c and 1d need) names two string references in `tests/command_line/test_command_line.py`, lines 199 and 300. Reading the file in full found two more: lines 27 and 350, at column 0 inside the triple-quoted module strings `_PAUSE_RESUME_MODULE` and `_VALIDATE_MODULE`. `tests/command_line/test_failure_surfacing.py:46` is the same kind of line inside `_BROKEN`. Each is `from substrate.producer.definition import Producer`, written to disk and loaded by `substrate run`, `resume` or `validate`; card 124's search over `tests` would find each. Cards 093 and 094 change all five.
+2. **121, how the test keeps its checks.** The row says the test "names the modules `substrate.predicate` and `substrate.trigger` and stops asserting the two file paths". The card also drops the `first_module` cases of the three inner modules (eight cases become four; the file's count goes from 15 to 11) and the per-name owner check, which compared each name with the module that defined it. In their place it checks that the Trigger module's namespace holds each of the eleven names, that `Predicate` is the Predicate module's object, and, new, that under a bare package importing `substrate.trigger` first does not load `substrate.predicate` (Settled 11). The last property is the one card 128 already asserts of `trigger.py`; the card's notes give why each check holds before and after 125 and 128. Checklist C12: the test is changed, not removed, and the cases that go are those naming modules 122 and 123 remove.
+3. **131, the registry is older than this chunk.** Most rows of the canonical home registry name homes earlier refactors moved (`substrate/kernel/...`, `substrate/agents/...`, `substrate/record_views/...`, `substrate/language/...`, `substrate/views.py`, `substrate/failure.py`, `substrate/composition.py`). The deck's row asks for "the canonical home registry rows for the homes this chunk moved", and card 131 changes those: twelve rows (61, 63, 69, 70, 72, 88, 115–117, 125, 126, 133) and two lines that name a moved home (80, `VOCAB_VERSION`; 233, the encoding module in the rfc8785 bridge). The other stale rows are left; they name no module chunk 1 moves, and correcting them belongs to the pass that owns each concern (chunk 2 for `record/`, `models/`, `tools/`, `topologies/`, `examples/`).
+4. **098, `NonCanonicalValueError` stays with `substrate.encoding`.** `tests/record/test_encoding.py:9-14` imports it with three encoding functions. Card 006 defines the class in `substrate.exceptions` and has `substrate.encoding` import it back as `NonCanonicalValueError as NonCanonicalValueError`. Card 098 keeps the four names in one import from `substrate.encoding`, as the deck's rule for 054–108 maps `._support.encoding` to `substrate.encoding`; the class is one object either way.
+5. **096 and 107, counts that a machine can change.** `tests/agents/tool_loop/test_tool_output_caps.py` skips one test where `sips` is absent, and `research/tests/assay/test_assay_realmodel.py` skips both of its tests where a local Ollama model is not reachable. At `bac064fc`, on the machine the cards were written on, all ran and passed. Each card's observation contract states both outcomes; the pytest command exits 0 in either. Card 107 adds a `--collect-only` assertion so the changed import is checked where the model is absent.
+6. **108, the end-of-range search.** Card 108 carries one assertion that holds only after 054–108 have all run: no import line under `tests`, `research` or `scripts` names an old chunk-1 path. At `bac064fc` the same search lists 69 files, every one in a row of 054–108 (checked by matching each path against this deck).
+
+**What the remove and move cards need from these cards.**
+
+- After 082–108 run, no file under `tests` or `research` names `substrate._support`, `substrate.producer.definition`, `substrate.producer.embedded`, `substrate.producer.failure`, `substrate.view.definition`, `substrate.view.standard`, `substrate.trigger.context` or `substrate.predicate.definition` as an import or as text, except `tests/kernel/test_typed_topology.py`, whose strings card 121 changes. Cards 115, 116, 118–120 and 122–124 find nothing in them.
+- After 121, `tests/kernel/test_typed_topology.py` reports `11 passed`. Cards 122, 123, 125 and 128 run it in their observation contracts.
+- 130 and 131 change no code; they run after 129 so that every path they name exists.
+
+## Checklist C on the 30 cards of chunk 1d
+
+- **C1–C2, C10.** Each card has one scope paragraph naming one change and one checkable property, every section of `../sdd-kit-3/templates/SPRINT_CARD.md`, a signal contract that reads "None — behavior-preserving", and its six self-review boxes ticked.
+- **C3.** No card changes more than two files. 108 and 121 change one; the other 28 change two. Twenty-seven cards change test files: import lines only, except 093 and 094 (the same import as text in a test's module string) and 121 (the import-order test, for the reason row 121 gives).
+- **C4.** Every old line a card quotes was read from the file at `bac064fc` with the file open in full. No card before 082 changes any of these files; 121 quotes lines 092 does not touch. A probe, run after the cards were typed and supplying no card text, matched every quoted old line of 082–108, 121, 130 and 131 with a whole line of the file the card names (`grep -xF`), and found none missing.
+- **C5.** No card creates a path.
+- **C6.** Every file a card names exists at `bac064fc`; every module a new line imports is created by a prerequisite card.
+- **C7–C8.** Every content assertion is a `grep`, `sed -n`, `test`, `sh -c` or `python -m pytest --collect-only` line. Every card lists `ruff check .`, `ruff format --check .`, `mypy`, `lint-imports` and `python scripts/strip_comments.py --check` under `uv run --locked --extra dev --python 3.12`, and the test files that import or run what it changes; 130 and 131 run `tests/test_public_api.py`.
+- **C9.** Every card names `python scripts/diff_regenerated_records.py` and its expected last line; no card changes a record.
+- **C11.** Run at `bac064fc` and exiting 0: pytest over the 53 test files of 082–108 (`421 passed`, no skip on this machine), and `python -m pytest tests research/tests --collect-only -q`, from which each card's test count was read. The other gates were run by chunk 1c at `888e2f70`, whose source is the same. **No card has been carried out.** An assertion that can hold only after its card's edit and its prerequisites was reasoned from the files and not run. No card records a count of findings in place of a check; each search is written `sh -c "! grep ..."`.
+- **C12.** No card removes or skips a test. Card 121 drops four parametrized cases of one test, each naming a module that cards 122 and 123 remove; the test stays and its other checks stay (correction 2).
+
 ## What the next card-writing session reads first
 
-`INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections" and "Chunk 1c corrections" included; cards 001–081; then, for each card it writes, both files the card names, in full. Cards 082–108, 121, 130 and 131 remain. Cards 109–120 and 122–129 are written and come after them in the order of the deck, except 109–114, which need only 046–053.
+`INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections", "Chunk 1c corrections" and "Chunk 1d corrections" included; cards 001–131. All 131 cards of chunk 1 are written. The next step is checklist R on the deck.
+
+The paragraph chunk 1c left here, kept as written: `INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections" and "Chunk 1c corrections" included; cards 001–081; then, for each card it writes, both files the card names, in full. Cards 082–108, 121, 130 and 131 remain. Cards 109–120 and 122–129 are written and come after them in the order of the deck, except 109–114, which need only 046–053.
