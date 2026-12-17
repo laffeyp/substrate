@@ -92,11 +92,10 @@ The reviewer receives the plan's section for the pass, `pass-N/INVENTORY.md`, `p
 - [ ] **R3. Double coverage.** No instance is covered by more than one card.
 - [ ] **R4. Size.** No card changes more than two files or more than one concept, counted from its artifact contract.
 - [ ] **R5. Chains.** Each card's prerequisites produce the tree it expects. No card modifies a file that does not exist yet, removes an import another file still uses, or creates a path that collides with an existing file or package.
-- [ ] **R6. Contracts.** Every content assertion and command can be run as written and tests what the card claims.
+- [ ] **R6. Contracts.** Every content assertion and command can be run as written and tests what the card claims. Each check passes only on exit 0, never on a count of findings, and no test is removed except under C12.
+
+The reviewing supervisor checks each card-writer's session transcript, once per writer: every file a card changes was read in full (K4), and no program wrote any card text (K3). These are not review items; the cards cannot show them.
 - [ ] **R7.** If nothing is found, the review says so.
-- [ ] **R8. Reading.** Every file a card names or changes is in its chunk's list of files read.
-- [ ] **R9. No program.** No card's text, layout or line edits came from a program's output (K3).
-- [ ] **R10. Checks and tests.** Every command exits 0 (C11); no test is removed except under C12.
 
 The card-writing supervisor fixes each finding in the inventory, the deck or the card, and returns the changed cards for review. Repeat until the review finds nothing. Keep each round's findings and fixes as `pass-N/REVIEW-<date>-rN.md`.
 
