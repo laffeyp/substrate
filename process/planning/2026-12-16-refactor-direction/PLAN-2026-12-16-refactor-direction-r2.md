@@ -319,12 +319,13 @@ Then amend the specs under `substrate/docs/specs/` to match:
 | 31 | substrate-ui `topologies/session/topology_definition.py` | 5 |
 | 32 | substrate-ui `web/app/App.tsx` | 5 |
 
-## Open questions in the comments
+## Settled, not open
 
-- **Comment 31:** a topology as a class (`SessionTopology(Topology)`), a function returning a Topology, or the builder. It needs an answer before pass 4, which sets the reference layout. The precedents:
-  - Keras compares its three styles: "the functional API is higher-level, easier and safer", while "model subclassing provides greater flexibility", and a functional model "is a data structure rather than a piece of code" and so "safely serializable" (keras.io, functional API guide).
-  - PyTorch `nn.Module` registers the parts assigned in `__init__`.
-  - A frozen dataclass subclass validates in `__post_init__`.
-  - LangGraph separates a mutable builder from the compiled runnable.
-- **Comment 3:** answered in pass 3: the Topology declares the Bus, and each `run()` builds that run's state.
-- **Comment 18:** refactor first, or examples first. This plan builds the examples in pass 4, after the forms they use exist.
+The plan leaves no question for the Architect. Every choice inside a pass is settled by the card-writing supervisor on the three grounds of `sdd-kit-3/AGENTS.md` "Resolve-and-record":
+- the Architect's comments;
+- the kit and SDD practice;
+- engineering standards with a named source.
+
+Each settlement is recorded in the pass's `DECK.md`. Among them: names, module placement, the form of a topology (comment 31, within the direction of comments 3 and 5: the Topology holds every part and runs itself), the APIs of the new forms, and the examples added.
+
+The Architect's part is the approvals in the checklist (P1 before card-writing, P3 before dispatch) and any outward act, such as a push or a release.
