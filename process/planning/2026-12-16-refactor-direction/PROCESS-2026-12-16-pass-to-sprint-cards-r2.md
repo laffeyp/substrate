@@ -17,7 +17,7 @@
 
 ## Who does what
 
-- **Card-writing supervisor.** A separate session, on a model of equal or higher capability than the reviewing supervisor's, started fresh for each pass. It reads in full the plan, this checklist, `sdd-kit-3/AGENTS.md`, `sdd-kit-3/templates/SPRINT_CARD.md`, `process/WORKING_AGREEMENT.md` and the code the pass covers. It works checklists A, B and C, and answers builder questions about its cards.
+- **Card-writing supervisor.** A separate session, on a model of equal or higher capability than the reviewing supervisor's, started fresh for each pass. It reads in full the plan, this checklist, the whole of `sdd-kit-3/` (every file except `_prior-2026-10-29/`), `process/WORKING_AGREEMENT.md` and the code the pass covers. It works checklists A, B and C, and answers builder questions about its cards.
 - **Reviewing supervisor.** Works checklist R on the deck. It changes nothing in the cards; it returns findings to the card-writing supervisor until the review finds nothing. Then it stops and reports to the Architect. After the Architect approves, it dispatches the cards one at a time, grades each (checklist E), and closes the pass (checklist G).
 - **Architect.** Nothing starts without the Architect's approval: not the card-writing for a pass, and not the dispatch of its cards.
 - **Builder.** Receives `sdd-kit-3/AGENTS.md` and one card, nothing else (`process/WORKING_AGREEMENT.md`, builder context). Does the card and returns the Signal Report. Asks when a fact is missing; decides nothing the card does not state.
