@@ -38,6 +38,7 @@ encodes `{kind, instance, parent}` with `parent` always present (ProducerRef is 
 `omit_defaults`), matching today's hand-built `{"kind":..,"instance":..,"parent":..}`
 dict.
 """
+from __future__ import annotations
 
 
 """
@@ -46,7 +47,6 @@ dict.
 
 """
 
-from __future__ import annotations
 
 from typing import Any, ClassVar
 
