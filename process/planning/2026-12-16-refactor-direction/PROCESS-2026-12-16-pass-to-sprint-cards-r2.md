@@ -17,11 +17,11 @@
 
 ## Who does what
 
-- **Supervisor.** Holds the full context: the plan, this checklist, the code, the BLACKBOARD, the working agreement. Does checklists A, B and C, grades each card, closes the pass. Cards are not written by subagents, which lack that context (BLACKBOARD, 2026-12-15).
-- **Builder.** Receives `sdd-kit-3/AGENTS.md` and one card, nothing else (`process/WORKING_AGREEMENT.md`, builder context). Does the card and returns the Signal Report. Asks the supervisor when a fact is missing; decides nothing the card does not state.
-- **Reviewer.** Does checklist R. Changes nothing.
+- **Card-writing supervisor.** A separate session, on a model of equal or higher capability than the reviewing supervisor's, started fresh for each pass. It reads in full the plan, this checklist, `sdd-kit-3/AGENTS.md`, `sdd-kit-3/templates/SPRINT_CARD.md`, `process/WORKING_AGREEMENT.md` and the code the pass covers. It works checklists A, B and C, and answers builder questions about its cards.
+- **Reviewing supervisor.** Works checklist R on the deck. It changes nothing in the cards; it returns findings to the card-writing supervisor until the review finds nothing. Then it dispatches the approved cards one at a time, grades each (checklist E), and closes the pass (checklist G).
+- **Builder.** Receives `sdd-kit-3/AGENTS.md` and one card, nothing else (`process/WORKING_AGREEMENT.md`, builder context). Does the card and returns the Signal Report. Asks when a fact is missing; decides nothing the card does not state.
 
-## A — Inventory the pass (supervisor)
+## A — Inventory the pass (card-writing supervisor)
 
 - [ ] **A1.** For each concern the pass covers, copy its wording from the plan into `pass-N/INVENTORY.md`.
 - [ ] **A2.** For each concern, decide how to find every instance in the code, run the search, and write down the exact command and the commit it ran at.
@@ -29,7 +29,7 @@
 - [ ] **A4.** Read the code around the concern for instances the search could not find; list each, with how it was found.
 - [ ] **A5.** Order the instances by the import graph, leaves first: a module before the modules that import it. Write down how the order was worked out.
 
-## B — Cut the cards (supervisor)
+## B — Cut the cards (card-writing supervisor)
 
 - [ ] **B1.** Write every card by hand, one at a time.
 - [ ] **B2.** Give every instance in the inventory exactly one card.
@@ -45,7 +45,7 @@
 
 - [ ] **B4.** Write `pass-N/DECK.md`: every card in order, with its kind, its files and its prerequisites, and a table mapping every inventory instance to its card.
 
-## C — Check each card before it enters the deck (supervisor)
+## C — Check each card before it enters the deck (card-writing supervisor)
 
 Each card is `pass-N/cards/sprint-NNN-<slug>.md`, from `sdd-kit-3/templates/SPRINT_CARD.md`.
 
@@ -60,7 +60,7 @@ Each card is `pass-N/cards/sprint-NNN-<slug>.md`, from `sdd-kit-3/templates/SPRI
 - [ ] **C9.** The observation contract names the run-record comparison. If a record changes by design, the card says which one and why.
 - [ ] **C10.** The template's own self-review checklist is ticked.
 
-## R — Correctness review of the deck (reviewer)
+## R — Correctness review of the deck (reviewing supervisor)
 
 The reviewer receives the plan's section for the pass, `pass-N/INVENTORY.md`, `pass-N/DECK.md`, every card, and read access to the tree at the commit the deck was written against. The rules of the review:
 
@@ -77,16 +77,16 @@ The reviewer receives the plan's section for the pass, `pass-N/INVENTORY.md`, `p
 - [ ] **R6. Contracts.** Every content assertion and command can be run as written and tests what the card claims.
 - [ ] **R7.** If nothing is found, the review says so.
 
-The supervisor fixes each finding in the inventory, the deck or the card, and returns the changed cards to the reviewer. Repeat until the review finds nothing. Keep each round's findings and fixes as `pass-N/REVIEW-<date>-rN.md`.
+The card-writing supervisor fixes each finding in the inventory, the deck or the card, and returns the changed cards for review. Repeat until the review finds nothing. Keep each round's findings and fixes as `pass-N/REVIEW-<date>-rN.md`.
 
-## E — Execute each card (supervisor)
+## E — Execute each card (reviewing supervisor)
 
 - [ ] **E1.** Dispatch the cards in deck order, one at a time, each with `sdd-kit-3/AGENTS.md` and the card.
 - [ ] **E2.** Grade the Signal Report against the signal, artifact and observation contracts.
 - [ ] **E3.** Rerun the card's commands yourself. Commit. Mark the card closed in `pass-N/DECK.md`.
-- [ ] **E4.** If a card fails twice, do not stretch it. Cut it smaller, and send the new cards through C and R.
+- [ ] **E4.** If a card fails twice, do not stretch it. The card-writing supervisor cuts it smaller, and the new cards go through C and R.
 
-## G — Close the pass (supervisor)
+## G — Close the pass (reviewing supervisor)
 
 - [ ] **G1.** The pass's gate from the plan holds.
 - [ ] **G2.** The full test suite passes.
