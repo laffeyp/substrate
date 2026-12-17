@@ -19,10 +19,11 @@ if TYPE_CHECKING:
     from ..producer.definition import Producer
 
 
-# NOTE: This seems a little odd to me here. What does this export? Complete it? Why doesn't it
-# export an actual predicate? .... Whatever is in this file, this is not what a predicate is..... A
-# predicate is a rule over a year. This is like a type and a function... Nothing is modeled here
-# that is an actual predicate As far as I can tell....
+"""
+NOTE: This seems a little odd to me here. What does this export? Complete it? Why doesn't it export an actual predicate?
+.... Whatever is in this file, this is not what a predicate is..... A predicate is a rule over a year. This is like a type and a function... 
+Nothing is modeled here that is an actual predicate As far as I can tell....
+"""
 
 type Predicate[E] = Callable[[Ctx[E]], bool]
 

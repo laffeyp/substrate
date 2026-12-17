@@ -20,10 +20,10 @@ import functools
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-# NOTE: Seems like an odd way to handle error handling. Couldn't all error handling files in this
-# entire repo kind of look the same and be named the same thing? I'm sure there are just common
-# Python conventions for that.... Here a file named failure.py is a bit of a mislead...
-
+"""
+NOTE: Seems like an odd way to handle error handling. Couldn't all error handling files in this entire repo kind of look the same and be named the same thing?
+I'm sure there are just common Python conventions for that.... Here a file named failure.py is a bit of a mislead...
+"""
 
 def on_failure(
     body: Callable[[Any], AsyncIterator[Any]],

@@ -3,5 +3,7 @@
 """Runtime execution: startup, producer supervision, lifecycle, cancellation, pause/resume and
 finalization."""
 
-# NOTE: Why is every init empty.... its hard to find the entry point inside most of these folders
-# what common python conventions are being broken here that I just don't know?
+"""
+    NOTE: Why is every init empty.... its hard to find the entry point inside most of these folders
+    what common python conventions are being broken here that I just don't know?
+"""

@@ -23,16 +23,16 @@ if TYPE_CHECKING:
     from ..record.sidecar import DiagnosticSidecar
     from ..topology.registration import TriggerReg
 
+"""
+NOTE: I think this is another example of the confusion of core concepts here in the codebase. 
+Firing is a property of the Trigger itself, right? Too much of the core concept space has been spread
+into the Runtime - this is part of the Topology. The Topology is an object that can be run. The runtime
+contains the mechanisms for making it run. 
 
-# NOTE: I think this is another example of the confusion of core concepts here in the codebase.
-# Firing is a property of the Trigger itself, right? Too much of the core concept space has been
-# spread into the Runtime - this is part of the Topology. The Topology is an object that can be run.
-# The runtime contains the mechanisms for making it run.
-#
-# BUT: Do we even need the notion of Runtime? why can't the topology run itself, or... why is every
-# topology that is written and a valid topology not an executable program in its own right. Ie,
-# Topology.run(), not Runtime.run(Topology) - Is this the missing piece we need to collapse the idea
-# correctly into actual code?
+BUT: Do we even need the notion of Runtime? why can't the topology run itself, or... why is every topology
+that is written and a valid topology not an executable program in its own right. Ie, Topology.run(), 
+not Runtime.run(Topology) - Is this the missing piece we need to collapse the idea correctly into actual code?
+"""
 class Firing:
     def __init__(
         self,

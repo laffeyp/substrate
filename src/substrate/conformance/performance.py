@@ -26,8 +26,10 @@ dominates per-append cost, was in place) — is defined AGAINST the filtered sha
 the unfiltered worst case.
 """
 
-# NOTE: This comment style above is insane. Very hard to read. Its hard to tell what is in here...
-# conformance to what? is this the right place for these files?
+"""
+NOTE: This comment style above is insane. Very hard to read. Its hard to tell what is in here... conformance to what? 
+is this the right place for these files?
+"""
 from __future__ import annotations
 
 import time

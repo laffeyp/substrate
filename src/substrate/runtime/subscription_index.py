@@ -8,9 +8,10 @@ from collections.abc import Sequence
 
 from ..event import Event, Subscription
 
-
-# NOTE: Here again is the idea of a subscription, which is nowhere in the original specs We need to
-# track down what this really is, and name it accordingly.
+"""
+    NOTE: Here again is the idea of a subscription, which is nowhere in the original specs
+    We need to track down what this really is, and name it accordingly. 
+"""
 class SubscriptionIndex:
     __slots__ = ("_by_kind", "_by_producer")
 
