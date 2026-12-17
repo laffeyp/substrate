@@ -76,29 +76,32 @@ Fix: one form each. The Event encodes and decodes itself. The emitters use the l
 
 **The established way.** One concept, one representation. Fowler names *Inline Class* for a type that duplicates another, *Combine Functions into Class* for the dict helpers around `Event` (`build_envelope`, `from_envelope`, `append_envelope`), and *Replace Primitive with Object* for the dict payloads that the lifecycle Structs already type (refactoring.com/catalog). msgspec, already the project's encoder, gives a Struct its own encoding and decoding (`msgspec.json.encode` / `decode(type=Event)`), so the Event is its own record form.
 
-### 4. Packages with empty `__init__.py` files
+### 4. Empty files
 
-Named by comments 17, 19, 28, and the session `__init__` in 29.
+Named by comments 17, 19, 28, 29. **The rule: no empty file in either codebase.** An `__init__.py` that holds only a license header or a docstring holds nothing, and counts as empty. A folder is a package only if its `__init__.py` states what the package offers: it imports the package's public parts and lists them in `__all__`. A folder that has nothing to state is not a package; its module moves up a level.
 
-**substrate** has 34 `__init__.py` files: 23 hold only a license header or a docstring, 11 have code. The library has 43 directories, and 26 of them hold two modules or fewer. Each part is its own package with one or two modules in it:
-- `predicate/`: `__init__.py` and `definition.py`
-- `view/`: `definition.py`, `standard.py`
-- `trigger/`: `context.py`, `definition.py`
-- `termination/`: `policy.py`, `recipes.py`
-- `producer/`: `definition.py`, `embedded.py`, `failure.py`
-- `topology/`: `builder.py`, `definition.py`, `join.py`, `registration.py`
+**substrate.**
+- **The `__init__.py` files:** 34 in all. 23 hold only a license header or a docstring; 11 have code.
+- **The folders:** the library has 43, and 26 of them hold two modules or fewer.
+- **The parts:** six are packages with one or two modules each. `predicate/` holds `definition.py`; `view/` holds `definition.py` and `standard.py`; `trigger/` holds `context.py` and `definition.py`; `termination/` holds `policy.py` and `recipes.py`; `producer/` holds `definition.py`, `embedded.py` and `failure.py`; `topology/` holds `builder.py`, `definition.py`, `join.py` and `registration.py`. Meanwhile `bus.py`, `event.py` and `route.py` are single modules.
 
-At the same time `bus.py`, `event.py` and `route.py` are single modules at the package root. Three parts are modules and six are packages. That inconsistency is why there are so many `__init__.py` files, and why a folder shows no entry point: the `__init__.py` that opens it holds nothing.
+**substrate-ui.**
+- **The `__init__.py` files:** 32 in its source, with the copies inside the `dist-electron*` bundles excluded. 22 are empty, 8 hold a header or docstring, and 2 have code.
+- **The session topology:** `topologies/session/` holds 23 of them across 28 folders, and 12 of those folders hold two modules or fewer.
+- **The working agreement requires the emptiness:** "`topologies/session/__init__.py` … Empty. Every importer names the module that owns the name it uses" (`WORKING_AGREEMENT.md:284`).
 
-**substrate-ui** has 32 `__init__.py` files in its source (the copies inside `dist-electron*` bundles excluded): 22 empty, 8 with a header or docstring, 2 with code. `topologies/session/` alone has 23 of them, across 28 directories, 12 of which hold two modules or fewer. The working agreement requires the emptiness: "`topologies/session/__init__.py` … Empty. Every importer names the module that owns the name it uses" (`WORKING_AGREEMENT.md:284`).
+**Other empty files.** Ten more, all zero bytes:
+- **substrate:** `src/substrate/py.typed`; `examples/manifests/research_sweep.bundle/per-turn.md` and `best_of_n_verified.bundle/per-turn.md`; two archived logs under `process/archive/root-debris-20260722/`.
+- **substrate-ui:** `tools/globalthis_allowed.txt`; `launch/manifests/pair_coding.bundle/per-turn.md`; `scripts/baselines/entries/.gitkeep`; `topologies/session/prompt_assembly/guidance_bundles/shipped/harness/per-turn.md` and `style.md`.
 
-Python permits an empty `__init__.py` ("In the simplest case, `__init__.py` can just be an empty file", docs.python.org/3/tutorial/modules.html §6.4); it is also where a package states what it offers, through `__all__` and re-exports, as httpx and trio do.
-
-Fix:
-- **substrate:** one module per part at the package root: `producer.py`, `event.py`, `bus.py`, `view.py`, `predicate.py`, `trigger.py`, `route.py`, `termination.py`, `topology.py`, and `record/` for the run record. A package exists only where a folder holds several modules, and its `__init__.py` names its public parts.
-- **substrate-ui:** collapse the session folders that hold one or two modules. Every remaining `__init__.py` names what its package offers. Replace the working-agreement rule at line 284.
-
-**The established way.** Python's own rule: "In the simplest case, `__init__.py` can just be an empty file, but it can also execute initialization code for the package or set the `__all__` variable" (docs.python.org/3/tutorial/modules.html §6.4). Libraries with a curated surface keep implementation in modules and make `__init__.py` the index: httpx re-exports its public names under one `__all__`; trio's `_core/__init__.py` opens with what the namespace is and re-exports from private submodules. A folder with one or two modules is a module, not a package; Fowler's *Collapse Hierarchy* and *Inline Class* apply to structure the same way they apply to types. The fix is the flat layout above, with every remaining `__init__.py` naming its package's parts.
+**Fix.**
+- **substrate layout:** one module per part at the package root: `producer.py`, `event.py`, `bus.py`, `view.py`, `predicate.py`, `trigger.py`, `route.py`, `termination.py`, `topology.py`, and `record/` for the run record.
+- **Packages:** kept only where a folder holds several modules. Each one's `__init__.py` imports and lists its public parts in `__all__`, as httpx and trio do.
+- **substrate-ui session folders:** collapse the ones that hold one or two modules. Every remaining `__init__.py` states its package's parts. Replace the working-agreement rule at line 284.
+- **Empty bundle files and the empty allow-list:** each either gets the content it stands for or goes, with whatever reads it changed to match.
+- **`.gitkeep`:** goes once the folder holds a real file.
+- **`py.typed`:** PEP 561's marker file. It takes content (PEP 561 allows the text `partial`), or it is generated at build time.
+- **Enforcement:** a commit-hook and CI gate fails on any zero-byte file, and on any `__init__.py` that has no `import` and no `__all__`. That keeps the rule held.
 
 ### 5. Names that do not say what the thing is
 
