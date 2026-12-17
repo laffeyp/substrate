@@ -38,15 +38,12 @@ encodes `{kind, instance, parent}` with `parent` always present (ProducerRef is 
 `omit_defaults`), matching today's hand-built `{"kind":..,"instance":..,"parent":..}`
 dict.
 """
+
+
+# NOTE: This also seems like it could be part of the problem - These are fundamental things in here
+# that are actually part of the topology Why would topology lifecyle events live in the runtime????
+
 from __future__ import annotations
-
-
-"""
-    NOTE: This also seems like it could be part of the problem - These are fundamental things in here that are actually part of the topology
-    Why would topology lifecyle events live in the runtime????
-
-"""
-
 
 from typing import Any, ClassVar
 

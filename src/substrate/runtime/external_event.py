@@ -35,11 +35,10 @@ _ENTRY_LABEL = {
     "at_rest": "append_at_rest event",
 }
 
-"""
-    NOTE: This is also an odd confusion of the concept... Producers produce events... there is no
-    need to make up an external event class outside of the core Topology. It should be a standard 
-    producer kind. 
-"""
+
+# NOTE: This is also an odd confusion of the concept... Producers produce events... there is no need
+# to make up an external event class outside of the core Topology. It should be a standard producer
+# kind.
 @dataclass(frozen=True)
 class ExternalEvent:
     event: Any

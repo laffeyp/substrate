@@ -40,13 +40,12 @@ Rules (§20):
     Runtime/writer/admission-queue/log/root, so depth costs real RAM + tasks per level.
     Unbounded is a semantic guarantee, not a claim that depth is free.
 """
+
+# NOTE: This seems like an idea that's also over complicated. The comment above has a lot of detail
+# for something that's like very simple... That tells me that this inner and outer distinction is
+# probably not necessary. It probably just follows from the core substrate ideas... or could be made
+# much simpler.
 from __future__ import annotations
-
-
-"""
-NOTE: This seems like an idea that's also over complicated. The comment above has a lot of detail for something that's like very simple... 
-That tells me that this inner and outer distinction is probably not necessary. It probably just follows from the core substrate ideas... or could be made much simpler. 
-"""
 
 import asyncio
 from collections.abc import AsyncIterator, Callable, Mapping

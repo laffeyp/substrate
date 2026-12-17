@@ -49,10 +49,9 @@ class Initial[In]:
     producer: _Producer[In, Any]
     input: In
 
-"""
-    NOTE: The idea of a Fragment is completely uneccessary. Eventually this will be removed, and we 
-    can just pass arount the Topology itself instead of this indirection. 
-"""
+
+# NOTE: The idea of a Fragment is completely uneccessary. Eventually this will be removed, and we
+# can just pass arount the Topology itself instead of this indirection.
 @_dc(frozen=True)
 class Fragment:
     producers: tuple[_Producer[Any, Any], ...] = ()
@@ -69,11 +68,10 @@ class Fragment:
             routes=tuple(_replace(r, namespace=ns) for r in self.routes),
         )
 
-"""
-    NOTE: here we see that the Topology is still not expressed as simply as possible.
-    some of its parts have been taken away from it, in a sense - the bus for example, should be here.
-    It is part of the topolgy, not part of the runtime. 
-"""
+
+# NOTE: here we see that the Topology is still not expressed as simply as possible. some of its
+# parts have been taken away from it, in a sense - the bus for example, should be here. It is part
+# of the topolgy, not part of the runtime.
 @_dc(frozen=True)
 class Topology:
     producers: tuple[_Producer[Any, Any], ...]

@@ -64,13 +64,13 @@ if TYPE_CHECKING:
 
 _STUCK_QUIESCENT_POLLS = 2
 
-"""
- NOTE: Here the ideas, while functional, still seem to be confused. The bus is part of a topology, its the main 
- way information moves. Here the Registration is the interface to the topology, which is an example
- of the indirection we need to eventually refactor. Bus should have a relationship to Views, Events, Producers
- etc, -- things that really touch the actual Bus need to be modeled as such. It may be that the conceptual map 
- is not yet fully made explicit, but it should be implicit and enumerable from the definitions we already have.
-"""
+
+# NOTE: Here the ideas, while functional, still seem to be confused. The bus is part of a topology,
+# its the main way information moves. Here the Registration is the interface to the topology, which
+# is an example of the indirection we need to eventually refactor. Bus should have a relationship to
+# Views, Events, Producers etc, -- things that really touch the actual Bus need to be modeled as
+# such. It may be that the conceptual map is not yet fully made explicit, but it should be implicit
+# and enumerable from the definitions we already have.
 class Bus:
     def __init__(
         self,
