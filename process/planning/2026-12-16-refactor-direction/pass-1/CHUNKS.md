@@ -221,3 +221,16 @@
 - `src/substrate/topologies/tool_loop/model_step.py`
 - `src/substrate/topologies/tool_loop/tool_runner.py`
 - `src/substrate/topologies/tool_loop/topology.py`
+
+## The first half, cut again (2026-12-16, checklist round 4, A0)
+
+Chunk 1 reached 131 cards: its 47 files, and 109 files outside it that its moves force it to change. One supervisor wrote 44 cards before its context ran out. The first half is now four chunks, each at most about 40 cards. The files of each are the files its cards name in `DECK-chunk-1.md`, rows by card number.
+
+| Chunk | Cards | What | Files its supervisor reads in full |
+| --- | --- | --- | --- |
+| 1a | 001–044 | new homes, retargets inside the chunk, `__init__.py` statements, descriptions | written; the 47 chunk-1 files and `pyproject.toml` |
+| 1b | 045–053, 109–120, 122–129 | fold the part packages, move `embedded.py`, put the chunk's files on their package paths, remove the old places | the 47 chunk-1 files and `pyproject.toml`, as cards 001–044 leave them |
+| 1c | 054–081 | retarget the first half of the 109 outside importers | every file those cards name |
+| 1d | 082–108, 121, 130–131 | retarget the second half of the outside importers; `tests/kernel/test_typed_topology.py`; the architecture documents, `docs/api.md`, the working agreement's registry | every file those cards name |
+
+The chunks run in order. Each supervisor reads the cards written before its chunk.
