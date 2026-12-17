@@ -283,3 +283,68 @@ In full, at `93d58d4c`.
 **Outside the chunk, in part, for one fact each.** `tests/library/test_composition.py`, lines 355–395 (the names it imports from `substrate.producer.embedded`); `.githooks/pre-commit`, its first 80 lines, which end at its `exit $fail` (the gates a commit runs); `scripts/diff_regenerated_records.py`, lines 1–30 (what the comparison is). No 1b card changes any of the three.
 
 No 1b card changes a file outside the 47 and `pyproject.toml`. Each file a 1b card changes was read in full before the card was written; the state a card quotes is that file after the exact edits of cards 001–044 and of the 1b cards before it, worked out by hand.
+
+## Chunk 1c — files read
+
+*2026-12-16, at substrate `888e2f70` (source as at `2f3fb7fc`: `git diff --stat 93d58d4c 888e2f70 -- src tests pyproject.toml scripts research` prints nothing) and substrate-ui `ca6087b5`. Checklist items K4 and A2 for cards 054–081. Typed by the chunk 1c supervisor; no other agent was started, no program wrote or filled any part of a card, and no edit was applied by script.*
+
+### Searches (each from the substrate repository root)
+
+| # | Finds | Command |
+| --- | --- | --- |
+| C1 | every line of the 56 files that names an old chunk-1 path, with its line number | `grep -nE "_support\|predicate\.definition\|producer\.(definition\|embedded\|failure)\|view\.(definition\|standard)\|trigger\.(context\|definition)\|\.registration import\|registration import\|external_event import\|producer import definition\|(predicate\|producer\|view\|trigger) import (definition\|standard\|context\|embedded\|failure)"` over the 56 paths |
+| C2 | a moved exception taken from a module that only passes it on | `git grep -nE "definition import .*RegistrationError" -- '*.py' ':(exclude)process' ':(exclude)docs'`; `git grep -nE "external_event import .*RecordNotAtRestError" -- '*.py' ':(exclude)process' ':(exclude)docs'`; `git grep -lE "registration import .*RegistrationError" -- '*.py' ':(exclude)process' ':(exclude)docs'` |
+| C3 | importers of `producer.failure` | `git grep -nE "producer\.failure\|producer import failure" -- '*.py' ':(exclude)process' ':(exclude)docs'` |
+| C4 | the tests that use a helper or a module a card changes | `grep -rln` over `tests` (and `src`, `scripts` where it says) for `pause_resume`, `typed_ensemble`, `tests.record.support`, `robustness_topologies`, `typed_topology_negatives`, `time_budget`, `first_divergence`, `view_at`, `narrate`, `acquire_lock`, `projections.summary`, `recursive_decomposition`, `spec_references` |
+| C5 | which source files import the library both absolutely and relatively | for each of the 39 source files, `grep -qE "^from substrate[. ]"` and `grep -qE "^from \.+[a-z_.]* import\|^from \. import"` |
+| C6 | the test and helper paths the 28 cards name | `grep -ohE "(tests\|research/tests)/[A-Za-z0-9_/]+\.py"` over the 28 card files, each path then tested with `test -e` |
+
+What they printed:
+
+- C1: 146 lines. All are import lines of the forms the deck's 054–108 paragraph lists, except `tests/kernel/test_cancel_before_start.py:22`, `tests/kernel/test_budget_wall_seconds.py:35` and `tests/kernel/test_errors_name_the_value.py:25`, which name `substrate.testing_support`, and the lines that import `Budget`, `Cap`, `ProducerKindReg`, `append_at_rest` or `ExternalEvent` from a module that keeps them (deck, "Chunk 1c corrections", 4 and 5). No line names an old path inside a string or a comment.
+- C2: one line for the first pattern, `tests/kernel/test_external_event.py:27` (deck, "Chunk 1c corrections", 1). Two for the second: `src/substrate/__init__.py:48` (card 029) and `tests/kernel/test_append_at_rest.py:24` (card 076). Twelve files for the third: three of chunk 1 (`src/substrate/__init__.py`, `runtime/execution.py`, `runtime/external_event.py`; cards 029 and 027), and nine outside it, five of them in cards 062, 063, 069, 076 and 080.
+- C3: three lines: `src/substrate/__init__.py:23` (card 029), `src/substrate/topologies/coding_flow/__init__.py:41` (card 067), `tests/kernel/test_on_failure.py:14` (card 085, chunk 1d).
+- C5: eight files.
+- C6: 86 paths, 81 of them test files; none missing.
+
+### Probes (K3)
+
+Two, both a single `python -c` line typed for the purpose, run on the tree as it stands; neither supplied card text.
+
+- `import substrate.cli.inspect as i, substrate.cli.resume as r, substrate.cli.run as u, substrate.cli.tail as t` then `type(...).__name__` of each: prints `module` four times. A card's assertion may therefore read an imported name off these submodules, although each defines a click command with the submodule's own name.
+- `import tests.support.pause_resume, tests.support.typed_ensemble, tests.record.support, tests.kernel.robustness_topologies` from the repository root: returns 0. The helpers import by dotted name without pytest.
+
+### Files read
+
+**Directions, plan, process, in full.** `process/planning/2026-12-16-refactor-direction/DIRECTIONS-2026-12-16.md`; `PLAN-2026-12-16-refactor-direction-r4.md`; `PROCESS-2026-12-16-pass-to-sprint-cards-r4.md`; `pass-1/CHUNKS.md`; `pass-1/INVENTORY-chunk-1.md`; `pass-1/DECK-chunk-1.md`.
+
+**The kit, in full.** `../sdd-kit-3/AGENTS.md`; `../sdd-kit-3/templates/SPRINT_CARD.md`; `../sdd-kit-3/CLAUDE.md`. No other kit file is cited by a 1c card.
+
+**The cards, in full.** `pass-1/cards/sprint-001-…` to `sprint-053-…`, all 53. Cards 109–129 were not read; no 1c card depends on their text, only on the deck's rows for them.
+
+**The 56 files cards 054–081 change, each in full before its card was written.**
+
+- `src/substrate/record/` (14): `blobstore.py`, `framing.py`, `inputs.py`, `live.py`, `locking.py`, `read_model.py`, `record_reader.py`, `record_writer.py`, `replay.py`, `projections/divergence.py`, `projections/graph.py`, `projections/narration.py`, `projections/provenance.py`, `projections/summary.py`.
+- `src/substrate/cli/` (6): `__init__.py`, `_common.py`, `inspect.py`, `resume.py`, `run.py`, `tail.py`.
+- `src/substrate/conformance/` (3): `performance.py`, `record_checks.py`, `run_checks.py`.
+- `src/substrate/testing_support/` (1): `time_budget.py`.
+- `src/substrate/topologies/` (5): `best_of_n/__init__.py`, `code_review/__init__.py`, `coding_flow/__init__.py`, `tool_loop/tool_runner.py`, `tool_loop/topology.py`.
+- `src/substrate/examples/` (10): `adversarial_pair.py`, `code_evolution.py`, `conversation/engine.py`, `game_of_life.py`, `pair_coding.py`, `recursive_decomposition.py`, `spec_references/codesynth.py`, `spec_references/ensemble.py`, `spec_references/pipeline.py`, `spec_references/walkthrough.py`.
+- `scripts/` (1): `run_tool_agent.py`.
+- `tests/support/` (2): `pause_resume.py`, `typed_ensemble.py`.
+- `tests/record/` (1): `support.py`.
+- `tests/kernel/` (13): `robustness_topologies.py`, `typed_topology_negatives.py`, `test_append_at_rest.py`, `test_attach.py`, `test_budget.py`, `test_budget_wall_seconds.py`, `test_cancel_before_start.py`, `test_cancel_others.py`, `test_cancel_producer.py`, `test_declaration_state_shared.py`, `test_error_hierarchy.py`, `test_errors_name_the_value.py`, `test_external_event.py`.
+
+They hold 8,906 lines (`wc -l`).
+
+**Read in part, for one fact each. No 1c card changes any of these.**
+
+- `pyproject.toml`, lines 125–171 (`[tool.ruff]`: line length 100, the selected rules, no import sorting; `[tool.mypy]`: `files = ["src/substrate"]`) and lines 170–265 (`[tool.importlinter]` and its first four contracts: which layer or list each of the 39 source files stands in).
+- `src/substrate/_support/kinds.py`, lines 20–60 (the values of the kind constants two assertions compare: `substrate.RunFinalised`, `substrate.ProducerCancelled`).
+- `src/substrate/__init__.py`, lines 81–124, and the lines a `grep -n` printed for sixteen names (which names the package root exports, for the cards' `python -c` assertions).
+- `tests/kernel/test_typed_topology.py`, lines 140–175 (how the test runs `mypy --strict` over `typed_topology_negatives.py` and what it looks for; card 076).
+- `tests/conformance/test_performance.py`, lines 1–40, and line 51 by `grep` (its floor gate is opt-in and one test always runs; card 064).
+
+**Commands run at `888e2f70`, each exiting 0** (checklist C11; the deck's "Checklist C on the 28 cards of chunk 1c" gives the figures): `ruff check .`, `ruff format --check .`, `mypy`, `lint-imports`, `python scripts/strip_comments.py --check`, `bash scripts/check_string_loads.sh`, `substrate conformance --no-perf`, `python scripts/diff_regenerated_records.py`, `python scripts/run_tool_agent.py --help`, `python -m pytest tests research/tests --collect-only -q`, and `python -m pytest` over the 81 test files the cards name.
+
+No 1c card changes a file of chunk 1 or `pyproject.toml`, and none changes a substrate-ui file.
