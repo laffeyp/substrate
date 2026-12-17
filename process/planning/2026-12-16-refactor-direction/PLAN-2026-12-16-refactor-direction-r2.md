@@ -266,6 +266,7 @@ Remove every form deprecated in pass 3:
 - the external-event path and `Topology.external`
 - the embedded inner/outer machinery
 - the callable-alias `Predicate`
+- `TopologyBuilder`
 - any remaining compatibility re-export
 
 Then amend the specs under `substrate/docs/specs/` to match:
