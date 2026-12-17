@@ -37,6 +37,9 @@
 17. **Nothing starts without approval.** "Not 'then you dispatch,' 'then you stop.' Nothing starts without my approval."
 18. **The card writer reads the whole kit.** "It needs the full SDD kit." The card writer reads all of `sdd-kit-3/`, except `_prior-2026-10-29/`.
 
+18a. **No helper agents.** "They cannot spin up helper agents. You cannot guarantee what those agents know." A card-writing supervisor starts no agent of any kind. *Overrode:* splitting a pass among subagents the supervisor started itself.
+18b. **A wrong process gives a wrong result.** "If the process is done incorrectly, the final result will be incorrect. We cannot do this again." A deck built with scripts, cut-short reading or lowered checks is deleted, not repaired. *Overrode:* keeping and patching a deck made the wrong way.
+
 ## Settled by the Architect
 
 19. **sdd-kit-3 is the working kit.** "sdd kit 3 is still main for now. k2 was an experiment."
