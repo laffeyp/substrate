@@ -2,7 +2,9 @@
 
 *2026-12-16. Checklist items B4 and C. Written against substrate `2f3fb7fc` and substrate-ui `ca6087b5`, from `INVENTORY-chunk-1.md`. Cards are in `cards/`. Every card was typed by the card-writing supervisor; no program wrote, laid out or filled any part of one, and no other agent was started.*
 
-**State of the deck: all 131 cards are written (001–131).** Chunk 1d wrote 082–108, 121, 130 and 131 on 2026-12-16 at substrate `bac064fc`, whose source is that of `2f3fb7fc`; they change 53 importers outside the chunk, `tests/kernel/test_typed_topology.py` a second time (121, after 092), two architecture documents, `docs/api.md` and `process/WORKING_AGREEMENT.md`, each read in full (table "Written by chunk 1d", and "Chunk 1d corrections"). The paragraph that follows is the state as chunk 1c left it.
+**State of the deck after review (2026-12-16): 141 cards are written (001–141); 12 more are planned and not written (142–153), and the docstring gap of `tests/`, `research/` and `scripts/` is listed and not carded.** Four cards were corrected and ten added; section "Review corrections" says what and why.
+
+**State of the deck before review: all 131 cards are written (001–131).** Chunk 1d wrote 082–108, 121, 130 and 131 on 2026-12-16 at substrate `bac064fc`, whose source is that of `2f3fb7fc`; they change 53 importers outside the chunk, `tests/kernel/test_typed_topology.py` a second time (121, after 092), two architecture documents, `docs/api.md` and `process/WORKING_AGREEMENT.md`, each read in full (table "Written by chunk 1d", and "Chunk 1d corrections"). The paragraph that follows is the state as chunk 1c left it.
 
 **State of the deck before chunk 1d: 101 cards are written (001–081, 109–120, 122–129); 30 are not (082–108, 121, 130, 131).** Chunk 1a wrote 001–044. Chunk 1b wrote 045–053, 109–120 and 122–129 on 2026-12-16 at substrate `93d58d4c`, whose source is that of `2f3fb7fc`; they change only files of chunk 1 and `pyproject.toml`, all read in full, and quote each file as cards 001–044 and the earlier 1b cards leave it. Chunk 1c wrote 054–081 on 2026-12-16 at substrate `888e2f70`, whose source is again that of `2f3fb7fc`; they change 56 files outside the chunk, two a card, each read in full, and no earlier card changes any of the 56. The 30 unwritten cards change files outside the chunk (53 importers, three documents, one test); they are listed below, each with its kind and its files, and must be written by a card-writing supervisor that has read each file a card names. Cards 001–044 leave the library working and every gate green on their own. Cards 045–053 do the same on top of them. Cards 109–114 need 046–053; cards 115–129 need the outside importers moved first (054–108) and, from 122 on, card 121.
 
@@ -211,6 +213,42 @@ Kind: retarget, every one (130 and 131 on documents). 082–108 change import li
 | 130 | architecture-documents-name-the-part-modules | `docs/architecture/topology-and-runtime.md`, `docs/architecture/public-api-migration.md` | 049, 125–129 |
 | 131 | api-document-and-registry-name-the-new-homes | `docs/api.md`, `process/WORKING_AGREEMENT.md` | 001–013, 049, 125–130 |
 
+### Written in review: 132–141
+
+Written 2026-12-16 at substrate `0aaa53d0`, whose `src/` is that of `2f3fb7fc`. Each file a card changes was read in full; for a file the deck creates (`trigger.py`, `producer.py`) the card quotes the lines the deck's earlier cards write. Every card runs after 131, in this order.
+
+| Id | Slug | Kind | Files | Prerequisites |
+| --- | --- | --- | --- | --- |
+| 132 | remove-research-test-leaf-package-markers | remove | `research/tests/assay/__init__.py`, `research/tests/swebench/solver/__init__.py` | — |
+| 133 | remove-research-tests-package-markers | remove | `research/tests/swebench/__init__.py`, `research/tests/__init__.py` | 132 |
+| 134 | remove-research-and-test-support-package-markers | remove | `research/__init__.py`, `tests/support/__init__.py` | 133 |
+| 135 | remove-example-test-leaf-package-markers | remove | `tests/examples/code_evolution/__init__.py`, `tests/examples/conversation/__init__.py` | — |
+| 136 | remove-example-tests-package-markers | remove | `tests/examples/spec_references/__init__.py`, `tests/examples/__init__.py` | 135 |
+| 137 | coding-problems-package-states-its-parts | fold | `research/assay/coding_problems/__init__.py` | 134 |
+| 138 | topology-definition-drops-unused-always-alias | retarget | `topology/definition.py` | 021 |
+| 139 | trigger-id-and-always-beside-trigger | fold | `names.py`, `trigger.py` | 004, 128, 138 |
+| 140 | producer-kind-beside-producer | fold | `names.py`, `producer.py` | 126, 139 |
+| 141 | route-id-beside-route | fold | `names.py`, `route.py` | 016, 034, 140 |
+
+### Planned in review, not written: 142–153, `ViewName` beside View
+
+`ViewName` has 20 importers when pass 1 ends (each card listed retargets it to `substrate.names`): `src/substrate/__init__.py` (029) and 18 more below, plus `view.py`. The chain keeps the code working after every card: `view.py` first re-exports the name explicitly, the importers move to `substrate.view`, then `view.py` defines it and `names.py` drops it. `src/substrate/examples/research_sweep.py` takes `ViewName` from `substrate` and does not change. Each card needs both its files read in full; they were not, so no card text exists ("Review corrections", what was not done).
+
+| Id | Kind | Files | Prerequisites |
+| --- | --- | --- | --- |
+| 142 | retarget | `view.py` (`from .names import ViewName as ViewName, kebab`), `src/substrate/__init__.py` | 029, 114, 127, 141 |
+| 143 | retarget | `conformance/performance.py`, `topologies/tool_loop/topology.py` | 064, 068, 142 |
+| 144 | retarget | `topologies/best_of_n/__init__.py`, `topologies/code_review/__init__.py` | 066, 142 |
+| 145 | retarget | `examples/conversation/engine.py`, `examples/game_of_life.py` | 069, 070, 142 |
+| 146 | retarget | `examples/pair_coding.py`, `examples/spec_references/codesynth.py` | 070, 071, 142 |
+| 147 | retarget | `examples/spec_references/pipeline.py` (`ViewName, kebab` splits in two), `tests/kernel/robustness_topologies.py` | 072, 075, 142 |
+| 148 | retarget | `tests/kernel/test_failure_frames.py`, `tests/kernel/test_input_isolation.py` | 082, 083, 142 |
+| 149 | retarget | `tests/kernel/test_robustness_failures.py`, `tests/library/test_composition.py` | 087, 092, 142 |
+| 150 | retarget | `tests/library/test_joins.py`, `tests/record/support.py` | 075, 093, 142 |
+| 151 | retarget | `tests/record/test_blob_claim_check.py`, `tests/record/test_record_read_model.py` | 097, 102, 142 |
+| 152 | fold | `names.py`, `view.py` (defines `ViewName = NewType("ViewName", str)`) | 143–151 |
+| 153 | retarget (docs) | `docs/api.md` (the module `ViewName` is defined in, as card 131 leaves it), `process/WORKING_AGREEMENT.md` (the registry row "The naming rule (the id NewTypes, kebab case, `_wire_kind`)", as card 131 leaves it, and a row or rows for the NewTypes now in `trigger.py`, `producer.py`, `route.py` and `view.py`) | 131, 139–141, 152 |
+
 ### Not written: 082–108, 121, 130, 131 (the rows as chunk 1a planned them; all are now written, table above)
 
 **045–053 — new homes for the packages that become modules (written by chunk 1b; table above).** Chunk-1 files and `pyproject.toml` only. Each needs cards 001–044 to have run, because each quotes those files as they then stand.
@@ -401,6 +439,8 @@ Each choice was settled on the three grounds of `../sdd-kit-3/AGENTS.md` "Resolv
 12. **No substrate-ui file changes in pass 1.** Decision: the six chunk-1 paths substrate-ui imports stay as they are; no card names a substrate-ui file. Grounds: project — the plan, pass 5 moves substrate-ui; direction 8, "substrate first, substrate-ui last"; SDD — n/a; practice — parallel change (Fowler), callers move after the new form exists. Revisit in pass 5.
 13. **An old place that substrate-ui does not import is removed inside pass 1.** Decision: the `_support` modules, `producer/failure.py` and the part packages' inner modules go once nothing imports them (115–129). Grounds: project — direction 11, "whole passes, never half-done", and the checklist's `remove` kind; SDD — hard rule 6; practice — Fowler, *Remove Dead Code*. Revisit never.
 14. **The pass-1 gate checks are not in this chunk.** Decision: the hook and CI checks for a zero-byte file and for an `__init__.py` without an import and an `__all__` are cut by chunk 2 or at the close of the pass. Grounds: project — the checks fail until chunk 2's 18 `__init__.py` files conform, and the checklist forbids a card whose command does not exit 0; SDD — C11; practice — a gate lands with the last change it guards. Revisit when chunk 2's deck is written.
+15. **Header- or docstring-only `__init__.py` under `tests/` and `research/`: removed, not filled.** Decision: of the eleven files the search prints, ten hold only the licence header or a header and one docstring line, and are removed (132–136); the folders then import as namespace packages. The eleventh, `research/assay/coding_problems/__init__.py`, imports its modules and defines `coding_problem_bank` but has no `__all__`; it gets `__all__ = ["coding_problem_bank"]` (137). Leaf markers go before their parents, so no folder is ever a package below a folder that is not. Grounds: project — direction 6 and the plan ("A folder with nothing to state is not a package"); `tests/` already has no `__init__.py`, 20 of its tracked subfolders have none, and `tests.support.*` and `tests.record.support` already import through namespace packages, as do `research/swebench/` and `research/scripts/`; the root `conftest.py` sits in no package, so pytest's `prepend` mode puts the repository root on `sys.path` in every run, and every dotted import (`research.tests.assay.case_results`, `tests.examples.code_evolution_task`, `tests.support.*`, `research.assay.*`) resolves without the markers; no two test modules share a base name (`git ls-files 'tests/*.py' 'research/tests/*.py' | xargs -n1 basename | sort | uniq -d` prints only `__init__.py` and `conftest.py`), and pytest 9.0.3 clears `sys.modules["conftest"]` before importing a conftest outside a package (`_pytest/config/__init__.py`, `_importconftest`); SDD — hard rule 6, one concept, two files a card; practice — PEP 420 (a folder without `__init__.py` is a namespace portion), pytest "Good Integration Practices" (with the default `prepend` mode and no `__init__.py`, test files need unique base names, which holds here), and PEP 8 on `__all__` for a module's public names. Filling the ten with an `import` and an `__all__` was rejected: a test folder has no public surface to state, and an `__all__` invented for the gate is an empty file by another name. Revisit if two test modules come to share a base name, or if pytest's import mode is changed to `importlib`.
+16. **Where the part-specific names of `names.py` go.** Decision: `TriggerId` and `always` into `trigger.py` (139), `ProducerKind` into `producer.py` (140), `RouteId` into `route.py` (141), `ViewName` into `view.py` (planned 142–152); `names.py` keeps `InstanceId`, `ContentHash`, `CanonicalValue`, `kebab` and `_wire_kind`. Each card runs after the card that makes the part's module (128, 126, 127; `route.py` exists from the start) and after 131, and 139–141 run in order because each removes lines of `names.py` and quotes it as the one before leaves it. The unused private alias `_always_pred` in `topology/definition.py` goes first (138) so that `always` has one importer. Grounds: project — the review's direction ("each moves beside its part … `names.py` keeps only what several parts share") and Settled 3; `git grep -nwE 'TriggerId|ProducerKind|RouteId' -- '*.py'` finds each used by its own part's module only; SDD — hard rule 7, one home per name; practice — Fowler, *Move Function* and *Move Field* ("move it to the context it references most"). `_wire_kind`, used only by `topology/definition.py`, was not in the review's list and stays. Revisit when `topology.py` becomes a single module (pass 6), for `_wire_kind`.
 
 ## Checklist C on the 44 written cards
 
@@ -513,8 +553,190 @@ Written by the chunk 1d supervisor, 2026-12-16. No row was wrong in its kind; no
 - **C11.** Run at `bac064fc` and exiting 0: pytest over the 53 test files of 082–108 (`421 passed`, no skip on this machine), and `python -m pytest tests research/tests --collect-only -q`, from which each card's test count was read. The other gates were run by chunk 1c at `888e2f70`, whose source is the same. **No card has been carried out.** An assertion that can hold only after its card's edit and its prerequisites was reasoned from the files and not run. No card records a count of findings in place of a check; each search is written `sh -c "! grep ..."`.
 - **C12.** No card removes or skips a test. Card 121 drops four parametrized cases of one test, each naming a module that cards 122 and 123 remove; the test stays and its other checks stay (correction 2).
 
+## Review corrections
+
+2026-12-16, at substrate `0aaa53d0`. Four cards were corrected and ten written. Every edit was typed by hand; no program wrote card text, and no other agent was started.
+
+**The four fixes.**
+
+1. **130, first content assertion.** The pattern `_support|producer/|view/|trigger/|predicate/` also matched prose the card leaves alone (`topology-and-runtime.md:78` "producer/view objects"; `public-api-migration.md:37` "code-review/" and `:77` "producer/trigger identities"), so it could not exit 0 after the card. It is now ``_support|(producer|view|trigger|predicate)/(definition|standard|context|embedded|failure)|`(producer|view|trigger|predicate)/` ``: the old module paths and the old folders as backticked paths. Run at `0aaa53d0` it prints exactly the twelve lines steps 1–5 change and none of the three prose lines. The scope's property sentence was narrowed to match.
+2. **046.** `view/definition.py` after 008, 019 and 044 is 35 lines, not 37; corrected in the prerequisites, `context_files` and step 1.
+3. **121, scope.** The isolated-import check (importing `substrate.trigger` first under a bare package does not load `substrate.predicate`) is a new check; the old test did not make it. The scope now says so.
+4. **025, notes, first bullet.** It now gives the real module-level imports: `view/definition.py` after 008 and 019, `collections.abc`, `dataclasses`, `typing`, `from ..names import ViewName`, `from ..event import Event, Subscription`; `trigger/context.py` after 009, `collections.abc`, `dataclasses`, `typing`, `msgspec`, `from ..event import Event, ProducerRef`. "Through the re-export until sprint 019" is gone: 019 has run before 025.
+
+**The new cards** (table "Written in review: 132–141").
+
+- **Gap A, empty `__init__.py` under `tests/` and `research/`: 132–137.** Found with `for f in $(git ls-files 'tests/*__init__.py' 'research/*__init__.py'); do grep -qE '^(from|import) ' "$f" && grep -q '__all__' "$f" || echo "$f"; done`, which prints eleven files at `0aaa53d0`: `research/__init__.py`, `research/assay/coding_problems/__init__.py`, `research/tests/__init__.py`, `research/tests/assay/__init__.py`, `research/tests/swebench/__init__.py`, `research/tests/swebench/solver/__init__.py`, `tests/examples/__init__.py`, `tests/examples/code_evolution/__init__.py`, `tests/examples/conversation/__init__.py`, `tests/examples/spec_references/__init__.py`, `tests/support/__init__.py`. Ten are removed (132–136); one is given `__all__` (137). Settled 15 records why. After 136 the search prints nothing.
+- **Gap C, part-specific names in `names.py`: 138–141 written; 142–153 planned.** Settled 16 records the placement. 138 removes the unused alias `_always_pred`; 139 moves `TriggerId` and `always` to `trigger.py`; 140 `ProducerKind` to `producer.py`; 141 `RouteId` to `route.py`. The `ViewName` chain (142–153) has its rows above and no card text.
+- **Gap B, docstrings in `tests/`, `research/` and `scripts/`: listed, no cards.** One instance, `research/assay/coding_problems/__init__.py`, is settled by card 137.
+
+**Gap B, every file.** Search: for each file of `git ls-files 'tests/*.py' 'research/*.py' 'scripts/*.py'`, `ast.get_docstring` of the module, matched (case ignored) against `\b(?:sprint|stage|wave|round)s? ?#?[0-9]|§|\bdecision #?[0-9]|\bamendment|\b[Rr][0-9]+:|\bADR-?[0-9]`, and every repository-style path in it (`(src|tests|research|scripts|docs|process|examples)/…`) tested for existence as written, under `src/substrate/` and under `src/`, leaving out `src/flask/…` (a path inside a SWE-bench task repository) and `process/runs/…`. The bare words ("round", "stage") also occur in their plain senses in these files (a game round, a pipeline stage), so the pattern asks for a number after them. 150 files print at `0aaa53d0`, 20,896 lines in all. Each line below is the search's output: the path, the citations found, and any path named that does not exist. Some "missing" paths are not stale: `src/substrate/encoding.py` exists after card 005, `docs/contract_types/index.md` is a page of import-linter's own documentation, and `tests/bash` is a fragment of prose; the docstrings of those files are listed for their citations, or are left if they have none.
+
+```
+research/assay/__init__.py  round1 sprint 2 §
+research/assay/coding_problems/__init__.py  missing: tests/test_coding_problems.py   (card 137)
+research/assay/control_check.py  sprint 3 §
+research/assay/oracle.py  round1 sprint 2 §
+research/assay/report.py  sprint 3 sprint 4 §
+research/assay/run.py  sprint 1 sprint 4 §
+research/assay/suite.py  sprint 4 §
+research/scripts/assay_swebench_confirmatory.py  sprint 1  missing: process/assay_smoke/records
+research/scripts/flask_solve.py  stage 1 stage 2
+research/scripts/smoke_container_arm_n5.py  sprint 1 §
+research/scripts/smoke_shim_under_load.py  sprint 1  missing: process/smokes
+research/scripts/solve_instance.py  sprint 4
+research/scripts/summarize_wire_check.py  sprint 9 §
+research/swebench/container.py  missing: tests/bash
+research/swebench/container_agent.py  missing: tests/bash
+research/swebench/errors.py  missing: src/substrate/errors.py
+research/swebench/grade_producer.py  sprint 1 §
+research/swebench/harness.py  sprint 5 §
+research/swebench/solver/applier.py  §
+research/swebench/solver/ci_configuration.py  sprint 1
+research/swebench/solver/localize.py  §
+research/tests/assay/test_assay_cells.py  sprint 1
+research/tests/assay/test_assay_control_plane.py  sprints 3
+research/tests/assay/test_assay_grader_error_and_qualifiers.py  sprints 1
+research/tests/assay/test_assay_oracle.py  round1 sprint 2 §
+research/tests/assay/test_assay_preregistration.py  sprint 1
+research/tests/assay/test_assay_report_reproduction.py  sprint 1 §
+research/tests/assay/test_run_suite_with_salvage.py  sprint 1
+research/tests/swebench/solver/test_container_events.py  sprint 1
+research/tests/swebench/solver/test_swebench_applier.py  sprint 1 §
+research/tests/swebench/solver/test_swebench_firewall_parser.py  sprint 1
+research/tests/swebench/solver/test_swebench_localize.py  sprint 1
+research/tests/swebench/solver/test_swebench_repair.py  sprint 1
+research/tests/swebench/solver/test_swebench_repair_declared_384.py  sprint 3 stage 5
+research/tests/swebench/solver/test_swebench_repair_topology_dual_mode.py  sprint 1 §
+research/tests/swebench/solver/test_swebench_select_docker.py  missing: scripts/docker_runner_smoke.py
+research/tests/swebench/solver/test_swebench_solver.py  sprint 4
+research/tests/swebench/test_assay_swebench.py  sprint 5
+research/tests/swebench/test_assay_swebench_harness_binding.py  sprint 1  missing: scripts/swebench_smoke.py tests/test_assay_swebench_harness_binding.py
+research/tests/swebench/test_assay_swebench_suite.py  sprint 1
+research/tests/swebench/test_confirmatory_runner_exception_scope.py  sprint 1 §
+research/tests/swebench/test_container_solve_and_grade_arm.py  sprint 1
+research/tests/swebench/test_container_solve_and_grade_arm_e2e.py  sprint 1
+research/tests/swebench/test_grade_producer.py  sprint 1
+research/tests/swebench/test_harness_events.py  sprint 1  missing: tests/test_assay_swebench_harness_binding.py
+research/tests/swebench/test_image_pull_events.py  sprint 1 §
+research/tests/swebench/test_log_projection_oracle_producer_failed.py  sprint 2
+research/tests/swebench/test_per_cell_timeout.py  sprint 1
+research/tests/swebench/test_repo_clone_events.py  sprint 1 §
+research/tests/swebench/test_solve_and_grade_arm_and_suite.py  sprint 1
+research/tests/swebench/test_solve_and_grade_topology.py  sprint 1
+scripts/build_lexicon_kobak.py  sprint 3  missing: scripts/03-figures.ipynb
+scripts/build_lexicon_liwc2007.py  sprint 3
+scripts/check_package_names.py  missing: docs/contract_types/index.md
+scripts/gen_walkthrough_records.py  missing: examples/tests/spec_references/test_reference_topologies.py
+scripts/probe_provider_rate_limit.py  sprint 1  missing: process/probes
+scripts/run_tool_agent.py  §
+tests/agents/models/test_command_line_responder_cancel.py  sprint 1
+tests/agents/models/test_command_line_responder_working_folder.py  sprint 1
+tests/agents/models/test_ensemble.py  sprint 1 stage 6
+tests/agents/models/test_metering.py  sprint 1
+tests/agents/models/test_model_request.py  sprint 3
+tests/agents/models/test_ollama_context_tokens.py  sprint 2 §
+tests/agents/models/test_ollama_context_truncation_real_model.py  sprint 0
+tests/agents/models/test_ollama_stream.py  sprint 5
+tests/agents/models/test_rate_limit.py  sprint 1 stage 6
+tests/agents/models/test_respond_seam.py  stage 6
+tests/agents/models/test_stream_parsers.py  §
+tests/agents/models/test_system_channel_requests.py  §
+tests/agents/patterns/test_best_of_n.py  sprint 1
+tests/agents/patterns/test_code_review.py  sprint 1
+tests/agents/patterns/test_code_review_declared.py  sprint 3 stage 5
+tests/agents/patterns/test_code_review_golden_master.py  sprint 3
+tests/agents/patterns/test_coding_flow_declared.py  sprint 3
+tests/agents/patterns/test_coding_flow_drafter_failure.py  sprint 4
+tests/agents/patterns/test_coding_gate_python_home.py  sprint 1
+tests/agents/tool_loop/test_tool_context.py  sprint 4
+tests/agents/tool_loop/test_tool_loop.py  wave 1
+tests/agents/tool_loop/test_tool_loop_declared.py  sprint 3 stage 5
+tests/agents/tools/test_argument_decode.py  sprint 4
+tests/agents/tools/test_background_commands.py  sprint 1  missing: docs/en/tools-reference process/sprints/sprint-103-supervised-background-commands.md
+tests/agents/tools/test_bash_arguments.py  sprint 4
+tests/agents/tools/test_bash_cut_marker.py  sprint 4
+tests/agents/tools/test_bash_deadline.py  sprint 1
+tests/agents/tools/test_edit_and_write_arguments.py  sprint 4
+tests/agents/tools/test_fetch_and_calculator_arguments.py  sprint 4
+tests/agents/tools/test_inspect_record.py  sprint 2
+tests/agents/tools/test_read_tool_arguments.py  sprint 4
+tests/agents/tools/test_tool_schemas.py  sprint 4
+tests/agents/tools/test_walking_tools_bounded.py  sprint 1
+tests/command_line/test_command_line.py  §
+tests/command_line/test_python_home.py  sprint 1
+tests/conformance/test_conformance.py  §
+tests/conformance/test_performance.py  amendment §
+tests/examples/code_evolution/test_code_evolution_join.py  sprint 4
+tests/examples/conversation/test_conversation_declared.py  sprint 3
+tests/examples/conversation/test_conversation_demos.py  wave 1
+tests/examples/conversation/test_conversation_engine.py  wave 1
+tests/examples/conversation/test_natural_conversation_ablation.py  wave 1
+tests/examples/spec_references/test_reference_topologies.py  §
+tests/examples/test_adversarial_pair.py  wave 1
+tests/examples/test_code_evolution_declared.py  sprint 3
+tests/examples/test_game_of_life.py  wave 1
+tests/examples/test_game_of_life_declared.py  sprint 3
+tests/examples/test_golden_master.py  sprint 3
+tests/examples/test_pair_coding.py  sprint 1
+tests/examples/test_real_model_demos.py  r1:
+tests/examples/test_recursive_decomposition.py  sprint 1
+tests/examples/test_recursive_decomposition_declared.py  sprint 3
+tests/kernel/test_attach.py  §
+tests/kernel/test_budget.py  sprint 1
+tests/kernel/test_budget_wall_seconds.py  sprint 1
+tests/kernel/test_cancel_others.py  §
+tests/kernel/test_cancel_producer.py  sprint 2
+tests/kernel/test_errors_name_the_value.py  sprint 2 §
+tests/kernel/test_event_types.py  missing: src/substrate/types.py
+tests/kernel/test_failure_frames.py  sprint 3 stage 4
+tests/kernel/test_input_check.py  §
+tests/kernel/test_lifecycle_structs.py  stage 3
+tests/kernel/test_liveness.py  §
+tests/kernel/test_locking.py  §
+tests/kernel/test_on_failure.py  sprint 4
+tests/kernel/test_resume.py  missing: process/Runtime
+tests/kernel/test_routes.py  decision #8
+tests/kernel/test_runtime.py  §
+tests/kernel/test_runtime_liveness.py  sprint 2
+tests/kernel/test_to_registration.py  sprint 4
+tests/kernel/test_typed_topology.py  sprint 3
+tests/kernel/test_vocabulary_parity.py  sprint 3  missing: src/substrate/lifecycle.py
+tests/kernel/typed_topology_negatives.py  sprint 3
+tests/library/test_composition.py  §
+tests/library/test_joins.py  sprint 4 stage 9
+tests/record/test_blob_claim_check.py  sprint 0 §
+tests/record/test_damage_inside_a_record.py  §
+tests/record/test_encoding.py  §  missing: src/substrate/encoding.py
+tests/record/test_framing.py  §
+tests/record/test_graph.py  wave 1
+tests/record/test_inspect.py  §
+tests/record/test_narrate.py  wave 1
+tests/record/test_record_comparator.py  sprint 3
+tests/record/test_record_integrity.py  sprint 2
+tests/record/test_record_read_model.py  sprint 4 stage 1
+tests/record/test_record_sources_agree.py  sprint 4 stage 1
+tests/record/test_record_writer.py  §
+tests/record/test_replay.py  §
+tests/record/test_sidecar.py  §
+tests/record/test_topology_manifest.py  sprint 4 stage 1
+tests/record/test_unsupported_frame_version.py  sprint 4 stage 1
+tests/support/manifest_field.py  sprint 4
+tests/support/tool_bytes.py  sprint 4
+```
+
+How the gap-B cards are to be cut: two files a card, each file's docstring replaced by one plain sentence saying what the file tests or does (PEP 257; deck Settled 9), the folder order of the list, one card per pair; 149 files give 75 cards. A file that a card of 054–108 already changes (for instance `tests/kernel/test_routes.py`, 089) is given its own docstring card after that card, quoting the file as it leaves it. Each card runs `ruff check` and `ruff format --check` on its two files and the tests in them, or for a helper or script the tests that import it.
+
+**What was not done, and why.**
+
+- **Gap B cards.** Checklist K4 requires every file a card changes to be read in full, and a docstring sentence can only be written from the whole file. The 149 files hold 20,896 lines (768 KB); with the deck, the cards and the files of gaps A and C, they do not fit one session's reading. Direction 18b forbids cutting the reading short. The list above is the inventory for the session that writes them.
+- **`ViewName` chain, 142–153.** The same rule: 20 files to read in full (about 3,500 lines), beyond what remained of this session. The rows give each card's files and prerequisites.
+- **The canonical home registry.** After 139–141 the row card 131 leaves, "The naming rule (the id NewTypes, kebab case, `_wire_kind`) | `substrate/names.py`", names homes three of the NewTypes no longer have. Planned card 153 changes it with `docs/api.md`.
+
 ## What the next card-writing session reads first
 
-`INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections", "Chunk 1c corrections" and "Chunk 1d corrections" included; cards 001–131. All 131 cards of chunk 1 are written. The next step is checklist R on the deck.
+`INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections", "Chunk 1c corrections", "Chunk 1d corrections" and "Review corrections" included; cards 001–141. Cards 142–153 and the gap-B cards remain to be written, each from its files read in full. Then checklist R on the deck.
+
+The paragraph left here before review: `INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections", "Chunk 1c corrections" and "Chunk 1d corrections" included; cards 001–131. All 131 cards of chunk 1 are written. The next step is checklist R on the deck.
 
 The paragraph chunk 1c left here, kept as written: `INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections" and "Chunk 1c corrections" included; cards 001–081; then, for each card it writes, both files the card names, in full. Cards 082–108, 121, 130 and 131 remain. Cards 109–120 and 122–129 are written and come after them in the order of the deck, except 109–114, which need only 046–053.

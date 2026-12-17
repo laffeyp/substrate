@@ -13,7 +13,7 @@ Kind: retarget (docs). Written against substrate `bac064fc`. No card before this
 
 ## scope
 
-Change the lines of `docs/architecture/topology-and-runtime.md` and `docs/architecture/public-api-migration.md` that name a source path pass 1 removes (`producer/definition.py`, `view/definition.py`, `view/standard.py`, `trigger/context.py`, `trigger/definition.py`, `predicate/definition.py`, the folders `producer/`, `view/` and `_support/`) so each names the module that holds the thing when pass 1 ends: `producer.py`, `view.py`, `trigger.py`, `predicate.py`, `embedded.py`, and the root modules `exceptions.py`, `limits.py`, `names.py` and `encoding.py`. The property to check: neither document names `_support`, `producer/`, `view/`, `trigger/` or `predicate/`, and each part in the first document's table points at a file that exists.
+Change the lines of `docs/architecture/topology-and-runtime.md` and `docs/architecture/public-api-migration.md` that name a source path pass 1 removes (`producer/definition.py`, `view/definition.py`, `view/standard.py`, `trigger/context.py`, `trigger/definition.py`, `predicate/definition.py`, the folders `producer/`, `view/` and `_support/`) so each names the module that holds the thing when pass 1 ends: `producer.py`, `view.py`, `trigger.py`, `predicate.py`, `embedded.py`, and the root modules `exceptions.py`, `limits.py`, `names.py` and `encoding.py`. The property to check: neither document names `_support`, an old module under `producer/`, `view/`, `trigger/` or `predicate/`, or the folder `producer/` or `view/` as a path, and each part in the first document's table points at a file that exists.
 
 ## prerequisites
 
@@ -148,7 +148,7 @@ Do not infer a callable from a same-named child module. For example,
 
 ### Content assertions
 
-- `sh -c "! grep -nE '_support|producer/|view/|trigger/|predicate/' docs/architecture/topology-and-runtime.md docs/architecture/public-api-migration.md"` returns 0.
+- ``sh -c "! grep -nE '_support|(producer|view|trigger|predicate)/(definition|standard|context|embedded|failure)|\`(producer|view|trigger|predicate)/\`' docs/architecture/topology-and-runtime.md docs/architecture/public-api-migration.md"`` returns 0. The pattern names the old module paths and the old folders as backticked paths only. Before the card it prints the twelve lines steps 1–5 change (`topology-and-runtime.md` 13, 15–18, 29, 30; `public-api-migration.md` 19, 27–30) and no other; it does not match the prose that stays (`topology-and-runtime.md:78` "producer/view objects", `public-api-migration.md:37` "code-review/", `:77` "producer/trigger identities").
 - `grep -c '| `producer.py` |$' docs/architecture/topology-and-runtime.md` prints `1`.
 - `grep -c '`trigger.py` |$' docs/architecture/topology-and-runtime.md` prints `2`.
 - `grep -c '| Producer embedding | `embedded.py` |$' docs/architecture/public-api-migration.md` prints `1`.

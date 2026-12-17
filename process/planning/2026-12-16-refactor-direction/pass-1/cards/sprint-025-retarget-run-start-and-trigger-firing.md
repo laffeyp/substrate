@@ -135,7 +135,7 @@ Neither file names `_support`, and every command above returns 0.
 
 ## notes
 
-- `substrate.view.definition` and `substrate.trigger.context` import only `substrate.names` (through the re-export until sprint 019), `substrate.event`, `msgspec` and the standard library at module level, so neither import can reach back into `substrate.runtime`.
+- At module level, `substrate.view.definition` (after 008 and 019) imports `collections.abc`, `dataclasses`, `typing`, `from ..names import ViewName` and `from ..event import Event, Subscription`; `substrate.trigger.context` (after 009) imports `collections.abc`, `dataclasses`, `typing`, `msgspec` and `from ..event import Event, ProducerRef`. Neither import can reach back into `substrate.runtime`.
 
 ## self-review checklist
 

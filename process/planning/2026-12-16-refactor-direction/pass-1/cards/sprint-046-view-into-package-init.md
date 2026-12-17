@@ -17,14 +17,14 @@ Move the code of `src/substrate/view/definition.py` (`View`, `ViewShape`, and th
 
 ## prerequisites
 
-- 008, 019, 044 (`view/definition.py` is the 37-line file those cards leave)
+- 008, 019, 044 (`view/definition.py` is the 35-line file those cards leave)
 - 045 (`substrate.view.standard` is in the bottom layer of the import contract)
 
 ## context_files
 
 The builder reads `../sdd-kit-3/AGENTS.md` and this card, then:
 
-- `src/substrate/view/definition.py` (37 lines)
+- `src/substrate/view/definition.py` (35 lines)
 - `src/substrate/view/__init__.py` (22 lines)
 - `src/substrate/view/standard.py`, its import block (it reads `from .definition import View`)
 
@@ -58,7 +58,7 @@ None — behavior-preserving. No tag in `process/signals/current.json` changes.
 
 ### Steps
 
-1. `git mv -f src/substrate/view/definition.py src/substrate/view/__init__.py`. The 22-line `__init__.py` is replaced by the 37-line file; its history follows it.
+1. `git mv -f src/substrate/view/definition.py src/substrate/view/__init__.py`. The 22-line `__init__.py` is replaced by the 35-line file; its history follows it.
 2. In `src/substrate/view/__init__.py`, replace line 3.
 
    Old:
