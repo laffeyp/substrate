@@ -2,7 +2,7 @@
 
 *2026-12-16. Checklist items B4 and C. Written against substrate `2f3fb7fc` and substrate-ui `ca6087b5`, from `INVENTORY-chunk-1.md`. Cards are in `cards/`. Every card was typed by the card-writing supervisor; no program wrote, laid out or filled any part of one, and no other agent was started.*
 
-**State of the deck after review (2026-12-16): 141 cards are written (001–141); 12 more are planned and not written (142–153), and the docstring gap of `tests/`, `research/` and `scripts/` is listed and not carded.** Four cards were corrected and ten added; section "Review corrections" says what and why.
+**State of the deck after review (2026-12-16): 153 cards are written (001–153; 142–153 in section "Cards 142–153"), and the docstring gap of `tests/`, `research/` and `scripts/` is listed and not carded.** Four cards were corrected and ten added; section "Review corrections" says what and why.
 
 **State of the deck before review: all 131 cards are written (001–131).** Chunk 1d wrote 082–108, 121, 130 and 131 on 2026-12-16 at substrate `bac064fc`, whose source is that of `2f3fb7fc`; they change 53 importers outside the chunk, `tests/kernel/test_typed_topology.py` a second time (121, after 092), two architecture documents, `docs/api.md` and `process/WORKING_AGREEMENT.md`, each read in full (table "Written by chunk 1d", and "Chunk 1d corrections"). The paragraph that follows is the state as chunk 1c left it.
 
@@ -230,24 +230,31 @@ Written 2026-12-16 at substrate `0aaa53d0`, whose `src/` is that of `2f3fb7fc`. 
 | 140 | producer-kind-beside-producer | fold | `names.py`, `producer.py` | 126, 139 |
 | 141 | route-id-beside-route | fold | `names.py`, `route.py` | 016, 034, 140 |
 
-### Planned in review, not written: 142–153, `ViewName` beside View
+### Cards 142–153, `ViewName` beside View
 
-`ViewName` has 20 importers when pass 1 ends (each card listed retargets it to `substrate.names`): `src/substrate/__init__.py` (029) and 18 more below, plus `view.py`. The chain keeps the code working after every card: `view.py` first re-exports the name explicitly, the importers move to `substrate.view`, then `view.py` defines it and `names.py` drops it. `src/substrate/examples/research_sweep.py` takes `ViewName` from `substrate` and does not change. Each card needs both its files read in full; they were not, so no card text exists ("Review corrections", what was not done).
+Written 2026-12-16 at substrate `76feb96b`, whose `src/`, `tests/`, `docs/api.md` and `process/WORKING_AGREEMENT.md` are those of `2f3fb7fc`. Every file a card changes was read in full, as the deck's earlier cards leave it (`view.py` as 046, 047 and 127 write it; each importer as its retarget card of 029–114 leaves it). Every importer card of 054–114 changes import lines one for one, so the line numbers the cards give are those at `2f3fb7fc`. `ViewName` has 20 importers when card 141 has run: `view.py`, `src/substrate/__init__.py` and the 18 below; `src/substrate/examples/research_sweep.py` and substrate-ui (`substrate_boundary.py:49`, one test) take it from `substrate` and do not change. Search: `git grep -nw ViewName -- '*.py'`.
 
-| Id | Kind | Files | Prerequisites |
-| --- | --- | --- | --- |
-| 142 | retarget | `view.py` (`from .names import ViewName as ViewName, kebab`), `src/substrate/__init__.py` | 029, 114, 127, 141 |
-| 143 | retarget | `conformance/performance.py`, `topologies/tool_loop/topology.py` | 064, 068, 142 |
-| 144 | retarget | `topologies/best_of_n/__init__.py`, `topologies/code_review/__init__.py` | 066, 142 |
-| 145 | retarget | `examples/conversation/engine.py`, `examples/game_of_life.py` | 069, 070, 142 |
-| 146 | retarget | `examples/pair_coding.py`, `examples/spec_references/codesynth.py` | 070, 071, 142 |
-| 147 | retarget | `examples/spec_references/pipeline.py` (`ViewName, kebab` splits in two), `tests/kernel/robustness_topologies.py` | 072, 075, 142 |
-| 148 | retarget | `tests/kernel/test_failure_frames.py`, `tests/kernel/test_input_isolation.py` | 082, 083, 142 |
-| 149 | retarget | `tests/kernel/test_robustness_failures.py`, `tests/library/test_composition.py` | 087, 092, 142 |
-| 150 | retarget | `tests/library/test_joins.py`, `tests/record/support.py` | 075, 093, 142 |
-| 151 | retarget | `tests/record/test_blob_claim_check.py`, `tests/record/test_record_read_model.py` | 097, 102, 142 |
-| 152 | fold | `names.py`, `view.py` (defines `ViewName = NewType("ViewName", str)`) | 143–151 |
-| 153 | retarget (docs) | `docs/api.md` (the module `ViewName` is defined in, as card 131 leaves it), `process/WORKING_AGREEMENT.md` (the registry row "The naming rule (the id NewTypes, kebab case, `_wire_kind`)", as card 131 leaves it, and a row or rows for the NewTypes now in `trigger.py`, `producer.py`, `route.py` and `view.py`) | 131, 139–141, 152 |
+| Id | Slug | Kind | Files | Prerequisites |
+| --- | --- | --- | --- | --- |
+| 142 | view-module-re-exports-view-name | retarget | `view.py` (`from .names import ViewName as ViewName, kebab`), `src/substrate/__init__.py` | 029, 114, 127, 141 |
+| 143 | retarget-view-name-in-conformance-performance-and-tool-loop | retarget | `conformance/performance.py`, `topologies/tool_loop/topology.py` | 064, 068, 142 |
+| 144 | retarget-view-name-in-best-of-n-and-code-review | retarget | `topologies/best_of_n/__init__.py`, `topologies/code_review/__init__.py` | 066, 142 |
+| 145 | retarget-view-name-in-conversation-engine-and-game-of-life | retarget | `examples/conversation/engine.py`, `examples/game_of_life.py` | 069, 070, 142 |
+| 146 | retarget-view-name-in-pair-coding-and-codesynth | retarget | `examples/pair_coding.py`, `examples/spec_references/codesynth.py` | 070, 071, 142 |
+| 147 | retarget-view-name-in-pipeline-and-robustness-topologies | retarget | `examples/spec_references/pipeline.py` (`ViewName, kebab` splits in two), `tests/kernel/robustness_topologies.py` | 072, 075, 142 |
+| 148 | retarget-view-name-in-failure-frames-and-input-isolation-tests | retarget | `tests/kernel/test_failure_frames.py`, `tests/kernel/test_input_isolation.py` | 082, 083, 142 |
+| 149 | retarget-view-name-in-robustness-failures-and-composition-tests | retarget | `tests/kernel/test_robustness_failures.py`, `tests/library/test_composition.py` | 087, 092, 142 |
+| 150 | retarget-view-name-in-joins-test-and-record-test-support | retarget | `tests/library/test_joins.py`, `tests/record/support.py` | 075, 093, 142 |
+| 151 | retarget-view-name-in-blob-claim-check-and-record-read-model-tests | retarget | `tests/record/test_blob_claim_check.py`, `tests/record/test_record_read_model.py` | 097, 102, 142, 143–150 |
+| 152 | view-name-beside-view | fold | `names.py`, `view.py` (defines `ViewName = NewType("ViewName", str)`) | 141, 142, 143–151 |
+| 153 | api-document-and-registry-name-the-part-name-homes | retarget (docs) | `docs/api.md` (line 688), `process/WORKING_AGREEMENT.md` (line 117, the naming-rule row) | 131, 139–141, 152 |
+
+Corrections to the planned rows, each made in the card:
+
+1. **151, prerequisites.** The row named 097, 102 and 142. The card asserts that no file but `view.py` imports `ViewName` from `names` (`git grep -nE 'names import (ViewName|.*[ ,]ViewName)' -- src tests research scripts ':!src/substrate/view.py'`), which holds only after 143–150, so it names them too.
+2. **152, prerequisites.** The row named 143–151. The card also names 141 (`names.py` is the 20-line file it quotes) and 142 (the alias import it replaces).
+3. **153, the registry.** The row planned "a row or rows for the NewTypes now in `trigger.py`, `producer.py`, `route.py` and `view.py`". The card changes the one naming-rule row instead: its first cell names what `names.py` holds after 152 (`InstanceId`, `ContentHash`, `CanonicalValue`, kebab case, `_wire_kind`), and its Notes cell names the module of `TriggerId` and `always`, `ProducerKind`, `RouteId` and `ViewName`. Grounds: the registry has one row per concern, and the four part modules already have rows for their parts (61, 69, 70, 126); card 131's one-line-for-one-line form keeps the file at 413 lines. `docs/api.md` names a module for `ViewName` only (line 688); the other four names are not public.
+4. **142, why the alias.** The row gave the alias import without a reason. Probe, recorded here per K3: a scratch package `pk` with `names.py` (`N = NewType("N", str)`), `view.py` (an `__all__` without `N`) and `__init__.py` (`from .view import N`), under `uv run --locked --extra dev --python 3.12 mypy --strict`. With `from .names import N` in `view.py`: `Module "pk.view" does not explicitly export attribute "N"  [attr-defined]`. With `from .names import N as N`: `Success: no issues found in 3 source files`. The probe supplied no card text.
 
 ### Not written: 082–108, 121, 130, 131 (the rows as chunk 1a planned them; all are now written, table above)
 
@@ -740,3 +747,19 @@ How the gap-B cards are to be cut: two files a card, each file's docstring repla
 The paragraph left here before review: `INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections", "Chunk 1c corrections" and "Chunk 1d corrections" included; cards 001–131. All 131 cards of chunk 1 are written. The next step is checklist R on the deck.
 
 The paragraph chunk 1c left here, kept as written: `INVENTORY-chunk-1.md`; this deck, "Chunk 1b corrections" and "Chunk 1c corrections" included; cards 001–081; then, for each card it writes, both files the card names, in full. Cards 082–108, 121, 130 and 131 remain. Cards 109–120 and 122–129 are written and come after them in the order of the deck, except 109–114, which need only 046–053.
+
+## Cards 154–228: module docstrings in tests, research and scripts
+
+Written by five writers from the gap-B list, two files a card in list order; each file read in full; each card runs after the card before it. Kind: fold (docstring). Prerequisites beyond deck order, where an earlier card changes an import line in the same file:
+
+| Cards | Files (gap-B entries) | Prerequisites |
+|---|---|---|
+| 154–168 | entries 1–30, `research/assay/__init__.py` to `test_swebench_firewall_parser.py` | 164, 165: 106; 167: 107 |
+| 169–183 | entries 31–60, `test_swebench_localize.py` to `test_metering.py` | 169: 108; 181: 073; 183: 095 |
+| 184–198 | entries 61–90, `test_model_request.py` to `test_command_line.py` | 196: 096; 198: 093 |
+| 199–213 | entries 91–120, `test_python_home.py` to `test_locking.py` | 208: 077; 209: 078, 079; 210: 079, 081; 211: 082; 212: 083, 084; 213: 084, 085 |
+| 214–228 | entries 121–149, `test_on_failure.py` to `tests/support/tool_bytes.py` | 214: 085, 087; 215: 089, 090; 216: 090, 091; 217: 091, 092, 121; 218: 076, 092, 149; 219: 093, 097, 150, 151; 220: 097, 098; 221: 098, 099; 222: 099; 223: 101; 224: 102, 151; 225: 103; 226: 104, 105; 227: 105 |
+
+Left outside these cards, by the docstring concern's scope: "Sprint" in assertion messages and printed strings inside code (five tests, `research/scripts/smoke_shim_under_load.py:214,222,223`), the file names `test_swebench_repair_declared_384.py` and `tests/fixtures/tool_schemas_437.json`, and `tests/support/manifest_field.py`, which nothing imports.
+
+The deck holds 228 cards.

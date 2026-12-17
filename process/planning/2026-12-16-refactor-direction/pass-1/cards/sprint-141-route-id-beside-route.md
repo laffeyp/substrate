@@ -126,7 +126,7 @@ Each from the repository root, each returns 0:
 
 - Gap C of the review. `git grep -nw RouteId -- '*.py'` at `0aaa53d0` finds it in `src/substrate/route.py` (lines 14, 45, 51) and in `names.py`, nowhere else.
 - `route.py` was a single module before pass 1, so its home exists from the start; the card runs here, after 140, because each of 139–141 removes one line of `names.py` and quotes the file as the one before it leaves it.
-- After this card `names.py` holds `ViewName`, `InstanceId`, `ContentHash`, `CanonicalValue`, `kebab` and `_wire_kind`. `ViewName` is the planned chain 142–155 ("Review corrections").
+- After this card `names.py` holds `ViewName`, `InstanceId`, `ContentHash`, `CanonicalValue`, `kebab` and `_wire_kind`. `ViewName` is the chain 142–153 ("Review corrections").
 
 ## self-review checklist
 
