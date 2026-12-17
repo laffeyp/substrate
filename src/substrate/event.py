@@ -35,6 +35,12 @@ class Event(Struct, frozen=True):
     t: float
     payload: Any
 
+
+    """
+        NOTE: this envelope thing is silly... its cruft on top of the idea of just passing around type data
+        It's totally uneccessary.
+    
+    """
     @classmethod
     def from_envelope(cls, envelope: dict[str, Any]) -> Event:
         producer_fields = envelope.get("producer")
@@ -56,7 +62,10 @@ class Event(Struct, frozen=True):
             payload=envelope.get("payload"),
         )
 
-
+"""
+    NOTE: It is not yet clear what this abstraction is for... there is not concept of "subscription"
+    in the Topology design... this may be a stray concept we need to clean up eventually. 
+"""
 class Subscription(Struct, frozen=True):
     kinds: frozenset[str] = frozenset()
     producers: frozenset[str] = frozenset()

@@ -39,6 +39,13 @@ encodes `{kind, instance, parent}` with `parent` always present (ProducerRef is 
 dict.
 """
 
+
+"""
+    NOTE: This also seems like it could be part of the problem - These are fundamental things in here that are actually part of the topology
+    Why would topology lifecyle events live in the runtime????
+
+"""
+
 from __future__ import annotations
 
 from typing import Any, ClassVar

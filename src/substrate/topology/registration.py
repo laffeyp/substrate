@@ -6,6 +6,13 @@ A topology is a `declaration.Topology` value. `Topology.to_registration()` lower
 `Registration` defined here (the producer kinds, views, triggers, routes, initials, termination
 and baseline), which the runtime reads to drive the run. The kernel sits below `declaration`, so
 it names the one method it calls as the `Registrable` Protocol; a `Topology` satisfies it.
+
+NOTE: this is a design with too much indirection. The idea of the Topology as expressed in code 
+here is still confused. In the cleanest implementation of this, there would be no registration layer
+the Topology would contain ALL of named theoretical parts, including the Bus (now ownded by runtime for some rease),
+Then the runtime would just runtime.run(topology(bus, views, producers, triggers, predicates, events, routes, ... etc)), removing 
+all the uncessary abstraction we have here. 
+
 """
 
 from __future__ import annotations

@@ -10,7 +10,11 @@ from typing import Any
 
 from .._support.names import ViewName
 
+"""
+    NOTE: To me, the view is connected to a bus always, by the Topology. Why then is the bus not a
+    parameter of the view class? Elsewhere, is the view a parameter of the Bus?
 
+"""
 @dataclass(frozen=True)
 class View[T]:
     name: ViewName
