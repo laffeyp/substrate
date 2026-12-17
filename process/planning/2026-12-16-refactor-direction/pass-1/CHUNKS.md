@@ -1,6 +1,6 @@
 # CHUNKS: pass 1, cut into two halves
 
-*2026-12-16. Checklist item A0. Cut at substrate `2371857c` from `git ls-files 'src/substrate/*'`. Chunks divide the card-writing only, because one supervisor cannot read the whole pass. Pass 1 is one deck: supervisors write its chunks in order, each reading the cards written before its chunk and working out the files as those cards leave them. The whole deck is reviewed once, approved once, then carried out. Files outside `src/substrate` (`tests/`, `scripts/`, `research/`, `pyproject.toml`, and the substrate-ui files that import substrate) are changed only to follow a move made in the chunk; each such file is listed in that chunk's INVENTORY.md.*
+*2026-12-16. Checklist item A0. Cut at substrate `2371857c` from `git ls-files 'src/substrate/*'`. The halves run one after the other: the second half's supervisor starts only after the first half's cards are reviewed, approved and carried out, and reads the tree as the first half left it. Files outside `src/substrate` (`tests/`, `scripts/`, `research/`, `pyproject.toml`, and the substrate-ui files that import substrate) are changed only to follow a move made in the chunk; each such file is listed in that chunk's INVENTORY.md.*
 
 ## Chunk 1 — the parts and the core (47 files, 4,427 Python lines)
 
