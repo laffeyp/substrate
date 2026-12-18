@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Lists the source lines that write an exception's repr, for tests that forbid it."""
+
 from collections.abc import Iterable
 from pathlib import Path
 
