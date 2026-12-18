@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Off-bus sidecar tests (technical §3.8, §6.4; conformance check 14).
-
-The load-bearing property is DIAGNOSTIC INVARIANCE (check 14): enabling the diagnostic
-sidecar (or writer-stats) leaves the bus log bit-identical. Wall-clock `t` is the only
-per-run-varying envelope field (excluded from D-8); the bit-identity comparison is over
-every frame with `t` normalized out — kind, seq, schema, producer, payload, crc-modulo-t
-must be identical whether diagnostics are on or off."""
+"""Tests that diagnostic and writer-stats sidecars leave the run record unchanged."""
 
 from enum import StrEnum
 

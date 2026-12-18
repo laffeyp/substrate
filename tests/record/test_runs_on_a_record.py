@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests reading a record of several runs: its spans, graph, narration, topology and replay."""
 
 from __future__ import annotations
 
@@ -9,7 +10,8 @@ import pytest
 from msgspec import Struct
 
 from substrate.runtime.external_event import append_at_rest
-from substrate._support.kinds import RUN_FINALISED, RUN_STARTED, RunStatus
+from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
+from substrate.runtime.run_result import RunStatus
 from substrate.record.read_model import Record
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
