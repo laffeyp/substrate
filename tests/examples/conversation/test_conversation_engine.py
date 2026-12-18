@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Conversation topology — CI structural + pressure tests (Wave 13).
-
-The N-speaker turn-based substrate under debate / prisoner's dilemma / intel asymmetry:
-round-robin turns to a budget, deterministic, with a converge-early-stop and the same
-liveness/determinism guarantees the Wave-11 topologies hold.
-"""
+"""Tests that the conversation topology takes turns round-robin, converges early, and replays."""
 
 import pytest
 
