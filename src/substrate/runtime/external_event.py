@@ -27,6 +27,7 @@ from ..record.record_reader import hot_segment, recover_and_read, resolve_blob_p
 from ..record.record_writer import RecordWriter
 from ..termination.policy import Decision
 from ..topology.registration import RegistrationError
+from .exceptions import RecordNotAtRestError as RecordNotAtRestError
 
 
 _ENTRY_LABEL = {
@@ -68,10 +69,6 @@ class ExternalEvent:
     def validate(self) -> SafeCanonical:
         self.refuse_reserved()
         return self.canonicalise()
-
-
-class RecordNotAtRestError(RuntimeError):
-    pass
 
 
 def _is_pause(envelope: dict[str, Any]) -> bool:
