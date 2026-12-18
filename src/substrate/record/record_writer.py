@@ -1,25 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The run record's writer: the segment files, the fsync policies, and the manifest
-(technical spec §3, §5).
-
-Directory layout (§3.1):
-
-    <run-root>/
-      manifest.json            advisory index; rebuildable from segments
-      events-000001.jsonl      sealed segment — immutable forever
-      events-000002.open.jsonl hot segment — append-only, exactly one
-      blobs/sha256/...         content-addressed payloads
-      sidecar/                 off-bus diagnostics / writer stats
-
-Sealing happens on ROLL (a segment exceeding SEGMENT_MAX_BYTES), not on close: a
-COMPLETE record is signalled by a terminal `substrate.RunFinalised` frame, and
-recovery always runs on the single `.open` segment. (Reconciliation: design spec
-§3.2 shows a finalised single-segment record whose hot segment is still `.open`;
-technical §2 prose says "seal on finalise". We follow the design-spec invariant —
-seal-on-roll only — because it keeps "completeness == terminal RunFinalised" and
-"recovery operates on the .open segment" both true. Logged in BLACKBOARD.)
-"""
+"""Writes a run record: its segments, blobs and manifest, flushed to disk as its policy says."""
 
 from __future__ import annotations
 
@@ -31,11 +12,17 @@ from typing import Any
 
 from msgspec import Struct
 
-from .._support.errors import FsyncError
 from ..event import BlobRef
+from ..exceptions import FsyncError
 from . import framing
-from .blobstore import BlobStore, fsync_dir
+from .blobstore import BlobStore
 from .record_reader import hot_segment, sealed_segments, segment_index
+from .utils import fsync_dir
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None  # type: ignore[assignment]
 
 SEGMENT_MAX_BYTES = 64 * 1024 * 1024
 
@@ -56,10 +43,6 @@ FsyncPolicy = NoFsync | Interval | Always
 
 
 def _fullfsync_const() -> int | None:
-    try:
-        import fcntl
-    except ImportError:  # pragma: no cover - Windows
-        return None
     const = getattr(fcntl, "F_FULLFSYNC", None)
     return const if isinstance(const, int) else None
 
@@ -150,8 +133,6 @@ class RecordWriter:
         try:
             full = _fullfsync_const() if self._durable else None
             if full is not None:
-                import fcntl
-
                 fcntl.fcntl(self._fd, full)
             else:
                 os.fsync(self._fd)

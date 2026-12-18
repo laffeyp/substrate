@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Persistent-bus locking (technical spec §11).
-
-Persistent mode acquires an exclusive, non-blocking advisory file lock on
-`<root>/.lock` before any read-modify of the root; failure raises BusLockedError
-carrying the advisory contents. The lock is advisory and same-machine. Per-run mode
-needs no lock (the run root is freshly created under a ULID run_id). Windows raises
-UnsupportedPlatformError at configuration time — a PID-file fallback with a TOCTOU
-window is not acceptable for a correctness primitive (N-PORT-1).
-"""
+"""The exclusive advisory lock on a run record's root: taking it, and releasing it."""
 
 from __future__ import annotations
 
@@ -18,7 +10,12 @@ import socket
 import sys
 from pathlib import Path
 
-from .._support.errors import BusLockedError, UnsupportedPlatformError
+from ..exceptions import BusLockedError, UnsupportedPlatformError
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None  # type: ignore[assignment]
 
 
 def acquire_lock(root: Path, *, start_time: float) -> int:
@@ -26,8 +23,6 @@ def acquire_lock(root: Path, *, start_time: float) -> int:
         raise UnsupportedPlatformError(
             "persistent buses are unsupported on Windows in v1.0 (N-PORT-1)"
         )
-    import fcntl
-
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     lock_path = root / ".lock"
@@ -52,8 +47,6 @@ def acquire_lock(root: Path, *, start_time: float) -> int:
 
 
 def release_lock(fd: int) -> None:
-    import fcntl
-
     try:
         fcntl.flock(fd, fcntl.LOCK_UN)
     finally:
