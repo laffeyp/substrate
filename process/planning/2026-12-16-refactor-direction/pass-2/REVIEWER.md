@@ -4,7 +4,7 @@ Repository: the worktree the supervisor names, branch `pass2`. `P` is `process/p
 
 ## Read first, in full
 
-**First of all, read `../standards/python-form.md` in full, in one Read with no line range: all 21 rules and every example.** The supervisor checks the transcript for this Read before using any finding. Then, each in full: `P/DIRECTIONS-2026-12-16.md`; passes 1 to 3 and "The code inside the files" of `P/PLAN-2026-12-16-refactor-direction-r4.md`; `P/pass-2/FORM.md`; `P/pass-2/CHUNKS.md`; section R of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`; `../sdd-kit-3/AGENTS.md`; `P/pass-2/WRITER.md`; the decks.
+**First of all, read `../standards/python-form.md` in full, in one Read with no line range: all 21 rules and every example.** The supervisor checks the transcript for this Read before using any finding. Then, each in full: passes 1 to 3 and "The code inside the files" of `P/PLAN-2026-12-16-refactor-direction-r4.md`; `P/pass-2/FORM.md`; `P/pass-2/CHUNKS.md`; section R of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`; `../sdd-kit-3/AGENTS.md`; `P/pass-2/WRITER.md`; the decks.
 
 ## Rules
 

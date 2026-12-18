@@ -6,18 +6,17 @@ Repository: the worktree the supervisor names, branch `pass2`. Every command run
 
 **First of all, read `../standards/python-form.md` in full, in one Read with no line range: all 21 rules and every example.** The new code in a card is judged by them, rules 11 to 21 above all. The supervisor checks the transcript for this Read before using any card.
 
-Then, each in full, in this order:
+Then, in this order. Where lines are given, read those lines and no others.
 
-1. `P/DIRECTIONS-2026-12-16.md`
-2. `P/PLAN-2026-12-16-refactor-direction-r4.md`: "The rule", "How the refactor runs", "The code inside the files", passes 1, 2 and 3
-3. `P/pass-2/FORM.md`: how the code stands when the pass ends
-4. `P/pass-2/CHUNKS.md`: the files, by group
-5. `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`: K, A, B, C
-6. `../sdd-kit-3/AGENTS.md` and `../sdd-kit-3/templates/SPRINT_CARD.md`
-7. `docs/specs/technical_spec/draft6.md`, §3, §4, §6, §7 and §16
-8. every source file and test of the group, and for `context` every card of `events`
+1. `P/pass-2/FORM.md`, in full: how the code stands when the pass ends.
+2. `P/pass-2/CHUNKS.md`: the table, lines 1 to 11, and the section of your group. The `context` writer also reads the section of `events`.
+3. `P/PLAN-2026-12-16-refactor-direction-r4.md`, lines 29 to 38 (the code inside the files) and 83 to 106 (pass 2).
+4. `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`, lines 28 to 33 and 62 to 106: the rules for writers, finding every instance, cutting the cards, checking each card.
+5. `../sdd-kit-3/AGENTS.md` and `../sdd-kit-3/templates/SPRINT_CARD.md`, in full.
+6. `docs/specs/technical_spec/draft6.md`, lines 214 to 437 and 599 to 640: the record on disk, the encoding, `RunStarted`.
+7. Every source file and test of the group, in full. The `context` writer also reads every card of `events`.
 
-`P/superseded/` is not read.
+Where the kit or the process differs from this brief, this brief governs: a writer keeps no blackboard and settles no open question.
 
 ## Rules
 
