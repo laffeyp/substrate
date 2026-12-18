@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The run record's reader: reading, recovery, and the hot segment's truncation
-(technical spec §3, §5).
-
-The manifest is ADVISORY; segments are AUTHORITATIVE. Every reader operates with the
-manifest missing or stale (§3.5): the segment list is recoverable by globbing.
-"""
+"""Reads a run record's segments in seq order and recovers its hot segment's torn tail."""
 
 from __future__ import annotations
 
@@ -15,10 +10,12 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
-from .._support.errors import CRCMismatchError, RecordGapError, TornFrameError
 from ..event import BlobRef
+from ..exceptions import CRCMismatchError, RecordGapError
 from . import framing
-from .blobstore import BlobStore, fsync_dir
+from .blobstore import BlobStore
+from .exceptions import TornFrameError
+from .utils import fsync_dir
 
 
 def sealed_segments(root: Path) -> list[Path]:

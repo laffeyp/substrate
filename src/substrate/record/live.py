@@ -1,28 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Live attach — the read-only follower (technical §13, F-PERS-4).
-
-`attach(root)` opens a run record that may still be growing and lets a reader follow it
-as the writer appends. The follower's contract is satisfied BY CONSTRUCTION (F-PERS-4):
-
-  - it NEVER opens any file for writing (read-only file modes only),
-  - it NEVER takes the persistent-bus lock,
-  - it NEVER signals the writer.
-
-Sealed segments are read in full (immutable forever). A line in one that is cut short or fails its
-checksum is damage wherever it stands, the last line too. The hot (`.open`) segment is
-tailed: read complete newline-terminated lines, CRC-verify each (the same §3.3 check as
-recovery), and IGNORE the trailing partial line (a frame the writer has not finished).
-A complete line that fails its checksum with a good line after it is damage, never a line
-still being written: the follower gives the frames before it and sets `damage` to the
-message; a bad last line with nothing after it waits, as a torn tail does. At damage the follower
-stops: it gives no later frame or segment, and every later read names the same line.
-Change detection is polling: the hot segment is append-only, so `stat().st_size` growth
-is a complete signal that there is more to read (`POLL_INTERVAL_MS`, default 100).
-
-This module is the read path under `substrate tail` (F-CLI-5) and the live inspection
-surfaces; it emits nothing to the bus (F-OBS-6) and mutates nothing on disk.
-"""
+"""A read-only follower that reads a run record while its writer may still be appending."""
 
 from __future__ import annotations
 
@@ -32,10 +10,11 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
-from .._support.errors import SegmentDamagedError
-from .._support.kinds import RUN_FINALISED
+from ..event.kinds import RUN_FINALISED
 from . import framing
+from .exceptions import SegmentDamagedError
 from .record_reader import hot_segment, resolve_blob_payload, sealed_segments, segment_index
+from .utils import read_all
 
 POLL_INTERVAL_MS = 100
 
@@ -67,7 +46,7 @@ class LiveRecord:
             if start >= size:
                 return
             os.lseek(fd, start, os.SEEK_SET)
-            window = _read_all(fd)
+            window = read_all(fd)
         finally:
             os.close(fd)
         read_so_far = self._lines.get(idx, 0)
@@ -127,12 +106,3 @@ def attach(
     root: Path | str, *, poll_ms: int = POLL_INTERVAL_MS, resolve_blobs: bool = False
 ) -> LiveRecord:
     return LiveRecord(root, poll_ms=poll_ms, resolve_blobs=resolve_blobs)
-
-
-def _read_all(fd: int) -> bytes:
-    chunks: list[bytes] = []
-    while True:
-        chunk = os.read(fd, 1 << 20)
-        if not chunk:
-            return b"".join(chunks)
-        chunks.append(chunk)
