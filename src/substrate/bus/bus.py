@@ -31,7 +31,6 @@ from ..record.sidecar import DiagnosticSidecar
 from ..runtime.payload_resolution import (
     Emission,
     ExternalEmission,
-    Lifecycle,
     ResolvedEvent,
     resolve_lifecycle,
     resolve_pending,
@@ -76,7 +75,7 @@ class Bus:
         self._runtime = runtime
         self.admission_bound = admission_bound
         self.poll_s = poll_s
-        self.inbox: asyncio.Queue[Any] = asyncio.Queue()
+        self.inbox: asyncio.Queue[Emission | ExternalEmission | LifecycleEvent] = asyncio.Queue()
         self.credits = asyncio.Semaphore(admission_bound)
         self.control: deque[LifecycleEvent] = deque()
         self.scheduled: list[tuple[str, Any, str, str | None]] = []
@@ -101,16 +100,12 @@ class Bus:
             schedule=self.scheduled.append,
         )
 
-    async def submit_emission(
-        self, producer: ProducerRef | dict[str, Any], emitted: object
-    ) -> None:
+    async def submit_emission(self, producer: ProducerRef, emitted: object) -> None:
         if self.in_cycle:
             raise ReentrantAppendError(
                 "submit() reached synchronously from inside the append cycle"
             )
         await self.credits.acquire()
-        if isinstance(producer, dict):
-            producer = ProducerRef(**producer)
         self.inbox.put_nowait(Emission(producer, emitted))
 
     async def run_writer_loop(self) -> None:
@@ -159,9 +154,7 @@ class Bus:
                     }
                 )
 
-    def process_event(
-        self, pending: Emission | ExternalEmission | LifecycleEvent | Lifecycle
-    ) -> None:
+    def process_event(self, pending: Emission | ExternalEmission | LifecycleEvent) -> None:
         if self._runtime._phase.is_terminal:
             return
         self.in_cycle = True
@@ -192,15 +185,6 @@ class Bus:
             staged=MappingProxyType(self.staged),
         )
         self._firing.evaluate(event, context)
-
-    def append_envelope(
-        self,
-        kind: str,
-        schema: str,
-        producer: ProducerRef | None,
-        payload: dict[str, Any],
-    ) -> Event:
-        return self.write_event(ResolvedEvent(kind, schema, producer, payload, payload))
 
     def write_event(self, resolved: ResolvedEvent) -> Event:
         event = resolved.recorded_event(self.next_seq, time.time())

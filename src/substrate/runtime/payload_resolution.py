@@ -35,12 +35,6 @@ class ExternalEmission:
 
 
 @dataclass(frozen=True)
-class Lifecycle:
-    kind: str
-    payload: dict[str, Any]
-
-
-@dataclass(frozen=True)
 class ResolvedEvent:
     kind: str
     schema: str
@@ -62,14 +56,12 @@ class ResolvedEvent:
 def resolve_pending(
     registration: Registration,
     record: RecordWriter,
-    pending: Emission | ExternalEmission | LifecycleEvent | Lifecycle,
+    pending: Emission | ExternalEmission | LifecycleEvent,
 ) -> ResolvedEvent:
     if isinstance(pending, Emission):
         return _resolve_emission(registration, record, pending)
     if isinstance(pending, ExternalEmission):
         return _resolve_external(record, pending)
-    if isinstance(pending, Lifecycle):
-        return _resolve_payload_dict(record, pending)
     return resolve_lifecycle(pending)
 
 
@@ -81,20 +73,6 @@ def resolve_lifecycle(event: LifecycleEvent) -> ResolvedEvent:
         producer=None,
         recorded_payload=payload,
         live_payload=payload,
-    )
-
-
-def _resolve_payload_dict(record: RecordWriter, message: Lifecycle) -> ResolvedEvent:
-    if not is_reserved(message.kind):
-        canonical = try_canonical(message.payload)
-        if canonical.ok:
-            return _resolve_external(record, ExternalEmission(message.kind, canonical))
-    return ResolvedEvent(
-        kind=message.kind,
-        schema=lifecycle_schema(message.kind),
-        producer=None,
-        recorded_payload=message.payload,
-        live_payload=message.payload,
     )
 
 
