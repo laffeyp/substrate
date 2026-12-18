@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""EnsembleResponder: one Responder that routes each successive call to the next of several backing
-Responders, round-robin from index 0, so call K goes to the backer at index K mod N.
-
-The counter is a plain int with no lock. Concurrent calls on one EnsembleResponder race on it and
-still route, with an uneven spread."""
+"""A Responder that sends each successive call to the next of several backing Responders."""
 
 from __future__ import annotations
 
