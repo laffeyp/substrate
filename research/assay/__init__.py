@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The objective-validation ("assay") layer — benchmark a topology's OUTCOME against an external
-benchmark, distinct from the runtime's intrinsic validation (conformance / replay / observation,
-which prove the wiring runs, not that a topology beats a baseline).
-
-Working name "assay" (a test of worth); the package name is provisional pending the vocabulary
-session (docs/benchmarking/benchmarking-design-round1.md §8.4). Sprint 2 ships the Oracle taxonomy;
-later sprints add the control-ran conformance check and the control plane (Suite / Arm / Trial /
-Report).
-
-Layering: research imports `substrate` and `substrate.models` by public name and the `research`
-modules beside it; nothing in the `substrate` package imports research.
-"""
+"""The assay package: suites of cases and arms, the oracles that grade them, and the report."""
 
 from research.assay.control_check import FAIL, NO_CONTROL, PASS, ControlRanCheck, check_control_ran
 from research.assay.oracle import (
