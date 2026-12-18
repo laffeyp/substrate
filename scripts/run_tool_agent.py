@@ -1,21 +1,24 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Run the tool-loop agent: a real local Ollama model driving substrate's tool loop.
+"""Runs the tool-loop topology with a local Ollama model and prints what the model did.
 
-The runnable entrypoint for `docs/tool-loop/tool-loop-agent.md`. Give it a task and a model; it runs
-the `tool_loop` topology in walkthrough mode with the real tool suite, then prints what the model
-did (the ToolCalls / ToolResults / FinalAnswer) and where the full replayable record landed.
+Usage, with Ollama running and the model pulled:
+    uv run python scripts/run_tool_agent.py --task "Write the word hello to {workdir}/out.txt."
+    uv run python scripts/run_tool_agent.py --read-only --task "List the files in {workdir}."
 
-Examples:
-    cd substrate
-    uv run python scripts/run_tool_agent.py \
-        --task "Create a file at {workdir}/out.txt containing exactly: substrate works. Then
-        answer."
-    uv run python scripts/run_tool_agent.py --model llama3.2:1b --read-only \
-        --task "List the .py files under {workdir} and tell me how many there are."
+--task        the task in plain English; {workdir} becomes the working folder (required)
+--model       an Ollama model (default qwen2.5-coder:7b)
+--workdir     the folder the agent works in (default a new temporary folder)
+--max-steps   the most tool calls (default 6)
+--max-tokens  the most tokens per model call (default 0: 32768 for a local model, no limit for an
+              Ollama cloud model)
+--read-only   leaves out the tools that edit, write and run commands
+--think       turns on the model's thinking mode
+--timeout     seconds allowed per model call (default 300)
 
-SAFETY: without --read-only the suite includes edit_file / write_file / bash, which mutate the host
-and are UNGATED (see docs/tool-loop/tool-loop-agent.md §5). Point --workdir at a scratch directory.
+Without --read-only the tools edit files and run shell commands on this machine, and nothing asks
+first, so --workdir should name a scratch folder. The run record is written to <workdir>/record.
+docs/tool-loop/tool-loop-agent.md is the guide.
 """
 
 from __future__ import annotations
@@ -26,9 +29,9 @@ import tempfile
 from pathlib import Path
 
 from substrate.models.ollama.responder import OllamaResponder
-from substrate._support.kinds import RunStatus
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
+from substrate.runtime.run_result import RunStatus
 from substrate.topologies.tool_loop.model_step import model_step
 from substrate.topologies.tool_loop.topology import tool_loop_topology
 from substrate.tools.tool import Tool
