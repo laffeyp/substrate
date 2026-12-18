@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Sets a bundled app's `PYTHONHOME` and releases it, for the Python-home tests."""
+
 from __future__ import annotations
 
 import pytest
