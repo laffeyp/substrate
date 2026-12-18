@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 297: an error names the value it failed on (design spec §6.2).
-
-`repr()` of an `OSError` keeps errno and the OS text and drops the path, so a session's record read
-`FileNotFoundError(2, 'No such file or directory')` for a working folder no one could see. Each test
-reads the text a reader of the record, or of a raised error, actually gets.
-"""
+"""Tests that an error, raised or written to the run record, names the value it failed on."""
 
 from __future__ import annotations
 
@@ -14,13 +9,13 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate._support.kinds import PRODUCER_FAILED
+from substrate.event.kinds import PRODUCER_FAILED
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate._support.errors import describe_error
+from substrate.utils import describe_error
 from substrate.record.projections.divergence import error_sentinel
 from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
 
@@ -92,5 +87,7 @@ def test_the_inspector_still_keeps_the_class() -> None:
 
 
 def test_no_record_site_writes_a_repr() -> None:
-    offenders = sites_writing_a_repr(["runtime/execution.py", "bus.py", "topology/definition.py"])
+    offenders = sites_writing_a_repr(
+        ["runtime/execution.py", "bus/bus.py", "topology/definition.py"]
+    )
     assert not offenders, offenders
