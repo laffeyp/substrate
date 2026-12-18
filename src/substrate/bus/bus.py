@@ -17,16 +17,21 @@ from ..event import Event, ProducerRef
 from ..event.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
-    LIFECYCLE_SCHEMA_VERSION,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
-    RUN_FINALISED,
 )
+from ..event.lifecycle import LifecycleEvent, RunFailureReason, RunFinalised
 from ..record.sidecar import DiagnosticSidecar
-from ..runtime.lifecycle_events import RunFailureReason
-from ..runtime.payload_resolution import Emission, Lifecycle, resolve_pending
+from ..runtime.payload_resolution import (
+    Emission,
+    ExternalEmission,
+    Lifecycle,
+    ResolvedEvent,
+    resolve_lifecycle,
+    resolve_pending,
+)
 from ..runtime.run_result import RunPhase
 from ..runtime.subscription_index import SubscriptionIndex
 from ..runtime.trigger_firing import Firing
@@ -92,13 +97,17 @@ class Bus:
             schedule=self.scheduled.append,
         )
 
-    async def submit_emission(self, ref: dict[str, Any], obj: Any) -> None:
+    async def submit_emission(
+        self, producer: ProducerRef | dict[str, Any], emitted: object
+    ) -> None:
         if self.in_cycle:
             raise ReentrantAppendError(
                 "submit() reached synchronously from inside the append cycle"
             )
         await self.credits.acquire()
-        self.inbox.put_nowait(Emission(ref, obj))
+        if isinstance(producer, dict):
+            producer = ProducerRef(**producer)
+        self.inbox.put_nowait(Emission(producer, emitted))
 
     async def run_writer_loop(self) -> None:
         rt = self._runtime
@@ -146,15 +155,14 @@ class Bus:
                     }
                 )
 
-    def process_event(self, pending: Emission | Lifecycle) -> None:
+    def process_event(
+        self, pending: Emission | ExternalEmission | LifecycleEvent | Lifecycle
+    ) -> None:
         if self._runtime._phase.is_terminal:
             return
         self.in_cycle = True
         try:
-            kind, schema, env_producer, disk_payload, memory_payload = resolve_pending(
-                self._reg, self._record, pending
-            )
-            event = self.append_event(kind, schema, env_producer, disk_payload, memory_payload)
+            event = self.append_event(resolve_pending(self._reg, self._record, pending))
             self._track_lifecycle(event)
             for ordinal in self._view_index.select(event):
                 vname, view = self._view_items[ordinal]
@@ -185,32 +193,20 @@ class Bus:
         self,
         kind: str,
         schema: str,
-        producer: dict[str, Any] | None,
-        payload: object,
+        producer: ProducerRef | None,
+        payload: dict[str, Any],
     ) -> Event:
-        event = Event(
-            seq=self.next_seq,
-            kind=kind,
-            schema=schema,
-            producer=ProducerRef(**producer) if producer else None,
-            t=time.time(),
-            payload=payload,
-        )
+        return self.write_event(ResolvedEvent(kind, schema, producer, payload, payload))
+
+    def write_event(self, resolved: ResolvedEvent) -> Event:
+        event = resolved.recorded_event(self.next_seq, time.time())
         self._record.append(event)
         self.next_seq = event.seq + 1
         return event
 
-    def append_event(
-        self,
-        kind: str,
-        schema: str,
-        env_producer: dict[str, Any] | None,
-        disk_payload: object,
-        memory_payload: object,
-    ) -> Event:
-        appended = self.append_envelope(kind, schema, env_producer, disk_payload)
-        event = msgspec.structs.replace(appended, payload=memory_payload)
-        self.counts[kind] = self.counts.get(kind, 0) + 1
+    def append_event(self, resolved: ResolvedEvent) -> Event:
+        event = msgspec.structs.replace(self.write_event(resolved), payload=resolved.live_payload)
+        self.counts[event.kind] = self.counts.get(event.kind, 0) + 1
         self._runtime._last_event = event
         self._runtime._final_event = event
         return event
@@ -227,19 +223,15 @@ class Bus:
             self.inflight = max(0, self.inflight - 1)
 
     def _view_failure(self, view_name: str, seq: int, exc: Exception) -> None:
-        rt = self._runtime
-        payload = {
-            "reason": RunFailureReason.VIEW_FAILURE,
-            "view": view_name,
-            "seq": seq,
-            "error": describe_error(exc),
-        }
-        schema = f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}"
-        rt._final_event = self.append_envelope(RUN_FINALISED, schema, None, payload)
-        rt._last_event = rt._final_event
-        self.counts[RUN_FINALISED] = self.counts.get(RUN_FINALISED, 0) + 1
+        finalised = RunFinalised(
+            reason=RunFailureReason.VIEW_FAILURE,
+            view=view_name,
+            seq=seq,
+            error=describe_error(exc),
+        )
+        self.append_event(resolve_lifecycle(finalised))
         self.control.clear()
-        rt._phase = RunPhase.FAILED
+        self._runtime._phase = RunPhase.FAILED
 
     def stage_routes(self, event: Event) -> None:
         routes = self._reg.routes

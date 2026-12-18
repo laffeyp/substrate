@@ -1,16 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""How a message the Bus processes becomes a frame: its kind, schema, producer and payloads."""
+"""How a message the Bus processes becomes an event: its kind, schema, producer and payloads."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
-from msgspec import Struct
+import msgspec
+from msgspec import UNSET, Struct
 
-from ..encoding import InvalidReason, SafeCanonical, safe_raw, try_canonical
-from ..event.kinds import LIFECYCLE_SCHEMA_VERSION, PRODUCER_EMITTED_INVALID, is_reserved
+from ..encoding import SafeCanonical, safe_raw, try_canonical
+from ..event import Event, ProducerRef
+from ..event.kinds import is_reserved, lifecycle_schema
+from ..event.lifecycle import InvalidReason, LifecycleEvent, ProducerEmittedInvalidEvent
 
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
@@ -21,8 +24,14 @@ BLOB_THRESHOLD_BYTES = 64 * 1024
 
 @dataclass(frozen=True)
 class Emission:
-    producer: dict[str, Any]
-    emitted: Any
+    producer: ProducerRef
+    emitted: object
+
+
+@dataclass(frozen=True)
+class ExternalEmission:
+    kind: str
+    canonical: SafeCanonical
 
 
 @dataclass(frozen=True)
@@ -31,76 +40,129 @@ class Lifecycle:
     payload: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class ResolvedEvent:
+    kind: str
+    schema: str
+    producer: ProducerRef | None
+    recorded_payload: Any
+    live_payload: Any
+
+    def recorded_event(self, seq: int, t: float) -> Event:
+        return Event(
+            seq=seq,
+            kind=self.kind,
+            schema=self.schema,
+            producer=self.producer,
+            t=t,
+            payload=self.recorded_payload,
+        )
+
+
 def resolve_pending(
-    registration: Registration, record: RecordWriter, pending: Emission | Lifecycle
-) -> tuple[str, str, dict[str, Any] | None, Any, Any]:
+    registration: Registration,
+    record: RecordWriter,
+    pending: Emission | ExternalEmission | LifecycleEvent | Lifecycle,
+) -> ResolvedEvent:
+    if isinstance(pending, Emission):
+        return _resolve_emission(registration, record, pending)
+    if isinstance(pending, ExternalEmission):
+        return _resolve_external(record, pending)
     if isinstance(pending, Lifecycle):
-        if not is_reserved(pending.kind):
-            sc = try_canonical(pending.payload)
-            if sc.ok:
-                disk_payload, _ = offload_payload(record, sc)
-                return (
-                    pending.kind,
-                    f"{pending.kind}@{LIFECYCLE_SCHEMA_VERSION}",
-                    None,
-                    disk_payload,
-                    pending.payload,
-                )
-        return (
-            pending.kind,
-            f"{pending.kind}@{LIFECYCLE_SCHEMA_VERSION}",
-            None,
-            pending.payload,
-            pending.payload,
-        )
-    producer_reference = pending.producer
-    emitted = pending.emitted
-    kind_registration = registration.producer_kinds.get(producer_reference["kind"])
-    event_kind = type(emitted).__name__
-    invalid: InvalidReason | None = None
-    at_path: str | None = None
-    if kind_registration is None or not isinstance(emitted, Struct) or is_reserved(event_kind):
-        invalid = InvalidReason.UNKNOWN_KIND
-    elif event_kind not in kind_registration.schemas or not isinstance(
-        emitted, kind_registration.schemas[event_kind][0]
-    ):
-        invalid = (
-            InvalidReason.UNKNOWN_KIND
-            if event_kind not in kind_registration.schemas
-            else InvalidReason.SCHEMA_VIOLATION
-        )
-    if invalid is None:
-        sc = try_canonical(emitted)
-        if sc.ok:
-            version = kind_registration.schemas[event_kind][1]  # type: ignore[union-attr]
-            disk_payload, memory_payload = offload_payload(record, sc)
-            return (
-                event_kind,
-                f"{event_kind}@{version}",
-                producer_reference,
-                disk_payload,
-                memory_payload,
-            )
-        invalid, at_path = sc.reason, sc.at_path
-        raw = sc.raw
-    else:
-        raw = safe_raw(emitted)
-    wrapper: dict[str, Any] = {
-        "reason": invalid,
-        "raw_payload": raw,
-        "producer": producer_reference,
-    }
-    if at_path is not None:
-        wrapper["at_path"] = at_path
-    wsc = try_canonical(wrapper)
-    disk_wrapper = offload_payload(record, wsc)[0] if wsc.ok else wrapper
-    return (
-        PRODUCER_EMITTED_INVALID,
-        f"{PRODUCER_EMITTED_INVALID}@{LIFECYCLE_SCHEMA_VERSION}",
-        None,
-        disk_wrapper,
-        wrapper,
+        return _resolve_payload_dict(record, pending)
+    return resolve_lifecycle(pending)
+
+
+def resolve_lifecycle(event: LifecycleEvent) -> ResolvedEvent:
+    payload = msgspec.to_builtins(event)
+    return ResolvedEvent(
+        kind=event.wire_kind,
+        schema=lifecycle_schema(event.wire_kind),
+        producer=None,
+        recorded_payload=payload,
+        live_payload=payload,
     )
+
+
+def _resolve_payload_dict(record: RecordWriter, message: Lifecycle) -> ResolvedEvent:
+    if not is_reserved(message.kind):
+        canonical = try_canonical(message.payload)
+        if canonical.ok:
+            return _resolve_external(record, ExternalEmission(message.kind, canonical))
+    return ResolvedEvent(
+        kind=message.kind,
+        schema=lifecycle_schema(message.kind),
+        producer=None,
+        recorded_payload=message.payload,
+        live_payload=message.payload,
+    )
+
+
+def _resolve_external(record: RecordWriter, external: ExternalEmission) -> ResolvedEvent:
+    recorded, live = offload_payload(record, external.canonical)
+    return ResolvedEvent(
+        kind=external.kind,
+        schema=lifecycle_schema(external.kind),
+        producer=None,
+        recorded_payload=recorded,
+        live_payload=live,
+    )
+
+
+def _resolve_emission(
+    registration: Registration, record: RecordWriter, emission: Emission
+) -> ResolvedEvent:
+    version = _declared_version(registration, emission)
+    if isinstance(version, InvalidReason):
+        return _resolve_invalid(
+            record,
+            ProducerEmittedInvalidEvent(
+                reason=version,
+                raw_payload=safe_raw(emission.emitted),
+                producer=emission.producer,
+            ),
+        )
+    canonical = try_canonical(emission.emitted)
+    if canonical.reason is not None:
+        return _resolve_invalid(
+            record,
+            ProducerEmittedInvalidEvent(
+                reason=InvalidReason(canonical.reason.value),
+                raw_payload=canonical.raw,
+                producer=emission.producer,
+                at_path=canonical.at_path if canonical.at_path is not None else UNSET,
+            ),
+        )
+    kind = type(emission.emitted).__name__
+    recorded, live = offload_payload(record, canonical)
+    return ResolvedEvent(
+        kind=kind,
+        schema=f"{kind}@{version}",
+        producer=emission.producer,
+        recorded_payload=recorded,
+        live_payload=live,
+    )
+
+
+def _declared_version(registration: Registration, emission: Emission) -> int | InvalidReason:
+    emitted = emission.emitted
+    kind = type(emitted).__name__
+    declared = registration.producer_kinds.get(emission.producer.kind)
+    if declared is None or not isinstance(emitted, Struct) or is_reserved(kind):
+        return InvalidReason.UNKNOWN_KIND
+    if kind not in declared.schemas:
+        return InvalidReason.UNKNOWN_KIND
+    schema, version = declared.schemas[kind]
+    return version if isinstance(emitted, schema) else InvalidReason.SCHEMA_VIOLATION
+
+
+def _resolve_invalid(record: RecordWriter, invalid: ProducerEmittedInvalidEvent) -> ResolvedEvent:
+    resolved = resolve_lifecycle(invalid)
+    canonical = try_canonical(resolved.live_payload)
+    if not canonical.ok:
+        return resolved
+    recorded, _ = offload_payload(record, canonical)
+    return replace(resolved, recorded_payload=recorded)
 
 
 def offload_payload(record: RecordWriter, sc: SafeCanonical) -> tuple[Any, Any]:
