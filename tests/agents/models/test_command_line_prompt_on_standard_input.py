@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K348: a CLI driver's prompt goes on standard input.
-
-Before, the prompt was the command's last argument, and macOS refuses an argument list past
-ARG_MAX (1,048,576 bytes, shared with the environment; a 1.1 MB argument fails with errno 7,
-measured 2026-11-12). A stand-in CLI reports what reached it: its arguments and its stdin.
-"""
+"""Tests that a command-line responder sends its prompt on standard input, however long."""
 
 from __future__ import annotations
 
