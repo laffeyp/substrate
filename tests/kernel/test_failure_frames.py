@@ -1,21 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 367 — frame-stream pins for the three KERNEL-INTERNAL failure terminals.
-
-Card 361 pinned the two application-surfaced failure paths (`cli_failure`,
-`fragment_source_failure`). The kernel's own failure terminals were not pinned: the
-RunFinalised a View raising in `update()` writes (`_view_failure`), the one a
-writer-internal raise writes (`RunTerminator.record_kernel_error`), and the one a run that goes
-quiescent under a never-finalising policy writes (`RunTerminator.fail_stuck_quiescent`).
-
-Stage 4 (card 367) routes all three through the one `AppendCycle._append`, so these pins
-guard that the unification left every frame byte-identical. Each pins the whole frame stream
-of a deterministic provoker against a committed fixture, using 359's comparator via the 361
-helper — the comparator ignores the per-run metadata (`t`, `run_id`, instance ULIDs) and
-sentinels the error repr, so these pure in-memory topologies need no normalization beyond the
-361 convention. A planted change to a failure frame makes the comparison non-empty
-(`test_planted_change_to_a_failure_frame_is_caught`).
-"""
+"""Tests the run records of a View failure, a kernel error and a stuck run against fixtures."""
 
 from __future__ import annotations
 
@@ -32,8 +17,7 @@ from substrate.record.projections.divergence import all_divergences
 from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate.view.definition import View
-from substrate._support.names import ViewName
+from substrate.view.definition import View, ViewName
 from substrate.termination.policy import Decision, TerminationPolicy
 from substrate.testing_support.assertions import normalize
 from substrate.testing_support.assertions import pin_frames
