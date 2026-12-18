@@ -26,6 +26,17 @@ The parts of substrate are Producer, Event, Bus, View, Predicate, Trigger, Route
   2. Move the callers to it.
   3. Remove the old form, last, in pass 6.
 
+## The code inside the files (rules 11 to 21)
+
+Since 2026-12-18 `standards/python-form.md` also says how the code inside a file is written. Each rule lands in the pass that already rewrites the code it speaks to:
+
+- **Pass 1** moves code and changes no body, so the old bodies stay as they are. Every line it adds meets the rules, and no line it moves is made worse.
+- **Pass 2** gives each fact one home and a real type (rule 16): the dict payloads and envelopes become Structs. `ANN401` is on at its gate for the library.
+- **Pass 3** gives each piece its own decision and state (rules 11, 13, 14, 15, 18, 19, 20): the Bus stops reading the Runtime's private fields, and `runtime/` dissolves into the parts. `SLF001` and `FBT001` are on at its gate for the library.
+- **Pass 4** does the same for the examples and the command line.
+- **Pass 5** does the same for `tests/`, `research/`, `scripts/` and substrate-ui (rule 21 for the tests). Every code is on everywhere, and the ignores by tree are gone.
+- **From pass 2 on**, every function and class a card writes or rewrites meets rules 11 to 21, and a reviewer reads it against the rule and its example. A rule's number of findings is never the goal; the code the example shows is.
+
 ## Pass 1 — Organization to Python standards (substrate)
 
 Comments 14, 15, 17, 19, 20. Behavior unchanged; public names unchanged. The whole library is organized, including modules that pass 3 later removes, so every file follows one layout and anything that later changes or goes is easy to see.

@@ -112,7 +112,7 @@ Each card is `pass-N/cards/sprint-NNN-<slug>.md`, from `sdd-kit-3/templates/SPRI
 
 ## R — Review (reviewers, split by the supervisor)
 
-Split the review: one reviewer per slice of whole groups, up to about 50 cards, so that no chain of dependent cards is cut between two reviewers, for R1, R4, R5 and R6; and one reviewer over the whole deck for R2 and R3. All run at once. Each reads the directions, the plan, this checklist, `sdd-kit-3/AGENTS.md`, the card template and the deck files; then for each card in its slice, the card, every earlier card that changes the same files, and every file the card changes, in full.
+Split the review: one reviewer per slice of whole groups, up to about 50 cards, so that no chain of dependent cards is cut between two reviewers, for R1, R4, R5, R6 and R8; and one reviewer over the whole deck for R2 and R3. All run at once. Each reads the directions, the plan, this checklist, `sdd-kit-3/AGENTS.md`, the card template and the deck files; then for each card in its slice, the card, every earlier card that changes the same files, and every file the card changes, in full.
 
 The direction is fixed: no other design, no change of wording that is not a correction of a fact, no citing the existing code or specs as a reason to change a card. Every finding comes with the command run and its output. A reviewer applies no card to any tree.
 
@@ -123,6 +123,7 @@ The direction is fixed: no other design, no change of wording that is not a corr
 - [ ] **R5. Chains.** Prerequisites leave the tree each card expects; no card edits a file not yet there, removes an import still used, or creates a colliding path; new text imports without a cycle.
 - [ ] **R6. Contracts.** Every assertion and command runs as written, tests what it claims, passes only on exit 0; no test removed except under C12.
 - [ ] **R7.** A reviewer that finds nothing says so.
+- [ ] **R8. The code itself.** Each function, class and test a card writes or rewrites is read against rules 11 to 21 of `standards/python-form.md` and their right examples. A finding names the rule, quotes the line, and gives the code as the rule would have it. Moved code that the card does not change is not judged here.
 
 The review runs once. The supervisor corrects each finding by hand, or returns the findings to a writer, and checks each correction against the finding it answers. Corrected and new cards are not reviewed again: the build is their test (E4, E5).
 
@@ -156,11 +157,12 @@ The supervisor gives each agent the brief below, filled in. Nothing else.
 > You are a card-writing supervisor for pass N of a refactor of the Python library `substrate`. Repository: `<path>` at `<commit>`. Your files: `<folders, with count>`. Your card numbers: `<block>`. Your deck file: `pass-N/DECK-<group>.md`.
 > Rules: checklist K of `PROCESS-…-r5.md`. No source edits, no commits, no `process/BLACKBOARD.md`. Apply no card to any copy of the tree.
 > Read in full first: the directions, the plan (pass N), this checklist (K, A, B, C), `sdd-kit-3/AGENTS.md`, `sdd-kit-3/templates/SPRINT_CARD.md`, `pass-N/CHUNKS.md`, the settlements of the pass's earlier decks, and every earlier card that changes a file you change. Then all your files, in full.
+> Read `standards/python-form.md` in full. Every function, class and test you write in a card meets rules 11 to 21 and looks like their right examples; name in the card the existing parts it uses (rule 12).
 > Work A, B and C for your files. Report: cards written, instances found, cross-package items, anything not done.
 
 **Reviewer (slice).**
 
-> You review sprint cards `<first>`–`<last>` for correctness and change nothing. Read in full first: the directions, the plan, this checklist (R), `sdd-kit-3/AGENTS.md`, the card template, the deck files. For each card: read it, every earlier card that changes the same files, and every file it changes, in full. Check R1, R4, R5, R6. Report each finding with card, file, line, what is wrong, both sides quoted, and the command run with its output. One line per card that passes.
+> You review sprint cards `<first>`–`<last>` for correctness and change nothing. Read in full first: the directions, the plan, this checklist (R), `sdd-kit-3/AGENTS.md`, the card template, the deck files. For each card: read it, every earlier card that changes the same files, and every file it changes, in full. Check R1, R4, R5, R6, R8. Read `standards/python-form.md` in full. Report each finding with card, file, line, what is wrong, both sides quoted, and the command run with its output. One line per card that passes.
 
 **Reviewer (coverage).**
 
@@ -168,7 +170,7 @@ The supervisor gives each agent the brief below, filled in. Nothing else.
 
 **Builder.**
 
-> You are a builder. Carry out sprint cards `<first>`–`<last>`, one at a time in number order, exactly as written, in `<repository or worktree>` at `<commit>`. Read `sdd-kit-3/AGENTS.md` in full once. Work checklist E3 and E4 of `PROCESS-…-r5.md`. Do not write `process/BLACKBOARD.md`. Do not push or merge. Report each card's commit and test line, every departure from a literal reading, and any failure in full.
+> You are a builder. Carry out sprint cards `<first>`–`<last>`, one at a time in number order, exactly as written, in `<repository or worktree>` at `<commit>`. Read `sdd-kit-3/AGENTS.md` and `standards/python-form.md` in full once. Type the card's text exactly; where a card leaves wording or code to you, it meets the standard. If the card's own new code breaks a rule, stop at that card and report it (E4). Work checklist E3 and E4 of `PROCESS-…-r5.md`. Do not write `process/BLACKBOARD.md`. Do not push or merge. Report each card's commit and test line, every departure from a literal reading, and any failure in full.
 
 ## Layout
 

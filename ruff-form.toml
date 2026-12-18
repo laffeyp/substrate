@@ -1,13 +1,17 @@
 extend = "pyproject.toml"
 
 [lint]
-extend-select = ["N999", "N818", "INP001", "D100", "D104", "D400", "E402", "PLC0415"]
+extend-select = [
+  "N999", "N818", "INP001", "D100", "D104", "D400", "E402", "PLC0415",
+  "F401", "F841", "ERA001", "RUF012", "B006", "N801", "N802", "N806", "PLW0603", "E722",
+  "BLE001", "S110", "B904", "SIM115", "RUF006", "ASYNC210", "ASYNC230", "ASYNC251", "PT011",
+]
 
 [lint.extend-per-file-ignores]
-"tests/**" = ["INP001", "PLC0415", "N818"]
-"research/**" = ["INP001", "PLC0415", "N818"]
+"tests/**" = ["INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011"]
+"research/**" = ["INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011"]
 "conftest.py" = ["PLC0415"]
-"scripts/**" = ["INP001", "PLC0415", "N818"]
+"scripts/**" = ["INP001", "PLC0415", "N818", "ASYNC230"]
 "src/substrate/exceptions.py" = ["N818"]
 "src/substrate/record/exceptions.py" = ["N818"]
 "src/substrate/producer/exceptions.py" = ["N818"]
