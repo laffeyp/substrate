@@ -1,24 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The frame format and torn-tail recovery (technical spec §3.3).
-
-One event = one frame = one line. Two canonical forms exist per event and MUST be
-kept distinct (§3.3):
-
-  B_hash  — canonical bytes of the envelope WITHOUT `crc`. What content hashes and
-            the crc are computed over.
-  B_disk  — canonical bytes of the envelope WITH `crc` added. What lands on disk,
-            what readers see, what `tail` displays. Under JCS key ordering `crc`
-            lands at a deterministic position.
-
-CRC32 (zlib polynomial, 8 lowercase hex digits) is a torn-write integrity check,
-NOT authenticity; content hashes (sha256) do identity work. Recovery proves each
-line independently. The first line that is unterminated, unparseable, or crc-mismatched
-is the cut point, and everything before it is intact by construction, when no complete
-line after it passes its checksum: a crash cut the last write short and nothing follows.
-A bad line with a good line after it is damage, not a torn tail; recovery raises
-SegmentDamagedError and cuts nothing.
-"""
+"""One frame per line of the run record: its CRC, its check, and torn-tail recovery."""
 
 from __future__ import annotations
 
@@ -28,13 +10,9 @@ from typing import Any
 
 import rfc8785
 
-from .._support.encoding import to_canonical_builtins
-from .._support.errors import (
-    CRCMismatchError,
-    FrameTooLargeError,
-    SegmentDamagedError,
-    TornFrameError,
-)
+from ..encoding import to_canonical_builtins
+from ..exceptions import CRCMismatchError
+from .exceptions import FrameTooLargeError, SegmentDamagedError, TornFrameError
 
 FRAME_MAX_BYTES = 1 * 1024 * 1024
 

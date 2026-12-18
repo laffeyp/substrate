@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Content-addressed blob store for oversized payloads (technical spec §3.7).
-
-Payloads whose canonical encoding exceeds BLOB_THRESHOLD_BYTES are stored here and
-referenced from the envelope as {"$blob": "sha256:<hex>", "bytes": n}. Rules:
-write-ahead (the blob is fsynced BEFORE the referencing frame is appended); immutable
-(a second write to an existing hash is skipped after a size check — dedup); the path
-is derived from the hash ONLY (no user-controlled string ever becomes a path
-component, §17); a two-level fan-out keeps directories small.
-"""
+"""The run record's content-addressed store for oversized payloads and images."""
 
 from __future__ import annotations
 
@@ -17,9 +9,9 @@ import os
 import re
 from pathlib import Path
 
-from .._support.errors import CRCMismatchError
 from ..event import BlobRef
-from .utils import fsync_dir as fsync_dir, read_all
+from ..exceptions import CRCMismatchError
+from .utils import fsync_dir, read_all
 
 _SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 
