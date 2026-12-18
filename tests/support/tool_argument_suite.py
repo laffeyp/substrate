@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The file-and-shell tool suite, task table and owner the tool-argument tests run against."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
