@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Live-attach follower tests (technical §13, F-PERS-4).
-
-The follower is read-only by construction: it never opens a file for write, never takes
-the lock, never signals the writer. These tests exercise (a) reading a closed record,
-(b) following a record across simulated growth (partial tail ignored until complete), and
-(c) the read-only guarantee (no .lock created, segment bytes + mtime unchanged)."""
+"""Tests that the live-attach follower reads a run record in order without writing to it."""
 
 import os
 
