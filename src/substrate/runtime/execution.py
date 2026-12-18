@@ -19,9 +19,8 @@ from ..record.record_reader import hot_segment, recover_and_read, recover_open_s
 from ..record.record_writer import FsyncPolicy, Interval, RecordWriter
 from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..topology.registration import Registrable, Registration
-from ..utils import describe_error
 from .external_event import ExternalEvent
-from .payload_resolution import Lifecycle
+from .payload_resolution import ExternalEmission
 from .producer_supervisor import ProducerSupervisor
 from .run_manifest import run_manifest
 from .run_result import CURRENT_RUNTIME, RunPhase, RunResult, RunStatus
@@ -63,7 +62,6 @@ class Runtime:
         self._run_id: str = ""
         self._replay_ceiling: str = "3a"
         self._record_closed = False
-        self._kernel_error: str | None = None
         self._last_event: Event | None = None
         self._final_event: Event | None = None
 
@@ -71,7 +69,7 @@ class Runtime:
         self._run_name = name
         return await self._drive(topology, resume_event=None)
 
-    async def resume(self, topology: Registrable, *, resume_event: Any) -> RunResult:
+    async def resume(self, topology: Registrable, *, resume_event: object) -> RunResult:
         if not self._persistent:
             raise RegistrationError(
                 "resume requires persistent=True: only a persistent-bus run can pause and "
@@ -80,7 +78,7 @@ class Runtime:
         ExternalEvent(resume_event, "resume").refuse_reserved()
         return await self._drive(topology, resume_event=resume_event)
 
-    async def _drive(self, topology: Registrable, *, resume_event: Any) -> RunResult:
+    async def _drive(self, topology: Registrable, *, resume_event: object) -> RunResult:
         if self._used:
             raise RuntimeError("RuntimeAlreadyUsedError: a Runtime is single-use")
         self._used = True
@@ -147,7 +145,6 @@ class Runtime:
         except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
             if self._established:
                 self._phase = RunPhase.FAILED
-                self._kernel_error = describe_error(exc)
                 self.terminator.record_kernel_error(exc)
         finally:
             sup: ProducerSupervisor | None = getattr(self, "_supervisor", None)
@@ -213,7 +210,7 @@ class Runtime:
             if frame.scheduled is not None:
                 self._bus.scheduled.append(frame.scheduled)
 
-    def _resume_bootstrap(self, reg: Registration, resume_event: Any) -> None:
+    def _resume_bootstrap(self, reg: Registration, resume_event: object) -> None:
         bus = self._bus
         restored = restore_run(self._resume_envelopes)
         fold_views(self._resume_envelopes, reg.views)
@@ -239,9 +236,7 @@ class Runtime:
             bus.started_total = restored.started_total
             bus.ended_total = restored.ended_total
         external = ExternalEvent(resume_event, "resume")
-        kind = external.kind
-        payload = external.canonicalise().builtins
-        self._bus.process_event(Lifecycle(kind, payload))
+        bus.process_event(ExternalEmission(external.kind, external.canonicalise()))
 
     def _flush_scheduled(self) -> None:
         self._supervisor.flush_scheduled()
@@ -269,11 +264,10 @@ class Runtime:
             raise RuntimeError("cancel_producer called before Runtime.run/.resume; no live state")
         return sup.cancel_producer(instance, cause=cause, caller=caller)
 
-    def inject_event(self, event: Any) -> None:
+    def inject_event(self, event: object) -> None:
         external = ExternalEvent(event, "inject")
-        payload = external.validate().builtins
-        kind = external.kind
+        emission = ExternalEmission(external.kind, external.validate())
         bus = getattr(self, "_bus", None)
         if bus is None:
             raise RuntimeError("inject_event called before Runtime.run/.resume; no live state")
-        bus.inbox.put_nowait(Lifecycle(kind, payload))
+        bus.inbox.put_nowait(emission)
