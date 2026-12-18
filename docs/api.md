@@ -9,8 +9,8 @@ from substrate import Runtime, Topology, Producer, Trigger, Event
 This page lists the package-root API. Model adapters, tools and reusable topology APIs have
 named packages under `substrate.models`, `substrate.tools` and `substrate.topologies`; the
 [topology guide](adding-a-topology.md) and [tool-loop guide](tool-loop/tool-loop-agent.md)
-show their supported imports. `_support` and other private implementation modules are not
-consumer APIs. See [source-path migration](architecture/public-api-migration.md).
+show their supported imports. A name with a leading underscore is not a consumer API. See
+[source-path migration](architecture/public-api-migration.md).
 
 Import the replay operation with `from substrate import replay`. Its implementation module is
 `substrate.record.replay`; a module object is not a substitute for the callable.
@@ -665,7 +665,7 @@ The reference a blob stub on disk stands for: `sha256` (`"sha256:<hex>"`) and `b
 BlobStore(root)
 ```
 
-The content-addressed store of payloads too large to sit in a frame, under `<root>/blobs/sha256/`. `put(data) -> BlobRef` writes the bytes durably before returning and skips a write whose hash is already stored; `get(ref) -> bytes` reads them back and raises `CRCMismatchError` when the bytes no longer hash to the reference. Defined in `substrate.record.blobstore`.
+The content-addressed store of a record's blobs: payloads whose canonical encoding is over `BLOB_THRESHOLD_BYTES`, and images the tools read, under `<root>/blobs/sha256/`. `put(data) -> BlobRef` writes the bytes durably before returning and skips a write whose hash is already stored; `get(ref) -> bytes` reads them back and raises `CRCMismatchError` when the bytes no longer hash to the reference. Defined in `substrate.record.blobstore`.
 
 ### `BLOB_THRESHOLD_BYTES`
 
@@ -685,7 +685,7 @@ The event kinds and the Producer kinds or instances a View or Route listens to. 
 
 ### `ViewName`
 
-A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate._support.names`.
+A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate.view.definition`.
 
 ### `Fragment`
 
@@ -697,7 +697,7 @@ An arrangement without initial Producers or a termination policy, for composing 
 
 ## Errors
 
-Every error substrate raises on its own account derives from `SubstrateError`, except `InnerRootRequired` (a `ValueError`) and `RecordNotAtRestError` (a `RuntimeError`).
+Every error on this page derives from `SubstrateError`. `InnerRootRequired` is also a `ValueError`, and `RecordNotAtRestError` is also a `RuntimeError`.
 
 ### `SubstrateError`
 
