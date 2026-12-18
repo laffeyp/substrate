@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 438 — the producer builds a `ToolContext` per call and passes it as the body's second
-argument. This probe body reads `call_id`, `runtime`, `record_root`, and checks
-that `report_progress` reaches the chunk emit (the caller passes the offset and eof) and
-`on_cancel` appends to the producer's `cancel_hooks` list."""
+"""Tests that each tool call receives a ToolContext wired to the state of its producer."""
 
 from __future__ import annotations
 
