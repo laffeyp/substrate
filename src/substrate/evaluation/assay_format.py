@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Defines the assays' verdicts and failure reasons, and reads and writes their result files."""
+
 from __future__ import annotations
 
 import enum
