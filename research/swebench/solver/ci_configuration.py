@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""CI-mode factory for `swebench_repair_topology` — Sprint 188 (roadmap v2 S2 part 2 of 2).
-
-Like `examples/ci_configurations.py`, a zero-arg factory constructs a fully-configured topology
-with deterministic responders, so it runs with no network and produces a byte-stable record.
-`swebench_repair` requires a git checkout on disk (the SEARCH/REPLACE applier clones the base and
-applies edits); the factory below creates a fixture repo at a deterministic path so the recorded run
-is stable across regenerations.
-
-The fixture path defaults to `~/.substrate/ci-fixtures/swebench_repair/`. Override with
-`SUBSTRATE_CI_FIXTURE_ROOT`. The factory writes the fixture idempotently: first call
-initializes the repo, subsequent calls reuse it. `git init` runs once; `git commit` runs once.
-"""
+"""A zero-argument factory for the SWE-bench repair topology on a local fixture repository."""
 
 from __future__ import annotations
 
