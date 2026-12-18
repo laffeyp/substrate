@@ -1,18 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests for canonical encoding (src/substrate/encoding.py) — technical spec §4."""
+"""Tests canonical encoding: key order, content hashes and the values it refuses."""
 
 import math
 
 import pytest
 
-from substrate._support.encoding import (
-    NonCanonicalValueError,
-    canonical_bytes,
-    content_hash,
-    sha256_hex,
-)
+from substrate.encoding import canonical_bytes, content_hash, sha256_hex
 from substrate.event import Event, ProducerRef
+from substrate.exceptions import NonCanonicalValueError
 
 
 def test_key_order_independence_is_deterministic():

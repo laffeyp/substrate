@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests for the frame format and torn-tail recovery (technical §3.3)."""
+"""Tests the record frame format, its CRC check and torn-tail recovery."""
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 import substrate.record.framing as framing
-from substrate._support.errors import CRCMismatchError, FrameTooLargeError, TornFrameError
+from substrate.exceptions import CRCMismatchError
+from substrate.record.exceptions import FrameTooLargeError, TornFrameError
 
 
 def _env(seq, payload=None):
@@ -100,7 +101,7 @@ def test_property_frame_then_recover_roundtrips(seqs):
 def test_crc_splice_is_byte_identical_to_full_reencode():
     import rfc8785
 
-    from substrate._support.encoding import to_canonical_builtins
+    from substrate.encoding import to_canonical_builtins
 
     cases = [
         {
