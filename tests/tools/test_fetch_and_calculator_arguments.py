@@ -52,7 +52,7 @@ def _urlopen(req: Any, timeout: Any = None) -> _Page:
     return _Page(b"hello " + url.encode(), str(6 + len(url)))
 
 
-TABLE_FOLDER = Path(__file__).resolve().parents[2] / "fixtures" / "tool_args"
+TABLE_FOLDER = Path(__file__).resolve().parents[1] / "fixtures" / "tool_args"
 _WEB_FETCH_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "web_fetch_cases", result=pair)
 
 

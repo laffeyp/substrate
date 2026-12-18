@@ -105,7 +105,7 @@ def _read_image_workspace(root: Path) -> Path:
 
 
 _TABLES = json.loads(
-    (Path(__file__).resolve().parents[2] / "fixtures" / "tool_args" / "read_family.json").read_text(
+    (Path(__file__).resolve().parents[1] / "fixtures" / "tool_args" / "read_family.json").read_text(
         encoding="utf-8"
     )
 )

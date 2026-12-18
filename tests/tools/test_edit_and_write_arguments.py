@@ -44,7 +44,7 @@ def _stateful(ws: Path, call: Callable[[Any], Any]) -> Callable[[Any], Any]:
     return run
 
 
-TABLE_FOLDER = Path(__file__).resolve().parents[2] / "fixtures" / "tool_args"
+TABLE_FOLDER = Path(__file__).resolve().parents[1] / "fixtures" / "tool_args"
 _EDIT_FILE_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "edit_file_cases", result=pair)
 
 

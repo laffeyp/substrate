@@ -65,7 +65,7 @@ def _fresh_task(ws: Path, owner: str = OWNER) -> str:
     return str(r["task_id"])
 
 
-TABLE_FOLDER = Path(__file__).resolve().parents[2] / "fixtures" / "tool_args"
+TABLE_FOLDER = Path(__file__).resolve().parents[1] / "fixtures" / "tool_args"
 _BASH_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_cases", result=pair)
 
 
