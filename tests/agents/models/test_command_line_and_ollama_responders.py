@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests the reply and failures of a command-line responder, and the Ollama endpoint address."""
 
 import pytest
 

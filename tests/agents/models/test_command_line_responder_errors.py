@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that a command-line responder error names the missing working folder or program."""
+
 from __future__ import annotations
 
 import sys
@@ -9,7 +11,7 @@ import pytest
 
 from substrate.models.command_line.responder import CommandLineResponder
 from substrate.models.model_call import ModelRequest
-from substrate._support.errors import describe_error
+from substrate.utils import describe_error
 
 
 async def test_cli_names_a_missing_working_folder(tmp_path: Path) -> None:
