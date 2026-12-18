@@ -10,7 +10,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from ..record.framing import frame as frame
 from ..record.record_reader import load_envelopes
 from ..record.projections.divergence import all_divergences, frame_sort_key
 
