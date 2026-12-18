@@ -255,7 +255,7 @@ def code_evolution_topology(
             Trigger(
                 on=Fitness,
                 start=breeder,
-                when=lambda c: generation_done.ready_in(c),
+                when=lambda c: generation_done.ready(c),
                 input=_breed_input,
                 policy=PerEvent(),
             ),

@@ -201,8 +201,8 @@ def research_sweep_topology(
     critique: Trigger[Finding, Any] = Trigger(
         on=Finding,
         start=critic_producer,
-        when=findings_in.ready_in,
-        input=lambda c: {"findings": findings_in.group_in(c)},
+        when=findings_in.ready,
+        input=lambda c: {"findings": findings_in.group(c)},
         policy=Once(),
         name=_Vocab.CRITIQUE,
     )
