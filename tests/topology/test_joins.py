@@ -2,110 +2,96 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests that `Join` groups the events of a View by key and is ready at its count."""
 
-from types import SimpleNamespace
+from collections.abc import Mapping
 from typing import Any
 
+import msgspec
 from msgspec import Struct
 
 from substrate.event import Event
 from substrate.topology.join import Join
 from substrate.trigger import Ctx
 from substrate.view.definition import View, ViewName
-from substrate.view.standard import KindBuffer
+from substrate.view.standard import KindBuffer, kind_buffer
 
 
 class Verdict(Struct, frozen=True):
     round: int
     slot: int
-    passed: bool
-    returncode: int
-    summary: str
-    source: str
 
 
-VERDICTS: View[tuple[dict[str, Any], ...]] = View(
-    ViewName("verdicts"), lambda: KindBuffer("Verdict"), lambda raw: tuple(raw)
-)
-
-ITEMS: View[tuple[dict[str, Any], ...]] = View(
-    ViewName("items"), lambda: KindBuffer("dict"), lambda raw: tuple(raw)
+VERDICTS = kind_buffer(Verdict)
+VERDICT_PAYLOADS: View[tuple[dict[str, Any], ...]] = View(
+    ViewName("verdict-payloads"), lambda: KindBuffer("Verdict"), lambda raw: tuple(raw)
 )
 
 
-def _verdict(rnd: int, slot: int) -> dict[str, Any]:
-    return {
-        "round": rnd,
-        "slot": slot,
-        "passed": False,
-        "returncode": 1,
-        "summary": "fail",
-        "source": "gate",
-    }
+def _by_round(verdict: Mapping[str, Any]) -> int:
+    return int(verdict["round"])
 
 
-def _raw(items: list[dict[str, Any]], current: dict[str, Any]) -> Any:
-    return SimpleNamespace(
-        views={"verdicts": SimpleNamespace(value=lambda: items)},
-        event=SimpleNamespace(payload=current),
-        staged={},
+def _context_after(view: View[Any], *verdicts: Verdict) -> Ctx[Verdict]:
+    events = [
+        Event(
+            seq=seq,
+            kind="Verdict",
+            schema="Verdict@1",
+            producer=None,
+            t=0.0,
+            payload=msgspec.to_builtins(verdict),
+        )
+        for seq, verdict in enumerate(verdicts)
+    ]
+    live = view.make()
+    for event in events:
+        live.update(event)
+    return Ctx(events[-1], Verdict, {view.wire_name: live}, {})
+
+
+def test_a_join_names_the_kind_it_counts() -> None:
+    assert Join(on=Verdict, view=VERDICTS, count=1).kind == "Verdict"
+
+
+def test_a_join_is_ready_when_the_group_reaches_its_count() -> None:
+    join = Join(on=Verdict, view=VERDICTS, count=3, key=_by_round)
+
+    two_of_three = _context_after(VERDICTS, Verdict(1, 0), Verdict(1, 1))
+    three_of_three = _context_after(VERDICTS, Verdict(1, 0), Verdict(1, 1), Verdict(1, 2))
+
+    assert not join.ready(two_of_three)
+    assert join.ready(three_of_three)
+
+
+def test_events_of_another_group_do_not_make_a_join_ready() -> None:
+    join = Join(on=Verdict, view=VERDICTS, count=2, key=_by_round)
+
+    context = _context_after(VERDICTS, Verdict(1, 0), Verdict(2, 0))
+
+    assert join.group(context) == [Verdict(2, 0)]
+    assert not join.ready(context)
+
+
+def test_a_group_keeps_the_order_of_the_view() -> None:
+    join = Join(on=Verdict, view=VERDICTS, count=2, key=_by_round)
+
+    context = _context_after(
+        VERDICTS, Verdict(1, 0), Verdict(2, 0), Verdict(1, 1), Verdict(2, 1), Verdict(1, 2)
     )
 
-
-def _context(view: str, items: list[dict[str, Any]], on: type) -> Ctx[Any]:
-    event = Event(
-        seq=0,
-        kind=on.__name__,
-        schema=f"{on.__name__}@1",
-        producer=None,
-        t=0.0,
-        payload=items[-1],
-    )
-    return Ctx(event, on, {view: SimpleNamespace(value=lambda: items)}, {})
+    assert join.group(context) == [Verdict(1, 0), Verdict(1, 1), Verdict(1, 2)]
 
 
-def _join(n: int) -> Join:
-    return Join(on=Verdict, view=VERDICTS, key=lambda v: int(v["round"]), count=n)
+def test_a_group_holds_what_its_view_decodes_to() -> None:
+    join = Join(on=Verdict, view=VERDICT_PAYLOADS, count=1, key=_by_round)
+
+    context = _context_after(VERDICT_PAYLOADS, Verdict(1, 0), Verdict(2, 0))
+
+    assert join.group(context) == [{"round": 2, "slot": 0}]
 
 
-def test_join_names_the_kind_it_counts() -> None:
-    assert _join(3).kind == "Verdict"
+def test_a_join_without_a_key_takes_the_whole_view() -> None:
+    context = _context_after(VERDICTS, Verdict(1, 0), Verdict(2, 0), Verdict(3, 0))
 
-
-def test_ready_is_false_at_count_minus_one_and_true_at_count_raw_api() -> None:
-    j = _join(3)
-    items = [_verdict(1, 0), _verdict(1, 1)]
-    assert not j.ready(_raw(items, items[-1]))
-    items.append(_verdict(1, 2))
-    assert j.ready(_raw(items, items[-1]))
-
-
-def test_ready_is_false_at_count_minus_one_and_true_at_count_typed_api() -> None:
-    j = _join(3)
-    items = [_verdict(1, 0), _verdict(1, 1)]
-    assert not j.ready_in(_context("verdicts", items, Verdict))
-    items.append(_verdict(1, 2))
-    assert j.ready_in(_context("verdicts", items, Verdict))
-
-
-def test_groups_by_key_and_keeps_view_order() -> None:
-    j = _join(2)
-    items = [_verdict(1, 0), _verdict(2, 0), _verdict(1, 1), _verdict(2, 1), _verdict(1, 2)]
-    current = items[1]
-    assert j.group(_raw(items[:2], current)) == [items[1]]
-    assert not j.ready(_raw(items[:2], current))
-    assert j.group(_raw(items, items[4])) == [items[0], items[2], items[4]]
-    assert j.group_in(_context("verdicts", items, Verdict)) == [items[0], items[2], items[4]]
-
-
-def test_whole_view_join_is_one_group_in_view_order() -> None:
-    items = [{"i": 0}, {"i": 1}, {"i": 2}]
-    context = SimpleNamespace(
-        views={"items": SimpleNamespace(value=lambda: items)},
-        event=SimpleNamespace(payload=items[-1]),
-        staged={},
-    )
-    j = Join(on=dict, view=ITEMS, count=3)
-    assert j.group(context) == items
-    assert j.ready(context)
-    assert not Join(on=dict, view=ITEMS, count=4).ready(context)
-    assert j.group_in(_context("items", items, dict)) == items
+    assert Join(on=Verdict, view=VERDICTS, count=3).group(context) == list(context[VERDICTS])
+    assert Join(on=Verdict, view=VERDICTS, count=3).ready(context)
+    assert not Join(on=Verdict, view=VERDICTS, count=4).ready(context)

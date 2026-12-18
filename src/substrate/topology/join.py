@@ -4,13 +4,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Iterable, Mapping
+from collections.abc import Callable, Hashable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 import msgspec
 
-from ..trigger.context import Ctx, TriggerContext
+from ..trigger.context import Ctx
 from ..view.definition import View
 
 __all__ = ["Join"]
@@ -31,21 +31,18 @@ class Join:
     def kind(self) -> str:
         return self.on.__name__
 
-    def _select(self, items: Iterable[Mapping[str, Any]], group: Hashable) -> list[Any]:
-        return [
-            v
-            for v in items
-            if self.key(v if isinstance(v, Mapping) else msgspec.to_builtins(v)) == group
-        ]
+    def group(self, context: Ctx[Any]) -> list[Any]:
+        key = self._key_of(context.event)
+        return [item for item in context[self.view] if self._key_of(item) == key]
 
-    def group(self, ctx: TriggerContext) -> list[Any]:
-        return self._select(ctx.views[self.view.wire_name].value(), self.key(ctx.event.payload))
+    def ready(self, context: Ctx[Any]) -> bool:
+        return len(self.group(context)) >= self.count
 
-    def ready(self, ctx: TriggerContext) -> bool:
-        return len(self.group(ctx)) >= self.count
+    def _key_of(self, payload: object) -> Hashable:
+        return self.key(payload if isinstance(payload, Mapping) else msgspec.to_builtins(payload))
 
-    def group_in(self, c: Ctx[Any]) -> list[Any]:
-        return self._select(c[self.view], self.key(msgspec.to_builtins(c.event)))
+    def group_in(self, context: Ctx[Any]) -> list[Any]:
+        return self.group(context)
 
-    def ready_in(self, c: Ctx[Any]) -> bool:
-        return len(self.group_in(c)) >= self.count
+    def ready_in(self, context: Ctx[Any]) -> bool:
+        return self.ready(context)
