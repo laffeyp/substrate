@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import json
 import zlib
-from typing import Any, cast
+from typing import Any, NoReturn, cast
 
 import rfc8785
 
 from ..encoding import CanonicalValue, to_canonical_builtins
+from ..event import Event
 from ..exceptions import CRCMismatchError
 from .exceptions import FrameTooLargeError, SegmentDamagedError, TornFrameError
 
@@ -21,21 +22,23 @@ def _crc8(data: bytes) -> str:
     return format(zlib.crc32(data) & 0xFFFFFFFF, "08x")
 
 
-def frame(envelope: dict[str, Any]) -> bytes:
-    if "crc" in envelope:
+def _refuse_fields_the_crc_cannot_precede(fields: dict[str, CanonicalValue]) -> None:
+    if "crc" in fields:
         raise ValueError("frame() expects an envelope WITHOUT a crc field (§3.3)")
-    builtins = cast("dict[str, CanonicalValue]", to_canonical_builtins(envelope))
-    bad = [k for k in builtins if str(k) < "crc"]
+    bad = [name for name in fields if name < "crc"]
     if bad:
         raise ValueError(
             f"frame() crc-splice precondition violated: top-level envelope key(s) {bad} sort "
             f"before 'crc' under JCS — the splice would emit non-canonical bytes. A new "
             f"envelope key sorting before 'crc' must use a full re-encode, not the splice."
         )
-    b_hash = rfc8785.dumps(builtins)
-    crc = _crc8(b_hash)
-    b_disk = b'{"crc":"' + crc.encode("ascii") + b'",' + b_hash[1:]
-    line = b_disk + b"\n"
+
+
+def frame(event: Event | dict[str, Any]) -> bytes:
+    fields = cast("dict[str, CanonicalValue]", to_canonical_builtins(event))
+    _refuse_fields_the_crc_cannot_precede(fields)
+    hashed = rfc8785.dumps(fields)
+    line = b'{"crc":"' + _crc8(hashed).encode("ascii") + b'",' + hashed[1:] + b"\n"
     if len(line) > FRAME_MAX_BYTES:
         raise FrameTooLargeError(
             f"frame is {len(line)} bytes > FRAME_MAX_BYTES ({FRAME_MAX_BYTES}); "
@@ -44,7 +47,7 @@ def frame(envelope: dict[str, Any]) -> bytes:
     return line
 
 
-def _reject_constant(name: str) -> Any:
+def _reject_constant(name: str) -> NoReturn:
     raise ValueError(f"non-JSON constant {name} in a frame")
 
 
