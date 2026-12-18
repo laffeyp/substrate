@@ -1,23 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Oracle taxonomy — Sprint 2 of the objective-validation ("assay") layer.
-
-An Oracle grades ONE inner run (an Arm's run on a Case) against that Case's ground truth and returns
-a typed Result. The round-1 design (docs/benchmarking/benchmarking-design-round1.md §3) splits
-Oracles into two classes, and the split is load-bearing for honesty:
-
-  - LogProjectionOracle — grades by reading a typed terminal-state value off the inner RECORD and
-    comparing it to ground truth. No external system runs; the record IS the evidence, so the grade
-    re-derives identically on replay. replayable=True.
-  - ExternalGraderOracle — grades by running an EXTERNAL system (a test harness, a Docker image, a
-    benchmark DB) against the run's output, then recording its verdict. The truth source is an
-    external, non-deterministic process (exactly coding_flow's gate), so the grade is a real
-    measurement captured ONCE: replay reproduces the orchestration, not this verdict.
-    replayable=False.
-
-The `replayable` flag rides on every Result so a reader can never mistake a run-and-observe grade
-for a reproducible one — the honesty the design demands, enforced in the data rather than a comment.
-"""
+"""The oracles that grade one run against a case's ground truth, from its record or a grader."""
 
 from __future__ import annotations
 
