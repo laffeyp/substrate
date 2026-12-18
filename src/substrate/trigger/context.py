@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, overload
 
 import msgspec
@@ -25,31 +26,40 @@ class TriggerContext:
 
 
 class Ctx[E]:
-    def __init__(self, raw: Any, on: type[E]) -> None:
-        self._raw = raw
+    def __init__(
+        self,
+        event: Event | TriggerContext,
+        on: type[E],
+        views: Mapping[str, ViewShape] = MappingProxyType({}),
+        staged: Mapping[str, Any] = MappingProxyType({}),
+    ) -> None:
+        if isinstance(event, TriggerContext):
+            views, staged, event = event.views, event.staged, event.event
+        self._event = event
         self._on = on
+        self._views = views
+        self._staged = staged
 
     @property
     def event(self) -> E:
-        return msgspec.convert(self._raw.event.payload, self._on)
+        return msgspec.convert(self._event.payload, self._on)
 
     @property
     def seq(self) -> int:
-        return int(self._raw.event.seq)
+        return self._event.seq
 
     @property
     def producer(self) -> ProducerRef | None:
-        p = self._raw.event.producer
-        return p if p is None else p
+        return self._event.producer
 
     @overload
-    def __getitem__[T](self, key: "View[T]") -> T: ...
+    def __getitem__[T](self, key: View[T]) -> T: ...
 
     @overload
-    def __getitem__[S](self, key: "Slot[S]") -> S | None: ...
+    def __getitem__[S](self, key: Slot[S]) -> S | None: ...
 
-    def __getitem__(self, key: Any) -> Any:
+    def __getitem__(self, key: View[Any] | Slot[Any]) -> object:
         if isinstance(key, Slot):
-            raw = self._raw.staged.get(key.wire_name)
-            return None if raw is None else key.decode(raw)
-        return key.decode(self._raw.views[key.wire_name].value())
+            message = self._staged.get(key.wire_name)
+            return None if message is None else key.decode(message)
+        return key.decode(self._views[key.wire_name].value())
