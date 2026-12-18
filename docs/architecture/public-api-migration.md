@@ -16,14 +16,14 @@ from substrate import Trigger, View, read_record, replay
 Model adapters live under `substrate.models`, tools under `substrate.tools`, and reusable
 topologies under `substrate.topologies`. The [topology guide](../adding-a-topology.md) and
 [tool-loop guide](../tool-loop/tool-loop-agent.md) show the corresponding concrete imports.
-Do not import `_support` or infer a callable from a same-named child module. For example,
+Do not infer a callable from a same-named child module. For example,
 `from substrate import replay` imports the operation; `substrate.record.replay` is its
 implementation module.
 
 | Former source owner | Current owner |
 |---|---|
-| `kernel/envelope.py` | `event.py` |
-| `kernel/bus.py` | `bus.py` |
+| `kernel/envelope.py` | `event/event.py` |
+| `kernel/bus.py` | `bus/bus.py` |
 | Typed context inside the trigger module | `trigger/context.py` |
 | Typed predicate alias inside the trigger module | `predicate/definition.py` |
 | Producer definition, embedding and failure helpers | `producer/` |

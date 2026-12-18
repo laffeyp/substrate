@@ -9,14 +9,14 @@ simulation. Neither a model nor a user interface is required.
 
 | Piece | Responsibility | Implementation home under `src/substrate/` |
 |---|---|---|
-| Event | Immutable envelope around a typed payload, with sequence and producer identity | `event.py` |
+| Event | Immutable envelope around a typed payload, with sequence and producer identity | `event/event.py`; the lifecycle kinds in `event/kinds.py` |
 | Producer | Typed input and output declaration around a computation | `producer/definition.py` |
-| Bus | Admission, serial append, projections, routes and trigger evaluation | `bus.py` |
+| Bus | Admission, serial append, projections, routes and trigger evaluation | `bus/bus.py` |
 | View | A projection of preceding events | `view/definition.py`; standard projections in `view/standard.py` |
 | Context | The event and declared inputs a trigger can inspect | `trigger/context.py` |
 | Predicate | The typed condition a trigger evaluates | `predicate/definition.py` |
 | Trigger | Event subscription, condition, input construction and firing policy | `trigger/definition.py` |
-| Route | Stage a value derived from an event for later producer input | `route.py` |
+| Route | Stage a value derived from an event for later producer input | `route/route.py` |
 | Termination | Pause or finish according to declared conditions | `termination/policy.py`, `termination/recipes.py` |
 | Topology | Validate and compose the complete declaration | `topology/definition.py`, `topology/registration.py`, `topology/join.py` |
 | Builder | Incrementally construct that same declaration | `topology/builder.py` |
@@ -27,8 +27,8 @@ These are ordinary Python modules around a declarative data model, asynchronous 
 a single writer, and an event-sourced execution history. The topology is the domain-specific
 composition of those pieces. Small helper modules live under the concept they implement:
 producer embedding and failure handling under `producer/`, joins under `topology/`, standard
-views under `view/`, and record projections under `record/projections/`. `_support/` is private
-implementation support, not a consumer API.
+views under `view/`, and record projections under `record/projections/`. Three modules at the top
+are shared by several concepts: `exceptions.py`, `encoding.py` and `utils.py`.
 
 ## A graph executes one append at a time
 
