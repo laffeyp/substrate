@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Reads pinned tool-argument tables from JSON files into rows for parametrized tests."""
+
 from __future__ import annotations
 
 import json
