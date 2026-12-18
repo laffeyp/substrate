@@ -136,7 +136,14 @@ extend-exclude = ["docs/specs/kernel_spec", "docs/proof", "process"]
 # 82 `# noqa: BLE001` and 10 `# noqa: S…` comments, and the pre-commit BLE001-rationale gate,
 # policed rules that were off (lens audit F008).
 # W505 holds comments and docstrings to 100 columns; `ruff format` wraps the code, and strings are data.
-extend-select = ["BLE", "S", "W505"]
+# The codes from N999 on are the rules of standards/python-form.md that ruff can check. Six more of them
+# are selected already: E402, E722, F401 and F841 by ruff's defaults, BLE001 by BLE and S110 by S.
+extend-select = [
+  "BLE", "S", "W505",
+  "N999", "N818", "INP001", "D100", "D104", "D400", "PLC0415",
+  "ERA001", "RUF012", "B006", "N801", "N802", "N806", "PLW0603", "B904", "SIM115",
+  "RUF006", "ASYNC210", "ASYNC230", "ASYNC251", "PT011",
+]
 # S603/S607: every subprocess call here passes an argv list (no shell) to a tool the code names
 # (git, docker, uv, the interpreter). The one shell=True call (the coding gate) is marked where it is.
 ignore = ["S603", "S607"]
@@ -145,15 +152,30 @@ ignore = ["S603", "S607"]
 max-doc-length = 100
 
 [tool.ruff.lint.per-file-ignores]
-# Tests assert, write scratch paths, exec fixtures and open local URLs by design.
-"tests/**" = ["S101", "S102", "S108", "S310", "S110", "BLE001"]
+# Tests assert, write scratch paths, exec fixtures and open local URLs by design. Tests, scripts and
+# research are not packages, and they import inside functions on purpose. The codes after N818 in these
+# three trees name findings that are still there.
+"tests/**" = [
+  "S101", "S102", "S108", "S310", "S110", "BLE001",
+  "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
+]
 "src/substrate/testing_support/**" = ["S101"]
-"scripts/**" = ["S101", "S108", "S310", "S311"]
+"scripts/**" = ["S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230"]
 "src/substrate/examples/**" = ["S101"]
-"examples/tests/**" = ["S102", "S108", "S310", "S110", "BLE001"]
-"research/**" = ["S101"]
+"research/**" = [
+  "S101", "INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011",
+]
 "research/tests/**" = ["S108"]
 "research/scripts/**" = ["S108", "S310", "S311"]
+"conftest.py" = ["PLC0415"]
+# These errors modules hold public names without the Error suffix until they are renamed.
+"src/substrate/exceptions.py" = ["N818"]
+"src/substrate/record/exceptions.py" = ["N818"]
+"src/substrate/producer/exceptions.py" = ["N818"]
+"src/substrate/models/exceptions.py" = ["N818"]
+"src/substrate/tools/exceptions.py" = ["N818"]
+# httpx is an optional extra; the package must load without it.
+"src/substrate/models/ollama/connection.py" = ["PLC0415"]
 
 [tool.mypy]
 python_version = "3.12"
