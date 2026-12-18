@@ -11,7 +11,7 @@ from substrate.runtime.execution import Runtime
 from substrate.topology.definition import Initial, Topology
 from substrate.view.definition import View, ViewName
 from substrate.testing_support.assertions import assert_event
-from tests.kernel.robustness_topologies import (
+from tests.runtime.robustness_topologies import (
     bad_final_payload_topo,
     count_three_producer,
     final_payload_topo,

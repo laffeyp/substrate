@@ -9,7 +9,7 @@ from substrate.encoding import safe_raw, try_canonical
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.testing_support.assertions import assert_event, assert_no_event
-from tests.kernel.robustness_topologies import (
+from tests.runtime.robustness_topologies import (
     bad_initial_input_topo,
     bad_int_topo,
     bad_perkey_topo,

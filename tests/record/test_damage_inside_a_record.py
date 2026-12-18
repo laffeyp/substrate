@@ -23,7 +23,7 @@ from substrate.record.record_reader import (
 )
 from substrate.record.record_writer import Always, RecordWriter
 from substrate.runtime.execution import Runtime
-from tests.kernel.test_append_at_rest import Note
+from tests.runtime.test_append_at_rest import Note
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 HOT_NAME = "events-000001.open.jsonl"

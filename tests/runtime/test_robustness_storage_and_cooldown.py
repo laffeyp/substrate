@@ -8,7 +8,7 @@ from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
 from substrate.exceptions import BusLockedError
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from tests.kernel.robustness_topologies import (
+from tests.runtime.robustness_topologies import (
     big_resolved_topo,
     cooldown_topo,
     cooldown_two_topo,
