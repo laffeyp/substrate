@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K354: a producer cancelled before it starts is recorded, and its run goes on.
-
-The runtime counts a producer in flight when it creates its task, and the count falls only when
-the producer's end frame is recorded. A task cancelled before its first step never runs its body,
-so it wrote neither `ProducerStarted` nor `ProducerCancelled`: the count stayed up and the run
-never ended. An Esc during a session turn's bootstrap does this — the cancel waits in the loop's
-queue behind the bootstrap and runs before the new model task's first step (research
-`RESEARCH-2026-11-18-core-stalls.md`). These tests put the cancel at that point: right after the
-run creates the task, before the task runs.
-"""
+"""Tests that a Producer cancelled before it starts is recorded and its run still ends."""
 
 from __future__ import annotations
 
@@ -22,7 +13,7 @@ import pytest
 from substrate.testing_support import runtime_faults
 from msgspec import Struct
 
-from substrate._support.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
+from substrate.event.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
 from substrate.record.record_reader import read_record
 from substrate.producer.definition import Producer
 from substrate.runtime.execution import Runtime
