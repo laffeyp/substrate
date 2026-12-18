@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate install` (K343)."""
+"""Defines `substrate install`, which links the command into ~/.local/bin and adds that to PATH."""
 
 from __future__ import annotations
 
 import os
 import sys
+import sysconfig
 from pathlib import Path
 
 import click
@@ -16,8 +17,6 @@ _INSTALL_MARK = "# added by `substrate install`"
 
 
 def _installed_script() -> Path | None:
-    import sysconfig
-
     folders = [sysconfig.get_path("scripts")]
     try:
         folders.append(sysconfig.get_path("scripts", sysconfig.get_preferred_scheme("user")))
