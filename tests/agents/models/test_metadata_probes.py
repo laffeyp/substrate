@@ -1,18 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Card 402 — the driver-metadata capability Protocols are faithful to the real adapters.
-
-Card 402 replaced the `getattr(driver, "name"|"command"|"context_tokens"|"_model")` metadata
-probes in `session/__init__.py` and `transcript.py` with `isinstance` narrowing on
-`CommandMetadata` (name+command) and `ModelIntrospection` (context_tokens+model). The migration
-is behavior-preserving only while `isinstance(driver, Protocol)` is True exactly when the old
-per-attribute `getattr` found its attribute. The golden master exercises only the
-`DeterministicResponder` else-branch (every narrow False, the defaults fire); this test pins the
-True-branch — `OllamaResponder` is a `ModelIntrospection`, `CommandLineResponder` is a
-`CommandMetadata` — and the disjointness that makes the two Protocols a faithful split (the
-card-400 finding: no concrete driver carries both surfaces). Without this, the
-`ModelIntrospection` path has no non-realmodel regression guard.
-"""
+"""Tests that the metadata protocols match the Ollama and command-line responders."""
 
 from __future__ import annotations
 

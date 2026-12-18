@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The three capability Protocols the session and the tool loop narrow a responder by.
-
-  - `ToolCallingResponder`: `achat_tools` and `achat_tools_metered`. `OllamaResponder` carries
-    both; `DeterministicResponder` carries neither.
-  - `StreamingResponder`: `astream` and `stream_format`. `CommandLineResponder` carries both;
-    `OllamaResponder` carries neither.
-  - `CommandMetadata`: `name` and `command`. `CommandLineResponder` carries both;
-    `OllamaResponder` carries neither.
-
-Constructing each driver touches no network: `OllamaResponder.__init__` only sets fields, and
-`CommandLineResponder.__init__` only validates a non-empty command.
-"""
+"""Tests which responders satisfy the tool-calling, streaming and command-metadata protocols."""
 
 from __future__ import annotations
 
