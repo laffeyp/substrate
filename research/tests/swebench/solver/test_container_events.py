@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 194 (roadmap v2 S5.3): typed events on the B3 Docker container-lifecycle boundary.
-
-`DockerTestRunner.run` emits `ContainerRequested` on entry, then one of `ContainerExited`
-(normal termination — carries `exit_code`) or `ContainerKilled` (timeout / start-failure)
-on the terminal branch. Same stderr-JSON pattern as Sprint 190's repo-clone events.
-
-Substance tests without live Docker: monkeypatch `subprocess.run` to simulate the timeout
-+ OSError + normal-exit paths. Source-scan pin catches the three event kinds surviving a
-future edit.
-"""
+"""Tests the container events DockerTestRunner writes on exit, timeout and start failure."""
 
 from __future__ import annotations
 

@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Unit tests for the non-Docker parts of select_docker (the image name + the firewall-keeping
-regression command). The real DockerTestRunner.run is verified by scripts/docker_runner_smoke.py
-against a live image."""
+"""Tests the Docker test runner's image names and regression commands, without Docker."""
 
 from research.swebench.solver.docker_test_runner import (
     MODULE_LABEL_RUNNER,
