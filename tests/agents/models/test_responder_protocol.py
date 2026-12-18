@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that Responder is a structural protocol any class with respond satisfies."""
+
 from substrate.models.model_call import Responder
 
 
