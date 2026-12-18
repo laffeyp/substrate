@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 import substrate.record.record_writer as record_writer
+from substrate.event import Event
 from substrate.exceptions import CRCMismatchError
 from substrate.record.exceptions import SegmentDamagedError
 from substrate.runtime.external_event import append_at_rest
@@ -30,15 +31,8 @@ HOT_NAME = "events-000001.open.jsonl"
 WHERE = ("first", "middle", "last_but_one")
 
 
-def _envelope(seq: int) -> dict[str, Any]:
-    return {
-        "seq": seq,
-        "kind": "K",
-        "schema": "K@1",
-        "producer": None,
-        "t": float(seq),
-        "payload": {"n": seq},
-    }
+def _event(seq: int) -> Event:
+    return Event(seq=seq, kind="K", schema="K@1", producer=None, t=float(seq), payload={"n": seq})
 
 
 def _line_of(where: str, count: int) -> int:
@@ -63,7 +57,7 @@ async def _paused_record(root: Path) -> tuple[Path, int]:
 def _written(root: Path, count: int) -> None:
     writer = RecordWriter(root, fsync=Always())
     for seq in range(count):
-        writer.append(_envelope(seq))
+        writer.append(_event(seq))
     writer.close()
 
 
@@ -206,12 +200,12 @@ def test_a_follower_gives_what_stands_before_the_damage_and_says_so(tmp_path: Pa
 def test_a_follower_does_not_call_a_line_being_written_damage(tmp_path: Path) -> None:
     _written(tmp_path, 4)
     hot = next(tmp_path.glob("events-*.open.jsonl"))
-    unfinished = framing.frame(_envelope(4))[:-9]
+    unfinished = framing.frame(_event(4))[:-9]
     hot.write_bytes(hot.read_bytes() + unfinished)
     follower = LiveRecord(tmp_path, poll_ms=1)
     assert [e["seq"] for e in follower.read_new()] == [0, 1, 2, 3]
     assert follower.damage is None
-    hot.write_bytes(hot.read_bytes()[: -len(unfinished)] + framing.frame(_envelope(4)))
+    hot.write_bytes(hot.read_bytes()[: -len(unfinished)] + framing.frame(_event(4)))
     assert [e["seq"] for e in follower.read_new()] == [4]
     assert follower.damage is None
 
@@ -223,7 +217,7 @@ def test_a_bad_last_line_is_damage_only_once_a_good_line_follows_it(tmp_path: Pa
     follower = LiveRecord(tmp_path, poll_ms=1)
     assert [e["seq"] for e in follower.read_new()] == [0, 1, 2, 3]
     assert follower.damage is None
-    hot.write_bytes(hot.read_bytes() + framing.frame(_envelope(5)))
+    hot.write_bytes(hot.read_bytes() + framing.frame(_event(5)))
     assert follower.read_new() == []
     assert follower.damage is not None and "line 4" in follower.damage
 
@@ -242,7 +236,7 @@ async def test_the_error_carries_the_segment_the_line_and_the_seq(tmp_path: Path
 
 
 def _rolled(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    line_bytes = len(framing.frame(_envelope(0)))
+    line_bytes = len(framing.frame(_event(0)))
     monkeypatch.setattr(record_writer, "SEGMENT_MAX_BYTES", line_bytes * 5 - 1)
     _written(root, 8)
     sealed = [p for p in sorted(root.glob("events-*.jsonl")) if ".open." not in p.name]

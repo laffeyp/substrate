@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from substrate.event import Event
 from substrate.record.record_reader import read_range
 from substrate.exceptions import RecordGapError
 from substrate.record import record_reader as reader_mod
@@ -17,20 +18,22 @@ from substrate.record.record_reader import read_record, sealed_segments
 from substrate.record.record_writer import RecordWriter
 
 
+def _note(seq: int, words: int) -> Event:
+    return Event(
+        seq=seq,
+        kind="Note",
+        schema="Note@1",
+        producer=None,
+        t=0.0,
+        payload={"i": seq, "text": "word " * words},
+    )
+
+
 def _write(root: Path, n: int, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(record_mod, "SEGMENT_MAX_BYTES", 600)
     rec = RecordWriter(root)
     for seq in range(n):
-        rec.append(
-            {
-                "seq": seq,
-                "kind": "Note",
-                "schema": "Note@1",
-                "t": 0.0,
-                "producer": None,
-                "payload": {"i": seq, "text": "word " * 10},
-            }
-        )
+        rec.append(_note(seq, words=10))
     rec.close()
 
 
@@ -78,16 +81,7 @@ def test_a_range_in_one_large_hot_segment_reads_from_the_end(
     root = tmp_path / "rec"
     rec = RecordWriter(root)
     for seq in range(20_000):
-        rec.append(
-            {
-                "seq": seq,
-                "kind": "Note",
-                "schema": "Note@1",
-                "t": 0.0,
-                "producer": None,
-                "payload": {"i": seq, "text": "word " * 20},
-            }
-        )
+        rec.append(_note(seq, words=20))
     rec.close()
     assert sealed_segments(root) == []
     read: list[int] = []
