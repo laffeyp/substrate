@@ -1,20 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""REPAIR — the swebench solver's repair phase.
-
-Nests the shared best-of-N + correction loop (`agents/patterns/best_of_n`) with two
-swebench-specific factories:
-
-  - the DRAFTER (the ONLY model work): emits SEARCH/REPLACE edits for the issue + its edit
-    locations, and on a correction round the prior candidate's apply failures.
-  - the VALIDATOR (deterministic): the applier. For each candidate it clones the repo at base_commit
-    into a PRISTINE local clone (the applier's precondition, review #59), applies the edits, and
-    emits Verdict (applied cleanly?) + AppliedPatch (the git-diff `model_patch`).
-
-The loop's Solved is an internal hand-off: SELECT (a later phase) reranks ALL of the round's
-AppliedPatches, so the swebench topology passes its own termination (Solved is not the run terminal
-here).
-"""
+"""The repair phase: a model drafts SEARCH/REPLACE edits and the applier validates each one."""
 
 from __future__ import annotations
 
