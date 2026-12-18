@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests the read_file, grep and glob tools: line numbers, offsets, regexes and sorted matches."""
 
 import pytest
 
