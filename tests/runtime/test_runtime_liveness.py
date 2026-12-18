@@ -134,15 +134,6 @@ def test_one_subscription_rule() -> None:
     assert not Subscription(kinds=frozenset({"Other"})).matches(event)
     bare = Event(seq=1, kind="Note", schema="Note@1", producer=None, t=0.0, payload={})
     assert not Subscription(producers=frozenset({"writer"})).matches(bare)
-    env = {
-        "seq": 0,
-        "kind": "Note",
-        "schema": "Note@1",
-        "t": 0.0,
-        "payload": {},
-        "producer": {"kind": "writer", "instance": "i-1", "parent": None},
-    }
-    assert Event.from_envelope(env) == event
 
 
 def test_one_copy_of_the_outcome_strings() -> None:

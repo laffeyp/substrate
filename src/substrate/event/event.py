@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Event, the references it carries, its envelope, and the Subscription that matches it."""
+"""The Event, the references it carries, and the Subscription that matches it."""
 
 from __future__ import annotations
 
@@ -27,29 +27,6 @@ class Event(Struct, frozen=True):
     producer: ProducerRef | None
     t: float
     payload: Any
-
-    # NOTE: this envelope thing is silly... its cruft on top of the idea of just passing around type
-    # data It's totally uneccessary.
-    @classmethod
-    def from_envelope(cls, envelope: dict[str, Any]) -> Event:
-        producer_fields = envelope.get("producer")
-        producer = (
-            ProducerRef(
-                kind=str(producer_fields.get("kind", "")),
-                instance=str(producer_fields.get("instance", "")),
-                parent=producer_fields.get("parent"),
-            )
-            if isinstance(producer_fields, dict)
-            else None
-        )
-        return cls(
-            seq=int(envelope["seq"]),
-            kind=str(envelope["kind"]),
-            schema=str(envelope.get("schema", "")),
-            producer=producer,
-            t=float(envelope.get("t", 0.0)),
-            payload=envelope.get("payload"),
-        )
 
 
 # NOTE: It is not yet clear what this abstraction is for... there is not concept of "subscription"
