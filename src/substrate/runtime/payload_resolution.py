@@ -16,7 +16,6 @@ from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
 
-from .._support.limits import BLOB_THRESHOLD_BYTES
 from .._support.encoding import SafeCanonical, safe_raw, try_canonical
 from .._support.kinds import (
     LIFECYCLE_SCHEMA_VERSION,
@@ -28,6 +27,8 @@ from .._support.kinds import (
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
     from ..topology.registration import Registration
+
+BLOB_THRESHOLD_BYTES = 64 * 1024
 
 
 @dataclass(frozen=True)
