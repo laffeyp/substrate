@@ -6,6 +6,7 @@ import os
 
 from msgspec import Struct
 
+from substrate.event import Event
 from substrate.record.live import LiveRecord, attach
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
@@ -56,7 +57,7 @@ async def test_follower_ignores_a_partial_trailing_frame(tmp_path):
     from substrate.record import framing
 
     complete = framing.frame(
-        {"seq": 0, "kind": "X", "schema": "X@1", "producer": None, "t": 1.0, "payload": {"n": 1}}
+        Event(seq=0, kind="X", schema="X@1", producer=None, t=1.0, payload={"n": 1})
     )
     hot = root / "events-000001.open.jsonl"
     hot.write_bytes(complete + b'{"seq":1,"kind":"X","sch')
@@ -64,7 +65,7 @@ async def test_follower_ignores_a_partial_trailing_frame(tmp_path):
     got = live.read_new()
     assert [e["seq"] for e in got] == [0]
     rest = framing.frame(
-        {"seq": 1, "kind": "X", "schema": "X@1", "producer": None, "t": 2.0, "payload": {"n": 2}}
+        Event(seq=1, kind="X", schema="X@1", producer=None, t=2.0, payload={"n": 2})
     )
     hot.write_bytes(complete + rest)
     got2 = live.read_new()

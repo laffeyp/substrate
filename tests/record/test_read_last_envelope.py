@@ -9,6 +9,7 @@ from pathlib import Path
 
 from msgspec import Struct
 
+from substrate.event import Event
 from substrate.record.record_reader import read_last_envelope, read_record
 from substrate.runtime.execution import Runtime
 from substrate.termination.recipes import threshold_count
@@ -50,15 +51,8 @@ async def test_a_cut_final_frame_is_skipped(tmp_path: Path) -> None:
     assert read_last_envelope(root) == list(read_record(root))[-1]
 
 
-def _env(seq: int, text: str) -> dict:
-    return {
-        "seq": seq,
-        "kind": "X",
-        "payload": {"text": text},
-        "producer": None,
-        "schema": "X@1",
-        "t": 0.0,
-    }
+def _event(seq: int, text: str) -> Event:
+    return Event(seq=seq, kind="X", schema="X@1", producer=None, t=0.0, payload={"text": text})
 
 
 def test_a_frame_longer_than_the_first_window(tmp_path: Path) -> None:
@@ -66,7 +60,7 @@ def test_a_frame_longer_than_the_first_window(tmp_path: Path) -> None:
     root.mkdir()
     big = "z" * (200 * 1024)
     (root / "events-000001.open.jsonl").write_bytes(
-        framing.frame(_env(0, "a")) + framing.frame(_env(1, big))
+        framing.frame(_event(0, "a")) + framing.frame(_event(1, big))
     )
     last = read_last_envelope(root)
     assert last is not None and last["seq"] == 1 and last["payload"]["text"] == big
