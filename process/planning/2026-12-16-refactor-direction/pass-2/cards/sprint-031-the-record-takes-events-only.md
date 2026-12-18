@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-The signatures of `framing.frame` and `RecordWriter.append` name `Event` alone. This ends the parallel change cards 012 and 013 began, and finishes both files.
+`framing.frame` and `RecordWriter.append` take an `Event` alone, in the signature and in the body. This ends the parallel change cards 012 and 013 began, and finishes both files.
 
 ## prerequisites
 
@@ -22,6 +22,7 @@ The signatures of `framing.frame` and `RecordWriter.append` name `Event` alone. 
 - `process/planning/2026-12-16-refactor-direction/pass-2/FORM.md`, §1
 - `src/substrate/record/framing.py`
 - `src/substrate/record/record_writer.py`
+- `src/substrate/encoding.py`
 
 ## signal contract
 
@@ -50,16 +51,53 @@ The signatures of `framing.frame` and `RecordWriter.append` name `Event` alone. 
 
 ### Edits
 
-**`src/substrate/record/framing.py`**, as card 012 leaves it. Old:
+**`src/substrate/record/framing.py`**, the imports as card 012 leaves them. Old:
+
+```python
+from typing import Any, NoReturn, cast
+
+import rfc8785
+
+from ..encoding import CanonicalValue, to_canonical_builtins
+```
+
+New:
+
+```python
+from typing import Any, NoReturn
+
+import rfc8785
+
+from ..encoding import canonical_bytes, to_canonical_builtins
+```
+
+**`src/substrate/record/framing.py`**, the guards as card 012 leaves them. Old:
+
+```python
+def _refuse_fields_the_crc_cannot_precede(fields: dict[str, CanonicalValue]) -> None:
+```
+
+New:
+
+```python
+def _refuse_fields_the_crc_cannot_precede(fields: tuple[str, ...]) -> None:
+```
+
+**`src/substrate/record/framing.py`**, the start of `frame` as card 012 leaves it. Old:
 
 ```python
 def frame(event: Event | dict[str, Any]) -> bytes:
+    fields = cast("dict[str, CanonicalValue]", to_canonical_builtins(event))
+    _refuse_fields_the_crc_cannot_precede(fields)
+    hashed = rfc8785.dumps(fields)
 ```
 
 New:
 
 ```python
 def frame(event: Event) -> bytes:
+    _refuse_fields_the_crc_cannot_precede(type(event).__struct_fields__)
+    hashed = canonical_bytes(event)
 ```
 
 **`src/substrate/record/record_writer.py`**, `append` as card 013 leaves it. Old:
@@ -109,7 +147,8 @@ None; the card changes no behavior.
 
 ## rules
 
-- 16: an event has one form when it is written, `def append(self, event: Event) -> None:`.
+- 12: the existing `canonical_bytes` encodes the Event, `hashed = canonical_bytes(event)`.
+- 16: an event has one form when it is written, `def append(self, event: Event) -> None:`; its type says its fields, `type(event).__struct_fields__`, and the `cast` goes.
 
 ## done criteria
 
@@ -117,7 +156,9 @@ No signature on the writing path accepts a dict.
 
 ## notes
 
-`frame` reads the plain form of its argument, so at run time a dict of the six fields still gives the same bytes. `substrate-ui/tests/orchestration/registry/test_boot_scan_restart.py:105–120` relies on that, and its tests may not change in this pass.
+`canonical_bytes(event)` is `rfc8785.dumps(to_canonical_builtins(event))` (`encoding.py`), the pipeline the form names. The guards ask which fields the Event's type has, and msgspec gives them in `__struct_fields__`. `verify_line` keeps the other two imports.
+
+A dict given to `frame` now fails. One test of substrate-ui gives it one; card 039 changes that test.
 
 `Any` stays imported in both files, for the frames `verify_line` and `recover` return and for the manifest.
 

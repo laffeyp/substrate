@@ -1,6 +1,6 @@
-# Deck: events, cards 001–035
+# Deck: events, cards 001–040
 
-Form §1, §2 and §3, and §6 and §7 in the group's files. The code is branch `pass2` at `2ffa17b3`, whose source is that of `67ae74b2`. Every source file and test of the group was read in full. Cards 036–050 are unused.
+Form §1, §2 and §3, and §6 and §7 in the group's files. The code is branch `pass2` at `2ffa17b3`, whose source is that of `67ae74b2`. Every source file and test of the group was read in full. Cards 041–050 are unused.
 
 ## Concerns
 
@@ -123,6 +123,10 @@ Found by reading, with keys the search does not name: `bus.py:230–235` (the Vi
 
 Tests that give `Record.events`, by way of a projection, a frame without `schema`, `producer` or `t`, found by reading every caller of `Record.of`, `narrate`, `narration_summary` and `run_graph`: `tests/record/projections/test_narrate.py` (ten tests), `tests/record/projections/test_graph.py` (five), `tests/record/test_record_integrity.py` (one). In substrate-ui every caller passes frames read from a record.
 
+### S10. `frame` through `testing_support`
+
+`git grep -nE 'frame as frame|import frame' -- src tests research scripts` gives `src/substrate/record/__init__.py:14` and `src/substrate/testing_support/assertions.py:13`. In substrate-ui, outside `process/` and `_deprecated/`, `tests/orchestration/registry/test_boot_scan_restart.py:106` is the one importer of the second, and gives `frame` a dict at line 109.
+
 ## Every instance and its card
 
 | Instance | Card |
@@ -130,14 +134,17 @@ Tests that give `Record.events`, by way of a projection, a frame without `schema
 | S1 `bus.py:14,190` | 018 |
 | S1 `bus.py:182,203,237` | 018, 019; the method goes in 030 |
 | S1 `event/__init__.py:5,30`, `event.py:71` | 032 |
-| S1 `event.py:34` and its `NOTE` | none; open point 1 |
+| S1 `event.py:34` and its `NOTE` | 037 |
 | S1 `provenance.py:67` | 017 |
 | S1 `read_model.py:122` | 016 |
 | S1 `external_event.py:15,148` | 020 |
 | S1 `run_start.py:115` | 026 |
 | S1 `run_terminator.py:70,86` | 021 |
 | S1 `docs/architecture/topology-and-runtime.md:44` | 034 |
-| S1 `test_runtime_liveness.py:145` | none; it tests `from_envelope`, which stays |
+| S1 `test_runtime_liveness.py:145` | 037; its behavior is covered by 036 |
+| S1 substrate-ui `test_turn_state_advance.py:161,204,210,219` | 038 |
+| S10 substrate-ui `test_boot_scan_restart.py:106–118` | 039 |
+| S10 `testing_support/assertions.py:13` | 040 |
 | S2 `runtime/lifecycle_events.py`, and `test_vocabulary_parity.py` | 002, 003 |
 | S2 `run_checks.py`, `pipeline.py` | 004 |
 | S2 `graph.py`, `narration.py` | 008 |
@@ -174,7 +181,7 @@ A file is finished by the last card named.
 | `bus/bus.py` | 018, 019, 024, 030; then `context` |
 | `encoding.py` | 009, 033 |
 | `event/__init__.py` | 001, 002, 032 |
-| `event/event.py` | 032; open point 1 |
+| `event/event.py` | 032, 037 |
 | `event/kinds.py` | 001 |
 | `event/lifecycle.py`, new | 002 |
 | `record/framing.py` | 009, 012, 031 |
@@ -197,6 +204,7 @@ A file is finished by the last card named.
 | `conformance/run_checks.py` | 004 |
 | `examples/spec_references/pipeline.py` | 004 |
 | `runtime/run_manifest.py` | 025; then deleted by `context` |
+| `testing_support/assertions.py`, not in `CHUNKS.md` | 040 |
 
 | Test | Cards |
 | --- | --- |
@@ -207,20 +215,22 @@ A file is finished by the last card named.
 | `tests/record/test_read_last_envelope.py` | 015 |
 | `tests/record/test_read_range.py` | 014 |
 | `tests/record/test_record_integrity.py` | 011, 018 |
-| `tests/record/test_record_read_model.py` | 005 |
+| `tests/record/test_record_read_model.py` | 005, 036 |
 | `tests/record/test_record_writer.py` | 013 |
 | `tests/record/test_topology_manifest.py` | 005 |
 | `tests/record/test_unsupported_frame_version.py` | 006 |
 | `tests/runtime/test_cancel_producer.py` | 006 |
 | `tests/runtime/test_lifecycle_structs.py` | 007 |
 | `tests/runtime/test_robustness_ingestion.py` | 033 |
-| `tests/runtime/test_runtime_liveness.py` | 007 |
+| `tests/runtime/test_runtime_liveness.py` | 007, 037 |
+| substrate-ui `tests/orchestration/session/test_turn_state_advance.py` | 038 |
+| substrate-ui `tests/orchestration/registry/test_boot_scan_restart.py` | 039 |
 
 Three tests and a helper that `CHUNKS.md` does not list: `tests/record/projections/test_narrate.py` (010), `tests/record/projections/test_graph.py` (011), `tests/runtime/test_resume.py` (022), and the new `tests/record/frames.py` (010).
 
 ## Order
 
-**001 to 029 by number, then 035, 030, 031, 032, 033, 034.** The table is in that order.
+**001 to 029 by number, then 035, 030, 031, 032, 033, 034, 036, 037, 040; then, in `../substrate-ui`, 038 and 039.** The table is in that order. Cards 038 and 039 are committed in the substrate-ui worktree, on its branch `pass2`, after the substrate cards. They may wait until the cards of `context` are built as well; substrate-ui's two tests fail from card 031 until they are committed.
 
 | Card | What it does | Depends on |
 | --- | --- | --- |
@@ -259,6 +269,11 @@ Three tests and a helper that `CHUNKS.md` does not list: `tests/record/projectio
 | 032 | `build_envelope` goes | 018, 020 |
 | 033 | `EncodingFailure` | 003, 004, 007, 009, 019 |
 | 034 | the architecture page | 002, 030 |
+| 036 | the decoding test compares the Producer | 005, 016 |
+| 037 | `Event.from_envelope` goes | 007, 016, 017, 026, 032, 036 |
+| 040 | `testing_support` does not re-export `frame` | none |
+| 038 | substrate-ui's turn-state test decodes with msgspec | 037 |
+| 039 | substrate-ui's boot-scan test frames Events | 031, 038 |
 
 ### The parallel changes, and the card that ends each
 
@@ -277,16 +292,17 @@ Three tests and a helper that `CHUNKS.md` does not list: `tests/record/projectio
 - `readers` changes `docs/api.md` at lines 229–233 and 440, and `producer/definition.py`, whose `ProducerShape` the supervisor calls. Card 027 passes the body's result as `AsyncIterable[object]`, which fits the Protocol before and after that change.
 - Card 020 makes `resolve_blob_payload`'s result go into `msgspec.convert`, and card 016 into a payload, so the first open point of `DECK-readers.md` can be closed by its one line, `-> object`, once both groups are merged.
 
-## Open points, left to the supervisor
+- substrate-ui's commit hook runs `scripts/check_names.py` over the source of both repositories and fails when a file declares more abbreviated names than its baseline holds. `ref`, `env` and `obj` are on its list. No card here raises a file's count: card 027 names a Producer `producer`, not `ref`.
 
-1. **`Event.from_envelope` cannot go while gate 6 stands.** Form §1 and gate 1 remove it. `substrate-ui/tests/orchestration/session/test_turn_state_advance.py` calls it at lines 161, 204, 210 and 219, and gate 6 has the tests of substrate-ui pass with no change to substrate-ui. The card that would remove the method, its `NOTE` and its test at `test_runtime_liveness.py:137–145` is left out. After cards 016, 017 and 026 nothing in `src/substrate` calls the method. Until it is settled, gate 1's search finds one line, `event/event.py:34`.
+## Open points
+
+None. The form as of `bb3f75e3` settles `Event.from_envelope`: it goes (037), and the tests that used it or gave `frame` a dict change (037, 038, 039).
 
 ## Where the form did not match the code, and what the cards do
 
-2. **Partial frames.** `msgspec.convert(frame, Event)` raises `ValidationError` for a frame without `schema`, `producer` or `t`; `from_envelope` filled them. No record has such a frame. Sixteen tests in three files wrote them by hand, so cards 010 and 011 make those frames whole. The assertions do not change.
-3. **`frame` given a dict by substrate-ui.** `tests/orchestration/registry/test_boot_scan_restart.py:105–120` calls `frame` with a dict. The signature is `frame(event: Event)` as the form says; the body reads the plain form of its argument, so the dict still works at run time and gate 6 holds.
-4. **`FailureTerminal.error` had one use**, a write to `Runtime._kernel_error`, which no code reads. `RunFinalised.error` is `str | UnsetType`, which that attribute's type does not admit. The attribute goes (cards 021, 028), by rule 11.
-5. **`run_manifest.py` changes its return type** in card 025, not only its import as `CHUNKS.md` says, because `opening_frames` is to take the `RunStarted` it builds.
+1. **Partial frames.** `msgspec.convert(frame, Event)` raises `ValidationError` for a frame without `schema`, `producer` or `t`; `from_envelope` filled them. No record has such a frame. Sixteen tests in three files wrote them by hand, so cards 010 and 011 make those frames whole. The assertions do not change.
+2. **`FailureTerminal.error` had one use**, a write to `Runtime._kernel_error`, which no code reads. `RunFinalised.error` is `str | UnsetType`, which that attribute's type does not admit. The attribute goes (cards 021, 028), by rule 11.
+3. **`run_manifest.py` changes its return type** in card 025, not only its import as `CHUNKS.md` says, because `opening_frames` is to take the `RunStarted` it builds.
 
 ## Settlements
 
@@ -294,5 +310,6 @@ Three tests and a helper that `CHUNKS.md` does not list: `tests/record/projectio
 - The Bus's one writing method is `write_event`. It returns the Event it appended, with the recorded payload, and `append_event` puts the live payload in. Ground: form §2, "appends it to the record and returns it".
 - `resolve_lifecycle` is public in `payload_resolution.py`. Ground: `RunTerminator` and `append_at_rest` write lifecycle events outside the append cycle and need the same form.
 - `CanonicalValue` names the type `to_canonical_builtins` returns. Ground: form §7, case 1; technical spec §4.2 lists the values.
-- `ProducerSupervisor.ref_by_instance` takes the place of `kind_by_instance` and `parent_by_instance`. Ground: form §1, the supervisor holds a `ProducerRef`; rule 16. No code outside the file reads the two tables.
+- After card 031 `frame` encodes with `canonical_bytes`, which is `rfc8785.dumps(to_canonical_builtins(event))`, and its guards read the fields of the Event's type. Ground: form §1 names that pipeline; rule 12.
+- `ProducerSupervisor.producer_by_instance` takes the place of `kind_by_instance` and `parent_by_instance`. Ground: form §1, the supervisor holds a `ProducerRef`; rule 16. No code outside the file reads the two tables.
 - The inline-or-blob choice stays written out in `external_event.py` and `producer_input.py`. Ground: the form leaves its three copies to pass 3.

@@ -97,66 +97,67 @@ class ProducerSupervisor:
         self._bus = bus
         self.tasks: set[asyncio.Task[None]] = set()
         self.task_by_instance: dict[str, asyncio.Task[None]] = {}
-        self.ref_by_instance: dict[str, ProducerRef] = {}
+        self.producer_by_instance: dict[str, ProducerRef] = {}
         self.cancel_reasons: dict[str, ProducerCancelled] = {}
         self.began: set[str] = set()
 
     def live_instances(self) -> dict[str, str]:
-        return {ref.instance: ref.kind for ref in list(self.ref_by_instance.values())}
+        return {instance: live.kind for instance, live in self.producer_by_instance.items()}
 
     def flush_scheduled(self) -> None:
         bus = self._bus
         while bus.scheduled:
             kind, producer_input, instance, parent = bus.scheduled.pop(0)
             bus.inflight += 1
-            ref = ProducerRef(kind=kind, instance=instance, parent=parent)
-            task = asyncio.create_task(self._run_producer(ref, producer_input))
+            producer = ProducerRef(kind=kind, instance=instance, parent=parent)
+            task = asyncio.create_task(self._run_producer(producer, producer_input))
             self.tasks.add(task)
             self.task_by_instance[instance] = task
-            self.ref_by_instance[instance] = ref
-            task.add_done_callback(partial(self._forget, ref))
+            self.producer_by_instance[instance] = producer
+            task.add_done_callback(partial(self._forget, producer))
 
-    def _forget(self, ref: ProducerRef, task: asyncio.Task[None]) -> None:
-        if task.cancelled() and ref.instance not in self.began:
-            self._bus.inbox.put_nowait(ProducerStarted(producer=ref))
-            self._bus.inbox.put_nowait(self._cancellation(ref))
-        self.began.discard(ref.instance)
+    def _forget(self, producer: ProducerRef, task: asyncio.Task[None]) -> None:
+        if task.cancelled() and producer.instance not in self.began:
+            self._bus.inbox.put_nowait(ProducerStarted(producer=producer))
+            self._bus.inbox.put_nowait(self._cancellation(producer))
+        self.began.discard(producer.instance)
         self.tasks.discard(task)
-        self.task_by_instance.pop(ref.instance, None)
-        self.ref_by_instance.pop(ref.instance, None)
-        self.cancel_reasons.pop(ref.instance, None)
+        self.task_by_instance.pop(producer.instance, None)
+        self.producer_by_instance.pop(producer.instance, None)
+        self.cancel_reasons.pop(producer.instance, None)
 
-    def _cancellation(self, ref: ProducerRef) -> ProducerCancelled:
-        return self.cancel_reasons.get(ref.instance, ProducerCancelled(producer=ref))
+    def _cancellation(self, producer: ProducerRef) -> ProducerCancelled:
+        return self.cancel_reasons.get(producer.instance, ProducerCancelled(producer=producer))
 
-    async def _run_producer(self, ref: ProducerRef, producer_input: object) -> None:
+    async def _run_producer(self, producer: ProducerRef, producer_input: object) -> None:
         inbox = self._bus.inbox
-        self.began.add(ref.instance)
-        inbox.put_nowait(ProducerStarted(producer=ref))
-        producer_kind = self._reg.producer_kinds[ref.kind]
+        self.began.add(producer.instance)
+        inbox.put_nowait(ProducerStarted(producer=producer))
+        producer_kind = self._reg.producer_kinds[producer.kind]
         budget = producer_kind.budget or Budget()
         wall_cap = budget.wall_seconds
         wall_timer = asyncio.timeout(float(wall_cap.limit) if wall_cap is not None else None)
         try:
             start = producer_kind.factory()
             async with wall_timer:
-                await self._submit_emissions(ref, start(producer_input), budget.event_counts or {})
-            inbox.put_nowait(ProducerCompleted(producer=ref))
+                emissions = start(producer_input)
+                await self._submit_emissions(producer, emissions, budget.event_counts or {})
+            inbox.put_nowait(ProducerCompleted(producer=producer))
         except asyncio.CancelledError:
-            inbox.put_nowait(self._cancellation(ref))
+            inbox.put_nowait(self._cancellation(producer))
             raise
         except TimeoutError as exc:
             if wall_cap is None or not wall_timer.expired():
-                inbox.put_nowait(ProducerFailed(producer=ref, error=describe_error(exc)))
+                inbox.put_nowait(ProducerFailed(producer=producer, error=describe_error(exc)))
             else:
-                inbox.put_nowait(_over_wall_cap(ref, wall_cap))
+                inbox.put_nowait(_over_wall_cap(producer, wall_cap))
         except _EventCapExceededError as exc:
-            inbox.put_nowait(_over_event_cap(ref, exc))
+            inbox.put_nowait(_over_event_cap(producer, exc))
         except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
-            inbox.put_nowait(_failure(ref, exc))
+            inbox.put_nowait(_failure(producer, exc))
 
     async def _submit_emissions(
-        self, ref: ProducerRef, emissions: AsyncIterable[object], caps: Mapping[str, Cap]
+        self, producer: ProducerRef, emissions: AsyncIterable[object], caps: Mapping[str, Cap]
     ) -> None:
         emitted: Counter[str] = Counter()
         async for emission in emissions:
@@ -166,7 +167,7 @@ class ProducerSupervisor:
                 emitted[kind] += 1
                 if emitted[kind] > cap.limit:
                     raise _EventCapExceededError(kind, cap.limit, cap.reason)
-            await self._bus.submit_emission(ref, emission)
+            await self._bus.submit_emission(producer, emission)
 
     def cancel_others(self, event: Event | None, policy_name: str) -> None:
         subject = _subject_of(event) if event is not None else None
@@ -182,7 +183,7 @@ class ProducerSupervisor:
         )
         for inst, task in victims:
             self.cancel_reasons[inst] = ProducerCancelled(
-                producer=self.ref_by_instance[inst],
+                producer=self.producer_by_instance[inst],
                 cause="policy",
                 caller=policy_name,
             )
@@ -196,16 +197,16 @@ class ProducerSupervisor:
         caller: str | None = None,
     ) -> dict[str, Any] | None:
         task = self.task_by_instance.get(instance)
-        ref = self.ref_by_instance.get(instance)
-        if task is None or ref is None or task.done():
+        producer = self.producer_by_instance.get(instance)
+        if task is None or producer is None or task.done():
             return None
         self.cancel_reasons[instance] = ProducerCancelled(
-            producer=ref,
+            producer=producer,
             cause=cause,
             caller=caller if caller is not None else UNSET,
         )
         task.cancel()
-        return asdict(ref)
+        return asdict(producer)
 
 
 def _subject_of(event: Event) -> str | None:
@@ -215,9 +216,9 @@ def _subject_of(event: Event) -> str | None:
     return producer.get("instance") if isinstance(producer, dict) else None
 
 
-def _over_wall_cap(ref: ProducerRef, cap: Cap) -> ProducerFailed:
+def _over_wall_cap(producer: ProducerRef, cap: Cap) -> ProducerFailed:
     return ProducerFailed(
-        producer=ref,
+        producer=producer,
         error=BUDGET_EXCEEDED_ERROR_TAG,
         budget_exceeded={
             "axis": BUDGET_EXCEEDED_AXIS_WALL_SECONDS,
@@ -227,9 +228,9 @@ def _over_wall_cap(ref: ProducerRef, cap: Cap) -> ProducerFailed:
     )
 
 
-def _over_event_cap(ref: ProducerRef, exceeded: _EventCapExceededError) -> ProducerFailed:
+def _over_event_cap(producer: ProducerRef, exceeded: _EventCapExceededError) -> ProducerFailed:
     return ProducerFailed(
-        producer=ref,
+        producer=producer,
         error=BUDGET_EXCEEDED_ERROR_TAG,
         budget_exceeded={
             "axis": BUDGET_EXCEEDED_AXIS_EVENT_COUNTS,
@@ -240,10 +241,10 @@ def _over_event_cap(ref: ProducerRef, exceeded: _EventCapExceededError) -> Produ
     )
 
 
-def _failure(ref: ProducerRef, exc: Exception) -> ProducerFailed:
+def _failure(producer: ProducerRef, exc: Exception) -> ProducerFailed:
     inner_run_id = getattr(exc, "inner_run_id", None)
     return ProducerFailed(
-        producer=ref,
+        producer=producer,
         error=describe_error(exc),
         inner_run_id=inner_run_id if isinstance(inner_run_id, str) and inner_run_id else UNSET,
     )
@@ -269,9 +270,9 @@ None; the card changes no behavior.
 
 ## rules
 
-- 12: `asyncio.timeout(None)` is the timer that never fires, `Counter` counts, `partial` binds the ref, and `asdict` makes the public dict.
-- 14: running, submitting, failing and forgetting are each a function; the body of `_run_producer` names them, `inbox.put_nowait(_over_wall_cap(ref, wall_cap))`.
-- 16: one `ProducerRef` for each instance takes the place of two tables of its parts, `self.ref_by_instance[instance] = ref`; a cancel's reason is the event it becomes.
+- 12: `asyncio.timeout(None)` is the timer that never fires, `Counter` counts, `partial` binds the Producer, and `asdict` makes the public dict.
+- 14: running, submitting, failing and forgetting are each a function; the body of `_run_producer` names them, `inbox.put_nowait(_over_wall_cap(producer, wall_cap))`.
+- 16: one `ProducerRef` for each instance takes the place of two tables of its parts, `self.producer_by_instance[instance] = producer`; a cancel's reason is the event it becomes.
 - 17: `_run_producer` and `_submit_emissions` are verbs for what they do.
 - 19: the broad `except` is the old one with its reason; cancellation is recorded and raised again.
 - 20: the supervisor holds every task in `self.tasks`, as it did.
@@ -284,9 +285,9 @@ The module builds no lifecycle dict, and the cancel, budget and liveness tests p
 
 `asyncio.timeout(None)` enters and leaves without scheduling anything (`asyncio/timeouts.py`, "If `when` is `None`, the timeout will never trigger"), and its `expired()` is then false, so the branch without a wall cap is gone. A wall cap's clock starts where it did, after the factory has returned the body.
 
-`live_instances` gave out the supervisor's own table. It now builds a dict from a list of the refs: `list(…values())` is one step under the interpreter lock, which matters because other threads call it (`tests/runtime/test_cancel_producer.py:127`, substrate-ui's `turn_execution/threads.py:52`). Every caller reads the result at once and keeps none.
+`live_instances` gave out the supervisor's own table. It now builds a dict of instance to kind, so a caller cannot change the table. Every caller reads the result at once and keeps none.
 
-`cancel_others` takes `ref_by_instance[inst]`: the two tables gain and lose an instance together, in `flush_scheduled` and `_forget`.
+`cancel_others` takes `producer_by_instance[inst]`: the two tables gain and lose an instance together, in `flush_scheduled` and `_forget`.
 
 The producer of a lifecycle event in a running topology is read from its payload, a dict by the form, so `_subject_of` keeps the old tests. The values inside `budget_exceeded` stay a plain dict by the form.
 

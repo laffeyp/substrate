@@ -134,7 +134,7 @@ The name is gone from the library.
 
 ## notes
 
-The form removes `Event.from_envelope` and the `NOTE` above it too. This card does not: the tests of substrate-ui call `Event.from_envelope` at `tests/orchestration/session/test_turn_state_advance.py:161,204,210,219`, and gate 6 of the form has those tests pass with no change to substrate-ui. After cards 016, 017 and 026 nothing in `src/substrate` calls it. The deck reports the point. Its test, `tests/runtime/test_runtime_liveness.py:145`, stays with it.
+`Event.from_envelope` and the `NOTE` above it go in card 037, with the assertion that tests them.
 
 ## self-review checklist
 

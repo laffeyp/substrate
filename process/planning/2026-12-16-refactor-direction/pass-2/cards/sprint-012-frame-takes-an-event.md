@@ -407,7 +407,7 @@ None; the card changes no behavior.
 
 ## notes
 
-The line is spliced, not encoded twice: `crc` sorts first, so the canonical bytes with it are the canonical bytes without it and one field in front. Both guards now read the plain form, not the argument, which lets one body serve an Event and a dict. That also keeps `substrate-ui/tests/orchestration/registry/test_boot_scan_restart.py:105–120` working after card 031: it calls `frame`, by way of `substrate.testing_support.assertions`, with a dict, and that test may not change. `json.loads` declares `parse_constant` as a callable that returns any value, which a `NoReturn` function fits. The file's test for the second guard used a sentence as the value of `alpha`; the value is not read.
+The line is spliced, not encoded twice: `crc` sorts first, so the canonical bytes with it are the canonical bytes without it and one field in front. The guards read the plain form so that one body serves an Event and a dict while `RecordWriter.append` can still be given either. Card 031 ends that: the signature and the body then take an Event alone. `json.loads` declares `parse_constant` as a callable that returns any value, which a `NoReturn` function fits. The file's test for the second guard used a sentence as the value of `alpha`; the value is not read.
 
 Line 135 of the old test holds a U+2028 and a U+2029 character inside its string, which the test needs. The edits leave that line and its four neighbours alone.
 
