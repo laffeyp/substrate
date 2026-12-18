@@ -1,17 +1,18 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Small topologies the robustness tests run: bad values, blobs, cooldowns and failing parts."""
+
 from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate._support.limits import BLOB_THRESHOLD_BYTES
-from substrate._support.names import ViewName
 from substrate.event import Subscription
 from substrate.producer.definition import Producer
+from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
 from substrate.termination.policy import Decision, TerminationPolicy
 from substrate.topology.definition import Initial, Topology
 from substrate.trigger import Logical, PerEvent, PerKey, Trigger
-from substrate.view.definition import View
+from substrate.view.definition import View, ViewName
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
 
