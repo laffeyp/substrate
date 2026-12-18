@@ -20,14 +20,14 @@ from ..event.kinds import (
     RUN_STARTED,
     TRIGGER_FIRED,
 )
-from ..exceptions import ProducerNotFound
-from ..runtime.lifecycle_events import (
+from ..event.lifecycle import (
     INITIAL_TRIGGER_ID,
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerStarted,
     TopologyManifest,
     TriggerFired,
 )
+from ..exceptions import ProducerNotFound
 from .exceptions import RecordIncompleteError, UnsupportedFrameVersion
 from .record_reader import _read_record_raw, resolve_blob_payload
 
@@ -83,7 +83,7 @@ def _frame_version(schema: str) -> int | None:
     return int(tail) if sep and tail.isdecimal() else None
 
 
-def _typed(kind: str, schema: str, payload: Any) -> Any:
+def _typed(kind: str, schema: str, payload: object) -> object:
     struct = LIFECYCLE_STRUCT_BY_KIND.get(kind)
     if struct is None:
         return payload
@@ -118,19 +118,12 @@ class Record:
         return iter(self._frames)
 
     def events(self, *, resolve_blobs: bool = True) -> Iterator[Event]:
-        for env in self._frames:
-            event = Event.from_envelope(env)
+        for frame in self._frames:
+            event = msgspec.convert(frame, Event)
             payload = event.payload
             if resolve_blobs and self.root is not None:
                 payload = resolve_blob_payload(payload, self.root)
-            yield Event(
-                seq=event.seq,
-                kind=event.kind,
-                schema=event.schema,
-                producer=event.producer,
-                t=event.t,
-                payload=_typed(event.kind, event.schema, payload),
-            )
+            yield msgspec.structs.replace(event, payload=_typed(event.kind, event.schema, payload))
 
     def _index(self) -> tuple[dict[str, tuple[TriggerFired, int]], dict[str, ProducerRef]]:
         if self._firings is None or self._starts is None:
