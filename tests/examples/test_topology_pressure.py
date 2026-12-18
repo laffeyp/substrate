@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Pressure + end-to-end tests for the CI configurations of the examples.
-
-Beyond the happy-path structural tests, this exercises: the CLI end-to-end over the committed
-records (CliRunner, real exit codes); determinism (two independent runs are D-8 log-equivalent
-via first_divergence); LIVENESS (a topology finalises under reviewer FAILURES even when the
-quorum is unreachable — all_completed finalises on every Producer ending, see the corrected
-per-test note); and the negative paths (a failing model, boundary quorums, single / deep /
-high-fanout shapes, runaway recursion at the shallowest depth).
-"""
+"""Tests the CI configurations end to end: the CLI, determinism, failures and edge shapes."""
 
 from __future__ import annotations
 
@@ -19,7 +11,7 @@ from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.record.projections.divergence import first_divergence
 from substrate.cli import main
-from substrate.cli._common import EXIT_OK
+from substrate.cli.utils import EXIT_OK
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, ci_configuration, code_review_topology
 from substrate.examples.ci_configurations import record_path
