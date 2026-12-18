@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`on_failure` (sprint 455): the Decorator over a Producer body that holds the failure path."""
+"""Tests that `on_failure` turns a raise in a Producer body into the event its `emit` builds."""
 
 from __future__ import annotations
 
