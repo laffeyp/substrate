@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 460 (stage 10, A4): a frame newer than the reader raises `UnsupportedFrameVersion`.
-
-Product spec F-SCHEMA-3: code reading a record fails with a typed error naming the unsupported
-(kind, version). The synthetic frames below are built by hand; no committed record is newer than
-the reader (all are `@1`), and `test_record_read_model_457` decodes each of those unchanged.
-"""
+"""Tests that a lifecycle frame newer than the reader raises `UnsupportedFrameVersion`."""
 
 from typing import Any
 
@@ -13,9 +8,9 @@ import msgspec
 import pytest
 
 import substrate
-from substrate._support.errors import UnsupportedFrameVersion
-from substrate._support.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
-from substrate._support.errors import SubstrateError
+from substrate.event.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
+from substrate.exceptions import SubstrateError
+from substrate.record.exceptions import UnsupportedFrameVersion
 from substrate.runtime.lifecycle_events import TopologyManifest
 from substrate.runtime.lifecycle_events import RunStarted
 from substrate.record.read_model import Record

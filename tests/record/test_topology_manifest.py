@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 461 (stage 10, B1): one `TopologyManifest` Struct for writer and reader, with the
-`initial_producers` field (vocabulary v0.7, `P-MANIFEST-INITIAL-PRODUCERS`).
-
-The checks: the Struct `Runtime` writes is the one `Record.topology()` decodes (round-trips every
-committed record exactly); `initial_producers` equals `Topology.initial`'s kinds and the kinds of
-the record's own `__initial__` firings; `topology_graph`'s `is_initial` equals what the old
-inference from those firings gave; the vocabulary is v0.7 with the ratified proposal while the
-emitted stamp stays 0.4; a record written before v0.7 decodes with the field empty.
-"""
+"""Tests the `TopologyManifest` a run writes and its `initial_producers` field."""
 
 import json
 from pathlib import Path
@@ -19,10 +11,9 @@ import pytest
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate._support.limits import INITIAL_TRIGGER_ID
-from substrate._support.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
-from substrate._support.errors import RecordIncompleteError
-from substrate.runtime.lifecycle_events import TopologyManifest
+from substrate.event.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
+from substrate.record.exceptions import RecordIncompleteError
+from substrate.runtime.lifecycle_events import INITIAL_TRIGGER_ID, TopologyManifest
 from substrate.record.projections.graph import topology_graph
 from substrate.record.read_model import Record
 from tests.record.support import TOPOLOGIES, committed_record
