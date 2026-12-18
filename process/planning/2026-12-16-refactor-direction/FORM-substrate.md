@@ -11,7 +11,7 @@
 - The areas, one subpackage each (rule 4):
   - `producer/`: the Producer declaration and its shapes, the embedded inner run, the `on_failure` wrapper.
   - `event/`: `Event`, `ProducerRef`, `BlobRef`, `Subscription`, the envelope functions, and the lifecycle kind strings.
-  - `bus/`: `Bus`, the append cycle, the run phase.
+  - `bus/`: `Bus`, the append cycle.
   - `view/`: the `View` declaration, its shape, and the standard Views.
   - `predicate/`: `Predicate` and `completed`.
   - `trigger/`: Trigger declarations, firing policies, `Ctx`, `TriggerContext`.
@@ -148,7 +148,7 @@ Every `__init__.py` imports its package's public names and lists them in `__all_
 
 ## Errors (rule 6)
 
-Rule 6, by its text: the library's errors live in the top `exceptions.py` under the base `SubstrateError`; an error used only within one part lives in that part's own errors module. Every `Exception` subclass under `src/substrate` is placed below; there are 30. "Used in" counts every module that raises, catches or imports the class. Where a class subclasses a builtin today, it keeps that base and gains `SubstrateError` beside it, so `except ValueError` and `except RuntimeError` callers still catch it: for example `class InnerRootRequired(SubstrateError, ValueError)`. Every class is re-exported from `substrate/__init__.py` where it is today, and from its old module path while pass 1 runs.
+Rule 6, by its text: the library's errors live in the top `exceptions.py` under the base `SubstrateError`; an error used only within one part lives in that part's own errors module. Every `Exception` subclass under `src/substrate` is placed below; there are 30. "Used in" counts every module that raises, catches or imports the class. The common base covers the library's errors: every library class gains `SubstrateError`, `_EventCapExceeded` (runtime's) included. Where a library class subclasses a builtin today, it keeps that base and gains `SubstrateError` beside it, so `except ValueError` and `except RuntimeError` callers still catch it: for example `class InnerRootRequired(SubstrateError, ValueError)`. Every class is re-exported from `substrate/__init__.py` where it is today, and from its old module path while pass 1 runs.
 
 **Top `exceptions.py`** (used by more than one area):
 
@@ -181,9 +181,9 @@ Rule 6, by its text: the library's errors live in the top `exceptions.py` under 
 
 **`producer/exceptions.py`**: `EmbeddedRunFailed` (base `SubstrateError`) and `InnerRootRequired` (base `ValueError`), both used in `producer/embedded.py` only.
 
-**`runtime/exceptions.py`**: `RecordNotAtRestError` (base `RuntimeError`), used in `runtime/external_event.py` only; `_EventCapExceeded` (base `Exception`, `runtime/producer_supervisor.py:46`), used there only.
+**`runtime/exceptions.py`**: `RecordNotAtRestError` (base `RuntimeError`), used in `runtime/external_event.py` only; `_EventCapExceeded` (base `Exception`, `runtime/producer_supervisor.py:46`), used there only; it gains `SubstrateError` as its base.
 
-**Errors of the pass-5 packages**, each in the errors module of the smallest package that holds every use:
+**Errors of the pass-5 packages**, each in the errors module of the smallest package that holds every use. These classes keep their bases today; they are not the library's errors once their packages leave the library in pass 5, so rule 6's common base does not reach them:
 
 | Class | Defined in | Base today | Used in | Goes to |
 | --- | --- | --- | --- | --- |
@@ -217,7 +217,7 @@ Rule 7, by its text: a constant lives in the module it configures; a helper call
 | `RouteId` | `route.py` | `route/route.py` | constant, one module |
 | `InstanceId`, `ContentHash`, `CanonicalValue` | `runtime/lifecycle_events.py` | `runtime/lifecycle_events.py` | constant, one module |
 | `ProducerKind` | `producer/definition.py`, `runtime/lifecycle_events.py` | `producer/definition.py` | constant, the module it configures: the kind a Producer declaration carries |
-| `ViewName` | `view/definition.py`, `view/standard.py`, `conformance/performance.py`, `examples/` (5 modules), `topologies/` (3 modules); re-exported from `__init__.py` | `view/definition.py` | constant, the module it configures: the name a View declaration carries |
+| `ViewName` | `view/definition.py`, `view/standard.py`, `conformance/performance.py`, `examples/` (6 modules, `research_sweep.py` among them), `topologies/` (3 modules); re-exported from `__init__.py` | `view/definition.py` | constant, the module it configures: the name a View declaration carries |
 
 `_support/limits.py`:
 
@@ -228,7 +228,7 @@ Rule 7, by its text: a constant lives in the module it configures; a helper call
 | `POLL_INTERVAL_MS` | `record/live.py` | `record/live.py` | one module |
 | `BUDGET_US`, `HYSTERESIS_K` | `runtime/execution.py` (defaults of `Runtime.__init__`, lines 64–65); `BUDGET_US` also `testing_support/time_budget.py` | `runtime/execution.py` | the module it configures |
 | `JSON_SAFE_INT_MAX`, `JSON_SAFE_INT_MIN` | `_support/encoding.py` | `encoding.py` | the module it configures (Architect, answer 3) |
-| `BLOB_THRESHOLD_BYTES` | `runtime/external_event.py`, `runtime/payload_resolution.py`, `runtime/producer_input.py`; re-exported from `__init__.py`; `record/blobstore.py` names it in its docstring as the size over which a payload is stored there | `record/blobstore.py` | the module it configures |
+| `BLOB_THRESHOLD_BYTES` | `runtime/external_event.py`, `runtime/payload_resolution.py`, `runtime/producer_input.py`, each comparing a payload's size with it (`payload_resolution.py:118` in `offload_payload`, `external_event.py:139`, `producer_input.py:31`); re-exported from `__init__.py` | `runtime/payload_resolution.py` | the module it configures: `offload_payload` decides there whether a payload goes to the blob store; the other two runtime modules import it from there, and neither is imported by `payload_resolution.py`, so no cycle forms |
 | `INITIAL_TRIGGER_ID` | written into `TriggerFired` by `runtime/run_start.py` (lines 67–77); read by `record/read_model.py` (imported at module top, line 35), `record/projections/narration.py`; test `tests/record/test_topology_manifest.py` | `record/read_model.py` | rule 9: `runtime/run_start.py` imports `record.read_model` at module top (line 26), so the constant in `run_start.py` would make `read_model` import `run_start` back |
 | `ADMISSION_BOUND`, `FSYNC_INTERVAL_MS`, `SIDECAR_FLUSH_MS`, `WRITER_STATS_INTERVAL_MS` | none in `src`, `tests`, `research`, `scripts`, or substrate-ui's Python | deleted | no code reads them, so deleting them changes no behavior |
 
@@ -236,12 +236,12 @@ Rule 7, by its text: a constant lives in the module it configures; a helper call
 
 | Piece | Callers | Goes to | Ground |
 | --- | --- | --- | --- |
-| The twelve kind strings (`RUN_STARTED` … `RUN_FINALISED`), `VOCAB_VERSION`, `LIFECYCLE_SCHEMA_VERSION`, `LIFECYCLE_KINDS` | `bus.py`, `predicate/definition.py`, `producer/embedded.py`, `topology/definition.py`, `view/standard.py`, six `record/` modules (`live.py`, `read_model.py`, `replay.py`, `projections/graph.py`, `projections/narration.py`, `projections/summary.py`), eleven `runtime/` modules (`execution.py`, `external_event.py`, `lifecycle_events.py`, `payload_resolution.py`, `producer_supervisor.py`, `run_finalisation.py`, `run_manifest.py`, `run_result.py`, `run_start.py`, `run_terminator.py`, `trigger_firing.py`), `cli/_common.py`, `cli/tail.py`, three `conformance/` modules, two `examples/spec_references/` modules; re-exported from `__init__.py` | `event/kinds.py` | beside Event, which they name |
+| The twelve kind strings (`RUN_STARTED` … `RUN_FINALISED`), `VOCAB_VERSION`, `LIFECYCLE_SCHEMA_VERSION`, `LIFECYCLE_KINDS` | `bus.py`, `predicate/definition.py`, `producer/embedded.py`, `view/standard.py`, six `record/` modules (`live.py`, `read_model.py`, `replay.py`, `projections/graph.py`, `projections/narration.py`, `projections/summary.py`), nine `runtime/` modules (`execution.py`, `external_event.py`, `lifecycle_events.py`, `payload_resolution.py`, `producer_supervisor.py`, `run_manifest.py`, `run_start.py`, `run_terminator.py`, `trigger_firing.py`), `cli/tail.py`, three `conformance/` modules, two `examples/spec_references/` modules; re-exported from `__init__.py` | `event/kinds.py` | beside Event, which they name |
 | `is_reserved` | `runtime/external_event.py`, `runtime/payload_resolution.py`, `topology/definition.py` | `utils.py` | helper, several areas |
 | `RESERVED_PREFIX` | `is_reserved`; test `tests/kernel/test_vocabulary_parity.py` | `utils.py` | the module it configures: `is_reserved` |
 | `InvalidReason` | `runtime/lifecycle_events.py`, `runtime/payload_resolution.py`, `conformance/run_checks.py`; type of `SafeCanonical.reason` | `encoding.py` | the module it configures (Architect, answer 3) |
 | `RunStatus` | `runtime/run_result.py` (`RunResult.status`, line 23), `runtime/execution.py` (`_status`, computing it), `record/projections/graph.py`, `producer/embedded.py`, `conformance/run_checks.py`; re-exported from `__init__.py` | `runtime/run_result.py` | the module it configures |
-| `RunPhase` | `bus.py` (imported at module top, line 54; reads and sets `rt._phase`, lines 128–273), `runtime/execution.py` (`Runtime._phase`, line 82), `runtime/run_terminator.py` | `bus/bus.py` | rule 9: `runtime/execution.py` imports `bus` at module top (line 44), so `RunPhase` in `execution.py` would make `bus` import `execution` back. `run_terminator.py` is imported only by `execution.py`, so its import of `bus.bus` closes no cycle |
+| `RunPhase` | `bus.py` (imported at module top, line 54; reads and sets `rt._phase`, lines 128–273), `runtime/execution.py` (`Runtime._phase`, line 82), `runtime/run_terminator.py`; its members are built from `RunStatus` (`_support/kinds.py:88-91`) | `runtime/run_result.py`, beside `RunStatus` | rule 9: `run_result.py` imports only `event`, so `bus.py`, `execution.py` and `run_terminator.py` import it without a cycle. In `bus/bus.py` it would close one: `substrate.bus` → `bus/bus.py` → `record.sidecar` → `record/__init__.py` → `read_model` → `runtime.lifecycle_events` → `runtime/__init__.py` → `run_terminator` → `substrate.bus.bus` (partly loaded) |
 | `RunFailureReason` | `runtime/lifecycle_events.py` (`RunFinalised.reason`, line 210), `runtime/run_finalisation.py`, `bus.py`, `record/projections/graph.py` | `runtime/lifecycle_events.py` | the module it configures |
 | `FAILURE_KINDS` | `cli/_common.py` only | `cli/utils.py` | one module |
 
@@ -259,7 +259,7 @@ Rule 7, by its text: a constant lives in the module it configures; a helper call
 
 ## Imports of `_support` outside the library
 
-60 tracked files outside the library import `substrate._support`: 21 in `scripts/` and the pass-5 packages, 39 in `tests/`; `research/` imports none. Each is retargeted to the new home of every name it imports. Homes: errors as in "Errors" above; `describe_error`, `kebab`, `RESERVED_PREFIX` in `substrate.utils`; kind strings, `VOCAB_VERSION`, `LIFECYCLE_SCHEMA_VERSION`, `LIFECYCLE_KINDS` in `substrate.event.kinds`; encoding functions and `InvalidReason` in `substrate.encoding`; `RunStatus` in `substrate.runtime.run_result`; `RunFailureReason` in `substrate.runtime.lifecycle_events`; `RunPhase` in `substrate.bus.bus`; `BLOB_THRESHOLD_BYTES` in `substrate.record.blobstore`; `INITIAL_TRIGGER_ID` in `substrate.record.read_model`; `ViewName`, `ViewShape` in `substrate.view.definition`; `ProducerFactory` in `substrate.producer.definition`; `FAILURE_KINDS` in `substrate.cli.utils`.
+61 tracked files outside the library import `substrate._support`: 22 in `scripts/` and the pass-5 packages, 39 in `tests/`; `research/` imports none. Each is retargeted to the new home of every name it imports. Homes: errors as in "Errors" above; `describe_error`, `kebab`, `RESERVED_PREFIX` in `substrate.utils`; kind strings, `VOCAB_VERSION`, `LIFECYCLE_SCHEMA_VERSION`, `LIFECYCLE_KINDS` in `substrate.event.kinds`; encoding functions and `InvalidReason` in `substrate.encoding`; `RunStatus` and `RunPhase` in `substrate.runtime.run_result`; `RunFailureReason` in `substrate.runtime.lifecycle_events`; `BUDGET_US` in `substrate.runtime.execution`; `BLOB_THRESHOLD_BYTES` in `substrate.runtime.payload_resolution`; `INITIAL_TRIGGER_ID` in `substrate.record.read_model`; `ViewName`, `ViewShape` in `substrate.view.definition`; `ProducerFactory` in `substrate.producer.definition`; `FAILURE_KINDS` in `substrate.cli.utils`.
 
 | File | Names imported from `_support` |
 | --- | --- |
@@ -279,6 +279,7 @@ Rule 7, by its text: a constant lives in the module it configures; a helper call
 | `src/substrate/examples/spec_references/codesynth.py` | `ViewName` |
 | `src/substrate/examples/spec_references/pipeline.py` | `PRODUCER_EMITTED_INVALID`, `ViewName`, `kebab` |
 | `src/substrate/examples/spec_references/walkthrough.py` | `INPUT_BUILD_FAILED`, `PRODUCER_CANCELLED`, `PRODUCER_EMITTED_INVALID`, `TERMINATION_MATCHED` |
+| `src/substrate/testing_support/time_budget.py` | `BUDGET_US` |
 | `src/substrate/topologies/best_of_n/__init__.py` | `ViewName` |
 | `src/substrate/topologies/code_review/__init__.py` | `ViewName` |
 | `src/substrate/topologies/coding_flow/__init__.py` | `describe_error` |
@@ -348,7 +349,7 @@ The `forbidden` contracts keep their meaning; in each, `substrate._support` is r
 
 `../substrate-ui` imports 48 module paths (`git grep` of `^[[:space:]]*(from|import) substrate…` over tracked `.py`, indented imports included, excluding `_deprecated/`, `runs/`, `process/`; import lines in brackets). Each keeps working until pass 5 moves substrate-ui's imports; a moved module's old path stays as a re-export until then, and pass 6 removes it (plan, "Working throughout").
 
-- `substrate` (325): the package face keeps every name it exports today.
+- `substrate` (325; the stated grep, filtered to the bare path `substrate`, prints 325): the package face keeps every name it exports today.
 - Library: `substrate.event` (1), `substrate.trigger` (1), `substrate.topology.definition` (1), `substrate.termination.recipes` (5), `substrate.record.record_reader` (1), `substrate.record.replay` (4), `substrate.runtime.lifecycle_events` (1). Only `substrate.event` changes form in pass 1; it becomes a package whose `__init__.py` re-exports `Subscription` and the rest (rule 5).
 - `substrate.cli.interpreter` (3)
 - `substrate.evaluation.assay_format` (1)
@@ -359,7 +360,7 @@ The `forbidden` contracts keep their meaning; in each, `substrate._support` is r
 - `substrate.tools` (2), `.background_tasks` (25), `.file_tools` (1), `.record_tools` (4), `.shell_tool` (5), `.suite` (18), `.tool` (29), `.tool_arguments` (11)
 - `substrate.topologies.best_of_n` (1), `.code_review` (7), `.tool_loop.events` (21), `.tool_loop.model_step` (1), `.tool_loop.tool_runner` (2), `.tool_loop.topology` (1)
 
-substrate-ui imports nothing from `substrate._support`. The error classes it imports come from `substrate` (`RegistrationError`, `CRCMismatchError`, `RecordGapError`, `SegmentDamagedError`, `RecordNotAtRestError`, `FsyncError`, `ProducerNotFound`, `SequenceOutOfRange`; the last three in `substrate_boundary.py` and `daemon/runs/routes_records.py`) and from `substrate.models.model_capabilities` (`IntrospectionUnavailable`, `ContextLengthUnknown`).
+substrate-ui imports nothing from `substrate._support`. The error classes it imports come from `substrate` (`RegistrationError`, `CRCMismatchError`, `RecordGapError`, `SegmentDamagedError`, `RecordNotAtRestError`, `FsyncError`, `ProducerNotFound`, `SequenceOutOfRange`; `FsyncError` in `substrate_boundary.py:109` and `topologies/session/session_records/record_tail.py:9`, `ProducerNotFound` and `SequenceOutOfRange` in `substrate_boundary.py` and `daemon/runs/routes_records.py`) and from `substrate.models.model_capabilities` (`IntrospectionUnavailable`, `ContextLengthUnknown`).
 
 ## Tests (rule 10)
 
@@ -438,4 +439,4 @@ At the end of pass 1 nothing has left the package. Pass 5 moves the non-library 
 - ruff `extend-select` includes `N`, `D`, `INP`, `E402`, `PLC0415`, `TID`: no. `pyproject.toml:138` reads `extend-select = ["BLE", "S", "W505"]`.
 - import-linter contracts: one `layers` contract and seven `forbidden` contracts ("core implementations remain closed to helpers and higher layers"; "general computation imports no adapters, concrete topologies, examples or research"; "production code imports no test support"; "adapters import no product topology, examples or CLI"; "reusable topologies import no examples, research or CLI"; "public package does not import private UI or research"; "examples do not import CLI").
 - Structure test `tests/test_structure.py`: does not exist.
-- Commit hook and CI: CI (`.github/workflows/ci.yml`) runs `ruff check`, `ruff format --check` and `lint-imports`; the repository has no `.pre-commit-config.yaml`.
+- Commit hook and CI: the commit hook is `.githooks/pre-commit` (it runs `scripts/format_staged.sh` and `scripts/strip_comments.py --check`, among others); the repository has no `.pre-commit-config.yaml`. CI (`.github/workflows/ci.yml`) runs `ruff check`, `ruff format --check` and `lint-imports`.
