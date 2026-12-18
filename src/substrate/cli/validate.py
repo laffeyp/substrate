@@ -8,6 +8,8 @@ import sys
 
 import click
 
+from substrate.event.kinds import is_reserved
+
 from . import main
 from .utils import (
     EXIT_CONFIG,
@@ -39,13 +41,13 @@ def validate(topology_module: str) -> None:
     failures: list[str] = []
     for t in reg.triggers:
         for kind in sorted(t.subscription.kinds):
-            if not kind.startswith("substrate.") and kind not in declared:
+            if not is_reserved(kind) and kind not in declared:
                 failures.append(
                     f"trigger {t.id!r} subscribes to kind {kind!r}, which no Producer declares"
                 )
     for r in reg.routes:
         for kind in sorted(r.subscription.kinds):
-            if not kind.startswith("substrate.") and kind not in declared:
+            if not is_reserved(kind) and kind not in declared:
                 failures.append(
                     f"route {r.id!r} subscribes to kind {kind!r}, which no Producer declares"
                 )
