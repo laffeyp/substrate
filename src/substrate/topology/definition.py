@@ -1,39 +1,21 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-# ─────────────────────────────────────────────────────────────────────────────
-# Fragment, Initial, Topology, and translation helpers — merged from
-# declaration.py (r4:912-917). The declaration holds no run state: a fresh View
-# and a fresh firing policy are minted per run, so one declaration runs many times.
-# ─────────────────────────────────────────────────────────────────────────────
+"""Topology, Initial and Fragment: the declaration of a run, and its lowering to a Registration."""
 
 from __future__ import annotations
 
-from typing import Any
-
-from .._support.contracts import EmbeddedShape
-from .registration import (
-    InitialReg,
-    ProducerKindReg,
-    Registration,
-    RegistrationError,
-    RouteReg,
-    TriggerReg,
-)
-from ..termination.policy import quiescence
-
 from dataclasses import dataclass as _dc, field as _field, replace as _replace
 from enum import Enum as _Enum
+from typing import Any
 
 import msgspec as _msgspec
 
-from .._support.kinds import is_reserved as _is_reserved
-from .._support.names import _wire_kind
-from .._support.errors import describe_error as _describe_error
 from ..event import Subscription as _Subscription
-from .._support.names import always as _always_pred  # noqa: F401  (re-export stability)
-from ..producer.definition import Body as _Body, Producer as _Producer
+from ..event.kinds import is_reserved as _is_reserved
+from ..exceptions import RegistrationError
+from ..producer.definition import Body as _Body, EmbeddedShape, Producer as _Producer
 from ..route import Route as _Route
-from ..trigger.context import Ctx as _Ctx
+from ..termination.policy import quiescence
 from ..trigger import (
     Logical as _Logical,
     PerEvent as _PerEvent,
@@ -41,7 +23,10 @@ from ..trigger import (
     WallClock as _WallClock,
     WhileTrue as _WhileTrue,
 )
+from ..trigger.context import Ctx as _Ctx
+from ..utils import describe_error as _describe_error
 from ..view.definition import View as _View
+from .registration import InitialReg, ProducerKindReg, Registration, RouteReg, TriggerReg
 
 
 @_dc(frozen=True)
@@ -179,6 +164,11 @@ class Topology:
             if init.kind not in reg.producer_kinds:
                 raise RegistrationError(f'initial "{init.kind}" — unknown Producer kind.')
         return reg
+
+
+def _wire_kind(t: type) -> str:
+    wk = getattr(t, "wire_kind", None)
+    return wk if isinstance(wk, str) else t.__name__
 
 
 def _fixed_factory(start: Any) -> Any:

@@ -1,7 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Re-exports the identifier types and naming helpers from their homes."""
+
+from __future__ import annotations
+
 from ..producer.definition import ProducerKind
 from ..route.route import RouteId
+from ..topology.definition import _wire_kind
 from ..trigger.definition import TriggerId, always
 from ..utils import kebab
 from ..view.definition import ViewName
@@ -15,8 +20,3 @@ __all__ = [
     "always",
     "kebab",
 ]
-
-
-def _wire_kind(t: type) -> str:
-    wk = getattr(t, "wire_kind", None)
-    return wk if isinstance(wk, str) else t.__name__
