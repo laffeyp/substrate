@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests when an Ollama request carries a token cap, and that a truncated reply raises."""
+
 import pytest
 
 
