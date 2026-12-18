@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Host backend — run a coding step on the host so its edits land in a clone, then `workspace_diff`.
-
-The first, non-executing arm, deliberately minimal: a model picks the file to change from the repo
-skeleton, reads it, and emits SEARCH/REPLACE edits; the existing applier writes them into the host
-clone; the general `workspace_diff` is the patch; the official harness grades it. Low quality is the
-honest starting point — the point is that the HOST BRIDGE (clone → a real model edits → diff →
-official grader) works end to end.
-
-This is a plain function (not yet a substrate topology) so the first real score is unblocked;
-wrapping a coding topology around the same workspace seam (and the container backend for executing
-agents) is the next step. The model interface is a `Responder`, so any model/producer drops in.
-"""
+"""Solves a SWE-bench instance in a host clone, where a model picks one file and edits it."""
 
 from __future__ import annotations
 
