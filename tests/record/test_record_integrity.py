@@ -32,6 +32,7 @@ from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
 from substrate.record import framing
 from substrate.record.sidecar import read_sidecar
+from tests.record.frames import build_frame
 
 
 class Note(Struct, frozen=True):
@@ -110,15 +111,11 @@ async def test_a_closed_run_keeps_its_run_id_and_ceiling(tmp_path: Path) -> None
     assert manifest["run_id"] == started["payload"].get("run_id", manifest["run_id"])
 
 
-def _env(seq: int, kind: str, payload: dict, producer: dict | None = None) -> dict:
-    return {"seq": seq, "kind": kind, "payload": payload, "producer": producer}
-
-
 def test_a_resumed_session_mid_turn_is_not_paused() -> None:
     a = {"kind": "note", "instance": "a"}
     b = {"kind": "note", "instance": "b"}
-    envs = [
-        _env(
+    frames = [
+        build_frame(
             0,
             RUN_STARTED,
             {
@@ -135,17 +132,17 @@ def test_a_resumed_session_mid_turn_is_not_paused() -> None:
                 "config": {},
             },
         ),
-        _env(1, PRODUCER_STARTED, {"producer": a}),
-        _env(2, PRODUCER_COMPLETED, {"producer": a}),
-        _env(
+        build_frame(1, PRODUCER_STARTED, {"producer": a}),
+        build_frame(2, PRODUCER_COMPLETED, {"producer": a}),
+        build_frame(
             3,
             TERMINATION_MATCHED,
             {"policy": "p", "decision": Decision.PAUSE_AWAIT_INPUT.value},
         ),
-        _env(4, "Ask", {"text": "go"}),
-        _env(5, PRODUCER_STARTED, {"producer": b}),
+        build_frame(4, "Ask", {"text": "go"}),
+        build_frame(5, PRODUCER_STARTED, {"producer": b}),
     ]
-    g = run_graph(envs)
+    g = run_graph(frames)
     assert g.status == RunStatus.INCOMPLETE
     running = [i for i in g.instances if i.instance == "b"][0]
     assert running.status == "running"

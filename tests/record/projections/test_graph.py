@@ -8,6 +8,7 @@ from substrate.record.record_reader import read_record
 from substrate.exceptions import SubstrateError
 from substrate.record.exceptions import RecordIncompleteError
 from substrate.record.projections.graph import run_graph, topology_graph
+from tests.record.frames import build_frame
 from tests.record.record_topologies import committed_record
 
 FAN_OUT = committed_record("fan_out_and_cancel")
@@ -141,99 +142,69 @@ def _fired(instance: str, factory: str) -> dict[str, object]:
     }
 
 
+def _ref(kind: str) -> dict[str, object]:
+    return {"kind": kind, "instance": "i1", "parent": None}
+
+
 def test_run_graph_running_instance_has_no_end() -> None:
-    envs = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
-        {
-            "seq": 1,
-            "kind": "substrate.TriggerFired",
-            "payload": _fired("i1", "worker"),
-        },
-        {
-            "seq": 2,
-            "kind": "substrate.ProducerStarted",
-            "payload": {"producer": {"kind": "worker", "instance": "i1", "parent": None}},
-        },
+    frames = [
+        build_frame(0, "substrate.RunStarted", _RUN_STARTED_PAYLOAD),
+        build_frame(1, "substrate.TriggerFired", _fired("i1", "worker")),
+        build_frame(2, "substrate.ProducerStarted", {"producer": _ref("worker")}),
     ]
-    g = run_graph(envs)
+    g = run_graph(frames)
     (inst,) = g.instances
     assert inst.status == "running" and inst.ended_seq is None and inst.started_seq == 2
     assert g.status == "incomplete"
 
 
 def test_run_graph_paused_run_is_distinct_from_running() -> None:
-    envs = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
-        {
-            "seq": 1,
-            "kind": "substrate.TerminationMatched",
-            "payload": {
-                "policy": "p",
-                "decision": "pause-await-input",
-                "resume_condition": "OperatorOverride",
-            },
-        },
+    pause = {
+        "policy": "p",
+        "decision": "pause-await-input",
+        "resume_condition": "OperatorOverride",
+    }
+    frames = [
+        build_frame(0, "substrate.RunStarted", _RUN_STARTED_PAYLOAD),
+        build_frame(1, "substrate.TerminationMatched", pause),
     ]
-    g = run_graph(envs)
+    g = run_graph(frames)
     assert g.status == "paused"
     assert g.paused_on == "OperatorOverride"
 
 
 def test_run_graph_started_not_ended_is_interrupted_in_a_finished_run() -> None:
-    env = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
-        {
-            "seq": 1,
-            "kind": "substrate.TriggerFired",
-            "payload": _fired("i1", "w"),
-        },
-        {
-            "seq": 2,
-            "kind": "substrate.ProducerStarted",
-            "payload": {"producer": {"kind": "w", "instance": "i1", "parent": None}},
-        },
-        {"seq": 3, "kind": "substrate.RunFinalised", "payload": {}},
+    frames = [
+        build_frame(0, "substrate.RunStarted", _RUN_STARTED_PAYLOAD),
+        build_frame(1, "substrate.TriggerFired", _fired("i1", "w")),
+        build_frame(2, "substrate.ProducerStarted", {"producer": _ref("w")}),
+        build_frame(3, "substrate.RunFinalised", {}),
     ]
-    g = run_graph(env)
+    g = run_graph(frames)
     assert g.status == "finalised"
     assert g.instances[0].status == "interrupted"
 
 
 def test_run_graph_run_level_failure_is_status_failed() -> None:
     for reason in ("kernel_error", "stuck_quiescent", "view_failure"):
-        env = [
-            {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
-            {"seq": 1, "kind": "substrate.RunFinalised", "payload": {"reason": reason}},
+        frames = [
+            build_frame(0, "substrate.RunStarted", _RUN_STARTED_PAYLOAD),
+            build_frame(1, "substrate.RunFinalised", {"reason": reason}),
         ]
-        g = run_graph(env)
+        g = run_graph(frames)
         assert g.status == "failed", reason
         assert g.final_reason == reason
 
 
 def test_run_graph_clean_finalise_with_producer_failures_is_still_finalised() -> None:
-    env = [
-        {"seq": 0, "kind": "substrate.RunStarted", "payload": _RUN_STARTED_PAYLOAD},
-        {
-            "seq": 1,
-            "kind": "substrate.TriggerFired",
-            "payload": _fired("i1", "w"),
-        },
-        {
-            "seq": 2,
-            "kind": "substrate.ProducerStarted",
-            "payload": {"producer": {"kind": "w", "instance": "i1", "parent": None}},
-        },
-        {
-            "seq": 3,
-            "kind": "substrate.ProducerFailed",
-            "payload": {
-                "producer": {"kind": "w", "instance": "i1", "parent": None},
-                "error": "boom",
-            },
-        },
-        {"seq": 4, "kind": "substrate.RunFinalised", "payload": {}},
+    frames = [
+        build_frame(0, "substrate.RunStarted", _RUN_STARTED_PAYLOAD),
+        build_frame(1, "substrate.TriggerFired", _fired("i1", "w")),
+        build_frame(2, "substrate.ProducerStarted", {"producer": _ref("w")}),
+        build_frame(3, "substrate.ProducerFailed", {"producer": _ref("w"), "error": "boom"}),
+        build_frame(4, "substrate.RunFinalised", {}),
     ]
-    g = run_graph(env)
+    g = run_graph(frames)
     assert g.status == "finalised"
     assert g.instances[0].status == "failed"
 
