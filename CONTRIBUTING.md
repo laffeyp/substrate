@@ -21,7 +21,7 @@ A shipped spec is not edited. Changes land as amendment files next to the base d
 
 ## Signal-Driven Development
 
-Built under SDD; the kit is at `../sdd-kit-3/` (earlier work ran under `../sdd-kit-2/`). Locked signal vocabulary: `process/signals/current.json`, a symlink to `0.8.json`; `0.1.json` through `0.7.json` and their rationale files stay on disk as the audit trail. Build, test and release steps are in `RUNBOOK-2026-12-16-substrate-r5.md`.
+Built under SDD; the kit is at `../sdd-kit-3/` (earlier work ran under `../sdd-kit-2/`). Locked signal vocabulary: `process/signals/current.json`, a symlink to `0.8.json`; `0.1.json` through `0.7.json` and their rationale files stay on disk as the audit trail. Build, test and release steps are in `RUNBOOK-2026-12-18-substrate-r6.md`.
 
 Implementation roadmap: `process/sprints/PHASE1_PLAN.md`. Per-wave records: `process/BLACKBOARD.md`.
 
@@ -38,7 +38,7 @@ uv run ruff check          # lint
 uv run ruff format --check # format
 uv run mypy                # strict type-check
 uv run pytest              # tests
-uv run lint-imports        # F-API-6: cli imports only substrate.api (import-linter)
+uv run lint-imports        # the import contracts in pyproject.toml (import-linter)
 uv run substrate conformance --no-perf   # the 17 conformance checks
 ```
 
@@ -50,7 +50,7 @@ SUBSTRATE_PERF_GATE=1 uv run pytest tests/conformance/test_performance.py
 
 or the default `uv run substrate conformance` without `--no-perf`.
 
-`docs/api.md` is generated. Never hand-edit it. Regenerate with `uv run python scripts/gen_api_docs.py` after any change to the public surface (`substrate.api.__all__`) or a public docstring, and commit the result. The committed walkthrough run records at `docs/walkthroughs/records/` regenerate with `uv run python scripts/gen_walkthrough_records.py`.
+`docs/api.md` is written by hand, and its `###` headings hold every name in `substrate.__all__`, each once. A change to the public names changes the page in the same commit; `tests/test_public_api.py` fails when the two differ. The committed walkthrough run records at `docs/walkthroughs/records/` regenerate with `uv run python scripts/gen_walkthrough_records.py`.
 
 ## Post-1.0 deferrals
 

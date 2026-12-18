@@ -127,7 +127,7 @@ scripts/ci_local.sh
 
 ## Layout
 
-`src/substrate/` is the installed library. Its primitives, `topology/`, `runtime/` and `record/` form the computation core; `models/`, `tools/`, `topologies/` and `examples/` are named consumers/adapters around it. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-16-substrate-r5.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
+`src/substrate/` is the installed library. Its primitives, `topology/`, `runtime/` and `record/` form the computation core; `models/`, `tools/`, `topologies/` and `examples/` are named consumers/adapters around it. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-18-substrate-r6.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
 
 | Spec | Path |
 |---|---|
