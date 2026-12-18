@@ -1,28 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Real-model demo suite — every application's CLAIM, proven against a LIVE local model.
-
-Deterministic CI proves only the wiring; per the spec it "sanitizes away the thing each topology
-exists to demonstrate". This suite runs each application against a REAL local LLM (Ollama) and
-asserts the claim FROM THE RECORD. The model's words are non-deterministic and irrelevant; the
-topology's BEHAVIOUR is what we assert, with a deterministic predicate — NEVER an LLM-as-judge.
-
-Every predicate here is SUBSTANTIVE and is built to FAIL on a thin/wrong run, not just on a crash:
-it asserts the *thing* (distinct answers = real disagreement; the decision parsed from the real
-turn, not the detector's CI fallback; recursion actually reaching the depth bound), never just "an
-event exists". A predicate that cannot fail on a thin run is worthless (see the suite's history: a
-div-by-zero "ensemble" where everyone agreed once passed a shell predicate).
-
-MODELS: weak+fast `llama3.2:1b` where the claim is STRUCTURAL (it just needs real output); the
-capable `qwen2.5:7b-instruct` where the claim needs reasoning (disagreement, debate progression,
-role-divergent review, a real game decision). `deepseek-r1:8b` is avoided — it returns empty
-content.
-
-GATING — two outcomes, never conflated:
-  - a required model ABSENT  -> SKIP (reason names the model); inert on machines without it.
-  - model PRESENT but the predicate FAILS -> HARD FAIL (the demo did not demonstrate).
-Run here (Ollama present): part of `uv run pytest`. Deselect elsewhere: `pytest -m "not realmodel"`.
-"""
+"""Tests the claims of the topologies, all but the pipeline's on live Ollama models."""
 
 from __future__ import annotations
 
