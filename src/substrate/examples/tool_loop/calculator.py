@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The calculator example: add and mul as tools, and the two model steps that drive them.
-
-`model_step` is the deterministic policy: a scripted list of (tool, arguments) calls, or add 2 and
-3 then multiply the sum by 4. `walkthrough_model_step` hands the same tools to a real local model.
-"""
+"""Builds two model steps for the calculator tools: a scripted one and one that asks a model."""
 
 from __future__ import annotations
 
