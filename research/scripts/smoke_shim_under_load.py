@@ -1,50 +1,22 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Behavioral smoke: fire the light topology + fixed rate-limit wrapper + real Ollama on 3-10 Lite
-instances.
+"""Runs the solver arm on a few SWE-bench Lite instances and counts verdicts and rate limits.
 
-Sprint 179 (closes external round-2 M5). Between the last live assay run (2026-08-11 20:41)
-and now the tree accumulated a postmortem, a halt, two roadmap versions, an audit, a paper,
-twelve sprint cards, and twenty-plus modified files. The verifiable-behavior surface moved
-zero. Sprint 168's `test_semaphore_released_during_retry_sleep_lets_peer_progress` proves
-the semaphore releases in a mock; it does not prove the fix survives 300 real Ollama calls
-at Pro tier.
-
-This script fires `swebench_repair_topology` (light) against a small Lite sample using the
-current `RateLimitedResponder` (Sprint 168 fix) and the current Ollama endpoint.
-Reads the resulting cell records for:
-
-  - `RateLimitAttempted` / `RateLimitGranted` / `RateLimitDenied` / `RateLimitRetried` counts
-    per cell — verifies `RateLimitedResponder`'s typed retry choreography lands on the record. NOTE:
-    as of Sprint 179 `RateLimitedResponder` does NOT emit these events (roadmap v2 S5.2's
-    `RateLimitProducer` will); this smoke instead reads httpx-level 429/503 counts from `ModelUsage`
-    errors and from the runner's cell rows' `reason_counts`.
-  - `SelectedPatch` present per cell (topology emitted something)
-  - grade verdict per cell (harness ran or NO_VERDICT with typed reason)
-  - wall-clock per cell
-
-Prints a CSV-shaped summary to stderr so the Architect reads throughput against the fixed
-`RateLimitedResponder` before deciding whether Verified pass 1 fires against it or waits for S5.2's
-`RateLimitProducer`. Standing rule from Sprint 170's mid-turn note: Verified waits for the
-producer; this smoke measures `RateLimitedResponder` to inform the wait, not to substitute for the
-producer.
-
-Usage
------
-    SUBSTRATE_SMOKE_N=5 \\
-    SUBSTRATE_SMOKE_MODEL=deepseek-v4-pro:cloud \\
-    SUBSTRATE_OLLAMA_TIER=pro \\
-    OLLAMA_HOST=https://ollama.com \\
-    OLLAMA_API_KEY=... \\
+Usage, from the repository root:
     uv run python research/scripts/smoke_shim_under_load.py
 
-Env
----
-    SUBSTRATE_SMOKE_N:        instance count (default 5; keep small — this is a smoke)
-    SUBSTRATE_SMOKE_MODEL:    the model tag to hit (default "deepseek-v4-pro:cloud")
-    SUBSTRATE_OLLAMA_TIER:    "free" | "pro" | "max" | "local" (default "pro")
-    SUBSTRATE_SMOKE_OUT:      override output directory under process/smokes/
-    OLLAMA_HOST + OLLAMA_API_KEY: Cloud endpoint credentials
+Needs the `swebench` extra, git, Docker and an Ollama server.
+
+Environment, all optional:
+    SUBSTRATE_SMOKE_N      instances (default 5)
+    SUBSTRATE_SMOKE_MODEL  the model (default deepseek-v4-pro:cloud)
+    SUBSTRATE_OLLAMA_TIER  rate limits to keep to: local, free, pro or max (default pro)
+    SUBSTRATE_SMOKE_OUT    output folder (default process/smokes/<time>_smoke)
+    OLLAMA_BASE_URL        the Ollama server (default http://localhost:11434)
+
+The other SWEBENCH_ variables of assay_swebench_confirmatory.py pass through to it, save those
+this script sets: LIMIT, TRIALS, MODELS, N, ARMS, CELLS, SCRATCH, OLLAMA_TIER,
+SKIP_MODEL_PREFLIGHT, DATASET and SPLIT.
 """
 
 from __future__ import annotations
