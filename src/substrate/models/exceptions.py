@@ -19,3 +19,11 @@ class ProviderStatusError(RuntimeError):
         self.status = status
         self.retry_after = retry_after
         self.body = body
+
+
+class ProviderRateLimited(RuntimeError):
+    def __init__(self, key: str, attempts: int, detail: str = "") -> None:
+        super().__init__(f"provider rate-limited after {attempts} attempts on {key}: {detail}")
+        self.key = key
+        self.attempts = attempts
+        self.detail = detail
