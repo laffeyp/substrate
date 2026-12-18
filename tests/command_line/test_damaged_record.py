@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A command that reads a record damaged inside its open segment ends with one line of error and a
-nonzero exit, not a traceback, and the file keeps its bytes."""
+"""Tests that a command that reads a damaged record prints one error line and keeps its bytes."""
 
 from pathlib import Path
 

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`python -m substrate` runs the CLI (src/substrate/__main__.py), the route that works when the
-install's script folder is not on PATH."""
+"""Tests `python -m substrate` and the `substrate install` command that puts `substrate` on PATH."""
 
 from __future__ import annotations
 
