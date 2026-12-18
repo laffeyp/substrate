@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Security regression: a crafted record's $blob field must NOT path-traverse (review #20).
-
-The reviewer's PoC: a record carrying `{"input_blob": {"$blob": "sha256:../../<abs path>"}}`
-made `replay --level 2` read an arbitrary file (the digest was re-derived into a filesystem path
-with no validation). A sha256 is always 64 lowercase hex; anything else must never become a path.
-"""
+"""Tests that a crafted record's `$blob` digest cannot reach a path outside the blob store."""
 
 import pytest
 

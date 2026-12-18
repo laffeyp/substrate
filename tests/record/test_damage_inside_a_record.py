@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A bad line with a good line after it is damage, not a torn tail (technical §3.3): every reader of
-the open segment raises and no byte of the file changes. A torn tail, and a bad last line with
-nothing after it, are cut as before."""
+"""Tests that a bad line before a good one is damage that readers report, not a torn tail to cut."""
 
 from __future__ import annotations
 
@@ -12,7 +10,8 @@ from typing import Any
 import pytest
 
 import substrate.record.record_writer as record_writer
-from substrate._support.errors import CRCMismatchError, SegmentDamagedError
+from substrate.exceptions import CRCMismatchError
+from substrate.record.exceptions import SegmentDamagedError
 from substrate.runtime.external_event import append_at_rest
 from substrate.record import framing
 from substrate.record.live import LiveRecord
