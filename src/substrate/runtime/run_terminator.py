@@ -7,14 +7,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ..event import Event
-from ..event.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_FINALISED, TERMINATION_MATCHED
 from ..termination.policy import Decision, TermContext, TerminationPolicy
-from .payload_resolution import Lifecycle, offload_payload
+from .payload_resolution import offload_payload, resolve_lifecycle
 from .run_finalisation import (
-    finalisation_payloads,
-    kernel_error_terminal,
-    matched_payload,
-    stuck_quiescent_terminal,
+    build_finalisation,
+    build_kernel_error_finalised,
+    build_stuck_quiescent_finalised,
+    build_termination_matched,
 )
 from .run_result import RunPhase
 
@@ -43,36 +42,26 @@ class RunTerminator:
         )
         decision = self._termination.decide(context)
         if decision is Decision.FINALISE_RUN:
-            bus.process_event(
-                Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
-            )
-            finalisation = finalisation_payloads(
+            bus.process_event(build_termination_matched(self._termination, decision))
+            finalisation = build_finalisation(
                 self._termination, context, lambda sc: offload_payload(rt._record, sc)
             )
             self.final_payload = finalisation.result_payload
-            bus.process_event(Lifecycle(RUN_FINALISED, finalisation.frame_payload))
+            bus.process_event(finalisation.event)
             if rt._phase is RunPhase.RUNNING:
                 rt._phase = RunPhase.FINALISED
         elif decision is Decision.PAUSE_AWAIT_INPUT:
-            bus.process_event(
-                Lifecycle(TERMINATION_MATCHED, matched_payload(self._termination, decision))
-            )
+            bus.process_event(build_termination_matched(self._termination, decision))
             rt._phase = RunPhase.PAUSED
         elif decision is Decision.CANCEL_OTHERS:
             rt._supervisor.cancel_others(event, self._termination.name)
 
     def fail_stuck_quiescent(self) -> None:
         rt = self._runtime
-        terminal = stuck_quiescent_terminal(self._termination)
-        rt._kernel_error = terminal.error
+        finalised = build_stuck_quiescent_finalised(self._termination)
         if not rt._record_closed:
             try:
-                rt._bus.append_envelope(
-                    RUN_FINALISED,
-                    f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}",
-                    None,
-                    terminal.payload,
-                )
+                rt._bus.write_event(resolve_lifecycle(finalised))
             except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
                 pass
         rt._phase = RunPhase.FAILED
@@ -83,11 +72,6 @@ class RunTerminator:
         if not rt._established or bus is None or rt._record_closed:
             return
         try:
-            bus.append_envelope(
-                RUN_FINALISED,
-                f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}",
-                None,
-                kernel_error_terminal(exc).payload,
-            )
+            bus.write_event(resolve_lifecycle(build_kernel_error_finalised(exc)))
         except Exception:  # noqa: BLE001, S110 — the writer boundary: a failure in user code or the record is recorded, never a crash
             pass

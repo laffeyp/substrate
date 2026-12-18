@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Builds the payloads a run's terminal frames carry when the run ends, pauses or fails."""
+"""Builds the lifecycle events a run records when it ends, pauses or fails."""
 
 from __future__ import annotations
 
@@ -9,67 +9,59 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..encoding import SafeCanonical, try_canonical
+from ..event.lifecycle import RunFailureReason, RunFinalised, TerminationMatched
 from ..termination.policy import Decision, TermContext, TerminationPolicy
 from ..utils import describe_error
-from .lifecycle_events import RunFailureReason
 
 
 @dataclass(frozen=True)
 class Finalisation:
-    frame_payload: dict[str, Any]
+    event: RunFinalised
     result_payload: Any | None
 
 
-@dataclass(frozen=True)
-class FailureTerminal:
-    error: str
-    payload: dict[str, Any]
-
-
-def matched_payload(termination: TerminationPolicy, decision: Decision) -> dict[str, Any]:
+def build_termination_matched(
+    termination: TerminationPolicy, decision: Decision
+) -> TerminationMatched:
     if decision is Decision.PAUSE_AWAIT_INPUT:
-        return {
-            "policy": termination.name,
-            "decision": decision.value,
-            "resume_condition": termination.resume_condition,
-        }
-    return {"policy": termination.name, "decision": decision.value}
+        return TerminationMatched(
+            policy=termination.name,
+            decision=decision.value,
+            resume_condition=termination.resume_condition,
+        )
+    return TerminationMatched(policy=termination.name, decision=decision.value)
 
 
-def finalisation_payloads(
+def build_finalisation(
     termination: TerminationPolicy,
     context: TermContext,
     offload: Callable[[SafeCanonical], tuple[Any, Any]],
 ) -> Finalisation:
-    payload: dict[str, Any] = {}
-    fingerprint: Any = None
-    result_payload: Any | None = None
-    drop_reason: str | None = None
     try:
-        fingerprint = termination.finalisation_payload(context)
+        payload = termination.finalisation_payload(context)
     except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
-        drop_reason = f"finalisation callback raised: {describe_error(exc)}"
-    if fingerprint is not None and drop_reason is None:
-        sc = try_canonical(fingerprint)
-        if sc.ok:
-            disk_payload, result_payload = offload(sc)
-            payload["finalisation_payload"] = disk_payload
-        else:
-            drop_reason = f"finalisation payload not canonical: {sc.reason} at {sc.at_path}"
-    if drop_reason is not None:
-        payload["finalisation_payload_dropped"] = drop_reason
-    return Finalisation(frame_payload=payload, result_payload=result_payload)
+        return _without_payload(f"finalisation callback raised: {describe_error(exc)}")
+    if payload is None:
+        return Finalisation(event=RunFinalised(), result_payload=None)
+    canonical = try_canonical(payload)
+    if not canonical.ok:
+        return _without_payload(
+            f"finalisation payload not canonical: {canonical.reason} at {canonical.at_path}"
+        )
+    recorded, live = offload(canonical)
+    return Finalisation(event=RunFinalised(finalisation_payload=recorded), result_payload=live)
 
 
-def kernel_error_terminal(exc: Exception) -> FailureTerminal:
-    error = describe_error(exc)
-    return FailureTerminal(
-        error=error,
-        payload={"reason": RunFailureReason.KERNEL_ERROR, "error": error},
-    )
+def _without_payload(reason: str) -> Finalisation:
+    finalised = RunFinalised(finalisation_payload_dropped=reason)
+    return Finalisation(event=finalised, result_payload=None)
 
 
-def stuck_quiescent_terminal(termination: TerminationPolicy) -> FailureTerminal:
+def build_kernel_error_finalised(exc: Exception) -> RunFinalised:
+    return RunFinalised(reason=RunFailureReason.KERNEL_ERROR, error=describe_error(exc))
+
+
+def build_stuck_quiescent_finalised(termination: TerminationPolicy) -> RunFinalised:
     policy = termination.name
     message = (
         f"RunStuckQuiescent: the run went quiescent (no inflight Producers, no queued or "
@@ -77,11 +69,4 @@ def stuck_quiescent_terminal(termination: TerminationPolicy) -> FailureTerminal:
         f"finalise. A resumable run MUST finalise on a PROCESS-LOCAL condition (quiescence "
         f"or a count threshold), not all_completed — see Runtime.resume / pause_await_input."
     )
-    return FailureTerminal(
-        error=message,
-        payload={
-            "reason": RunFailureReason.STUCK_QUIESCENT,
-            "policy": policy,
-            "error": message,
-        },
-    )
+    return RunFinalised(reason=RunFailureReason.STUCK_QUIESCENT, policy=policy, error=message)
