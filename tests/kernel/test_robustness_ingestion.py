@@ -1,14 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Priority-1 robustness tests: the sanitize-or-log cluster, blob offload, persistent
-locking, trigger-level logical cooldown, view-failure finalisation, and the empty-View
-registration guard. These cover the external-review findings — every ingestion point
-that accepts user values must record an event or sanitize, never crash the writer."""
+"""Tests that a bad value is logged and an oversized one stored as a blob, with no crash."""
 
 import math
 
-from substrate._support.limits import BLOB_THRESHOLD_BYTES
-from substrate._support.encoding import safe_raw, try_canonical
+from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.encoding import safe_raw, try_canonical
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.testing_support.assertions import assert_event, assert_no_event
