@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that a View or policy failure and a dropped finalisation payload are recorded."""
 
 import pytest
 
-from substrate._support.names import ViewName
 from substrate.event import Subscription
+from substrate.exceptions import RegistrationError
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topology.definition import Initial, Topology
-from substrate.topology.registration import RegistrationError
-from substrate.view.definition import View
+from substrate.view.definition import View, ViewName
 from substrate.testing_support.assertions import assert_event
 from tests.kernel.robustness_topologies import (
     bad_final_payload_topo,
