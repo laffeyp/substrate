@@ -136,10 +136,10 @@ def best_of_n_fragment(
     judge_trigger: Trigger[Verdict, Any] = Trigger(
         on=Verdict,
         start=judge,
-        when=round_done.ready_in,
+        when=round_done.ready,
         input=lambda c: {
             "round": c.event.round,
-            "verdicts": round_done.group_in(c),
+            "verdicts": round_done.group(c),
         },
         policy=PerEvent(),
         name=_Trig.JUDGE,

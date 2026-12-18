@@ -139,8 +139,8 @@ def code_review_topology(
     adjudicate: Trigger[CritiquePosted, Any] = Trigger(
         on=CritiquePosted,
         start=judge_producer,
-        when=critiques_in.ready_in,
-        input=lambda c: {"critiques": critiques_in.group_in(c)},
+        when=critiques_in.ready,
+        input=lambda c: {"critiques": critiques_in.group(c)},
         policy=Once(),
         name=_Vocab.ADJUDICATE,
     )
