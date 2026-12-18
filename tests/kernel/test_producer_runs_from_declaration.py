@@ -1,23 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Authoring-API surface: Responder on substrate.api, the public ProducerFactory alias, and a
-`Producer(body)` declaration running with the manifest naming the real producer body.
-
-The tests pin: a declared Producer RUNS and emits its events, the RunStarted manifest names the
-actual producer body (not an opaque wrapper), and the promoted types are reachable on the public
-surface and behave structurally.
-"""
+"""Tests that a declared Producer runs and that the run manifest names its own body."""
 
 import pathlib
 
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate._support.contracts import ProducerFactory
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.producer.definition import Producer, ProducerFactory
 
 
 class Tick(Struct, frozen=True):
