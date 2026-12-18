@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests the lock on a persistent record, Trigger cooldowns and the blob of an oversized input."""
 
 import pytest
 
-from substrate._support.limits import BLOB_THRESHOLD_BYTES
-from substrate._support.errors import BusLockedError
+from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.exceptions import BusLockedError
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from tests.kernel.robustness_topologies import (
