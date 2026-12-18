@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 250: record integrity and the Claim Check (lens audit F009–F040, K250).
-
-Each test is one audit finding, shown red against the old code before the fix:
-- F019/F040: an injected event over the blob threshold is offloaded, and one over the frame
-  limit no longer makes the record unreadable;
-- F020: an append that raises consumes no seq;
-- F009/F015: a closed run's manifest keeps its run_id and replay ceiling;
-- F029: a pause that a resume followed is not the run's state;
-- F012: a frame holding NaN is cut by recovery, not a crash;
-- F013: a torn last sidecar line is skipped;
-- F038: narration reads an offloaded payload's fields, not its stub.
-"""
+"""Tests record integrity: offloaded injected events, seq gaps, manifests, NaN frames, sidecars."""
 
 from __future__ import annotations
 
@@ -22,14 +11,13 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate._support.kinds import (
+from substrate.event.kinds import (
     PRODUCER_COMPLETED,
     PRODUCER_STARTED,
     RUN_STARTED,
-    RunStatus,
     TERMINATION_MATCHED,
 )
-from substrate._support.errors import FrameTooLargeError
+from substrate.record.exceptions import FrameTooLargeError
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import Decision
@@ -37,7 +25,8 @@ from substrate.trigger import PerEvent
 from substrate.record.projections.graph import run_graph
 from substrate.record.projections.narration import narrate
 from substrate.termination.recipes import pause_await_input, threshold_count
-from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.runtime.run_result import RunStatus
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Replay engine tests (technical §12): Level 1 (stream/counts), Level 2 (input-hash
-verification, D-5), Level 3(a) precondition gate (honest refusal), Level 3(b) deferred."""
+"""Tests replay at levels 1, 2 and 3a, and its refusal of level 3b and unknown levels."""
 
 from enum import StrEnum
 
@@ -14,11 +13,11 @@ from substrate.trigger import PerEvent
 from substrate.record.replay import assert_replayable, replay
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
-from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate.record.replay import ReplayError
+from substrate.record.exceptions import ReplayError
 
 
 class CountReached(Struct, frozen=True):
