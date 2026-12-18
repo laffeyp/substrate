@@ -1,43 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""One frozen msgspec Struct per lifecycle kind — the typed form of the twelve
-reserved kernel events (kernel v15 lifecycle table; design paper "Lifecycle events").
-
-Stage 3 of the substrate typed-pieces refactor (SEQUENCE-2026-11-09). Today
-each of the twelve `kinds.LIFECYCLE_KINDS` is a bare string whose payload is a dict
-literal built at the emit site (`bus.py`, `runtime/execution.py`), and every
-reader re-parses it with `isinstance(payload, dict)` probes. This module adds a typed
-constructor and decode target for each kind BESIDE that dict path. It moves nothing: the
-emit sites and the readers still run the dict path; stage 4 points the emitters here and
-stage 10 points the readers here.
-
-The contract this stage proves is byte-identity. Each Struct, encoded through
-`encoding.canonical_bytes` (the RFC-8785 pipeline), produces the exact bytes the current
-dict literal produces for the same values. `tests/kernel/test_lifecycle_structs.py` asserts
-all twelve.
-
-`omit_defaults=True` and `msgspec.UNSET` carry the optional fields. A field absent from
-today's dict (TriggerFired's `input_blob` on the inline path, ProducerFailed's
-`inner_run_id` off the composition path) defaults to `UNSET`, which msgspec omits from
-the wire — a `None` default would instead be dropped by `omit_defaults` exactly when the
-value IS `None`, which silently loses a legitimately-null field such as
-`TriggerFired.resolved_input: null` (the design paper's note). Required fields carry no
-default, so `omit_defaults` never touches them.
-
-Field types are deliberately conservative at this stage: scalar ids, hashes, errors,
-slots and enum reasons are typed; genuinely-arbitrary canonical JSON the kernel places on
-the wire (a resolved input, a raw offending payload, the RunStarted manifest, a
-finalisation payload) is typed `Any`. Stage 4/10 can tighten `Any` to a `CanonicalValue`
-alias and `str` to `InstanceId`/`ProducerKind`/`ContentHash` once 's id types land
-in `types.py`; narrowing a field's declared type does not change the encoded bytes
-(`msgspec.to_builtins` reads the runtime value), so that tightening is byte-safe.
-
-`producer` fields carry `ProducerRef` (its canonical home is `types.py`); the subject
-ProducerRef the lifecycle payload carries (P-SUBJECT-ID) rides as a nested Struct, which
-encodes `{kind, instance, parent}` with `parent` always present (ProducerRef is not
-`omit_defaults`), matching today's hand-built `{"kind":..,"instance":..,"parent":..}`
-dict.
-"""
+"""The twelve lifecycle events as frozen Structs, and the manifest a RunStarted carries."""
 
 
 # NOTE: This also seems like it could be part of the problem - These are fundamental things in here
