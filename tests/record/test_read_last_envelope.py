@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`read_last_envelope`: the record's tail from its last frame (lens audit F310)."""
+"""Tests reading a record's last envelope, skipping a cut final frame."""
 
 from __future__ import annotations
 

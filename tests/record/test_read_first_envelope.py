@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that `read_first_envelope` reads only a record's first frame."""
 
 from pathlib import Path
 
@@ -27,7 +28,7 @@ _topo = Topology(
 
 
 async def test_read_first_envelope_reads_only_the_first_frame(tmp_path: Path) -> None:
-    from substrate._support.kinds import RUN_STARTED
+    from substrate.event.kinds import RUN_STARTED
     from substrate.record.record_reader import read_first_envelope, read_record
 
     root = tmp_path / "run"
