@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What a run's terminal frames carry: the payloads the Runtime writes when the TerminationPolicy
-ends or pauses the run, and when the writer fails."""
+"""Builds the payloads a run's terminal frames carry when the run ends, pauses or fails."""
 
 from __future__ import annotations
 
@@ -9,10 +8,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from .._support.encoding import SafeCanonical, try_canonical
-from .._support.errors import describe_error
-from .._support.kinds import RunFailureReason
+from ..encoding import SafeCanonical, try_canonical
 from ..termination.policy import Decision, TermContext, TerminationPolicy
+from ..utils import describe_error
+from .lifecycle_events import RunFailureReason
 
 
 @dataclass(frozen=True)

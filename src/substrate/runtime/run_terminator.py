@@ -1,29 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""How a run ends: consulting the TerminationPolicy, the stuck-quiescent guard, and the
-kernel-error terminal frame (technical §6.1, §6.3).
-
-The writer loop (substrate.bus.Bus) calls `consult` after each event and on each
-quiescent idle poll, and `fail_stuck_quiescent` when the policy will never finalise. The
-Runtime calls `record_kernel_error` when the writer itself raises. Each is a decision about
-how the run ends, and each writes a terminal frame through the Bus. The terminator owns the
-run's finalisation payload (`final_payload`, which becomes `RunResult.finalisation_payload`);
-the run's phase and kernel-error text stay on the Runtime, which the Bus also reads, so the
-terminator writes them through its Runtime reference. The payloads the frames carry are
-built in `run_finalisation.py`.
-"""
+"""How a run ends: the TerminationPolicy is consulted and the terminal frames are written."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
 from ..event import Event
-from .._support.kinds import (
-    LIFECYCLE_SCHEMA_VERSION,
-    RUN_FINALISED,
-    TERMINATION_MATCHED,
-    RunPhase,
-)
+from ..event.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_FINALISED, TERMINATION_MATCHED
+from ..termination.policy import Decision, TermContext, TerminationPolicy
 from .payload_resolution import Lifecycle, offload_payload
 from .run_finalisation import (
     finalisation_payloads,
@@ -31,7 +16,7 @@ from .run_finalisation import (
     matched_payload,
     stuck_quiescent_terminal,
 )
-from ..termination.policy import Decision, TermContext, TerminationPolicy
+from .run_result import RunPhase
 
 if TYPE_CHECKING:
     from .execution import Runtime
