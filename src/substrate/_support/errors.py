@@ -11,6 +11,17 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..exceptions import (
+    BusLockedError,
+    CRCMismatchError,
+    FsyncError,
+    InputTypeError,
+    ProducerNotFound,
+    RecordGapError,
+    SequenceOutOfRange,
+    SubstrateError,
+    UnsupportedPlatformError,
+)
 from ..utils import describe_error
 
 __all__ = [
@@ -33,19 +44,11 @@ __all__ = [
 ]
 
 
-class SubstrateError(Exception):
-    pass
-
-
 class FrameTooLargeError(SubstrateError):
     pass
 
 
 class TornFrameError(SubstrateError):
-    pass
-
-
-class CRCMismatchError(SubstrateError):
     pass
 
 
@@ -72,10 +75,6 @@ class RecordIncompleteError(SubstrateError):
     pass
 
 
-class RecordGapError(SubstrateError):
-    pass
-
-
 class UnsupportedFrameVersion(SubstrateError):
     def __init__(self, kind: str, version: int, supported: int) -> None:
         self.kind = kind
@@ -87,31 +86,5 @@ class UnsupportedFrameVersion(SubstrateError):
         )
 
 
-class FsyncError(SubstrateError):
-    pass
-
-
-class BusLockedError(SubstrateError):
-    def __init__(self, message: str, advisory: dict[str, object] | None = None) -> None:
-        super().__init__(message)
-        self.advisory = advisory or {}
-
-
-class UnsupportedPlatformError(SubstrateError):
-    pass
-
-
 class ReentrantAppendError(SubstrateError):
-    pass
-
-
-class InputTypeError(SubstrateError):
-    pass
-
-
-class ProducerNotFound(SubstrateError):
-    pass
-
-
-class SequenceOutOfRange(SubstrateError):
     pass
