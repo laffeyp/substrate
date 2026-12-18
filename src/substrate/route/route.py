@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Slot and Route — Route targets and the Route declaration (r4:911). Split out of
-declaration.py."""
+"""Slot and Route: where a Route stages a value, and the rule that stages it."""
 
 from __future__ import annotations
 
@@ -11,7 +10,7 @@ from typing import Any
 
 import msgspec
 
-from ._support.names import RouteId, kebab
+from .._support.names import RouteId, kebab
 
 
 @dataclass(frozen=True)
