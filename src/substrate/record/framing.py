@@ -6,11 +6,11 @@ from __future__ import annotations
 
 import json
 import zlib
-from typing import Any, NoReturn, cast
+from typing import Any, NoReturn
 
 import rfc8785
 
-from ..encoding import CanonicalValue, to_canonical_builtins
+from ..encoding import canonical_bytes, to_canonical_builtins
 from ..event import Event
 from ..exceptions import CRCMismatchError
 from .exceptions import FrameTooLargeError, SegmentDamagedError, TornFrameError
@@ -22,7 +22,7 @@ def _crc8(data: bytes) -> str:
     return format(zlib.crc32(data) & 0xFFFFFFFF, "08x")
 
 
-def _refuse_fields_the_crc_cannot_precede(fields: dict[str, CanonicalValue]) -> None:
+def _refuse_fields_the_crc_cannot_precede(fields: tuple[str, ...]) -> None:
     if "crc" in fields:
         raise ValueError("frame() expects an envelope WITHOUT a crc field (§3.3)")
     bad = [name for name in fields if name < "crc"]
@@ -34,10 +34,9 @@ def _refuse_fields_the_crc_cannot_precede(fields: dict[str, CanonicalValue]) -> 
         )
 
 
-def frame(event: Event | dict[str, Any]) -> bytes:
-    fields = cast("dict[str, CanonicalValue]", to_canonical_builtins(event))
-    _refuse_fields_the_crc_cannot_precede(fields)
-    hashed = rfc8785.dumps(fields)
+def frame(event: Event) -> bytes:
+    _refuse_fields_the_crc_cannot_precede(type(event).__struct_fields__)
+    hashed = canonical_bytes(event)
     line = b'{"crc":"' + _crc8(hashed).encode("ascii") + b'",' + hashed[1:] + b"\n"
     if len(line) > FRAME_MAX_BYTES:
         raise FrameTooLargeError(

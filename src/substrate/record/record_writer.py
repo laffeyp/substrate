@@ -107,14 +107,13 @@ class RecordWriter:
     def put_blob(self, data: bytes) -> BlobRef:
         return self.blobs.put(data)
 
-    def append(self, event: Event | dict[str, Any]) -> None:
+    def append(self, event: Event) -> None:
         line = framing.frame(event)
         os.write(self._fd, line)
         self._seg_bytes += len(line)
-        seq = event.seq if isinstance(event, Event) else int(event["seq"])
         if self._first_seq is None:
-            self._first_seq = seq
-        self._last_seq = seq
+            self._first_seq = event.seq
+        self._last_seq = event.seq
         self._maybe_fsync()
         if self._seg_bytes > SEGMENT_MAX_BYTES:
             self._seal_and_roll()
