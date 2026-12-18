@@ -5,9 +5,6 @@ from typing import NewType as _NewType
 from ..utils import kebab
 
 __all__ = [
-    "CanonicalValue",
-    "ContentHash",
-    "InstanceId",
     "ProducerKind",
     "RouteId",
     "TriggerId",
@@ -21,9 +18,6 @@ ProducerKind = _NewType("ProducerKind", str)
 TriggerId = _NewType("TriggerId", str)
 RouteId = _NewType("RouteId", str)
 ViewName = _NewType("ViewName", str)
-InstanceId = _NewType("InstanceId", str)
-ContentHash = _NewType("ContentHash", str)
-CanonicalValue = _NewType("CanonicalValue", str)
 
 
 def _wire_kind(t: type) -> str:
