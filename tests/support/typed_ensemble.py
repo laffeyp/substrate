@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""A typed ensemble topology: members answer, and a judge picks one at a quorum."""
+
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Mapping

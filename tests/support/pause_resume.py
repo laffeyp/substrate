@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""A two-stage topology that pauses for an `ApprovalGranted` event and resumes on it."""
+
 from enum import StrEnum
 
 from msgspec import Struct
