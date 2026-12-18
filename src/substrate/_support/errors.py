@@ -1,13 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Typed exceptions raised before/around a run (design spec §6.3).
-
-Things that happen *during* a run land on the log as events; these are the
-small set of conditions the bus itself can't carry (registration, file/lock,
-fsync, reentrancy). All carry the same kind of typed fields the log events would.
-"""
+"""Re-exports the errors from their homes; `ReentrantAppendError` loads when read."""
 
 from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from ..exceptions import (
     BusLockedError,
@@ -29,6 +26,9 @@ from ..record.exceptions import (
 )
 from ..utils import describe_error
 
+if TYPE_CHECKING:
+    from ..bus.exceptions import ReentrantAppendError
+
 __all__ = [
     "BusLockedError",
     "CRCMismatchError",
@@ -49,5 +49,9 @@ __all__ = [
 ]
 
 
-class ReentrantAppendError(SubstrateError):
-    pass
+def __getattr__(name: str) -> type[SubstrateError]:
+    if name != "ReentrantAppendError":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from ..bus import exceptions
+
+    return exceptions.ReentrantAppendError
