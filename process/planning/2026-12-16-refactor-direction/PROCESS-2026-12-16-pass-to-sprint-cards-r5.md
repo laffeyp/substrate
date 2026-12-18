@@ -112,7 +112,7 @@ Each card is `pass-N/cards/sprint-NNN-<slug>.md`, from `sdd-kit-3/templates/SPRI
 
 ## R — Review (reviewers, split by the supervisor)
 
-Split the review: one reviewer per slice of about 25–30 cards in number order, for R1, R4, R5 and R6; and one reviewer over the whole deck for R2 and R3. All run at once. Each reads the directions, the plan, this checklist, `sdd-kit-3/AGENTS.md`, the card template and the deck files; then for each card in its slice, the card, every earlier card that changes the same files, and every file the card changes, in full.
+Split the review: one reviewer per slice of whole groups, up to about 50 cards, so that no chain of dependent cards is cut between two reviewers, for R1, R4, R5 and R6; and one reviewer over the whole deck for R2 and R3. All run at once. Each reads the directions, the plan, this checklist, `sdd-kit-3/AGENTS.md`, the card template and the deck files; then for each card in its slice, the card, every earlier card that changes the same files, and every file the card changes, in full.
 
 The direction is fixed: no other design, no change of wording that is not a correction of a fact, no citing the existing code or specs as a reason to change a card. Every finding comes with the command run and its output. A reviewer applies no card to any tree.
 

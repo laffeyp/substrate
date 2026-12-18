@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Bring `tests/record/test_inspect.py` and `tests/record/test_record_comparator.py` to the form: each opens with one plain sentence, and the first imports `ProducerNotFound` and `SequenceOutOfRange` from `substrate.exceptions`.
+Bring `tests/record/test_inspect.py` and `tests/record/test_record_comparator.py` to the form: each opens with one plain sentence, and the first imports `ProducerNotFound` and `SequenceOutOfRange` from `substrate.exceptions` and holds its three mid-file imports at the module top, with no `noqa`.
 
 ## prerequisites
 
@@ -18,7 +18,7 @@ Bring `tests/record/test_inspect.py` and `tests/record/test_record_comparator.py
 ## context_files
 
 - `../sdd-kit-3/AGENTS.md`
-- `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, sections "Errors (rule 6)" and "Docstrings (rule 8)"
+- `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, sections "Errors (rule 6)", "Docstrings (rule 8)" and "Tooling, as installed" (`E402`)
 - `tests/record/test_inspect.py`
 - `tests/record/test_record_comparator.py`
 
@@ -104,11 +104,72 @@ New:
 """Tests `all_divergences`, every frame difference between two records after a name map."""
 ```
 
+4. `tests/record/test_inspect.py`, line 8. Old:
+
+```python
+from enum import StrEnum
+```
+
+New:
+
+```python
+import time as _time
+import uuid
+from enum import StrEnum
+```
+
+5. `tests/record/test_inspect.py`, line 18. Old:
+
+```python
+from substrate.termination.policy import quiescence
+```
+
+New:
+
+```python
+from substrate.termination.policy import Decision, TerminationPolicy, quiescence
+```
+
+6. `tests/record/test_inspect.py`, lines 241–245. Old:
+
+```python
+import time as _time  # noqa: E402
+import uuid  # noqa: E402
+
+
+def _slow_predicate(ctx):
+```
+
+New:
+
+```python
+def _slow_predicate(ctx):
+```
+
+7. `tests/record/test_inspect.py`, lines 277–280. Old:
+
+```python
+from substrate.termination.policy import Decision, TerminationPolicy  # noqa: E402
+
+
+def _raising_finalisation_topo():
+```
+
+New:
+
+```python
+def _raising_finalisation_topo():
+```
+
 ### Content assertions
 
 Each line exits 0.
 
 ```sh
+grep -Fxq 'import time as _time' tests/record/test_inspect.py
+grep -Fxq 'import uuid' tests/record/test_inspect.py
+grep -Fxq 'from substrate.termination.policy import Decision, TerminationPolicy, quiescence' tests/record/test_inspect.py
+sh -c '! grep -q "noqa" tests/record/test_inspect.py'
 grep -Fxq '"""Tests provenance, `view_at`, `decisions_between` and first divergence over run records."""' tests/record/test_inspect.py
 grep -Fxq 'from substrate.exceptions import ProducerNotFound, SequenceOutOfRange' tests/record/test_inspect.py
 grep -Fxq '"""Tests `all_divergences`, every frame difference between two records after a name map."""' tests/record/test_record_comparator.py
@@ -129,11 +190,11 @@ uv run --locked --extra dev --python 3.12 pytest tests/record/test_inspect.py te
 
 ## done criteria
 
-Neither file names `_support`, each opens with its sentence, and both pass.
+Neither file names `_support`, each opens with its sentence, every import in `test_inspect.py` outside a function sits at the top, and both pass.
 
 ## notes
 
-The imports at lines 241, 242 and 277 of `test_inspect.py` carry `noqa: E402` and pass the form's check today; they do not change.
+All line numbers are those of the files before this card; no earlier card changes either file. The import of `error_sentinel` inside the last test of `test_inspect.py` stays there: the form does not apply `PLC0415` to `tests/`.
 
 ## self-review checklist
 

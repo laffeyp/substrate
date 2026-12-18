@@ -79,6 +79,7 @@ Run over the 50 files at `049546fe`.
 3. An `ast.get_docstring` listing of all 50 files, read by eye for history and for sentences that run over a line. Ruff does not report a sentence that runs over a line; reading found three with no other fault: `test_damaged_record.py`, `test_main_module.py`, `tests/support/tool_loop.py`.
 4. `git grep -lE "support(\.| import .*)<module>"` for each module of `tests/support/`: the importers each card's `pytest` line names.
 5. `grep -nE` over the 50 files for the 30 error class names in the form's "Errors" section: one import from a module other than `_support`, `ReplayError` from `substrate.record.replay` at `tests/record/test_replay.py` line 21. Card 263 moves it to `substrate.record.exceptions`. Every error class imported from `_support` already goes to its home in cards 257–260, 262–264 and 266.
+6. `grep -n "E402"` over the 50 files: four `noqa` comments. Three are in `tests/record/test_inspect.py` (lines 241, 242, 277); card 260 moves those imports to the module top and drops the comments. The fourth, `tests/scripts/test_wrap_typescript.py` line 14, follows a `sys.path` insert, and the form keeps it.
 
 Tests before any change: `pytest tests/record tests/command_line tests/conformance tests/scripts tests/test_public_api.py` gave 258 passed, 1 skipped (the throughput floor, off without `SUBSTRATE_PERF_GATE`). The 36 test files that name `tests.support` gave 376 passed.
 
