@@ -34,6 +34,7 @@ from .._support.kinds import (
 from .._support.errors import describe_error
 from ..event import Event
 from ..bus import Bus
+from .exceptions import _EventCapExceededError
 from .payload_resolution import Lifecycle
 from ..termination.policy import Decision
 from ..topology.registration import Registration
@@ -41,14 +42,6 @@ from ..topology.registration import Registration
 BUDGET_EXCEEDED_AXIS_WALL_SECONDS = "wall_seconds"
 BUDGET_EXCEEDED_AXIS_EVENT_COUNTS = "event_counts"
 BUDGET_EXCEEDED_ERROR_TAG = "budget_exceeded"
-
-
-class _EventCapExceeded(Exception):
-    def __init__(self, event_kind: str, limit: int | float, reason: str) -> None:
-        super().__init__(f"{event_kind} over its cap of {limit}")
-        self.event_kind = event_kind
-        self.limit = limit
-        self.reason = reason
 
 
 class ProducerSupervisor:
@@ -119,7 +112,7 @@ class ProducerSupervisor:
                     if cap is not None:
                         n = emitted.get(type(obj).__name__, 0) + 1
                         if n > cap.limit:
-                            raise _EventCapExceeded(type(obj).__name__, cap.limit, cap.reason)
+                            raise _EventCapExceededError(type(obj).__name__, cap.limit, cap.reason)
                         emitted[type(obj).__name__] = n
                     await self._bus.submit_emission(ref, obj)
 
@@ -155,7 +148,7 @@ class ProducerSupervisor:
                 },
             }
             inbox.put_nowait(Lifecycle(PRODUCER_FAILED, payload))
-        except _EventCapExceeded as cap_exc:
+        except _EventCapExceededError as cap_exc:
             payload = {
                 "producer": ref,
                 "error": BUDGET_EXCEEDED_ERROR_TAG,
