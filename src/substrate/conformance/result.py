@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Defines the result of one conformance check, its status, and the report of a whole run."""
 
 from __future__ import annotations
 
