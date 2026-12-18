@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Card 388 — a declaration.Producer with ``state=`` keeps state across firings within a run,
-fresh per run.
-
-``Producer.state`` is documented as "a factory called once per run for a body that keeps state
-across firings (``prev_write`` in tool_loop)". The body a ``state=`` Producer registers must be
-the SAME object across the Producer's firings within one run (so the body's closed-over state
-is shared — the anti-spin guard works), and a FRESH object on the next run (no leak between
-runs). Card 365's ``Topology.__call__`` built a factory that called the state factory on every
-invocation, so the kernel (which calls the registered factory once per instance / per firing)
-got a fresh body each firing — the shared state was dead. tool_loop is the first ``state=`` user.
-"""
+"""Tests that a Producer state factory gives one body per run, shared across its firings."""
 
 from __future__ import annotations
 
