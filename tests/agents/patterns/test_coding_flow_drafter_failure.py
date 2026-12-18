@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.best_of_n import Candidate
-from substrate.topologies.coding_flow import _drafter_body
+from substrate.topologies.coding_flow.topology import _drafter_body
 from substrate.topologies.coding_flow.task import kvstore_task
 from tests.support.model_call_stubs import USAGE, Raises, Says, drain
 

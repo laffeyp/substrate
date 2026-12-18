@@ -13,11 +13,8 @@ import pytest
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topologies.coding_flow import (
-    ci_responders,
-    coding_flow_topology,
-    walkthrough_responders,
-)
+from substrate.topologies.coding_flow import coding_flow_topology, walkthrough_responders
+from substrate.topologies.coding_flow.topology import ci_responders
 from substrate.topologies.coding_flow.gate import parse_artifacts, run_gate
 from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
 from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
@@ -205,4 +202,4 @@ async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
 
 
 def test_no_coding_flow_record_site_writes_a_repr() -> None:
-    assert not sites_writing_a_repr(["topologies/coding_flow/__init__.py"])
+    assert not sites_writing_a_repr(["topologies/coding_flow/topology.py"])
