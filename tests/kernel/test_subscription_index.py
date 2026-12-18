@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The subscription dispatch index returns the scan's subscribers, in the scan's order (card 370).
-
-The Bus built the per-event subscriber set by scanning every View / Route / Trigger and
-calling `Subscription.matches` on each; card 370 replaces that with `SubscriptionIndex`,
-built once per run and keyed by event kind and Producer id. This test pins the equivalence
-the refactor rests on: for any event, `index.select(event)` is exactly the ordinals the scan
-`[i for i, s in enumerate(subs) if s.matches(event)]` selects — same set, same order — so no
-recorded frame can move. The reference topology carries a Trigger on several kinds and two
-Views on one kind (the card's named case), plus producer-id and overlapping subscriptions, so
-the multi-bucket merge and the dedup of a subscriber filed under more than one key are both
-exercised.
-"""
+"""Tests that the subscription index selects the same subscribers, in the same order, as a scan."""
 
 from __future__ import annotations
 
