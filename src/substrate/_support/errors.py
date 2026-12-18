@@ -9,8 +9,6 @@ fsync, reentrancy). All carry the same kind of typed fields the log events would
 
 from __future__ import annotations
 
-from typing import Any
-
 from ..exceptions import (
     BusLockedError,
     CRCMismatchError,
@@ -21,6 +19,13 @@ from ..exceptions import (
     SequenceOutOfRange,
     SubstrateError,
     UnsupportedPlatformError,
+)
+from ..record.exceptions import (
+    FrameTooLargeError,
+    RecordIncompleteError,
+    SegmentDamagedError,
+    TornFrameError,
+    UnsupportedFrameVersion,
 )
 from ..utils import describe_error
 
@@ -42,48 +47,6 @@ __all__ = [
     "UnsupportedPlatformError",
     "describe_error",
 ]
-
-
-class FrameTooLargeError(SubstrateError):
-    pass
-
-
-class TornFrameError(SubstrateError):
-    pass
-
-
-class SegmentDamagedError(CRCMismatchError):
-    def __init__(
-        self,
-        message: str,
-        *,
-        frames: list[dict[str, Any]],
-        cut: int,
-        segment: str,
-        line: int | None,
-        expected_seq: int | None,
-    ) -> None:
-        super().__init__(message)
-        self.frames = frames
-        self.cut = cut
-        self.segment = segment
-        self.line = line
-        self.expected_seq = expected_seq
-
-
-class RecordIncompleteError(SubstrateError):
-    pass
-
-
-class UnsupportedFrameVersion(SubstrateError):
-    def __init__(self, kind: str, version: int, supported: int) -> None:
-        self.kind = kind
-        self.version = version
-        self.supported = supported
-        super().__init__(
-            f"{kind}@{version}: this reader supports {kind} up to version {supported}; "
-            f"the record was written by a newer substrate"
-        )
 
 
 class ReentrantAppendError(SubstrateError):
