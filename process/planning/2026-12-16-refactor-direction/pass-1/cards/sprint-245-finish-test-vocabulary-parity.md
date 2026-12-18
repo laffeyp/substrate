@@ -9,11 +9,11 @@ pass_kind: architecture
 
 ## scope
 
-`tests/kernel/test_vocabulary_parity.py` imports `RESERVED_PREFIX` from `substrate.utils` and opens with one sentence saying what it tests.
+`tests/kernel/test_vocabulary_parity.py` imports `RESERVED_PREFIX` from `substrate.event.kinds` and opens with one sentence saying what it tests.
 
 ## prerequisites
 
-- 003 (defines `RESERVED_PREFIX` in `src/substrate/utils.py`)
+- 012 (defines `RESERVED_PREFIX` in `src/substrate/event/kinds.py`)
 
 ## context_files
 
@@ -86,7 +86,7 @@ from substrate._support.kinds import RESERVED_PREFIX
 New:
 
 ```python
-from substrate.utils import RESERVED_PREFIX
+from substrate.event.kinds import RESERVED_PREFIX
 ```
 
 ### Content assertions

@@ -62,6 +62,30 @@ New:
 | `tests/models/` (with `command_line/` and `ollama/`), `tests/tools/`, `tests/topologies/` (`tool_loop/`, `best_of_n/`, `code_review/`, `coding_flow/`), mirroring the packages; `tests/support/tool_loop.py`
 ```
 
+Line 110, old:
+
+```text
+`tests/support/tool_bytes.py` (`GOLDEN_SCHEMAS`)
+```
+
+New:
+
+```text
+`tests/support/tool_schemas.py` (`GOLDEN_SCHEMAS`)
+```
+
+Line 112, old:
+
+```text
+| `tests/record/support.py` (`TOPOLOGIES`
+```
+
+New:
+
+```text
+| `tests/record/record_topologies.py` (`TOPOLOGIES`
+```
+
 Line 111, old:
 
 ```text
@@ -122,8 +146,8 @@ New, in order:
 
 Each returns 0.
 
-- `sh -c '! grep -nE "tests/(agents|kernel|library|command_line)/|substrate/language/|examples/tests/" process/WORKING_AGREEMENT.md'`
-- `sh -c 'for d in producer event route topology record/projections runtime conformance cli models/command_line models/ollama tools topologies/tool_loop topologies/best_of_n topologies/code_review topologies/coding_flow examples support; do test -d tests/$d || exit 1; done'`
+- `sh -c '! grep -nE "tests/(agents|kernel|library|command_line)/|tests/record/support\.py|tool_bytes|substrate/language/|examples/tests/" process/WORKING_AGREEMENT.md'`
+- `sh -c 'test -f tests/support/tool_schemas.py && test -f tests/record/record_topologies.py || exit 1; for d in producer event route topology record/projections runtime conformance cli models/command_line models/ollama tools topologies/tool_loop topologies/best_of_n topologies/code_review topologies/coding_flow examples support; do test -d tests/$d || exit 1; done'`
 
 ### Command exit codes
 

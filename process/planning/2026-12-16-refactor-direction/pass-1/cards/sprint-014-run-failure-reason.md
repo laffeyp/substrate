@@ -152,12 +152,11 @@ from __future__ import annotations
 from ..encoding import InvalidReason
 ```
 
-Lines 40–42, old:
+Lines 42–43, old:
 
 ```python
 )
 from ..runtime.run_result import RunPhase, RunStatus
-from ..utils import RESERVED_PREFIX, is_reserved
 ```
 
 New:
@@ -166,10 +165,9 @@ New:
 )
 from ..runtime.lifecycle_events import RunFailureReason
 from ..runtime.run_result import RunPhase, RunStatus
-from ..utils import RESERVED_PREFIX, is_reserved
 ```
 
-Lines 66–78, the end of the file, old:
+Lines 67–79, the end of the file, old:
 
 ```python
     "is_reserved",

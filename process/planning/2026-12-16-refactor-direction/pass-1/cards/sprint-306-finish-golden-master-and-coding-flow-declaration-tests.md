@@ -75,13 +75,13 @@ coding_flow has no committed `ci_mode` record; its multi-candidate OUTCOME behav
 New:
 
 ```
-"""Tests that coding_flow is a Topology with its committed producer kinds, triggers and view."""
+"""Tests that coding_flow is a Topology of four producer kinds, three triggers and one view."""
 ```
 
 ### Content assertions
 
 - `grep -qxF '"""Tests that a fresh CI-mode run of the code_review pattern matches its committed record."""' tests/agents/patterns/test_code_review_golden_master.py`
-- `grep -qxF '"""Tests that coding_flow is a Topology with its committed producer kinds, triggers and view."""' tests/agents/patterns/test_coding_flow_declared.py`
+- `grep -qxF '"""Tests that coding_flow is a Topology of four producer kinds, three triggers and one view."""' tests/agents/patterns/test_coding_flow_declared.py`
 - `python3 -c "import ast,sys; d=[ast.get_docstring(ast.parse(open(p).read())) for p in sys.argv[1:]]; sys.exit(any(x is None or chr(10) in x for x in d))" tests/agents/patterns/test_code_review_golden_master.py tests/agents/patterns/test_coding_flow_declared.py`
 
 ### Command exit codes

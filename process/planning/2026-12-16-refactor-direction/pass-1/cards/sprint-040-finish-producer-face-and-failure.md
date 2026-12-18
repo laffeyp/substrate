@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`src/substrate/producer/__init__.py` exports the seven names of `producer/definition.py` the form lists and the package's two errors, and it and `src/substrate/producer/failure.py` open with one sentence. The checkable property: the face states the nine names, and both files pass the form checks.
+`src/substrate/producer/__init__.py` exports the six names of `producer/definition.py` the form lists and the package's two errors, and it and `src/substrate/producer/failure.py` open with one sentence. The checkable property: the face states the eight names, and both files pass the form checks.
 
 ## prerequisites
 
@@ -71,7 +71,6 @@ from .definition import (
     ContextBody,
     EmbeddedShape,
     Producer,
-    ProducerFactory,
     ProducerKind,
     ProducerShape,
 )
@@ -82,7 +81,6 @@ __all__ = [
     "Body",
     "ContextBody",
     "EmbeddedShape",
-    "ProducerFactory",
     "ProducerKind",
     "ProducerShape",
     "EmbeddedRunFailed",
@@ -116,7 +114,7 @@ New:
 
 ### Content assertions
 
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate.producer as p; assert set(p.__all__) == {'Producer', 'Body', 'ContextBody', 'EmbeddedShape', 'ProducerFactory', 'ProducerKind', 'ProducerShape', 'EmbeddedRunFailed', 'InnerRootRequired'}"` returns 0
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.producer as p; assert set(p.__all__) == {'Producer', 'Body', 'ContextBody', 'EmbeddedShape', 'ProducerKind', 'ProducerShape', 'EmbeddedRunFailed', 'InnerRootRequired'}"` returns 0
 
 ### Command exit codes
 
@@ -137,7 +135,7 @@ Both files meet the form, and the checks return 0.
 
 ## notes
 
-The `# NOTE:` comment in `failure.py` stays.
+The `# NOTE:` comment in `failure.py` stays. `ProducerFactory` is left at `producer/definition.py`: only a test imports it.
 
 ## self-review checklist
 

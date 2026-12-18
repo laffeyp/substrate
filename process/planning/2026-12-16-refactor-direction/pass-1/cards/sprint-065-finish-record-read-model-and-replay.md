@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 004, 006, 008, 012, 014, 020
+- 004, 005, 006, 008, 012, 014, 020
 
 ## context_files
 
@@ -82,9 +82,10 @@ New:
 """`Record`, which reads a run record once and gives its frames as dicts or typed Events."""
 ```
 
-`src/substrate/record/read_model.py`, lines 35–46 as card 020 leaves them, old:
+`src/substrate/record/read_model.py`, lines 35–47 of the file before this card, old:
 
 ```python
+from .._support.limits import INITIAL_TRIGGER_ID
 from .._support.kinds import (
     LIFECYCLE_SCHEMA_VERSION,
     PRODUCER_STARTED,
@@ -112,6 +113,7 @@ from ..event.kinds import (
 )
 from ..exceptions import ProducerNotFound
 from ..runtime.lifecycle_events import (
+    INITIAL_TRIGGER_ID,
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerStarted,
     TopologyManifest,

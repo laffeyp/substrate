@@ -26,7 +26,7 @@ Number order. Cards 441–447, 449–451 and 453–456 depend on no other closin
 | 456 | `tests/topologies/code_review/`: 4 files | 001–435 |
 | 457 | `tests/topologies/coding_flow/`: 5 files | 450–456 |
 | 458 | `pyproject.toml`: the import contracts name the final tree | 039, 078, 001–435 |
-| 459 | `cli/_common.py` removed | 101–107, 252, 353, 449 |
+| 459 | `cli/_common.py` removed | 101–107, 120, 121, 252, 353, 449 |
 | 460 | `_support/` removed | 458, 459 |
 | 461 | `docs/api.md` | 028, 036, 037, 460 |
 | 462 | `docs/architecture/`, two documents | 460 |
@@ -69,7 +69,7 @@ Each card checks its number on the old paths before the move and on the new ones
 | `test_guides_import.py` | `parents[2]` to `parents[1]` | 448 |
 | `test_bash_arguments.py`, `test_edit_and_write_arguments.py`, `test_fetch_and_calculator_arguments.py`, `test_read_tool_arguments.py` | `parents[2]` to `parents[1]` | 453 |
 
-Every other moved file that finds a path from `__file__` keeps its depth: `test_failure_frames.py`, `test_resume.py`, `test_typed_topology.py`, `test_vocabulary_parity.py`, `test_failure_surfacing.py`, `test_code_review_declared.py`, `test_tool_loop_declared.py`. `scripts/gen_fixture_records.py` imports `tests.record.support`, which stays. `pyproject.toml`, `ruff-form.toml`, `.github/`, `.githooks/` and the scripts name no folder that moves. No fixture or golden file names a test path.
+Every other moved file that finds a path from `__file__` keeps its depth: `test_failure_frames.py`, `test_resume.py`, `test_typed_topology.py`, `test_vocabulary_parity.py`, `test_failure_surfacing.py`, `test_code_review_declared.py`, `test_tool_loop_declared.py`. Before these cards run, the `tests-record` cards rename `tests/record/support.py` to `record_topologies.py` and `tests/support/tool_bytes.py` to `tool_schemas.py`, and delete `tests/support/manifest_field.py`; none of the three moves here. `scripts/gen_fixture_records.py` imports `tests.record.record_topologies`, which stays. `pyproject.toml`, `ruff-form.toml`, `.github/`, `.githooks/` and the scripts name no folder that moves. No fixture or golden file names a test path.
 
 ## substrate-ui
 
@@ -83,7 +83,7 @@ Searched at `ca6087b5`: every tracked file, JSON and YAML included, outside `pro
 | `RUNBOOK-2026-12-16-project-r12.md`, line 63 | substrate's round 5 | 472 |
 | `tests/orchestration/drivers/test_context_tokens_lookup_real_model.py`, line 5 | `tests/agents/models/test_ollama_context_tokens.py` | 473 |
 
-Both baselines change in one commit, the first on the branch, because the hook runs both checks on every commit. Counted with the scripts' own functions: the names baseline holds 2,796 and the files have 2,007, so `--update` raises nothing; the private-import baseline is exact at 56 in 35 files and becomes 57 in 36. The two rises are `_EventCapExceededError` in `runtime/producer_supervisor.py` (cards 038, 073) and `_ServerError` in `models/ollama/connection.py` (card 192).
+Both baselines change in one commit, the first on the branch, because the hook runs both checks on every commit. Counted with the scripts' own functions: the names baseline holds 2,796 and the files have 2,007, so `--update` raises nothing once the two files of `entries/` are applied to the committed counts, as the checks do: `harness/shakeout/fanout_and_polls_scene.ts` is held only there. `research/scripts/assay_repair_topology_verify.py` leaves the names baseline, because card 386 deletes it. The private-import baseline is exact at 56 in 35 files, and the finished tree has 54 in 35. Its two rises are `_EventCapExceededError` in `runtime/producer_supervisor.py` (cards 038, 073) and `_ServerError` in `models/ollama/connection.py` (card 192).
 
 `substrate.assay` in `.importlinter` was gone before this pass; card 471 takes it out with the other two.
 
@@ -104,6 +104,16 @@ At `ae037a7f`, outside `process/` and `CHANGELOG.md`:
 
 Checked in memory, with nothing written: each old block of cards 458 and 461–469 occurs in its file as many times as the card says, `pyproject.toml` still parses after 039, 458 and 468, and its per-file ignores are then the ones it has now, less `examples/tests/**`, and those of `ruff-form.toml`, no others.
 
+### The finished tree
+
+On 2026-12-18, with every other group's cards final, the edits of cards 001–435 were followed in memory in build order, then the moves and code of 441–469. Nothing was written to either repository, and no test was run; the text was kept in two temporary files outside them, since deleted. Every edit of 001–435 found its old text. On the result:
+
+- `src/substrate/` holds exactly the form's target tree, and every module meets the rules `tests/test_structure.py` checks.
+- `ruff check --config ruff-form.toml` and `ruff format --check`, file by file, find nothing but `INP001` on files that are not on disk yet, which a file-by-file run cannot judge.
+- No test function or parametrize mark changes from today, so the collected counts in cards 441–457 stand.
+- Every name that substrate-ui imports from substrate resolves (1,093 import names), and so does every absolute import of substrate inside this repository (1,971).
+- Each name that a registry row of cards 465–467 gives a home is defined there; the other names a row mentions are types with a row of their own, or words.
+
 ## Settled
 
 - **`substrate.record.utils`** joins layer 5 and the sources of "core implementations remain closed" (card 458). The form's "Layers" leaves it out; the supervisor confirmed the place.
@@ -121,14 +131,15 @@ Checked in memory, with nothing written: each old block of cards 458 and 461–4
 Every item of `FORM-substrate.md` that pass 1 has to carry out has a card. The points below are not carried out, or the form is wrong against the facts.
 
 - **`E402`.** Settled in the form on 2026-12-18. A script or test that puts a folder on `sys.path` before it imports from there keeps its `noqa`. The three in `tests/record/test_inspect.py` move to the top (card 260).
-- **`producer.exceptions` and `record.exceptions`** are in the `layers` contract but not in the sources of "core implementations remain closed". The form does not ask for them there.
-- **The plan's gate** says every `__init__.py` has an `import`. The form makes `examples/__init__.py` the exception, and the structure test follows the form.
+- **`producer.exceptions` and `record.exceptions`** are in the sources of "core implementations remain closed" since card 039 was corrected.
+- **The plan's gate** says every `__init__.py` has an `import`. The form excepts three collections of modules, `examples/`, `examples/tool_loop/` and `testing_support/`, and the structure test follows the form.
 
 ## Stale text that pass 1 did not cause
 
 No card changes these.
 
 - `docs/design/substrate-as-a-tool.md`, line 96, and `docs/swebench/attaching-a-topology-to-swebench.md`, line 95, name `substrate.api`, which is gone.
+- `docs/adding-a-topology.md`, line 9, names `substrate.declaration`; `docs/tool-loop/tool-loop-agent.md`, line 42, `substrate.adapters`; `docs/walkthroughs/README.md`, lines 49 to 51, `substrate.reference.walkthrough`; `docs/compaction.md`, line 18, `tests/test_realmodel_session_compaction.py`. None of them exists.
 - `src/substrate/examples/README.md` names `src/substrate/agents/patterns/code_review/` and gives its commands paths under `examples/`.
 - `docs/cradle-x-substrate/three-way-intersection.md` and `docs/design/string-literal-discipline.md` name modules that were gone before this pass.
 - `process/WORKING_AGREEMENT.md`: line 78 says `__all__` has 84 names, and it has 117; line 248 names `language/token_count.py`; lines 262, 263 and 281 name `agents/` outside the registry; lines 340, 349 and 350, in the hand-author log, name modules that have since moved or gone; rows 195 to 198 and 206 name old substrate-ui paths.

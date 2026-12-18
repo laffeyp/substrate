@@ -58,12 +58,12 @@ A module attribute named like an example builds that configuration on access, so
 New:
 
 ```python
-"""Builds the CI configuration of ten example topologies, with deterministic stand-in Producers."""
+"""Builds the ten CI configurations of eight example topologies, with deterministic models."""
 ```
 
 ### Content assertions
 
-- `grep -qxF '"""Builds the CI configuration of ten example topologies, with deterministic stand-in Producers."""' src/substrate/examples/ci_configurations.py`
+- `grep -qxF '"""Builds the ten CI configurations of eight example topologies, with deterministic models."""' src/substrate/examples/ci_configurations.py`
 
 ### Command exit codes
 
@@ -80,7 +80,7 @@ The module opens with one plain sentence, and every CI configuration still runs 
 
 ## notes
 
-- `CI_CONFIGURATIONS` holds ten entries. It leaves out `tool_loop`, whose run record is also committed, so the sentence does not say "each example whose record is committed".
+- `CI_CONFIGURATIONS` holds ten entries over eight topology functions: `game_of_life_topology` and `natural_conversation_topology` each appear twice. It leaves out `tool_loop`, whose run record is also committed. What stands in for the real thing is the model (`DeterministicResponder`), not the Producer.
 - How to run a configuration from the command line is in `README.md:89` and `docs/adding-a-topology.md`.
 
 ## self-review checklist

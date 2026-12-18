@@ -60,7 +60,7 @@ New:
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Holds the example topologies, each a module or subpackage that is imported by its own name."""
+"""Lists the example modules and subpackages, each of which is imported by its own name."""
 
 # NOTE: This is poorly organized.... I'm not aware of a reason to have the entry points outside of
 ```

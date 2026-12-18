@@ -89,7 +89,7 @@ The five files sit in `tests/topologies/coding_flow/`, 22 tests are collected, t
 
 ## notes
 
-One test of `test_coding_flow.py` is marked `realmodel`; it takes about seven minutes against local models and runs in the full suite at the close. The last command loads the one script that imports from `tests/`: `gen_fixture_records.py` takes three names from `tests.record.support`, which keeps its path. Importing it writes nothing; it writes only under `__main__`.
+One test of `test_coding_flow.py` is marked `realmodel`; it takes about seven minutes against local models and runs in the full suite at the close. The last command loads the one script that imports from `tests/`: `gen_fixture_records.py` takes three names from `tests.record.record_topologies`, which keeps its path. Importing it writes nothing; it writes only under `__main__`.
 
 ## self-review checklist
 

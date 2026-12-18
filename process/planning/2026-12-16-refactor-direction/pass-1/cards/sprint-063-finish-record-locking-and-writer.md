@@ -71,7 +71,7 @@ window is not acceptable for a correctness primitive (N-PORT-1).
 New:
 
 ```python
-"""The exclusive advisory lock a persistent run takes on its record's root."""
+"""The exclusive advisory lock on a run record's root: taking it, and releasing it."""
 ```
 
 `src/substrate/record/locking.py`, lines 19–31, old:
@@ -161,7 +161,7 @@ seal-on-roll only — because it keeps "completeness == terminal RunFinalised" a
 New:
 
 ```python
-"""Writes a run record: its segment files, their fsync policies, and its manifest."""
+"""Writes a run record: its segments, blobs and manifest, flushed to disk as its policy says."""
 ```
 
 `src/substrate/record/record_writer.py`, lines 34–40, old:

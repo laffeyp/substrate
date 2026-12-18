@@ -1,7 +1,7 @@
-# Sprint 114 — Finish `tools/background_tasks.py` and `tools/shell_tool.py`
+# Sprint 119 — Finish `tools/background_tasks.py` and `tools/shell_tool.py`
 
 ---
-id: 114
+id: 119
 status: pending
 phase: 1
 pass_kind: architecture
@@ -9,11 +9,11 @@ pass_kind: architecture
 
 ## scope
 
-Finish `src/substrate/tools/background_tasks.py` and `src/substrate/tools/shell_tool.py`: each opens with one plain sentence, and `shell_tool.py` imports `signal` and `time` at the top. Verifiable property: both modules pass the structure test and the form lint.
+Finish `src/substrate/tools/background_tasks.py` and `src/substrate/tools/shell_tool.py`: each opens with one plain sentence, and `shell_tool.py` imports `signal` and `time` at the top and `as_boolean` from `tools/utils.py`. Verifiable property: both modules pass the structure test and the form lint.
 
 ## prerequisites
 
-- none
+- 114 (creates `src/substrate/tools/utils.py`)
 
 ## context_files
 
@@ -102,7 +102,20 @@ from pathlib import Path
 from typing import Annotated, Any, Final
 ```
 
-**3.** `src/substrate/tools/shell_tool.py`, lines 41–45, old:
+**3.** `src/substrate/tools/shell_tool.py`, line 14, old:
+
+```python
+from substrate.tools.tool import ToolContext, as_boolean
+```
+
+new:
+
+```python
+from substrate.tools.tool import ToolContext
+from substrate.tools.utils import as_boolean
+```
+
+**4.** `src/substrate/tools/shell_tool.py`, lines 41–45, old:
 
 ```python
 def kill_process_group(proc: subprocess.Popen[Any]) -> None:
@@ -119,7 +132,7 @@ def kill_process_group(proc: subprocess.Popen[Any]) -> None:
     try:
 ```
 
-**4.** `src/substrate/tools/shell_tool.py`, lines 63–66, old:
+**5.** `src/substrate/tools/shell_tool.py`, lines 63–66, old:
 
 ```python
 ) -> dict[str, Any]:
@@ -139,6 +152,7 @@ new:
 
 - `grep -qx 'import signal' src/substrate/tools/shell_tool.py`
 - `grep -qx 'import time' src/substrate/tools/shell_tool.py`
+- `grep -qx 'from substrate.tools.utils import as_boolean' src/substrate/tools/shell_tool.py`
 - `sh -c '! grep -n "^    import " src/substrate/tools/shell_tool.py'`
 
 ### Command exit codes

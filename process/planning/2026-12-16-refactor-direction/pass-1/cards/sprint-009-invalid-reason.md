@@ -90,20 +90,25 @@ class InvalidReason(StrEnum):
 def _check(node: Any, path: str = "$") -> None:
 ```
 
-`src/substrate/_support/kinds.py`, line 24 as card 003 leaves it, old:
+`src/substrate/_support/kinds.py`, lines 22–24 as card 003 leaves them, old:
 
 ```python
-from ..utils import RESERVED_PREFIX, is_reserved
+from enum import StrEnum
+
+__all__ = [
 ```
 
 New:
 
 ```python
+from enum import StrEnum
+
 from ..encoding import InvalidReason
-from ..utils import RESERVED_PREFIX, is_reserved
+
+__all__ = [
 ```
 
-`src/substrate/_support/kinds.py`, lines 51–60 as card 003 leaves them, old:
+`src/substrate/_support/kinds.py`, lines 49–58 as card 003 leaves them, old:
 
 ```python
 VOCAB_VERSION = "0.8"
@@ -115,7 +120,7 @@ class InvalidReason(StrEnum):
     NON_CANONICAL_VALUE = "non_canonical_value"
 
 
-RUN_STARTED = "substrate.RunStarted"
+RESERVED_PREFIX = "substrate."
 ```
 
 New:
@@ -123,7 +128,7 @@ New:
 ```python
 VOCAB_VERSION = "0.8"
 
-RUN_STARTED = "substrate.RunStarted"
+RESERVED_PREFIX = "substrate."
 ```
 
 ### Content assertions

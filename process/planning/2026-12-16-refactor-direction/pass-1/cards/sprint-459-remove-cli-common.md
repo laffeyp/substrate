@@ -13,7 +13,7 @@ Remove `src/substrate/cli/_common.py`, which only re-exports `src/substrate/cli/
 
 ## prerequisites
 
-- 101 (creates `cli/utils.py`), 102–107 (the commands), 252 and 353 (the tests that imported it)
+- 101 (creates `cli/utils.py`), 102–107 and 120 (the commands), 121 (takes the last helper out, so `_common.py` only re-exports), 252 and 353 (the tests that imported it)
 - 449 (the command-line tests are in `tests/cli/`)
 
 ## context_files

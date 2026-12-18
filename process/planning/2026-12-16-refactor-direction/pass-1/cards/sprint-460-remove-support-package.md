@@ -14,6 +14,7 @@ Remove the seven files of `src/substrate/_support/`. The checkable property: no 
 ## prerequisites
 
 - cards 001–435 (each importer takes its names from their homes)
+- 441–457 (the test folders mirror the package)
 - 458 (no import contract names `substrate._support`)
 - 459 (`cli/_common.py` is gone, so the tree check can pass)
 
@@ -79,7 +80,7 @@ Each returns 0. `RUN` stands for `uv run --locked --extra dev --python 3.12`.
 - `RUN ruff check src/substrate`
 - `RUN mypy`
 - `RUN lint-imports`
-- `RUN pytest tests/test_structure.py --runxfail -k "test_library_tree_is_the_target_tree or test_no_file_is_empty or test_errors_live_in_errors_modules or test_library_errors_share_the_base_class"`
+- `RUN pytest tests/test_structure.py --runxfail -k "test_library_tree_is_the_target_tree or test_test_folders_mirror_the_package or test_no_file_is_empty or test_errors_live_in_errors_modules or test_library_errors_share_the_base_class"`
 - `RUN pytest --collect-only -q tests research/tests`
 - `RUN pytest tests/test_public_api.py tests/test_exceptions.py tests/test_encoding.py tests/runtime tests/record`
 

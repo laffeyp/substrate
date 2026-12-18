@@ -85,7 +85,7 @@ Trigger/Route ids and `fingerprint.qualname` differ).
 New:
 
 ```python
-"""A driver writes code a chunk at a time, and a navigator's suggestion is routed into the next."""
+"""A driver emits given code in chunks, and waits for a navigator's suggestion before the next."""
 ```
 
 - The same file, lines 55–56 as they stand before the edit above. Old:
@@ -120,7 +120,7 @@ The module opens with one plain sentence and imports `ViewName` from its home.
 
 ## notes
 
-None.
+The driver emits the chunks it is given (`pair_coding.py:105`) and discards the model's reply (line 102), so the sentence does not say it writes code.
 
 ## self-review checklist
 

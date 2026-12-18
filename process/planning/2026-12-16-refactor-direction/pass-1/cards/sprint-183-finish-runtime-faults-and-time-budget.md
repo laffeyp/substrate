@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Finish `src/substrate/testing_support/runtime_faults.py` and `src/substrate/testing_support/time_budget.py`: each opens with one plain sentence, `time_budget.py` imports `BUDGET_US` from `substrate.runtime.execution`, and `runtime_faults.py` imports `pytest` for type checking only.
+Finish `src/substrate/testing_support/runtime_faults.py` and `src/substrate/testing_support/time_budget.py`: each opens with one plain sentence, and `time_budget.py` imports `BUDGET_US` from `substrate.runtime.execution`.
 
 ## prerequisites
 
@@ -35,7 +35,7 @@ Finish `src/substrate/testing_support/runtime_faults.py` and `src/substrate/test
 ### Invariants
 
 - `BUDGET_US` is the same value.
-- Both functions of `runtime_faults.py` patch the same `Runtime` attributes, `_flush_scheduled` and `_resume_bootstrap`.
+- `runtime_faults.py` changes only its docstring.
 
 ## artifact contract
 
@@ -50,21 +50,11 @@ Finish `src/substrate/testing_support/runtime_faults.py` and `src/substrate/test
 
 ### Edits
 
-**`src/substrate/testing_support/runtime_faults.py`**, lines 2–13. Old:
+**`src/substrate/testing_support/runtime_faults.py`**, lines 2–3. Old:
 
 ```
 # Copyright (C) 2026 Peter Laffey
 from __future__ import annotations
-
-import time
-from typing import Any
-
-import pytest
-
-from substrate.runtime.execution import Runtime
-
-
-def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
 ```
 
 New:
@@ -74,17 +64,6 @@ New:
 """Patches the Runtime for tests: cancel a new Producer at once, or hold a resumed run's start."""
 
 from __future__ import annotations
-
-import time
-from typing import TYPE_CHECKING, Any
-
-from substrate.runtime.execution import Runtime
-
-if TYPE_CHECKING:
-    import pytest
-
-
-def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
 ```
 
 **`src/substrate/testing_support/time_budget.py`**, lines 2–11. Old:
@@ -121,8 +100,8 @@ from substrate.runtime.execution import BUDGET_US, Runtime
 ### Content assertions
 
 - `sh -c '! grep -q "_support" src/substrate/testing_support/time_budget.py'`
-- `grep -qx '    import pytest' src/substrate/testing_support/runtime_faults.py`
-- `uv run --locked --extra dev --python 3.12 python -c "import sys; import substrate.testing_support.runtime_faults; assert 'pytest' not in sys.modules"`
+- `grep -qx 'from substrate.runtime.execution import BUDGET_US, Runtime' src/substrate/testing_support/time_budget.py`
+- `grep -qxF "\"\"\"Patches the Runtime for tests: cancel a new Producer at once, or hold a resumed run's start.\"\"\"" src/substrate/testing_support/runtime_faults.py`
 
 ### Command exit codes
 
@@ -139,11 +118,11 @@ None; the card changes no behavior.
 
 ## done criteria
 
-`time_budget.py` names no `_support` module, importing `runtime_faults` does not import `pytest`, and the checks above exit 0.
+`time_budget.py` names no `_support` module, each module opens with its one sentence, and the checks above exit 0.
 
 ## notes
 
-`pytest` appears in `runtime_faults.py` only in two annotations, which `from __future__ import annotations` leaves unevaluated. It is in the `dev` extra, not a dependency, and the module ships with the package, so it must load without it (rule 9).
+`runtime_faults.py` keeps `import pytest` at its top. The package lists its modules and imports none (card 184), so only a test that asks for this module loads `pytest`.
 
 ## self-review checklist
 

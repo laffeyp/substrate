@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Replace the docstring-only `src/substrate/examples/conversation/instruments/__init__.py` with one that imports the public names of its five modules and lists them in `__all__`. The property to check: every name in `__all__` imports from the package.
+Replace the docstring-only `src/substrate/examples/conversation/instruments/__init__.py` with one that imports the 11 names its users need and lists them in `__all__`. The property to check: every name in `__all__` imports from the package.
 
 ## prerequisites
 
@@ -75,39 +75,16 @@ from substrate.examples.conversation.instruments.common_ground import (
 )
 from substrate.examples.conversation.instruments.exceptions import ScoringError
 from substrate.examples.conversation.instruments.grader import Grade, grader_factory, score_grades
-from substrate.examples.conversation.instruments.repair import (
-    REPAIR_CONTRADICTION,
-    REPAIR_MISALIGNED,
-    REPAIR_OK,
-    Repair,
-    repair_factory,
-)
-from substrate.examples.conversation.instruments.scoring import (
-    REGISTRY,
-    BrierScore,
-    LogLossScore,
-    Outcome,
-    Prediction,
-    ScoringRule,
-    SphericalScore,
-    select_scoring_rule,
-)
+from substrate.examples.conversation.instruments.repair import REPAIR_OK, Repair, repair_factory
+from substrate.examples.conversation.instruments.scoring import ScoringRule, select_scoring_rule
 
 __all__ = [
-    "REGISTRY",
-    "REPAIR_CONTRADICTION",
-    "REPAIR_MISALIGNED",
     "REPAIR_OK",
-    "BrierScore",
     "CommonGround",
     "Grade",
-    "LogLossScore",
-    "Outcome",
-    "Prediction",
     "Repair",
     "ScoringError",
     "ScoringRule",
-    "SphericalScore",
     "common_ground_factory",
     "grader_factory",
     "repair_factory",
@@ -118,7 +95,7 @@ __all__ = [
 
 ### Content assertions
 
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate.examples.conversation.instruments as p; assert len(p.__all__) == 19; [getattr(p, n) for n in p.__all__]"`
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.examples.conversation.instruments as p; assert len(p.__all__) == 11; [getattr(p, n) for n in p.__all__]"`
 
 ### Command exit codes
 
@@ -131,11 +108,12 @@ __all__ = [
 
 ## done criteria
 
-The instruments package states its 19 public names, and the instrument tests pass.
+The instruments package states its 11 public names, and the instrument tests pass.
 
 ## notes
 
-The 19 names are every name without a leading underscore that the five modules define (PEP 8, "Public and Internal Interfaces").
+- The names are those the form's rule on faces asks for (rules 5 and 11). Nine are imported outside the package: `REPAIR_OK` by `engine.py` and `natural_conversation.py`; `CommonGround`, `common_ground_factory`, `Grade`, `grader_factory`, `Repair` and `repair_factory` by `natural_conversation.py`; `score_grades` and `select_scoring_rule` by `score.py`. `ScoringRule` is what `select_scoring_rule` returns and `score_grades` takes. `ScoringError` is the package's error.
+- Left out, used only in the package or its tests: `REGISTRY`, `REPAIR_MISALIGNED`, `BrierScore`, `LogLossScore`, `SphericalScore`, `Outcome`, `Prediction`. They stay at their module paths. Nothing uses `REPAIR_CONTRADICTION`; card 164 deletes it.
 
 ## self-review checklist
 

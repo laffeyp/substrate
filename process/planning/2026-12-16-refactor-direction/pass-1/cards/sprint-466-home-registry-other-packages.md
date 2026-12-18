@@ -74,6 +74,42 @@ Line numbers are the file before card 465, which changes no line number.
 
 **2.** The text below occurs once each, as step 1 leaves the file.
 
+Line 83, old:
+
+```text
+| `substrate/topologies/best_of_n/__init__.py` |
+```
+
+New:
+
+```text
+| `substrate/topologies/best_of_n/topology.py` |
+```
+
+Line 84, old:
+
+```text
+| `substrate/topologies/code_review/__init__.py`;
+```
+
+New:
+
+```text
+| `substrate/topologies/code_review/topology.py`;
+```
+
+Line 85, old:
+
+```text
+| `substrate/topologies/coding_flow/__init__.py` |
+```
+
+New:
+
+```text
+| `substrate/topologies/coding_flow/topology.py` |
+```
+
 Line 134, old:
 
 ```text
@@ -95,7 +131,7 @@ Line 141, old:
 New:
 
 ```text
-| `substrate/tools/tool.py`; `ToolCancelled` in `substrate/tools/exceptions.py` |
+| `substrate/tools/tool.py`; `ToolCancelled` in `substrate/tools/exceptions.py`; `positive_integer`, `require_argument`, `as_boolean` and `resolve_path` in `substrate/tools/utils.py` |
 ```
 
 Line 154, old:
@@ -284,7 +320,7 @@ Each returns 0.
 
 - `sh -c 'test "$(grep -c "substrate/agents/" process/WORKING_AGREEMENT.md)" = 2'`
 - `sh -c '! grep -nE "\| \`examples/(conversation|ci_configurations|spec_references|README|\{|<)" process/WORKING_AGREEMENT.md'`
-- `sh -c 'for p in topologies/best_of_n/__init__ topologies/best_of_n/contracts topologies/code_review/__init__ topologies/code_review/ci_configuration topologies/coding_flow/__init__ topologies/coding_flow/gate topologies/coding_flow/task topologies/tool_loop/events topologies/tool_loop/model_step topologies/tool_loop/tool_runner topologies/tool_loop/topology testing_support/assertions testing_support/calculator testing_support/exception_repr_sites testing_support/harness_stream_replay testing_support/responders testing_support/time_budget testing_support/tool_argument_tables testing_support/tool_arguments tools/background_tasks tools/exceptions tools/file_tools tools/image_tools tools/record_tools tools/shell_tool tools/suite tools/tool tools/tool_arguments tools/web_tools models/exceptions models/model_call models/token_count models/model_capabilities models/deterministic_responder models/ensemble_responder models/rate_limit models/command_line/exceptions models/command_line/responder models/command_line/stream_parsers models/ollama/connection models/ollama/introspection models/ollama/responder evaluation/assay_format installation/home examples/ci_configurations examples/conversation/engine examples/conversation/score examples/conversation/instruments/exceptions; do test -f src/substrate/$p.py || exit 1; done'`
+- `sh -c 'for p in topologies/best_of_n/topology topologies/best_of_n/contracts topologies/code_review/topology topologies/code_review/ci_configuration topologies/coding_flow/topology topologies/coding_flow/gate topologies/coding_flow/task topologies/tool_loop/events topologies/tool_loop/model_step topologies/tool_loop/tool_runner topologies/tool_loop/topology testing_support/assertions testing_support/calculator testing_support/exception_repr_sites testing_support/harness_stream_replay testing_support/responders testing_support/time_budget testing_support/tool_argument_tables testing_support/tool_arguments tools/background_tasks tools/exceptions tools/file_tools tools/image_tools tools/record_tools tools/shell_tool tools/suite tools/tool tools/tool_arguments tools/utils tools/web_tools models/exceptions models/model_call models/token_count models/model_capabilities models/deterministic_responder models/ensemble_responder models/rate_limit models/command_line/exceptions models/command_line/responder models/command_line/stream_parsers models/ollama/connection models/ollama/introspection models/ollama/responder evaluation/assay_format installation/home examples/ci_configurations examples/conversation/engine examples/conversation/score examples/conversation/instruments/exceptions; do test -f src/substrate/$p.py || exit 1; done'`
 
 ### Command exit codes
 

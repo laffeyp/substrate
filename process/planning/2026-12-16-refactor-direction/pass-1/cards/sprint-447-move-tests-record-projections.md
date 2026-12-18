@@ -84,7 +84,7 @@ The two files sit in `tests/record/projections/`, 40 tests are collected, and al
 
 ## notes
 
-Both import `committed_record` from `tests.record.support`, which stays where it is and finds `tests/fixtures/records/` from its own place. Neither file reads a path by its own depth, so the deeper folder breaks nothing.
+Both import `committed_record` from `tests.record.record_topologies`, which stays where it is and finds `tests/fixtures/records/` from its own place. Neither file reads a path by its own depth, so the deeper folder breaks nothing.
 
 ## self-review checklist
 

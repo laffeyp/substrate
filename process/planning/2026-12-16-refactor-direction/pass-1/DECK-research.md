@@ -1,6 +1,6 @@
 # Deck: research (64 files), cards 366–394
 
-Source: branch `pass1-run2` at `78ed3f9a`. The group is `git ls-files 'research/*.py'` without `research/tests/`. Block 366–410; 382, 392 and 395–410 are unused.
+Source: branch `pass1-run2` at `78ed3f9a`. The group is `git ls-files 'research/*.py'` without `research/tests/`. Block 366–410; 392 and 395–410 are unused.
 
 ## Concerns of pass 1, and what the group holds
 
@@ -9,7 +9,7 @@ Source: branch `pass1-run2` at `78ed3f9a`. The group is `git ls-files 'research/
 | Imports of `substrate._support` | none |
 | Error classes imported from a module other than their home | two files: `swebench/confirmatory.py:31` (`ProviderRateLimited` from `substrate.models.rate_limit`) and `swebench/batch_grade.py:33` (`RecordGapError`, `RecordIncompleteError` from `substrate`) |
 | Empty `__init__.py` outside `src/substrate` | one, `research/__init__.py` (licence lines only); the three others hold imports and `__all__`, or imports and a function |
-| Module docstring: one plain sentence, no history | 50 files to change: 49 whose first line is not one whole sentence, or whose text holds history or is no longer true, and `research/swebench/confirmatory.py`, which has none. 16 of them are in `research/scripts/`: 15 keep their usage below the sentence, and one is deleted (next row) |
+| Module docstring: one plain sentence, no history | 51 files to change: 50 whose first line is not one whole sentence, or whose text holds history or is no longer true, and `research/swebench/confirmatory.py`, which has none. 17 of them are in `research/scripts/`: 16 keep their usage below the sentence, and one is deleted (next row) |
 | Code nobody uses (rule 11) | `scripts/assay_repair_topology_verify.py`: it stops on its first instance, and no code, test or current document in substrate names it |
 | Errors, constants, helpers at the form's home | not applied: the form's target tree covers `src/substrate` only |
 | Imports inside functions | not applied: `ruff-form.toml` ignores `PLC0415` under `research/` |
@@ -19,7 +19,7 @@ Source: branch `pass1-run2` at `78ed3f9a`. The group is `git ls-files 'research/
 - `git ls-files 'research/*.py' | grep -v '^research/tests/'`: 64 files.
 - `git grep -nE '_support' -- research ':!research/tests'`: no line.
 - An `ast` scan of every import and every name in the group for the 30 error classes of the form's "Errors": the two imports above, used at `confirmatory.py:47` and `batch_grade.py:56`, and no other.
-- An `ast` scan printing each module's docstring and its match against `HISTORY` of `tests/test_structure.py`. Each docstring was then read: 13 meet the rule as they stand, 49 do not, 2 files have none.
+- An `ast` scan printing each module's docstring and its match against `HISTORY` of `tests/test_structure.py`. Each docstring was then read: 12 meet the rule as they stand, 50 do not, 2 files have none. The reading also looked for history in plain words, which the pattern does not catch: "the builder's plan" in `scripts/power_sim.py` (382) and "the next step" in `swebench/host.py` (383).
 - `grep -rnE 'environ|getenv'` over `research/scripts`, `research/swebench`, `research/assay` and `src/substrate/models/ollama`: the variables each script reads, itself or through a module it calls. The usage in cards 384–391 is written from these lines.
 - `git grep -n assay_repair_topology_verify` in both repositories: in substrate, the script itself and files under `process/`; in substrate-ui, old planning files and `scripts/baselines/names.json:594`. `git grep -lw` for each name the script imports: every one has another user.
 - `ruff check --config ruff-form.toml research`: in this group, `D104` on `research/__init__.py`, `D400` on `assay/preregistration.py`, `D100` on `swebench/confirmatory.py`.
@@ -48,6 +48,7 @@ All are `finish` cards. Three have prerequisites: 377 needs 171 and 173; 394 nee
 | 379 | research-grade-producer-topology | `swebench/grade_producer.py`, `swebench/solve_and_grade.py` |
 | 380 | research-swebench-suite-workspace | `swebench/suite.py`, `swebench/workspace.py` |
 | 381 | research-container-agent | `swebench/container.py`, `swebench/container_agent.py` |
+| 382 | research-scripts-power-sim | `scripts/power_sim.py` |
 | 383 | research-matrix | `swebench/matrix.py`, `swebench/host.py` |
 | 384 | research-scripts-agency-bench | `scripts/agency_assay.py`, `scripts/bench_coding.py` |
 | 385 | research-scripts-backend-runs | `scripts/assay_container_run.py`, `scripts/assay_host_run.py` |
@@ -60,11 +61,11 @@ All are `finish` cards. Three have prerequisites: 377 needs 171 and 173; 394 nee
 | 393 | research-remove-empty-init | `research/__init__.py`, removed; runs after 411, 412 and 435 |
 | 394 | research-batch-grade-errors | `swebench/batch_grade.py` |
 
-Paths in the table are under `research/`. The 27 cards cover 52 files.
+Paths in the table are under `research/`. The 28 cards cover 53 files.
 
 ## Files that meet the form
 
-The first line of each is one sentence, its docstring holds no history, it imports no error class from outside its home, and `ruff check --config ruff-form.toml` returns 0 on all 12. `power_sim.py` states its command, and takes no argument or variable.
+The first line of each is one sentence, its docstring holds no history, it imports no error class from outside its home, and `ruff check --config ruff-form.toml` returns 0 on all 11.
 
 - `research/assay/arm_measures.py`
 - `research/assay/coding_problems/algorithms.py`
@@ -74,7 +75,6 @@ The first line of each is one sentence, its docstring holds no history, it impor
 - `research/assay/coding_problems/parsing.py`
 - `research/assay/coding_problems/problem.py`
 - `research/assay/coding_problems/strings.py`
-- `research/scripts/power_sim.py`
 - `research/swebench/arms.py`
 - `research/swebench/oracles.py`
 - `research/swebench/solver/select_execution.py`
@@ -82,7 +82,7 @@ The first line of each is one sentence, its docstring holds no history, it impor
 ## Cross-package
 
 - No card changes a file outside the group.
-- Card 386 deletes a file that substrate-ui's `scripts/baselines/names.json` lists at line 594. `scripts/check_names.py` there fails on an entry whose file is gone, so the line has to go with it. No card of this deck changes substrate-ui.
+- Card 386 deletes a file that substrate-ui's `scripts/baselines/names.json` lists at line 594. `scripts/check_names.py` there fails on an entry whose file is gone, so the line has to go with it; a closing card removes it. No card of this deck changes substrate-ui.
 - The group imports these `substrate` modules, all of which keep their paths through pass 1: `substrate`, `.cli.interpreter`, `.evaluation.assay_format`, `.models.model_call`, `.models.rate_limit`, `.models.deterministic_responder`, `.models.ollama.responder`, `.tools.tool`, `.tools.suite`, `.tools.background_tasks`, `.topologies.best_of_n` and its `contracts`, `.topologies.coding_flow` and its `gate` and `task`, `.topologies.tool_loop.events`, `.model_step` and `.topology`.
 
 ## Settlements

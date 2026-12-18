@@ -75,7 +75,7 @@ New:
 PACKAGE_DIR = ROOT / "src" / PACKAGE
 ```
 
-**3.** Lines 40–45, old:
+**3.** Lines 42–47, old:
 
 ```python
 )

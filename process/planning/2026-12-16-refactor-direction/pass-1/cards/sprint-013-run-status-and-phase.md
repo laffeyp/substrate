@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Move `RunStatus` and `RunPhase` from `src/substrate/_support/kinds.py` to `src/substrate/runtime/run_result.py`. `_support/kinds.py` re-exports both. The checkable property: each enum is defined once, in `runtime/run_result.py`.
+Move `RunStatus` and `RunPhase` from `src/substrate/_support/kinds.py` to `src/substrate/runtime/run_result.py`. `_support/kinds.py` re-exports both. `run_result.py`'s docstring names what it now holds, which finishes the module. The checkable property: each enum is defined once, in `runtime/run_result.py`.
 
 ## prerequisites
 
@@ -49,6 +49,18 @@ Move `RunStatus` and `RunPhase` from `src/substrate/_support/kinds.py` to `src/s
 - `src/substrate/_support/kinds.py`
 
 ### Edits
+
+`src/substrate/runtime/run_result.py`, line 3, old:
+
+```python
+"""`RunResult` and the ambient reads of the run a coroutine executes in."""
+```
+
+New:
+
+```python
+"""A run's status, phase and result, and the ambient reads of the run a coroutine is in."""
+```
 
 `src/substrate/runtime/run_result.py`, lines 7–20, old:
 
@@ -125,11 +137,12 @@ from enum import StrEnum
 from ..encoding import InvalidReason
 ```
 
-Lines 41–42, old:
+Lines 43–45, old:
 
 ```python
 )
-from ..utils import RESERVED_PREFIX, is_reserved
+
+__all__ = [
 ```
 
 New:
@@ -137,10 +150,11 @@ New:
 ```python
 )
 from ..runtime.run_result import RunPhase, RunStatus
-from ..utils import RESERVED_PREFIX, is_reserved
+
+__all__ = [
 ```
 
-Lines 70–77, old:
+Lines 71–78, old:
 
 ```python
 class RunStatus(StrEnum):
@@ -159,7 +173,7 @@ New:
 class RunFailureReason(StrEnum):
 ```
 
-Lines 83–96, the end of the file, old:
+Lines 84–97, the end of the file, old:
 
 ```python
 FAILURE_KINDS: frozenset[str] = frozenset(
@@ -195,7 +209,9 @@ FAILURE_KINDS: frozenset[str] = frozenset(
 
 - `uv run --locked --extra dev --python 3.12 ruff check src/substrate/runtime/run_result.py src/substrate/_support/kinds.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/runtime/run_result.py src/substrate/_support/kinds.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/runtime/run_result.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy src/substrate/runtime/run_result.py src/substrate/_support/kinds.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "runtime/run_result.py"` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/kernel/test_runtime_liveness.py tests/kernel/test_runtime.py tests/kernel/test_typed_topology.py tests/record/test_runs_on_a_record.py tests/record/test_record_integrity.py` returns 0
 
 ## observation contract
@@ -208,7 +224,7 @@ Both enums live in `runtime/run_result.py`, the old path gives the same enums, a
 
 ## notes
 
-The `record-runtime` group finishes `runtime/run_result.py`.
+`runtime/run_result.py` is finished here: no later card changes it.
 
 ## self-review checklist
 

@@ -34,7 +34,7 @@ pass_kind: architecture
 
 ### Invariants
 
-- no line below the imports changes
+- below the imports, `live.py` calls `read_all` of `record/utils.py` in place of its own copy, whose body is the same; nothing else changes there, and nothing in `record_reader.py`
 - `exceptions.py`, `event/kinds.py`, `record/exceptions.py` and `record/utils.py` import nothing from `record/record_reader.py` or `record/live.py`; no cycle
 
 ## artifact contract
@@ -118,7 +118,7 @@ surfaces; it emits nothing to the bus (F-OBS-6) and mutates nothing on disk.
 New:
 
 ```python
-"""A read-only follower that reads a run record while its writer is still appending."""
+"""A read-only follower that reads a run record while its writer may still be appending."""
 ```
 
 `src/substrate/record/live.py`, lines 35–38 as card 018 leaves them, old:
@@ -137,11 +137,52 @@ from ..event.kinds import RUN_FINALISED
 from . import framing
 from .exceptions import SegmentDamagedError
 from .record_reader import hot_segment, resolve_blob_payload, sealed_segments, segment_index
+from .utils import read_all
+```
+
+`src/substrate/record/live.py`, line 70 as card 018 leaves it, old:
+
+```python
+            window = _read_all(fd)
+```
+
+New:
+
+```python
+            window = read_all(fd)
+```
+
+`src/substrate/record/live.py`, lines 126–138, the end of the file as card 018 leaves it, old:
+
+```python
+def attach(
+    root: Path | str, *, poll_ms: int = POLL_INTERVAL_MS, resolve_blobs: bool = False
+) -> LiveRecord:
+    return LiveRecord(root, poll_ms=poll_ms, resolve_blobs=resolve_blobs)
+
+
+def _read_all(fd: int) -> bytes:
+    chunks: list[bytes] = []
+    while True:
+        chunk = os.read(fd, 1 << 20)
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
+```
+
+New:
+
+```python
+def attach(
+    root: Path | str, *, poll_ms: int = POLL_INTERVAL_MS, resolve_blobs: bool = False
+) -> LiveRecord:
+    return LiveRecord(root, poll_ms=poll_ms, resolve_blobs=resolve_blobs)
 ```
 
 ### Content assertions
 
 - `sh -c '! grep -q "_support" src/substrate/record/record_reader.py src/substrate/record/live.py'` returns 0
+- `sh -c '! grep -rq --include="*.py" "_read_all" src/substrate'` returns 0
 
 ### Command exit codes
 

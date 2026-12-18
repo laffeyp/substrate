@@ -62,7 +62,7 @@ new:
 
 ```python
 # Copyright (C) 2026 Peter Laffey
-"""Defines the `web_fetch` tool, which returns the text of a web page."""
+"""Defines the `web_fetch` tool, which returns the start of a URL's response body, decoded."""
 
 from __future__ import annotations
 

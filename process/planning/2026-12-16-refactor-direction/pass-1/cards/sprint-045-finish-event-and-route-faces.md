@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`src/substrate/event/__init__.py` also exports the names of `event/kinds.py`, which code outside `event/` imports, and `src/substrate/route/__init__.py` also exports `RouteId`, the type of `Route.id`. The checkable property: each face states its names and passes the form checks.
+`src/substrate/event/__init__.py` also exports the sixteen names of `event/kinds.py` that code outside `event/` imports, and `src/substrate/route/__init__.py` also exports `RouteId`, the type of `Route.id`. The checkable property: each face states its names and passes the form checks.
 
 ## prerequisites
 
@@ -83,6 +83,7 @@ from .kinds import (
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
     VOCAB_VERSION,
+    is_reserved,
 )
 
 __all__ = [
@@ -106,6 +107,7 @@ __all__ = [
     "TERMINATION_MATCHED",
     "TRIGGER_FIRED",
     "VOCAB_VERSION",
+    "is_reserved",
 ]
 ```
 
@@ -127,7 +129,7 @@ __all__ = ["Route", "RouteId", "Slot"]
 
 ### Content assertions
 
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate.event as e, substrate.route as r; assert len(e.__all__) == 20 and all(hasattr(e, n) for n in e.__all__); assert r.__all__ == ['Route', 'RouteId', 'Slot']"` returns 0
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.event as e, substrate.route as r; assert len(e.__all__) == 21 and all(hasattr(e, n) for n in e.__all__); assert r.__all__ == ['Route', 'RouteId', 'Slot']"` returns 0
 
 ### Command exit codes
 
@@ -148,7 +150,7 @@ Both faces meet the form, and the checks return 0.
 
 ## notes
 
-Importers still name the defining module, `substrate.event.kinds`.
+Importers still name the defining module, `substrate.event.kinds`. `RESERVED_PREFIX` is left there: `is_reserved` reads it, and outside the package only a test does.
 
 ## self-review checklist
 

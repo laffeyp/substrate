@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Give the header-only `src/substrate/examples/spec_references/__init__.py` a docstring, the imports of the public names of its three topology modules, and an `__all__`. The property to check: every name in `__all__` imports from the package, and importing the package does not load `walkthrough.py`.
+Give the header-only `src/substrate/examples/spec_references/__init__.py` a docstring, the imports of the five names its users need from its three topology modules, and an `__all__`. The property to check: every name in `__all__` imports from the package, and importing the package does not load `walkthrough.py`.
 
 ## prerequisites
 
@@ -61,58 +61,18 @@ New:
 # Copyright (C) 2026 Peter Laffey
 """Exports the three reference topologies: ensemble, pipeline and code synthesis."""
 
-from substrate.examples.spec_references.codesynth import (
-    ArtifactReady,
-    CodeChunk,
-    Declaration,
-    OuterArtifact,
-    TypecheckOk,
-    codesynth_composed_topology,
-    codesynth_inner_topology,
-)
-from substrate.examples.spec_references.ensemble import (
-    Adjudicate,
-    Candidate,
-    Verdict,
-    ensemble_topology,
-    make_adjudicator,
-    member,
-)
+from substrate.examples.spec_references.codesynth import codesynth_composed_topology
+from substrate.examples.spec_references.ensemble import ensemble_topology
 from substrate.examples.spec_references.pipeline import (
-    MAX_RETRIES,
-    BadEmission,
-    FailureReason,
     OperatorOverride,
-    Recovered,
-    RetryExhausted,
-    Row,
-    Transformed,
     operator_override,
     pipeline_topology,
 )
 
 __all__ = [
-    "MAX_RETRIES",
-    "Adjudicate",
-    "ArtifactReady",
-    "BadEmission",
-    "Candidate",
-    "CodeChunk",
-    "Declaration",
-    "FailureReason",
     "OperatorOverride",
-    "OuterArtifact",
-    "Recovered",
-    "RetryExhausted",
-    "Row",
-    "Transformed",
-    "TypecheckOk",
-    "Verdict",
     "codesynth_composed_topology",
-    "codesynth_inner_topology",
     "ensemble_topology",
-    "make_adjudicator",
-    "member",
     "operator_override",
     "pipeline_topology",
 ]
@@ -120,7 +80,7 @@ __all__ = [
 
 ### Content assertions
 
-- `uv run --locked --extra dev --python 3.12 python -c "import sys, substrate.examples.spec_references as p; [getattr(p, n) for n in p.__all__]; assert len(p.__all__) == 23; assert 'substrate.examples.spec_references.walkthrough' not in sys.modules"`
+- `uv run --locked --extra dev --python 3.12 python -c "import sys, substrate.examples.spec_references as p; [getattr(p, n) for n in p.__all__]; assert len(p.__all__) == 5; assert 'substrate.examples.spec_references.walkthrough' not in sys.modules"`
 
 ### Command exit codes
 
@@ -133,11 +93,11 @@ __all__ = [
 
 ## done criteria
 
-The package states the 23 public names of its three topologies, and the reference-topology tests pass.
+The package states the five names its users need, and the reference-topology tests pass.
 
 ## notes
 
-- The 23 names are every name without a leading underscore that the three modules define (PEP 8, "Public and Internal Interfaces"). No two modules define the same one.
+- `scripts/gen_walkthrough_records.py:32`, `:48` and `:63` import the three topology functions and `operator_override`, which returns `OperatorOverride`. Every other name of the three modules is used only in the package or its tests, so the face leaves it out (the form, "Package faces"; rule 11). Each stays at its module path.
 - After this card, importing `codesynth` also loads `models.model_call`, which `ensemble` and `pipeline` import. That module holds the `Responder` protocol and the request types; it is no adapter.
 
 ## self-review checklist

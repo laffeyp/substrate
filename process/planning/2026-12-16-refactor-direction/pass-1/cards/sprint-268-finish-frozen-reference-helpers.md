@@ -1,4 +1,4 @@
-# Sprint 268 — finish the frozen-reference helpers
+# Sprint 268 — finish `frozen_model_calls.py`, delete `manifest_field.py`
 
 ---
 id: 268
@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Replace the module docstrings of `tests/support/frozen_model_calls.py` and `tests/support/manifest_field.py` with one plain sentence each, without stage, card or sprint numbers. No other line changes.
+Finish the two helpers in `tests/support/` that were written for frozen references. `frozen_model_calls.py` is still read by two tests and gets a docstring of one plain sentence, without stage or card numbers. `manifest_field.py` is imported by nothing and is deleted.
 
 ## prerequisites
 
@@ -18,7 +18,7 @@ Replace the module docstrings of `tests/support/frozen_model_calls.py` and `test
 ## context_files
 
 - `../sdd-kit-3/AGENTS.md`
-- `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Docstrings (rule 8)"
+- `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, sections "Tests (rule 10)" and "Docstrings (rule 8)"
 - `tests/support/frozen_model_calls.py`
 - `tests/support/manifest_field.py`
 
@@ -34,7 +34,8 @@ none — behavior-preserving
 
 ### Invariants
 
-- No function changes; `frozen_model_calls.py` stays a frozen reference.
+- No function of `frozen_model_calls.py` changes; it stays a frozen reference.
+- No test is removed, skipped or weakened.
 
 ## artifact contract
 
@@ -45,7 +46,7 @@ none
 ### Files modified
 
 - `tests/support/frozen_model_calls.py`
-- `tests/support/manifest_field.py`
+- `tests/support/manifest_field.py` (deleted)
 
 ### Edits
 
@@ -63,21 +64,16 @@ New:
 """A frozen copy of the old `call_responder` functions, the reference byte-identity tests read."""
 ```
 
-2. `tests/support/manifest_field.py`, lines 3–8. Old:
+2. Before the deletion, this returns 0, so nothing but the file itself names the function or the module:
 
-```python
-"""Comparing a frozen pre-conversion record with a fresh run across vocabulary v0.7.
-
-The pre-374/377/378 records under `tests/support/` are history and stay as written; they predate
-the manifest's `initial_producers` field (sprint 461). `all_divergences` names the whole
-`topology` descriptor at seq 0 when only that field differs, so a comparison against a frozen
-record removes exactly that explained difference and keeps every other one."""
+```sh
+sh -c 'test -z "$(git grep -lE "without_initial_producers|support[./]manifest_field|support import .*manifest_field" -- "*.py" "*.toml" "*.sh" "*.yml" ":!tests/support/manifest_field.py")"'
 ```
 
-New:
+3. Delete the file:
 
-```python
-"""Drops the seq-0 topology difference that only the `initial_producers` field explains."""
+```sh
+git rm tests/support/manifest_field.py
 ```
 
 ### Content assertions
@@ -86,9 +82,8 @@ Each line exits 0.
 
 ```sh
 grep -Fxq '"""A frozen copy of the old `call_responder` functions, the reference byte-identity tests read."""' tests/support/frozen_model_calls.py
-grep -Fxq '"""Drops the seq-0 topology difference that only the `initial_producers` field explains."""' tests/support/manifest_field.py
 sh -c '! grep -q "card 407c" tests/support/frozen_model_calls.py'
-sh -c '! grep -q "sprint 461" tests/support/manifest_field.py'
+test ! -e tests/support/manifest_field.py
 ```
 
 ### Command exit codes
@@ -96,20 +91,19 @@ sh -c '! grep -q "sprint 461" tests/support/manifest_field.py'
 Each line exits 0.
 
 ```sh
-uv run --locked --extra dev --python 3.12 ruff check tests/support/frozen_model_calls.py tests/support/manifest_field.py
-uv run --locked --extra dev --python 3.12 ruff format --check tests/support/frozen_model_calls.py tests/support/manifest_field.py
-uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml tests/support/frozen_model_calls.py tests/support/manifest_field.py
+uv run --locked --extra dev --python 3.12 ruff check tests/support/frozen_model_calls.py
+uv run --locked --extra dev --python 3.12 ruff format --check tests/support/frozen_model_calls.py
+uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml tests/support/frozen_model_calls.py
 uv run --locked --extra dev --python 3.12 pytest tests/agents/models/test_model_request.py tests/agents/models/test_respond_seam.py
-uv run --locked --extra dev --python 3.12 python -c "from tests.support.manifest_field import without_initial_producers"
 ```
 
 ## done criteria
 
-Each file opens with its sentence, the two byte-identity test files pass, and `manifest_field.py` imports.
+`frozen_model_calls.py` opens with its sentence, the two byte-identity test files pass, and `manifest_field.py` is gone.
 
 ## notes
 
-No test imports `tests/support/manifest_field.py`, so its check is the import alone.
+`src/substrate/record/record_writer.py` has a method `_load_manifest_fields`; it has nothing to do with the deleted module, and the search in step 2 does not match it. Code nobody uses is deleted (rule 11 of `../standards/python-form.md`).
 
 ## self-review checklist
 

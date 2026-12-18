@@ -71,13 +71,15 @@ uv run --project . python scripts/check_names.py --update
 uv run --project . python scripts/check_private_imports.py --update
 ```
 
-**2.** `--update` would also take in a new finding, so compare the result with the old files carried to the new paths. This prints `baselines follow the moves` and exits 0. In `MOVES` the first entry that a path starts with applies, so a single file stands above its folder:
+**2.** `--update` would also take in a new finding, so compare the result with the old counts carried to the new paths. The old counts are the committed file with the files of `scripts/baselines/entries/` applied over it, as the two checks read it. This prints `baselines follow the moves` and exits 0. In `MOVES` the first entry that a path starts with applies, so a single file stands above its folder:
 
 ```sh
-uv run --project . python - <<'PY'
+PYTHONPATH=scripts uv run --project . python - <<'PY'
 import json
 import subprocess
 from pathlib import Path
+
+from baselines.entries import merged
 
 MOVES = {
     "substrate/src/substrate/_support/encoding.py": "substrate/src/substrate/encoding.py",
@@ -135,8 +137,9 @@ def load_committed_counts(baseline: Path) -> dict[str, int]:
 
 for name, expected in EXPECTED_RISES.items():
     baseline = Path("scripts/baselines") / f"{name}.json"
+    old_counts = merged(name, load_committed_counts(baseline))
     new_counts = json.loads(baseline.read_text(encoding="utf-8"))
-    rises = find_rises(load_committed_counts(baseline), new_counts)
+    rises = find_rises(old_counts, new_counts)
     if rises != expected:
         raise SystemExit(f"{name}: expected rises {expected}, found {rises}")
 print("baselines follow the moves")
@@ -148,7 +151,8 @@ PY
 Each returns 0.
 
 - `sh -c '! grep -nE "substrate/(src/substrate/(_support/|bus\.py|event\.py|route\.py|cli/_common\.py)|tests/(kernel|library|agents|command_line)/)" scripts/baselines/names.json scripts/baselines/private_imports.json'`
-- `grep -q '"substrate/src/substrate/cli/utils.py": 5' scripts/baselines/names.json`
+- `grep -q '"substrate/src/substrate/cli/utils.py": ' scripts/baselines/names.json`
+- `sh -c '! grep -n "assay_repair_topology_verify" scripts/baselines/names.json'`
 - `sh -c '! grep -q "substrate/src/substrate/topology/definition.py" scripts/baselines/private_imports.json'`
 - `git diff --quiet HEAD -- scripts/baselines/entries`
 
@@ -177,17 +181,22 @@ Both checks pass against the finished substrate tree, and the only counts that r
 
 ## notes
 
-The private-import baseline changes by three lines, counted on 2026-12-18 at 56 findings in 35 files and expected at 57 in 36:
+The private-import baseline held 56 findings in 35 files on 2026-12-18. Counted on the tree as cards 001–469 leave it, it holds 54 in 35. What changes in it:
 
 | File | Change | Why |
 | --- | --- | --- |
 | `runtime/producer_supervisor.py` | 0 to 1 | the form puts `_EventCapExceededError` in `runtime/exceptions.py` (cards 038, 073) |
 | `models/ollama/connection.py` | 0 to 1 | the form puts `_ServerError` in `models/ollama/exceptions.py` (card 192) |
 | `topology/definition.py` | 1 to 0 | `_wire_kind` now lives in the module that calls it (card 032) |
+| `cli/__init__.py` | 1 to 0 | `_resolve_version` moves into its one caller (card 102) |
+| `cli/narrate.py` | 2 to 1 | the alias `_FAILURE_KINDS` goes (card 105) |
+| `cli/run.py` | 4 to 3 | two helpers move into it, and it imports `_drive_maybe_tailing` (card 106) |
 
-The command modules import the same private helpers from `cli/utils.py` as they did from `cli/_common.py`, so their ten counts stay.
+`cli/resume.py` stays at 3: one helper moves into it, and it imports `_drive_maybe_tailing` (card 121). No entry of either baseline names an `__init__.py` whose code moves to `topology.py`, nor a test file that cards 274 and 275 rename, so `MOVES` holds none of them.
 
-The names baseline holds 2,796 and the files have 2,007: earlier work in both repositories removed abbreviations and left the baseline as it was. `--update` writes the true counts, so some entries of substrate-ui's own files fall or go. Two files change in one commit because the hook runs both checks on every commit.
+In the names baseline, `research/scripts/assay_repair_topology_verify.py` goes: card 386 deletes the file. `harness/shakeout/fanout_and_polls_scene.ts` (1) comes in from `entries/harness-F17.json`, which holds it today, so the total of the check does not rise by it.
+
+The names baseline holds 2,796, and the files have 2,007 today and 2,006 after card 386: earlier work in both repositories removed abbreviations and left the baseline as it was. `--update` writes the true counts, so some entries of substrate-ui's own files fall or go. Two files change in one commit because the hook runs both checks on every commit.
 
 ## self-review checklist
 

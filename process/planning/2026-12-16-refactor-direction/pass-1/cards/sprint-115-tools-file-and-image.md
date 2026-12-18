@@ -9,11 +9,12 @@ pass_kind: architecture
 
 ## scope
 
-Finish `src/substrate/tools/file_tools.py` and `src/substrate/tools/image_tools.py`: each opens with one plain sentence and holds every import at the top, and `file_tools.py` imports `ToolCancelled` from `tools/exceptions.py`. Verifiable property: both modules pass the structure test and the form lint.
+Finish `src/substrate/tools/file_tools.py` and `src/substrate/tools/image_tools.py`: each opens with one plain sentence and holds every import at the top, both import the argument helpers from `tools/utils.py`, and `file_tools.py` imports `ToolCancelled` from `tools/exceptions.py`. Verifiable property: both modules pass the structure test and the form lint.
 
 ## prerequisites
 
-- 113, which creates `src/substrate/tools/exceptions.py`
+- 113 (creates `src/substrate/tools/exceptions.py`)
+- 114 (creates `src/substrate/tools/utils.py`)
 
 ## context_files
 
@@ -89,7 +90,8 @@ from typing import Annotated, Any
 from msgspec import Meta, Struct
 
 from substrate.tools.exceptions import ToolCancelled
-from substrate.tools.tool import ToolContext, as_boolean, positive_integer, resolve_path
+from substrate.tools.tool import ToolContext
+from substrate.tools.utils import as_boolean, positive_integer, resolve_path
 ```
 
 **2.** `src/substrate/tools/file_tools.py`, lines 90–94, old:
@@ -158,7 +160,8 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.record.blobstore import BlobStore
-from substrate.tools.tool import ToolContext, resolve_path
+from substrate.tools.tool import ToolContext
+from substrate.tools.utils import resolve_path
 ```
 
 **5.** `src/substrate/tools/image_tools.py`, lines 23–29, old:
@@ -200,6 +203,8 @@ new:
 ### Content assertions
 
 - `grep -qx 'from substrate.tools.exceptions import ToolCancelled' src/substrate/tools/file_tools.py`
+- `grep -qx 'from substrate.tools.utils import as_boolean, positive_integer, resolve_path' src/substrate/tools/file_tools.py`
+- `grep -qx 'from substrate.tools.utils import resolve_path' src/substrate/tools/image_tools.py`
 - `grep -qx 'from substrate.record.blobstore import BlobStore' src/substrate/tools/image_tools.py`
 - `sh -c '! grep -nE "^    (import|from) " src/substrate/tools/file_tools.py src/substrate/tools/image_tools.py'`
 

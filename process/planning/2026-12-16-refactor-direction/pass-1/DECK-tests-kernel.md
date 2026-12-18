@@ -46,12 +46,12 @@ Every card is kind `finish`, one file each. "Docstring" means the card changes n
 | 242 | `tests/kernel/test_runtime_liveness.py` | imports, docstring | 012, 013, 014, 031 |
 | 243 | `tests/kernel/test_subscription_index.py` | docstring | none |
 | 244 | `tests/kernel/test_to_registration.py` | docstring | none |
-| 245 | `tests/kernel/test_vocabulary_parity.py` | import, docstring | 003 |
+| 245 | `tests/kernel/test_vocabulary_parity.py` | import, docstring | 012 |
 | 246 | `tests/kernel/typed_topology_negatives.py` | docstring | none |
 | 247 | `tests/library/test_composition.py` | imports, docstring | 028, 036 |
 | 248 | `tests/library/test_guides_import.py` | docstring | none |
 | 249 | `tests/library/test_joins.py` | import, docstring | 028 |
-| 250 | `tests/kernel/test_typed_topology.py` | sets `predicate.Ctx` before reading the alias, docstring | 048 |
+| 250 | `tests/kernel/test_typed_topology.py` | sets `predicate.Ctx` before reading the alias, the two names the `trigger` face gains, docstring | 048 |
 | none | `tests/kernel/test_hold_resumed_run_start.py` | meets the form | |
 | none | `tests/topology/test_builder_equivalence.py` | meets the form | |
 
@@ -59,7 +59,7 @@ The two files that meet the form import nothing from `_support`, open with one l
 
 ## Card 250: `tests/kernel/test_typed_topology.py`
 
-The target breaks one of its assertions, lines 93–95:
+The target breaks two of its assertions: the list of the face's names, lines 83–89, and the alias, lines 93–95:
 
 ```python
 arguments, result = get_args(predicate.Predicate.__value__)
@@ -77,8 +77,8 @@ Each other assertion against the target tree:
 | 71–74 | the same with `substrate/__init__.py` not run | holds: none of the four needs a name from the package face |
 | 81 | `trigger/context.py` is the file of `trigger.context` | holds: the tree keeps it |
 | 82 | `trigger/definition.py` is the file of `trigger.definition` | holds: the tree keeps it |
-| 87 | `trigger.__all__` is exactly eleven names | holds: the form keeps exactly those eleven, without `TriggerContext` |
-| 88–92 | each name is the object its owner module defines, and is in the package `__dict__` | holds |
+| 83–87 | `trigger.__all__` is exactly eleven names | breaks: the face gains `TriggerContext` and `TriggerId`; card 250 |
+| 88–92 | each name is the object its owner module defines, and is in the package `__dict__` | holds, once line 89 knows that `context` owns `TriggerContext`; card 250 |
 | 93–95 | `Predicate.__value__` names `Ctx` and `bool` | breaks; card 250 |
 | 96–101 | an unknown name raises `AttributeError` | holds without `__getattr__` |
 | 102–105 | `substrate` exports the same objects | holds |

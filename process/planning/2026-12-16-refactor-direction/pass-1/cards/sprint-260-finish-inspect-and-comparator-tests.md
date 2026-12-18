@@ -113,7 +113,7 @@ from enum import StrEnum
 New:
 
 ```python
-import time as _time
+import time
 import uuid
 from enum import StrEnum
 ```
@@ -130,7 +130,7 @@ New:
 from substrate.termination.policy import Decision, TerminationPolicy, quiescence
 ```
 
-6. `tests/record/test_inspect.py`, lines 241–245. Old:
+6. `tests/record/test_inspect.py`, lines 241–246. Old:
 
 ```python
 import time as _time  # noqa: E402
@@ -138,12 +138,14 @@ import uuid  # noqa: E402
 
 
 def _slow_predicate(ctx):
+    _time.sleep(0.0005)
 ```
 
 New:
 
 ```python
 def _slow_predicate(ctx):
+    time.sleep(0.0005)
 ```
 
 7. `tests/record/test_inspect.py`, lines 277–280. Old:
@@ -166,7 +168,9 @@ def _raising_finalisation_topo():
 Each line exits 0.
 
 ```sh
-grep -Fxq 'import time as _time' tests/record/test_inspect.py
+grep -Fxq 'import time' tests/record/test_inspect.py
+grep -Fxq '    time.sleep(0.0005)' tests/record/test_inspect.py
+sh -c '! grep -q "_time" tests/record/test_inspect.py'
 grep -Fxq 'import uuid' tests/record/test_inspect.py
 grep -Fxq 'from substrate.termination.policy import Decision, TerminationPolicy, quiescence' tests/record/test_inspect.py
 sh -c '! grep -q "noqa" tests/record/test_inspect.py'
@@ -194,7 +198,7 @@ Neither file names `_support`, each opens with its sentence, every import in `te
 
 ## notes
 
-All line numbers are those of the files before this card; no earlier card changes either file. The import of `error_sentinel` inside the last test of `test_inspect.py` stays there: the form does not apply `PLC0415` to `tests/`.
+`_time` was the module `time` under an alias that hid nothing: no other name in the file is `time`. All line numbers are those of the files before this card; no earlier card changes either file. The import of `error_sentinel` inside the last test of `test_inspect.py` stays there: the form does not apply `PLC0415` to `tests/`.
 
 ## self-review checklist
 

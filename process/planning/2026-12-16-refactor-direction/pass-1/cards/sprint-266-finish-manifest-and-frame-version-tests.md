@@ -16,12 +16,12 @@ Bring `tests/record/test_topology_manifest.py` and `tests/record/test_unsupporte
 - 004 (defines `SubstrateError` in `src/substrate/exceptions.py`)
 - 005 (defines `RecordIncompleteError` and `UnsupportedFrameVersion` in `src/substrate/record/exceptions.py`)
 - 012 (creates `src/substrate/event/kinds.py`)
-- 020 (defines `INITIAL_TRIGGER_ID` in `src/substrate/record/read_model.py`)
+- 020 (defines `INITIAL_TRIGGER_ID` in `src/substrate/runtime/lifecycle_events.py`)
 
 ## context_files
 
 - `../sdd-kit-3/AGENTS.md`
-- `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, sections "Errors (rule 6)", "Imports of `_support` outside the library" and "Docstrings (rule 8)"
+- `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, sections "Errors (rule 6)", "Placement of the rest of `_support/` (rule 7)", "Imports of `_support` outside the library" and "Docstrings (rule 8)"
 - `tests/record/test_topology_manifest.py`
 - `tests/record/test_unsupported_frame_version.py`
 
@@ -87,16 +87,16 @@ from substrate.event.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
 from substrate.record.exceptions import RecordIncompleteError
 ```
 
-3. `tests/record/test_topology_manifest.py`, line 27. Old:
+3. `tests/record/test_topology_manifest.py`, line 25. Old:
 
 ```python
-from substrate.record.read_model import Record
+from substrate.runtime.lifecycle_events import TopologyManifest
 ```
 
 New:
 
 ```python
-from substrate.record.read_model import INITIAL_TRIGGER_ID, Record
+from substrate.runtime.lifecycle_events import INITIAL_TRIGGER_ID, TopologyManifest
 ```
 
 4. `tests/record/test_unsupported_frame_version.py`, lines 3–8. Old:
@@ -140,7 +140,7 @@ Each line exits 0.
 grep -Fxq '"""Tests the `TopologyManifest` a run writes and its `initial_producers` field."""' tests/record/test_topology_manifest.py
 grep -Fxq 'from substrate.event.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION' tests/record/test_topology_manifest.py
 grep -Fxq 'from substrate.record.exceptions import RecordIncompleteError' tests/record/test_topology_manifest.py
-grep -Fxq 'from substrate.record.read_model import INITIAL_TRIGGER_ID, Record' tests/record/test_topology_manifest.py
+grep -Fxq 'from substrate.runtime.lifecycle_events import INITIAL_TRIGGER_ID, TopologyManifest' tests/record/test_topology_manifest.py
 grep -Fxq '"""Tests that a lifecycle frame newer than the reader raises `UnsupportedFrameVersion`."""' tests/record/test_unsupported_frame_version.py
 grep -Fxq 'from substrate.event.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED' tests/record/test_unsupported_frame_version.py
 grep -Fxq 'from substrate.exceptions import SubstrateError' tests/record/test_unsupported_frame_version.py

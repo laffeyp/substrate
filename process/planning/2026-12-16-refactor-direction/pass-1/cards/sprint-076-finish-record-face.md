@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`src/substrate/record/__init__.py` opens with one sentence, imports the package's thirty-nine public names and lists them in `__all__`. The checkable property: the face passes the form checks and gives every name that code outside `record/` imports from its modules, except `replay`, whose name a module of the package bears.
+`src/substrate/record/__init__.py` opens with one sentence, imports the package's thirty-eight public names and lists them in `__all__`. The checkable property: the face passes the form checks and gives every name that code outside `record/` imports from its modules, except `replay`, whose name a module of the package bears.
 
 ## prerequisites
 
@@ -77,7 +77,7 @@ from .framing import frame
 from .inputs import check_input
 from .live import LiveRecord, attach
 from .locking import acquire_lock, release_lock
-from .read_model import INITIAL_TRIGGER_ID, Explanation, Record, RunSpan
+from .read_model import Explanation, Record, RunSpan
 from .record_reader import (
     has_torn_tail,
     hot_segment,
@@ -102,7 +102,6 @@ __all__ = [
     "FrameTooLargeError",
     "FsyncPolicy",
     "HashMismatch",
-    "INITIAL_TRIGGER_ID",
     "Interval",
     "LiveRecord",
     "NoFsync",
@@ -140,7 +139,7 @@ __all__ = [
 ### Content assertions
 
 - `sh -c '! grep -rq --include="*.py" "_support" src/substrate/record src/substrate/runtime'` returns 0
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate.record as r; assert len(r.__all__) == len(set(r.__all__)) == 39 and all(hasattr(r, n) for n in r.__all__)"` returns 0
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.record as r; assert len(r.__all__) == len(set(r.__all__)) == 38 and all(hasattr(r, n) for n in r.__all__)"` returns 0
 - `uv run --locked --extra dev --python 3.12 python -c "import types, substrate; from substrate.record import replay; assert isinstance(replay, types.ModuleType) and substrate.replay is replay.replay"` returns 0
 - `uv run --locked --extra dev --python 3.12 python -c "from substrate.record.replay import assert_replayable; from substrate.record.record_reader import read_last_envelope"` returns 0
 - `sh -c '! grep -rhE --include="*.py" "from (\.\.+|substrate\.)record import" src/substrate | grep -qvE "import locking$"'` returns 0
@@ -168,7 +167,7 @@ The names are the ones `src`, `conftest.py`, `scripts`, `research` and substrate
 
 A face leaves out a name that one of its own modules bears (rule 5, checked by the structure test). So the function `replay` stays at `substrate.record.replay.replay` and at `substrate.replay`, and `substrate.record.replay` is the module, as `docs/api.md` gives it.
 
-`fsync_dir` in `record/utils.py` is used only inside `record/`, so the face leaves it out.
+`read_all` and `fsync_dir` in `record/utils.py` are used only inside `record/`, so the face leaves them out.
 
 ## self-review checklist
 

@@ -53,7 +53,7 @@ Create `src/substrate/exceptions.py`:
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The errors more than one area of the library raises or catches, under `SubstrateError`."""
+"""The library's shared errors, under `SubstrateError`; a part's own are in its `exceptions.py`."""
 
 from __future__ import annotations
 

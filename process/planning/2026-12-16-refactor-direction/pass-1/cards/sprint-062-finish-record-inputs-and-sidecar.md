@@ -72,7 +72,7 @@ form of every input and caused four bugs (sprints 049, 052, 053; K261).
 New:
 
 ```python
-"""Checks that a Producer's input is built only from the types a run record accepts."""
+"""Checks the types of a Producer's input and names the path of the first one refused."""
 ```
 
 `src/substrate/record/inputs.py`, lines 25–26 of the file before this card, old:
@@ -117,7 +117,7 @@ and are excluded from the record's frame/CRC/replay surface entirely.
 New:
 
 ```python
-"""The off-Bus sidecar files beside a run record: diagnostics and writer statistics."""
+"""The sidecar files kept off the Bus in a run record's root: diagnostics and writer statistics."""
 ```
 
 ### Content assertions

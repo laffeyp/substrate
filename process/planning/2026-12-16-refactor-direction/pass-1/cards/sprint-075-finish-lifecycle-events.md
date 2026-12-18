@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 014
+- 014, 020
 
 ## context_files
 
@@ -120,7 +120,7 @@ The module meets the form, and the checks return 0.
 
 ## notes
 
-Card 014 already changed this module's imports and added `RunFailureReason`; both start below the docstring. The `# NOTE:` comment under the docstring stays: the plan gives it to pass 2 (comment 12). substrate-ui imports `ProducerCancelled` from this module; the path and the name stay.
+Card 014 already changed this module's imports and added `RunFailureReason`, and card 020 added `INITIAL_TRIGGER_ID`; all three stand below the docstring, so its line numbers hold. The `# NOTE:` comment under the docstring stays: the plan gives it to pass 2 (comment 12). substrate-ui imports `ProducerCancelled` from this module; the path and the name stay.
 
 ## self-review checklist
 

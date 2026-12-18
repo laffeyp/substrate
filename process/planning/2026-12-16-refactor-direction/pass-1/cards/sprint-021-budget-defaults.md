@@ -94,8 +94,8 @@ from __future__ import annotations
 from ..encoding import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
 from ..record.framing import FRAME_MAX_BYTES
 from ..record.live import POLL_INTERVAL_MS
-from ..record.read_model import INITIAL_TRIGGER_ID
 from ..record.record_writer import SEGMENT_MAX_BYTES
+from ..runtime.lifecycle_events import INITIAL_TRIGGER_ID
 from ..runtime.payload_resolution import BLOB_THRESHOLD_BYTES
 
 __all__ = [
@@ -128,8 +128,8 @@ from typing import TYPE_CHECKING
 from ..encoding import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
 from ..record.framing import FRAME_MAX_BYTES
 from ..record.live import POLL_INTERVAL_MS
-from ..record.read_model import INITIAL_TRIGGER_ID
 from ..record.record_writer import SEGMENT_MAX_BYTES
+from ..runtime.lifecycle_events import INITIAL_TRIGGER_ID
 from ..runtime.payload_resolution import BLOB_THRESHOLD_BYTES
 
 if TYPE_CHECKING:

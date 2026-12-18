@@ -129,7 +129,7 @@ New:
 
 ```text
 views under `view/`, and record projections under `record/projections/`. Three modules at the top
-serve every concept: `exceptions.py`, `encoding.py` and `utils.py`.
+are shared by several concepts: `exceptions.py`, `encoding.py` and `utils.py`.
 ```
 
 ### Content assertions

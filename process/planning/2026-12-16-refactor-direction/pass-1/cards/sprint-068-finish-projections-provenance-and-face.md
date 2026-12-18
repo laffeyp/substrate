@@ -66,7 +66,7 @@ sequence numbers."""
 New:
 
 ```python
-"""Answers why a Producer instance ran, what a View held at a seq, and what was decided when."""
+"""Queries a run record: a Producer's ancestry, a View at a seq, lifecycle events in a range."""
 ```
 
 `src/substrate/record/projections/provenance.py`, lines 13–16 of the file before this card, old:

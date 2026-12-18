@@ -85,7 +85,7 @@ manifest-is-advisory / segments-are-authoritative invariant (§3.5)."""
 New:
 
 ```python
-"""Tests the record writer, segment rolling, and gap and torn-tail detection on read."""
+"""Tests the record writer: segment rolling, torn-tail recovery, and gaps found on read."""
 ```
 
 4. `tests/record/test_record_writer.py`, line 11. Old:
@@ -107,7 +107,7 @@ Each line exits 0.
 ```sh
 grep -Fxq '"""Tests reading a seq range of a record without reading the whole record."""' tests/record/test_read_range.py
 grep -Fxq 'from substrate.exceptions import RecordGapError' tests/record/test_read_range.py
-grep -Fxq '"""Tests the record writer, segment rolling, and gap and torn-tail detection on read."""' tests/record/test_record_writer.py
+grep -Fxq '"""Tests the record writer: segment rolling, torn-tail recovery, and gaps found on read."""' tests/record/test_record_writer.py
 grep -Fxq 'from substrate.exceptions import RecordGapError' tests/record/test_record_writer.py
 sh -c '! grep -q "_support" tests/record/test_read_range.py tests/record/test_record_writer.py'
 ```

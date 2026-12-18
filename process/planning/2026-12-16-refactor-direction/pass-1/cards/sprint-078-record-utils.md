@@ -1,4 +1,4 @@
-# Sprint 078 — `record/utils.py` holds `fsync_dir`
+# Sprint 078 — `record/utils.py` holds `read_all` and `fsync_dir`
 
 ---
 id: 078
@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Create `src/substrate/record/utils.py` with `fsync_dir`, moved from `src/substrate/record/blobstore.py`. `blobstore.py` imports and re-exports it. The checkable property: the function is defined once, in `record/utils.py`, and its three callers keep working.
+Create `src/substrate/record/utils.py` with the two helpers several `record/` modules call, moved from `src/substrate/record/blobstore.py`: `fsync_dir`, and `_read_all` under the name `read_all`. `blobstore.py` imports both. The checkable property: each is defined once under its public name, in `record/utils.py`, and every caller keeps working.
 
 ## prerequisites
 
@@ -33,8 +33,9 @@ Create `src/substrate/record/utils.py` with `fsync_dir`, moved from `src/substra
 
 ### Invariants
 
-- the function's body is unchanged
+- both bodies are unchanged
 - `record_reader.py` and `record_writer.py` still import `fsync_dir` from `blobstore.py` until cards 064 and 063; `fsync_dir as fsync_dir` is the explicit re-export `mypy --strict` asks for
+- no other module imports `_read_all` from `blobstore.py`, so it needs no re-export; `record/live.py` keeps its own private copy until card 064
 - `record/utils.py` imports only the standard library; no cycle
 
 ## artifact contract
@@ -54,12 +55,21 @@ Create `src/substrate/record/utils.py`:
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The helper the run record's modules share: flushing a directory to disk."""
+"""Helpers the run record's modules share: reading a file to its end, and flushing a directory."""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
+
+
+def read_all(fd: int) -> bytes:
+    chunks: list[bytes] = []
+    while True:
+        chunk = os.read(fd, 1 << 20)
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
 
 
 def fsync_dir(directory: Path) -> None:
@@ -85,12 +95,24 @@ New:
 ```python
 from .._support.errors import CRCMismatchError
 from ..event import BlobRef
-from .utils import fsync_dir as fsync_dir
+from .utils import fsync_dir as fsync_dir, read_all
 ```
 
-`src/substrate/record/blobstore.py`, lines 75–90, the end of the file, old:
+`src/substrate/record/blobstore.py`, lines 63–90, the end of the file, old:
 
 ```python
+        try:
+            data = _read_all(fd)
+        finally:
+            os.close(fd)
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != hex_digest:
+            raise CRCMismatchError(
+                f"blob {ref.sha256} content-hash mismatch (read bytes hash to sha256:{actual}) — corrupted blob"
+            )
+        return data
+
+
 def _read_all(fd: int) -> bytes:
     chunks: list[bytes] = []
     while True:
@@ -112,19 +134,23 @@ def fsync_dir(directory: Path) -> None:
 New:
 
 ```python
-def _read_all(fd: int) -> bytes:
-    chunks: list[bytes] = []
-    while True:
-        chunk = os.read(fd, 1 << 20)
-        if not chunk:
-            return b"".join(chunks)
-        chunks.append(chunk)
+        try:
+            data = read_all(fd)
+        finally:
+            os.close(fd)
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != hex_digest:
+            raise CRCMismatchError(
+                f"blob {ref.sha256} content-hash mismatch (read bytes hash to sha256:{actual}) — corrupted blob"
+            )
+        return data
 ```
 
 ### Content assertions
 
-- `grep -q "^def fsync_dir" src/substrate/record/utils.py` returns 0
-- `sh -c 'test "$(grep -rh --include="*.py" "^def fsync_dir" src/substrate | wc -l | tr -d " ")" = 1'` returns 0
+- `sh -c 'test "$(grep -rhE --include="*.py" "^def (read_all|fsync_dir)\(" src/substrate | wc -l | tr -d " ")" = 2'` returns 0
+- `sh -c 'test "$(grep -cE "^def (read_all|fsync_dir)\(" src/substrate/record/utils.py)" = 2'` returns 0
+- `sh -c '! grep -q "_read_all" src/substrate/record/blobstore.py'` returns 0
 
 ### Command exit codes
 
@@ -141,11 +167,11 @@ Not required: `pass_kind: architecture`, no behavior changes.
 
 ## done criteria
 
-`fsync_dir` lives in `record/utils.py`, `record/blobstore.py` gives the same function, and the checks return 0.
+Both helpers live in `record/utils.py`, `record/blobstore.py` still gives `fsync_dir`, and the checks return 0.
 
 ## notes
 
-`record/utils.py` is finished here. Cards 063 and 064 point `record_writer.py` and `record_reader.py` at it; card 061, built after them, turns the re-export in `blobstore.py` into a plain import.
+`record/utils.py` is finished here. Cards 063 and 064 point `record_writer.py` and `record_reader.py` at it, and 064 drops the copy in `record/live.py`. Card 061, built after them, turns the re-export in `blobstore.py` into a plain import.
 
 ## self-review checklist
 

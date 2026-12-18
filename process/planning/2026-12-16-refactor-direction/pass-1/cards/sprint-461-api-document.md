@@ -93,7 +93,7 @@ The content-addressed store of payloads too large to sit in a frame, under `<roo
 New:
 
 ```text
-The content-addressed store of payloads whose canonical encoding is over `BLOB_THRESHOLD_BYTES`, under `<root>/blobs/sha256/`.
+The content-addressed store of a record's blobs: payloads whose canonical encoding is over `BLOB_THRESHOLD_BYTES`, and images the tools read, under `<root>/blobs/sha256/`.
 ```
 
 ### Content assertions

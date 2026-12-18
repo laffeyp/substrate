@@ -149,7 +149,7 @@ Not required: `pass_kind: architecture`, no behavior changes.
 
 ## notes
 
-none
+`utils.py` is finished here: no later card changes it.
 
 ## self-review checklist
 

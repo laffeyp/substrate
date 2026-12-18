@@ -13,7 +13,8 @@ Finish `src/substrate/topologies/tool_loop/__init__.py` and `src/substrate/topol
 
 ## prerequisites
 
-- 185, 186, 187, 188, 189 (the topologies the faces import, finished)
+- 185, 186, 187 (the faces of `best_of_n/`, `code_review/` and `coding_flow/`, which `topologies/__init__.py` imports from)
+- 189 (finishes `tool_runner.py` and `topology.py` of `tool_loop/`)
 
 ## context_files
 

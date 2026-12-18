@@ -13,8 +13,7 @@ Finish `tests/agents/models/test_ollama_context_tokens.py` and `tests/agents/mod
 
 ## prerequisites
 
-- 171 (creates `src/substrate/models/exceptions.py`)
-- 172 (`model_capabilities.py` takes `ContextLengthUnknown` from that module)
+- 172 (moves `ContextLengthUnknown` into `src/substrate/models/exceptions.py`)
 
 ## context_files
 
@@ -70,7 +69,7 @@ family (say `gemma3.context_length`) requires no code change.
 New:
 
 ```
-"""Tests that OllamaResponder.context_tokens reads the context length of any model family."""
+"""Tests that OllamaResponder.context_tokens reads the context length, or raises without one."""
 ```
 
 **`tests/agents/models/test_ollama_context_tokens.py`**, line 20 before the edit above. Old:
@@ -123,7 +122,7 @@ New:
 
 - `grep -qxF 'from substrate.models.exceptions import ContextLengthUnknown' tests/agents/models/test_ollama_context_tokens.py`
 - `sh -c '! grep -q "model_capabilities" tests/agents/models/test_ollama_context_tokens.py'`
-- `grep -qxF '"""Tests that OllamaResponder.context_tokens reads the context length of any model family."""' tests/agents/models/test_ollama_context_tokens.py`
+- `grep -qxF '"""Tests that OllamaResponder.context_tokens reads the context length, or raises without one."""' tests/agents/models/test_ollama_context_tokens.py`
 - `grep -qxF '"""Tests against a live Ollama that a prompt longer than num_ctx is cut without an error."""' tests/agents/models/test_ollama_context_truncation_real_model.py`
 - `python3 -c "import ast,sys; d=[ast.get_docstring(ast.parse(open(p).read())) for p in sys.argv[1:]]; sys.exit(any(x is None or chr(10) in x for x in d))" tests/agents/models/test_ollama_context_tokens.py tests/agents/models/test_ollama_context_truncation_real_model.py`
 
@@ -144,7 +143,7 @@ Each module opens with its one sentence, and the checks above exit 0.
 
 ## notes
 
-`mypy` covers only `src/substrate`, so it does not run here. The two tests of `test_ollama_context_truncation_real_model.py` skip themselves when Ollama or `llama3.2:1b` is absent (lines 42–48); a skip still exits 0. Between cards 171 and 172, `model_capabilities.py` still defines its own `ContextLengthUnknown`, which `ollama/introspection.py` raises, so this card waits for 172.
+`mypy` covers only `src/substrate`, so it does not run here. The two tests of `test_ollama_context_truncation_real_model.py` skip themselves when Ollama or `llama3.2:1b` is absent (lines 42–48); a skip still exits 0. `ContextLengthUnknown` is not in `exceptions.py` until card 172, so this card waits for it.
 
 ## self-review checklist
 

@@ -89,7 +89,7 @@ real local LLM into the transform stage.
 New:
 
 ```python
-"""Reference topology for a pipeline whose invalid emissions retry, escalate, pause and resume."""
+"""Reference topology for a pipeline that retries bad output, escalates and pauses for input."""
 ```
 
 - The same file, lines 46–59 as they stand before the edit above. Old:

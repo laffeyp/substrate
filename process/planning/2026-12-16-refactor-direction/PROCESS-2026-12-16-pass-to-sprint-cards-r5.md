@@ -170,7 +170,7 @@ The supervisor gives each agent the brief below, filled in. Nothing else.
 
 **Builder.**
 
-> You are a builder. Carry out sprint cards `<first>`–`<last>`, one at a time in number order, exactly as written, in `<repository or worktree>` at `<commit>`. Read `sdd-kit-3/AGENTS.md` and `standards/python-form.md` in full once. Type the card's text exactly; where a card leaves wording or code to you, it meets the standard. If the card's own new code breaks a rule, stop at that card and report it (E4). Work checklist E3 and E4 of `PROCESS-…-r5.md`. Do not write `process/BLACKBOARD.md`. Do not push or merge. Report each card's commit and test line, every departure from a literal reading, and any failure in full.
+> You are a builder. Carry out sprint cards `<first>`–`<last>`, one at a time in the order `pass-N/BUILD-ORDER.md` gives, exactly as written, in `<repository or worktree>` at `<commit>`. Read `sdd-kit-3/AGENTS.md` and `standards/python-form.md` in full once. Type the card's text exactly; where a card leaves wording or code to you, it meets the standard. If the card's own new code breaks a rule, stop at that card and report it (E4). Work checklist E3 and E4 of `PROCESS-…-r5.md`. Do not write `process/BLACKBOARD.md`. Do not push or merge. Report each card's commit and test line, every departure from a literal reading, and any failure in full.
 
 ## Layout
 

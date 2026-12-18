@@ -15,7 +15,7 @@ The 32 files of the group, read in full on branch `pass1-run2` at `049546fe`. No
 Number order, with two cards of `tests-kernel` inside it:
 
 - **221 directly after 033.** `tests/kernel/test_errors_name_the_value.py:95` reads `bus.py` from disk.
-- **250 directly after 048.** `tests/kernel/test_typed_topology.py:93-95` reads `Predicate.__value__`.
+- **250 directly after 048.** `tests/kernel/test_typed_topology.py:93-95` reads `Predicate.__value__`, and lines 83–89 list the names of the `trigger` face.
 
 ## Every file and its card
 
@@ -52,7 +52,7 @@ Number order, with two cards of `tests-kernel` inside it:
 | `view/__init__.py`, `view/standard.py` | | 027 |
 | `view/definition.py` | 026 | 028 |
 
-New files, with the card that last changes each: `utils.py` 003, `encoding.py` 010, `exceptions.py` 031, `event/__init__.py` 045, `event/kinds.py` 012, `route/__init__.py` 045, `bus/__init__.py` 035, `bus/exceptions.py` 034, `producer/exceptions.py` 036, `record/exceptions.py` 006, `runtime/exceptions.py` 038.
+New files, with the card that last changes each: `utils.py` 002, `encoding.py` 010, `exceptions.py` 031, `event/__init__.py` 045, `event/kinds.py` 012, `route/__init__.py` 045, `bus/__init__.py` 035, `bus/exceptions.py` 034, `producer/exceptions.py` 036, `record/exceptions.py` 006, `runtime/exceptions.py` 038.
 
 ## Cards and prerequisites
 
@@ -60,7 +60,7 @@ New files, with the card that last changes each: `utils.py` 003, `encoding.py` 0
 | --- | --- | --- |
 | 001 | `utils.py`: `kebab` | |
 | 002 | `utils.py`: `describe_error` | 001 |
-| 003 | `utils.py`: `is_reserved`, `RESERVED_PREFIX` | 002 |
+| 003 | `_support/kinds.py` states its names in `__all__`, so it can re-export what leaves it | |
 | 004 | `exceptions.py`: nine classes | 002 |
 | 005 | `record/exceptions.py`: five classes | 004 |
 | 006 | `record/exceptions.py`: `ReplayError` | 005 |
@@ -69,7 +69,7 @@ New files, with the card that last changes each: `utils.py` 003, `encoding.py` 0
 | 009 | `encoding.py`: `InvalidReason` | 003, 008 |
 | 010 | `encoding.py`: the JSON-safe range; four unread limits deleted | 009 |
 | 011 | `event/` | |
-| 012 | `event/kinds.py` | 009, 011 |
+| 012 | `event/kinds.py`: the kind strings, the versions, `RESERVED_PREFIX`, `is_reserved` | 009, 011 |
 | 013 | `runtime/run_result.py`: `RunStatus`, `RunPhase` | 012 |
 | 014 | `runtime/lifecycle_events.py`: `RunFailureReason` | 013 |
 | 015 | `InstanceId`, `ContentHash` and `CanonicalValue` deleted: no code reads them | 001 |
@@ -77,20 +77,20 @@ New files, with the card that last changes each: `utils.py` 003, `encoding.py` 0
 | 017 | `record/record_writer.py`: `SEGMENT_MAX_BYTES` | 016 |
 | 018 | `record/live.py`: `POLL_INTERVAL_MS` | 014, 017 |
 | 019 | `runtime/payload_resolution.py`: `BLOB_THRESHOLD_BYTES` | 018 |
-| 020 | `record/read_model.py`: `INITIAL_TRIGGER_ID` | 019 |
+| 020 | `runtime/lifecycle_events.py`: `INITIAL_TRIGGER_ID` | 014, 019 |
 | 021 | `runtime/execution.py`: `BUDGET_US`, `HYSTERESIS_K` | 020 |
 | 022 | `route/` | 001 |
 | 023 | `route/route.py`: `RouteId`; finish | 015, 022 |
 | 024 | `producer/definition.py`: `ProducerKind` | 023 |
 | 025 | `producer/definition.py`: the three shapes; finish | 011, 024 |
 | 026 | `view/definition.py`: `ViewShape` | 025 |
-| 027 | `view/standard.py`, `view/__init__.py`; finish | 003, 012, 026 |
+| 027 | `view/standard.py`, `view/__init__.py`; finish | 001, 012, 026 |
 | 028 | `view/definition.py`: `ViewName`; finish | 027 |
 | 029 | `trigger/context.py`: `TriggerContext`; finish | 023, 026, 028 |
 | 030 | `trigger/definition.py`: `TriggerId`, `always`; finish | 010, 028, 029 |
 | 031 | `exceptions.py`: `RegistrationError`; `topology/registration.py` finish | 007, 025, 028, 029 |
-| 032 | `topology/definition.py`: `_wire_kind`; finish | 003, 030, 031 |
-| 033 | `bus/`; **221 next** | 003, 012 |
+| 032 | `topology/definition.py`: `_wire_kind`; finish | 002, 012, 030, 031 |
+| 033 | `bus/`; **221 next** | 002, 012 |
 | 034 | `bus/exceptions.py` | 005, 033, 221 |
 | 035 | `bus/bus.py`, `bus/__init__.py`; finish | 010, 014, 019, 029, 034 |
 | 036 | `producer/exceptions.py`; `producer/embedded.py` finish | 004, 012, 013 |
@@ -104,7 +104,7 @@ New files, with the card that last changes each: `utils.py` 003, `encoding.py` 0
 | 044 | `topology/__init__.py`; finish | 032, 043 |
 | 045 | `event/__init__.py`, `route/__init__.py`; finish | 012, 023 |
 | 046 | `__main__.py`; finish | |
-| 047 | `__init__.py`; finish | 003, 006, 012, 013, 019, 028, 031, 034, 036, 037 |
+| 047 | `__init__.py`; finish | 002, 006, 012, 013, 019, 028, 031, 034, 036, 037 |
 | 048 | `predicate/definition.py`, `trigger/__init__.py`; finish; **250 next** | 012, 030 |
 
 ## Lines of `record/` and `runtime/` these cards change
@@ -123,14 +123,15 @@ The `record-runtime` writer quotes each file as it stands after these edits. "Be
 | | | after 39 | adds a blank line and `SEGMENT_MAX_BYTES = 64 * 1024 * 1024` |
 | `record/live.py` | 018 | 35 | the `_support.limits` import goes |
 | | | after 39 | adds a blank line and `POLL_INTERVAL_MS = 100` |
-| `record/read_model.py` | 020 | 35 | the `_support.limits` import goes |
-| | | after 47 | adds a blank line and `INITIAL_TRIGGER_ID = "__initial__"` |
+| `record/read_model.py` | none | | untouched: line 35 still imports `INITIAL_TRIGGER_ID` from `_support.limits`, and its finish card takes it from `runtime.lifecycle_events` |
 | `runtime/exceptions.py` | 037, 038 | new | two classes; complete |
-| `runtime/run_result.py` | 013 | after 7 | adds `from enum import StrEnum` |
+| `runtime/run_result.py` | 013 | 3 | the docstring becomes `"""A run's status, phase and result, and the ambient reads of the run a coroutine is in."""` |
+| | | after 7 | adds `from enum import StrEnum` |
 | | | 13 | the `_support.kinds` import goes |
 | | | before 20 | adds `class RunStatus` and `class RunPhase` |
 | `runtime/lifecycle_events.py` | 014 | 48–68 | the import block: adds `from enum import StrEnum`; `InvalidReason` from `..encoding`, the kinds from `..event.kinds`; `ProducerRef` still from `..event`; nothing from `_support` |
-| | | before 71 | adds `class RunFailureReason` |
+| | 020 | after 68 | adds a blank line and `INITIAL_TRIGGER_ID = "__initial__"`, between the imports and `RunFailureReason` |
+| | 014 | before 71 | adds `class RunFailureReason` |
 | `runtime/payload_resolution.py` | 019 | 19 | the `_support.limits` import goes |
 | | | after 30 | adds a blank line and `BLOB_THRESHOLD_BYTES = 64 * 1024` |
 | `runtime/execution.py` | 021 | 34 | the `_support.limits` import goes |
@@ -143,7 +144,7 @@ The `record-runtime` writer quotes each file as it stands after these edits. "Be
 
 `record/replay.py`, `runtime/external_event.py` and `runtime/producer_supervisor.py` receive no name; each loses a class to its part's `exceptions.py`, which cannot happen without changing them.
 
-**For the `record-runtime` writer:** finish the faces `record/__init__.py` and `runtime/__init__.py` after every other module of both folders. Until then those modules still import `_support`, and `_support` imports `record.framing`, `record.live`, `record.read_model`, `record.record_writer`, `record.exceptions`, `runtime.run_result`, `runtime.lifecycle_events` and `runtime.payload_resolution`. A face that loads its modules earlier would meet a partly loaded `_support` module.
+**For the `record-runtime` writer:** finish the faces `record/__init__.py` and `runtime/__init__.py` after every other module of both folders. Until then those modules still import `_support`, and `_support` imports `record.framing`, `record.live`, `record.record_writer`, `record.exceptions`, `runtime.run_result`, `runtime.lifecycle_events` and `runtime.payload_resolution`. A face that loads its modules earlier would meet a partly loaded `_support` module.
 
 ## Import cycles
 
@@ -154,6 +155,13 @@ The rule that keeps each commit free of a cycle: when `_support/X.py` starts to 
 - **014.** `lifecycle_events.py` leaves `_support.kinds` completely in the card in which `_support.kinds` starts to import it.
 - **026 to 028.** `view/__init__.py` loads `view/standard.py`, so `standard.py` takes `ViewName` from `view/definition.py` one card before the type moves.
 - **021 and 034.** `runtime.execution` and `bus` load modules that import `_support.limits` and `_support.errors` back. Those two files therefore load the moved names through a module `__getattr__` (PEP 562), which tests the name before it imports.
+
+Traced again on 2026-12-18 for the names that changed home:
+
+- **`is_reserved`, `RESERVED_PREFIX` (012).** `event/kinds.py` imports nothing of `substrate`, and `event/__init__.py` loads only it and `event/event.py`. `topology/definition.py` (032) and, later, the `runtime/` modules import it; nothing leads back.
+- **`INITIAL_TRIGGER_ID` (020).** `_support/limits.py` already loads nothing that imports it back; it now loads `runtime/lifecycle_events.py`, which since 014 imports only `encoding`, `event` and `event.kinds`. `record/read_model.py` still imports `_support.limits`, and `_support.limits` no longer imports `record.read_model`, so that edge runs one way.
+- **`TriggerContext`, `TriggerId` in the `trigger` face (048).** Both come from modules the face already loads.
+- **`EmbeddedRunFailed`, `InnerRootRequired` in the `producer` face (040).** `producer/exceptions.py` imports only the top `exceptions.py`.
 
 ## Searches run
 
@@ -177,9 +185,14 @@ The tests pass today: 436 in `tests/kernel`, `tests/library`, `tests/topology`, 
 - **The import contracts** change in one card, 039. Earlier cards add modules the contracts do not yet name; that fails nothing, and naming them in each card would put three files in a card.
 - **The Architect's NOTE in `topology/registration.py`** sat inside the module docstring. Card 031 moves it, word for word, to a `# NOTE:` comment above `class Registration`.
 
+- **Rules 11 to 21.** The plan ("The code inside the files") keeps the bodies pass 1 moves. The import aliases of `topology/definition.py` (`_dc`, `_Producer` and the rest) are used all through its body and stay with it; `trigger/definition.py`'s one alias, `_dataclass`, becomes `dataclass` in card 030, which writes both lines that name it.
+
 ## Points the form now settles
 
-- **`producer/__init__.py`** names the package's two errors beside the seven names of `producer/definition.py` (card 040).
+- **`producer/__init__.py`** names the package's two errors beside six names of `producer/definition.py` (card 040). `ProducerFactory` is left at its module path: only a test imports it.
+- **`trigger/__init__.py`** names thirteen: the eleven of today, `TriggerContext` and `TriggerId` (card 048).
+- **`event/__init__.py`** names `is_reserved` and leaves `RESERVED_PREFIX` at `event/kinds.py`: outside the package only a test reads it (card 045).
+- **`is_reserved` and `RESERVED_PREFIX`** are in `event/kinds.py` (card 012), and **`INITIAL_TRIGGER_ID`** in `runtime/lifecycle_events.py` (card 020).
 - **`InstanceId`, `ContentHash`, `CanonicalValue`** are deleted; no code reads them (card 015).
 - **`ProducerKind`** is not imported by `runtime/lifecycle_events.py`.
 - **`FAILURE_KINDS`** stays defined in `_support/kinds.py`. Card 101 defines it in `cli/utils.py` and leaves the old one, so that constant has two definitions until `_support/` goes.

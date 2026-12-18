@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`src/substrate/runtime/__init__.py` opens with one sentence, imports thirty-three public names of the modules the form allows it, lists them in `__all__`, and loses its `NOTE` comment. The checkable property: the face passes the form checks, and `substrate`, `substrate.bus`, `substrate.record` and `substrate.runtime` each load as the first import.
+`src/substrate/runtime/__init__.py` opens with one sentence, imports thirty-four public names of the modules the form allows it, lists them in `__all__`, and loses its `NOTE` comment. The checkable property: the face passes the form checks, and `substrate`, `substrate.bus`, `substrate.record` and `substrate.runtime` each load as the first import.
 
 ## prerequisites
 
@@ -71,6 +71,7 @@ New:
 from .exceptions import RecordNotAtRestError
 from .external_event import ExternalEvent, append_at_rest
 from .lifecycle_events import (
+    INITIAL_TRIGGER_ID,
     LIFECYCLE_STRUCT_BY_KIND,
     Fingerprint,
     InjectionApplied,
@@ -103,6 +104,7 @@ __all__ = [
     "ExternalEvent",
     "Fingerprint",
     "Firing",
+    "INITIAL_TRIGGER_ID",
     "InjectionApplied",
     "InputBuildFailed",
     "LIFECYCLE_STRUCT_BY_KIND",
@@ -135,7 +137,7 @@ __all__ = [
 
 ### Content assertions
 
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate.runtime as r; assert len(r.__all__) == len(set(r.__all__)) == 33 and all(hasattr(r, n) for n in r.__all__)"` returns 0
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.runtime as r; assert len(r.__all__) == len(set(r.__all__)) == 34 and all(hasattr(r, n) for n in r.__all__)"` returns 0
 - `uv run --locked --extra dev --python 3.12 python -c "import sys, types; p = types.ModuleType('substrate'); p.__path__ = ['src/substrate']; sys.modules['substrate'] = p; import substrate.bus"` returns 0
 - `uv run --locked --extra dev --python 3.12 python -c "import sys, types; p = types.ModuleType('substrate'); p.__path__ = ['src/substrate']; sys.modules['substrate'] = p; import substrate.record"` returns 0
 - `uv run --locked --extra dev --python 3.12 python -c "import sys, types; p = types.ModuleType('substrate'); p.__path__ = ['src/substrate']; sys.modules['substrate'] = p; import substrate.runtime"` returns 0
@@ -161,7 +163,7 @@ The face meets the form, each of the four packages loads first, and the checks r
 
 `substrate/__init__.py` runs before any of its packages, so in a normal process all four first imports share its order. The last three content assertions leave it out with an empty stand-in, as `tests/kernel/test_typed_topology.py` does, so that `bus`, `record` and `runtime` each really load first.
 
-`Runtime`, `BUDGET_US` and the constants of `producer_supervisor.py` stay at their module paths, and `Runtime` at `substrate.Runtime`. `producer_input`, `run_manifest`, `offload_payload`, `RunTerminator` and the names of `run_finalisation.py` are used only inside `runtime/`, so the face leaves them out. `Fingerprint`, `ProducerKindManifest`, `RouteManifest` and `TriggerManifest` are the types `TopologyManifest` holds.
+`Runtime`, `BUDGET_US` and the constants of `producer_supervisor.py` stay at their module paths, and `Runtime` at `substrate.Runtime`. `producer_input`, `run_manifest`, `offload_payload`, `RunTerminator` and the names of `run_finalisation.py` are used only inside `runtime/`, so the face leaves them out. `Fingerprint`, `ProducerKindManifest`, `RouteManifest` and `TriggerManifest` are the types `TopologyManifest` holds. `INITIAL_TRIGGER_ID` is read by `record/read_model.py` and `record/projections/narration.py`.
 
 The `NOTE` comment asks why every `__init__.py` is empty. The plan gives it to pass 1 alone (comment 19), and this card, the last of the library's faces, answers it.
 

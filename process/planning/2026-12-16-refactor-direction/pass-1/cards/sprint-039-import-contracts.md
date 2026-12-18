@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`pyproject.toml`'s `layers` contract gains a bottom layer, `substrate.exceptions : substrate.encoding : substrate.utils`, and names `substrate.producer.exceptions` and `substrate.record.exceptions` in the layer above. The three `forbidden` contracts that name `substrate._support` as a source name the three shared modules beside it. The checkable property: `lint-imports` keeps all eight contracts with the new modules under them.
+`pyproject.toml`'s `layers` contract gains a bottom layer, `substrate.exceptions : substrate.encoding : substrate.utils`, and names `substrate.producer.exceptions` and `substrate.record.exceptions` in the layer above. The three `forbidden` contracts that name `substrate._support` as a source name the three shared modules beside it, and the first of them, "core implementations remain closed to helpers and higher layers", also names the two errors modules. The checkable property: `lint-imports` keeps all eight contracts with the new modules under them.
 
 ## prerequisites
 
@@ -77,6 +77,8 @@ source_modules = [
   "substrate.exceptions",
   "substrate.encoding",
   "substrate.utils",
+  "substrate.producer.exceptions",
+  "substrate.record.exceptions",
   "substrate.bus",
 ```
 
@@ -108,6 +110,7 @@ source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "sub
 
 - `grep -qxF '  "substrate.exceptions : substrate.encoding : substrate.utils",' pyproject.toml` returns 0
 - `sh -c 'test "$(grep -c "\"substrate.exceptions\"" pyproject.toml)" = 3'` returns 0
+- `sh -c 'test "$(grep -cE "^  \"substrate\.(producer|record)\.exceptions\",$" pyproject.toml)" = 2'` returns 0
 
 ### Command exit codes
 

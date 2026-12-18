@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`src/substrate/predicate/definition.py` imports `Ctx` for type checking only, which ends the cycle between `predicate/` and `trigger/`, and `src/substrate/trigger/__init__.py` then imports its eleven names at its top and drops `__getattr__`. The checkable property: `trigger/__init__.py` holds no function, and each of its names is bound when the package loads.
+`src/substrate/predicate/definition.py` imports `Ctx` for type checking only, which ends the cycle between `predicate/` and `trigger/`, and `src/substrate/trigger/__init__.py` then imports its names at its top and drops `__getattr__`. The face keeps its eleven names and gains `TriggerContext`, which code outside `trigger/` imports, and `TriggerId`, the type of `Trigger.id`. The checkable property: `trigger/__init__.py` holds no function, and each of its names is bound when the package loads.
 
 ## prerequisites
 
@@ -34,7 +34,7 @@ pass_kind: architecture
 
 ### Invariants
 
-- `trigger.__all__` keeps exactly its eleven names; `TriggerContext` is not one
+- `trigger.__all__` is its eleven names of today, `TriggerContext` and `TriggerId`
 - at run time `predicate/definition.py` imports only `event.kinds`, so it loads first whichever of `predicate` and `trigger` is asked for; no cycle
 
 ## artifact contract
@@ -114,7 +114,7 @@ New:
 
 ```python
 from ..predicate.definition import Predicate
-from .context import Ctx
+from .context import Ctx, TriggerContext
 from .definition import (
     Cooldown,
     FiringPolicy,
@@ -123,6 +123,7 @@ from .definition import (
     PerEvent,
     PerKey,
     Trigger,
+    TriggerId,
     WallClock,
     WhileTrue,
 )
@@ -158,6 +159,8 @@ New:
 
 ```python
     "FiringPolicy",
+    "TriggerContext",
+    "TriggerId",
 ]
 ```
 
@@ -165,7 +168,7 @@ New:
 
 - `sh -c '! grep -q "__getattr__" src/substrate/trigger/__init__.py'` returns 0
 - `sh -c '! grep -q "_support" src/substrate/predicate/definition.py'` returns 0
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate.trigger as t; assert len(t.__all__) == 11 and all(n in vars(t) for n in t.__all__)"` returns 0
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.trigger as t; assert len(t.__all__) == 13 and all(n in vars(t) for n in t.__all__)"` returns 0
 
 ### Command exit codes
 
@@ -186,7 +189,7 @@ Both files meet the form, and the checks return 0.
 
 ## notes
 
-**Card 250 follows this card directly.** `tests/kernel/test_typed_topology.py:93-95` reads `Predicate.__value__`, which needs `Ctx` in the module's namespace and now raises `NameError`. Card 250 puts `Ctx` there inside the test, so this card does not run that file. The `# NOTE:` comment in `predicate/definition.py` stays.
+**Card 250 follows this card directly.** `tests/kernel/test_typed_topology.py:93-95` reads `Predicate.__value__`, which needs `Ctx` in the module's namespace and now raises `NameError`. Its lines 83–87 assert that the face names exactly the eleven. Card 250 puts `Ctx` there inside the test and adds the two new names to the list, so this card does not run that file. The `# NOTE:` comment in `predicate/definition.py` stays.
 
 ## self-review checklist
 

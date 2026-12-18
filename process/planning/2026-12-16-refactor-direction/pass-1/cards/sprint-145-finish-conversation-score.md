@@ -51,7 +51,7 @@ Replace the module docstring of `src/substrate/examples/conversation/score.py`, 
 New:
 
 ```python
-"""Scores a record's Grade events under a proper scoring rule and prints each speaker's loss.
+"""Scores a record's Grade events under a scoring rule and prints each speaker's mean loss.
 
 Usage:
     python -m substrate.examples.conversation.score ROOT [--rule brier|log_loss|spherical]

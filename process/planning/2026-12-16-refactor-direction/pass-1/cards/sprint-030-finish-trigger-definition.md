@@ -86,7 +86,7 @@ New:
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass as _dataclass
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, NewType
 
@@ -133,7 +133,7 @@ New:
 FiringPolicy = Once | PerEvent | PerKey | WhileTrue
 
 
-@_dataclass(frozen=True)
+@dataclass(frozen=True)
 class Trigger[E, In]:
 ```
 

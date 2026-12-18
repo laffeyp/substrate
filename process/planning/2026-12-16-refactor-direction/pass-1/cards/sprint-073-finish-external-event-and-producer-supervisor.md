@@ -9,11 +9,11 @@ pass_kind: architecture
 
 ## scope
 
-`src/substrate/runtime/external_event.py` and `src/substrate/runtime/producer_supervisor.py` import each name from its home, and `producer_supervisor.py` opens with one sentence. The checkable property: neither file names `_support`, and both pass the form checks.
+`src/substrate/runtime/external_event.py` and `src/substrate/runtime/producer_supervisor.py` import each name from its home and open with one sentence that is true of the whole module. The checkable property: neither file names `_support`, and both pass the form checks.
 
 ## prerequisites
 
-- 002, 003, 008, 012, 019, 031, 035, 037, 038
+- 002, 008, 012, 019, 031, 035, 037, 038
 
 ## context_files
 
@@ -52,6 +52,18 @@ pass_kind: architecture
 
 ### Edits
 
+`src/substrate/runtime/external_event.py`, line 3, old:
+
+```python
+"""An application event appended to a record at rest."""
+```
+
+New:
+
+```python
+"""An application event from outside the run: injected, given on resume, or appended at rest."""
+```
+
 `src/substrate/runtime/external_event.py`, lines 14–30 as card 037 leaves them, old:
 
 ```python
@@ -85,13 +97,13 @@ from ..event.kinds import (
     RUN_STARTED,
     TERMINATION_MATCHED,
     VOCAB_VERSION,
+    is_reserved,
 )
 from ..exceptions import RegistrationError
 from ..record import locking
 from ..record.record_reader import hot_segment, recover_and_read, resolve_blob_payload
 from ..record.record_writer import RecordWriter
 from ..termination.policy import Decision
-from ..utils import is_reserved
 from .exceptions import RecordNotAtRestError as RecordNotAtRestError
 from .payload_resolution import BLOB_THRESHOLD_BYTES
 ```
@@ -186,7 +198,7 @@ Both modules meet the form, and the checks return 0.
 
 ## notes
 
-The docstring of `external_event.py` is already one sentence with no history, and it stays. So does the `# NOTE:` comment above `class ExternalEvent`, which the plan gives to passes 3 and 6 (comment 11).
+The old docstring of `external_event.py` names one of the three ways an event enters; `ExternalEvent.entry` holds `resume`, `inject` and `at_rest`. The `# NOTE:` comment above `class ExternalEvent` stays: the plan gives it to passes 3 and 6 (comment 11).
 
 ## self-review checklist
 

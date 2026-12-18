@@ -82,7 +82,7 @@ New:
 
 ```
 # Copyright (C) 2026 Peter Laffey
-"""Tests that tool outputs are capped by size and that an image is stored as a blob."""
+"""Tests that glob and read_file cap their output and that an image is stored as a blob."""
 
 import pytest
 
@@ -92,7 +92,7 @@ from substrate.encoding import canonical_bytes
 ### Content assertions
 
 - `grep -qxF '"""Tests that parse_tool_call reads native tool calls and JSON tool calls in text."""' tests/agents/tool_loop/test_parse_tool_call.py`
-- `grep -qxF '"""Tests that tool outputs are capped by size and that an image is stored as a blob."""' tests/agents/tool_loop/test_tool_output_caps.py`
+- `grep -qxF '"""Tests that glob and read_file cap their output and that an image is stored as a blob."""' tests/agents/tool_loop/test_tool_output_caps.py`
 - `grep -qxF 'from substrate.encoding import canonical_bytes' tests/agents/tool_loop/test_tool_output_caps.py`
 - `sh -c '! grep -q "substrate._support" tests/agents/tool_loop/test_tool_output_caps.py'`
 - `python3 -c "import ast,sys; d=[ast.get_docstring(ast.parse(open(p).read())) for p in sys.argv[1:]]; sys.exit(any(x is None or chr(10) in x for x in d))" tests/agents/tool_loop/test_parse_tool_call.py tests/agents/tool_loop/test_tool_output_caps.py`

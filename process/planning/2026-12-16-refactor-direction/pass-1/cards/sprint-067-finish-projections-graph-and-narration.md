@@ -133,6 +133,21 @@ from ...event import Event, ProducerRef
 from ...event.kinds import (
 ```
 
+`src/substrate/record/projections/narration.py`, lines 30–31 of the file before this card, old:
+
+```python
+from ...runtime.lifecycle_events import (
+    InjectionApplied,
+```
+
+New:
+
+```python
+from ...runtime.lifecycle_events import (
+    INITIAL_TRIGGER_ID,
+    InjectionApplied,
+```
+
 `src/substrate/record/projections/narration.py`, lines 42–46 of the file before this card, old:
 
 ```python
@@ -149,7 +164,7 @@ New:
     TriggerFired,
 )
 from ...termination.policy import Decision
-from ..read_model import INITIAL_TRIGGER_ID, Record
+from ..read_model import Record
 ```
 
 ### Content assertions

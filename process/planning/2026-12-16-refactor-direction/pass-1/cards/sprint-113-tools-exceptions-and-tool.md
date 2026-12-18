@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Create `src/substrate/tools/exceptions.py` holding `ToolCancelled`, delete the class from `src/substrate/tools/tool.py`, and finish `tool.py`, which imports the name back as a re-export and opens with one plain sentence. Verifiable property: both modules pass the structure test and the form lint, and `substrate.tools.tool.ToolCancelled` is `substrate.tools.exceptions.ToolCancelled`.
+Create `src/substrate/tools/exceptions.py` holding `ToolCancelled`, and delete the class from `src/substrate/tools/tool.py`, which imports the name back as a re-export and opens with one plain sentence. Card 114 then takes the argument helpers out of `tool.py`. Verifiable property: both modules pass the structure test and the form lint, and `substrate.tools.tool.ToolCancelled` is `substrate.tools.exceptions.ToolCancelled`.
 
 ## prerequisites
 
@@ -79,7 +79,7 @@ new:
 
 ```python
 # Copyright (C) 2026 Peter Laffey
-"""Defines a tool, the context of one call, the tools' names and their shared argument helpers."""
+"""Defines a tool, the context of one call and the names of the library's tools."""
 
 from __future__ import annotations
 

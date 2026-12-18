@@ -174,7 +174,7 @@ Line 73, old:
 New:
 
 ```text
-| `substrate/record/` (`record_writer.py`, `record_reader.py`, `framing.py`, `blobstore.py`, `locking.py`, `sidecar.py`, `inputs.py`, `utils.py`) |
+| `substrate/record/` (`record_writer.py`, `record_reader.py`, `framing.py`, `blobstore.py`, `locking.py`, `sidecar.py`, `inputs.py`, and `utils.py` with `read_all` and `fsync_dir`) |
 ```
 
 Line 80, old:
@@ -260,9 +260,9 @@ New:
 New:
 
 ```text
-| The limits, each in the module it configures (`SEGMENT_MAX_BYTES`, `FRAME_MAX_BYTES`, `POLL_INTERVAL_MS`, `BLOB_THRESHOLD_BYTES`, `BUDGET_US`, `HYSTERESIS_K`, the JSON-safe integer range, `INITIAL_TRIGGER_ID`), and the library's errors | `substrate/record/{record_writer,framing,live}.py` (the first three, in that order); `substrate/runtime/payload_resolution.py`; `substrate/runtime/execution.py` (`BUDGET_US`, `HYSTERESIS_K`); `substrate/encoding.py`; `substrate/record/read_model.py` (`INITIAL_TRIGGER_ID`). Errors used by more than one area in `substrate/exceptions.py`, one area's own in that area's `exceptions.py` | Writes no state (B1). |
-| The kind vocabulary (`VOCAB_VERSION`, the twelve kinds, `LIFECYCLE_KINDS`, `RESERVED_PREFIX`, `FAILURE_KINDS`, `InvalidReason`, `RunStatus`, `RunPhase`, `RunFailureReason`) | `substrate/event/kinds.py`; `RESERVED_PREFIX` in `substrate/utils.py`; `FAILURE_KINDS` in `substrate/cli/utils.py`; `InvalidReason` in `substrate/encoding.py`; `RunStatus` and `RunPhase` in `substrate/runtime/run_result.py`; `RunFailureReason` in `substrate/runtime/lifecycle_events.py` | Writes no state (B1). |
-| The naming rule (`kebab`, `is_reserved`, `_wire_kind`, `ViewName`, `TriggerId`, `RouteId`, `ProducerKind`) | `substrate/utils.py` (`kebab`, `is_reserved`); `_wire_kind` in `substrate/topology/definition.py`; each id type in its part's module: `view/definition.py`, `trigger/definition.py`, `route/route.py`, `producer/definition.py` | Writes no state (B1). |
+| The limits, each in the module it configures (`SEGMENT_MAX_BYTES`, `FRAME_MAX_BYTES`, `POLL_INTERVAL_MS`, `BLOB_THRESHOLD_BYTES`, `BUDGET_US`, `HYSTERESIS_K`, the JSON-safe integer range, `INITIAL_TRIGGER_ID`), and the library's errors | `substrate/record/{record_writer,framing,live}.py` (the first three, in that order); `substrate/runtime/payload_resolution.py`; `substrate/runtime/execution.py` (`BUDGET_US`, `HYSTERESIS_K`); `substrate/encoding.py`; `substrate/runtime/lifecycle_events.py` (`INITIAL_TRIGGER_ID`). Errors used by more than one area in `substrate/exceptions.py`, one area's own in that area's `exceptions.py` | Writes no state (B1). |
+| The kind vocabulary (`VOCAB_VERSION`, the twelve kinds, `LIFECYCLE_KINDS`, `RESERVED_PREFIX`, `is_reserved`, `FAILURE_KINDS`, `InvalidReason`, `RunStatus`, `RunPhase`, `RunFailureReason`) | `substrate/event/kinds.py` (the first five); `FAILURE_KINDS` in `substrate/cli/utils.py`; `InvalidReason` in `substrate/encoding.py`; `RunStatus` and `RunPhase` in `substrate/runtime/run_result.py`; `RunFailureReason` in `substrate/runtime/lifecycle_events.py` | Writes no state (B1). |
+| The naming rule (`kebab`, `_wire_kind`, `ViewName`, `TriggerId`, `RouteId`, `ProducerKind`) | `substrate/utils.py` (`kebab`); `_wire_kind` in `substrate/topology/definition.py`; each id type in its part's module: `view/definition.py`, `trigger/definition.py`, `route/route.py`, `producer/definition.py` | Writes no state (B1). |
 ```
 
 ### Content assertions

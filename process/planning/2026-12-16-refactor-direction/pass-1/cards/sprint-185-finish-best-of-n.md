@@ -5,11 +5,11 @@ phase: 1
 pass_kind: architecture
 ---
 
-# Sprint 185 — finish the best-of-N topology
+# Sprint 185 — the best-of-N loop moves to `topology.py`; the face imports it
 
 ## scope
 
-Finish `src/substrate/topologies/best_of_n/__init__.py` and `src/substrate/topologies/best_of_n/contracts.py`: each opens with one plain sentence, and `__init__.py` imports `ViewName` from the module that defines it.
+Move the code of `src/substrate/topologies/best_of_n/__init__.py` to `src/substrate/topologies/best_of_n/topology.py`, its definitions unchanged, and make `__init__.py` a face that imports the package's six public names. `topology.py` opens with one plain sentence and imports `ViewName` from the module that defines it.
 
 ## prerequisites
 
@@ -18,9 +18,9 @@ Finish `src/substrate/topologies/best_of_n/__init__.py` and `src/substrate/topol
 ## context_files
 
 - `../sdd-kit-3/AGENTS.md`
+- `../standards/python-form.md`, rules 5 and 11
 - `src/substrate/topologies/best_of_n/__init__.py`
 - `src/substrate/topologies/best_of_n/contracts.py`
-- `src/substrate/view/definition.py`
 
 ## signal contract
 
@@ -34,22 +34,31 @@ Finish `src/substrate/topologies/best_of_n/__init__.py` and `src/substrate/topol
 
 ### Invariants
 
-- `__all__` of the package does not change.
+- Every function, class and constant keeps its body. The relative imports keep their dots: `topology.py` and `__init__.py` sit in the same package.
+- `__all__` of the package keeps its six names, so every import from `substrate.topologies.best_of_n` still works.
+- A run record names a body by `__qualname__`, which the move does not change.
 
 ## artifact contract
 
 ### Files created
 
-- none
+- `src/substrate/topologies/best_of_n/topology.py`
 
 ### Files modified
 
 - `src/substrate/topologies/best_of_n/__init__.py`
-- `src/substrate/topologies/best_of_n/contracts.py`
 
 ### Edits
 
-**`src/substrate/topologies/best_of_n/__init__.py`**, lines 3–27. Old:
+First move the file:
+
+```
+git mv src/substrate/topologies/best_of_n/__init__.py src/substrate/topologies/best_of_n/topology.py
+```
+
+Every line number below is the number in the moved file before any edit.
+
+**`src/substrate/topologies/best_of_n/topology.py`**, lines 3–27. Old:
 
 ```
 """best_of_n — the reusable best-of-N + correction loop (Wave-0 shared sub-topology).
@@ -85,54 +94,65 @@ New:
 """The best-of-N loop as a Fragment: N drafts, a caller's validator, and a judge per round."""
 ```
 
-**`src/substrate/topologies/best_of_n/__init__.py`**, lines 42–43 before the edit above. Old:
+**`src/substrate/topologies/best_of_n/topology.py`**, lines 42–56. Old:
 
 ```
 from ...view.definition import View
 from ..._support.names import ViewName
+from ...topology.join import Join
+from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
+
+__all__ = [
+    "Draft",
+    "Candidate",
+    "Verdict",
+    "Solved",
+    "Exhausted",
+    "best_of_n_fragment",
+]
+
+_Body = Callable[[Any], AsyncIterator[Any]]
 ```
 
 New:
 
 ```
 from ...view.definition import View, ViewName
+from ...topology.join import Join
+from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
+
+_Body = Callable[[Any], AsyncIterator[Any]]
 ```
 
-**`src/substrate/topologies/best_of_n/contracts.py`**, lines 3–12. Old:
+**`src/substrate/topologies/best_of_n/__init__.py`**, written anew, whole text:
 
 ```
-"""The shared best-of-N + correction record contract — the loop's vocabulary, in its CANONICAL home.
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The best-of-N loop: the Fragment that runs it and the events it records."""
 
-Moved here from coding_flow (review #61): the shared/lower loop module must not import its records
-from a specific/higher consumer — that is a layering inversion and becomes a circular import the
-moment coding_flow migrates onto best_of_n (the #43 refactor). Now the dependency flows one way:
-best_of_n owns the contract; coding_flow, the swebench Repairer, and code_evolution all import it
-from here.
+from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
+from .topology import best_of_n_fragment
 
-Registered in `process/WORKING_AGREEMENT.md` (#22). Frozen Structs; the bus boundary validates them.
-"""
-```
-
-New:
-
-```
-"""The best-of-N loop's event kinds: Draft, Candidate, Verdict, Solved and Exhausted."""
+__all__ = ["Candidate", "Draft", "Exhausted", "Solved", "Verdict", "best_of_n_fragment"]
 ```
 
 ### Content assertions
 
-- `sh -c '! grep -q "_support" src/substrate/topologies/best_of_n/__init__.py'`
-- `grep -qx 'from ...view.definition import View, ViewName' src/substrate/topologies/best_of_n/__init__.py`
-- `grep -qxF "\"\"\"The best-of-N loop's event kinds: Draft, Candidate, Verdict, Solved and Exhausted.\"\"\"" src/substrate/topologies/best_of_n/contracts.py`
+The first runs before the commit, while `HEAD` still holds the old file.
+
+- `python3 -c "import ast,subprocess; f=lambda s:[ast.dump(n) for n in ast.parse(s).body[1:] if not isinstance(n,(ast.Import,ast.ImportFrom)) and '__all__' not in ast.unparse(n)]; p='src/substrate/topologies/best_of_n/'; assert f(subprocess.run(['git','show','HEAD:'+p+'__init__.py'],capture_output=True,text=True,check=True).stdout)==f(open(p+'topology.py').read())"`
+- `sh -c '! grep -q "_support" src/substrate/topologies/best_of_n/topology.py'`
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.topologies.best_of_n as p; assert all(hasattr(p, n) for n in p.__all__) and len(p.__all__) == 6"`
 
 ### Command exit codes
 
-- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/topologies/best_of_n/__init__.py src/substrate/topologies/best_of_n/contracts.py` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/topologies/best_of_n/__init__.py src/substrate/topologies/best_of_n/contracts.py` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/topologies/best_of_n/__init__.py src/substrate/topologies/best_of_n/contracts.py` returns 0
-- `uv run --locked --extra dev --python 3.12 mypy src/substrate/topologies/best_of_n/__init__.py src/substrate/topologies/best_of_n/contracts.py` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "topologies/best_of_n/__init__.py or topologies/best_of_n/contracts.py"` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/agents/patterns/test_best_of_n.py tests/agents/patterns/test_best_of_n_fragment.py tests/agents/patterns/test_best_of_n_join.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate/topologies/best_of_n/topology.py src/substrate/topologies/best_of_n/__init__.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/topologies/best_of_n/topology.py src/substrate/topologies/best_of_n/__init__.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/topologies/best_of_n/topology.py src/substrate/topologies/best_of_n/__init__.py` returns 0
+- `uv run --locked --extra dev --python 3.12 mypy src/substrate/topologies/best_of_n/topology.py src/substrate/topologies/best_of_n/__init__.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "topologies/best_of_n/topology.py or topologies/best_of_n/__init__.py"` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/agents/patterns -m "not realmodel"` returns 0
 
 ## observation contract
 
@@ -140,11 +160,11 @@ None; the card changes no behavior.
 
 ## done criteria
 
-Both modules open with their one sentence, the package names no `_support` module, and the checks above exit 0.
+`__init__.py` defines nothing and lists the six names, `topology.py` holds the old definitions unchanged, and the checks above exit 0.
 
 ## notes
 
-None.
+The form ("Package faces") places the topology in `topology.py`, as `tool_loop/` has. A `git grep` over both repositories finds no import of `VERDICTS` or of a private name from the package, and no check that reads `best_of_n/__init__.py` from disk.
 
 ## self-review checklist
 

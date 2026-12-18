@@ -160,12 +160,17 @@ def read_project_lint(text: str) -> dict[str, dict[str, list[str]]]:
     return tomllib.loads(text)["tool"]["ruff"]["lint"]
 
 
+def read_enabled_codes(settings: str) -> set[str]:
+    enabled = settings.partition("linter.rules.enabled = [\n")[2].partition("\n]")[0]
+    return set(re.findall(r"\(([A-Z]+[0-9]+)\)", enabled))
+
+
 old_form = tomllib.loads(run("git", "show", "HEAD:ruff-form.toml"))["lint"]
 old_project = read_project_lint(run("git", "show", "HEAD:pyproject.toml"))
 new_project = read_project_lint(Path("pyproject.toml").read_text(encoding="utf-8"))
 
 settings = run("ruff", "check", "--show-settings", "src/substrate/utils.py")
-codes_off = set(old_form["extend-select"]) - set(re.findall(r"\(([A-Z]+[0-9]+)\)", settings))
+codes_off = set(old_form["extend-select"]) - read_enabled_codes(settings)
 if codes_off:
     raise SystemExit(f"codes lost in the move: {sorted(codes_off)}")
 

@@ -90,6 +90,8 @@ source_modules = [
   "substrate.exceptions",
 ```
 
+Card 039 put `substrate.producer.exceptions` and `substrate.record.exceptions` further down this list; they stay.
+
 **4.** In the same contract, old:
 
 ```toml

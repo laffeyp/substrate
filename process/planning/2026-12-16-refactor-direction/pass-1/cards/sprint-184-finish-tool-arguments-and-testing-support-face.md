@@ -5,11 +5,11 @@ phase: 1
 pass_kind: architecture
 ---
 
-# Sprint 184 — finish testing_support tool_arguments and the package face
+# Sprint 184 — finish testing_support tool_arguments; the package lists its modules
 
 ## scope
 
-Finish `src/substrate/testing_support/tool_arguments.py` and `src/substrate/testing_support/__init__.py`: each opens with one plain sentence, and the package imports the three names code outside it uses and lists them in `__all__`.
+Finish `src/substrate/testing_support/tool_arguments.py` and `src/substrate/testing_support/__init__.py`: each opens with one plain sentence, and the package, a collection of independent modules, lists its twelve module names in `__all__` and imports none of them.
 
 ## prerequisites
 
@@ -18,10 +18,9 @@ Finish `src/substrate/testing_support/tool_arguments.py` and `src/substrate/test
 ## context_files
 
 - `../sdd-kit-3/AGENTS.md`
+- `../standards/python-form.md`, rule 5
 - `src/substrate/testing_support/tool_arguments.py`
 - `src/substrate/testing_support/__init__.py`
-- `src/substrate/testing_support/assertions.py`
-- `src/substrate/testing_support/calculator.py`
 
 ## signal contract
 
@@ -35,8 +34,8 @@ Finish `src/substrate/testing_support/tool_arguments.py` and `src/substrate/test
 
 ### Invariants
 
-- No module of `record/`, `runtime/`, `models/` or `tools/` imports `substrate.testing_support`, so the face closes no cycle.
-- `from substrate.testing_support import runtime_faults` still gives the module: the face binds no name equal to one of its modules' names.
+- `testing_support/__init__.py` imports nothing, so using one helper loads no other.
+- Every importer names the module it wants, so every import works as before.
 
 ## artifact contract
 
@@ -83,18 +82,29 @@ New:
 ```
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Test helpers substrate ships: record assertions, tool doubles, harness streams and faults."""
+"""Holds the test helpers, each a module that is imported by its own name."""
 
-from .assertions import assert_event, assert_no_event
-from .calculator import CALCULATOR
-
-__all__ = ["CALCULATOR", "assert_event", "assert_no_event"]
+__all__ = [
+    "assertions",
+    "background_task_start",
+    "calculator",
+    "claude_harness_lines",
+    "claude_token_texts",
+    "exception_repr_sites",
+    "harness_stream_replay",
+    "responders",
+    "runtime_faults",
+    "time_budget",
+    "tool_argument_tables",
+    "tool_arguments",
+]
 ```
 
 ### Content assertions
 
-- `uv run --locked --extra dev --python 3.12 python -c "import sys; import substrate.testing_support as p; assert p.__all__ == ['CALCULATOR', 'assert_event', 'assert_no_event'] and all(hasattr(p, n) for n in p.__all__) and 'pytest' not in sys.modules"`
-- `uv run --locked --extra dev --python 3.12 python -c "import types; from substrate.testing_support import runtime_faults; assert isinstance(runtime_faults, types.ModuleType)"`
+- `uv run --locked --extra dev --python 3.12 python -c "import pkgutil, substrate.testing_support as p; assert sorted(m.name for m in pkgutil.iter_modules(p.__path__)) == p.__all__"`
+- `uv run --locked --extra dev --python 3.12 python -c "import sys, substrate.testing_support.calculator; assert 'pytest' not in sys.modules and 'substrate.testing_support.runtime_faults' not in sys.modules"`
+- `sh -c '! grep -qE "^(import|from) " src/substrate/testing_support/__init__.py'`
 - `grep -qxF "\"\"\"Helpers that check a tool's typed arguments: schema, decoding, recorded form and outcome.\"\"\"" src/substrate/testing_support/tool_arguments.py`
 
 ### Command exit codes
@@ -104,7 +114,7 @@ __all__ = ["CALCULATOR", "assert_event", "assert_no_event"]
 - `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/testing_support/tool_arguments.py src/substrate/testing_support/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy src/substrate/testing_support/tool_arguments.py src/substrate/testing_support/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "testing_support/tool_arguments.py or testing_support/__init__.py"` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/agents/tools tests/agents/tool_loop tests/kernel/test_cancel_before_start.py tests/kernel/test_hold_resumed_run_start.py tests/kernel/test_failure_frames.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/agents/tools tests/agents/tool_loop tests/kernel/test_cancel_before_start.py tests/kernel/test_hold_resumed_run_start.py` returns 0
 
 ## observation contract
 
@@ -112,11 +122,11 @@ None; the card changes no behavior.
 
 ## done criteria
 
-The package imports and lists its three public names without importing `pytest`, and the checks above exit 0.
+The package states its twelve modules and loads none of them, and the checks above exit 0.
 
 ## notes
 
-Outside the package and the tests, only `CALCULATOR` (`examples/tool_loop/calculator.py` and two substrate-ui scripts), `assert_event` and `assert_no_event` (substrate-ui's `substrate_boundary.py`) are imported. Every other name is used by tests alone and stays at its module path, where they import it. `calculator.py` already meets the form and gets no card.
+The one name imported from the package itself, in either repository, is `runtime_faults`, which is a module: `from substrate.testing_support import runtime_faults` loads it. Every other importer names a module path. The shipped example `examples/tool_loop/calculator.py` imports `substrate.testing_support.calculator`, and so needs no `pytest`. `calculator.py` already meets the form and gets no card.
 
 ## self-review checklist
 

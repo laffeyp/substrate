@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Create `src/substrate/examples/conversation/instruments/exceptions.py` holding `ScoringError`, and make `scoring.py` import it from there. The property to check: `ScoringError.__module__` is `substrate.examples.conversation.instruments.exceptions`, and `scoring.py` defines no exception class.
+Create `src/substrate/examples/conversation/instruments/exceptions.py` holding `ScoringError`, make `scoring.py` import it from there, and replace `scoring.py`'s docstring with one plain sentence. The property to check: `ScoringError.__module__` is `substrate.examples.conversation.instruments.exceptions`, and `scoring.py` defines no exception class.
 
 ## prerequisites
 
@@ -57,7 +57,32 @@ class ScoringError(Exception):
 
 ### Files modified
 
-- `src/substrate/examples/conversation/instruments/scoring.py`, lines 20–31. Old:
+- `src/substrate/examples/conversation/instruments/scoring.py`, lines 3–16. Old:
+
+```python
+"""Proper scoring rules for participant confidence claims (lifted from the precursor).
+
+A conversation speaker that attaches a probability to a claim is making a forecast. Without a
+payoff tied to calibration those numbers are *cheap talk* (Crawford & Sobel 1982): a rational
+reader ignores them. A scoring rule fixes that — it is *proper* iff a calibrated reporter
+minimises their expected loss by reporting their true belief (Brier 1950, Good 1952, Selten
+1998). Score a speaker's round-N confidence claims against what round N+1 observed, accumulate
+across the conversation, and suddenly calibration pays.
+
+Three proper rules ship, lower-is-better and normalised so the measurement layer compares runs
+without per-rule sign handling: Brier (quadratic, symmetric), LogLoss (penalises overconfident
+errors sharply), Spherical (between the two). Adding a rule is one class + one registry entry.
+Pure — no LLM, no I/O — so it is fully deterministic and unit-testable.
+"""
+```
+
+New:
+
+```python
+"""Defines three proper scoring rules for confidence claims, and selects one by name."""
+```
+
+- The same file, lines 20–31 as they stand before the edit above. Old:
 
 ```python
 import math
@@ -92,6 +117,7 @@ class Prediction:
 ### Content assertions
 
 - `sh -c "! grep -q '^class ScoringError' src/substrate/examples/conversation/instruments/scoring.py"`
+- `sh -c "! grep -q 'precursor' src/substrate/examples/conversation/instruments/scoring.py"`
 - `grep -qx 'class ScoringError(Exception):' src/substrate/examples/conversation/instruments/exceptions.py`
 
 ### Command exit codes
@@ -109,7 +135,7 @@ The scoring error is defined in the instruments package's errors module, and the
 
 ## notes
 
-`scoring.py`'s docstring stays: the form's docstring list does not name the module, and it passes the structure test and `D400`.
+`scoring.py`'s docstring goes because its first line is a heading, not a sentence, and "lifted from the precursor" is history (rule 8).
 
 ## self-review checklist
 

@@ -64,7 +64,7 @@ The 43 tracked Python files under `scripts/` and `tests/examples/`, read at `049
 
 - `scripts/agent_arena.py`: "Run the tool-loop agent WILD in a disposable container, to surface crashes and edge cases." Line 85 prints the whole docstring as its `--help` text.
 - `scripts/diff_regenerated_records.py`: "Prove the committed CI-mode records are what their CI configurations still write."
-- `scripts/gen_fixture_records.py`: "Write the committed records of the record tests' own topologies." It imports `tests.record.support`, which stays in place until the closing cards move the test folders.
+- `scripts/gen_fixture_records.py`: "Write the committed records of the record tests' own topologies." Card 274 (tests-record) renames the module it imports, `tests/record/support.py`, to `record_topologies.py`, and changes the import.
 - `scripts/strip_comments.py`: "Remove every comment but the one at the top of a file, and check that the code is unchanged." It says a `NOTE:` block is "kept until a card removes it", which describes what the script does and cites no number.
 - `scripts/wrap_comments.py`: "Wrap comments and docstrings at 100 columns, in place."
 

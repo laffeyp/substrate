@@ -1,6 +1,6 @@
-# Deck: `examples` (cards 141–162; 163–170 unused)
+# Deck: `examples` (cards 141–165; 166–170 unused)
 
-The 32 files of the group in `CHUNKS.md`, read at `049546fe`. 22 cards; 23 of the 32 files change; 9 meet the form.
+The 32 files of the group in `CHUNKS.md`, read at `049546fe`. 25 cards; 29 of the 32 files change; 3 meet the form.
 
 ## What pass 1 asks of these files
 
@@ -18,19 +18,19 @@ From the plan, pass 1, and the form: package faces, errors modules, names import
 | `conversation/__init__.py` | 144 |
 | `conversation/engine.py` | 143 |
 | `conversation/instruments/__init__.py` | 142 |
-| `conversation/instruments/common_ground.py` | meets the form |
-| `conversation/instruments/grader.py` | meets the form |
-| `conversation/instruments/repair.py` | meets the form |
+| `conversation/instruments/common_ground.py` | 163 |
+| `conversation/instruments/grader.py` | 163 |
+| `conversation/instruments/repair.py` | 164 |
 | `conversation/instruments/scoring.py` | 141, which creates `conversation/instruments/exceptions.py` |
 | `conversation/score.py` | 145 |
 | `debate.py` | 146 |
-| `fanout_review.py` | meets the form |
+| `fanout_review.py` | 165 |
 | `game_of_life.py` | 151 |
 | `intel_asymmetry.py` | 147 |
 | `manifests/best_of_n_verified.bundle/per-turn.md` | 161 (removed) |
 | `manifests/code_review.bundle/per-turn.md` | meets the form: 51 bytes, not empty |
 | `manifests/research_sweep.bundle/per-turn.md` | 161 (removed) |
-| `natural_conversation.py` | meets the form |
+| `natural_conversation.py` | 165 |
 | `pair_coding.py` | 152 |
 | `prisoners_dilemma.py` | 148 |
 | `recursive_decomposition.py` | 153 |
@@ -40,10 +40,10 @@ From the plan, pass 1, and the form: package faces, errors modules, names import
 | `spec_references/ensemble.py` | 156 |
 | `spec_references/pipeline.py` | 157 |
 | `spec_references/walkthrough.py` | 158 |
-| `tool_loop/calculator.py` | meets the form once card 160 creates `tool_loop/__init__.py`, which clears its one finding, `INP001` |
+| `tool_loop/calculator.py` | 160, which also creates `tool_loop/__init__.py` and so clears `INP001` |
 | `tests/test_installed_public_examples.py` | 161 |
 
-"Meets the form" for a module means: it passes `pytest tests/test_structure.py --runxfail -k <path>` and `ruff check --config ruff-form.toml <path>` today (`calculator.py` as noted), the form's docstring list does not name it, its docstring names no missing path, and it imports nothing from `_support` and no error class.
+"Meets the form" for a module means: it passes `pytest tests/test_structure.py --runxfail -k <path>` and `ruff check --config ruff-form.toml <path>` today, its docstring opens with a sentence that its code bears out, the form's docstring list does not name it, and it imports nothing from `_support` and no error class. Two modules do: `best_of_n_verified.py` and `research_sweep.py`.
 
 ## Cards
 
@@ -68,9 +68,25 @@ From the plan, pass 1, and the form: package faces, errors modules, names import
 | 157 | `spec_references/pipeline.py` | finish | 001, 012, 028 |
 | 158 | `spec_references/walkthrough.py` | finish | 012 |
 | 159 | `spec_references/__init__.py` | finish | 155, 156, 157 |
-| 160 | `tool_loop/__init__.py` (new) | finish | none |
+| 160 | `tool_loop/__init__.py` (new), `tool_loop/calculator.py` | finish | none |
 | 161 | two `per-turn.md` files removed, `tests/test_installed_public_examples.py` | remove | none |
 | 162 | `__init__.py` | finish | 160 |
+| 163 | `conversation/instruments/common_ground.py`, `conversation/instruments/grader.py` | finish | none |
+| 164 | `conversation/instruments/repair.py` | finish | none |
+| 165 | `natural_conversation.py`, `fanout_review.py` | finish | none |
+
+## What each face names
+
+By the form ("Package faces") and rule 11: the names code outside the package imports, tests aside; the types those take or return; the package's errors. Found by `git grep` in both repositories.
+
+| Face | Names | Left out, used only in the package or its tests |
+| --- | --- | --- |
+| `conversation/instruments/` (142) | 11 | `REGISTRY`, `REPAIR_MISALIGNED`, the three rule classes, `Outcome`, `Prediction` |
+| `conversation/` (144) | 7 | `Converged`, `TURN_MAX_TOKENS` |
+| `spec_references/` (159) | 5 | 18, among them `MAX_RETRIES`, `member`, `make_adjudicator` and every event type but `OperatorOverride` |
+| `tool_loop/` (160) | `calculator`, the module | all four names of `calculator.py`: only tests import them, through the module |
+
+`REPAIR_CONTRADICTION` is used by nothing, and card 164 deletes it.
 
 ## The face of `examples/`
 
@@ -102,14 +118,15 @@ What the carded faces do load that was not loaded before:
 
 - Card 144: `conversation.score` and the `conversation.instruments` modules also load `engine.py`, and with it `models.deterministic_responder` and the Ollama adapter. None of them is an example. The four conversation examples load `engine.py` already.
 - Card 159: `codesynth` also loads `models.model_call`, which is no adapter.
-- Card 160: nothing.
+- Card 160: nothing; the face imports nothing.
 
 ## Other points
 
 - **`httpx`.** It stays imported inside the functions of `models/ollama/connection.py` (the form, "Tooling, as installed"), so every example that imports the Ollama adapter at its top still loads without `httpx`.
 - **Commands keep their usage.** `conversation/score.py` (145) and `spec_references/walkthrough.py` (158) are commands, so their docstrings hold the usage below the sentence, checked against the code (rule 8, PEP 257).
-- **Docstrings the form's list does not name.** `debate.py` and `score.py` get cards because their docstrings name paths that do not exist (`../conversation.py`; `examples.conversation.score`).
-- **`walkthrough.py:185`** prints a usage line with `python -m examples.spec_references.walkthrough`, a path that does not exist. It is program output, not a docstring, so card 158 leaves it.
+- **Docstrings the form's list does not name.** `debate.py` and `score.py` get cards because their docstrings name paths that do not exist (`../conversation.py`; `examples.conversation.score`). `scoring.py` (141), `calculator.py` (160), `natural_conversation.py` and `fanout_review.py` (165) open with a heading, not a sentence. `common_ground.py`, `grader.py` (163) and `repair.py` (164) describe a model's judgment that the code discards.
+- **`walkthrough.py:185`** prints a usage line with a path that does not exist; card 158 corrects it to match the docstring. Nothing tests the old text.
+- **`walkthrough_model_step`** in `calculator.py`, with `WALKTHROUGH_MODEL` and `WALKTHROUGH_TASK`, is called by nothing in either repository. No card deletes it: it is a public function, and pass 1 keeps public names.
 
 ## Searches, at `049546fe`
 

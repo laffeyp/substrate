@@ -13,7 +13,7 @@ Move `src/substrate/bus.py` to `src/substrate/bus/bus.py` and create `src/substr
 
 ## prerequisites
 
-- 003, 012
+- 002, 012
 
 ## context_files
 
@@ -147,7 +147,7 @@ Not required: `pass_kind: architecture`, no behavior changes.
 
 ## notes
 
-**Card 221 follows this card directly.** `tests/kernel/test_errors_name_the_value.py:95` reads `bus.py` from disk and fails from this card until 221 points it at `bus/bus.py`, so this card does not run that file. Cards 003 and 012, which 221 also needs, are built before this one. Card 035 finishes both files, and adds `ReentrantAppendError` to the face. `pyproject.toml` needs no change: its contracts name `substrate.bus`, which is now the package.
+**Card 221 follows this card directly.** `tests/kernel/test_errors_name_the_value.py:95` reads `bus.py` from disk and fails from this card until 221 points it at `bus/bus.py`, so this card does not run that file. Cards 002 and 012, which 221 also needs, are built before this one. Card 035 finishes both files, and adds `ReentrantAppendError` to the face. `pyproject.toml` needs no change: its contracts name `substrate.bus`, which is now the package.
 
 ## self-review checklist
 

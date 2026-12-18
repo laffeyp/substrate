@@ -16,6 +16,7 @@ Finish `src/substrate/topologies/tool_loop/tool_runner.py` and `src/substrate/to
 - 002 (moves `describe_error` into `src/substrate/utils.py`)
 - 008 (moves `canonical_bytes` into `src/substrate/encoding.py`)
 - 028 (defines `ViewName` in `src/substrate/view/definition.py`)
+- 114 (creates `src/substrate/tools/utils.py` with `resolve_path`)
 
 ## context_files
 
@@ -23,6 +24,7 @@ Finish `src/substrate/topologies/tool_loop/tool_runner.py` and `src/substrate/to
 - `src/substrate/topologies/tool_loop/tool_runner.py`
 - `src/substrate/topologies/tool_loop/topology.py`
 - `src/substrate/encoding.py`
+- `src/substrate/tools/utils.py`
 - `src/substrate/utils.py`
 - `src/substrate/view/definition.py`
 
@@ -53,9 +55,21 @@ Finish `src/substrate/topologies/tool_loop/tool_runner.py` and `src/substrate/to
 
 ### Edits
 
-**`src/substrate/topologies/tool_loop/tool_runner.py`**, lines 26–27. Old:
+**`src/substrate/topologies/tool_loop/tool_runner.py`**, lines 14–27. Old:
 
 ```
+from substrate.tools.tool import (
+    TOOL_NAME_READ_FILE,
+    TOOL_NAME_WRITE_FILE,
+    Tool,
+    ToolContext,
+    resolve_path,
+)
+from substrate.tools.tool_arguments import (
+    ARGUMENT_ERROR_KEY,
+    decode_arguments,
+    required_parameters,
+)
 from substrate._support.encoding import canonical_bytes
 from substrate._support.errors import describe_error
 ```
@@ -63,6 +77,18 @@ from substrate._support.errors import describe_error
 New:
 
 ```
+from substrate.tools.tool import (
+    TOOL_NAME_READ_FILE,
+    TOOL_NAME_WRITE_FILE,
+    Tool,
+    ToolContext,
+)
+from substrate.tools.tool_arguments import (
+    ARGUMENT_ERROR_KEY,
+    decode_arguments,
+    required_parameters,
+)
+from substrate.tools.utils import resolve_path
 from substrate.encoding import canonical_bytes
 from substrate.utils import describe_error
 ```
@@ -96,6 +122,8 @@ from substrate.view.definition import View, ViewName
 
 - `sh -c '! grep -q "_support" src/substrate/topologies/tool_loop/tool_runner.py src/substrate/topologies/tool_loop/topology.py'`
 - `grep -qx 'from substrate.view.definition import View, ViewName' src/substrate/topologies/tool_loop/topology.py`
+
+- `grep -qx 'from substrate.tools.utils import resolve_path' src/substrate/topologies/tool_loop/tool_runner.py`
 
 ### Command exit codes
 

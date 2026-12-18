@@ -35,7 +35,7 @@ pass_kind: architecture
 ### Invariants
 
 - no line below the imports changes, so every opening frame is unchanged
-- `record/read_model.py` and `view/definition.py` import neither of these modules; no cycle
+- `record/read_model.py`, `view/definition.py` and `runtime/lifecycle_events.py` import neither of these modules; no cycle
 
 ## artifact contract
 
@@ -109,10 +109,11 @@ from ..event.kinds import (
     RUN_STARTED,
     TRIGGER_FIRED,
 )
-from ..record.read_model import INITIAL_TRIGGER_ID, Record
+from ..record.read_model import Record
 from ..topology.registration import InitialReg
 from ..utils import describe_error
 from ..view.definition import ViewShape
+from .lifecycle_events import INITIAL_TRIGGER_ID
 from .producer_input import producer_input
 ```
 

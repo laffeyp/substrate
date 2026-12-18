@@ -68,7 +68,7 @@ component, §17); a two-level fan-out keeps directories small.
 New:
 
 ```python
-"""The run record's content-addressed store for payloads over the blob threshold."""
+"""The run record's content-addressed store for oversized payloads and images."""
 ```
 
 `src/substrate/record/blobstore.py`, lines 20–22 as card 078 leaves them, old:
@@ -76,7 +76,7 @@ New:
 ```python
 from .._support.errors import CRCMismatchError
 from ..event import BlobRef
-from .utils import fsync_dir as fsync_dir
+from .utils import fsync_dir as fsync_dir, read_all
 ```
 
 New:
@@ -84,7 +84,7 @@ New:
 ```python
 from ..event import BlobRef
 from ..exceptions import CRCMismatchError
-from .utils import fsync_dir
+from .utils import fsync_dir, read_all
 ```
 
 `src/substrate/record/framing.py`, lines 3–21, old:

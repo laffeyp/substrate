@@ -13,7 +13,8 @@ Finish `src/substrate/tools/__init__.py`: it opens with one plain sentence, impo
 
 ## prerequisites
 
-- 113, which creates `src/substrate/tools/exceptions.py`
+- 113 (creates `src/substrate/tools/exceptions.py`)
+- 114 (creates `src/substrate/tools/utils.py`)
 
 ## context_files
 
@@ -56,7 +57,7 @@ none
 new:
 
 ```python
-"""Exports what a tool is to a model's loop, the tools a model acts with, and their arguments."""
+"""Exports the `Tool` type, the suite and inspect builders, the task table and argument helpers."""
 
 from substrate.tools.background_tasks import Task, TaskStatus, TaskTable
 from substrate.tools.exceptions import ToolCancelled
@@ -73,9 +74,6 @@ from substrate.tools.tool import (
     TOOL_NAME_WRITE_FILE,
     Tool,
     ToolContext,
-    positive_integer,
-    require_argument,
-    resolve_path,
 )
 from substrate.tools.tool_arguments import (
     ARGUMENT_ERROR_KEY,
@@ -87,6 +85,7 @@ from substrate.tools.tool_arguments import (
     parse_tool_call,
     required_parameters,
 )
+from substrate.tools.utils import positive_integer, require_argument, resolve_path
 
 __all__ = [
     "ARGUMENT_ERROR_KEY",
@@ -142,7 +141,7 @@ Each returns 0. `RUN` stands for `uv run --locked --extra dev --python 3.12`.
 
 ## notes
 
-- `__all__` holds the names that code outside `tools/` imports and that are not tests (`src/substrate/topologies`, `src/substrate/testing_support`, `research/`, `scripts/`, substrate-ui); `Task`, which the public methods of `TaskTable` take and return; and `ToolCancelled`, the package's error.
+- `__all__` holds the names that code outside `tools/` imports and that are not tests (`src/substrate/topologies`, `src/substrate/testing_support`, `research/`, `scripts/`, substrate-ui); `Task`, which the public methods of `TaskTable` take and return; and `ToolCancelled`, the package's error. `as_boolean` is left out: outside `tools/` only tests import it.
 - The face reaches `substrate.record` and `substrate.models.token_count` (through `record_tools.py`). Neither `record/` nor `models/` imports `tools`, so no cycle closes.
 
 ## self-review checklist

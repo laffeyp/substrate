@@ -59,7 +59,7 @@ pass_kind: architecture
 New:
 
 ```python
-"""Firing: evaluates the Predicate of each matching Trigger and schedules its Producer."""
+"""Firing: evaluates the matching Triggers' Predicates and schedules the Producers they start."""
 ```
 
 `src/substrate/runtime/trigger_firing.py`, lines 13–19, old:

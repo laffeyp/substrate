@@ -113,7 +113,7 @@ The 14 files sit in `tests/tools/`, 275 tests are collected, and all pass.
 
 ## notes
 
-`test_tool_schemas.py` reads its pinned schemas through `tests/support/tool_bytes.py`, which does not move. The four tables are read when the modules are imported, so a wrong depth stops collection.
+`test_tool_schemas.py` reads its pinned schemas through `tests/support/tool_schemas.py`, which does not move. The four tables are read when the modules are imported, so a wrong depth stops collection.
 
 ## self-review checklist
 

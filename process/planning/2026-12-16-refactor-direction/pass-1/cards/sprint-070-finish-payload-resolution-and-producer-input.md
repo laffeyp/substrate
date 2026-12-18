@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 003, 004, 009, 012, 019
+- 004, 008, 009, 012, 019
 
 ## context_files
 
@@ -66,7 +66,7 @@ state of its own; the one side effect is `RecordWriter.put_blob`."""
 New:
 
 ```python
-"""How a message off the Bus inbox becomes a frame: its kind, schema, producer and payloads."""
+"""How a message the Bus processes becomes a frame: its kind, schema, producer and payloads."""
 ```
 
 `src/substrate/runtime/payload_resolution.py`, lines 19–25 as card 019 leaves them, old:
@@ -85,8 +85,7 @@ New:
 
 ```python
 from ..encoding import InvalidReason, SafeCanonical, safe_raw, try_canonical
-from ..event.kinds import LIFECYCLE_SCHEMA_VERSION, PRODUCER_EMITTED_INVALID
-from ..utils import is_reserved
+from ..event.kinds import LIFECYCLE_SCHEMA_VERSION, PRODUCER_EMITTED_INVALID, is_reserved
 ```
 
 `src/substrate/runtime/producer_input.py`, lines 12–15, old:

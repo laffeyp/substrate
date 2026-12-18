@@ -34,7 +34,7 @@ Move `TriggerContext` from `src/substrate/_support/contracts.py` to `src/substra
 
 ### Invariants
 
-- `trigger/__init__.py` keeps exactly its eleven names; `TriggerContext` is not one
+- `trigger/__init__.py` does not change here; card 048 adds `TriggerContext` to it, and `tests/kernel/test_typed_topology.py` asserts its exact names until then
 - `trigger/context.py` imports `event` and `route` at run time; `route` imports only `utils`; no cycle
 
 ## artifact contract

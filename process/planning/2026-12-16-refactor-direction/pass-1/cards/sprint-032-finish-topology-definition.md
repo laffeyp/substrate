@@ -13,7 +13,7 @@ Move `_wire_kind` from `src/substrate/_support/names.py` to `src/substrate/topol
 
 ## prerequisites
 
-- 003, 030, 031
+- 002, 012, 030, 031
 
 ## context_files
 
@@ -111,6 +111,7 @@ from typing import Any
 import msgspec as _msgspec
 
 from ..event import Subscription as _Subscription
+from ..event.kinds import is_reserved as _is_reserved
 from ..exceptions import RegistrationError
 from ..producer.definition import Body as _Body, EmbeddedShape, Producer as _Producer
 from ..route import Route as _Route
@@ -123,7 +124,7 @@ from ..trigger import (
     WhileTrue as _WhileTrue,
 )
 from ..trigger.context import Ctx as _Ctx
-from ..utils import describe_error as _describe_error, is_reserved as _is_reserved
+from ..utils import describe_error as _describe_error
 from ..view.definition import View as _View
 from .registration import InitialReg, ProducerKindReg, Registration, RouteReg, TriggerReg
 ```
@@ -230,7 +231,7 @@ Not required: `pass_kind: architecture`, no behavior changes.
 
 ## notes
 
-`tests/kernel/test_external_event.py` imports `RegistrationError` from `substrate.topology.definition`; the name stays bound there.
+`tests/kernel/test_external_event.py` imports `RegistrationError` from `substrate.topology.definition`; the name stays bound there. The underscored import aliases stay: the module's body uses them throughout, and pass 1 keeps the bodies it finds.
 
 ## self-review checklist
 

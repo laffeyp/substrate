@@ -74,7 +74,7 @@ differ).
 New:
 
 ```python
-"""A writer and a vulnerability finder refine an artifact, for a bounded number of attempts."""
+"""A writer revises an artifact after each flaw a finder names, for a set number of attempts."""
 ```
 
 - The same file, lines 35–37 as they stand before the edit above. Old:

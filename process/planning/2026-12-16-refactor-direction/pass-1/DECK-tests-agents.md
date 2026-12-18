@@ -39,7 +39,7 @@ Every card is of kind `finish` and changes two files.
 | 296 | `models/test_metering.py`, `models/test_model_request.py` | docstrings | none |
 | 297 | `models/test_respond_seam.py`, `models/test_responder_protocol.py` | docstrings | none |
 | 298 | `models/test_ollama_connection.py`, `models/test_ollama_request.py` | docstrings; `ProviderStatusError`, `IntrospectionUnavailable` from `substrate.models.exceptions` | 171, 172 |
-| 299 | `models/test_ollama_context_tokens.py`, `models/test_ollama_context_truncation_real_model.py` | docstrings; `ContextLengthUnknown` from `substrate.models.exceptions` | 171, 172 |
+| 299 | `models/test_ollama_context_tokens.py`, `models/test_ollama_context_truncation_real_model.py` | docstrings; `ContextLengthUnknown` from `substrate.models.exceptions` | 172 |
 | 300 | `models/test_ollama_stream.py`, `models/test_ollama_stream_tools.py` | docstrings | none |
 | 301 | `models/test_ollama_reasoning_effort.py`, `models/test_stream_parsers_reasoning.py` | docstrings | none |
 | 302 | `models/test_stream_parsers.py`, `test_token_count.py` | docstrings; `HarnessStreamError` from `substrate.models.command_line.exceptions` | 175 |
@@ -69,8 +69,14 @@ Card 002 puts `describe_error` in `utils.py`, 008 creates `encoding.py`, 113 cre
 | `tool_loop/test_model_step_wrap_up.py` | `ruff check --config ruff-form.toml` exits 0; the docstring is one sentence with no history; no `_support` import |
 | `tools/test_bash_environment.py` | the same three |
 
+On 2026-12-18 both docstrings were read again for history told in plain words (precursor, the old, used to, next step, former, no longer); neither holds any.
+
 ## Cross-package
 
 - No card changes a file outside `tests/agents/`.
+- The form of 2026-12-18 renames or moves three things these tests name, and no card here follows yet, because no card that makes the change existed when this was written:
+  - `topologies/coding_flow/__init__.py` gives its topology to `coding_flow/topology.py`. `patterns/test_coding_flow.py:208` passes the path `topologies/coding_flow/__init__.py` to `sites_writing_a_repr`; once that file is only a face the test passes without reading the topology, so the path must become `topologies/coding_flow/topology.py`. `patterns/test_coding_flow_drafter_failure.py:16` imports the private `_drafter_body`, and `patterns/test_coding_flow.py:16–20` and `patterns/test_coding_flow_declared.py:13` import `ci_responders`, from the package.
+  - `tests/support/tool_bytes.py` becomes `tool_schemas.py`. Four files import `GOLDEN_SCHEMAS` from it: `tools/test_argument_decode.py:20`, `tools/test_fetch_and_calculator_arguments.py:19`, `tools/test_read_tool_arguments.py:27`, `tools/test_tool_schemas.py:17`.
+  - `positive_integer`, `as_boolean` and `resolve_path` go to `tools/utils.py`. `tools/test_argument_decode.py:47` and `tools/test_read_tool_arguments.py:39` import them from `tools/tool.py`, which re-exports them until pass 5, so both keep working.
 - Five files import an error class the form moves. Cards 295, 298, 299, 302 and 312 change each import to the class's home, as `WRITER.md` asks since `bdc68750`. A `git grep` of every error class in the form over `tests/agents` finds no sixth. Card 171 creates `models/exceptions.py` with `ProviderStatusError` alone. Cards 298 and 299 also wait for 172, which moves `IntrospectionUnavailable` and `ContextLengthUnknown` there, and card 295 also waits for 173, which moves `ProviderRateLimited`; before those cards the new imports fail.
 - For the `close` cards that move the folders: six files reach `tests/golden` or `tests/fixtures` by counting parent folders. Four move from `tests/agents/tools/` to `tests/tools/`, one level up, so `parents[2]` must become `parents[1]`: `tools/test_bash_arguments.py:73`, `tools/test_edit_and_write_arguments.py:52`, `tools/test_fetch_and_calculator_arguments.py:60`, `tools/test_read_tool_arguments.py:111`. Two keep their depth and their line: `patterns/test_code_review_declared.py:26` (to `tests/topologies/code_review/`) and `tool_loop/test_tool_loop_declared.py:35` (to `tests/topologies/tool_loop/`).

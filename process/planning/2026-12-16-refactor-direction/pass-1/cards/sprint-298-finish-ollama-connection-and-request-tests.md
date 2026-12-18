@@ -13,8 +13,8 @@ Finish `tests/agents/models/test_ollama_connection.py` and `tests/agents/models/
 
 ## prerequisites
 
-- 171 (creates `src/substrate/models/exceptions.py`)
-- 172 (`model_capabilities.py` takes `IntrospectionUnavailable` from that module)
+- 171 (creates `src/substrate/models/exceptions.py` with `ProviderStatusError`)
+- 172 (moves `IntrospectionUnavailable` there)
 
 ## context_files
 
@@ -120,7 +120,7 @@ Each module opens with its one sentence, and the checks above exit 0.
 
 ## notes
 
-`mypy` covers only `src/substrate`, so it does not run here. Between cards 171 and 172, `model_capabilities.py` still defines its own `IntrospectionUnavailable`, which `ollama/connection.py` raises, so this card waits for 172.
+`mypy` covers only `src/substrate`, so it does not run here. `IntrospectionUnavailable` is not in `exceptions.py` until card 172, so this card waits for it.
 
 ## self-review checklist
 

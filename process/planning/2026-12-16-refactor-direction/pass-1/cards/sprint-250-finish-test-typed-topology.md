@@ -9,11 +9,11 @@ pass_kind: architecture
 
 ## scope
 
-`tests/kernel/test_typed_topology.py` puts `context.Ctx` into the predicate module's namespace before it reads `predicate.Predicate.__value__`, and opens with one sentence saying what it tests.
+`tests/kernel/test_typed_topology.py` puts `context.Ctx` into the predicate module's namespace before it reads `predicate.Predicate.__value__`, expects the two names the `trigger` face gains, `TriggerContext` and `TriggerId`, and opens with one sentence saying what it tests.
 
 ## prerequisites
 
-- 048 (moves the `Ctx` import in `src/substrate/predicate/definition.py` under `if TYPE_CHECKING:`). This card follows it directly.
+- 048 (moves the `Ctx` import in `src/substrate/predicate/definition.py` under `if TYPE_CHECKING:`, and adds `TriggerContext` and `TriggerId` to `src/substrate/trigger/__init__.py`). This card follows it directly.
 
 ## context_files
 
@@ -31,7 +31,7 @@ pass_kind: architecture
 
 ### Invariants
 
-- The three assertions on the `Predicate` alias stay, and so does every other assertion in the file.
+- The three assertions on the `Predicate` alias stay, and so does every other assertion in the file. The face is still compared with an exact set, and each name with the object its module defines.
 
 ## artifact contract
 
@@ -67,7 +67,32 @@ New:
 """Tests the typed Topology declaration: imports, mypy checks, frozen fields and Route forms."""
 ```
 
-Lines 93–95, old:
+Lines 83–89, old:
+
+```python
+expected = {
+    "Trigger", "Ctx", "Predicate", "Once", "PerEvent", "PerKey", "WhileTrue",
+    "Logical", "WallClock", "Cooldown", "FiringPolicy",
+}
+assert set(facade.__all__) == expected
+for name in expected:
+    owner = context if name == "Ctx" else predicate if name == "Predicate" else definition
+```
+
+New:
+
+```python
+expected = {
+    "Trigger", "Ctx", "Predicate", "Once", "PerEvent", "PerKey", "WhileTrue",
+    "Logical", "WallClock", "Cooldown", "FiringPolicy", "TriggerContext", "TriggerId",
+}
+owners = {"Ctx": context, "TriggerContext": context, "Predicate": predicate}
+assert set(facade.__all__) == expected
+for name in expected:
+    owner = owners.get(name, definition)
+```
+
+Lines 93–95 of the file before this card, old:
 
 ```python
 arguments, result = get_args(predicate.Predicate.__value__)
@@ -87,6 +112,7 @@ assert result is bool
 ### Content assertions
 
 - `grep -qxF '"""Tests the typed Topology declaration: imports, mypy checks, frozen fields and Route forms."""' tests/kernel/test_typed_topology.py` returns 0
+- `grep -qF '"FiringPolicy", "TriggerContext", "TriggerId",' tests/kernel/test_typed_topology.py` returns 0
 - `grep -qxF 'predicate.Ctx = context.Ctx' tests/kernel/test_typed_topology.py` returns 0
 - `grep -qxF 'assert get_origin(arguments[0]) is context.Ctx' tests/kernel/test_typed_topology.py` returns 0
 - `grep -qxF 'assert result is bool' tests/kernel/test_typed_topology.py` returns 0
@@ -104,11 +130,11 @@ Not required: `pass_kind: architecture`, no behavior changes.
 
 ## done criteria
 
-The file opens with its sentence, the alias test sets `Ctx` first, and all its tests pass.
+The file opens with its sentence, the alias test sets `Ctx` first, the face's thirteen names are checked, and all its tests pass.
 
 ## notes
 
-Lines 93–95 are inside the `script` string of `test_trigger_import_orders_and_exports`, so the new line has no indent. The alias is evaluated when it is read, in the namespace of `predicate/definition.py`; with `Ctx` imported only for type checking, reading it without the new line raises `NameError`.
+Lines 83–95 are inside the `script` string of `test_trigger_import_orders_and_exports`, so the new lines have no indent. The alias is evaluated when it is read, in the namespace of `predicate/definition.py`; with `Ctx` imported only for type checking, reading it without the new line raises `NameError`.
 
 ## self-review checklist
 

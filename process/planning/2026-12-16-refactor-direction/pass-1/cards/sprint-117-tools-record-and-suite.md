@@ -9,11 +9,11 @@ pass_kind: architecture
 
 ## scope
 
-Finish `src/substrate/tools/record_tools.py` and `src/substrate/tools/suite.py`: each opens with one plain sentence. Verifiable property: both modules pass the structure test and the form lint.
+Finish `src/substrate/tools/record_tools.py` and `src/substrate/tools/suite.py`: each opens with one plain sentence, and `record_tools.py` imports the argument helpers from `tools/utils.py`. Verifiable property: both modules pass the structure test and the form lint.
 
 ## prerequisites
 
-- none
+- 114 (creates `src/substrate/tools/utils.py`)
 
 ## context_files
 
@@ -33,7 +33,7 @@ none — behavior-preserving
 
 ### Invariants
 
-- No line below the module docstring changes.
+- Below the module docstrings, only import lines change.
 
 ## artifact contract
 
@@ -63,7 +63,26 @@ new:
 """Defines the `inspect_record` tool, with which a model reads a run record a page at a time."""
 ```
 
-**2.** `src/substrate/tools/suite.py`, lines 2–6, old:
+**2.** `src/substrate/tools/record_tools.py`, lines 22–28, old:
+
+```python
+from substrate.tools.tool import (
+    TOOL_NAME_INSPECT_RECORD,
+    Tool,
+    ToolContext,
+    positive_integer,
+    require_argument,
+)
+```
+
+new:
+
+```python
+from substrate.tools.tool import TOOL_NAME_INSPECT_RECORD, Tool, ToolContext
+from substrate.tools.utils import positive_integer, require_argument
+```
+
+**3.** `src/substrate/tools/suite.py`, lines 2–6, old:
 
 ```python
 # Copyright (C) 2026 Peter Laffey
@@ -87,6 +106,7 @@ from functools import partial
 ### Content assertions
 
 - `grep -q '^"""Defines the .inspect_record. tool' src/substrate/tools/record_tools.py`
+- `grep -qx 'from substrate.tools.utils import positive_integer, require_argument' src/substrate/tools/record_tools.py`
 - `grep -q '^"""Builds the suite of file, image, web and shell tools' src/substrate/tools/suite.py`
 
 ### Command exit codes
