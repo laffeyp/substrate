@@ -1,20 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 199d observation contract: end-to-end fire of `_backend_topology_with_grade`
-against a real Runtime + real Docker grader.
-
-The four shape tests in `test_container_solve_and_grade_arm.py` prove the topology
-declares `solve` + `grader` producer kinds, the trigger fires on `SelectedPatch`, and
-the termination waits for `GradeResult`. This test proves BEHAVIOR: a stub solve emits
-`SelectedPatch`, the grader fires against a real SWE-bench eval image + harness, and
-`GradeResult` lands on the record. Uses `pallets__flask-4045` (Lite instance whose eval
-image is cached on this box) with an EMPTY patch that the harness will grade as fail
-without any real work — the point is the wire, not a solve.
-
-In the opt-in Docker tier (`swebench_harness`; conftest.py skips it unless
-SWEBENCH_HARNESS_ENABLE=1). When enabled, it skips if the Docker daemon does not answer or the
-flask-4045 eval image is missing; the probes run inside the test, not at import.
-"""
+"""Tests the container solve-and-grade topology end to end against Docker and the harness."""
 
 from __future__ import annotations
 

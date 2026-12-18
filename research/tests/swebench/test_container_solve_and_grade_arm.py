@@ -1,22 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 199d (roadmap v2 S7b follow-on): `container_solve_and_grade_arm` +
-`_backend_topology_with_grade`.
-
-Container_arm's pre-Sprint-199d topology emitted only `SelectedPatch` — no in-topology
-grade — so a matrix run that included the container arm had to use `SwebenchRecordOracle`
-(external harness call from the oracle). Sprint 199d adds a grade producer that fires on
-`SelectedPatch` and emits `GradeResult`; the arm can now join `SWEBENCH_ARMS=solve_and_grade`
-mode under `swebench_log_projection_oracle` — the log-projection path Sprint 197 landed.
-
-Tests pin the extracted contract:
-- `_backend_topology_with_grade` declares BOTH `solve` (SelectedPatch) and `grader` (GradeResult)
-  producer kinds.
-- The trigger fires the grader on SelectedPatch.
-- Termination waits for GradeResult, not just SelectedPatch (so the grader completes before
-  the run finalises).
-- `container_solve_and_grade_arm` returns an Arm whose `build(case)` reproduces the shape.
-"""
+"""Tests the shape of the container solve-and-grade topology and its arm."""
 
 from __future__ import annotations
 
