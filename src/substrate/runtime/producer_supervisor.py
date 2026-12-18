@@ -5,22 +5,27 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
+from collections.abc import AsyncIterable, Mapping
+from functools import partial
 from typing import Any
 
+from msgspec import UNSET
+from msgspec.structs import asdict
+
 from ..bus import Bus
-from ..event import Event
-from ..event.kinds import (
-    PRODUCER_CANCELLED,
-    PRODUCER_COMPLETED,
-    PRODUCER_FAILED,
-    PRODUCER_STARTED,
-    TERMINATION_MATCHED,
+from ..event import Event, ProducerRef
+from ..event.lifecycle import (
+    ProducerCancelled,
+    ProducerCompleted,
+    ProducerFailed,
+    ProducerStarted,
+    TerminationMatched,
 )
 from ..termination.policy import Decision
-from ..topology.registration import Registration
+from ..topology.registration import Budget, Cap, Registration
 from ..utils import describe_error
 from .exceptions import _EventCapExceededError
-from .payload_resolution import Lifecycle
 
 BUDGET_EXCEEDED_AXIS_WALL_SECONDS = "wall_seconds"
 BUDGET_EXCEEDED_AXIS_EVENT_COUNTS = "event_counts"
@@ -33,132 +38,87 @@ class ProducerSupervisor:
         self._bus = bus
         self.tasks: set[asyncio.Task[None]] = set()
         self.task_by_instance: dict[str, asyncio.Task[None]] = {}
-        self.kind_by_instance: dict[str, str] = {}
-        self.parent_by_instance: dict[str, str | None] = {}
-        self.cancel_reasons: dict[str, dict[str, Any]] = {}
+        self.producer_by_instance: dict[str, ProducerRef] = {}
+        self.cancel_reasons: dict[str, ProducerCancelled] = {}
         self.began: set[str] = set()
 
     def live_instances(self) -> dict[str, str]:
-        return self.kind_by_instance
+        live = list(self.producer_by_instance.items())
+        return {instance: producer.kind for instance, producer in live}
 
     def flush_scheduled(self) -> None:
         bus = self._bus
         while bus.scheduled:
-            kind, inp, instance, parent = bus.scheduled.pop(0)
+            kind, producer_input, instance, parent = bus.scheduled.pop(0)
             bus.inflight += 1
-            task = asyncio.create_task(self._producer_task(kind, inp, instance, parent))
+            producer = ProducerRef(kind=kind, instance=instance, parent=parent)
+            task = asyncio.create_task(self._run_producer(producer, producer_input))
             self.tasks.add(task)
             self.task_by_instance[instance] = task
-            self.kind_by_instance[instance] = kind
-            self.parent_by_instance[instance] = parent
+            self.producer_by_instance[instance] = producer
+            task.add_done_callback(partial(self._settle, producer))
 
-            def _done(
-                t: asyncio.Task[None],
-                inst: str = instance,
-                ref: dict[str, Any] = {"kind": kind, "instance": instance, "parent": parent},  # noqa: B006 — one dict per task, bound at its creation
-            ) -> None:
-                if t.cancelled() and inst not in self.began:
-                    cancel: dict[str, Any] = {"producer": ref}
-                    reason = self.cancel_reasons.get(inst) or {}
-                    if "cause" in reason:
-                        cancel["cause"] = reason["cause"]
-                    if reason.get("caller") is not None:
-                        cancel["caller"] = reason["caller"]
-                    self._bus.inbox.put_nowait(Lifecycle(PRODUCER_STARTED, {"producer": ref}))
-                    self._bus.inbox.put_nowait(Lifecycle(PRODUCER_CANCELLED, cancel))
-                self.began.discard(inst)
-                self.tasks.discard(t)
-                self.task_by_instance.pop(inst, None)
-                self.kind_by_instance.pop(inst, None)
-                self.parent_by_instance.pop(inst, None)
-                self.cancel_reasons.pop(inst, None)
+    def _settle(self, producer: ProducerRef, task: asyncio.Task[None]) -> None:
+        if task.cancelled() and producer.instance not in self.began:
+            self._record_never_began(producer)
+        self._forget(producer, task)
 
-            task.add_done_callback(_done)
+    def _record_never_began(self, producer: ProducerRef) -> None:
+        self._bus.inbox.put_nowait(ProducerStarted(producer=producer))
+        self._bus.inbox.put_nowait(self._cancellation(producer))
 
-    async def _producer_task(self, kind: str, inp: Any, instance: str, parent: str | None) -> None:
-        ref = {"kind": kind, "instance": instance, "parent": parent}
+    def _forget(self, producer: ProducerRef, task: asyncio.Task[None]) -> None:
+        self.began.discard(producer.instance)
+        self.tasks.discard(task)
+        self.task_by_instance.pop(producer.instance, None)
+        self.producer_by_instance.pop(producer.instance, None)
+        self.cancel_reasons.pop(producer.instance, None)
+
+    def _cancellation(self, producer: ProducerRef) -> ProducerCancelled:
+        return self.cancel_reasons.get(producer.instance, ProducerCancelled(producer=producer))
+
+    async def _run_producer(self, producer: ProducerRef, producer_input: object) -> None:
         inbox = self._bus.inbox
-        self.began.add(instance)
-        inbox.put_nowait(Lifecycle(PRODUCER_STARTED, {"producer": ref}))
-        producer_kind = self._reg.producer_kinds[kind]
-        budget = producer_kind.budget
-        wall_cap = budget.wall_seconds if budget is not None else None
-        count_caps = budget.event_counts if budget is not None and budget.event_counts else {}
-        emitted: dict[str, int] = {}
-        wall_timer = asyncio.timeout(float(wall_cap.limit)) if wall_cap is not None else None
+        self.began.add(producer.instance)
+        inbox.put_nowait(ProducerStarted(producer=producer))
+        producer_kind = self._reg.producer_kinds[producer.kind]
+        budget = producer_kind.budget or Budget()
+        wall_cap = budget.wall_seconds
+        wall_timer = asyncio.timeout(float(wall_cap.limit) if wall_cap is not None else None)
         try:
             start = producer_kind.factory()
-
-            async def _consume() -> None:
-                async for obj in start(inp):
-                    cap = count_caps.get(type(obj).__name__)
-                    if cap is not None:
-                        n = emitted.get(type(obj).__name__, 0) + 1
-                        if n > cap.limit:
-                            raise _EventCapExceededError(type(obj).__name__, cap.limit, cap.reason)
-                        emitted[type(obj).__name__] = n
-                    await self._bus.submit_emission(ref, obj)
-
-            if wall_timer is not None:
-                async with wall_timer:
-                    await _consume()
-            else:
-                await _consume()
-            inbox.put_nowait(Lifecycle(PRODUCER_COMPLETED, {"producer": ref}))
+            async with wall_timer:
+                emissions = start(producer_input)
+                await self._submit_emissions(producer, emissions, budget.event_counts or {})
+            inbox.put_nowait(ProducerCompleted(producer=producer))
         except asyncio.CancelledError:
-            cancel_payload: dict[str, Any] = {"producer": ref}
-            reason = self.cancel_reasons.get(instance)
-            if reason is not None:
-                if "cause" in reason:
-                    cancel_payload["cause"] = reason["cause"]
-                if reason.get("caller") is not None:
-                    cancel_payload["caller"] = reason["caller"]
-            inbox.put_nowait(Lifecycle(PRODUCER_CANCELLED, cancel_payload))
+            inbox.put_nowait(self._cancellation(producer))
             raise
         except TimeoutError as exc:
-            if wall_cap is None or wall_timer is None or not wall_timer.expired():
-                inbox.put_nowait(
-                    Lifecycle(PRODUCER_FAILED, {"producer": ref, "error": describe_error(exc)})
-                )
-                return
-            payload: dict[str, Any] = {
-                "producer": ref,
-                "error": BUDGET_EXCEEDED_ERROR_TAG,
-                "budget_exceeded": {
-                    "axis": BUDGET_EXCEEDED_AXIS_WALL_SECONDS,
-                    "limit": float(wall_cap.limit),
-                    "reason": wall_cap.reason,
-                },
-            }
-            inbox.put_nowait(Lifecycle(PRODUCER_FAILED, payload))
-        except _EventCapExceededError as cap_exc:
-            payload = {
-                "producer": ref,
-                "error": BUDGET_EXCEEDED_ERROR_TAG,
-                "budget_exceeded": {
-                    "axis": BUDGET_EXCEEDED_AXIS_EVENT_COUNTS,
-                    "kind": cap_exc.event_kind,
-                    "limit": cap_exc.limit,
-                    "reason": cap_exc.reason,
-                },
-            }
-            inbox.put_nowait(Lifecycle(PRODUCER_FAILED, payload))
+            if wall_cap is None or not wall_timer.expired():
+                inbox.put_nowait(ProducerFailed(producer=producer, error=describe_error(exc)))
+            else:
+                inbox.put_nowait(_over_wall_cap(producer, wall_cap))
+        except _EventCapExceededError as exc:
+            inbox.put_nowait(_over_event_cap(producer, exc))
         except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
-            payload = {"producer": ref, "error": describe_error(exc)}
-            inner = getattr(exc, "inner_run_id", None)
-            if isinstance(inner, str) and inner:
-                payload["inner_run_id"] = inner
-            inbox.put_nowait(Lifecycle(PRODUCER_FAILED, payload))
+            inbox.put_nowait(_failure(producer, exc))
+
+    async def _submit_emissions(
+        self, producer: ProducerRef, emissions: AsyncIterable[object], caps: Mapping[str, Cap]
+    ) -> None:
+        emitted: Counter[str] = Counter()
+        async for emission in emissions:
+            kind = type(emission).__name__
+            cap = caps.get(kind)
+            if cap is not None:
+                emitted[kind] += 1
+                if emitted[kind] > cap.limit:
+                    raise _EventCapExceededError(kind, cap.limit, cap.reason)
+            await self._bus.submit_emission(producer, emission)
 
     def cancel_others(self, event: Event | None, policy_name: str) -> None:
-        subject: str | None = None
-        if event is not None:
-            if event.producer is not None:
-                subject = event.producer.instance
-            elif isinstance(event.payload, dict):
-                ref = event.payload.get("producer")
-                if isinstance(ref, dict):
-                    subject = ref.get("instance")
+        subject = _subject_of(event) if event is not None else None
         victims = [
             (inst, task)
             for inst, task in list(self.task_by_instance.items())
@@ -167,13 +127,14 @@ class ProducerSupervisor:
         if not victims:
             return
         self._bus.process_event(
-            Lifecycle(
-                TERMINATION_MATCHED,
-                {"policy": policy_name, "decision": Decision.CANCEL_OTHERS.value},
-            )
+            TerminationMatched(policy=policy_name, decision=Decision.CANCEL_OTHERS.value)
         )
         for inst, task in victims:
-            self.cancel_reasons[inst] = {"cause": "policy", "caller": policy_name}
+            self.cancel_reasons[inst] = ProducerCancelled(
+                producer=self.producer_by_instance[inst],
+                cause="policy",
+                caller=policy_name,
+            )
             task.cancel()
 
     def cancel_producer(
@@ -184,13 +145,54 @@ class ProducerSupervisor:
         caller: str | None = None,
     ) -> dict[str, Any] | None:
         task = self.task_by_instance.get(instance)
-        kind = self.kind_by_instance.get(instance)
-        if task is None or kind is None or task.done():
+        producer = self.producer_by_instance.get(instance)
+        if task is None or producer is None or task.done():
             return None
-        reason: dict[str, Any] = {"cause": cause}
-        if caller is not None:
-            reason["caller"] = caller
-        self.cancel_reasons[instance] = reason
-        parent = self.parent_by_instance.get(instance)
+        self.cancel_reasons[instance] = ProducerCancelled(
+            producer=producer,
+            cause=cause,
+            caller=caller if caller is not None else UNSET,
+        )
         task.cancel()
-        return {"kind": kind, "instance": instance, "parent": parent}
+        return asdict(producer)
+
+
+def _subject_of(event: Event) -> str | None:
+    if event.producer is not None:
+        return event.producer.instance
+    producer = event.payload.get("producer") if isinstance(event.payload, dict) else None
+    return producer.get("instance") if isinstance(producer, dict) else None
+
+
+def _over_wall_cap(producer: ProducerRef, cap: Cap) -> ProducerFailed:
+    return ProducerFailed(
+        producer=producer,
+        error=BUDGET_EXCEEDED_ERROR_TAG,
+        budget_exceeded={
+            "axis": BUDGET_EXCEEDED_AXIS_WALL_SECONDS,
+            "limit": float(cap.limit),
+            "reason": cap.reason,
+        },
+    )
+
+
+def _over_event_cap(producer: ProducerRef, exceeded: _EventCapExceededError) -> ProducerFailed:
+    return ProducerFailed(
+        producer=producer,
+        error=BUDGET_EXCEEDED_ERROR_TAG,
+        budget_exceeded={
+            "axis": BUDGET_EXCEEDED_AXIS_EVENT_COUNTS,
+            "kind": exceeded.event_kind,
+            "limit": exceeded.limit,
+            "reason": exceeded.reason,
+        },
+    )
+
+
+def _failure(producer: ProducerRef, exc: Exception) -> ProducerFailed:
+    inner_run_id = getattr(exc, "inner_run_id", None)
+    return ProducerFailed(
+        producer=producer,
+        error=describe_error(exc),
+        inner_run_id=inner_run_id if isinstance(inner_run_id, str) and inner_run_id else UNSET,
+    )
