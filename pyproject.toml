@@ -142,7 +142,7 @@ extend-select = [
   "BLE", "S", "W505",
   "N999", "N818", "INP001", "D100", "D104", "D400", "PLC0415",
   "ERA001", "RUF012", "B006", "N801", "N802", "N806", "PLW0603", "B904", "SIM115",
-  "RUF006", "ASYNC210", "ASYNC230", "ASYNC251", "PT011",
+  "RUF006", "ASYNC210", "ASYNC230", "ASYNC251", "PT011", "ANN401",
 ]
 # S603/S607: every subprocess call here passes an argv list (no shell) to a tool the code names
 # (git, docker, uv, the interpreter). The one shell=True call (the coding gate) is marked where it is.
@@ -153,21 +153,31 @@ max-doc-length = 100
 
 [tool.ruff.lint.per-file-ignores]
 # Tests assert, write scratch paths, exec fixtures and open local URLs by design. Tests, scripts and
-# research are not packages, and they import inside functions on purpose. The codes after N818 in these
-# three trees name findings that are still there.
+# research are not packages, and they import inside functions on purpose. The codes from N818 to PT011
+# in these three trees name findings that are still there. ANN401 is off outside the library: in these
+# trees, in conftest.py and in the nine packages that are to leave it.
 "tests/**" = [
   "S101", "S102", "S108", "S310", "S110", "BLE001",
-  "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
+  "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011", "ANN401",
 ]
-"src/substrate/testing_support/**" = ["S101"]
-"scripts/**" = ["S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230"]
-"src/substrate/examples/**" = ["S101"]
+"src/substrate/cli/**" = ["ANN401"]
+"src/substrate/conformance/**" = ["ANN401"]
+"src/substrate/evaluation/**" = ["ANN401"]
+"src/substrate/examples/**" = ["S101", "ANN401"]
+"src/substrate/installation/**" = ["ANN401"]
+"src/substrate/models/**" = ["ANN401"]
+"src/substrate/testing_support/**" = ["S101", "ANN401"]
+"src/substrate/tools/**" = ["ANN401"]
+"src/substrate/topologies/**" = ["ANN401"]
+"scripts/**" = [
+  "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230", "ANN401",
+]
 "research/**" = [
-  "S101", "INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011",
+  "S101", "INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011", "ANN401",
 ]
 "research/tests/**" = ["S108"]
 "research/scripts/**" = ["S108", "S310", "S311"]
-"conftest.py" = ["PLC0415"]
+"conftest.py" = ["PLC0415", "ANN401"]
 # These errors modules hold public names without the Error suffix until they are renamed.
 "src/substrate/exceptions.py" = ["N818"]
 "src/substrate/record/exceptions.py" = ["N818"]
