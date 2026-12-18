@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Level-2 replay verification for the bundled Phase-2 topologies (S-11 tail).
-
-Each topology's CI-mode record replays at Level 2 — every substrate.TriggerFired's recorded
-resolved input re-hashes to its recorded input_sha256 (D-5). Level 3(b) byte-identity is the
-deferred A1.1 item (replay(level="3b") raises NotImplementedError, conformance check 6); these
-topologies ship the same tier the runtime ships: Level 1/2 + 3(a) precondition.
-"""
+"""Tests that three bundled topologies replay at Level 2 and that Level 3b is not implemented."""
 
 import pytest
 

@@ -1,5 +1,23 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The conversation engine (`engine`), its side Producers (`instruments`) and the calibration
-score (`score`), used by the conversation examples (natural_conversation, debate,
-prisoners_dilemma, intel_asymmetry)."""
+"""Exports the turn-based conversation engine: its Topology, speakers, transcript and slots."""
+
+from substrate.examples.conversation.engine import (
+    CG_SLOT,
+    REPAIR_SLOT,
+    TRANSCRIPT,
+    Turn,
+    conversation_topology,
+    instrument,
+    speakers,
+)
+
+__all__ = [
+    "CG_SLOT",
+    "REPAIR_SLOT",
+    "TRANSCRIPT",
+    "Turn",
+    "conversation_topology",
+    "instrument",
+    "speakers",
+]

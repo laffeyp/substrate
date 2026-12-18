@@ -1,16 +1,11 @@
-"""Plan section 7: nothing in src/substrate imports a name containing daemon, pane or substrate-ui.
+"""Checks that nothing in src/substrate imports a name containing daemon, pane or substrate-ui.
 
-import-linter cannot say this: its wildcards replace a whole module name, and `foo*` is not a
-valid expression (import-linter 2.11, docs/contract_types/index.md, "Wildcards"). So the rule is
-this script, which parses every tracked .py file under src/substrate (listed by `git ls-files`,
-read from the index with `git show :<path>`, never from the working tree) and reports each import
-whose dotted name has a part containing one of the names.
-`from pkg import name` counts as an import of `pkg.name` when `pkg.name` is a tracked module.
+Usage:
+    uv run python scripts/check_package_names.py
 
-BASELINE holds the imports that exist today; it is empty. An entry that no longer matches an
-import fails the check, so the baseline can only shrink.
-
-Usage: check_package_names.py   (exit 1 and print file:line for each import not in the baseline)
+It takes no arguments. It reads every .py file tracked under src/substrate as the git index holds
+it, not as the working tree does, prints the file and line of each such import that `BASELINE` does
+not list and each `BASELINE` entry that matches no import, and exits 1 when it prints any.
 """
 
 from __future__ import annotations

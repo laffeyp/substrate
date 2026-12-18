@@ -1,24 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Recursive decomposition topology — planner spawning solvers spawning solvers (Sprint 132).
-
-A planner Producer emits N subtask events; ONE Trigger (PerEvent) on the subtask kind fires a
-solver Producer per subtask; a solver may itself emit further subtask events that the SAME
-Trigger matches — at any depth, with no per-depth registration (the substrate's recursive-
-Trigger property, kernel Decision #17). A depth-budget Trigger gates the recursion: a subtask
-proposed beyond `max_depth` does NOT spawn a solver; instead a guard Producer emits a typed
-DepthBudgetExceeded event, so the bound is on the log, not silent.
-
-This is the demonstration LangGraph structurally cannot do: its graph is declared statically,
-so an unbounded, data-dependent spawn tree has no static shape to declare. Here the tree falls
-out of one recursive Trigger and a budget predicate.
-
-DepthBudgetExceeded is an APPLICATION-level kind, not a reserved substrate.* kind (answering
-'s open question): the runtime cannot know a topology's budget, so the bound is the
-topology's to declare and emit. The recursion is bounded BY THE TOPOLOGY (the spawn Trigger's
-predicate), verifiable by reading the record — the runaway-prevention test proves a solver that
-tries to recurse past the budget is stopped at the boundary.
-"""
+"""A planner's subtasks fire solvers that may spawn further subtasks, up to a depth budget."""
 
 from __future__ import annotations
 

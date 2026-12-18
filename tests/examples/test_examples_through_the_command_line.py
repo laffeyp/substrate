@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Each example runs through `substrate run --topology-module`, replays, and its record is current.
-
-`examples/ci_configurations.py:<name>` builds the CI configuration of an example on access, so the
-command line names an example by its module path, with no registry: each resolves, runs to a
-record, and exits 0 with no network and no config.
-"""
+"""Tests that each example runs and tails from the command line and its record is current."""
 
 from __future__ import annotations
 

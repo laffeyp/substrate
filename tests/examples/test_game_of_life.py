@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Game of Life — CI structural + determinism tests (Wave 15).
-
-The blinker is a period-2 oscillator (vertical -> horizontal -> vertical), so a two-generation
-run must return to its starting grid, having genuinely changed in between — and every cell of a
-generation must have computed concurrently against the shared world-state.
-"""
+"""Tests that the Game of Life blinker oscillates and that its runs are deterministic."""
 
 import pytest
 

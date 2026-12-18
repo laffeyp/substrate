@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 450 — code_evolution builds its fan-in with `Join`.
-
-Observation: the breeder fires once per generation at that generation's nth fitness, with the items
-the inline arithmetic gave it.
-"""
+"""Tests that the code evolution breeder fires once per generation, after its n Fitness events."""
 
 from __future__ import annotations
 

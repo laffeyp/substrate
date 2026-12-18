@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The code-review panel over a real git diff, with the diff put on the record."""
+"""Builds the code-review panel over a repository's git diff and puts the diff on the record."""
 
 from __future__ import annotations
 

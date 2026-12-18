@@ -1,39 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Conway's Game of Life — a tick-based simulation (Wave 15).
-
-The canonical cellular automaton as a Substrate topology, and the shape the "simulation"
-slot is about: many Producers acting each tick against a shared world-state Producer, the
-whole run replayable from the log.
-
-  - a `world` Producer emits the current `Generation` (the shared grid) and fans it out as
-    one `CellTick` per cell;
-  - a `cell` Producer per cell reads its 3x3 neighborhood from the shared grid, applies the
-    Life rule (a live cell with 2-3 live neighbors survives; a dead cell with exactly 3 is
-    born), and emits its next state;
-  - when every cell of a generation has reported, a step Trigger assembles the next grid and
-    re-fires `world` for the next tick.
-
-Every cell of a generation runs CONCURRENTLY — the substrate's "nothing sequential that
-doesn't have to be" — and the run is replayable from the log: the grid at every generation is
-on the record, and the run re-derives identically (the Life rule is a pure function). The loop
-is bounded by a generation budget; the grid at each step is a typed event, not hidden state.
-
-CI: a 5x5 grid seeded with a blinker — a period-2 oscillator that flips vertical -> horizontal
--> vertical — run for two generations, so the committed record returns to its start. A
-convergence early-stop (still life / repeated grid) is a natural extension; the budget keeps
-the demo crisp.
-
-Stage 5 of the substrate refactor: `game_of_life_topology` returns a frozen typed `Topology`
-declaration (design review r3 "Topology construction"), not a builder-function callback.
-The two Producer kinds derive from their body functions (`world`, `cell`); the
-two Trigger ids fall out of the code (`cell-on-cell-tick`, `world-on-cell-next`); the two View
-names pin to the closed `_Vocab` enum (`gens` / `nexts` — a contract the Triggers read). The events
-are byte-identical to the pre-conversion builder's under a committed derived-name map (only the
-derived names and `fingerprint.qualname` differ). The records-only `game_of_life_glider` variant
-(`ci_configurations.py`: same engine, a 7x7 glider for four generations) is regenerated under its
-own name map.
-"""
+"""Runs Conway's Game of Life as a Topology of a world Producer and a cell Producer."""
 
 from __future__ import annotations
 
@@ -50,8 +17,7 @@ from substrate.view.standard import KindBuffer
 from substrate.producer.definition import Body, Producer
 from substrate.topology.definition import Initial, Topology
 from substrate.trigger import Trigger
-from substrate.view.definition import View
-from substrate._support.names import ViewName
+from substrate.view.definition import View, ViewName
 
 
 class Generation(Struct, frozen=True):

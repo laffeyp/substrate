@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Recursive decomposition topology — CI MODE structural tests (Sprint 132).
-
-Deterministic planner + solvers, asserting: ONE Trigger spawns solvers at every depth (the
-recursive-Trigger property), depth is carried correctly down the tree, and the depth budget
-contains a runaway solver on the log (DepthBudgetExceeded), bounding the recursion.
-"""
+"""Tests that one Trigger spawns solvers at every depth and the depth budget stops a runaway."""
 
 import pytest
 

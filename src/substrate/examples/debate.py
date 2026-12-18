@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""debate — POSITIONAL asymmetry: two advocates argue opposite stipulated sides of one claim.
-
-A thin config over the conversation engine (`../conversation.py`): same information, opposite
-assigned sides. The dynamic — pressure-testing the claim from both sides — is a best-response to the
-setup, not a prescribed output shape (the emergence-vs-faking lens from the recursive_strategy_-
-refinment precursor). CI runs deterministic wiring; walkthrough hands each speaker an
-OllamaResponder carrying its PRO/CON system prompt. The committed CI record is in `records/`.
-"""
+"""Two speakers argue opposite sides of one claim over the conversation engine."""
 
 from __future__ import annotations
 

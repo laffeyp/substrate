@@ -1,27 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Adversarial pair topology — writer vs vulnerability-finder, bounded refinement (Wave 13).
-
-A writer Producer emits an artifact; a vulnerability-finder Producer (fired on each artifact)
-emits a typed Challenge; a Route stages the challenge into the writer's NEXT instantiation, which
-revises to address it — a refinement loop bounded by an attempt-count predicate. The adversarial
-pressure (find the weakness, then fix it) is INSTRUMENTED by the finder + the bounded loop, not
-prescribed in a prompt. The precursor's GAN / red-team shape; in substrate it is the pair_coding
-route-into-next-instantiation pattern with an adversarial second role and a bounded loop.
-
-CI: deterministic stand-ins (the wiring runs reproducibly, Level-2 replayable). Walkthrough: a
-real writer model and a real finder model.
-
-Stage 5 of the substrate refactor: `adversarial_pair_topology` returns a frozen typed `Topology`
-declaration (design review r3 "Topology construction"), not a builder-function callback.
-No author string names a part: the writer/finder kinds derive from their bodies
-(`write`, `find`); the two Triggers derive as `find-on-artifact` and `write-on-challenge`; the
-artifacts View derives as `kind-buffer-artifact`; the challenge Route derives as
-`challenge-on-challenge`. The one name that IS a contract — the staged slot the writer reads — pins
-to the closed `_Vocab` enum (`challenge`). The events are byte-identical to the pre-conversion
-builder's under a committed derived-name map (only the derived names and `fingerprint.qualname`
-differ).
-"""
+"""A writer revises an artifact after each flaw a finder names, for a set number of attempts."""
 
 from __future__ import annotations
 
@@ -33,7 +12,9 @@ from msgspec import Struct
 
 from substrate.trigger import PerEvent
 from substrate.termination.policy import quiescence
+from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.model_call import Responder, ModelRequest
+from substrate.models.ollama.responder import OllamaResponder
 from substrate.trigger.context import Ctx
 from substrate.trigger import Trigger
 from substrate.topology.definition import Initial, Topology
@@ -110,9 +91,6 @@ def adversarial_pair_topology(
     deterministic: bool = True,
     walkthrough: bool = False,
 ) -> Topology:
-
-    from substrate.models.deterministic_responder import DeterministicResponder
-    from substrate.models.ollama.responder import OllamaResponder
 
     if walkthrough:
         writer = writer_model or OllamaResponder(

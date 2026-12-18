@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Natural-conversation ablation — the emergence delta is the demo (Wave 13).
-
-Same two thin speakers, same question. WITHOUT instruments: only Turn events — two parallel
-monologues. WITH instruments: common ground accretes and a repair detector fires as a
-side-effect of every turn, both Routed back into the speakers, so the turns themselves differ.
-The delta — not either run alone — is the demonstration of composition.
-"""
+"""Tests that natural conversation records different turns with instruments than without."""
 
 import pytest
 

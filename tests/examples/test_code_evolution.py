@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""code_evolution — the evolutionary loop's decisions (pure) + the topology wiring (integration).
-
-The EA decisions (selection, terminate-at-budget, exhaust, stagnation) are a PURE function, tested
-directly and exhaustively. The topology run is an outcome-deterministic smoke test (CI responders
-draft a fixed correct genome; the loop must run its generations, select on cost, and reach a
-terminal) — the real claim (does evolution lower cost vs best-of-N) needs real models and the assay,
-not this.
-"""
+"""Tests the decisions of the code evolution loop, its AST cost and a CI run of its topology."""
 
 import asyncio
 

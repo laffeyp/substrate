@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""natural_conversation — the emergence ablation (the flagship composition demo).
-
-Two THIN speakers (no character prescription) on one substantive question, over the conversation
-engine (`conversation/engine.py`). The demo is the COMPARISON: with `instruments=True`, common
-ground accretes and a repair detector fires as a side-effect of every turn — both Routed back into
-the speakers — so adjustment-to-the-other compounds; with `instruments=False`, the same prompts
-produce two parallel monologues. The DELTA is the demonstration of composition. The WITH record is
-in `records/`; the WITHOUT arm's record is in `natural_conversation_bare/records/` (same code, the
-`instruments=False` config — `ci_configurations.py` names both so the ablation is a runnable
-contrast).
-"""
+"""Builds a two-speaker conversation, with or without its three instruments, to compare the two."""
 
 from __future__ import annotations
 

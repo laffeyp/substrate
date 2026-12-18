@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 377 — the Game of Life engine is a frozen ``Topology`` declaration.
-
-The record-level guard for `game_of_life` and `game_of_life_glider` is the golden master
-(`test_golden_master_18_360`).
-"""
+"""Tests that the Game of Life is a Topology with world and cell Producers."""
 
 from __future__ import annotations
 

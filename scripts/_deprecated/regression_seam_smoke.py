@@ -1,15 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""NET #2 (review #69): smoke the REAL regression SEAM end to end on the live flask-4045 image — the
-seam the gold-fed solve sidestepped with _PassRunner. This drives the ACTUAL firewall-clean
-regression command (proximity picker -> build_regression_command, reusing swebench's own install +
-test_cmd) through the real DockerTestRunner, with the gold patch applied, and confirms the picked
-UNRELATED tests pass (regression holds) — proving the command + container before the signal is ever
-trusted to drive selection.
+"""Checks that the flask-4045 gold patch breaks no regression test that passes without it.
 
-Also runs the per-instance firewall assertion and prints exclude_delta (the harness-assist
-disclosure). Real, slow, env-gated (Docker + the cached image). Run on the Architect's box, never in
-CI.
+Usage, from the repository root, with Docker running:
+    PYTHONPATH=. uv run --extra swebench python scripts/_deprecated/regression_seam_smoke.py
+
+It takes no arguments. It exits 0 when no test regresses, 3 when one does, and 2 when the firewall
+check or the listing of the repository's tests fails.
 """
 
 import subprocess

@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""prisoners_dilemma — PAYOFF asymmetry: a one-shot game with a defect/cooperate decision.
-
-A thin config over the conversation engine (`../conversation.py`). The deciding player (the
-prisoner) structures ITS OWN output into a typed `Decision` event and emits it at its own mouth
-(`outcome=`), so the record attributes the choice to the player, not to a downstream prose-parser
-(F-OBS-2 provenance), and the bus validates it (F-BUS-6). `_pd_outcome` is the structuring step the
-player runs on its own turn; it returns None when the player did not decide this turn (honest
-absence — no fabrication). In CI the speaker's DeterministicResponder carries a menu of decision-
-bearing phrases, so the choice is deterministic without a stand-in. Record in `records/`.
-"""
+"""Two prisoners each decide to stay silent or talk, over the conversation engine."""
 
 from __future__ import annotations
 

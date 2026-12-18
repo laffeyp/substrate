@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Proper scoring rules for participant confidence claims (lifted from the precursor).
-
-A conversation speaker that attaches a probability to a claim is making a forecast. Without a
-payoff tied to calibration those numbers are *cheap talk* (Crawford & Sobel 1982): a rational
-reader ignores them. A scoring rule fixes that — it is *proper* iff a calibrated reporter
-minimises their expected loss by reporting their true belief (Brier 1950, Good 1952, Selten
-1998). Score a speaker's round-N confidence claims against what round N+1 observed, accumulate
-across the conversation, and suddenly calibration pays.
-
-Three proper rules ship, lower-is-better and normalised so the measurement layer compares runs
-without per-rule sign handling: Brier (quadratic, symmetric), LogLoss (penalises overconfident
-errors sharply), Spherical (between the two). Adding a rule is one class + one registry entry.
-Pure — no LLM, no I/O — so it is fully deterministic and unit-testable.
-"""
+"""Defines three proper scoring rules for confidence claims, and selects one by name."""
 
 from __future__ import annotations
 
@@ -22,9 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-
-class ScoringError(Exception):
-    pass
+from substrate.examples.conversation.instruments.exceptions import ScoringError
 
 
 @dataclass(frozen=True)

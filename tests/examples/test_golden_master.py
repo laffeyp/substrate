@@ -1,20 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 360 — the Golden Master over the committed CI-mode records of the examples.
-
-A fresh `ci_mode` run is `first_divergence`-equivalent to the record committed under its
-`examples/<name>/records/ci_mode.record/`. The committed records are the master; a change to an
-example's frames fails this test until `uv run python scripts/gen_topology_records.py`
-regenerates and re-commits that record.
-
-The list is DRAWN FROM DISK, not hand-typed, so a dropped example is caught two ways: the count
-assertion (exactly ten) and the directory-vs-factory cross-check (every record directory has a
-CI configuration and vice versa). `tool_loop` keeps its record under `examples/` too, and is
-checked by the agent library's own golden master.
-
-Equivalence is 359's comparator with an empty name map; the card's invariant that it agrees with
-`first_divergence` is asserted alongside every comparison.
-"""
+"""Tests that a fresh run of each CI configuration matches its example's committed record."""
 
 from __future__ import annotations
 

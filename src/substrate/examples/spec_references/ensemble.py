@@ -1,29 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""R-1 — Ensemble + adjudicator (product §8), as a frozen typed ``Topology`` declaration.
-
-N candidate Producers stream answers to one question; a Bus-view Predicate ("≥ K candidates")
-fires a single adjudicator (Once); on the adjudicator's completion, cancel-all-others cancels the
-still-running candidates; all-completed finalises.
-
-The cancellation facet is demonstrated on R-1's OWN record: ``slow_members`` linger
-``linger_seconds`` before yielding, so a quorum of fast members fires the adjudicator while the
-lingerers still sleep, and ``substrate.ProducerCancelled`` lands for each lingerer.
-
-Exercises: concurrency (N candidates at once), Bus-view Predicates (the "≥K answers" gate reads a
-``kind_buffer`` View over the bus), the Once firing policy, TerminationPolicy (cancel-others +
-all-completed), and Level 3(a) replay with seeds.
-
-Converted from the builder-function form at stage 5 of the substrate refactor. The wiring is
-unchanged; the events equal the pre-conversion builder's under the Golden Master comparator with a
-derived-name map (the only differences are the derived names and ``fingerprint.qualname``). No
-Producer, View or Trigger here is named by an author string: each member's kind is ``answer-<name>``
-(its body ``answer`` plus its ``key``), the adjudicator's is ``adjudicate`` (its body), the View is
-``kind-buffer-candidate`` (its kind) and the Trigger is ``adjudicate-on-candidate``.
-
-Dual-mode: a DeterministicResponder (CI — proves the wiring; every kind flagged deterministic) or a
-real local LLM per member (walkthrough — proves the adjudication claim).
-"""
+"""Reference topology for an ensemble: members answer at once and an adjudicator picks one."""
 
 from __future__ import annotations
 

@@ -75,7 +75,7 @@ for name in ("best_of_n_verified", "code_review", "research_sweep"):
     assert tomllib.loads(bundle_info)["bundle"]["name"] == name
     for prompt in ("methodology.md", "style.md"):
         assert bundle.joinpath(prompt).read_text(encoding="utf-8").strip(), (name, prompt)
-    assert bundle.joinpath("per-turn.md").is_file(), name
+    assert bundle.joinpath("per-turn.md").is_file() == (name == "code_review"), name
     assert template.read_text(encoding="utf-8").strip()
 assert count_tokens("A packaged tokenizer.") > 0
 

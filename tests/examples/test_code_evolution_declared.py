@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 383 — code_evolution is a frozen ``Topology`` declaration.
-
-code_evolution has no committed `ci_mode` record. It authors from primitives (it owns its
-Spawn/Genome/Fitness vocabulary), so the declaration is checked directly: its shape, and a fresh CI
-run's terminal `Evolved` cost against the genome's real AST cost.
-"""
+"""Tests that code evolution is a Topology whose CI run reaches the real cost of its genome."""
 
 from __future__ import annotations
 

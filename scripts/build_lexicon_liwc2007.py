@@ -1,14 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Write the LIWC2007 categories the language measures use (sprint 303).
+"""Builds the LIWC2007 lexicon of the categories the language measures use.
 
-Pennebaker, Booth & Francis (2007), Linguistic Inquiry and Word Count: LIWC2007, the English
-dictionary: 4,487 entries in 64 categories. Ireland et al. (2011) computed language style matching
-on its nine function-word categories. The copy read here is `LIWC2007_English.dic` from
-github.com/illidanlab/subject-harmonization at commit 41836986; the script refuses any file whose
-SHA-256 differs.
+Usage:
+    uv run python scripts/build_lexicon_liwc2007.py <LIWC2007_English.dic> <out_dir>
 
-Usage: build_lexicon_liwc2007.py <LIWC2007_English.dic> <out_dir>
+The dictionary comes from the repository and commit in `COPY`; the script exits 1 when its SHA-256
+is not the one in `SHA256`. `<out_dir>` must exist; the script writes `liwc2007.toml` there.
 """
 
 from __future__ import annotations

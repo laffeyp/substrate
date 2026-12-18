@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Grader instrument — score a speaker's prior confidence claims against the next turn.
-
-The third instrument lifted from the precursor, and the one that closes the cheap-talk loop
-with the scoring rules in `scoring.py`: a side Producer fired on each Turn reads the prior
-turns and emits a typed Grade{claim, prior_confidence, observed_outcome} — did the prior
-speaker's calibrated claim survive the turn that followed? A proper scoring rule (Brier /
-log-loss / spherical) then converts the Grades to per-claim losses, so a speaker is PAID for
-calibration, not for confident-sounding. Non-load-bearing (soft-fail).
-
-In walkthrough mode the Producer is an LLM judging the claim; in CI it derives a stable
-(confidence, outcome) from the transcript so the wiring runs deterministically.
-"""
+"""Emits a Grade computed from the last turn's bytes, and scores Grades under a scoring rule."""
 
 from __future__ import annotations
 
