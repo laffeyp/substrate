@@ -5,6 +5,14 @@
 from __future__ import annotations
 
 
+class IntrospectionUnavailable(Exception):
+    pass
+
+
+class ContextLengthUnknown(Exception):
+    pass
+
+
 class ProviderStatusError(RuntimeError):
     def __init__(self, status: int, retry_after: float | None, body: str) -> None:
         super().__init__(f"provider returned HTTP {status}: body={body!r}")
