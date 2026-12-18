@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate validate` (F-CLI-3)."""
+"""Defines `substrate validate`, which checks a topology's declarations without running it."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 import click
 
 from . import main
-from ._common import (
+from .utils import (
     EXIT_CONFIG,
     _err,
     _load_attr,
