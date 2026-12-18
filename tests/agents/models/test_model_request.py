@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 395 — the byte-identity guard for the stage-6 model seam (Branch by Abstraction).
-
-Card 395 adds `ModelRequest`, `ModelResponse` and `respond` BESIDE the old model-call path; it
-removes no branch and no call site. The hard behavior guard is byte-identity: a
-`DeterministicResponder.respond(ModelRequest(prompt, system))` must return a `ModelResponse` whose
-`text` and `usage` are byte-identical to `call_responder_metered(responder, prompt, system=system)`
-for the SAME seeded responder, so the abstraction can later replace the old path without changing
-one byte of a CI record. The two cases that matter are empty `system` (folds to the bare prompt) and
-non-empty `system` (DeterministicResponder has no system channel, so `joined_prompt` prefixes it).
-
-`ModelUsage` is a frozen msgspec Struct, so `==` IS field-wise byte equality (model, prompt_tokens,
-completion_tokens, wall_ms, estimated). The test asserts each field explicitly as well, so a failure
-names which field diverged rather than printing two Struct reprs.
-"""
+"""Tests that DeterministicResponder.respond matches call_responder_metered byte for byte."""
 
 from __future__ import annotations
 

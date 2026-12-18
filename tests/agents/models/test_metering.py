@@ -1,21 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""ModelUsage at the Responder seam — Sprint 1 of the objective-validation layer.
-
-The matched-compute comparison the benchmarking layer rests on needs per-model-call token/latency
-data, and the seam used to discard it (`OllamaResponder._content` kept only `message.content`).
-These tests cover the seam in three regimes, all WITHOUT a network:
-
-  - the deterministic stand-in derives stable usage (so a CI record stays byte-identical), verified
-    end-to-end by emitting a ModelUsage event from a Producer and reading it back off the record;
-  - the Ollama accounting parser reads prompt_eval_count / eval_count / total_duration off a literal
-    /api/chat response dict (no daemon needed — the parse is a pure static method);
-  - two runs of the metered topology are byte-identical (the derived usage did not break
-    determinism).
-
-The real-provider path (OllamaResponder.respond against a live daemon) is exercised in the
-gated @realmodel walkthroughs, not here — the same dual-mode boundary every topology uses.
-"""
+"""Tests the usage the deterministic and Ollama responders report, and that a run records it."""
 
 from msgspec import Struct
 
