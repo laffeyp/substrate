@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The registration set (design §4.1).
-
-A topology is a `declaration.Topology` value. `Topology.to_registration()` lowers it to the
-`Registration` defined here (the producer kinds, views, triggers, routes, initials, termination
-and baseline), which the runtime reads to drive the run. The kernel sits below `declaration`, so
-it names the one method it calls as the `Registrable` Protocol; a `Topology` satisfies it.
-
-NOTE: this is a design with too much indirection. The idea of the Topology as expressed in code here
-is still confused. In the cleanest implementation of this, there would be no registration layer the
-Topology would contain ALL of named theoretical parts, including the Bus (now ownded by runtime for
-some rease), Then the runtime would just runtime.run(topology(bus, views, producers, triggers,
-predicates, events, routes, ... etc)), removing all the uncessary abstraction we have here.
-
-"""
+"""The Registration a Topology lowers to, and the Budget and Cap a Producer declares."""
 
 from __future__ import annotations
 
@@ -23,15 +10,13 @@ from typing import Any, Protocol
 
 from msgspec import Struct
 
-from .._support.errors import SubstrateError
-from .._support.contracts import ProducerShape, TriggerContext, ViewShape
 from ..event import Subscription
+from ..exceptions import RegistrationError as RegistrationError
+from ..producer.definition import ProducerShape
 from ..termination.policy import TerminationPolicy
 from ..trigger import Cooldown, FiringPolicy
-
-
-class RegistrationError(SubstrateError):
-    pass
+from ..trigger.context import TriggerContext
+from ..view.definition import ViewShape
 
 
 class Cap(Struct, frozen=True):
@@ -80,6 +65,12 @@ class InitialReg:
     input: Any
 
 
+# NOTE: this is a design with too much indirection. The idea of the Topology as expressed in code
+# here is still confused. In the cleanest implementation of this, there would be no registration
+# layer the Topology would contain ALL of named theoretical parts, including the Bus (now ownded by
+# runtime for some rease), Then the runtime would just runtime.run(topology(bus, views, producers,
+# triggers, predicates, events, routes, ... etc)), removing all the uncessary abstraction we have
+# here.
 @dataclass
 class Registration:
     producer_kinds: dict[str, ProducerKindReg] = field(default_factory=dict)
