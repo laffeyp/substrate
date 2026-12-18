@@ -1,25 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Off-bus sidecars — diagnostics + writer stats (technical §3.8, §6.4; F-OBS-6).
-
-The sidecars are NEVER on the bus: they are plain JSONL under `<root>/sidecar/`, keyed by
-the `seq` they observed but NEVER sequence-numbered themselves, and the writer's append
-cycle does NO sidecar I/O on the hot path. The load-bearing invariant (conformance
-check 14, diagnostic invariance): **enabling a sidecar MUST leave the bus log
-bit-identical.** This holds by construction here — the sidecar is a separate sink the
-runtime feeds *after* a frame is appended (or between cycles), and when a sidecar is
-disabled its feed methods are simply never called, so the cycle's bytes are identical
-whether or not diagnostics/stats are on.
-
-  - `diagnostics.jsonl` — non-firing predicate evaluations (result, elapsed, observed seq)
-    and budget-violation observations (§3.8). Buffered in memory, flushed by a background
-    cadence or at fsync boundaries; the cycle never blocks on it.
-  - `writer_stats.jsonl` — operator metrics (cycles/sec, queue depths, …; §6.4), sampled
-    periodically when `--writer-stats` is enabled.
-
-Sidecar files are read-only-safe for any consumer (a dashboard, `substrate stats`, `tail`)
-and are excluded from the record's frame/CRC/replay surface entirely.
-"""
+"""The sidecar files kept off the Bus in a run record's root: diagnostics and writer statistics."""
 
 from __future__ import annotations
 

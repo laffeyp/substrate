@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Producer input check — the accepted input types (technical §8.3 / F-PROD-3, amended K267).
-
-A Producer input is built from: None, str, bool, int, float; lists and tuples; sets and
-frozensets; mappings with string keys; frozen msgspec Structs; content-hash BlobRefs. Anything
-else (raw bytes, open handles, datetimes, arbitrary objects, mutable Structs) raises
-InputTypeError naming the exact path. Execution resources belong in topology configuration,
-closed over by Producer factories.
-
-The check only validates. Isolation is the kernel's job: it records the input's canonical bytes
-and hands the Producer a fresh decode of those same bytes (kernel/producer_input.py
-`producer_input`), so the Producer runs with exactly what the record holds, as its own copy.
-This replaced sealing (read-only MappingProxyType and tuples), which gave the Producer a second
-form of every input and caused four bugs (sprints 049, 052, 053; K261).
-"""
+"""Checks the types of a Producer's input and names the path of the first one refused."""
 
 from __future__ import annotations
 
@@ -22,8 +9,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from .._support.errors import InputTypeError
 from ..event import BlobRef
+from ..exceptions import InputTypeError
 
 
 def check_input(obj: Any, path: str = "$") -> None:
