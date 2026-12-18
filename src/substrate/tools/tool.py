@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Defines a tool, the context of one call and the names of the library's tools."""
 
 from __future__ import annotations
 
@@ -8,6 +9,8 @@ from pathlib import Path
 from typing import Any, Final, NamedTuple, Protocol
 
 from msgspec import UNSET, Struct
+
+from substrate.tools.exceptions import ToolCancelled as ToolCancelled
 
 TOOL_NAME_READ_FILE: Final[str] = "read_file"
 TOOL_NAME_READ_IMAGE: Final[str] = "read_image"
@@ -64,10 +67,6 @@ class Tool(NamedTuple):
     schema: dict[str, Any] | None = None
     args_type: type[Struct] | None = None
     workspace: Path | None = None
-
-
-class ToolCancelled(Exception):
-    pass
 
 
 def positive_integer(value: Any, name: str, default: int) -> int:
