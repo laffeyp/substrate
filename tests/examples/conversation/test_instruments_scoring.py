@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Proper scoring rules — formulas, registry, and the properness guarantee."""
+"""Tests the formulas, input checks, registry and properness of the scoring rules."""
 
 import pytest
 
+from substrate.examples.conversation.instruments.exceptions import ScoringError
 from substrate.examples.conversation.instruments.scoring import (
     REGISTRY,
     BrierScore,
     LogLossScore,
     Outcome,
     Prediction,
-    ScoringError,
     SphericalScore,
     select_scoring_rule,
 )
