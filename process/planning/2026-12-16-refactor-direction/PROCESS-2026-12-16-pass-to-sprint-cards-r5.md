@@ -36,6 +36,16 @@
 
 - [ ] **P1.** The Architect approves starting card-writing for the pass.
 
+## F — Before the run (supervisor), in order
+
+- [ ] **F1. Standards in force.** `standards/python-form.md` (rules with sources, worked examples, counter-examples) exists, and the hooks give it, with the engineering rule, the style and the reply rules, to the session on every prompt and to every agent at start (`UserPromptSubmit`, `SubagentStart`).
+- [ ] **F2. Context verified.** One agent's transcript shows the standards text in its context before any writer starts.
+- [ ] **F3. The process is looked up, not invented.** Check scope, review count and gate timing follow established practice (direction 25): each card checks what it changes; the review runs once; the full gates run once at the close; execution is the test.
+- [ ] **F4. The project's form, filled.** `standards/python-form-template.md` filled for the project as `FORM-<project>.md`: the full target tree, every module and name placed by a rule's text or a code fact, nothing decided by the supervisor's reasoning. What no rule or fact decides goes to the Architect.
+- [ ] **F5. The form checked independently.** An agent that did not write it checks every line against the rules and the source, including import cycles and layers. Corrections are made in the body, never appended. Repeat until the check finds nothing that breaks the code.
+- [ ] **F6. Tool checks installed first.** The ruff rules of `standards/python-form.md` and the structure test (`standards/test_structure_template.py`, reading the form's target tree) are installed and run in the commit hook and CI, so every card from the first is checked against the form.
+- [ ] **F7. A fixed start.** The run starts on a fresh branch from a named commit, and is timed. A run that ends wrong is replaced by a new run from the same commit with its inputs corrected, not patched.
+
 ## T0 — The target is right before anything is carded (supervisor)
 
 - [ ] **T0.** Before any writer starts, the supervisor checks the plan's target for the pass against established practice, looked up, not reasoned out: each module's home, each package's shape, each name. A target the established practice does not support is corrected in the plan first. Card writers do not choose where anything goes; the plan fixes it.
