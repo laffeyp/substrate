@@ -10,6 +10,7 @@ from msgspec import Struct
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.exceptions import RegistrationError
+from substrate.termination.policy import Decision, TerminationPolicy
 from substrate.termination.recipes import (
     all_completed,
     any_of,
@@ -90,6 +91,27 @@ async def test_resume_frame_stream_is_pinned(tmp_path):
     await _run_pause_resume(root)
     diffs = pin_frames(normalize(list(read_record(root))), _FIXTURE_DIR / "resume.frames.json")
     assert diffs == [], f"resume frame stream diverged from the committed fixture: {diffs[:5]}"
+
+
+def _pause_when_quiescent(context):
+    return Decision.PAUSE_AWAIT_INPUT if context.quiescent else Decision.CONTINUE
+
+
+async def test_a_pause_with_no_resume_condition_records_it_as_null(tmp_path):
+    topology = Topology(
+        producers=(stage1_producer,),
+        initial=(Initial(stage1_producer, input=None),),
+        termination=TerminationPolicy("pause-when-quiescent", _pause_when_quiescent),
+    )
+
+    result = await Runtime(tmp_path / "run", persistent=True).run(topology)
+
+    assert result.status == "paused"
+    assert list(read_record(tmp_path / "run"))[-1]["payload"] == {
+        "policy": "pause-when-quiescent",
+        "decision": "pause-await-input",
+        "resume_condition": None,
+    }
 
 
 class _Versioned(Struct, frozen=True):
