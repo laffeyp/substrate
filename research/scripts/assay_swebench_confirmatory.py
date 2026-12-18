@@ -1,54 +1,51 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The confirmatory SWE-bench runner.
-
-Sprint 199b (roadmap v2 S7b) rewrites the runner around `assay.run.run_suite_with_salvage`
-(Sprint 199) — the generic per-cell orchestrator. The pre-Sprint-199b runner reimplemented
-concurrency, salvage, per-cell wall-clock, classifier dispatch, and row-write serialization
-inline; that inline loop is gone. The runner now owns the SWE-bench-specific pieces
-(dataset load, prep + firewall + image pull, cases sidecar, meta.json, resume with
-foreign-config guard, model preflight, classifier taxonomy, JSONL row shape, BATCH_GRADE
-opt-in) and hands the cell loop to `run_suite_with_salvage(...)`.
-
-Env (all optional; defaults are a smoke slice — the real confirmatory run sets
-`SWEBENCH_MODELS`, `SWEBENCH_LIMIT=300`, and `SWEBENCH_TRIALS=3`):
-
-    SWEBENCH_MODELS       comma-sep model ids (default: "llama3.2:1b" — Sprint 160 requires
-                          this to be explicitly set; the 1B default reports near-zero on Lite)
-    SWEBENCH_N            best-of-N drafters per case (default: 3)
-    SWEBENCH_LIMIT        cap instance count (default: 3 — smoke slice; 0 for the full split)
-    SWEBENCH_TRIALS       trials per (arm, case) (default: 1)
-    SWEBENCH_CONCURRENCY  concurrent cells (default: 8)
-    SWEBENCH_ROLE         arm role: baseline | ablation | full (default: "full")
-    SWEBENCH_ARM_NAME     arm name written to cells (default: "swebench_solver")
-    SWEBENCH_CELLS        cells JSONL path (default:
-                          "process/runs/assays/smoke/swebench_cells.jsonl")
-    SWEBENCH_SCRATCH      per-cell record roots (default: "process/assay_smoke/records/")
-    SWEBENCH_DATASET      HuggingFace dataset (default: "princeton-nlp/SWE-bench_Verified")
-    SWEBENCH_SPLIT        dataset split (default: "test")
-    SWEBENCH_MARGIN       pre-registered equivalence margin (default: 0.10)
-    SWEBENCH_CONTROL      control arm name for delta framing
-    SWEBENCH_RUN_TIMEOUT  per-cell wall-clock ceiling in seconds (default: 1800). Sprint 198
-                          derives the ACTUAL cell timeout as `min(RUN_TIMEOUT,
-                          timeout_for_instance(instance_id))` — sympy cells get 90 min,
-                          small repos get 10.
-    SWEBENCH_SALVAGE      salvage directory — regrade finished records without model calls
-    SWEBENCH_ARMS         "solver" (single arm) | "pass1" (ensemble) | "matrix" (5 arms) |
-                          "solve_and_grade" (Sprint 197's log-projection path; the 4 repair
-                          arms, container_arm excluded)
-    SWEBENCH_ENSEMBLE     comma-sep model ids for the ensemble arm
-    SWEBENCH_K            K value for baseline_matched_compute
-    SWEBENCH_SKIP_BASE_PYTEST  skip the base-repo pytest step in prepare_swebench_case
-                          (default: on for any dataset name containing "Verified")
-    SWEBENCH_PREPULL_IMAGES  pre-pull every unique instance image before prep (default: 1)
+"""Runs the confirmatory SWE-bench assay over a dataset, or rebuilds its report from the cells.
 
 Usage:
+    uv run python research/scripts/assay_swebench_confirmatory.py           # run or continue
+    uv run python research/scripts/assay_swebench_confirmatory.py report    # rebuild the report
 
-    uv run python research/scripts/assay_swebench_confirmatory.py            # run/continue
-    uv run python research/scripts/assay_swebench_confirmatory.py report     # rebuild from cells
+Needs the `swebench` extra, and for a run git, Docker and an Ollama server.
 
-Env-gated: needs git + Docker + swebench eval images pullable + Ollama live for the listed
-models (or a deterministic responder for smoke).
+Environment, all optional unless a line says otherwise:
+    SWEBENCH_MODELS        comma-separated models (default llama3.2:1b)
+    SWEBENCH_N             drafts per case (default 3)
+    SWEBENCH_LIMIT         instances to take, 0 for all (default 3)
+    SWEBENCH_INSTANCE_IDS  comma-separated instances to keep, before the limit (default all)
+    SWEBENCH_TRIALS        trials per arm and case (default 1)
+    SWEBENCH_CONCURRENCY   cells run at once (default 8)
+    SWEBENCH_ARMS          solver, pass1, matrix or solve_and_grade (default solver)
+    SWEBENCH_ROLE          the solver arm's role: baseline, ablation, placebo or full (default
+                           full)
+    SWEBENCH_ARM_NAME      the solver arm's name (default swebench_solver)
+    SWEBENCH_ENSEMBLE      comma-separated ensemble models; required unless ARMS is solver
+    SWEBENCH_K             matched-compute drafts; required by matrix and solve_and_grade
+    SWEBENCH_TOOL_STEPS    steps of the container arm (default 8)
+    SWEBENCH_REPRO_K       accepted, and changes nothing today
+    SWEBENCH_CONTROL       the control arm (default: the arm name for solver,
+                           single_draft_baseline for matrix and solve_and_grade); pass1
+                           ignores it and uses its only arm
+    SWEBENCH_MARGIN        equivalence margin (default 0.10)
+    SWEBENCH_PREG          pre-registration file the arms must match (default none)
+    SWEBENCH_DATASET       dataset (default princeton-nlp/SWE-bench_Verified)
+    SWEBENCH_SPLIT         split (default test)
+    SWEBENCH_CELLS         cells file (default process/runs/assays/smoke/swebench_cells.jsonl)
+    SWEBENCH_SCRATCH       folder of run records (default process/runs/assays/smoke/records)
+    SWEBENCH_SALVAGE       folder of finished records to grade again without model calls
+    SWEBENCH_RUN_TIMEOUT   most seconds per cell (default 1800); a repository's lower limit in
+                           research/swebench/swebench_timeouts.json wins
+    SWEBENCH_SKIP_BASE_PYTEST      1 skips the base test run (default 1 for a Verified dataset)
+    SWEBENCH_PREPULL_IMAGES        1 pulls every image first (default 1)
+    SWEBENCH_BATCH_GRADE           1 grades, in one call after the run, every cell whose record
+                                   in SWEBENCH_SCRATCH has a patch, and writes those verdicts
+                                   over the cells (default 0); a salvaged cell's record stays in
+                                   SWEBENCH_SALVAGE and is not graded; with solve_and_grade the
+                                   cells are graded twice
+    SWEBENCH_SKIP_MODEL_PREFLIGHT  1 skips the check that each model answers (default 0); the
+                                   check always asks 127.0.0.1:11434
+    SWEBENCH_OLLAMA_TIER   rate limits to keep to: local, free, pro or max (default local)
+    OLLAMA_BASE_URL        the Ollama server (default http://localhost:11434)
 """
 
 from __future__ import annotations
