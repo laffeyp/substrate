@@ -6,21 +6,20 @@ from __future__ import annotations
 
 import functools
 from collections.abc import AsyncIterator, Callable
-from typing import Any
 
 # NOTE: Seems like an odd way to handle error handling. Couldn't all error handling files in this
 # entire repo kind of look the same and be named the same thing? I'm sure there are just common
 # Python conventions for that.... Here a file named failure.py is a bit of a mislead...
 
 
-def on_failure(
-    body: Callable[[Any], AsyncIterator[Any]],
+def on_failure[In, Out](
+    body: Callable[[In], AsyncIterator[Out]],
     *,
-    emit: Callable[[Any, Exception], Any],
-) -> Callable[[Any], AsyncIterator[Any]]:
+    emit: Callable[[In, Exception], Out],
+) -> Callable[[In], AsyncIterator[Out]]:
 
     @functools.wraps(body)
-    async def wrapped(inp: Any) -> AsyncIterator[Any]:
+    async def wrapped(inp: In) -> AsyncIterator[Out]:
         try:
             async for event in body(inp):
                 yield event
