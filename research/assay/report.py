@@ -1,24 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Report + paired statistics — Sprint 4 output.
-
-Per-Arm pass-rate over the Suite; each non-control Arm compared to the control by an EXACT McNemar
-test PAIRED across Cases (design §4.6 — pairing removes between-Case variance; the exact binomial
-handles the small discordant counts a real run produces). Measurements are reported SEPARATELY:
-quality (pass rate), completion tokens, elapsed wall-clock (`elapsed_ms` — the latency axis, where N
-concurrent Producers show up as a DROP), and summed inference time (`inference_ms` — a work measure
-that overcounts under concurrency, never read as latency). Never fused; none is a cost. The
-delta-vs-control is GATED by the control-ran conformance check (Sprint 3): no control on the log, no
-delta — the value stays None and the check state says why.
-
-The PRIMARY significance surface is a PAIRED two-level bootstrap on Δ-pass^k (`stats`): resample
-Cases, then trials within each Case, so trial-level uncertainty is CARRIED, not collapsed. A TOST
-equivalence verdict against the Suite's PRE-REGISTERED margin distinguishes superior / equivalent
-(CI inside ±margin — a REAL null) / inferior / inconclusive — non-significance is never silently
-read as "no effect" (the crack the external review caught). Multiplicity across the arm matrix is
-controlled by Benjamini-Hochberg FDR. The exact McNemar p-value is kept as a SECONDARY binary
-cross-check. The bootstrap is seeded, so the Report is REPEATABLE (same results -> same CI).
-"""
+"""Builds a suite's per-arm report: pass rates, usage, and paired statistics against control."""
 
 import math
 from collections import Counter
