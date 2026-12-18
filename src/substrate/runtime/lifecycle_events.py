@@ -67,6 +67,8 @@ from ..event.kinds import (
     TRIGGER_FIRED,
 )
 
+INITIAL_TRIGGER_ID = "__initial__"
+
 
 class RunFailureReason(StrEnum):
     VIEW_FAILURE = "view_failure"

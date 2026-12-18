@@ -12,6 +12,7 @@ from ..encoding import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
 from ..record.framing import FRAME_MAX_BYTES
 from ..record.live import POLL_INTERVAL_MS
 from ..record.record_writer import SEGMENT_MAX_BYTES
+from ..runtime.lifecycle_events import INITIAL_TRIGGER_ID
 from ..runtime.payload_resolution import BLOB_THRESHOLD_BYTES
 
 __all__ = [
@@ -28,5 +29,3 @@ __all__ = [
 
 BUDGET_US = 100
 HYSTERESIS_K = 3
-
-INITIAL_TRIGGER_ID = "__initial__"
