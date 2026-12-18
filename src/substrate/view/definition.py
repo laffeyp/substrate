@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""View handle (r4:908). Split out of declaration.py."""
+"""The View declaration, the name it carries, and the shape of the object it makes."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, NewType, Protocol, runtime_checkable
 
-from .._support.names import ViewName as ViewName
 from ..event import Event, Subscription
+
+ViewName = NewType("ViewName", str)
 
 
 @runtime_checkable

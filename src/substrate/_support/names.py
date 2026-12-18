@@ -5,6 +5,7 @@ from typing import NewType as _NewType
 from ..producer.definition import ProducerKind
 from ..route.route import RouteId
 from ..utils import kebab
+from ..view.definition import ViewName
 
 __all__ = [
     "ProducerKind",
@@ -17,7 +18,6 @@ __all__ = [
 ]
 
 TriggerId = _NewType("TriggerId", str)
-ViewName = _NewType("ViewName", str)
 
 
 def _wire_kind(t: type) -> str:
