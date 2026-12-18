@@ -133,6 +133,7 @@ The review runs once. The supervisor corrects each finding by hand, or returns t
 
 ## E — Build (builders, started by the supervisor)
 
+- [ ] **E0.** All building runs in git worktrees. The folders `Agent Orchestration/substrate` and `Agent Orchestration/substrate-ui` keep working code throughout: substrate-ui installs from the first and its commit checks read it.
 - [ ] **E1.** A chain of cards that depend on each other runs in number order on the run's branch, one builder per stretch of the chain.
 - [ ] **E2.** Cards whose files no other unbuilt card touches, and whose prerequisites are built, run side by side: one builder per range, each in its own worktree on its own branch from the run's branch (`git worktree add -b pass<N>-<range> <scratch path> <commit>`). The supervisor merges the branches into the run's branch when all finish, removes the worktrees and branches, and runs any check that holds only after the merge.
 - [ ] **E3.** A builder reads `sdd-kit-3/AGENTS.md` once, then for each card: the card and its context files; makes the edits exactly; runs every assertion and command from the repository root, each path as its own argument; commits only the card's files as "pass N, card NNN: <scope line>" through the pre-commit hook, with no attribution; then the next card.
