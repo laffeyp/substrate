@@ -31,7 +31,6 @@ from typing import Any
 
 from ulid import ULID
 
-from .._support.limits import BUDGET_US, HYSTERESIS_K
 from .._support.kinds import RUN_STARTED, RunStatus
 from .external_event import ExternalEvent
 from .._support.errors import FsyncError, describe_error
@@ -50,6 +49,8 @@ from .run_terminator import RunTerminator
 from .producer_supervisor import ProducerSupervisor
 from ..topology.registration import Registrable, Registration, RegistrationError
 
+BUDGET_US = 100
+HYSTERESIS_K = 3
 _QUIESCENCE_POLL_S = 0.01
 
 
