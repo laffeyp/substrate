@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Supervised background commands for the bash tool ().
-
-The reference is Claude Code's Bash tool (code.claude.com/docs/en/tools-reference, "Background
-commands"): `run_in_background` returns a task id at once; output streams to a file; a task is read
-and stopped by id; a foreground command that reaches its timeout moves to the background instead of
-dying, unless it starts with `sleep`; a subagent's tasks end with the subagent; everything is
-cleaned up at exit, including processes that left the task's process group. Research and decisions:
-RESEARCH-2026-10-02-background-commands.md.
-
-A task belongs to an *owner*, a string its caller chooses. Only the owner's tools see it, and
-`stop_owner` ends all of them. A task's status is read from the process when asked,
-never stored at start: Claude Code's own reports #12302, #13091 and #14049 are tasks that kept
-saying "running" after they had ended.
-"""
+"""Tracks the bash tool's background commands by owner: their output files, status and end."""
 
 from __future__ import annotations
 
