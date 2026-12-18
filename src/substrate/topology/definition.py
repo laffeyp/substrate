@@ -23,7 +23,6 @@ from ..trigger import (
     WallClock as _WallClock,
     WhileTrue as _WhileTrue,
 )
-from ..trigger.context import Ctx as _Ctx
 from ..utils import describe_error as _describe_error
 from ..view.definition import View as _View
 from .registration import InitialReg, ProducerKindReg, Registration, RouteReg, TriggerReg
@@ -156,7 +155,6 @@ def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
         raise RegistrationError(
             f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
         )
-    event_type = trigger._on_kinds[0]
     policy = trigger.policy or _PerEvent()
     cooldown = trigger.cooldown
     if cooldown is None and isinstance(policy, _WhileTrue):
@@ -164,10 +162,10 @@ def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
     return TriggerReg(
         id=trigger.id,
         subscription=subscription,
-        on=event_type,
-        predicate=_lower(trigger.when, event_type),
+        on=trigger._on_kinds[0],
+        predicate=trigger.when,
         starts=trigger.start.kind,
-        input_builder=_lower(trigger.input, event_type),
+        input_builder=trigger.input,
         policy=policy,
         cooldown=cooldown or _Logical(0),
     )
@@ -242,14 +240,6 @@ def _producer_kind_reg(p: _Producer[Any, Any]) -> ProducerKindReg:
     return ProducerKindReg(
         kind, schema_map, factory, p.deterministic, p.author_version, export_map, p.budget
     )
-
-
-def _lower(f: Any, on: type) -> Any:
-
-    def call(raw: Any) -> Any:
-        return f(raw if isinstance(raw, _Ctx) else _Ctx(raw, on))
-
-    return call
 
 
 def _lower_transform[E, S](f: Any, on: type[E], _slot_of: type[S]) -> Any:

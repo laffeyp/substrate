@@ -15,7 +15,6 @@ from ..exceptions import RegistrationError as RegistrationError
 from ..producer.definition import ProducerShape
 from ..termination.policy import TerminationPolicy
 from ..trigger import Cooldown, Ctx, FiringPolicy
-from ..trigger.context import TriggerContext
 from ..view.definition import ViewShape
 
 
@@ -45,9 +44,9 @@ class TriggerReg:
     id: str
     subscription: Subscription
     on: type
-    predicate: Callable[[TriggerContext | Ctx[Any]], bool]
+    predicate: Callable[[Ctx[Any]], bool]
     starts: str
-    input_builder: Callable[[TriggerContext | Ctx[Any]], Any]
+    input_builder: Callable[[Ctx[Any]], Any]
     policy: FiringPolicy
     cooldown: Cooldown
 
