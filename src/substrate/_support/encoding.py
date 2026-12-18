@@ -28,14 +28,9 @@ from typing import Any
 import msgspec
 import rfc8785
 
+from ..exceptions import NonCanonicalValueError
 from .limits import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
 from .kinds import InvalidReason
-
-
-class NonCanonicalValueError(ValueError):
-    def __init__(self, message: str, at_path: str) -> None:
-        super().__init__(f"{message} (at {at_path})")
-        self.at_path = at_path
 
 
 def _check(node: Any, path: str = "$") -> None:

@@ -41,3 +41,9 @@ class ProducerNotFound(SubstrateError):
 
 class SequenceOutOfRange(SubstrateError):
     pass
+
+
+class NonCanonicalValueError(SubstrateError, ValueError):
+    def __init__(self, message: str, at_path: str) -> None:
+        super().__init__(f"{message} (at {at_path})")
+        self.at_path = at_path
