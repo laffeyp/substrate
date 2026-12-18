@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Run the SWE-bench matrix: host + container backends as Arms over a frozen repo-spanning set,
-graded by the official harness, compared with the real assay stats (paired McNemar/bootstrap + power
-floor). Prints the leaderboard. Env-gated (Docker + a live model). Slow — each (arm x case) is a
-real solve + grade.
+"""Runs the host and container arms over SWE-bench Lite instances and prints the leaderboard.
 
-Usage: uv run python research/scripts/assay_matrix_run.py [n] [model] [trials]
+Usage:
+    uv run python research/scripts/assay_matrix_run.py [n] [model] [trials]
+
+The defaults are 5 instances, qwen3-coder:480b-cloud and 1 trial.
+Needs the `swebench` extra, git, Docker and an Ollama server.
+
+Environment:
+    OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
 import asyncio
