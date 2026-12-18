@@ -1,34 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Conversation topology — the general N-speaker turn-based substrate (Wave 13).
-
-The shape every conversation demo lifted from the recursive_strategy_refinment precursor
-(debate, prisoner's dilemma, intel asymmetry, natural conversation) instantiates: N speaker
-Producers take turns; each reads the transcript-so-far and emits one Turn; a round-robin
-Trigger fires the next speaker; the run is bounded by a round budget and ended early when any
-speaker emits Converged. The precursor hand-rolled this as a cascade scheduler; here it falls
-out of Producers + one Trigger per speaker + a transcript View + a threshold termination.
-
-Demos are thin configs over this: debate = two opposing-stipulated responders; prisoner's
-dilemma = two responders with asymmetric payoff prompts; intel asymmetry = two responders with
-private-knowledge inputs. The system prompts live with each demo; this module is the substrate.
-
-Determinism note: this is TURN-BASED (speaker k+1 fires when speaker k's Turn lands), the
-deterministic core. The precursor's concurrent chunked-cascade (all N stream at once, next
-fires at a chunk boundary) is the pair_coding pattern; a conversation can adopt it later, but
-turn-based keeps the CI record deterministic for Level-2 replay.
-
-Stage 5 of the substrate refactor: `conversation_topology` returns a frozen typed `Topology`
-declaration (design review r3 "Topology construction"), not a builder-function callback.
-Names derive from the code or pin to the closed `_Vocab` / instrument-name enums where the name is
-a contract on the record: speaker kinds derive as `speaker-<i>` (body `speaker` + per-copy key); the
-transcript View pins to `transcript` (every speaker and instrument reads it); the round-robin
-Triggers derive as `<next-speaker>-on-turn`; the `cg` / `repair` Route slots pin to the names the
-speaker reads from `staged`. An instrument is a `Fragment` (one Producer, one `PerEvent` Trigger
-pinned to the Producer's kind so `t.id == t.starts` holds for `web/app/derive/structure.ts`, and an
-optional Route). The events are byte-identical to the pre-conversion builder's under a committed
-derived-name map (only the derived names and `fingerprint.qualname` differ).
-"""
+"""Builds the turn-based conversation Topology that the four conversation examples configure."""
 
 from __future__ import annotations
 
@@ -39,7 +11,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.topology.registration import RegistrationError
+from substrate.exceptions import RegistrationError
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
@@ -52,8 +24,7 @@ from substrate.trigger import Trigger
 from substrate.topology.definition import Fragment, Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.route import Route, Slot
-from substrate.view.definition import View
-from substrate._support.names import ViewName
+from substrate.view.definition import View, ViewName
 from substrate.examples.conversation.instruments.repair import (
     REPAIR_OK,
 )
