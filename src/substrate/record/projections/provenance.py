@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Provenance queries: `explain_producer`, `trace_ancestry`, `view_at` and `decisions_between` — the
-provenance-closure surface. All deterministic and read-only, returning typed structures that cite
-sequence numbers."""
+"""Queries a run record: a Producer's ancestry, a View at a seq, lifecycle events in a range."""
 
 from __future__ import annotations
 
@@ -11,9 +9,9 @@ from pathlib import Path
 from typing import Any
 
 from ...event import Event
-from ..._support.errors import ProducerNotFound, SequenceOutOfRange
+from ...exceptions import ProducerNotFound, SequenceOutOfRange
+from ...view.definition import ViewShape
 from ..read_model import Explanation, Record
-from ..._support.contracts import ViewShape
 
 
 def explain_producer(
