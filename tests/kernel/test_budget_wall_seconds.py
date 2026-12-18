@@ -1,25 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 199 + 199a: kernel enforcement of `Budget.wall_seconds`, structured payload.
-
-A producer_kind that declares `Budget(wall_seconds=Cap(limit=..., reason=...))` and whose
-Producer runs longer than `limit` seconds trips the enforcement site inside
-`Runtime._producer_task`. The async-for consumer wraps in `asyncio.wait_for`; on TimeoutError
-the emitter writes `substrate.ProducerFailed` with:
-
-    payload = {
-        "producer": ref,
-        "error": "budget_exceeded",          # short human tag
-        "budget_exceeded": {                   # typed discrimination block
-            "axis": "wall_seconds",
-            "limit": <float>,
-            "reason": <str from cap.reason>,
-        },
-    }
-
-Downstream readers check `payload.get("budget_exceeded")` — a typed dict with three fields,
-not a string prefix. Sprint 199a fold closed the KIT_DIARY 44 gap by replacing the interim
-string wire form with this structured shape."""
+"""Tests that a Producer over its wall-seconds Budget fails with a typed budget_exceeded block."""
 
 from __future__ import annotations
 
