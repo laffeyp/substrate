@@ -1,16 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate the committed CI-mode run records for R-1/R-2/R-3 under docs/walkthroughs/records/.
+"""Writes the deterministic run records of the three reference walkthroughs.
 
-These records are DETERMINISTIC (deterministic stand-in Producers, no network) and small, so
-they can be committed and read back from a fresh checkout — they ARE the durable, replayable
-artifact the product is about. `docs/walkthroughs/README.md` points `substrate tail` / `inspect`
-/ `replay` at them. Regenerate with `uv run python scripts/gen_walkthrough_records.py` after a
-reference-topology change that alters the recorded event shape.
+Usage:
+    uv run python scripts/gen_walkthrough_records.py
 
-Note: each record's wall-clock `t` field varies per generation (it is excluded from D-8
-log-equivalence); the EVENT SEQUENCE is what is stable and asserted by
-examples/tests/spec_references/test_reference_topologies.py.
+It takes no arguments. It deletes the whole folder docs/walkthroughs/records, its README.md
+included, and writes the records there again. The wall-clock `t`, the run id and the instance ids
+differ on each run; the event sequence is stable.
 """
 
 from __future__ import annotations

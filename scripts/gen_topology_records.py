@@ -1,15 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate the committed CI-mode run records of the examples and the patterns that ship one.
+"""Regenerates the committed CI-mode run records of the topologies that have a CI configuration.
 
-SINGLE SOURCE: each record is generated from its CI configuration, the same zero-argument
-factory its tests and `substrate run --topology-module` use, and is written beside its code:
-`examples/ci_configurations.py` for the examples, `agents/patterns/code_review/ci_configuration.py`
-for the code_review pattern, `research/swebench/solver/ci_configuration.py` for swebench_repair.
+Usage:
+    uv run python scripts/gen_topology_records.py
 
-Regenerate with `uv run python scripts/gen_topology_records.py`. The wall-clock `t` varies per
-generation (excluded from D-8 log-equivalence); the event SEQUENCE and the decision hashes are
-stable (the tests assert those, not `t`).
+It takes no arguments. It runs each topology from its CI configuration and replaces the record
+beside its code, the swebench_repair record under research/swebench/solver/records included. The
+wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is stable.
 """
 
 from __future__ import annotations
