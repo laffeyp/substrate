@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -26,14 +25,6 @@ class ProducerInput:
     input_blob: Any | UnsetType
     sha256: str
     copy: object
-
-    def __iter__(self) -> Iterator[Any]:
-        if self.input_blob is UNSET:
-            yield {"resolved_input": self.resolved_input}
-        else:
-            yield {"input_blob": self.input_blob}
-        yield self.sha256
-        yield self.copy
 
 
 def producer_input(record: RecordWriter, resolved: object) -> ProducerInput:
