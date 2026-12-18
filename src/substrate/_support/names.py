@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 from typing import NewType as _NewType
 
+from ..producer.definition import ProducerKind
 from ..route.route import RouteId
 from ..utils import kebab
 
@@ -15,7 +16,6 @@ __all__ = [
     "kebab",
 ]
 
-ProducerKind = _NewType("ProducerKind", str)
 TriggerId = _NewType("TriggerId", str)
 ViewName = _NewType("ViewName", str)
 

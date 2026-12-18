@@ -8,12 +8,14 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Protocol, TYPE_CHECKING
+from typing import Any, NewType, Protocol, TYPE_CHECKING
 
-from .._support.names import ProducerKind, kebab
+from ..utils import kebab
 
 if TYPE_CHECKING:
     from ..topology.registration import Budget
+
+ProducerKind = NewType("ProducerKind", str)
 
 
 class Body[In, Out](Protocol):
