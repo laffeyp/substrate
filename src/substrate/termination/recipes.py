@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The standard TerminationPolicy recipes (kernel §8; F-TERM-1, F-LIFE-2).
-
-Named convenience constructors built on the kernel primitives `Decision`, `TermContext` and
-`TerminationPolicy` (`termination/policy.py`). v0.1 ships the run-scoped recipes the reference
-topologies need.
-"""
+"""The standard TerminationPolicy recipes: named constructors over Decision and TermContext."""
 
 from __future__ import annotations
 

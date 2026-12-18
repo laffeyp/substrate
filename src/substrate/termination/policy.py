@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""TerminationPolicy + the standard recipe set (kernel §8; F-TERM-1, F-LIFE-2).
-
-A TerminationPolicy interprets the run state (the just-processed event, the
-completion/failure counts, quiescence) into a Decision. The contract is the callback;
-the recipes ship on top as named convenience functions (kernel §8). Per-Producer and
-per-run scoping compose per the kernel; v0.1 ships the run-scoped recipes the
-reference topologies need.
-"""
+"""TerminationPolicy, the Decision it returns, the context it reads, and the quiescence policy."""
 
 from __future__ import annotations
 
