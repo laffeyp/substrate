@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 107: glob and grep stop at their caps and at the user's interrupt.
-
-A model in the Axis B shakeout called `glob("**/*", "/")`. The tool sorted every match on the
-disk before applying its 200-hit cap (grep sorted `rglob("*")` the same way), and the walk ran in
-a worker thread that the interrupt could not reach, so the turn ran past the flow's 300 s limit.
-"""
+"""Tests that glob and grep stop at their hit caps and that a cancel stops the file walk."""
 
 from __future__ import annotations
 
@@ -14,8 +9,8 @@ from pathlib import Path
 import pytest
 
 from substrate.tools import file_tools
+from substrate.tools.exceptions import ToolCancelled
 from substrate.tools.file_tools import MAX_GLOB_HITS, MAX_GREP_HITS, Glob, Grep, glob, grep
-from substrate.tools.tool import ToolCancelled
 from substrate.testing_support.tool_arguments import cancel_ctx
 
 

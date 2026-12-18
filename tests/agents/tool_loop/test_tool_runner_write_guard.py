@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The repeated-write guard in `tool_runner` compares the file a write lands on, not its name:
-`a/main.py` then `b/main.py` are two files; `a/main.py` then `./a/../a/main.py` is one."""
+"""Tests that the repeated-write guard compares the file a write lands on, not its name."""
 
 from __future__ import annotations
 
