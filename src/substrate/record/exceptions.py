@@ -49,3 +49,7 @@ class UnsupportedFrameVersion(SubstrateError):
             f"{kind}@{version}: this reader supports {kind} up to version {supported}; "
             f"the record was written by a newer substrate"
         )
+
+
+class ReplayError(SubstrateError):
+    pass

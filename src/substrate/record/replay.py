@@ -36,16 +36,13 @@ from msgspec import Struct
 
 from .._support.kinds import RUN_FINALISED, RUN_STARTED, TRIGGER_FIRED
 from .._support.encoding import content_hash, sha256_hex
-from .._support.errors import CRCMismatchError, RecordIncompleteError, SubstrateError
+from .._support.errors import CRCMismatchError, RecordIncompleteError
 from .blobstore import BlobStore
+from .exceptions import ReplayError as ReplayError
 from .read_model import Record
 from ..event import BlobRef
 
 ReplayLevel = Literal["1", "2", "3a", "3b"]
-
-
-class ReplayError(SubstrateError):
-    pass
 
 
 class HashMismatch(Struct, frozen=True):
