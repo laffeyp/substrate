@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Holds conformance checks 1 to 9 and the counter topology the checks share."""
 
 from __future__ import annotations
 
@@ -10,7 +11,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from .._support.kinds import (
+from ..encoding import InvalidReason
+from ..event.kinds import (
     PREDICATE_QUARANTINED,
     PRODUCER_COMPLETED,
     PRODUCER_EMITTED_INVALID,
@@ -18,10 +20,7 @@ from .._support.kinds import (
     RUN_FINALISED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
-    InvalidReason,
-    RunStatus,
 )
-
 from ..producer.definition import Producer
 from ..topology.definition import Initial, Topology
 from ..trigger import Trigger
@@ -32,6 +31,7 @@ from ..runtime.external_event import append_at_rest
 from ..runtime.execution import Runtime
 from ..trigger import Once, PerEvent
 from ..runtime.lifecycle_events import ProducerFailed
+from ..runtime.run_result import RunStatus
 from ..record.projections.divergence import first_divergence
 from ..record.replay import replay
 from ..record.record_reader import read_record

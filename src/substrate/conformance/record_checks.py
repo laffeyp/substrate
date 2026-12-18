@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Holds conformance checks 10 to 17, from the lock on a record to a failed input build."""
 
 from __future__ import annotations
 
@@ -8,27 +9,27 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from .._support.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
+from ..event.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
 from ..producer.definition import Producer
 from ..topology.definition import Initial, Topology
 from ..trigger import Trigger
-from .._support.errors import BusLockedError, ProducerNotFound
+from ..exceptions import BusLockedError, ProducerNotFound
 from ..termination.policy import quiescence
 from ..termination.recipes import threshold_count
 from ..runtime.execution import Runtime
 from ..trigger import PerEvent
 from ..view.standard import KindCount
+from ..record import locking
 from ..record.projections.provenance import trace_ancestry, view_at
 from ..record.projections.divergence import first_divergence
 from ..record.replay import replay
 from ..record.record_reader import read_record
+from .performance import measure_append_rate
 from .result import CheckResult, Status
 from .run_checks import BASIC, COUNTER, CountReached
 
 
 async def check_10_locking(root: Path) -> CheckResult:
-    from ..record import locking
-
     persist = root.parent / "c10-persist"
     fd = locking.acquire_lock(persist, start_time=time.time())
     try:
@@ -140,8 +141,6 @@ async def check_14_diagnostic_invariance(root: Path) -> CheckResult:
 
 
 async def check_15_perf(root: Path) -> CheckResult:
-    from .performance import measure_append_rate
-
     rate, n = await measure_append_rate(root)
     floor = 40_000
     if rate >= floor:
