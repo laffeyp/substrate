@@ -1,54 +1,21 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Probe the actual behavior of a provider's rate-limit surface at rising concurrency.
+"""Measures how a provider limits its rate by calling it at rising concurrency and writing a CSV.
 
-Sprint 178 (closes external round-2 M4): the 2026-08-12 halt's reason (2) named a load-
-bearing gap — "I read Ollama Cloud's '3 concurrent models' (Pro) as '3 concurrent requests
-per model' and built the per-model semaphore against that misread invariant. The
-actual documented cap is distinct-model count; per-request rate limits are not published
-and I never checked the 429 response body or headers to learn what was actually being
-denied." Twelve sprints later, Sprint 168 released the semaphore during sleep and
-Sprint 174 added a 20% sustained-denial bound; both are sized against an unmeasured
-invariant. Every future boundary defense (roadmap v2 S5.2 `RateLimitProducer`, S5.3
-`ContainerProducer`, S5.4 `ImageProducer`) will inherit the same guess unless someone
-measures.
-
-This script hits the endpoint at rising concurrency and captures every response's
-status_code, headers (especially Retry-After and any x-ratelimit-* keys), and the first
-1000 bytes of the response body. Output goes to `process/probes/<timestamp>_probe.csv`
-so subsequent analysis reads it back without re-hitting the tier. A CSV per (attempt_n,
-model, status, wall_ms, retry_after, body_head) is the ground-truth artifact the roadmap
-v2 producer sprints size their contracts against.
-
-Usage
------
-    SUBSTRATE_PROBE_MODEL=deepseek-v4-pro:cloud \\
-    SUBSTRATE_PROBE_N_MAX=10 \\
-    SUBSTRATE_PROBE_DURATION_S=60 \\
-    OLLAMA_HOST=https://ollama.com \\
-    OLLAMA_API_KEY=... \\
+Usage, with the settings below in the environment:
     uv run python scripts/probe_provider_rate_limit.py
 
-Env
----
-    SUBSTRATE_PROBE_MODEL:      the model tag to hit (e.g. "deepseek-v4-pro:cloud")
-    SUBSTRATE_PROBE_N_MAX:      max concurrent workers (default 10)
-    SUBSTRATE_PROBE_DURATION_S: probe duration per concurrency level, seconds (default 30)
-    SUBSTRATE_PROBE_N_STEPS:    comma-separated concurrency ladder (default "1,2,3,5,8,10")
-    OLLAMA_HOST:                base URL (default "https://ollama.com")
-    OLLAMA_API_KEY:             required for cloud endpoints
-    SUBSTRATE_PROBE_OUT:        override output CSV path
+SUBSTRATE_PROBE_MODEL       the model to call, such as deepseek-v4-pro:cloud (required)
+OLLAMA_API_KEY              the key sent with each call (required)
+OLLAMA_HOST                 the base URL (default https://ollama.com)
+SUBSTRATE_PROBE_N_STEPS     the numbers of concurrent workers to try (default 1,2,3,5,8,10)
+SUBSTRATE_PROBE_N_MAX       steps above this number are skipped (default 10)
+SUBSTRATE_PROBE_DURATION_S  seconds spent at each step (default 30)
+SUBSTRATE_PROBE_OUT         the CSV to write
+                            (default process/probes/<unix time>_probe_<model>.csv)
 
-What it does NOT do
--------------------
-- Not a substrate topology (yet). Roadmap v2 S5.2's `RateLimitProducer` will run under a
-  substrate topology and emit typed events; this probe is the ground-truth measurement
-  the producer's contract sizes against. Keeping the probe outside substrate for now
-  keeps it fast to iterate — a topology adds ceremony that the measurement does not need.
-- Not a load test. The concurrency ladder is small (1..10) because the goal is
-  measurement, not stress. A load test that saturates the tier is a different tool.
-- Does not commit its output. The CSV lands under `process/probes/`; the caller decides
-  what to publish in `docs/preregistrations/` alongside the roadmap v2 S5.2 card.
+The CSV has one row per call: its status code, its time, the Retry-After and x-ratelimit headers,
+and the first 1000 characters of the body.
 """
 
 from __future__ import annotations
