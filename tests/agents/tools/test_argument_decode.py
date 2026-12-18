@@ -15,7 +15,7 @@ from substrate.testing_support.tool_arguments import (
     outcome,
 )
 from substrate.testing_support.tool_arguments import at_root, mask_root
-from tests.support.tool_bytes import GOLDEN_SCHEMAS
+from tests.support.tool_schemas import GOLDEN_SCHEMAS
 from substrate.testing_support.tool_arguments import observe
 
 from substrate.tools.tool import Tool

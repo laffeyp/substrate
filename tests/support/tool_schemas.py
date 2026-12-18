@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Where the tool-schema fixture of sprint 437 lies, for the tests that compare schemas with it."""
+"""Names the tool-schema fixture file that the tool tests compare schemas with."""
 
 from __future__ import annotations
 

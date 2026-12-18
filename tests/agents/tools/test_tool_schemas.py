@@ -9,7 +9,7 @@ from pathlib import Path
 
 import msgspec
 from substrate.testing_support.tool_arguments import golden_tool_schema
-from tests.support.tool_bytes import GOLDEN_SCHEMAS
+from tests.support.tool_schemas import GOLDEN_SCHEMAS
 
 from substrate.tools.tool import Tool
 from substrate.tools import tool_arguments as T

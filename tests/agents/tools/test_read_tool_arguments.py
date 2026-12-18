@@ -21,7 +21,7 @@ from substrate.testing_support.tool_arguments import (
 )
 from tests.support.host_tools import requires_sips
 from substrate.testing_support.tool_arguments import at_root, mask_root
-from tests.support.tool_bytes import GOLDEN_SCHEMAS
+from tests.support.tool_schemas import GOLDEN_SCHEMAS
 from substrate.testing_support.tool_arguments import observe
 
 from substrate.tools.file_tools import (

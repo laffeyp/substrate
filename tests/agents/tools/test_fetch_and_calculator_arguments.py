@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 from substrate.testing_support.tool_arguments import assert_schema_matches_literal
-from tests.support.tool_bytes import GOLDEN_SCHEMAS
+from tests.support.tool_schemas import GOLDEN_SCHEMAS
 from substrate.testing_support.tool_arguments import observe
 
 from substrate.testing_support.calculator import CALCULATOR
