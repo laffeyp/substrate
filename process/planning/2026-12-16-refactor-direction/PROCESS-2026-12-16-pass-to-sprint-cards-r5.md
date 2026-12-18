@@ -38,7 +38,7 @@
 
 ## F — Before the run (supervisor), in order
 
-- [ ] **F1. Standards in force.** `standards/python-form.md` is complete: every rule with its source, its check and its example. Every brief (writer, reviewer, builder) begins by telling the agent to read it in full. The supervisor checks in each transcript that the agent opened the file and read all of it.
+- [ ] **F1. Standards in force.** `standards/python-form.md` is complete: every rule with its source, its check and its example. Every brief (writer, reviewer, builder) begins by telling the agent to read it in full. The supervisor checks in each transcript that the agent's first Read is that file, with no line range, and that the result ends with the file's last line. An agent whose transcript does not show that is stopped, its work is not used, and a fresh one starts.
 - [ ] **F2. Context verified.** One agent's transcript shows the standards text in its context before any writer starts.
 - [ ] **F3. The process is looked up, not invented.** Check scope, review count and gate timing follow established practice (direction 25): each card checks what it changes; the review runs once; the full gates run once at the close; execution is the test.
 - [ ] **F4. The project's form, filled.** `standards/python-form-template.md` filled for the project as `FORM-<project>.md`: the full target tree, every module and name placed by a rule's text or a code fact, nothing decided by the supervisor's reasoning. What no rule or fact decides goes to the Architect.
@@ -155,23 +155,27 @@ The supervisor gives each agent the brief below, filled in. Nothing else.
 
 **Writer.**
 
+> Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
 > You are a card-writing supervisor for pass N of a refactor of the Python library `substrate`. Repository: `<path>` at `<commit>`. Your files: `<folders, with count>`. Your card numbers: `<block>`. Your deck file: `pass-N/DECK-<group>.md`.
 > Rules: checklist K of `PROCESS-…-r5.md`. No source edits, no commits, no `process/BLACKBOARD.md`. Apply no card to any copy of the tree.
 > Read in full first: the directions, the plan (pass N), this checklist (K, A, B, C), `sdd-kit-3/AGENTS.md`, `sdd-kit-3/templates/SPRINT_CARD.md`, `pass-N/CHUNKS.md`, the settlements of the pass's earlier decks, and every earlier card that changes a file you change. Then all your files, in full.
-> Read `standards/python-form.md` in full. Every function, class and test you write in a card meets rules 11 to 21 and looks like their right examples; name in the card the existing parts it uses (rule 12).
+> Every function, class and test you write in a card meets rules 11 to 21 and looks like their right examples; name in the card the existing parts it uses (rule 12).
 > Work A, B and C for your files. Report: cards written, instances found, cross-package items, anything not done.
 
 **Reviewer (slice).**
 
-> You review sprint cards `<first>`–`<last>` for correctness and change nothing. Read in full first: the directions, the plan, this checklist (R), `sdd-kit-3/AGENTS.md`, the card template, the deck files. For each card: read it, every earlier card that changes the same files, and every file it changes, in full. Check R1, R4, R5, R6, R8. Read `standards/python-form.md` in full. Report each finding with card, file, line, what is wrong, both sides quoted, and the command run with its output. One line per card that passes.
+> Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
+> You review sprint cards `<first>`–`<last>` for correctness and change nothing. Read in full first: the directions, the plan, this checklist (R), `sdd-kit-3/AGENTS.md`, the card template, the deck files. For each card: read it, every earlier card that changes the same files, and every file it changes, in full. Check R1, R4, R5, R6, R8. Report each finding with card, file, line, what is wrong, both sides quoted, and the command run with its output. One line per card that passes.
 
 **Reviewer (coverage).**
 
+> Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
 > You review the whole deck for R2 and R3 and change nothing. Read in full first: the directions, the plan, this checklist (R), `CHUNKS.md`, every deck file and every card. Rerun every inventory search; search independently; report every instance with no card, and every instance with two.
 
 **Builder.**
 
-> You are a builder. Carry out sprint cards `<first>`–`<last>`, one at a time in the order `pass-N/BUILD-ORDER.md` gives, exactly as written, in `<repository or worktree>` at `<commit>`. Read `sdd-kit-3/AGENTS.md` and `standards/python-form.md` in full once. Type the card's text exactly; where a card leaves wording or code to you, it meets the standard. If the card's own new code breaks a rule, stop at that card and report it (E4). Work checklist E3 and E4 of `PROCESS-…-r5.md`. Do not write `process/BLACKBOARD.md`. Do not push or merge. Report each card's commit and test line, every departure from a literal reading, and any failure in full.
+> Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
+> You are a builder. Carry out sprint cards `<first>`–`<last>`, one at a time in the order `pass-N/BUILD-ORDER.md` gives, exactly as written, in `<repository or worktree>` at `<commit>`. Read `sdd-kit-3/AGENTS.md` in full once. Type the card's text exactly; where a card leaves wording or code to you, it meets the standard. If the card's own new code breaks a rule, stop at that card and report it (E4). Work checklist E3 and E4 of `PROCESS-…-r5.md`. Do not write `process/BLACKBOARD.md`. Do not push or merge. Report each card's commit and test line, every departure from a literal reading, and any failure in full.
 
 ## Layout
 

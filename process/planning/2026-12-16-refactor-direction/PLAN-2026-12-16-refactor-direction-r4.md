@@ -1,6 +1,6 @@
 # PLAN: refactor direction from the source notes of 2026-12-16 — round 4
 
-*2026-12-16, round 4. Supersedes round 3 (`superseded/PLAN-2026-12-16-refactor-direction-r3.md`). Corrected 2026-12-17: every part is a package; the root holds the parts and nothing else; the layout is the established Python library layout, fixed in this plan, not chosen by card writers.*
+*2026-12-16, round 4. Supersedes round 3 (`superseded/PLAN-2026-12-16-refactor-direction-r3.md`). Corrected 2026-12-17: every part is a package; the root holds the parts and nothing else; the layout is the established Python library layout, fixed in this plan, not chosen by card writers. Corrected 2026-12-18, before pass 2: the View becomes one object in pass 3, where public forms change; the Topology's recorded description keeps its types, and the Topology builds it; `InvalidReason` goes to `event/`; run records are compared event for event.*
 
 ## The rule
 
@@ -31,7 +31,7 @@ The parts of substrate are Producer, Event, Bus, View, Predicate, Trigger, Route
 Since 2026-12-18 `standards/python-form.md` also says how the code inside a file is written. Each rule lands in the pass that already rewrites the code it speaks to:
 
 - **Pass 1** moves code and changes no body, so the old bodies stay as they are. Every line it adds meets the rules, and no line it moves is made worse.
-- **Pass 2** gives each fact one home and a real type (rule 16): the dict payloads and envelopes become Structs. The reserved prefix, written out as `"substrate."` at 12 sites in 7 files, is read from `event/kinds.py`. `SafeCanonical` carries its own reason, and `InvalidReason`, a decision of the Bus, leaves `encoding.py` for `runtime/payload_resolution.py` (rule 11). `ANN401` is on at its gate for the library (79 of the 188 findings).
+- **Pass 2** gives each fact one home and a real type (rule 16): the dict payloads and envelopes become Structs. The reserved prefix, written out in 14 lines of 10 files besides `event/kinds.py`, is read from there. `SafeCanonical` carries its own reason, and `InvalidReason`, the type of a field of `ProducerEmittedInvalidEvent`, leaves `encoding.py` for `event/lifecycle.py`, beside that event (rule 11); in `runtime/` it would make `event` and `runtime` import each other. `ANN401` is on at its gate for the library (79 of the 188 findings).
 - **Pass 3** gives each piece its own decision and state (rules 11, 13, 14, 15, 18, 19, 20): the Bus stops reading the Runtime's private fields, and `runtime/` dissolves into the parts. The choice between an inline and a blob payload, written three times (`payload_resolution.py:117-121`, `producer_input.py:31-35`, `external_event.py:139-143`), is written once (rule 12), and so is the rule for the kind an event type is recorded under (`_wire_kind` in `topology/definition.py`, `_inner_kind` in `producer/embedded.py:84`), and the loop that reads a file to its end (`read_all` in `record/utils.py`, again inside `_read_bytes_nofollow` in `record/record_reader.py`). `Budget` and `Cap` move to the Producer, which declares them. The nine error names without `Error` gain it by parallel change. A part's central module takes the name of what it holds, as `bus/bus.py` does, by parallel change (rule 17). An import-linter contract keeps file, network and clock modules out of the parts that only declare (rule 18). `SLF001` and `FBT001` are on at its gate for the library.
 - **Pass 4** does the same for the examples and the command line. Code there that nothing calls is used or deleted (rule 11): `walkthrough_model_step` and its two constants in `examples/tool_loop/calculator.py` become that example's real-model walkthrough, which the gate asks for, or go.
 - **Pass 5** does the same for the packages that leave the library (`models/`, `tools/`, `topologies/`, `conformance/`, `testing_support/`, `installation/`, `evaluation/`) as each one moves, and for `tests/`, `research/`, `scripts/` and substrate-ui (rule 21 for the tests). Every code is on everywhere, and the ignores by tree are gone.
@@ -82,22 +82,20 @@ Each file opens with one plain sentence saying what it does.
 
 ## Pass 2 — One representation of each thing (substrate)
 
-Comments 2, 6, 9, 12. Internal; public names unchanged.
+Comments 2, 6, 12. Internal; public names unchanged.
 
 | Thing | First form | Second form |
 | --- | --- | --- |
 | Event | `Event` Struct | the envelope dict: `build_envelope`, `from_envelope`, `append_envelope`, in 7 files (`event.py`, `bus.py`, `record/read_model.py`, `record/projections/provenance.py`, `runtime/external_event.py`, `runtime/run_terminator.py`, `runtime/run_start.py`) |
 | Lifecycle events | typed Structs in `lifecycle_events.py`, read by `record/read_model.py`, `record/projections/graph.py`, `record/projections/narration.py`, `runtime/run_manifest.py`, `conformance/run_checks.py` | dict literals built at the emit sites in `bus.py` |
-| View | `View` declaration (`name`, `make`, `decode`) | the instance `make()` returns, which carries the subscription and `update` |
 | Trigger context | `Ctx` | `TriggerContext` |
-| Topology description in the record | `Topology` | `Fingerprint`, `ProducerKindManifest`, `TriggerManifest`, `RouteManifest`, `TopologyManifest` |
+| Topology description in the record | `Topology`, which knows its parts | `runtime/run_manifest.py`, which assembles the description from a `Registration` outside the Topology |
 
 The changes:
 - The Event encodes and decodes itself, and the envelope dict goes.
 - The lifecycle kinds move beside Event, and their emitters use the Structs.
-- The View is one object.
 - One context type replaces `Ctx` and `TriggerContext`.
-- The Topology encodes its own description into `RunStarted`.
+- The Topology builds its own description, `TopologyManifest`, and `RunStarted` carries it. `TopologyManifest` and the Structs inside it stay: a Topology holds functions and cannot be read back from a record, so `Record.topology()` and `topology_graph` need the typed description.
 
 `Registration` is the Topology's other copy; it goes in pass 3, where the Bus and Runtime stop reading it.
 
@@ -105,11 +103,11 @@ The changes:
 - **Fowler's moves:** *Inline Class* for a type that duplicates another; *Combine Functions into Class* for the envelope helpers; *Replace Primitive with Object* for the dict payloads the lifecycle Structs already type.
 - **The encoder:** msgspec, already the project's encoder, gives a Struct its own encoding and decoding: `msgspec.json.encode`, and `decode(type=Event)`.
 
-**Gate.** No second form of any row above remains. The run records are reproduced byte for byte. `ANN401` is on for the library and finds nothing.
+**Gate.** No second form of any row above remains. The run records match event for event (`scripts/diff_regenerated_records.py`; each run mints its own ids and times). `ANN401` is on for the library and finds nothing.
 
 ## Pass 3 — The concepts (substrate)
 
-Comments 1, 2, 3, 4, 5, 7, 8, 10, 11, 13. Internal moves first, then the public forms by parallel change.
+Comments 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13. Internal moves first, then the public forms by parallel change.
 
 **Internal; nothing outside the core notices.**
 
@@ -132,6 +130,7 @@ Comments 1, 2, 3, 4, 5, 7, 8, 10, 11, 13. Internal moves first, then the public 
 | --- | --- |
 | The Topology holds the Bus: `topology.bus` | the Bus built by the Runtime |
 | `Topology.run()`, which creates each run's log, sequence counter and staged messages | `Runtime.run(topology)` |
+| `View` as one object, which holds its name, what it listens to and its fold | the `View(name, make, decode)` declaration and the separate instance `make()` returns; declared in both repositories, eight of them in the session topology, with five View classes of its own |
 | `Predicate` as a rule object with `and`, `or`, `not`; `completed` converted | `type Predicate = Callable[[Ctx], bool]` |
 | An input Producer for outside events, validated like any other | `ExternalEvent`, `Runtime.inject_event`, the external event of `Runtime.resume`, `append_at_rest`, `Topology.external`, `RecordNotAtRestError`; used by 16 files across both repos |
 | A Topology run inside a Producer, as a Producer | `EmbeddedSubstrate`, `Embedded`, `EmbeddedInput`, `InnerRootRequired`, `EmbeddedRunFailed` (`producer/embedded.py`, 261 lines) |
@@ -309,7 +308,7 @@ Then amend the specs under `substrate/docs/specs/` to match:
 | 6 | substrate `event.py` (envelope) | 2 |
 | 7 | substrate `event.py` (Subscription) | 3 |
 | 8 | substrate `runtime/subscription_index.py` | 3 |
-| 9 | substrate `view/definition.py` | 2 |
+| 9 | substrate `view/definition.py` | 3, 6 |
 | 10 | substrate `predicate/definition.py` | 3 |
 | 11 | substrate `runtime/external_event.py` | 3, 6 |
 | 12 | substrate `runtime/lifecycle_events.py` | 2 |
