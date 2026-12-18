@@ -71,37 +71,41 @@ uv run --project . python scripts/check_names.py --update
 uv run --project . python scripts/check_private_imports.py --update
 ```
 
-**2.** `--update` would also take in a new finding, so compare the result with the old files carried to the new paths. This prints `baselines follow the moves` and exits 0:
+**2.** `--update` would also take in a new finding, so compare the result with the old files carried to the new paths. This prints `baselines follow the moves` and exits 0. In `MOVES` the first entry that a path starts with applies, so a single file stands above its folder:
 
 ```sh
 uv run --project . python - <<'PY'
 import json
 import subprocess
+from pathlib import Path
 
-FOLDERS = [
-    ("tests/command_line/", "tests/cli/"),
-    ("tests/agents/tools/", "tests/tools/"),
-    ("tests/agents/tool_loop/", "tests/topologies/tool_loop/"),
-    ("tests/agents/patterns/test_coding_", "tests/topologies/coding_flow/test_coding_"),
-    ("tests/agents/models/test_command_line_", "tests/models/command_line/test_command_line_"),
-    ("tests/agents/models/test_ollama_", "tests/models/ollama/test_ollama_"),
-    ("tests/agents/models/", "tests/models/"),
-]
-FILES = {
-    "src/substrate/_support/encoding.py": "src/substrate/encoding.py",
-    "src/substrate/bus.py": "src/substrate/bus/bus.py",
-    "src/substrate/event.py": "src/substrate/event/event.py",
-    "src/substrate/cli/_common.py": "src/substrate/cli/utils.py",
-    "tests/kernel/test_event_types.py": "tests/event/test_event_types.py",
-    "tests/kernel/test_routes.py": "tests/route/test_routes.py",
-    "tests/kernel/test_attach.py": "tests/record/test_attach.py",
-    "tests/kernel/test_locking.py": "tests/record/test_locking.py",
-    "tests/library/test_composition.py": "tests/producer/test_composition.py",
-    "tests/record/test_encoding.py": "tests/test_encoding.py",
-    "tests/record/test_graph.py": "tests/record/projections/test_graph.py",
-    "tests/record/test_narrate.py": "tests/record/projections/test_narrate.py",
+MOVES = {
+    "substrate/src/substrate/_support/encoding.py": "substrate/src/substrate/encoding.py",
+    "substrate/src/substrate/bus.py": "substrate/src/substrate/bus/bus.py",
+    "substrate/src/substrate/event.py": "substrate/src/substrate/event/event.py",
+    "substrate/src/substrate/cli/_common.py": "substrate/src/substrate/cli/utils.py",
+    "substrate/tests/kernel/test_event_types.py": "substrate/tests/event/test_event_types.py",
+    "substrate/tests/kernel/test_routes.py": "substrate/tests/route/test_routes.py",
+    "substrate/tests/kernel/test_attach.py": "substrate/tests/record/test_attach.py",
+    "substrate/tests/kernel/test_locking.py": "substrate/tests/record/test_locking.py",
+    "substrate/tests/kernel/": "substrate/tests/runtime/",
+    "substrate/tests/library/": "substrate/tests/producer/",
+    "substrate/tests/record/test_encoding.py": "substrate/tests/test_encoding.py",
+    "substrate/tests/record/test_graph.py": "substrate/tests/record/projections/test_graph.py",
+    "substrate/tests/record/test_narrate.py": "substrate/tests/record/projections/test_narrate.py",
+    "substrate/tests/command_line/": "substrate/tests/cli/",
+    "substrate/tests/agents/tools/": "substrate/tests/tools/",
+    "substrate/tests/agents/tool_loop/": "substrate/tests/topologies/tool_loop/",
+    "substrate/tests/agents/patterns/test_coding_": (
+        "substrate/tests/topologies/coding_flow/test_coding_"
+    ),
+    "substrate/tests/agents/models/test_command_line_": (
+        "substrate/tests/models/command_line/test_command_line_"
+    ),
+    "substrate/tests/agents/models/test_ollama_": "substrate/tests/models/ollama/test_ollama_",
+    "substrate/tests/agents/models/": "substrate/tests/models/",
 }
-RISES = {
+EXPECTED_RISES = {
     "names": {},
     "private_imports": {
         "substrate/src/substrate/runtime/producer_supervisor.py": 1,
@@ -110,26 +114,31 @@ RISES = {
 }
 
 
-def moved(path: str) -> str:
-    if not path.startswith("substrate/"):
-        return path
-    inner = path.removeprefix("substrate/")
-    if inner in FILES:
-        return "substrate/" + FILES[inner]
-    for old, new in FOLDERS:
-        if inner.startswith(old):
-            return "substrate/" + inner.replace(old, new, 1)
-    return "substrate/" + inner.replace("tests/kernel/", "tests/runtime/", 1)
+def path_after_moves(path: str) -> str:
+    for old_prefix, new_prefix in MOVES.items():
+        if path.startswith(old_prefix):
+            return new_prefix + path.removeprefix(old_prefix)
+    return path
 
 
-for name, rises in RISES.items():
-    path = f"scripts/baselines/{name}.json"
-    shown = subprocess.run(["git", "show", f"HEAD:{path}"], capture_output=True, text=True, check=True)
-    before = {moved(key): count for key, count in json.loads(shown.stdout).items()}
-    with open(path, encoding="utf-8") as file:
-        after = json.load(file)
-    risen = {key: count for key, count in after.items() if count > before.get(key, 0)}
-    assert risen == rises, (name, risen)
+def find_rises(old_counts: dict[str, int], new_counts: dict[str, int]) -> dict[str, int]:
+    carried = {path_after_moves(path): count for path, count in old_counts.items()}
+    return {path: count for path, count in new_counts.items() if count > carried.get(path, 0)}
+
+
+def load_committed_counts(baseline: Path) -> dict[str, int]:
+    shown = subprocess.run(
+        ["git", "show", f"HEAD:{baseline.as_posix()}"], capture_output=True, text=True, check=True
+    )
+    return json.loads(shown.stdout)
+
+
+for name, expected in EXPECTED_RISES.items():
+    baseline = Path("scripts/baselines") / f"{name}.json"
+    new_counts = json.loads(baseline.read_text(encoding="utf-8"))
+    rises = find_rises(load_committed_counts(baseline), new_counts)
+    if rises != expected:
+        raise SystemExit(f"{name}: expected rises {expected}, found {rises}")
 print("baselines follow the moves")
 PY
 ```

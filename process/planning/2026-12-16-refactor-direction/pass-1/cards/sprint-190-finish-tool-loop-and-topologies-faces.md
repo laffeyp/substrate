@@ -82,7 +82,6 @@ from .model_step import (
     stopped_answer,
     trailing_failures,
 )
-from .tool_runner import build_tool_context, emit_tool_progress
 from .topology import tool_loop_topology
 
 __all__ = [
@@ -97,8 +96,6 @@ __all__ = [
     "ToolProgress",
     "ToolResult",
     "answer_text",
-    "build_tool_context",
-    "emit_tool_progress",
     "step_input",
     "stopped_answer",
     "tool_loop_topology",
@@ -158,7 +155,7 @@ Both packages import and list their public names, and the checks above exit 0.
 
 ## notes
 
-`model_step` and `tool_runner` each name both a module and a function it defines. The face leaves the two functions out, because on the package each would hide its module (form, "Package faces"); they stay at their module paths, where every caller imports them. `topologies/` holds no module of its own, so its face states the four topologies its packages hold. `events.py` and `model_step.py` already meet the form and get no card.
+`model_step` and `tool_runner` each name both a module and a function it defines. The face leaves the two functions out, because on the package each would hide its module (form, "Package faces"); they stay at their module paths, where every caller imports them. `build_tool_context` and `emit_tool_progress` have no importer outside the package and stay at `tool_runner`. `topologies/` holds no module of its own, so its face states the four topologies its packages hold. `events.py` and `model_step.py` already meet the form and get no card.
 
 ## self-review checklist
 

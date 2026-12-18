@@ -76,12 +76,12 @@ Run here (Ollama present): part of `uv run pytest`. Deselect elsewhere: `pytest 
 New:
 
 ```python
-"""Tests the claims of the topologies on live Ollama models and skips when a model is absent."""
+"""Tests the claims of the topologies, all but the pipeline's on live Ollama models."""
 ```
 
 ### Content assertions
 
-- `grep -qxF '"""Tests the claims of the topologies on live Ollama models and skips when a model is absent."""' tests/examples/test_real_model_demos.py` returns 0
+- `grep -qxF "\"\"\"Tests the claims of the topologies, all but the pipeline's on live Ollama models.\"\"\"" tests/examples/test_real_model_demos.py` returns 0
 
 ### Command exit codes
 

@@ -75,12 +75,15 @@ into rates.
 New:
 
 ```python
-"""Runs tool-loop tasks across Ollama models and prints each run's agency score.
+"""Runs tool-loop tasks across Ollama models and prints each model's agency scores or rates.
 
 Usage:
     uv run python research/scripts/agency_assay.py --model MODEL [--model MODEL ...]
         [--suite | --task TEXT] [--repeats N] [--max-steps N] [--max-tokens N]
         [--timeout SECONDS] [--think] [--out DIR] [--keep-records DIR]
+
+It prints scores for one run per model, and rates when --repeats is above 1 (default 1). Each
+run's score goes to a JSONL file under --out (default process/runs/benches/agency).
 
 Needs an Ollama server that holds the models.
 
@@ -150,7 +153,8 @@ Environment, all optional:
 
 ### Content assertions
 
-- `grep -Fxq "\"\"\"Runs tool-loop tasks across Ollama models and prints each run's agency score." research/scripts/agency_assay.py`
+- `grep -Fxq "\"\"\"Runs tool-loop tasks across Ollama models and prints each model's agency scores or rates." research/scripts/agency_assay.py`
+- `grep -Fxq "run's score goes to a JSONL file under --out (default process/runs/benches/agency)." research/scripts/agency_assay.py`
 - `grep -Fxq '"""Runs the firewalled coding assay, resuming from its cells file, and prints the report.' research/scripts/bench_coding.py`
 - `grep -Fxq 'Usage:' research/scripts/agency_assay.py`
 - `grep -Fxq 'Usage:' research/scripts/bench_coding.py`

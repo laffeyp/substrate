@@ -69,7 +69,8 @@ New:
 Usage:
     uv run python research/scripts/assay_container_smoke.py
 
-It takes no arguments, needs Docker, and exits 0 when every check holds and 3 otherwise.
+It takes no arguments and needs Docker. It exits 0 when every check holds and 3 when one fails,
+and raises when the container does not start.
 """
 ```
 
@@ -170,7 +171,7 @@ Each file opens with the sentence and usage above, and every command returns 0.
 
 ## notes
 
-No test imports either script, so `py_compile` stands in for one. The old text of `smoke_container_arm_n5.py` cites two sprints, a review round and a section mark. The script sets `SWEBENCH_ARMS=matrix`, so it runs every arm and prints the rows of `tool_loop_container`; the new sentence says so. `build_arms_for_mode` (`research/swebench/confirmatory.py` lines 232–236) exits unless `SWEBENCH_ENSEMBLE` and `SWEBENCH_K` are set, which the old usage left out. The old usage named `OLLAMA_HOST` and `OLLAMA_API_KEY`; the code reads neither, only `OLLAMA_BASE_URL` (`src/substrate/models/ollama/connection.py`).
+No test imports either script, so `py_compile` stands in for one. The old text of `smoke_container_arm_n5.py` cites two sprints, a review round and a section mark. The script sets `SWEBENCH_ARMS=matrix`, so it runs every arm and prints the rows of `tool_loop_container`; the new sentence says so. `build_arms_for_mode` (`research/swebench/confirmatory.py` lines 234–238, as card 377 leaves the file) exits unless `SWEBENCH_ENSEMBLE` and `SWEBENCH_K` are set, which the old usage left out. The old usage named `OLLAMA_HOST` and `OLLAMA_API_KEY`; the code reads neither, only `OLLAMA_BASE_URL` (`src/substrate/models/ollama/connection.py`).
 
 ## self-review checklist
 

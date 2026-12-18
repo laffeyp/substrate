@@ -70,7 +70,7 @@ Equivalence is 359's comparator with an empty name map; the card's invariant tha
 New:
 
 ```python
-"""Tests that a fresh CI-mode run of each example matches the run record committed beside it."""
+"""Tests that a fresh run of each CI configuration matches its example's committed record."""
 ```
 
 `tests/examples/test_examples_are_declarations.py`, lines 3–4, old:
@@ -88,7 +88,7 @@ New:
 
 ### Content assertions
 
-- `grep -qxF '"""Tests that a fresh CI-mode run of each example matches the run record committed beside it."""' tests/examples/test_golden_master.py` returns 0
+- `grep -qxF "\"\"\"Tests that a fresh run of each CI configuration matches its example's committed record.\"\"\"" tests/examples/test_golden_master.py` returns 0
 - `grep -qxF '"""Tests that there are eleven CI configurations and that each one builds a Topology."""' tests/examples/test_examples_are_declarations.py` returns 0
 
 ### Command exit codes

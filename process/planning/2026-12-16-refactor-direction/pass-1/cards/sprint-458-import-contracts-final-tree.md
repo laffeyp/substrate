@@ -123,7 +123,7 @@ Each returns 0.
 
 - `sh -c '! grep -n "_support\b" pyproject.toml | grep -v "testing_support"'`
 - `sh -c 'test "$(grep -c "substrate\.record\.utils" pyproject.toml)" = 2'`
-- `uv run --locked --extra dev --python 3.12 python -c "import tomllib; c = tomllib.load(open('pyproject.toml', 'rb'))['tool']['importlinter']['contracts']; assert len(c) == 8 and c[0]['ignore_imports'] == []"`
+- `uv run --locked --extra dev --python 3.12 python -c "import tomllib; from pathlib import Path; contracts = tomllib.loads(Path('pyproject.toml').read_text())['tool']['importlinter']['contracts']; assert len(contracts) == 8 and contracts[0]['ignore_imports'] == []"`
 
 ### Command exit codes
 

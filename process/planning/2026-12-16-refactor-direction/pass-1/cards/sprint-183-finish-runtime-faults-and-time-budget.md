@@ -143,7 +143,7 @@ None; the card changes no behavior.
 
 ## notes
 
-`pytest` appears in `runtime_faults.py` only in two annotations, which `from __future__ import annotations` leaves unevaluated. It is in the `dev` extra, not a dependency. Card 184 makes `testing_support/__init__.py` import this module, and the shipped example `examples/tool_loop/calculator.py` imports `substrate.testing_support.calculator`; with `pytest` at the module top that example would fail on an install without the `dev` extra.
+`pytest` appears in `runtime_faults.py` only in two annotations, which `from __future__ import annotations` leaves unevaluated. It is in the `dev` extra, not a dependency, and the module ships with the package, so it must load without it (rule 9).
 
 ## self-review checklist
 

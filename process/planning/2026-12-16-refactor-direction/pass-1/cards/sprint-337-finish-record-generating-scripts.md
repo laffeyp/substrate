@@ -66,7 +66,7 @@ stable (the tests assert those, not `t`).
 New:
 
 ```python
-"""Regenerates the committed CI-mode run record of each example and pattern that ships one.
+"""Regenerates the committed CI-mode run records of the topologies that have a CI configuration.
 
 Usage:
     uv run python scripts/gen_topology_records.py
@@ -110,7 +110,7 @@ differ on each run; the event sequence is stable.
 
 ### Content assertions
 
-- `grep -qxF '"""Regenerates the committed CI-mode run record of each example and pattern that ships one.' scripts/gen_topology_records.py` returns 0
+- `grep -qxF '"""Regenerates the committed CI-mode run records of the topologies that have a CI configuration.' scripts/gen_topology_records.py` returns 0
 - `grep -qxF '    uv run python scripts/gen_topology_records.py' scripts/gen_topology_records.py` returns 0
 - `grep -qxF '"""Writes the deterministic run records of the three reference walkthroughs.' scripts/gen_walkthrough_records.py` returns 0
 - `grep -qxF '    uv run python scripts/gen_walkthrough_records.py' scripts/gen_walkthrough_records.py` returns 0

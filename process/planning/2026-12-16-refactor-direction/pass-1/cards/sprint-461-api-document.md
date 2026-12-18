@@ -102,7 +102,7 @@ Each returns 0.
 
 - `sh -c '! grep -n "too large to sit in a frame" docs/api.md'`
 - `sh -c '! grep -n "_support" docs/api.md'`
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate as s; from substrate.view.definition import ViewName; assert s.ViewName is ViewName; assert issubclass(s.InnerRootRequired, (s.SubstrateError,)) and issubclass(s.InnerRootRequired, ValueError); assert issubclass(s.RecordNotAtRestError, s.SubstrateError) and issubclass(s.RecordNotAtRestError, RuntimeError)"`
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate; from substrate.view.definition import ViewName; assert substrate.ViewName is ViewName; assert issubclass(substrate.InnerRootRequired, substrate.SubstrateError) and issubclass(substrate.InnerRootRequired, ValueError); assert issubclass(substrate.RecordNotAtRestError, substrate.SubstrateError) and issubclass(substrate.RecordNotAtRestError, RuntimeError)"`
 
 ### Command exit codes
 

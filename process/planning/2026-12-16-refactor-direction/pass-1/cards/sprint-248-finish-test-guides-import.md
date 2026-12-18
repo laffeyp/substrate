@@ -55,12 +55,12 @@ the block does not meet a module that has gone."""
 New:
 
 ```python
-"""Tests that every `substrate` import shown in a Python block of a guide resolves."""
+"""Tests that the `substrate` imports in the Python blocks of three guides resolve."""
 ```
 
 ### Content assertions
 
-- `grep -qxF '"""Tests that every `substrate` import shown in a Python block of a guide resolves."""' tests/library/test_guides_import.py` returns 0
+- `grep -qxF '"""Tests that the `substrate` imports in the Python blocks of three guides resolve."""' tests/library/test_guides_import.py` returns 0
 
 ### Command exit codes
 

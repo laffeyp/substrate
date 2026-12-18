@@ -95,13 +95,7 @@ from ...view.definition import View, ViewName
 from ...predicate.definition import completed
 from ...topology.join import Join
 
-__all__ = [
-    "CRITIQUES",
-    "DEFAULT_ROLES",
-    "CritiquePosted",
-    "VerdictRendered",
-    "code_review_topology",
-]
+__all__ = ["DEFAULT_ROLES", "code_review_topology"]
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 ```
@@ -126,11 +120,11 @@ None; the card changes no behavior.
 
 ## done criteria
 
-The package lists its five public names, names no `_support` module, and the checks above exit 0.
+The package lists its two public names, names no `_support` module, and the checks above exit 0.
 
 ## notes
 
-The face does not import from `ci_configuration.py`: that module imports `code_review_topology` from this package, and its function `ci_configuration` would hide the submodule of the same name that a test imports. `ci_configuration.py` already meets the form and gets no card.
+`CRITIQUES`, `CritiquePosted` and `VerdictRendered` have no importer outside the package, so `__all__` leaves them out; they stay defined in this module. The face does not import from `ci_configuration.py`: that module imports `code_review_topology` from this package, and its function `ci_configuration` would hide the submodule of the same name that a test imports. `ci_configuration.py` already meets the form and gets no card.
 
 ## self-review checklist
 

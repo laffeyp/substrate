@@ -85,7 +85,7 @@ New:
 
 ```
 # Copyright (C) 2026 Peter Laffey
-"""HTTP calls to an Ollama server's chat and show endpoints, with retries and back-off."""
+"""HTTP calls to an Ollama server: chat, retried with back-off, and one model's details."""
 
 from __future__ import annotations
 

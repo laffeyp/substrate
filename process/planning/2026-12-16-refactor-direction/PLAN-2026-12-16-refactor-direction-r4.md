@@ -31,11 +31,11 @@ The parts of substrate are Producer, Event, Bus, View, Predicate, Trigger, Route
 Since 2026-12-18 `standards/python-form.md` also says how the code inside a file is written. Each rule lands in the pass that already rewrites the code it speaks to:
 
 - **Pass 1** moves code and changes no body, so the old bodies stay as they are. Every line it adds meets the rules, and no line it moves is made worse.
-- **Pass 2** gives each fact one home and a real type (rule 16): the dict payloads and envelopes become Structs. `ANN401` is on at its gate for the library.
-- **Pass 3** gives each piece its own decision and state (rules 11, 13, 14, 15, 18, 19, 20): the Bus stops reading the Runtime's private fields, and `runtime/` dissolves into the parts. `SLF001` and `FBT001` are on at its gate for the library.
+- **Pass 2** gives each fact one home and a real type (rule 16): the dict payloads and envelopes become Structs. The reserved prefix, written out as `"substrate."` at 12 sites in 7 files, is read from `event/kinds.py`. `ANN401` is on at its gate for the library (79 of the 188 findings).
+- **Pass 3** gives each piece its own decision and state (rules 11, 13, 14, 15, 18, 19, 20): the Bus stops reading the Runtime's private fields, and `runtime/` dissolves into the parts. The choice between an inline and a blob payload, written three times (`payload_resolution.py:117-121`, `producer_input.py:31-35`, `external_event.py:139-143`), is written once (rule 12). `Budget` and `Cap` move to the Producer, which declares them. The nine error names without `Error` gain it by parallel change. A part's central module takes the name of what it holds, as `bus/bus.py` does, by parallel change (rule 17). An import-linter contract keeps file, network and clock modules out of the parts that only declare (rule 18). `SLF001` and `FBT001` are on at its gate for the library.
 - **Pass 4** does the same for the examples and the command line.
-- **Pass 5** does the same for `tests/`, `research/`, `scripts/` and substrate-ui (rule 21 for the tests). Every code is on everywhere, and the ignores by tree are gone.
-- **From pass 2 on**, every function and class a card writes or rewrites meets rules 11 to 21, and a reviewer reads it against the rule and its example. A rule's number of findings is never the goal; the code the example shows is.
+- **Pass 5** does the same for the packages that leave the library (`models/`, `tools/`, `topologies/`, `conformance/`, `testing_support/`, `installation/`, `evaluation/`) as each one moves, and for `tests/`, `research/`, `scripts/` and substrate-ui (rule 21 for the tests). Every code is on everywhere, and the ignores by tree are gone.
+- **From pass 2 on**, every function and class a card writes or rewrites meets rules 11 to 21, rule 12 (use what exists) and rule 17 (names) in every pass, and a reviewer reads it against the rule and its example. A rule's number of findings is never the goal; the code the example shows is.
 
 ## Pass 1 — Organization to Python standards (substrate)
 
@@ -105,7 +105,7 @@ The changes:
 - **Fowler's moves:** *Inline Class* for a type that duplicates another; *Combine Functions into Class* for the envelope helpers; *Replace Primitive with Object* for the dict payloads the lifecycle Structs already type.
 - **The encoder:** msgspec, already the project's encoder, gives a Struct its own encoding and decoding: `msgspec.json.encode`, and `decode(type=Event)`.
 
-**Gate.** No second form of any row above remains. The run records are reproduced byte for byte.
+**Gate.** No second form of any row above remains. The run records are reproduced byte for byte. `ANN401` is on for the library and finds nothing.
 
 ## Pass 3 — The concepts (substrate)
 
@@ -160,6 +160,7 @@ Comments 1, 2, 3, 4, 5, 7, 8, 10, 11, 13. Internal moves first, then the public 
 
 **Gate.**
 - The Bus and the run read only the parts.
+- `SLF001`, `FBT001` and `N818` are on for the library and find nothing; the contract that keeps input and output out of the declaring parts holds.
 - No class outside the parts remains in the core except the private machinery of `Topology.run()`.
 - Every new public form exists and is covered by tests and conformance; every old form is marked deprecated.
 - The run records still match, except where a step changes the record by design; each such record is regenerated and the change is recorded.
@@ -201,6 +202,7 @@ Four conversation examples are configurations of one engine. No example has its 
 **Gate.**
 - Every example runs with `python -m` and its own flags, and has a committed CI-mode record and a real-model walkthrough.
 - No example uses a deprecated form.
+- `ANN401`, `SLF001` and `FBT001` are on for the examples and the command line and find nothing.
 
 ## Pass 5 — substrate-ui adapts
 
@@ -266,6 +268,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 - The pass-1 gate holds in substrate-ui too: no empty files, every `__init__.py` states its parts.
 - `launch/` is gone.
 - No source file is over 500 lines.
+- Every ruff code of the standard is on in both repositories, with no ignore by tree left for rules 11 to 21.
 - The app builds, its tests pass, and its gates pass.
 
 ## Pass 6 — Remove the old forms; amend the specs
@@ -277,6 +280,7 @@ Remove every form deprecated in pass 3:
 - the embedded inner/outer machinery
 - the callable-alias `Predicate`
 - `TopologyBuilder`
+- the nine error names without `Error`, and the old module paths of the parts' central modules
 - any remaining compatibility re-export, so that `src/substrate/` holds exactly the pass-1 root list
 
 Then amend the specs under `substrate/docs/specs/` to match:

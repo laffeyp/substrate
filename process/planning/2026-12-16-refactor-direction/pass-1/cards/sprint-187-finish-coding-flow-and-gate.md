@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Finish `src/substrate/topologies/coding_flow/__init__.py` and `src/substrate/topologies/coding_flow/gate.py`: `__init__.py` imports `describe_error` from `substrate/utils.py` and lists in `__all__` the names of `gate.py` and `task.py` that code outside the package imports, with the types they return; `gate.py` opens with one plain sentence and has every import at its top.
+Finish `src/substrate/topologies/coding_flow/__init__.py` and `src/substrate/topologies/coding_flow/gate.py`: `__init__.py` imports `describe_error` from `substrate/utils.py` and lists in `__all__` the names code outside the package imports, with the types they return; `gate.py` has every import at its top; each opens with one plain sentence.
 
 ## prerequisites
 
@@ -35,8 +35,7 @@ Finish `src/substrate/topologies/coding_flow/__init__.py` and `src/substrate/top
 
 ### Invariants
 
-- The docstring of the package does not change, and `__all__` keeps its three names.
-- Every name keeps its module path: `coding_flow.gate` and `coding_flow.task` still give what they gave.
+- Every name keeps its import path: `coding_flow.gate` and `coding_flow.task` still give what they gave, and `ci_responders`, which leaves `__all__`, stays defined in the package module, where two tests import it.
 - `gate_environment` reads `os.environ` and `sys.executable` at each call, as before.
 
 ## artifact contract
@@ -51,6 +50,47 @@ Finish `src/substrate/topologies/coding_flow/__init__.py` and `src/substrate/top
 - `src/substrate/topologies/coding_flow/gate.py`
 
 ### Edits
+
+Every line number below is the number before any edit of this card.
+
+**`src/substrate/topologies/coding_flow/__init__.py`**, lines 3–30. Old:
+
+```
+"""coding_flow — best-of-N code generation with build-validation and a correction loop.
+
+The precursor (prompt-factory) orchestrated open-source models to write code ONE candidate at a
+time, validated by a project build. This topology generalizes that and adds the thing Substrate
+makes free that a sequential orchestrator can't: N candidates drafted CONCURRENTLY — typically one
+from each of N DIFFERENT models (an ensemble: qwen-coder, deepseek, llama, … each with its own
+strengths and failure modes — that heterogeneity, not just sampling temperature, is where best-of-N
+gets its diversity) — each build-validated in parallel, the passing one selected; and on a round
+where none pass, the gate failures are fed back into a fresh round of N drafters, bounded. The whole
+search — every candidate, every gate run, every correction round — is one replayable record.
+
+Heterogeneous by the rule: DRAFTING (initial + correction) is the only model work. SEEDING,
+VALIDATION (running the gate), SELECTING, and CORRECTING are deterministic code — the truth is a
+test run, never an LLM's opinion of its own code.
+
+    seeder ─N×Draft─▶ drafter (MODEL) ─Candidate─▶ validator (runs the GATE) ─Verdict─┐
+                         ▲                                                            │
+       Draft(round+1, failures) ◀── judge ◀──[round done, none passed, rounds left]──┤
+                          Exhausted ◀── judge ◀──[round done, none passed, out of rounds]
+                             Solved ◀── judge ◀──[round done, one passed]─────────────┘
+
+The judge fires ONCE per round, after all N verdicts land — so the full best-of-N comparison is on
+the record before it selects, corrects, or gives up.
+
+The flow is NOT replay-deterministic (the gate is a real subprocess — variable timing, so verdict
+order varies); it is OUTCOME-deterministic in CI (a known-good candidate passes -> Solved). So it is
+a RUN-and-observe demo, not a committed-record replay demo — `deterministic=False` is honest.
+"""
+```
+
+New:
+
+```
+"""Coding flow as a Topology: N models draft code, a gate tests each, and failures are retried."""
+```
 
 **`src/substrate/topologies/coding_flow/__init__.py`**, line 40. Old:
 
@@ -86,7 +126,6 @@ from .task import CodingTask, kvstore_task
 __all__ = [
     "CodingTask",
     "GateResult",
-    "ci_responders",
     "coding_flow_topology",
     "kvstore_task",
     "parse_artifacts",
@@ -163,7 +202,8 @@ def gate_environment(environment: Mapping[str, str] | None = None) -> dict[str, 
 - `sh -c '! grep -q "_support" src/substrate/topologies/coding_flow/__init__.py'`
 - `sh -c '! grep -qE "^ +(import|from) " src/substrate/topologies/coding_flow/gate.py'`
 - `grep -qx 'from ...utils import describe_error' src/substrate/topologies/coding_flow/__init__.py`
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate.topologies.coding_flow as p; assert all(hasattr(p, n) for n in p.__all__) and {'CodingTask', 'GateResult', 'kvstore_task', 'parse_artifacts', 'run_gate', 'sanitize_candidate_artifacts'} <= set(p.__all__)"`
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.topologies.coding_flow as p; assert all(hasattr(p, n) for n in p.__all__) and set(p.__all__) == {'CodingTask', 'GateResult', 'coding_flow_topology', 'kvstore_task', 'parse_artifacts', 'run_gate', 'sanitize_candidate_artifacts', 'walkthrough_responders'} and p.ci_responders"`
+- `grep -qxF '"""Coding flow as a Topology: N models draft code, a gate tests each, and failures are retried."""' src/substrate/topologies/coding_flow/__init__.py`
 
 ### Command exit codes
 
@@ -180,11 +220,11 @@ None; the card changes no behavior.
 
 ## done criteria
 
-The package names no `_support` module and lists its nine public names, no import sits inside a function of `gate.py`, and the checks above exit 0.
+The package names no `_support` module and lists its eight public names, both modules open with their one sentence, no import sits inside a function of `gate.py`, and the checks above exit 0.
 
 ## notes
 
-The form's `PLC0415` list names `gate.py` lines 104–106; the three are standard-library modules, so no cycle can form. `tests/agents/patterns/test_coding_gate_kills_its_group.py` patches `killpg` on the `os` module itself, which the move does not touch. The package docstring's first line is already one sentence and cites no number, so it stays. The six names the face gains are those `src/substrate/examples/code_evolution.py` (lines 68–73) and `research/assay/coding.py` (lines 39–44) import from the package's modules, and `GateResult`, which `run_gate` returns.
+The form's `PLC0415` list names `gate.py` lines 104–106; the three are standard-library modules, so no cycle can form. `tests/agents/patterns/test_coding_gate_kills_its_group.py` patches `killpg` on the `os` module itself, which the move does not touch. The package docstring opened with a label and told the history of a precursor, so one sentence replaces it (rule 8; the form lists the file). `ci_responders` leaves `__all__` because only tests import it. The six names the face gains are those `src/substrate/examples/code_evolution.py` (lines 68–73) and `research/assay/coding.py` (lines 39–44) import from the package's modules, and `GateResult`, which `run_gate` returns.
 
 ## self-review checklist
 

@@ -121,7 +121,7 @@ Each file opens with the one sentence above, and every command returns 0.
 
 ## notes
 
-The old text of `grade_producer.py` cites four sprints and `assay/swebench.py`, which does not exist; that of `solve_and_grade.py` tells where the module used to live.
+The old text of `grade_producer.py` cites three sprints, in four places, and `assay/swebench.py`, which does not exist; that of `solve_and_grade.py` tells where the module used to live.
 
 ## self-review checklist
 

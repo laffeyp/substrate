@@ -31,6 +31,8 @@ OPEN_REASON = (
 )
 
 PACKAGE_DIR = ROOT / "src" / PACKAGE
+TESTS_DIR = ROOT / "tests"
+OTHER_TEST_FOLDERS = {"support", "scripts"}
 CATCH_ALLS = {"names", "limits", "constants", "common", "misc", "support"}
 ERROR_MODULES = {"exceptions.py", "exc.py"}
 EMPTY_BY_STANDARD = {"py.typed"}
@@ -113,6 +115,12 @@ def test_library_tree_is_the_target_tree() -> None:
     missing = sorted((expected - library) | (target - expected - actual))
     assert not missing, f"missing: {missing}"
     assert not library - expected, f"not in the form: {sorted(library - expected)}"
+
+
+def test_test_folders_mirror_the_package() -> None:
+    areas = {path.name for path in PACKAGE_DIR.iterdir() if path.is_dir()}
+    folders = {path.relative_to(TESTS_DIR).parts[0] for path in TESTS_DIR.glob("*/**/test_*.py")}
+    assert sorted(folders - areas - OTHER_TEST_FOLDERS) == []
 
 
 def test_no_file_is_empty() -> None:

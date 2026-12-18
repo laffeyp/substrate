@@ -1,4 +1,4 @@
-# Sprint 386 — plain docstrings, with usage, for `scripts/assay_matrix_run.py` and `scripts/assay_repair_topology_verify.py`
+# Sprint 386 — finish `scripts/assay_matrix_run.py` and delete `scripts/assay_repair_topology_verify.py`
 
 ```yaml
 ---
@@ -12,7 +12,7 @@ kind: finish
 
 ## scope
 
-Replace the module docstrings of `research/scripts/assay_matrix_run.py` and `research/scripts/assay_repair_topology_verify.py` with one plain sentence each, followed by the script's usage. Nothing else in either file changes.
+Replace the module docstring of `research/scripts/assay_matrix_run.py` with one plain sentence, followed by the script's usage; nothing else in that file changes. Delete `research/scripts/assay_repair_topology_verify.py`, which cannot run and which nothing uses (`../standards/python-form.md`, rule 11: "code nobody uses is deleted").
 
 ## prerequisites
 
@@ -21,7 +21,7 @@ Replace the module docstrings of `research/scripts/assay_matrix_run.py` and `res
 ## context_files
 
 - `../sdd-kit-3/AGENTS.md`
-- `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, "Docstrings (rule 8)"
+- `../standards/python-form.md`, rules 8 and 11
 - `research/scripts/assay_matrix_run.py`
 - `research/scripts/assay_repair_topology_verify.py`
 
@@ -37,8 +37,9 @@ Replace the module docstrings of `research/scripts/assay_matrix_run.py` and `res
 
 ### Invariants
 
-- Only the module docstring changes in each file; every import, name and statement stays.
-- Neither script is run: both call models and start containers.
+- In `assay_matrix_run.py` only the module docstring changes; every import, name and statement stays.
+- No script is run: they call models and start containers.
+- No other file is deleted, and no name the deleted script imported is removed.
 
 ## artifact contract
 
@@ -49,7 +50,7 @@ Replace the module docstrings of `research/scripts/assay_matrix_run.py` and `res
 ### Files modified
 
 - `research/scripts/assay_matrix_run.py`
-- `research/scripts/assay_repair_topology_verify.py`
+- `research/scripts/assay_repair_topology_verify.py` — removed with `git rm research/scripts/assay_repair_topology_verify.py`
 
 ### Change 1: `research/scripts/assay_matrix_run.py`, lines 3–9
 
@@ -81,69 +82,43 @@ Environment:
 """
 ```
 
-### Change 2: `research/scripts/assay_repair_topology_verify.py`, lines 3–9
+### Step 2: delete `research/scripts/assay_repair_topology_verify.py`
 
-Old:
-
-```python
-"""Verify the REAL substrate coding topology resolves SWE-bench instances — localize -> best-of-N
-repair -> first applyable patch, run as an Arm through run_arm_on_case, graded by the official
-harness. The substrate producers do the coding (not a function in a shell). Env-gated (git +
-Docker + a live model). Slow.
-
-Usage: uv run python research/scripts/assay_repair_topology_verify.py [model] [n] [instance_ids...]
-"""
-```
-
-New:
-
-```python
-"""Runs the repair topology on named SWE-bench instances and prints which ones resolve.
-
-Usage:
-    uv run python research/scripts/assay_repair_topology_verify.py [model] [n] [instance_id ...]
-
-`n` is the number of drafts per round. The defaults are qwen3-coder:480b-cloud, 3 drafts, and
-the instances astropy__astropy-12907 and django__django-10914.
-It stops on the first instance with a ValueError: the case it builds has no payload.
-Needs the `swebench` extra, git, Docker and an Ollama server.
-
-Environment:
-    SWEBENCH_OLLAMA_TIER  rate limits to keep to: local, free, pro or max (default local)
-    OLLAMA_BASE_URL       the Ollama server (default http://localhost:11434)
-"""
-```
+Run `git rm research/scripts/assay_repair_topology_verify.py`. The whole file, 71 lines, goes.
 
 ### Content assertions
 
 - `grep -Fxq '"""Runs the host and container arms over SWE-bench Lite instances and prints the leaderboard.' research/scripts/assay_matrix_run.py`
-- `grep -Fxq '"""Runs the repair topology on named SWE-bench instances and prints which ones resolve.' research/scripts/assay_repair_topology_verify.py`
 - `grep -Fxq 'Usage:' research/scripts/assay_matrix_run.py`
-- `grep -Fxq 'Usage:' research/scripts/assay_repair_topology_verify.py`
-- `grep -Fxq 'It stops on the first instance with a ValueError: the case it builds has no payload.' research/scripts/assay_repair_topology_verify.py`
+- `test ! -e research/scripts/assay_repair_topology_verify.py`
+- `sh -c '! git grep -q assay_repair_topology_verify -- . ":!process"'`
 
 ### Command exit codes
 
 Each returns 0:
 
-- `uv run --locked --extra dev --python 3.12 ruff check research/scripts/assay_matrix_run.py research/scripts/assay_repair_topology_verify.py`
-- `uv run --locked --extra dev --python 3.12 ruff format --check research/scripts/assay_matrix_run.py research/scripts/assay_repair_topology_verify.py`
-- `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml research/scripts/assay_matrix_run.py research/scripts/assay_repair_topology_verify.py`
-- `uv run --locked --extra dev --python 3.12 python -m py_compile research/scripts/assay_matrix_run.py research/scripts/assay_repair_topology_verify.py`
+- `uv run --locked --extra dev --python 3.12 ruff check research/scripts/assay_matrix_run.py`
+- `uv run --locked --extra dev --python 3.12 ruff format --check research/scripts/assay_matrix_run.py`
+- `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml research/scripts/assay_matrix_run.py`
+- `uv run --locked --extra dev --python 3.12 python -m py_compile research/scripts/assay_matrix_run.py`
 
 ## observation contract
 
-Not required: no behavior changes.
+Not required: no behavior that works today changes.
 
 ## done criteria
 
-Each file opens with the sentence and usage above, and every command returns 0.
+`assay_matrix_run.py` opens with the sentence and usage above, `assay_repair_topology_verify.py` is gone, and every command returns 0.
 
 ## notes
 
-No test imports either script, and both import `datasets`, which is not installed, so `py_compile` stands in for a test. The import inside `main` of `assay_repair_topology_verify.py` stays: `ruff-form.toml` does not apply `PLC0415` to `research/`.
+No test imports `assay_matrix_run.py`, and it imports `datasets`, which is not installed, so `py_compile` stands in for a test.
 
-`assay_repair_topology_verify.py` does not work today. It builds its case with `payload={}` (line 42), and `_build_solver_arm_from_payload` raises `ValueError` for a payload without `base_checkout` (`research/swebench/matrix.py` lines 197–202). The usage states this. The repair is a behavior change, outside this pass; this card leaves the code as it is.
+`assay_repair_topology_verify.py` stops on its first instance: it builds the case with `payload={}` (line 42), and `_build_solver_arm_from_payload` in `research/swebench/matrix.py` raises `ValueError` for a payload without `base_checkout`. No code, test or current document in substrate names it; the mentions left are in `process/`: the BLACKBOARD, the archive, and planning. `assay_swebench_run.py` and `assay_swebench_confirmatory.py` run the same repair topology on cases made by `prepare_swebench_case`.
+
+Every name it imports has another user: `run_arm_on_case`, `Case`, `FULL`, `swebench_record_oracle`, `swebench_repair_arm`, `safe_case_id`. Nothing else goes with it.
+
+substrate-ui holds one live mention: `scripts/baselines/names.json` line 594 lists the file with the count 1. `scripts/check_names.py` there reports a baseline entry whose file is gone, so that check fails until the line is removed. This card does not change the other repository.
 
 ## self-review checklist
 
@@ -152,4 +127,4 @@ No test imports either script, and both import `datasets`, which is not installe
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Assertions and commands are runnable.
 - [x] No observation contract is needed.
-- [x] At most two files, one concept.
+- [x] At most two files, one concept: the matrix and repair scripts brought to the standard.

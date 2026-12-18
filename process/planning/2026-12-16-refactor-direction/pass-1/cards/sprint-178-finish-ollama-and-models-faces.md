@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Finish `src/substrate/models/ollama/__init__.py` and `src/substrate/models/__init__.py`: each imports the public names its own modules define, lists them in `__all__`, and opens with one plain sentence.
+Finish `src/substrate/models/ollama/__init__.py` and `src/substrate/models/__init__.py`: each imports the names of its own modules that code outside the package uses, with their types and the package's errors, lists them in `__all__`, and opens with one plain sentence.
 
 ## prerequisites
 
@@ -68,28 +68,10 @@ New:
 # Copyright (C) 2026 Peter Laffey
 """The Ollama adapter: its Responder, its HTTP connection and its model introspection."""
 
-from .connection import (
-    is_ollama_cloud_model,
-    ollama_base_url,
-    post_chat,
-    show_model,
-    stream_chat,
-)
-from .introspection import context_tokens, vision_capable
-from .responder import OllamaResponder, ToolStreamEvent, ollama_think_field
+from .connection import ollama_base_url
+from .responder import OllamaResponder, ToolStreamEvent
 
-__all__ = [
-    "OllamaResponder",
-    "ToolStreamEvent",
-    "context_tokens",
-    "is_ollama_cloud_model",
-    "ollama_base_url",
-    "ollama_think_field",
-    "post_chat",
-    "show_model",
-    "stream_chat",
-    "vision_capable",
-]
+__all__ = ["OllamaResponder", "ToolStreamEvent", "ollama_base_url"]
 ```
 
 **`src/substrate/models/__init__.py`**, lines 3–6. Old:
@@ -121,21 +103,13 @@ New:
 # else. Right? It's not clear how it's organized in here or named.
 
 from .deterministic_responder import DeterministicResponder
-from .ensemble_responder import EnsembleResponder
 from .exceptions import (
     ContextLengthUnknown,
     IntrospectionUnavailable,
     ProviderRateLimited,
     ProviderStatusError,
 )
-from .model_call import (
-    ModelRequest,
-    ModelResponse,
-    ModelUsage,
-    Responder,
-    joined_prompt,
-    parse_retry_after,
-)
+from .model_call import ModelRequest, ModelResponse, ModelUsage, Responder, joined_prompt
 from .model_capabilities import (
     CommandMetadata,
     ModelIntrospection,
@@ -144,15 +118,13 @@ from .model_capabilities import (
     VisionCapable,
 )
 from .rate_limit import OllamaQuota, ProviderQuota, RateLimitedResponder, SemaphorePool
-from .token_count import CLAUDE_FACTOR, TOKENIZER_NAME, count_tokens
+from .token_count import CLAUDE_FACTOR, count_tokens
 
 __all__ = [
     "CLAUDE_FACTOR",
-    "TOKENIZER_NAME",
     "CommandMetadata",
     "ContextLengthUnknown",
     "DeterministicResponder",
-    "EnsembleResponder",
     "IntrospectionUnavailable",
     "ModelIntrospection",
     "ModelRequest",
@@ -170,7 +142,6 @@ __all__ = [
     "VisionCapable",
     "count_tokens",
     "joined_prompt",
-    "parse_retry_after",
 ]
 ```
 
@@ -198,7 +169,7 @@ Both packages import and list their public names, and the checks above exit 0.
 
 ## notes
 
-The `NOTE` comment asks two things: what the old docstring meant, which this card answers, and that the package be named for language models, which the plan does in pass 5 (comment 20). The comment stays until that pass. The names of `command_line/` and `ollama/` are stated by those packages' own faces. `connection.py`'s `httpx` imports stay inside its functions, so neither face imports `httpx`.
+The `NOTE` comment asks two things: what the old docstring meant, which this card answers, and that the package be named for language models, which the plan does in pass 5 (comment 20). The comment stays until that pass. The names of `command_line/` and `ollama/` are stated by those packages' own faces. `ToolStreamEvent` is in the `ollama` face because `OllamaResponder.astream_tools` yields it. Names with no importer outside their package but tests stay at their module paths: `EnsembleResponder`, `TOKENIZER_NAME` and `parse_retry_after` in `models/`, and `is_ollama_cloud_model`, `post_chat`, `show_model`, `stream_chat`, `context_tokens`, `vision_capable` and `ollama_think_field` in `ollama/`. `connection.py`'s `httpx` imports stay inside its functions, so neither face imports `httpx`.
 
 ## self-review checklist
 

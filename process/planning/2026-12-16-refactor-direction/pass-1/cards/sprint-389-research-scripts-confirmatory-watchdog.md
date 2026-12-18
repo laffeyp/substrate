@@ -148,9 +148,11 @@ Environment, all optional unless a line says otherwise:
                            research/swebench/swebench_timeouts.json wins
     SWEBENCH_SKIP_BASE_PYTEST      1 skips the base test run (default 1 for a Verified dataset)
     SWEBENCH_PREPULL_IMAGES        1 pulls every image first (default 1)
-    SWEBENCH_BATCH_GRADE           1 grades every cell that has a patch in one call after the
-                                   run and writes those verdicts over the cells (default 0);
-                                   with solve_and_grade those cells are graded twice
+    SWEBENCH_BATCH_GRADE           1 grades, in one call after the run, every cell whose record
+                                   in SWEBENCH_SCRATCH has a patch, and writes those verdicts
+                                   over the cells (default 0); a salvaged cell's record stays in
+                                   SWEBENCH_SALVAGE and is not graded; with solve_and_grade the
+                                   cells are graded twice
     SWEBENCH_SKIP_MODEL_PREFLIGHT  1 skips the check that each model answers (default 0); the
                                    check always asks 127.0.0.1:11434
     SWEBENCH_OLLAMA_TIER   rate limits to keep to: local, free, pro or max (default local)
@@ -239,7 +241,7 @@ Each file opens with the sentence and usage above, and every command returns 0.
 
 ## notes
 
-The three tests read the source of `assay_swebench_confirmatory.py`; what they look for stands in the code below the docstring. `assay_watchdog.py` passes the first line of `__doc__` to `argparse` (line 118 today), so its `--help` description becomes the new sentence. The old texts cite five sprints and state defaults the code no longer has: the scratch folder, the no-patch threshold (0.85 in the code) and the stall limit (1800 in the code). The new usage is taken from the code: lines 103–127, 285 and 412–447 of the runner, the roles in `research/assay/suite.py` lines 35–39, `build_arms_for_mode` and `preflight_models` in `research/swebench/confirmatory.py`, `ollama_quota_from_environment` in `research/swebench/matrix.py`, and lines 42–45 and 103–137 of the watchdog. It adds eight variables the old text left out: `SWEBENCH_INSTANCE_IDS`, `SWEBENCH_TOOL_STEPS`, `SWEBENCH_REPRO_K`, `SWEBENCH_PREG`, `SWEBENCH_BATCH_GRADE`, `SWEBENCH_SKIP_MODEL_PREFLIGHT`, `SWEBENCH_OLLAMA_TIER` and `OLLAMA_BASE_URL`.
+The three tests read the source of `assay_swebench_confirmatory.py`; what they look for stands in the code below the docstring. `assay_watchdog.py` passes the first line of `__doc__` to `argparse` (line 118 today), so its `--help` description becomes the new sentence. The old texts cite five sprints and state defaults the code no longer has: the scratch folder, the no-patch threshold (0.85 in the code) and the stall limit (1800 in the code). The new usage is taken from the code: lines 103–127, 285 and 412–447 of the runner, the roles in `research/assay/suite.py` lines 28–32 (as card 367 leaves the file), the salvage branch of `run_suite_with_salvage` in `research/assay/run.py`, `build_arms_for_mode` and `preflight_models` in `research/swebench/confirmatory.py`, `ollama_quota_from_environment` in `research/swebench/matrix.py`, and lines 42–45 and 103–137 of the watchdog. It adds eight variables the old text left out: `SWEBENCH_INSTANCE_IDS`, `SWEBENCH_TOOL_STEPS`, `SWEBENCH_REPRO_K`, `SWEBENCH_PREG`, `SWEBENCH_BATCH_GRADE`, `SWEBENCH_SKIP_MODEL_PREFLIGHT`, `SWEBENCH_OLLAMA_TIER` and `OLLAMA_BASE_URL`.
 
 ## self-review checklist
 

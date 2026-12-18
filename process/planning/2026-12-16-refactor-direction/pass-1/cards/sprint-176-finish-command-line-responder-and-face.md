@@ -233,34 +233,24 @@ from .exceptions import HarnessStreamError
 from .responder import CommandLineResponder
 from .stream_parsers import (
     CLAUDE_STREAM_JSON,
-    CODEX_JSON,
-    CURSOR_STREAM_JSON,
-    STREAM_FORMATS,
-    StreamItem,
     StreamReply,
     StreamText,
     StreamThinking,
     StreamToolCall,
     StreamToolResult,
     StreamUsage,
-    parser_for,
 )
 
 __all__ = [
     "CLAUDE_STREAM_JSON",
-    "CODEX_JSON",
-    "CURSOR_STREAM_JSON",
-    "STREAM_FORMATS",
     "CommandLineResponder",
     "HarnessStreamError",
-    "StreamItem",
     "StreamReply",
     "StreamText",
     "StreamThinking",
     "StreamToolCall",
     "StreamToolResult",
     "StreamUsage",
-    "parser_for",
 ]
 ```
 
@@ -289,7 +279,7 @@ No import sits inside a function of `responder.py`, the package lists its names,
 
 ## notes
 
-The form lists these imports under `PLC0415` ("`models/command_line/responder.py` lines 38, 101, 116, 205 … and 75–76, 113–114, 202, 211"). No test patches an attribute of `responder.py`.
+The form lists these imports under `PLC0415` ("`models/command_line/responder.py` lines 38, 101, 116, 205 … and 75–76, 113–114, 202, 211"). No test patches an attribute of `responder.py`. The face names the eight names substrate-ui and `testing_support/` import and the package's own error. `CODEX_JSON`, `CURSOR_STREAM_JSON`, `STREAM_FORMATS`, `StreamItem` and `parser_for` have no importer outside the package but tests, and stay at `stream_parsers`.
 
 ## self-review checklist
 
