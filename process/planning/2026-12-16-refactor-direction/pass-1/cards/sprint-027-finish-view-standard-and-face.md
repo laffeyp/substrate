@@ -146,7 +146,7 @@ __all__ = [
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/view/standard.py src/substrate/view/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/view/standard.py src/substrate/view/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy src/substrate/view/standard.py src/substrate/view/__init__.py` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "view/standard.py or view/__init__.py"` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "[view/standard.py] or [view/__init__.py]"` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/kernel/test_typed_topology.py tests/library/test_joins.py tests/record/test_inspect.py tests/record/test_record_read_model.py` returns 0
 
 ## observation contract
