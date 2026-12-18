@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate inspect` (design §5.3)."""
+"""Defines `substrate inspect`, which queries a run record's causes and events, or diffs two."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import sys
 
 import click
 
-from substrate._support.errors import ProducerNotFound, SequenceOutOfRange
+from substrate.exceptions import ProducerNotFound, SequenceOutOfRange
 from substrate.record.record_reader import read_record
 from substrate.record.projections.provenance import (
     decisions_between,
@@ -18,7 +18,7 @@ from substrate.record.projections.provenance import (
 from substrate.record.projections.divergence import first_divergence
 
 from . import main
-from ._common import (
+from .utils import (
     EXIT_CONFIG,
     _err,
     _format_event_line,
