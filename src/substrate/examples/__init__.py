@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-
+"""Lists the example modules and subpackages, each of which is imported by its own name."""
 
 # NOTE: This is poorly organized.... I'm not aware of a reason to have the entry points outside of
 # the files that they represent. Everything should be within its own file, clearly organized with
@@ -26,3 +26,22 @@
 # right? That's what we really need to think about. The question is, is it easier to do once we
 # figure out how it should actually be refactored, or should we just get going and forget about the
 # refactor right now?
+
+__all__ = [
+    "adversarial_pair",
+    "best_of_n_verified",
+    "ci_configurations",
+    "code_evolution",
+    "conversation",
+    "debate",
+    "fanout_review",
+    "game_of_life",
+    "intel_asymmetry",
+    "natural_conversation",
+    "pair_coding",
+    "prisoners_dilemma",
+    "recursive_decomposition",
+    "research_sweep",
+    "spec_references",
+    "tool_loop",
+]
