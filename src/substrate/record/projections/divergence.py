@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The D-8 comparators: `first_divergence` and `all_divergences`, and the normalization that decides
-what two records of the same topology are compared on. Deterministic, read-only, and the results
-cite sequence numbers."""
+"""Compares two run records and reports the first frame, or every field, where they differ."""
 
 from __future__ import annotations
 
@@ -13,7 +11,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..._support.encoding import content_hash
+from ...encoding import content_hash
 from ..record_reader import load_envelopes
 
 

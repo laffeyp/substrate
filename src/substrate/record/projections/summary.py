@@ -1,14 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Two small projections of a record that the agent library's tools and the orchestration's tools
-both read: the name a run was started under, and the payload its application ended on."""
+"""Reads the name a run was started under and the last payload its application emitted."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
-from ..._support.kinds import RUN_STARTED
+from ...event.kinds import RUN_STARTED
 from ..record_reader import read_first_envelope, read_record
 
 
