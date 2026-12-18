@@ -21,8 +21,9 @@ from ...event.kinds import (
     RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
+    is_reserved,
 )
-from ...runtime.lifecycle_events import RunFailureReason, TriggerFired
+from ...event.lifecycle import RunFailureReason, TriggerFired
 from ...runtime.run_result import RunStatus
 from ...termination.policy import Decision
 from ..read_model import Record
@@ -158,7 +159,7 @@ def run_graph(record: Record | Path | str | Iterable[dict[str, Any]]) -> RunGrap
             paused_at = seq
             rc = payload.resume_condition
             paused_resume_condition = str(rc) if rc else None
-        elif not kind.startswith("substrate.") and event.producer is not None:
+        elif not is_reserved(kind) and event.producer is not None:
             emitted.setdefault(event.producer.instance, []).append(kind)
 
     paused = paused_at is not None and paused_at == last_seq

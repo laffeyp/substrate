@@ -20,12 +20,14 @@ from ...event.kinds import (
     PRODUCER_EMITTED_INVALID,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
+    RESERVED_PREFIX,
     RUN_FINALISED,
     RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
+    is_reserved,
 )
-from ...runtime.lifecycle_events import (
+from ...event.lifecycle import (
     INITIAL_TRIGGER_ID,
     InjectionApplied,
     InputBuildFailed,
@@ -75,7 +77,7 @@ class NarrationSummary(Struct, frozen=True):
     application_events: dict[str, int]
 
 
-def _short(value: Any, *, limit: int = 50) -> str:
+def _short(value: object, *, limit: int = 50) -> str:
     if isinstance(value, (list, tuple)):
         return repr(list(value)) if len(value) <= 4 else f"[{len(value)} items]"
     text = value if isinstance(value, str) else str(value)
@@ -87,11 +89,10 @@ def _producer_kind(reference: ProducerRef | None) -> str:
     return "?" if reference is None else reference.kind
 
 
-def _fields(payload: Any, *, drop: frozenset[str] = frozenset()) -> str:
+def _fields(payload: object) -> str:
     if not isinstance(payload, dict):
         return ""
-    bits = [f"{k}={_short(v)}" for k, v in payload.items() if k not in _ELIDE and k not in drop]
-    return ", ".join(bits)
+    return ", ".join(f"{k}={_short(v)}" for k, v in payload.items() if k not in _ELIDE)
 
 
 def _run_started(p: RunStarted) -> str:
@@ -174,9 +175,9 @@ def _render(event: Event) -> str:
     beat = _BEATS.get(event.kind)
     if beat is not None:
         return beat(event.payload)
-    if event.kind.startswith("substrate."):
+    if is_reserved(event.kind):
         fields = _fields(event.payload)
-        short = event.kind.removeprefix("substrate.")
+        short = event.kind.removeprefix(RESERVED_PREFIX)
         return f"{short} ({fields})" if fields else short
     fields = _fields(event.payload)
     head = f"{_producer_kind(event.producer)} -> {event.kind}"
@@ -220,7 +221,7 @@ def narration_summary(record: Record | Path | str | Iterable[dict[str, Any]]) ->
         elif kind == RUN_FINALISED:
             finalised = True
             final_reason = str(event.payload.reason) if event.payload.reason else None
-        elif not kind.startswith("substrate."):
+        elif not is_reserved(kind):
             app[kind] = app.get(kind, 0) + 1
     return NarrationSummary(
         finalised=finalised,
