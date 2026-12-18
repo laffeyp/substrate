@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 433: edit_file, write_file, bash, bash_output, bash_stop, bash_tasks, web_fetch, add and
-mul read typed args Structs decoded from the UNCHANGED recorded positional list. For each, the
-tables pin what the pre-seam list body produced: the recorded ToolCall.args, the ToolResult payload,
-the error type and text; and arguments_schema(Struct) equals the tool's pre-437 schema literal entry
-(tests/fixtures/tool_schemas_437.json). Bodies that write or start tasks run against a fresh fixture
-per call and pin the resulting file tree as well as the return value."""
+"""Tests the recorded calls of web_fetch, add and mul, and the calculator schemas."""
 
 from __future__ import annotations
 
