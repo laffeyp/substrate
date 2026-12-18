@@ -374,3 +374,12 @@ At the end of pass 1 nothing has left the package. Pass 5 moves the non-library 
 5. **One test file per module.** Rule 10 names `test_<module>.py`. Several test files cover one module today: `runtime/execution.py` alone is the subject of about twenty files in `kernel/`, and `record/` has 22 files for 13 modules. Moving them into the folders above keeps their names; merging them into one file per module is a larger change the plan does not list.
 
 6. **`py.typed`.** PEP 561 gives substrate, an inline-typed package, an empty `py.typed`; `partial` is for partial stub packages only. The plan's no-empty-files rule and its gate forbid a zero-byte file, and the plan names `partial` as the allowed text. Writing `partial` would declare substrate a partial stub package, which it is not; generating the file at build time with `hatchling` leaves it absent from the source tree, and a type checker run on the source checkout would not see it.
+
+## Answers to "For the Architect" (2026-12-17)
+
+1. **Renaming the nine public errors** is not pass 1: pass 1 keeps public names. It is a public change, done by parallel change in pass 3 (new name beside the old, callers moved, old removed in pass 6).
+2. **The four types in `_support/contracts.py`** live with the part each describes: `ProducerShape` and `EmbeddedShape` in `producer/`, `ViewShape` in `view/`, `TriggerContext` in `trigger/`. Passes 2 and 3 remove or merge them from there.
+3. **The canonical encoding** is `encoding.py` at the top: five areas share it, and rule 4 allows the few modules the whole library shares (SQLAlchemy `types.py`). `NonCanonicalValueError` goes to `exceptions.py` with the other errors used by more than one area; `InvalidReason` and `JSON_SAFE_INT_*` stay in `encoding.py`, the module they configure.
+4. **Module names inside `bus/`, `event/`, `route/`:** `bus/bus.py`, `event/event.py`, `route/route.py`, a module named for the central type it holds, as `email/message.py`.
+5. **Tests:** folders mirror the packages (`tests/<part>/`); existing test files move into them unmerged. pytest asks for the mirrored layout, not one file per module.
+6. **`py.typed`** stays empty, as PEP 561 specifies for an inline-typed package; it is the one exception to the no-empty-files rule, its content fixed by a standard.
