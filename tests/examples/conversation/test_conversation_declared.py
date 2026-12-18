@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 374 — the conversation engine's declaration keeps the instrument Trigger id equal to its
-Producer kind.
-
-`web/app/derive/structure.ts` tags an instrument by `t.id === t.start.kind`, so the pair stays
-equal in the converted `natural_conversation` topology. The record-level guard for every
-conversation-engine topology is the golden master (`test_golden_master_18_360`).
-"""
+"""Tests that the natural-conversation instrument Trigger is named after its Producer kind."""
 
 from __future__ import annotations
 
