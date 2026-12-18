@@ -50,6 +50,7 @@ src/substrate/
     __init__.py
     event.py
     kinds.py
+    lifecycle.py
   bus/
     __init__.py
     bus.py

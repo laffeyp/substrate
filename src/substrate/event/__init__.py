@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Event part: the Event, its envelope, the Subscription, and the lifecycle kind strings."""
+"""The Event part: the Event, the lifecycle events, the Subscription and the kind strings."""
 
 from .event import BlobRef, Event, ProducerRef, Subscription, build_envelope
 from .kinds import (
@@ -23,12 +23,58 @@ from .kinds import (
     is_reserved,
     lifecycle_schema,
 )
+from .lifecycle import (
+    INITIAL_TRIGGER_ID,
+    LIFECYCLE_STRUCT_BY_KIND,
+    Fingerprint,
+    InjectionApplied,
+    InputBuildFailed,
+    InvalidReason,
+    LifecycleEvent,
+    PredicateQuarantined,
+    ProducerCancelled,
+    ProducerCompleted,
+    ProducerEmittedInvalidEvent,
+    ProducerFailed,
+    ProducerKindManifest,
+    ProducerStarted,
+    RouteManifest,
+    RunFailureReason,
+    RunFinalised,
+    RunStarted,
+    TerminationMatched,
+    TopologyManifest,
+    TriggerFired,
+    TriggerManifest,
+)
 
 __all__ = [
     "BlobRef",
     "Event",
+    "Fingerprint",
+    "INITIAL_TRIGGER_ID",
+    "InjectionApplied",
+    "InputBuildFailed",
+    "InvalidReason",
+    "LIFECYCLE_STRUCT_BY_KIND",
+    "LifecycleEvent",
+    "PredicateQuarantined",
+    "ProducerCancelled",
+    "ProducerCompleted",
+    "ProducerEmittedInvalidEvent",
+    "ProducerFailed",
+    "ProducerKindManifest",
     "ProducerRef",
+    "ProducerStarted",
+    "RouteManifest",
+    "RunFailureReason",
+    "RunFinalised",
+    "RunStarted",
     "Subscription",
+    "TerminationMatched",
+    "TopologyManifest",
+    "TriggerFired",
+    "TriggerManifest",
     "build_envelope",
     "INJECTION_APPLIED",
     "INPUT_BUILD_FAILED",
