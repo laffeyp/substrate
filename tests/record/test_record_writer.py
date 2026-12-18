@@ -1,14 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests for the run record writer/reader/recovery (technical §3, §5).
-
-Covers conformance check 16 (torn-tail recovery) in miniature and the
-manifest-is-advisory / segments-are-authoritative invariant (§3.5)."""
+"""Tests the record writer: segment rolling, torn-tail recovery, and gaps found on read."""
 
 import pytest
 
 import substrate.record.record_writer as record
-from substrate._support.errors import RecordGapError
+from substrate.exceptions import RecordGapError
 from substrate.record.record_reader import read_record, recover_open_segment
 from substrate.record.record_writer import Always, RecordWriter
 

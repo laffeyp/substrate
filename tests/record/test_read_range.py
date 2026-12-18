@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K268: read a seq range of a record without reading the whole record."""
+"""Tests reading a seq range of a record without reading the whole record."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from substrate.record.record_reader import read_range
-from substrate._support.errors import RecordGapError
+from substrate.exceptions import RecordGapError
 from substrate.record import record_reader as reader_mod
 from substrate.record import record_writer as record_mod
 from substrate.record.record_reader import read_record, sealed_segments
