@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any
+from collections.abc import Callable
 
 import pytest
 
@@ -27,11 +27,15 @@ def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
     return kinds
 
 
-def hold_resumed_run_start(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
-    bootstrap = Runtime._resume_bootstrap
+def _delayed[**P, R](function: Callable[P, R], seconds: float) -> Callable[P, R]:
 
-    def held(self: Runtime, registration: Any, resume_event: Any) -> None:
+    def call_later(*positional: P.args, **named: P.kwargs) -> R:
         time.sleep(seconds)
-        bootstrap(self, registration, resume_event)
+        return function(*positional, **named)
 
+    return call_later
+
+
+def hold_resumed_run_start(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
+    held = _delayed(Runtime._resume_bootstrap, seconds)
     monkeypatch.setattr(Runtime, "_resume_bootstrap", held)
