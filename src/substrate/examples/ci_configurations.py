@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The CI configuration of each example whose record is committed: zero-argument factories with
-deterministic stand-in Producers, no network.
-
-`CI_CONFIGURATIONS` maps an example's name to its factory; `record_path` names the committed
-record beside the example. `scripts/gen_topology_records.py` regenerates every record from here.
-A module attribute named like an example builds that configuration on access, so
-`substrate run --topology-module examples/ci_configurations.py:debate` runs it.
-"""
+"""Builds the ten CI configurations of eight example topologies, with deterministic models."""
 
 from __future__ import annotations
 
