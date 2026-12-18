@@ -1,25 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 384 — swebench_repair converted to compose ``best_of_n_fragment``.
-
-Stage 5, group 5 (the last conversion). ``swebench_repair_topology`` was the only bespoke builder in
-group 5: a ``topo(b)`` running the pre-phase (LOCALIZE) and post-phase (SELECT + OUTCOME) around a
-call to the ``best_of_n_correction`` builder. It is now a frozen ``Topology`` composing
-``best_of_n_fragment`` (card 380) for the loop, with the pre/post phases declared from typed parts.
-
-``swebench_repair`` has a committed ``ci_mode`` record, so the equivalence compares a fresh CI run
-of the converted declaration against the OLD committed record under a committed old->new name map
-(card 359's ``all_divergences``). The conversion moves only each Producer's ``fingerprint.qualname``
-— every factory ``<lambda>`` becomes the body function the declaration composes from — so the map
-carries exactly those seven qualname renames. The seven Producer kinds (``localizer`` / ``seeder`` /
-``drafter`` / ``validator`` / ``judge`` / ``selector`` / ``outcome``), the seven Trigger ids
-(``seed`` / ``draft`` / ``validate`` / ``judge`` / ``selector`` / ``outcome-ok`` / ``outcome-fail``)
-and the four Views are pinned to the committed record's names, so nothing else moves. Card 363's
-slot-ordering determinism (the gate in ``repair_validate_factory``, unchanged) is preserved: a fresh
-CI run is reproducible.
-
-The map is committed under ``research/tests/swebench/solver/name_map_swebench_repair_384.json``.
-"""
+"""Tests the declared SWE-bench repair topology against its committed record and its reruns."""
 
 from __future__ import annotations
 
