@@ -1,26 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Runtime: run lifecycle, the writer loop, Producer tasks, termination (technical §6, §7).
-
-One asyncio event loop. Exactly one writer driving the append cycle; N Producer tasks
-that emit by submitting to a credit-gated inbox (the credit pool = the admission bound;
-control/lifecycle messages bypass credits, so a full admission queue cannot starve them
-— technical §6.1). The Bus (substrate.bus.Bus) is the single writer: it owns
-admission, submission, the writer loop, the sequence counter and the six-step append
-cycle. The ProducerSupervisor (substrate.runtime.producer_supervisor.ProducerSupervisor) owns the
-Producer tasks, their wall-clock and event-count budgets, and cancellation. The Runtime
-owns the run lifecycle, locking, and termination; it constructs the Bus and the supervisor,
-wires them together, delegates each event to the Bus and each cancellation to the supervisor.
-
-The run's outcome and identity fields — the lifecycle `_phase` (a RunPhase enum, no ad-hoc
-booleans), `_record_closed`, `_kernel_error`, the last/final-event pointers, the `_run_id`
-and `_replay_ceiling` — live on the Runtime (
-dissolved the former per-run state bag onto its deciders; the admission/sequencing/cycle/firing
-state went to the Bus). They are established in `_drive`; `_established` marks the point past
-which they are live, the same sentinel the old `st is None` check served. How the run ends — the
-TerminationPolicy consultation, the stuck-quiescent guard, the kernel-error frame and the
-finalisation payload — is the `RunTerminator`'s (`run_terminator.py`), on `Runtime.terminator`.
-"""
+"""The Runtime opens the record of one run, builds its Bus and Producer supervisor, and runs it."""
 
 from __future__ import annotations
 
@@ -31,23 +11,23 @@ from typing import Any
 
 from ulid import ULID
 
-from .._support.kinds import RUN_STARTED, RunStatus
-from .external_event import ExternalEvent
-from .._support.errors import FsyncError, describe_error
+from ..bus import Bus
+from ..event import Event
+from ..event.kinds import RUN_STARTED
+from ..exceptions import FsyncError, RegistrationError
 from ..record import locking
 from ..record.record_reader import hot_segment, recover_and_read, recover_open_segment
 from ..record.record_writer import FsyncPolicy, Interval, RecordWriter
 from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
-from ..event import Event
-from .._support.kinds import RunPhase
-from ..bus import Bus
+from ..topology.registration import Registrable, Registration
+from ..utils import describe_error
+from .external_event import ExternalEvent
 from .payload_resolution import Lifecycle
+from .producer_supervisor import ProducerSupervisor
 from .run_manifest import run_manifest
-from .run_result import CURRENT_RUNTIME, RunResult
+from .run_result import CURRENT_RUNTIME, RunPhase, RunResult, RunStatus
 from .run_start import fold_views, opening_frames, restore_run
 from .run_terminator import RunTerminator
-from .producer_supervisor import ProducerSupervisor
-from ..topology.registration import Registrable, Registration, RegistrationError
 
 BUDGET_US = 100
 HYSTERESIS_K = 3
