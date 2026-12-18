@@ -21,7 +21,7 @@ from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
 from substrate.view.definition import View, ViewName
 from substrate.exceptions import ProducerNotFound
-from substrate.runtime.lifecycle_events import (
+from substrate.event.lifecycle import (
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerCompleted,
     ProducerStarted,
