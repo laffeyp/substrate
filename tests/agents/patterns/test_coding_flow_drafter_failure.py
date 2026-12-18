@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Characterization of the coding_flow drafter failure output (sprint 456).
-
-Pins, at the body level, the exact event sequence the body yields when its model call raises, and
-when it succeeds. Written against the old inline-catch body FIRST; the `on_failure`-wrapped body
-must reproduce the same events. A failing call yields NO ModelUsage: the usage yield sits after a
-successful `respond`. coding_flow names the failure by `describe_error(exc)` (type, message, cause
-chain).
-"""
+"""Tests the events the coding_flow drafter yields when its model call fails or succeeds."""
 
 from __future__ import annotations
 

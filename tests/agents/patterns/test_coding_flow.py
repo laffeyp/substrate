@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests for the coding_flow topology — best-of-N codegen + build-validation + a correction loop.
-
-The validator runs a REAL gate (ruff + mypy + pytest in a subprocess), so the run is not
-replay-deterministic (verdict order tracks subprocess timing). These assert the OUTCOME — which
-candidate the gate passes, which terminal the run reaches — which IS deterministic for the canned
-candidates. The @realmodel test closes the loop with a real local coder + the real gate.
-"""
+"""Tests coding_flow: its gate, its choice of a passing candidate, and its correction loop."""
 
 import pytest
 
