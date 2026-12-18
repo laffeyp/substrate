@@ -22,13 +22,12 @@ from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolRes
 from substrate.topologies.tool_loop.model_step import ModelStep
 from substrate.topologies.tool_loop.tool_runner import tool_runner
 from substrate.tools.tool import Tool
-from substrate._support.names import ViewName
 from substrate.producer.definition import Producer
 from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
 from substrate.trigger.context import Ctx
 from substrate.trigger import PerEvent, Trigger
-from substrate.view.definition import View
+from substrate.view.definition import View, ViewName
 from substrate.termination.recipes import any_of, threshold_count
 from substrate.view.standard import KindBuffer
 
