@@ -10,7 +10,7 @@ import msgspec
 from msgspec import UNSET
 
 from ..event.kinds import VOCAB_VERSION
-from .lifecycle_events import (
+from ..event.lifecycle import (
     Fingerprint,
     ProducerKindManifest,
     RouteManifest,
@@ -34,7 +34,7 @@ def run_manifest(
     hysteresis_k: int,
     replay_ceiling: str,
     previous_run_id: str | None = None,
-) -> dict[str, Any]:
+) -> RunStarted:
     def _no_desc(value: Any) -> Any:
         if isinstance(value, dict):
             return {k: _no_desc(v) for k, v in value.items() if k != "description"}
@@ -59,7 +59,7 @@ def run_manifest(
                 export_map=dict(pk.export_map) if pk.export_map is not None else None,
             )
         )
-    manifest = RunStarted(
+    return RunStarted(
         run_id=run_id,
         name=name if name is not None else UNSET,
         previous_run_id=previous_run_id if previous_run_id is not None else UNSET,
@@ -95,4 +95,3 @@ def run_manifest(
             "vocab_version": VOCAB_VERSION,
         },
     )
-    return msgspec.to_builtins(manifest)  # type: ignore[no-any-return]

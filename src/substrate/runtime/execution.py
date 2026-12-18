@@ -9,11 +9,11 @@ import time
 from pathlib import Path
 from typing import Any
 
+import msgspec
 from ulid import ULID
 
 from ..bus import Bus
 from ..event import Event
-from ..event.kinds import RUN_STARTED
 from ..exceptions import FsyncError, RegistrationError
 from ..record import locking
 from ..record.record_reader import hot_segment, recover_and_read, recover_open_segment
@@ -198,7 +198,7 @@ class Runtime:
         return RunStatus.FINALISED
 
     def _bootstrap(self, reg: Registration) -> None:
-        manifest = run_manifest(
+        opening = run_manifest(
             reg,
             run_id=self._run_id,
             name=getattr(self, "_run_name", None),
@@ -209,7 +209,7 @@ class Runtime:
             hysteresis_k=self._hysteresis_k,
             replay_ceiling=self._replay_ceiling,
         )
-        for frame in opening_frames(self._record, manifest, reg.initials):
+        for frame in opening_frames(self._record, msgspec.to_builtins(opening), reg.initials):
             self._bus.process_event(Lifecycle(frame.kind, frame.payload))
             if frame.scheduled is not None:
                 self._bus.scheduled.append(frame.scheduled)
@@ -220,7 +220,7 @@ class Runtime:
         fold_views(self._resume_envelopes, reg.views)
         bus.next_seq = restored.next_seq
         if restored.finalised:
-            manifest = run_manifest(
+            opening = run_manifest(
                 reg,
                 run_id=self._run_id,
                 name=restored.name,
@@ -232,7 +232,7 @@ class Runtime:
                 replay_ceiling=self._replay_ceiling,
                 previous_run_id=restored.run_id,
             )
-            bus.process_event(Lifecycle(RUN_STARTED, manifest))
+            bus.process_event(opening)
         else:
             if restored.run_id is not None:
                 self._run_id = restored.run_id
