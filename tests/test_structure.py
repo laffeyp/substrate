@@ -36,7 +36,7 @@ ERROR_MODULES = {"exceptions.py", "exc.py"}
 EMPTY_BY_STANDARD = {"py.typed"}
 HISTORY = re.compile(
     r"(?i:\b(?:stage|sprint|round|wave) ?[0-9]|decision #|amendment)"
-    r"|§|\br[0-9]+:|\bcard [A-Z]?[0-9]|\bK[0-9]+\b|\b[A-Z]-[A-Z]+-[0-9]+|\bD-[0-9]+|\(\)\."
+    r"|§|\br[0-9]+:|\b[Cc]ard [A-Z]?[0-9]|\bK[0-9]+\b|\b[A-Z]-[A-Z]+-[0-9]+|\bD-[0-9]+|\(\)\."
 )
 
 pytestmark = [pytest.mark.xfail(reason=OPEN_REASON, strict=False)] if OPEN_REASON else []
