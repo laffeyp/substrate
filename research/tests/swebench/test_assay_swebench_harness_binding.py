@@ -1,29 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Gold-differential harness-binding pins for `research.swebench.harness` (sprint 146a).
-
-Restores the coverage the deleted `scripts/swebench_smoke.py` provided — an end-to-end run of
-the official SWE-bench 4.x harness through our binding, with two orthogonal cases: the reference
-patch MUST grade resolved=True; an empty patch MUST grade resolved=False. Together these pin the
-whole binding surface (`verify_constants`, `make_prediction`, `write_predictions`, `run_swebench`,
-`read_resolved`, `read_run_report`) against a real harness run, not a fixture.
-
-Env-gated three ways — the test SKIPS unless all are satisfied:
-
-    1. `swebench` is importable (the harness itself)
-    2. `docker` is on PATH (the harness runs each instance in Docker)
-    3. `SWEBENCH_HARNESS_ENABLE=1` env var is set (opt-in gate — an emulated x86 image pull on
-       arm64 can take 10+ minutes; nobody should hit this by accident from `pytest`)
-
-Run explicitly on the Architect's box (Docker + swebench installed + the eval image cached):
-
-    SWEBENCH_HARNESS_ENABLE=1 uv run python -m pytest \\
-        tests/test_assay_swebench_harness_binding.py -m swebench_harness -v
-
-Skips silently in CI + everywhere else. The gold_resolves case is the load-bearing check — if it
-FAILS with the current pinned swebench, the binding drifted (a key rename, a report-path change,
-a schema bump) and needs re-verifying against docs/swebench/swebench-bridge-mapping.md.
-"""
+"""Tests the SWE-bench harness binding against the installed package and live Docker runs."""
 
 from __future__ import annotations
 
