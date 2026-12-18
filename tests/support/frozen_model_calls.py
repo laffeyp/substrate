@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Frozen copy of the pre-stage-6 model-call seam (`call_responder` family), preserved as the
-byte-identity reference after the live functions were removed in card 407c. Do not edit to track
-live code; it is the 'before.' Mirrors the pre*.py snapshot convention."""
+"""A frozen copy of the old `call_responder` functions, the reference byte-identity tests read."""
 
 import asyncio
 
