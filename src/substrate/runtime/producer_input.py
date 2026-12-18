@@ -9,10 +9,10 @@ from typing import TYPE_CHECKING, Any
 import msgspec
 from msgspec import Struct
 
-from .._support.limits import BLOB_THRESHOLD_BYTES
-from .._support.encoding import content_hash, try_canonical
-from .._support.errors import InputTypeError
+from ..encoding import content_hash, try_canonical
+from ..exceptions import InputTypeError
 from ..record.inputs import check_input
+from .payload_resolution import BLOB_THRESHOLD_BYTES
 
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter

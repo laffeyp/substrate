@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Payload resolution: how a message the Bus took off its inbox becomes a frame's kind, schema,
-producer and payloads (technical §3.7, §8.1).
-
-A Producer emission is checked at the Bus boundary against the kinds and schemas its Producer
-registered; a non-canonical or ill-typed one becomes a recorded ProducerEmittedInvalidEvent,
-never a crash. A payload over BLOB_THRESHOLD_BYTES is written to the blob store ahead of its
-frame, and the frame carries a BlobRef; the in-memory payload keeps the full data. Writes no
-state of its own; the one side effect is `RecordWriter.put_blob`."""
+"""How a message the Bus processes becomes a frame: its kind, schema, producer and payloads."""
 
 from __future__ import annotations
 
@@ -16,13 +9,8 @@ from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
 
-from .._support.encoding import SafeCanonical, safe_raw, try_canonical
-from .._support.kinds import (
-    LIFECYCLE_SCHEMA_VERSION,
-    PRODUCER_EMITTED_INVALID,
-    InvalidReason,
-    is_reserved,
-)
+from ..encoding import InvalidReason, SafeCanonical, safe_raw, try_canonical
+from ..event.kinds import LIFECYCLE_SCHEMA_VERSION, PRODUCER_EMITTED_INVALID, is_reserved
 
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
