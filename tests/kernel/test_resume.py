@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Persistent pause/resume (F-TERM-3 / F-PERS-2): a run pauses on pause_await_input,
-the process/Runtime is discarded, and a FRESH Runtime.resume() reattaches to the existing
-record, restores next_seq from the log tail, injects the external resume event so the
-resume Trigger fires the continuation Producer, and drives to a terminal — on the SAME
-dense seq sequence as the paused run.
-
-These tests build the topology in the test module so the resume Runtime is genuinely a new
-object that knows nothing of the paused run except its on-disk record (the F-PERS-2 promise:
-a paused run survives on a named persistent root, resumable by a process that did not start
-it)."""
+"""Tests that a paused persistent run resumes in a new Runtime from its record alone."""
 
 from pathlib import Path
 
@@ -18,7 +9,7 @@ from msgspec import Struct
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topology.registration import RegistrationError
+from substrate.exceptions import RegistrationError
 from substrate.termination.recipes import (
     all_completed,
     any_of,
