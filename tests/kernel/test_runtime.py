@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""End-to-end runtime tests against the design-spec event-sequence oracle (§3.2, §3.3).
-
-These are the anti-drift proof: a topology runs, and the persisted record's event
-sequence is asserted exactly (single-producer) or by event/count (concurrent)."""
+"""Tests the events a run records for one Producer, a Trigger and an invalid emission."""
 
 from msgspec import Struct
 
