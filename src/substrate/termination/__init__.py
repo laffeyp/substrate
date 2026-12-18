@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The TerminationPolicy part: the policy and the standard recipes built on it."""
 
 from .policy import Decision, TermContext, TerminationPolicy, quiescence
 from .recipes import (
