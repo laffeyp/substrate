@@ -1,23 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 199 (roadmap v2 S7a): the generic per-cell orchestrator `run_suite_with_salvage`.
-
-The confirmatory SWE-bench runner has grown to 1045 lines because every generic piece — cell
-concurrency, salvage short-circuit, per-cell wall-clock, typed exception classification,
-row-write serialization — was written inline. Sprint 199 lifts that into `assay/run.py` so
-Sprint 199b (roadmap v2 S7b) can rewrite the runner around it in ~350 lines.
-
-Tests pin the extracted contract:
-- Every triple runs; outcomes carry (arm, case, trial, source, root, ...).
-- A cell whose record already sits under `salvage_dir` regrades WITHOUT calling the topology
-  (source="salvage", usage=_ZERO, elapsed=0).
-- A cell that raises past the classifier's halt gate stops the sweep with the original traceback.
-- A cell that raises with halt=False becomes an ERROR outcome and the sweep continues.
-- Per-cell `PerCellBudget.time_s` trips `asyncio.wait_for` — the timeout raises TimeoutError
-  the classifier maps to (`timed_out`, halt=False), so the sweep continues past the flake.
-- `on_outcome` fires exactly once per completed cell (RUN + SALVAGE + ERROR).
-- `skip(arm, case, trial)` bypasses a triple entirely; skipped triples are not in the returned list.
-"""
+"""Tests run_suite_with_salvage: salvage, error classes, budgets, hook, skip and concurrency."""
 
 from __future__ import annotations
 

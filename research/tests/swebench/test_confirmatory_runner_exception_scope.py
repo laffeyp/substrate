@@ -1,29 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Regression pin for Sprint 169 (F2 fold), updated Sprint 199b: the cell-execution
-catch stays narrowed to `Exception`, never widened back to `BaseException`.
-
-Sprint 199b moved the catch site out of the confirmatory runner and into
-`assay.run.run_suite_with_salvage` — the extracted generic per-cell orchestrator that
-`research/scripts/assay_swebench_confirmatory.py` now consumes. The invariant is unchanged
-(WORKING_AGREEMENT.md § "SWE-bench external substrates"); the pin follows the code
-to its new file.
-
-`BaseException` catches `KeyboardInterrupt`, `SystemExit`, and
-`asyncio.CancelledError`; even though `_classify_cell_error` routes each to a
-halt-and-re-raise via the unclassified-fallback, catching `BaseException` at the
-loop boundary is a foot-gun any future extension to the fallback substring matches
-could silently corrupt into a NO_VERDICT row instead of an unwind.
-
-Three pins:
-1. Source scan on `assay/run.py`: `run_suite_with_salvage` catches `except Exception`
-   at the RUN and SALVAGE branches, never `except BaseException`.
-2. Source scan on the runner: no `except BaseException as` anywhere (the invariant
-   also constrains any new catch a runner might add for prep / preflight / batch grade).
-3. Classifier contract: `classify_cell_error(KeyboardInterrupt())` returns halt=True,
-   so a KeyboardInterrupt reaching the classifier propagates rather than becoming a
-   data row.
-"""
+"""Tests that the cell runners catch Exception, never BaseException, and halt on interrupts."""
 
 from __future__ import annotations
 
