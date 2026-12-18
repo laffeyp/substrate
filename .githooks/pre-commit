@@ -51,6 +51,10 @@ fi
 echo "pre-commit: lint-imports"
 "$UV" run lint-imports > "$MYPY_LOG" 2>&1 || { tail -20 "$MYPY_LOG"; fail=1; }
 
+# The package's tree, names, faces, errors and docstrings (standards/python-form.md). About 1 s.
+echo "pre-commit: structure test"
+"$UV" run pytest tests/test_structure.py -q > "$MYPY_LOG" 2>&1 || { tail -20 "$MYPY_LOG"; fail=1; }
+
 echo "pre-commit: package names gate"
 "$UV" run python scripts/check_package_names.py || fail=1
 
