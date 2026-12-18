@@ -46,7 +46,7 @@ from .event.kinds import (
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
 )
-from .runtime.lifecycle_events import (
+from .event.lifecycle import (
     ProducerCancelled,
     ProducerCompleted,
     ProducerFailed,
