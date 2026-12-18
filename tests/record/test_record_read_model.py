@@ -43,6 +43,7 @@ def test_events_are_typed_in_seq_order_and_match_the_dicts():
     typed = 0
     for event, env in zip(events, dicts, strict=True):
         assert (event.kind, event.schema, event.t) == (env["kind"], env["schema"], env["t"])
+        assert msgspec.to_builtins(event.producer) == env["producer"]
         if event.kind in LIFECYCLE_STRUCT_BY_KIND:
             assert type(event.payload) is LIFECYCLE_STRUCT_BY_KIND[event.kind]
             assert msgspec.to_builtins(event.payload) == env["payload"]
