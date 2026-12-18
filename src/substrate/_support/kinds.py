@@ -21,6 +21,8 @@ from __future__ import annotations
 import enum as _enum
 from enum import StrEnum
 
+from ..encoding import InvalidReason
+
 __all__ = [
     "FAILURE_KINDS",
     "INJECTION_APPLIED",
@@ -47,13 +49,6 @@ __all__ = [
 ]
 
 VOCAB_VERSION = "0.8"
-
-
-class InvalidReason(StrEnum):
-    UNKNOWN_KIND = "unknown_kind"
-    SCHEMA_VIOLATION = "schema_violation"
-    NON_CANONICAL_VALUE = "non_canonical_value"
-
 
 RESERVED_PREFIX = "substrate."
 

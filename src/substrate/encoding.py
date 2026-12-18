@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
 import msgspec
@@ -13,7 +14,12 @@ import rfc8785
 
 from .exceptions import NonCanonicalValueError
 from ._support.limits import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
-from ._support.kinds import InvalidReason
+
+
+class InvalidReason(StrEnum):
+    UNKNOWN_KIND = "unknown_kind"
+    SCHEMA_VIOLATION = "schema_violation"
+    NON_CANONICAL_VALUE = "non_canonical_value"
 
 
 def _check(node: Any, path: str = "$") -> None:
