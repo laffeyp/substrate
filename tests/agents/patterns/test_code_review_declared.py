@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 379 — code_review converted to a frozen ``Topology`` declaration.
-
-Stage 5, group 4 of the substrate refactor. The topology has a committed ``ci_mode`` record, so the
-equivalence compares a fresh CI run of the converted declaration against the OLD committed record
-under a committed old->new derived-name map (card 359's ``all_divergences``): the only differences
-the conversion introduces are ``fingerprint.qualname`` (the factory ``<lambda>`` becomes the body
-function it returned), all carried by the map. The reviewer kinds (``reviewer-<role>``), the
-``judge`` kind, the ``critiques`` View and the ``adjudicate`` Trigger id are unchanged, so the map
-carries only the qualnames.
-
-The map is committed under ``tests/golden/name_map_code_review_379.json``.
-"""
+"""Tests that a CI run of the code_review declaration matches its record under a name map."""
 
 from __future__ import annotations
 

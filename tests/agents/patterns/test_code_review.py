@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Code review topology — CI MODE structural tests (Sprint 130).
-
-Deterministic stand-in reviewers (no network), asserting the wiring the topology exists to
-exercise: role-distinct reviewers run concurrently, a Bus-view predicate fires the judge once
-at quorum, the verdict is grounded in the critiques on the bus, and cancel-all-others cancels
-the reviewers still running when the judge completes. CI mode proves the WIRING; the real
-role-distinct critique quality is the walkthrough (run separately against local LLMs).
-"""
+"""Tests the code_review topology in CI mode: its quorum, its verdict and its cancellation."""
 
 import pytest
 
