@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Liveness / termination regression tests (Priority-A safety net).
-
-A self-feeding Trigger — a Producer emitting an event its OWN Trigger subscribes to —
-is the kernel's named divergence hazard ("the substrate provides the tools to prevent
-it [firing policies, keyed dedup, TerminationPolicy] but does not detect it", kernel §6).
-That bug class manifests as a HANG, not a failed assertion, so it must be caught by a
-hard timeout. Every test here carries an explicit timeout and asserts the run TERMINATES
-with a finite, expected event count when properly bounded.
-
-The suite-wide `timeout = 30` (pyproject) is the backstop; the per-test marks below are
-tighter so a regression fails in a couple of seconds, never wedges the machine."""
+"""Tests that a self-feeding Trigger bounded by Once, a cooldown or PerKey terminates."""
 
 from enum import StrEnum
 
