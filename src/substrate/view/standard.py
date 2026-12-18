@@ -73,7 +73,7 @@ class PerKindLatest:
     def update(self, event: Event) -> None:
         self._latest = event.payload
 
-    def value(self) -> Any:
+    def value(self) -> object:
         return self._latest
 
 
@@ -103,7 +103,7 @@ class StartedCompletedCounts:
         bucket = self._started if event.kind == PRODUCER_STARTED else self._ended
         bucket[kind] = bucket.get(kind, 0) + 1
 
-    def value(self) -> Any:
+    def value(self) -> MappingProxyType[str, dict[str, int]]:
         return MappingProxyType({"started": dict(self._started), "ended": dict(self._ended)})
 
 
