@@ -178,3 +178,11 @@ def test_module_follows_the_rules(module: Path) -> None:
         assert imports or _lists_only_submodules(module, tree), (
             "the package neither imports its names nor lists only submodules (rule 5)"
         )
+        submodules = {p.stem for p in module.parent.iterdir() if p.name != "__init__.py"}
+        hidden = {
+            alias.asname or alias.name
+            for node in imports
+            if isinstance(node, ast.ImportFrom) and node.module
+            for alias in node.names
+        } & submodules
+        assert not hidden, f"the package hides its own modules {sorted(hidden)} (rule 5)"
