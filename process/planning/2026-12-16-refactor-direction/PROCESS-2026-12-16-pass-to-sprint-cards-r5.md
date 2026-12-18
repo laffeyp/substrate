@@ -71,7 +71,7 @@
 ## B — Cut the cards (each writer)
 
 - [ ] **B1.** Write every card by hand, one at a time.
-- [ ] **B2.** Give every instance exactly one card.
+- [ ] **B2.** Give every instance exactly one card, and, once the new homes exist, every file exactly one card: a `finish` card makes every change the file needs (imports, package face, docstring, errors, constants), so no later card quotes a file an earlier one changed.
 - [ ] **B3.** Where a change touches more than two files, cut it into a chain so the code works after every card:
 
 | Kind | What it does | Files |
@@ -80,6 +80,7 @@
 | retarget | changes importers from the old place to the new | at most two importers |
 | fold | moves one concept into the part it belongs to | the source and the destination |
 | add | adds a new public form beside the old one | the module and its test |
+| finish | brings a module to the form: every change that module needs, at once | at most two modules |
 | remove | deletes an old place once nothing imports it | the file removed, and at most one other |
 | docstring | replaces a module docstring with one plain sentence | at most two files |
 
@@ -131,17 +132,17 @@ The review runs once. The supervisor corrects each finding by hand, or returns t
 
 ## E — Build (builders, started by the supervisor)
 
-- [ ] **E1.** A chain of cards that depend on each other runs in number order on `main`, one builder per stretch of the chain.
-- [ ] **E2.** Cards whose files no other unbuilt card touches, and whose prerequisites are built, run side by side: one builder per range, each in its own worktree on its own branch from the current `main` (`git worktree add -b pass<N>-<range> <scratch path> <commit>`). The supervisor merges the branches into `main` when all finish, removes the worktrees and branches, and runs any check that holds only after the merge.
+- [ ] **E1.** A chain of cards that depend on each other runs in number order on the run's branch, one builder per stretch of the chain.
+- [ ] **E2.** Cards whose files no other unbuilt card touches, and whose prerequisites are built, run side by side: one builder per range, each in its own worktree on its own branch from the run's branch (`git worktree add -b pass<N>-<range> <scratch path> <commit>`). The supervisor merges the branches into the run's branch when all finish, removes the worktrees and branches, and runs any check that holds only after the merge.
 - [ ] **E3.** A builder reads `sdd-kit-3/AGENTS.md` once, then for each card: the card and its context files; makes the edits exactly; runs every assertion and command from the repository root, each path as its own argument; commits only the card's files as "pass N, card NNN: <scope line>" through the pre-commit hook, with no attribution; then the next card.
 - [ ] **E4.** A builder stops at the first card whose old block does not match or whose check fails, restores the tree to the last commit, and reports the card, the step and the output. It fixes nothing.
-- [ ] **E5.** The supervisor diagnoses a stop. If the card is wrong, the supervisor corrects it by hand, commits the correction, and resumes the builder at that card, pointing it at the corrected card on `main`. If a card fails twice, a writer cuts it smaller and the new cards go through C and R.
+- [ ] **E5.** The supervisor diagnoses a stop. If the card is wrong, the supervisor corrects it by hand, commits the correction, and resumes the builder at that card, pointing it at the corrected card on the run's branch. If a card fails twice, a writer cuts it smaller and the new cards go through C and R.
 - [ ] **E6.** Each builder reports every card's commit and test line, and every place it departed from a literal reading.
 
 ## G — Close the pass (supervisor)
 
 - [ ] **G0.** Every file on the S0 list has been carded and built. If not, the pass is not closed; the report names the files left.
-- [ ] **G1.** On `main` after the last merge, run once: `ruff check .`, `ruff format --check .`, `mypy`, `lint-imports`, `scripts/strip_comments.py --check`, `substrate conformance --no-perf`, `scripts/diff_regenerated_records.py`, and the full suite `pytest tests research/tests`. Each exits 0.
+- [ ] **G1.** On the run's branch after the last merge, run once: `ruff check .`, `ruff format --check .`, `mypy`, `lint-imports`, `scripts/strip_comments.py --check`, `substrate conformance --no-perf`, `scripts/diff_regenerated_records.py`, and the full suite `pytest tests research/tests`. Each exits 0.
 - [ ] **G2.** The pass's gate from the plan holds.
 - [ ] **G3.** Write `pass-N/CLOSE.md`: each command, its exit code and the tail of its output; the cards built; the test count before and after, with the reason for any change.
 - [ ] **G4.** Report to the Architect what the pass changed, in terms of the plan.

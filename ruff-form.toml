@@ -4,9 +4,10 @@ extend = "pyproject.toml"
 extend-select = ["N999", "N818", "INP001", "D100", "D104", "D400", "E402", "PLC0415"]
 
 [lint.extend-per-file-ignores]
-"tests/**" = ["INP001"]
-"research/**" = ["INP001"]
-"scripts/**" = ["INP001"]
+"tests/**" = ["INP001", "PLC0415", "N818"]
+"research/**" = ["INP001", "PLC0415", "N818"]
+"conftest.py" = ["PLC0415"]
+"scripts/**" = ["INP001", "PLC0415", "N818"]
 "src/substrate/exceptions.py" = ["N818"]
 "src/substrate/record/exceptions.py" = ["N818"]
 "src/substrate/producer/exceptions.py" = ["N818"]

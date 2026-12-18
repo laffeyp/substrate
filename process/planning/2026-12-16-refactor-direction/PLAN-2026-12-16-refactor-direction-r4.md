@@ -40,12 +40,12 @@ Comments 14, 15, 17, 19, 20. Behavior unchanged; public names unchanged. The who
 
 | Name | What it holds | Change |
 | --- | --- | --- |
-| `models/` | language-model adapters: Ollama (`ollama/`), command-line agents (`command_line/`), `DeterministicResponder`, `EnsembleResponder`, token counting, rate limits; docstring says "substrate.agents" | Named for language models, organized by provider: Ollama and the rest |
+| `models/` | language-model adapters: Ollama (`ollama/`), command-line agents (`command_line/`), `DeterministicResponder`, `EnsembleResponder`, token counting, rate limits; docstring says "substrate.agents" | Named for language models when it leaves the package in pass 5 |
 | `evaluation/` | one module, `assay_format.py`, imported by 25 files under `research/`, by `pyproject.toml`, and in substrate-ui by `substrate_boundary.py` and `tests/test_assay_report_route.py`; nothing in `src/substrate` imports it | Stays until pass 5, then leaves the package with the research code that uses it |
 | `conformance/` | the 17 release-gate checks behind `substrate conformance` | Each file says in one line which check it is |
 | `producer/failure.py` | `on_failure`, a Producer-body wrapper; used by `topologies/coding_flow`, `examples/research_sweep.py`, `examples/best_of_n_verified.py` | Named for what it does, beside Producer |
-| `_support/` | errors, encoding, kinds, limits, names, contracts: 25 classes | Each piece moves to the part it serves |
-| exceptions | split across `_support/errors.py` (16 classes), `topology/registration.py`, `runtime/external_event.py`, `producer/embedded.py`, `models/` (5), `record/replay.py`, `tools/` | Each class in the part that raises it |
+| `_support/` | errors, encoding, kinds, limits, names, contracts: 25 classes | Gone; each piece goes to the home the form gives it |
+| exceptions | split across `_support/errors.py` (16 classes), `topology/registration.py`, `runtime/external_event.py`, `producer/embedded.py`, `models/` (5), `record/replay.py`, `tools/` | The library's in `exceptions.py`; one part's own in that part's `exceptions.py` (form, Errors) |
 
 **Docstrings.** 54 module docstrings in `src/substrate` cite stages, sprints, rounds, section marks, decisions or amendments (each tracked module's `ast.get_docstring`, matched against `stage [0-9]|sprint [0-9]|§|round [0-9]|decision #|amendment|r[0-9]+:`). Among them:
 - `conformance/performance.py`.
@@ -58,39 +58,14 @@ Each file opens with one plain sentence saying what it does.
 
 **The NOTE comments** are ordinary comments. A card moves or removes them like any other line.
 
-**The layout** is `standards/python-form.md` applied to substrate, written out in full in `FORM-substrate.md`; where this section and that file differ, `FORM-substrate.md` governs.
+**The layout** is `standards/python-form.md` applied to substrate, written out in full in `FORM-substrate.md`: the target tree, the home of every module and name, the errors, the package faces, the layers, the test folders, the docstrings and the tool checks. Card writers carry it out and choose nothing.
 
-**The layout: the established Python library layout, applied, not invented.** Sources: PyPA's packaging guide (src layout), PEP 8 (internal names take a leading underscore), pytest's "Good Integration Practices" (test layout), package by feature (Brown's package by component; Evans's Modules), and the split of a core library from its integrations, CLI and examples used by `opentelemetry-api`/`-sdk`/`-exporter-*`, `langchain-core`/`-community`/`-openai`, httpx, trio and pip.
-
-- **The package root** `src/substrate/` holds the public face and one package per part, nothing more:
-  - `__init__.py`: the public API, re-exporting each part's public names and the library's errors.
-  - `exceptions.py`: the library's error hierarchy, `SubstrateError` and the errors it raises, re-exported from `__init__.py` (requests `exceptions.py`, click `exceptions.py`, SQLAlchemy `exc.py`).
-  - `utils.py`: helpers several parts call.
-  - `py.typed`.
-  - `producer/`, `event/`, `bus/`, `view/`, `predicate/`, `trigger/`, `route/`, `termination/`, `topology/`, `record/`.
-- **Inside each part:** `__init__.py` states the part's public names in `__all__`; each module is named plainly for the concern it holds (PEP 8). A leading underscore marks only what no caller outside the package imports. A part's errors, limits, ids and helpers live in its own private modules; the canonical encoding is part of `record/`.
-- **No catch-all module** — `limits`, `constants`, `names`, `utils`, `helpers`, `common`, `support`, `misc` — at the root or for several parts. Errors are the exception the established practice makes: one errors module for the library (`exceptions.py`), and one per subpackage that has its own errors (`record/exceptions.py`, as SQLAlchemy's `orm/exc.py`). That is the junk-drawer anti-pattern: coincidental cohesion (Stevens, Myers, Constantine, *Structured Design*, 1974), against the Common Closure Principle (Martin) and information hiding (Parnas, 1972). A constant lives at module level in the module it configures (PEP 8); a helper lives with its callers.
-- **What is not the library leaves the package:**
-  - Examples: a top-level `examples/` folder in the repository, not installed.
-  - The command line: its own package with a console-script entry point; `__main__.py` goes with it.
-  - The language-model adapters and the tools: separate integration packages.
-  - The ready-made topologies: a separate package built on the library.
-  - The testing support and the conformance suite: a separate testing package.
-  - The installation helpers and the evaluation formats: with the command line and the research code that use them.
-- **Tests** mirror the source: `tests/producer/`, `tests/bus/`, and so on.
-- **When.** Pass 1 makes the parts packages and moves every piece of `exceptions.py`, `limits.py`, `names.py` and `encoding.py` into the part that uses it, emptying the root of modules named for kinds of code. `runtime/` and `embedded.py` stay where they are through pass 1 and 2: pass 3 dissolves `runtime/` into Trigger, Bus, Producer, TerminationPolicy and the private machinery under `Topology.run()`, and replaces `embedded.py` with the Topology run inside a Producer (pass 6 removes the old form). Moving them in pass 1 would move them twice. The non-library packages move out in pass 5, together with the substrate-ui imports that name them, because every path substrate-ui imports keeps working until then (direction: both keep working throughout); until pass 5 they stay where they are, and the old paths substrate-ui imports stay as re-exports. At the end of pass 5 the root is exactly the list above.
-- **Built so far and wrong:** cards 125–128 folded `predicate/`, `producer/`, `view/`, `trigger/` into single files; cards 001–006 and 049 created `exceptions.py`, `limits.py`, `names.py`, `encoding.py`, `embedded.py` at the root. Pass 1 undoes both. Card 485 (`assay_format.py` to the root) and the cards that retarget to it (487–498, 621, 622) are withdrawn.
-- **Zero-byte files:** each gets the content it stands for or goes. `py.typed` carries the text PEP 561 allows (`partial`), or is generated at build time.
-
-**The established way.**
-- **Moves and renames:** Fowler's *Move Function*, *Move Field* and *Rename*, (refactoring.com/catalog).
-- **Packages:** an `__init__.py` that states the package's surface, as httpx re-exports its public names under one `__all__` and trio's `_core/__init__.py` states its namespace and re-exports from private submodules.
-- **Exceptions:** the library's hierarchy in one errors module, re-exported from the package (httpx `_exceptions.py`, requests, click, SQLAlchemy `exc.py`); a subpackage with its own errors keeps them in its own errors module. PEP 8: "use the suffix 'Error' on your exception names".
-- **Docstrings:** PEP 257, a one-line summary first.
+- **What waits for a later pass.** Pass 3 dissolves `runtime/` into the parts and replaces `producer/embedded.py`, so pass 1 leaves both where they are. The non-library packages (`cli/`, `conformance/`, `evaluation/`, `examples/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`) and `__main__.py` leave the package in pass 5, together with the substrate-ui imports that name them. `models/` takes its new name, for language models, when it moves there, so it moves once (comment 20).
+- **Where each goes in pass 5.** Examples: a top-level `examples/` folder, not installed. The command line: its own package with a console-script entry point. The language-model adapters and the tools: integration packages. The ready-made topologies: a package built on the library. The testing support and the conformance suite: a testing package. The installation helpers and the evaluation formats: with the command line and the research code that use them.
 
 **Gate.** Four conditions:
-- `src/substrate/` holds the parts and nothing else, checked in the commit hook and CI against the list above.
-- No zero-byte file exists, and every `__init__.py` has an `import` and an `__all__`. Both are checked in the commit hook and CI.
+- `src/substrate/` holds exactly the form's target tree: `tests/test_structure.py` passes with `OPEN_REASON` empty, in the commit hook and CI.
+- No zero-byte file exists except `py.typed` (PEP 561), and every `__init__.py` has an `import` and an `__all__`. Both are checked in the commit hook and CI.
 - Every module docstring opens with one plain sentence.
 - The tests, the conformance checks and the run records are unchanged.
 
@@ -327,10 +302,10 @@ Then amend the specs under `substrate/docs/specs/` to match:
 | 14 | substrate `producer/failure.py` | 1 |
 | 15 | substrate `conformance/performance.py` | 1 |
 | 16 | substrate `cli/__init__.py` | 4 |
-| 17 | substrate `evaluation/__init__.py` | 1 |
+| 17 | substrate `evaluation/__init__.py` | 1 (its face), 5 (its place) |
 | 18 | substrate `examples/__init__.py` | 4 |
 | 19 | substrate `runtime/__init__.py` | 1 |
-| 20 | substrate `models/__init__.py` | 1 |
+| 20 | substrate `models/__init__.py` | 1 (its face), 5 (its name) |
 | 21 | substrate-ui `daemon/__init__.py` | 5 |
 | 22 | substrate-ui `daemon/drivers/routes.py` | 5 |
 | 23 | substrate-ui `electron/main.ts` | 5 |
