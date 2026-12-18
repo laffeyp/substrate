@@ -1,17 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Capability eval — give the tool-using agent REAL tasks across Ollama model tiers and report how
-each model does. The test the usage transcript demanded: write a poem, create a doc, write simple
-software. It surfaces real behavior — e.g. a model that REFUSES to write a poem because it thinks it
-can only act through tools (the bug this eval helped catch and the prompt fix addresses).
+"""Runs the tool-using agent on small tasks across Ollama models and prints how each one did.
 
-Real-model, slow, non-deterministic → a DIAGNOSTIC script, NOT a CI gate (like the walkthrough
-tests).
-
-    cd substrate
-    uv run python scripts/eval_agent_models.py                                  # default tiers
+Usage, with Ollama running and the models pulled:
+    uv run python scripts/eval_agent_models.py
     uv run python scripts/eval_agent_models.py --models llama3.2:1b,qwen2.5-coder:7b
     uv run python scripts/eval_agent_models.py --models qwen3-coder:480b-cloud --tasks poem
+
+--models  comma-separated Ollama models
+          (default llama3.2:1b,qwen2.5-coder:7b,qwen3-coder:480b-cloud)
+--tasks   comma-separated tasks out of poem, doc and software (default all three)
 """
 
 from __future__ import annotations
