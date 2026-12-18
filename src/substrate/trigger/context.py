@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, overload
 
 import msgspec
@@ -18,23 +16,14 @@ if TYPE_CHECKING:
     from ..view.definition import View, ViewShape
 
 
-@dataclass(frozen=True)
-class TriggerContext:
-    event: Event
-    views: Mapping[str, ViewShape]
-    staged: Mapping[str, Any]
-
-
 class Ctx[E]:
     def __init__(
         self,
-        event: Event | TriggerContext,
+        event: Event,
         on: type[E],
-        views: Mapping[str, ViewShape] = MappingProxyType({}),
-        staged: Mapping[str, Any] = MappingProxyType({}),
+        views: Mapping[str, ViewShape],
+        staged: Mapping[str, Any],
     ) -> None:
-        if isinstance(event, TriggerContext):
-            views, staged, event = event.views, event.staged, event.event
         self._event = event
         self._on = on
         self._views = views
