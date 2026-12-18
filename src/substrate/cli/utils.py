@@ -19,6 +19,7 @@ from substrate.event.kinds import (
     PREDICATE_QUARANTINED,
     PRODUCER_EMITTED_INVALID,
     PRODUCER_FAILED,
+    is_reserved,
 )
 from substrate.record.live import attach
 
@@ -92,7 +93,7 @@ async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, ve
 
     def _drain() -> None:
         for env in live.read_new():
-            if not verbose and str(env.get("kind", "")).startswith("substrate."):
+            if not verbose and is_reserved(str(env.get("kind", ""))):
                 continue
             _err.print(_format_event_line(env))
 

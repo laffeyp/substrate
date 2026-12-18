@@ -12,6 +12,7 @@ from typing import Any
 
 import click
 
+from substrate.event.kinds import RESERVED_PREFIX
 from substrate.exceptions import BusLockedError, RegistrationError, UnsupportedPlatformError
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
@@ -36,7 +37,7 @@ def _failure_summary(root: Path) -> tuple[dict[str, int], int]:
     for env in read_record(root):
         kind = str(env.get("kind", ""))
         if kind in FAILURE_KINDS:
-            short = kind.removeprefix("substrate.")
+            short = kind.removeprefix(RESERVED_PREFIX)
             counts[short] = counts.get(short, 0) + 1
     return counts, sum(counts.values())
 
