@@ -31,12 +31,13 @@ from typing import Any
 
 from msgspec import Struct
 
-from .._support.limits import SEGMENT_MAX_BYTES
 from .._support.errors import FsyncError
 from ..event import BlobRef
 from . import framing
 from .blobstore import BlobStore, fsync_dir
 from .record_reader import hot_segment, sealed_segments, segment_index
+
+SEGMENT_MAX_BYTES = 64 * 1024 * 1024
 
 
 class NoFsync(Struct, frozen=True):
