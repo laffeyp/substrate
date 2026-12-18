@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
+from substrate.event import Event
 from substrate.event.kinds import (
     PRODUCER_COMPLETED,
     PRODUCER_STARTED,
@@ -89,11 +90,11 @@ async def test_a_failed_append_consumes_no_seq(
     real_append = RecordWriter.append
     state = {"failed": False}
 
-    def append_once_fails(self: RecordWriter, envelope: dict) -> None:
-        if envelope["kind"] == "Note" and not state["failed"]:
+    def append_once_fails(self: RecordWriter, event: Event) -> None:
+        if event.kind == "Note" and not state["failed"]:
             state["failed"] = True
             raise FrameTooLargeError("planted")
-        real_append(self, envelope)
+        real_append(self, event)
 
     monkeypatch.setattr(RecordWriter, "append", append_once_fails)
     root = tmp_path / "run"
@@ -149,9 +150,7 @@ def test_a_resumed_session_mid_turn_is_not_paused() -> None:
 
 
 def test_a_frame_holding_nan_is_cut_not_a_crash() -> None:
-    good = framing.frame(
-        {"seq": 0, "kind": "X", "payload": {}, "producer": None, "schema": "X@1", "t": 0.0}
-    )
+    good = framing.frame(Event(seq=0, kind="X", schema="X@1", producer=None, t=0.0, payload={}))
     bad = b'{"crc":"00000000","kind":"Y","payload":{"v":NaN},"producer":null,"schema":"Y@1","seq":1,"t":0}\n'
     frames, cut = framing.recover(good + bad)
     assert [f["seq"] for f in frames] == [0]

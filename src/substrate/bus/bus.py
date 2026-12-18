@@ -10,8 +10,10 @@ from collections import deque
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
+import msgspec
+
 from ..encoding import content_hash
-from ..event import Event, ProducerRef, build_envelope
+from ..event import Event, ProducerRef
 from ..event.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -184,31 +186,30 @@ class Bus:
         kind: str,
         schema: str,
         producer: dict[str, Any] | None,
-        payload: Any,
-    ) -> dict[str, Any]:
-        seq = self.next_seq
-        envelope = build_envelope(seq, kind, schema, producer, time.time(), payload)
-        self._record.append(envelope)
-        self.next_seq = seq + 1
-        return envelope
+        payload: object,
+    ) -> Event:
+        event = Event(
+            seq=self.next_seq,
+            kind=kind,
+            schema=schema,
+            producer=ProducerRef(**producer) if producer else None,
+            t=time.time(),
+            payload=payload,
+        )
+        self._record.append(event)
+        self.next_seq = event.seq + 1
+        return event
 
     def append_event(
         self,
         kind: str,
         schema: str,
         env_producer: dict[str, Any] | None,
-        disk_payload: Any,
-        memory_payload: Any,
+        disk_payload: object,
+        memory_payload: object,
     ) -> Event:
-        envelope = self.append_envelope(kind, schema, env_producer, disk_payload)
-        event = Event(
-            seq=envelope["seq"],
-            kind=kind,
-            schema=schema,
-            producer=ProducerRef(**env_producer) if env_producer else None,
-            t=envelope["t"],
-            payload=memory_payload,
-        )
+        appended = self.append_envelope(kind, schema, env_producer, disk_payload)
+        event = msgspec.structs.replace(appended, payload=memory_payload)
         self.counts[kind] = self.counts.get(kind, 0) + 1
         self._runtime._last_event = event
         self._runtime._final_event = event
@@ -234,15 +235,7 @@ class Bus:
             "error": describe_error(exc),
         }
         schema = f"{RUN_FINALISED}@{LIFECYCLE_SCHEMA_VERSION}"
-        envelope = self.append_envelope(RUN_FINALISED, schema, None, payload)
-        rt._final_event = Event(
-            seq=envelope["seq"],
-            kind=RUN_FINALISED,
-            schema=schema,
-            producer=None,
-            t=envelope["t"],
-            payload=payload,
-        )
+        rt._final_event = self.append_envelope(RUN_FINALISED, schema, None, payload)
         rt._last_event = rt._final_event
         self.counts[RUN_FINALISED] = self.counts.get(RUN_FINALISED, 0) + 1
         self.control.clear()
