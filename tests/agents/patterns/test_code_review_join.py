@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that the code-review judge fires once, at the quorum critique."""
+
 from __future__ import annotations
 
 from pathlib import Path

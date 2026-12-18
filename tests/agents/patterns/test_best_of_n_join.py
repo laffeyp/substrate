@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that the best-of-N judge fires once a round, after the last verdict of that round."""
+
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from tests.support.best_of_n_parts import draft_factory, topology, validate_factory
