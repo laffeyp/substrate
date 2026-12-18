@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A Producer whose own code raises TimeoutError fails like any other Producer.
-
-asyncio.TimeoutError IS the builtin TimeoutError on 3.11+. The runtime caught it for the wall
-budget and asserted a budget existed, so a socket or urllib timeout in a Producer without a
-budget raised AssertionError: no ProducerFailed was recorded and the run never quiesced (lens
-audit F014, reproduced by scratchpad/probe_runtime.py: the record stopped at ProducerStarted and
-the run was alive at 15 s). With a budget, the same timeout was reported as a budget breach.
-"""
+"""Tests that a Producer whose own code raises TimeoutError fails like any other Producer."""
 
 from __future__ import annotations
 
@@ -17,7 +10,7 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate._support.kinds import PRODUCER_FAILED
+from substrate.event.kinds import PRODUCER_FAILED
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topology.registration import Budget, Cap
