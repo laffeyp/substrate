@@ -13,10 +13,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
-from ..event import Event, Subscription
+from ..event import Event
 from ..producer.definition import EmbeddedShape, ProducerFactory, ProducerShape
+from ..view.definition import ViewShape
 
 __all__ = [
     "EmbeddedShape",
@@ -25,15 +26,6 @@ __all__ = [
     "TriggerContext",
     "ViewShape",
 ]
-
-
-@runtime_checkable
-class ViewShape(Protocol):
-    subscription: Subscription
-    deterministic: bool
-
-    def update(self, event: Event) -> None: ...
-    def value(self) -> Any: ...
 
 
 @dataclass(frozen=True)
