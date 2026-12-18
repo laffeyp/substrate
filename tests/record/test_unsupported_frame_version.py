@@ -11,8 +11,7 @@ import substrate
 from substrate.event.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
 from substrate.exceptions import SubstrateError
 from substrate.record.exceptions import UnsupportedFrameVersion
-from substrate.runtime.lifecycle_events import TopologyManifest
-from substrate.runtime.lifecycle_events import RunStarted
+from substrate.event.lifecycle import RunStarted, TopologyManifest
 from substrate.record.read_model import Record
 
 

@@ -22,7 +22,7 @@ from substrate.event.kinds import PRODUCER_CANCELLED, RUN_FINALISED
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate.runtime.lifecycle_events import ProducerCancelled
+from substrate.event.lifecycle import ProducerCancelled
 
 
 class Tick(Struct, frozen=True):
