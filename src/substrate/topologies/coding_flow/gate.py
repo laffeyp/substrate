@@ -1,24 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The deterministic core of the coding-flow topology: parse a candidate's artifacts, write them to
-a throwaway sandbox, run the task's GATE command, and return a normalized verdict.
-
-This is the "build-validation" the precursor (prompt-factory) did with a project build —
-generalized: the gate is a free-form shell command the task declares (`ruff check . && mypy . &&
-pytest`, `cargo build && cargo test`, `npm run build`, …). The flow never inspects the code; the
-gate's exit code IS the truth. Pure deterministic code — no model anywhere near the validation, by
-the heterogeneous-producers rule (truth is a test run, not an LLM's opinion).
-
-The verdict PAYLOAD is NORMALIZED (temp paths and timings stripped) so a fixed candidate + gate
-yields a byte-identical VERDICT. That is verdict-stability, not record reproducibility:
-coding_flow's run as a whole is NOT replay-deterministic (the gate is a real subprocess — see
-coding_flow's own docstring), so only the Verdict payload is byte-stable, not the record.
-"""
+"""The coding flow's gate: run a candidate's files through the gate command in a sandbox."""
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+import sys
+import sysconfig
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
@@ -101,10 +91,6 @@ def _normalize(output: str, sandbox: Path) -> str:
 
 
 def gate_environment(environment: Mapping[str, str] | None = None) -> dict[str, str]:
-    import os
-    import sys
-    import sysconfig
-
     env = dict(os.environ if environment is None else environment)
     first = [sysconfig.get_path("scripts"), str(Path(sys.executable).parent)]
     env["PATH"] = os.pathsep.join([*dict.fromkeys(first), env.get("PATH", "")])
