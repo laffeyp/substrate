@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Run a REAL model over a SET of SWE-bench instances spanning multiple repos — the actual
-benchmark, no answers handed over. Reports, honestly: which instances could even be ATTEMPTED (the
-per-repo setup must succeed — non-pytest repos like django RAISE today), which RESOLVED, and what
-broke. This is the start of running the full SWE-bench, not a cherry-picked smoke; expect breakage
-on non-flask repos.
+"""Runs the solver arm on SWE-bench Lite instances across repos and prints which resolve.
 
-Usage: uv run python research/scripts/assay_swebench_run.py [n_instances] [model]
-Env-gated (git + Docker + image pulls + a live model). Slow.
+Usage:
+    uv run python research/scripts/assay_swebench_run.py [n_instances] [model]
+
+The defaults are 8 instances and qwen3-coder:480b-cloud.
+Needs the `swebench` extra, git, Docker and an Ollama server.
+
+Environment:
+    OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
 import asyncio

@@ -1,17 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""EXPLORATORY real-MODEL solve of ONE SWE-bench instance through `swebench_repair_topology` (review
-#69 NET: keep the first real-model solve EXPLORATORY — a single instance, NOT a reported
-resolve-rate; the power gates + the exclude-disclosure gate the RATE, not this).
+"""Solves one SWE-bench instance with a real Ollama model and grades the chosen patch in Docker.
 
-A real Ollama coder model localizes + drafts SEARCH/REPLACE edits; the topology emits the first
-patch that applied; the swebench Docker oracle grades it. There is no in-topology test selection
-(retired, sprint 451; the harness grades). Banks recall@k (did localization even contain the gold
-files — a localization miss is attributable, #61). Real, slow, env-gated (Docker + the cached
-image + a live Ollama). Run on the Architect's box, never CI.
+Usage:
+    uv run python research/scripts/solve_instance.py [instance_id] [model]
 
-Usage: uv run python research/scripts/solve_instance.py [instance_id] [model]
-       (defaults: pallets__flask-4045, qwen2.5-coder:7b)
+The defaults are pallets__flask-4045 and qwen2.5-coder:7b.
+Needs the `swebench` extra, git, Docker and an Ollama server.
+
+Environment:
+    OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
 import asyncio
