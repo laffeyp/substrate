@@ -4,11 +4,20 @@ Repository: the worktree the supervisor names, branch `pass2`. `P` is `process/p
 
 ## Read first, in full
 
-**First of all, read `../standards/python-form.md` in full, in one Read with no line range: all 21 rules and every example.** The supervisor checks the transcript for this Read before using any finding. Then, each in full: passes 1 to 3 and "The code inside the files" of `P/PLAN-2026-12-16-refactor-direction-r4.md`; `P/pass-2/FORM.md`; `P/pass-2/CHUNKS.md`; section R of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`; `../sdd-kit-3/AGENTS.md`; `P/pass-2/WRITER.md`; the decks.
+**First of all, read `../standards/python-form.md` in full, in one Read with no line range: all 21 rules and every example.** The supervisor checks the transcript for this Read before using any finding. Then, in this order; where lines are given, those lines and no others:
+
+1. `P/pass-2/FORM.md`, in full.
+2. `P/PLAN-2026-12-16-refactor-direction-r4.md`, lines 29 to 38 and 83 to 106.
+3. `P/pass-2/WRITER.md`, in full: what the cards had to do.
+4. `P/pass-2/CHUNKS.md` and `P/pass-2/BUILD-ORDER.md`, in full.
+5. `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`, lines 117 to 128: the checks by number.
+6. The decks of your cards; the coverage reviewer reads all three.
 
 ## Rules
 
 - Change nothing. Apply no card to any copy of the tree. Start no other agent.
+- Put no file in a scratch, job or temporary folder. Make no probe, trial script or toy example.
+- A piece of code stays because it belongs in the design. Code kept, or bent, only because a test uses it is a finding.
 - The plan and the form are fixed. Report what is incorrect, not what could be designed another way.
 - `git grep -E` on this machine does not read `\b`; use `git grep -P`.
 - The review runs once. Report everything found.

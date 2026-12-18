@@ -62,7 +62,7 @@ The structure test reads the tree in `../FORM-substrate.md`, and the commit hook
 
 `Ctx[E]` in `trigger/context.py` is the one context. `TriggerContext` goes, from the face of `trigger/` too.
 
-- Its constructor is `Ctx(event: Event, on: type[E], views: Mapping[str, ViewShape], staged: Mapping[str, Any])`. Outside the library only `tests/topology/test_joins.py` builds one. What a caller reads stays: `c.event`, `c.seq`, `c.producer`, `c[view]`, `c[slot]`.
+- Its constructor is `Ctx(event: Event, on: type[E], views: Mapping[str, ViewShape], staged: Mapping[str, Any])`. Outside the library two tests build a context, `tests/topology/test_joins.py` and substrate-ui's `tests/orchestration/session/test_scripted_session_declaration.py`; both change to this constructor. What a caller reads stays: `c.event`, `c.seq`, `c.producer`, `c[view]`, `c[slot]`.
 - `TriggerReg` gains `on: type`, the event type its context decodes to. Its `predicate` and `input_builder` are the Trigger's own `when` and `input`. `_lower` in `topology/definition.py` goes.
 - The Bus gives `Firing.evaluate` the event, the Views and the staged messages. `Firing` builds one `Ctx` for each Trigger it evaluates, and uses it for the Predicate and for the input. The time a Predicate is measured by still starts just before the Predicate is called.
 - `Join.group` and `Join.ready` take a `Ctx` and hold the logic. `group_in` and `ready_in` did the same for the typed context and go. Their callers move to `group` and `ready`: `examples/code_evolution.py`, `examples/research_sweep.py`, `topologies/best_of_n/topology.py`, `topologies/code_review/topology.py`. `docs/api.md` describes the two that remain.
@@ -97,4 +97,4 @@ No `noqa`, no `cast` to `Any`, and no alias of `Any` answers the finding. `Any` 
 3. No dict literal of a lifecycle payload is in `bus/` or `runtime/`.
 4. `ANN401` is on in `pyproject.toml`, and finds nothing in the library. The nine packages that leave in pass 5 (`cli`, `conformance`, `evaluation`, `examples`, `installation`, `models`, `testing_support`, `tools`, `topologies`), `tests/`, `scripts/`, `research/` and `conftest.py` are ignored by tree.
 5. The checks of the process, G1, each exit 0. `scripts/diff_regenerated_records.py` reports 12 of 12.
-6. The tests of substrate-ui pass on the new substrate. Its own code does not change; the tests named in §1 do.
+6. The tests of substrate-ui pass on the new substrate. Its own code does not change; the tests named in §1 and §4 do.
