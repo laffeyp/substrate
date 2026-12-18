@@ -32,12 +32,12 @@ from .exceptions import (
 ExportRule = tuple[type, Callable[[dict[str, Any]], Any]]
 
 
-def _default_transform(outer_type: type) -> Callable[[dict[str, Any]], Any]:
+def _default_transform[Out](outer_type: type[Out]) -> Callable[[dict[str, Any]], Out]:
 
-    def _t(inner_payload: dict[str, Any]) -> Any:
-        return outer_type(**inner_payload) if inner_payload else outer_type()
+    def build_outer_event(inner_payload: dict[str, Any]) -> Out:
+        return outer_type(**inner_payload)
 
-    return _t
+    return build_outer_event
 
 
 def _inner_kind(inner: type) -> str:
@@ -97,11 +97,11 @@ class Embedded[In, Out](Producer[In, Out]):
     @classmethod
     def of(
         cls,
-        topology: Any,
+        topology: Registrable,
         emits: tuple[type[Out], ...],
         *,
-        exports: Mapping[type, Any] | None = None,
-        default_export: Any = None,
+        exports: Mapping[type, type | ExportRule] | None = None,
+        default_export: type | ExportRule | None = None,
         inner_poll_ms: int = 5,
         key: object = None,
         deterministic: bool = False,
@@ -136,7 +136,7 @@ def embedded_substrate(
 
     rules = EmbeddedSubstrate(topology, exports or {}, default_export, inner_poll_ms).rules
 
-    async def start(input: Any) -> AsyncIterator[Any]:
+    async def start(input: object) -> AsyncIterator[Any]:
         inner_root = _inner_root_from_input(input)
         inner_rt = Runtime(inner_root)
         run_task: asyncio.Task[Any] = asyncio.ensure_future(inner_rt.run(topology))
@@ -200,7 +200,7 @@ _INNER_ROOT_MESSAGE = (
 )
 
 
-def _inner_root_from_input(input: Any) -> Path:
+def _inner_root_from_input(input: object) -> Path:
     if isinstance(input, EmbeddedInput):
         if input.inner_root:
             return Path(input.inner_root)
