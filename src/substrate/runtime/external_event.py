@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""An application event appended to a record at rest."""
+"""An application event from outside the run: injected, given on resume, or appended at rest."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from typing import Any, Literal
 
 from ulid import ULID
 
-from .._support.limits import BLOB_THRESHOLD_BYTES
+from ..encoding import SafeCanonical, try_canonical
 from ..event import build_envelope
-from .._support.kinds import (
+from ..event.kinds import (
     LIFECYCLE_SCHEMA_VERSION,
     RUN_FINALISED,
     RUN_STARTED,
@@ -21,13 +21,13 @@ from .._support.kinds import (
     VOCAB_VERSION,
     is_reserved,
 )
-from .._support.encoding import SafeCanonical, try_canonical
+from ..exceptions import RegistrationError
 from ..record import locking
 from ..record.record_reader import hot_segment, recover_and_read, resolve_blob_payload
 from ..record.record_writer import RecordWriter
 from ..termination.policy import Decision
-from ..topology.registration import RegistrationError
 from .exceptions import RecordNotAtRestError as RecordNotAtRestError
+from .payload_resolution import BLOB_THRESHOLD_BYTES
 
 
 _ENTRY_LABEL = {

@@ -1,43 +1,26 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The ProducerSupervisor: the Producer tasks, their budgets, and cancellation.
-
-Extracted from the Runtime (refactor stage 4). The supervisor owns the live
-Producer tasks (`tasks`, `task_by_instance`), the maps that name each instance's kind and
-parent (`kind_by_instance`, `parent_by_instance`), the cancel-reason annotations
-(`cancel_reasons`), the per-instance began set, and the per-producer wall-clock and
-event-count budget enforcement. It exposes `live_instances()` — the instance -> kind map
-the session registry and the interrupt tests read to find a live model or tool — so no
-caller outside the runtime reaches into the run's private state for it.
-
-This is a behaviour-preserving extraction (Extract Class + Hide Delegate): every recorded
-frame is byte-identical to the Runtime-owned version — the ProducerStarted/Completed
-frames, the ProducerFailed budget block, and the ProducerCancelled cause are unchanged, and
-budget enforcement and cancellation ordering are unchanged. Only the HOME of the supervision
-state and jobs changed. The Runtime constructs one supervisor per run, wires it to the Bus,
-and delegates to it; the Bus submits a Producer's emissions through `submit_emission` and
-starts scheduled Producers through the supervisor's `flush_scheduled`.
-"""
+"""The ProducerSupervisor: the Producer tasks of a run, their budgets, and their cancellation."""
 
 from __future__ import annotations
 
 import asyncio
 from typing import Any
 
-from .._support.kinds import (
+from ..bus import Bus
+from ..event import Event
+from ..event.kinds import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
     TERMINATION_MATCHED,
 )
-from .._support.errors import describe_error
-from ..event import Event
-from ..bus import Bus
-from .exceptions import _EventCapExceededError
-from .payload_resolution import Lifecycle
 from ..termination.policy import Decision
 from ..topology.registration import Registration
+from ..utils import describe_error
+from .exceptions import _EventCapExceededError
+from .payload_resolution import Lifecycle
 
 BUDGET_EXCEEDED_AXIS_WALL_SECONDS = "wall_seconds"
 BUDGET_EXCEEDED_AXIS_EVENT_COUNTS = "event_counts"
