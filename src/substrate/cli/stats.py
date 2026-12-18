@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate stats`."""
+"""Defines `substrate stats`, which prints the last records of a run's sidecar file."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import click
 from substrate.record.sidecar import read_sidecar
 
 from . import main
-from ._common import (
+from .utils import (
     _err,
 )
 

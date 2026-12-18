@@ -1,20 +1,21 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate tail` (F-CLI-5)."""
+"""Defines `substrate tail`, which prints a record's events, filtered, and can follow it live."""
 
 from __future__ import annotations
 
+import json
 import sys
 from typing import Any
 
 import click
 
-from substrate._support.kinds import RUN_FINALISED
+from substrate.event.kinds import RUN_FINALISED
 from substrate.record.live import attach
 from substrate.record.record_reader import read_record
 
 from . import main
-from ._common import (
+from .utils import (
     EXIT_SIGINT,
     _format_event_line,
     _producer_label,
@@ -45,8 +46,6 @@ def tail(
     until_finalised: bool,
 ) -> None:
     """Stream events from a live or closed record (F-CLI-5). Filters compose with AND."""
-    import json as _json
-
     kind_set = set(kinds.split(",")) if kinds else None
 
     def _passes(envelope: dict[str, Any]) -> bool:
@@ -68,7 +67,7 @@ def tail(
         if not _passes(envelope):
             return
         if fmt == "jsonl":
-            click.echo(_json.dumps(envelope, sort_keys=True, separators=(",", ":")))
+            click.echo(json.dumps(envelope, sort_keys=True, separators=(",", ":")))
         else:
             click.echo(_format_event_line(envelope))
 
