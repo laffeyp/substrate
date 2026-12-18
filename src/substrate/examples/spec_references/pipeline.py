@@ -1,40 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""R-2 — Pipeline with structured error cascade + halt-with-resume (product §8; §0.1), as a frozen
-typed ``Topology`` declaration.
-
-This is the integrated error-handling demonstration, run on a PERSISTENT bus so the halt-with-resume
-crosses a process boundary. It exercises, on its OWN run record, every mechanism it names:
-
-  1. ProducerEmittedInvalidEvent — the transform stage, on its FIRST attempt at the seeded fault
-     row, emits an UNDECLARED event kind. The bus boundary rejects it: no fabricated Transformed
-     reaches the log, a substrate.ProducerEmittedInvalidEvent is sequenced instead.
-  2. Retry enriched via a Route — a Route subscribed to ProducerEmittedInvalidEvent stages the
-     failure reason into a Slot; the retry Trigger's input reads that staged reason and re-fires the
-     transform with attempt=2, which succeeds.
-  3. RetryExhausted escalation — a per-row invalid-count View bounds retries. Past the cap, the
-     retry Trigger stops and an escalation Trigger fires an escalator Producer that emits a
-     RetryExhausted application event.
-  4. input raise -> InputBuildFailed — a deliberately malformed row makes a guarded input mapping
-     raise; the kernel records substrate.InputBuildFailed (no Producer starts) rather than crashing.
-  5. pause_await_input -> resume — RetryExhausted trips a pause_await_input TerminationPolicy: the
-     run PAUSES awaiting a human decision. A resume injects an OperatorOverride event that fires a
-     recovery Producer and the run finalises. Because the bus is persistent, the pause survives a
-     process restart.
-
-Converted from the builder-function form at stage 5 of the substrate refactor. The events equal the
-pre-conversion builder's under the Golden Master comparator with a derived-name map (only derived
-names and ``fingerprint.qualname`` differ). No part is named by an author string: the Producers
-derive their kinds from their bodies (``parse``, ``transform``, ``escalate``, ``recover``), the View
-from its type (``invalid-by-row``), the Slot from its type (``failure-reason``), and the Triggers
-and the Route as ``<what-it-starts-or-stages>-on-<event>``. The retry and escalate Triggers
-subscribe to the reserved lifecycle kind ``substrate.ProducerEmittedInvalidEvent`` by naming its
-``lifecycle.ProducerEmittedInvalidEvent`` Struct (declared ``external``), which the declaration
-layer resolves through the Struct's ``wire_kind``.
-
-CI mode uses deterministic stand-ins so the whole cascade is reproducible; the walkthrough swaps a
-real local LLM into the transform stage.
-"""
+"""Reference topology for a pipeline that retries bad output, escalates and pauses for input."""
 
 from __future__ import annotations
 
@@ -43,18 +9,18 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate._support.kinds import PRODUCER_EMITTED_INVALID
+from substrate.event.kinds import PRODUCER_EMITTED_INVALID
 from substrate.event import Subscription
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, pause_await_input
 from substrate.termination.policy import quiescence
 from substrate.models.model_call import Responder, ModelRequest
-from substrate._support.names import ViewName, kebab
 from substrate.producer.definition import Producer
 from substrate.route import Route, Slot
 from substrate.topology.definition import Initial, Topology
 from substrate.trigger import Trigger
-from substrate.view.definition import View
+from substrate.utils import kebab
+from substrate.view.definition import View, ViewName
 from substrate.runtime.lifecycle_events import ProducerEmittedInvalidEvent
 from substrate.event import Event
 
