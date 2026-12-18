@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Conformance-harness tests (product §7; the v1.0 release-gate spine).
-
-Asserts the harness itself: the per-check three-state status (PASS/FAIL/DEFERRED), that
-check 6 is a GENUINE third state (not a green pass), and the report semantics. Runs with the
-perf probe OFF (check 15 has its own dedicated benchmark + an honest open-floor status), so
-this stays green and fast while never hiding the deferred/perf truth."""
+"""Tests the conformance harness: each check status, a replay mismatch, and the report totals."""
 
 import pytest
 
