@@ -1,6 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Score a record's Grade events: `python -m examples.conversation.score ROOT`."""
+"""Scores a record's Grade events under a scoring rule and prints each speaker's mean loss.
+
+Usage:
+    python -m substrate.examples.conversation.score ROOT [--rule brier|log_loss|spherical]
+
+ROOT is the folder of an existing run record. `--rule` defaults to `brier`.
+"""
 
 from __future__ import annotations
 
