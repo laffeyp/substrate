@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K283: reading a harness driver's stream (session vocabulary § Q).
-
-The fixtures are real streams from 2026-10-10: each CLI, with the flags Substrate uses, was asked
-to "Create a file named a.txt containing ok, then run the shell command: ls. Then reply done."
-`codex-tools-off.jsonl` is Codex with its shell features disabled, which still wrote the file.
-"""
+"""Tests the Claude, Codex and Cursor stream parsers and the time limit on a streaming call."""
 
 from __future__ import annotations
 
@@ -20,13 +15,13 @@ from typing import Any
 
 import pytest
 
+from substrate.models.command_line.exceptions import HarnessStreamError
 from substrate.models.command_line.responder import CommandLineResponder
 from substrate.models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
     CURSOR_STREAM_JSON,
     ClaudeStreamParser,
-    HarnessStreamError,
     StreamToolCall,
     StreamToolResult,
     StreamUsage,
