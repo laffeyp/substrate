@@ -38,7 +38,7 @@
 
 ## F — Before the run (supervisor), in order
 
-- [ ] **F1. Standards in force.** `standards/python-form.md` (rules with sources, worked examples, counter-examples) exists, and the hooks give it, with the engineering rule, the style and the reply rules, to the session on every prompt and to every agent at start (`UserPromptSubmit`, `SubagentStart`).
+- [ ] **F1. Standards in force.** `standards/python-form.md` is complete: every rule with its source, its check and its example. Every brief (writer, reviewer, builder) begins by telling the agent to read it in full. The supervisor checks in each transcript that the agent opened the file and read all of it.
 - [ ] **F2. Context verified.** One agent's transcript shows the standards text in its context before any writer starts.
 - [ ] **F3. The process is looked up, not invented.** Check scope, review count and gate timing follow established practice (direction 25): each card checks what it changes; the review runs once; the full gates run once at the close; execution is the test.
 - [ ] **F4. The project's form, filled.** `standards/python-form-template.md` filled for the project as `FORM-<project>.md`: the full target tree, every module and name placed by a rule's text or a code fact, nothing decided by the supervisor's reasoning. What no rule or fact decides goes to the Architect.

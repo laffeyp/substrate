@@ -4,7 +4,7 @@ Repository: `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/su
 
 ## Read first, in full
 
-`P/DIRECTIONS-2026-12-16.md`; pass 1 of `P/PLAN-2026-12-16-refactor-direction-r4.md`; `P/FORM-substrate.md`; sections A, B and C of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`; `../sdd-kit-3/AGENTS.md`; `../sdd-kit-3/templates/SPRINT_CARD.md`. Your files are your group's list in `P/pass-1/CHUNKS.md`. Do not read `P/superseded/`: it is the first run, and its layout is wrong.
+**Read `../standards/python-form.md` in full, before anything else.** Then: `P/DIRECTIONS-2026-12-16.md`; pass 1 of `P/PLAN-2026-12-16-refactor-direction-r4.md`; `P/FORM-substrate.md`; sections A, B and C of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`; `../sdd-kit-3/AGENTS.md`; `../sdd-kit-3/templates/SPRINT_CARD.md`. Your files are your group's list in `P/pass-1/CHUNKS.md`. Do not read `P/superseded/`: it is the first run, and its layout is wrong.
 
 ## Rules
 

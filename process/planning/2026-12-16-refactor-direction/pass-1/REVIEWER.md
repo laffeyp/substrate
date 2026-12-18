@@ -4,7 +4,7 @@ Repository: `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/su
 
 ## Read first, in full
 
-`P/DIRECTIONS-2026-12-16.md`; pass 1 of `P/PLAN-2026-12-16-refactor-direction-r4.md`; `P/FORM-substrate.md`; section R of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`; `../sdd-kit-3/AGENTS.md`; `P/pass-1/WRITER.md`; the decks of your groups, and `DECK-core.md`. Do not read `P/superseded/`.
+**Read `../standards/python-form.md` in full, before anything else.** Then: `P/DIRECTIONS-2026-12-16.md`; pass 1 of `P/PLAN-2026-12-16-refactor-direction-r4.md`; `P/FORM-substrate.md`; section R of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`; `../sdd-kit-3/AGENTS.md`; `P/pass-1/WRITER.md`; the decks of your groups, and `DECK-core.md`. Do not read `P/superseded/`.
 
 ## Rules
 
