@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The tool loop driven by the calculator example's deterministic model step: a `script` of
-(tool, arguments) calls, or add then mul."""
+"""Builds the tool loop on the calculator example's scripted model step, for the tests."""
 
 from __future__ import annotations
 
