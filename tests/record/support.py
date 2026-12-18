@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The small topologies the record tests run, and where their committed records sit."""
+
 import asyncio
 from collections.abc import AsyncIterator, Callable
 from enum import StrEnum
@@ -8,13 +10,12 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate._support.names import ViewName
 from substrate.producer.definition import Producer
 from substrate.route import Route, Slot
 from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
 from substrate.trigger import Once, PerEvent, Trigger
-from substrate.view.definition import View
+from substrate.view.definition import View, ViewName
 from substrate.predicate.definition import completed
 from substrate.termination.recipes import all_completed, any_of, cancel_all_others
 from substrate.view.standard import KindBuffer, kind_buffer

@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 095: an oversized payload is a Claim Check on the record (technical §3.7), and every
-reader that consumes payload contents redeems it the same way.
-
-The record keeps the `{"$blob", "bytes"}` stub (byte-identical replay depends on it). A View sees
-the full payload live AND after resume, when the View is rebuilt from the record (Fowler, Event
-Sourcing: state rebuilt from the log must equal the live state). Before this sprint the resume fold
-handed the View the stub, so a Trigger reading a field of it raised and was quarantined.
-"""
+"""Tests that an oversized payload is stored as a blob stub that every payload reader resolves."""
 
 from msgspec import Struct
 
@@ -17,12 +10,11 @@ from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, pause_await_input
 from substrate.termination.policy import quiescence
 from substrate.view.standard import PerKindLatest
-from substrate._support.limits import BLOB_THRESHOLD_BYTES
+from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
 from substrate.trigger import Ctx, Trigger
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate.view.definition import View
-from substrate._support.names import ViewName
+from substrate.view.definition import View, ViewName
 
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1
 
