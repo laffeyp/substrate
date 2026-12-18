@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Runtime.inject_event — peer to cancel_producer on the daemon-facing surface.
-
-Where cancel_producer stops a live Producer, inject_event records an external
-decision on the run's record so triggers subscribed to its kind fire. The frame
-appends with producer=null (externally supplied, same as the resume path in
-_resume_bootstrap). This is the primitive Phase-8 item 7 uses to write
-InterruptRequested onto a live session record; item 8's ToolProgress emission
-uses the same primitive from the tool runner's worker thread.
-"""
+"""Tests `Runtime.inject_event`: an external event lands with no producer and fires its Trigger."""
 
 from __future__ import annotations
 
@@ -26,7 +18,7 @@ from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate.topology.registration import RegistrationError
+from substrate.exceptions import RegistrationError
 
 
 class Beat(Struct, frozen=True):
