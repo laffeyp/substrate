@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Every example whose record is committed is a `Topology` declaration, and the set is the eleven
-(ten examples and the code_review pattern)."""
+"""Tests that there are eleven CI configurations and that each one builds a Topology."""
 
 from __future__ import annotations
 
