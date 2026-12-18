@@ -6,10 +6,20 @@
 # become a much better more legible version of itself.
 from __future__ import annotations
 
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _dist_version
+
 import click
 
-from .._support.errors import CRCMismatchError, RecordGapError
-from ._common import _resolve_version
+from ..exceptions import CRCMismatchError, RecordGapError
+from .interpreter import own_interpreter_env, release_python_home
+
+
+def _resolve_version() -> str:
+    try:
+        return _dist_version("substrate-kernel")
+    except PackageNotFoundError:  # pragma: no cover — bare source tree, no installed metadata
+        return "0.0.0"
 
 
 class RecordReadingGroup(click.Group):
@@ -45,3 +55,5 @@ from . import (  # noqa: E402, F401
     tail,
     validate,
 )
+
+__all__ = ["main", "own_interpreter_env", "release_python_home"]

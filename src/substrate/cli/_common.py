@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from importlib.metadata import PackageNotFoundError
-from importlib.metadata import version as _dist_version
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +38,6 @@ __all__ = [
     "_format_event_line",
     "_load_attr",
     "_producer_label",
-    "_resolve_version",
     "_resume_maybe_tailing",
     "_run_maybe_tailing",
 ]
@@ -68,10 +65,3 @@ async def _resume_maybe_tailing(
     return await _drive_maybe_tailing(
         rt.resume(topology, resume_event=resume_event), record_root, tail_live, verbose
     )
-
-
-def _resolve_version() -> str:
-    try:
-        return _dist_version("substrate-kernel")
-    except PackageNotFoundError:  # pragma: no cover — bare source tree, no installed metadata
-        return "0.0.0"
