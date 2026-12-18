@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that a follower attached before the first run gets every frame of every run."""
 
 from __future__ import annotations
 
