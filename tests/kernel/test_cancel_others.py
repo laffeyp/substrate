@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""cancel-others TerminationPolicy path (kernel §8; F-LIFE-2).
-
-Exercises the runtime CANCEL_OTHERS path: when a subject Producer (an adjudicator)
-completes, cancel_all_others cancels the still-running others, which emit
-substrate.ProducerCancelled on the log; the run continues to quiescence and finalises. The
-subject is spared. This is the cancellation observability R-1 demonstrates."""
+"""Tests that cancel_all_others cancels the running candidates and spares the adjudicator."""
 
 import asyncio
 from enum import StrEnum
