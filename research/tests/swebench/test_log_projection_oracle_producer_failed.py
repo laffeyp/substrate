@@ -1,26 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 200a (roadmap v2 S9 close): `SwebenchLogProjectionOracle` distinguishes
-essential-producer failure from Draft-Exhausted at the row level.
-
-The S9 wire-check surfaced two `tool_loop_container` cells whose `solve` producer died
-of `docker rc=125` on Apple Silicon. The pre-Sprint-200a oracle returned
-`Verdict.FAIL, reason=""` for both — indistinguishable from an honest "arm produced no
-patch to grade" outcome. The report reads the row, so mechanism failures counted as arm
-failures. Sprint 200a scans for `substrate.ProducerFailed` on `solve`/`grader` and
-surfaces `Verdict.NO_VERDICT` with the reason classified via `classify_reason_string`.
-
-Tests pin the row-level distinction:
-- ProducerFailed on `solve` with docker error → NO_VERDICT, reason=docker_error.
-- ProducerFailed on `grader` with git error → NO_VERDICT, reason=git_error.
-- ProducerFailed on a non-essential producer (`localize` say) → NOT the trigger; the
-  no-grade fallback still fires FAIL. Only `solve` and `grader` count.
-- No ProducerFailed AND no GradeResult → FAIL with the no-grade detail (backward compat).
-- GradeResult present takes precedence over any ProducerFailed on the record (a grader
-  that fired after a slot-N solve failed still counts).
-- The runner's `_classify_cell_error` routes through the same `classify_reason_string`
-  helper — one source of truth.
-"""
+"""Tests how the log-projection oracle grades failed producers and classifies their errors."""
 
 from __future__ import annotations
 

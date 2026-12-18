@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 198 (roadmap v2 S8): the confirmatory runner's per-cell wall-clock derives from
-the per-repo timeout table (`assay/swebench_timeouts.json`), capped by `RUN_TIMEOUT`.
-
-`timeout_for_instance(instance_id)` at `assay/swebench.py:107` reads the table and returns
-the wall-clock deadline for one instance. Sprint 198 uses it at the runner's
-`asyncio.wait_for` boundary. Pin the semantics:
-
-- A repo present in the table gets its declared timeout.
-- A repo absent from the table falls back to the default (`_DEFAULT_TIMEOUT_SECONDS`, 60 min).
-- The runner caps at `RUN_TIMEOUT` — an operator setting `SWEBENCH_RUN_TIMEOUT=600` gets 600 max
-  even for sympy.
-"""
+"""Tests the per-repository timeout table and its use in the confirmatory runner."""
 
 from __future__ import annotations
 
