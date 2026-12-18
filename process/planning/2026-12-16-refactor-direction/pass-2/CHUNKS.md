@@ -84,7 +84,7 @@ src/substrate/trigger/__init__.py
 src/substrate/trigger/context.py
 ```
 
-Tests: `tests/topology/test_joins.py`, `tests/topology/test_typed_topology.py`. Document: `docs/api.md`, the entries for `Join` and `resolve_blob_payload`.
+Tests: `tests/topology/test_joins.py`, `tests/topology/test_typed_topology.py`. Callers of `Join.group_in` and `ready_in`: `src/substrate/examples/code_evolution.py`, `examples/research_sweep.py`, `topologies/best_of_n/topology.py`, `topologies/code_review/topology.py`. Document: `docs/api.md`, the entries for `Join` and `resolve_blob_payload`.
 
 Two one-line changes in files of `readers`, after the merge: `record/record_reader.py` and `view/definition.py`, as form §7 says. Card 059 of `readers` changes line 36 of `topology/registration.py`; `context` leaves that line alone.
 

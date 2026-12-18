@@ -7,7 +7,8 @@
 - The bytes of a run record: the same frames, kinds, schemas, payload keys and values.
 - What live code receives. In a running topology, `Event.payload` is a dict of plain values, for a lifecycle event too. `view/standard.py`, `completed`, the example `pipeline.py` and the Views of substrate-ui read it as a dict.
 - What the public readers return. `read_record`, `read_range`, `read_first_envelope`, `read_last_envelope`, `Record.events_raw`, `RunSpan.frames` and `LiveRecord` return frames as dicts, as written; technical spec §16 keeps that reader, and substrate-ui uses it. `Record.events` returns Events whose lifecycle payloads are Structs.
-- Every name in `substrate.__all__`, and `substrate.runtime.lifecycle_events` as an import path, which `substrate-ui/substrate_boundary.py:51` uses. Pass 5 moves that import and pass 6 removes the path.
+- Every name in `substrate.__all__`. A piece stays because it belongs in the design; a test that uses it is no reason.
+-  `substrate.runtime.lifecycle_events` as an import path, which `substrate-ui/substrate_boundary.py:51` uses. Pass 5 moves that import and pass 6 removes the path.
 - What pass 3 takes: the Bus's use of the Runtime's private fields, `Registration`, `Subscription`, `Firing`, the three copies of the inline-or-blob choice, the tuple `bus.scheduled` holds, and the View (`View`, `ViewShape`, `make`, `decode`).
 
 ## Files
@@ -20,7 +21,7 @@ The structure test reads the tree in `../FORM-substrate.md`, and the commit hook
 
 ## 1. The Event (comment 6)
 
-`Event` in `event/event.py` is the one form of an event inside the library. Its fields, their order and its constructor stay. `build_envelope` goes, from the face of `event/` too. Nothing in `src/substrate` calls `Event.from_envelope`; the method, its NOTE and its test stay for substrate-ui, whose `tests/orchestration/session/test_turn_state_advance.py` calls it in four places. Pass 5 moves those calls and pass 6 removes the method.
+`Event` in `event/event.py` is the one form of an event inside the library. Its fields, their order and its constructor stay. `Event.from_envelope` and `build_envelope` go, the second from the face of `event/` too, and the NOTE on the envelope goes with them. Tests that call them, or that give `frame` a dict, change to the form that remains; in substrate-ui these are `tests/orchestration/session/test_turn_state_advance.py` and `test_boot_scan_restart.py`.
 
 - **Encoding.** `record/framing.py` has `frame(event: Event) -> bytes`. It passes the Event to `to_canonical_builtins`, which already takes a Struct; this is the pipeline technical spec §4.1 states. Its two guards stay (no `crc` field, no field that sorts before `crc`). Their tests reach them with a subclass of `Event` that adds such a field.
 - **Writing.** `RecordWriter.append(event: Event)` reads `event.seq`.
@@ -64,7 +65,7 @@ The structure test reads the tree in `../FORM-substrate.md`, and the commit hook
 - Its constructor is `Ctx(event: Event, on: type[E], views: Mapping[str, ViewShape], staged: Mapping[str, Any])`. Outside the library only `tests/topology/test_joins.py` builds one. What a caller reads stays: `c.event`, `c.seq`, `c.producer`, `c[view]`, `c[slot]`.
 - `TriggerReg` gains `on: type`, the event type its context decodes to. Its `predicate` and `input_builder` are the Trigger's own `when` and `input`. `_lower` in `topology/definition.py` goes.
 - The Bus gives `Firing.evaluate` the event, the Views and the staged messages. `Firing` builds one `Ctx` for each Trigger it evaluates, and uses it for the Predicate and for the input. The time a Predicate is measured by still starts just before the Predicate is called.
-- `Join.group` and `Join.ready` take a `Ctx` and hold the logic. `group_in` and `ready_in` stay and call them; pass 3 marks those two deprecated. `docs/api.md` says so.
+- `Join.group` and `Join.ready` take a `Ctx` and hold the logic. `group_in` and `ready_in` did the same for the typed context and go. Their callers move to `group` and `ready`: `examples/code_evolution.py`, `examples/research_sweep.py`, `topologies/best_of_n/topology.py`, `topologies/code_review/topology.py`. `docs/api.md` describes the two that remain.
 
 ## 5. The Topology's description
 
@@ -91,9 +92,9 @@ No `noqa`, no `cast` to `Any`, and no alias of `Any` answers the finding. `Any` 
 
 ## Gate
 
-1. In `src/substrate`, `git grep` finds `from_envelope` only where `event/event.py` defines it, and none of `build_envelope`, `append_envelope`, `TriggerContext`, `run_manifest`, `class Lifecycle`.
+1. In `src/substrate`, `git grep` finds none of `from_envelope`, `build_envelope`, `append_envelope`, `TriggerContext`, `run_manifest`, `class Lifecycle`, `group_in`, `ready_in`.
 2. The string `"substrate."` is written in `event/kinds.py` only (`git grep -F '"substrate."'`). A whole kind, such as `"substrate.RunStarted"` in `testing_support/time_budget.py`, and the help text `"substrate.*` in `cli/inspect.py` are not the prefix and stay.
 3. No dict literal of a lifecycle payload is in `bus/` or `runtime/`.
 4. `ANN401` is on in `pyproject.toml`, and finds nothing in the library. The nine packages that leave in pass 5 (`cli`, `conformance`, `evaluation`, `examples`, `installation`, `models`, `testing_support`, `tools`, `topologies`), `tests/`, `scripts/`, `research/` and `conftest.py` are ignored by tree.
 5. The checks of the process, G1, each exit 0. `scripts/diff_regenerated_records.py` reports 12 of 12.
-6. The tests of substrate-ui pass on the new substrate with no change to substrate-ui.
+6. The tests of substrate-ui pass on the new substrate. Its own code does not change; the tests named in §1 do.
