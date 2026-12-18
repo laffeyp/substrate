@@ -1,34 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Pre-registration gate for confirmatory assay runs —
-
-A confirmatory run is a bet with pre-declared stakes.
-`docs/benchmarking/benchmarking-preregistration-template.md` (18 sections) states the discipline:
-copy the template, fill every field, commit the file BEFORE the first arm executes, and never edit
-it in place. `provenance_status` at `assay/cells.py:79-105` verifies AFTER the fact that the meta
-sidecar wasn't tampered; this module refuses to WRITE cells unless a matching pre-registration is on
-disk and the arms the runner is about to build match the arms the pre-reg declared.
-
-The gate has three checks. Any failure raises `PreregistrationViolation` and the runner exits
-before touching disk:
-
-  1. **Presence.** `.preg.json` exists at the declared path and parses as JSON.
-  2. **Arms match.** The pre-reg's `arms_hash` equals `arms_fingerprint(arms)` computed over the
-     arm structure the runner just built. A rename or a reroll (adding N=5 where the pre-reg said
-     N=3) fails here.
-  3. **Comparator.** The pre-reg carries a non-empty `comparator: {source, split, model,
-     resolve_rate}` block. A confirmatory number without a public anchor is unreadable (per Kapoor &
-     Narayanan 2024's "AI Agents That Matter"); the roadmap round-3 fold made this a hard
-     requirement.
-
-Timestamp verification (pre-reg commit hash strictly before first cell write) is out of scope for
-this module — it requires shelling to git and a live commit; the confirmatory runner does that at
-its own boundary. This module owns the file+arms+comparator half.
-
-`arms_fingerprint` shares `fingerprint`'s sha256(canonical-json)[:12] pipeline, which
-`research/scripts/bench_coding.py` and `research/scripts/assay_swebench_confirmatory.py` import:
-one authoritative helper so pre-reg validation and cell-provenance hash the same way.
-"""
+"""Checks a pre-registration file's fields and refuses a run whose arms differ from it."""
 
 from __future__ import annotations
 
