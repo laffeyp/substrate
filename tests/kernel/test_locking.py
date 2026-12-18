@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Persistent-bus locking (technical §11) — conformance check 10 in miniature."""
+"""Tests that a locked run-record root refuses a second lock until the first is released."""
 
 import pytest
 
-from substrate._support.errors import BusLockedError
+from substrate.exceptions import BusLockedError
 from substrate.record.locking import acquire_lock, release_lock
 
 
