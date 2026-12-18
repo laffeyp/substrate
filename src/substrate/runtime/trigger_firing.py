@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from msgspec import UNSET, UnsetType
@@ -18,8 +18,7 @@ from ..event.lifecycle import (
     PredicateQuarantined,
     TriggerFired,
 )
-from ..trigger import Logical
-from ..trigger.context import TriggerContext
+from ..trigger import Ctx, Logical
 from ..utils import describe_error
 from .producer_input import producer_input
 from .subscription_index import SubscriptionIndex
@@ -28,6 +27,7 @@ if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
     from ..record.sidecar import DiagnosticSidecar
     from ..topology.registration import TriggerReg
+    from ..view.definition import ViewShape
 
 
 # NOTE: I think this is another example of the confusion of core concepts here in the codebase.
@@ -71,13 +71,19 @@ class Firing:
     def quarantined_count(self) -> int:
         return len(self._quarantined)
 
-    def evaluate(self, event: Event, context: TriggerContext) -> None:
+    def evaluate(
+        self,
+        event: Event,
+        views: Mapping[str, ViewShape],
+        staged: Mapping[str, Any],
+    ) -> None:
         triggers = self._triggers
         for index in self._trigger_index.select(event):
             if index in self._quarantined:
                 continue
             trigger = triggers[index]
             self._trigger_match_count[index] = self._trigger_match_count.get(index, 0) + 1
+            context: Ctx[Any] = Ctx(event, trigger.on, views, staged)
             started_at = time.perf_counter()
             try:
                 fired = trigger.predicate(context)

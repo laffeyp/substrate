@@ -7,7 +7,6 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import deque
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 import msgspec
@@ -38,7 +37,6 @@ from ..runtime.payload_resolution import (
 from ..runtime.run_result import RunPhase
 from ..runtime.subscription_index import SubscriptionIndex
 from ..runtime.trigger_firing import Firing
-from ..trigger.context import TriggerContext
 from ..utils import describe_error
 from .exceptions import ReentrantAppendError
 
@@ -179,12 +177,7 @@ class Bus:
         self.control.append(event)
 
     def evaluate_triggers(self, event: Event) -> None:
-        context = TriggerContext(
-            event=event,
-            views=MappingProxyType(self._reg.views),
-            staged=MappingProxyType(self.staged),
-        )
-        self._firing.evaluate(event, context)
+        self._firing.evaluate(event, self._reg.views, self.staged)
 
     def write_event(self, resolved: ResolvedEvent) -> Event:
         event = resolved.recorded_event(self.next_seq, time.time())
