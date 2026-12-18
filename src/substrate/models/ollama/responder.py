@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The Responder for a model served by Ollama, with tool calls, streaming and thinking."""
 
 from __future__ import annotations
 

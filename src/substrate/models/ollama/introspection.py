@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""What an Ollama model reports about itself: its context length and whether it reads images."""
 
 from __future__ import annotations
 
-from ..model_capabilities import ContextLengthUnknown
+from ..exceptions import ContextLengthUnknown
 from .connection import show_model
 
 
