@@ -35,7 +35,7 @@ from collections import deque
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
-from ._support.kinds import (
+from .._support.kinds import (
     LIFECYCLE_SCHEMA_VERSION,
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -46,20 +46,20 @@ from ._support.kinds import (
     RUN_FINALISED,
     RunFailureReason,
 )
-from ._support.encoding import content_hash
-from ._support.errors import ReentrantAppendError, describe_error
-from ._support.contracts import TriggerContext
-from .record.sidecar import DiagnosticSidecar
-from .event import Event, ProducerRef, build_envelope
-from ._support.kinds import RunPhase
-from .runtime.trigger_firing import Firing
-from .runtime.payload_resolution import Emission, Lifecycle, resolve_pending
-from .runtime.subscription_index import SubscriptionIndex
+from .._support.encoding import content_hash
+from .._support.errors import ReentrantAppendError, describe_error
+from .._support.contracts import TriggerContext
+from ..record.sidecar import DiagnosticSidecar
+from ..event import Event, ProducerRef, build_envelope
+from .._support.kinds import RunPhase
+from ..runtime.trigger_firing import Firing
+from ..runtime.payload_resolution import Emission, Lifecycle, resolve_pending
+from ..runtime.subscription_index import SubscriptionIndex
 
 if TYPE_CHECKING:
-    from .record.record_writer import RecordWriter
-    from .runtime.execution import Runtime
-    from .topology.registration import Registration
+    from ..record.record_writer import RecordWriter
+    from ..runtime.execution import Runtime
+    from ..topology.registration import Registration
 
 
 _STUCK_QUIESCENT_POLLS = 2
