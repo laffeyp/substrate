@@ -19,6 +19,7 @@ from pathlib import Path
 
 from .._support.errors import CRCMismatchError
 from ..event import BlobRef
+from .utils import fsync_dir as fsync_dir, read_all
 
 _SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 
@@ -61,7 +62,7 @@ class BlobStore:
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
         fd = os.open(path, flags)
         try:
-            data = _read_all(fd)
+            data = read_all(fd)
         finally:
             os.close(fd)
         actual = hashlib.sha256(data).hexdigest()
@@ -70,21 +71,3 @@ class BlobStore:
                 f"blob {ref.sha256} content-hash mismatch (read bytes hash to sha256:{actual}) — corrupted blob"
             )
         return data
-
-
-def _read_all(fd: int) -> bytes:
-    chunks: list[bytes] = []
-    while True:
-        chunk = os.read(fd, 1 << 20)
-        if not chunk:
-            return b"".join(chunks)
-        chunks.append(chunk)
-
-
-def fsync_dir(directory: Path) -> None:
-    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
-    dfd = os.open(directory, flags)
-    try:
-        os.fsync(dfd)
-    finally:
-        os.close(dfd)
