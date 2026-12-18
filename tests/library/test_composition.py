@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Composition tests — substrate as a Producer (technical §20; conformance check 7).
-
-Check 7: an embedded substrate exports ONLY mapped kinds; inner control-plane (substrate.*)
-events do NOT cross; outer congestion blocks at the boundary. Plus inner-failure surfacing
-and a nested-depth smoke test."""
+"""Tests a Topology embedded as a Producer: exported kinds, inner records and inner failures."""
 
 from enum import StrEnum
 
@@ -18,8 +14,7 @@ from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
 from substrate.producer.definition import Producer
 from substrate.topology.definition import Initial, Topology
-from substrate.view.definition import View
-from substrate._support.names import ViewName
+from substrate.view.definition import View, ViewName
 
 
 class _Kind(StrEnum):
@@ -380,11 +375,8 @@ async def test_embedded_input_records_the_same_resolved_input_as_the_dict(tmp_pa
 def test_inner_root_from_input_reads_the_typed_field_and_refuses_when_absent():
     import pytest
 
-    from substrate.producer.embedded import (
-        EmbeddedInput,
-        InnerRootRequired,
-        _inner_root_from_input,
-    )
+    from substrate.producer.embedded import EmbeddedInput, _inner_root_from_input
+    from substrate.producer.exceptions import InnerRootRequired
 
     assert str(_inner_root_from_input(EmbeddedInput(inner_root="/x/y"))) == "/x/y"
     assert str(_inner_root_from_input({"inner_root": "/x/y"})) == "/x/y"
