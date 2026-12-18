@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Agency assay scorer — score the trajectory, not the artifact (RESEARCH R-13/R-16).
-
-Reproduce-then-kill for `score_agency`: each trajectory SHAPE must land the right label + score, and
-the scorer must read a bash exit code whether the output is a plain `dict` (read_record) or a
-`mappingproxy` (the live sealed-record view). Verified against synthetic event streams — no live
-model, no luck — because the score is the measurement, and a measurement you can't trust is worse
-than none.
-"""
+"""Tests the agency scorer's label and score for each shape of tool-loop trajectory."""
 
 from __future__ import annotations
 
