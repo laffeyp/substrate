@@ -1,6 +1,6 @@
 # PLAN: refactor direction from the source notes of 2026-12-16 — round 4
 
-*2026-12-16, round 4. Supersedes round 3 (`superseded/PLAN-2026-12-16-refactor-direction-r3.md`). Round 4 states when `topology/` and `termination/` become single modules, which round 3 left contradictory. Otherwise unchanged.*
+*2026-12-16, round 4. Supersedes round 3 (`superseded/PLAN-2026-12-16-refactor-direction-r3.md`). Corrected 2026-12-17: every part is a package; the root holds the parts and nothing else; the layout is the established Python library layout, fixed in this plan, not chosen by card writers.*
 
 ## The rule
 
@@ -30,11 +30,10 @@ The parts of substrate are Producer, Event, Bus, View, Predicate, Trigger, Route
 
 Comments 14, 15, 17, 19, 20. Behavior unchanged; public names unchanged. The whole library is organized, including modules that pass 3 later removes, so every file follows one layout and anything that later changes or goes is easy to see.
 
-**No empty files.** The rule is that no file in either codebase is empty. An `__init__.py` that holds only a license header or a docstring holds nothing, so it counts as empty. A folder is a package only if its `__init__.py` imports the package's public parts and lists them in `__all__`. A folder with nothing to state is not a package; its module moves up a level.
+**No empty files.** The rule is that no file in either codebase is empty. An `__init__.py` that holds only a license header or a docstring holds nothing, so it counts as empty. Every package's `__init__.py` imports the package's public parts and lists them in `__all__`. Every part is a package, whatever its size.
 
 - **The `__init__.py` files:** `src/substrate` tracks 29 (`git ls-files 'src/*__init__.py'`); 18 of them hold no import and no `__all__`. The repository tracks 42 in all.
-- **The folders:** the library has 43, and 26 of them hold two modules or fewer.
-- **The parts:** six are packages with one or two modules each. `predicate/` holds `definition.py`; `view/` holds `definition.py` and `standard.py`; `trigger/` holds `context.py` and `definition.py`; `termination/` holds `policy.py` and `recipes.py`; `producer/` holds `definition.py`, `embedded.py` and `failure.py`; `topology/` holds `builder.py`, `definition.py`, `join.py` and `registration.py`. Meanwhile `bus.py`, `event.py` and `route.py` are single modules.
+- **The parts before pass 1:** six were packages with one or two modules each. `predicate/` holds `definition.py`; `view/` holds `definition.py` and `standard.py`; `trigger/` holds `context.py` and `definition.py`; `termination/` holds `policy.py` and `recipes.py`; `producer/` holds `definition.py`, `embedded.py` and `failure.py`; `topology/` holds `builder.py`, `definition.py`, `join.py` and `registration.py`. Meanwhile `bus.py`, `event.py` and `route.py` are single modules.
 - **Other zero-byte files:** three tracked: `src/substrate/py.typed`, `examples/manifests/research_sweep.bundle/per-turn.md`, `examples/manifests/best_of_n_verified.bundle/per-turn.md`. `tests/test_installed_public_examples.py` requires every bundle's `per-turn.md` to exist, and changes with the card that removes them.
 
 **Names that say what the thing is.**
@@ -42,11 +41,11 @@ Comments 14, 15, 17, 19, 20. Behavior unchanged; public names unchanged. The who
 | Name | What it holds | Change |
 | --- | --- | --- |
 | `models/` | language-model adapters: Ollama (`ollama/`), command-line agents (`command_line/`), `DeterministicResponder`, `EnsembleResponder`, token counting, rate limits; docstring says "substrate.agents" | Named for language models, organized by provider: Ollama and the rest |
-| `evaluation/` | one module, `assay_format.py`, imported by 25 files under `research/`, by `pyproject.toml`, and in substrate-ui by `substrate_boundary.py` and `tests/test_assay_report_route.py`; nothing in `src/substrate` imports it | Placed by the card writer on the kit's grounds |
+| `evaluation/` | one module, `assay_format.py`, imported by 25 files under `research/`, by `pyproject.toml`, and in substrate-ui by `substrate_boundary.py` and `tests/test_assay_report_route.py`; nothing in `src/substrate` imports it | Stays until pass 5, then leaves the package with the research code that uses it |
 | `conformance/` | the 17 release-gate checks behind `substrate conformance` | Each file says in one line which check it is |
 | `producer/failure.py` | `on_failure`, a Producer-body wrapper; used by `topologies/coding_flow`, `examples/research_sweep.py`, `examples/best_of_n_verified.py` | Named for what it does, beside Producer |
 | `_support/` | errors, encoding, kinds, limits, names, contracts: 25 classes | Each piece moves to the part it serves |
-| exceptions | split across `_support/errors.py` (16 classes), `topology/registration.py`, `runtime/external_event.py`, `producer/embedded.py`, `models/` (5), `record/replay.py`, `tools/` | One exceptions module per package |
+| exceptions | split across `_support/errors.py` (16 classes), `topology/registration.py`, `runtime/external_event.py`, `producer/embedded.py`, `models/` (5), `record/replay.py`, `tools/` | Each class in the part that raises it |
 
 **Docstrings.** 54 module docstrings in `src/substrate` cite stages, sprints, rounds, section marks, decisions or amendments (each tracked module's `ast.get_docstring`, matched against `stage [0-9]|sprint [0-9]|§|round [0-9]|decision #|amendment|r[0-9]+:`). Among them:
 - `conformance/performance.py`.
@@ -57,21 +56,37 @@ Each file opens with one plain sentence saying what it does.
 
 **Tests that name the current layout.** `tests/kernel/test_typed_topology.py` asserts the paths `trigger/context.py` and `trigger/definition.py`; `tests/test_installed_public_examples.py` requires each bundle's `per-turn.md`. Each changes in the card that changes what it names.
 
-**The NOTE comments.** They stay in their files. When a card moves or folds a file, its NOTE comment goes with the code it concerns. A NOTE comment is removed by the card that carries it out.
+**The NOTE comments** are ordinary comments. A card moves or removes them like any other line.
 
-**The layout this pass produces.**
-- **Modules for the parts:** one per part at the package root: `producer.py`, `event.py`, `bus.py`, `view.py`, `predicate.py`, `trigger.py`, `route.py`, `termination.py`, `topology.py`, plus `record/` for the run record.
-- **`topology/` and `termination/` stay packages through pass 5.** substrate-ui imports `substrate.topology.definition` and `substrate.termination.recipes`, and a single module cannot serve a submodule path. Pass 1 gives each package an `__init__.py` that states its parts. Pass 5 moves substrate-ui off the two paths, and pass 6 makes `topology.py` and `termination.py` single modules.
-- **Packages:** kept only where a folder holds several modules, and each states its parts in `__init__.py`.
+**The layout: the established Python library layout, applied, not invented.** Sources: PyPA's packaging guide (src layout), PEP 8 (internal names take a leading underscore), pytest's "Good Integration Practices" (test layout), package by feature (Brown's package by component; Evans's Modules), and the split of a core library from its integrations, CLI and examples used by `opentelemetry-api`/`-sdk`/`-exporter-*`, `langchain-core`/`-community`/`-openai`, httpx, trio and pip.
+
+- **The package root** `src/substrate/` holds the public face and one package per part, nothing more:
+  - `__init__.py`: the public API, re-exporting each part's public names and the library's errors.
+  - `_exceptions.py`: the library's error hierarchy, `SubstrateError` and the errors it raises, one private module re-exported from `__init__.py`, as httpx keeps its errors in `httpx/_exceptions.py` (requests `exceptions.py`, click `exceptions.py`, SQLAlchemy `exc.py`).
+  - `py.typed`.
+  - `producer/`, `event/`, `bus/`, `view/`, `predicate/`, `trigger/`, `route/`, `termination/`, `topology/`, `record/`.
+- **Inside each part:** `__init__.py` states the part's public names in `__all__`; every other module is private, with a leading underscore, as trio's `_core`, httpx's `_client` and pip's `_internal` are. A part's errors, limits, ids and helpers live in its own private modules; the canonical encoding is part of `record/`.
+- **No catch-all module** — `limits`, `constants`, `names`, `utils`, `helpers`, `common`, `support`, `misc` — at the root or for several parts. Errors are the exception the established practice makes: one errors module for the library (`_exceptions.py`), and one per subpackage that has its own errors (`record/exceptions.py`, as SQLAlchemy's `orm/exc.py`). That is the junk-drawer anti-pattern: coincidental cohesion (Stevens, Myers, Constantine, *Structured Design*, 1974), against the Common Closure Principle (Martin) and information hiding (Parnas, 1972). A constant lives at module level in the module it configures (PEP 8); a helper lives with its callers.
+- **What is not the library leaves the package:**
+  - Examples: a top-level `examples/` folder in the repository, not installed.
+  - The command line: its own package with a console-script entry point; `__main__.py` goes with it.
+  - The language-model adapters and the tools: separate integration packages.
+  - The ready-made topologies: a separate package built on the library.
+  - The testing support and the conformance suite: a separate testing package.
+  - The installation helpers and the evaluation formats: with the command line and the research code that use them.
+- **Tests** mirror the source: `tests/producer/`, `tests/bus/`, and so on.
+- **When.** Pass 1 makes the parts packages and moves every piece of `exceptions.py`, `limits.py`, `names.py` and `encoding.py` into the part that uses it, emptying the root of modules named for kinds of code. `runtime/` and `embedded.py` stay where they are through pass 1 and 2: pass 3 dissolves `runtime/` into Trigger, Bus, Producer, TerminationPolicy and the private machinery under `Topology.run()`, and replaces `embedded.py` with the Topology run inside a Producer (pass 6 removes the old form). Moving them in pass 1 would move them twice. The non-library packages move out in pass 5, together with the substrate-ui imports that name them, because every path substrate-ui imports keeps working until then (direction: both keep working throughout); until pass 5 they stay where they are, and the old paths substrate-ui imports stay as re-exports. At the end of pass 5 the root is exactly the list above.
+- **Built so far and wrong:** cards 125–128 folded `predicate/`, `producer/`, `view/`, `trigger/` into single files; cards 001–006 and 049 created `exceptions.py`, `limits.py`, `names.py`, `encoding.py`, `embedded.py` at the root. Pass 1 undoes both. Card 485 (`assay_format.py` to the root) and the cards that retarget to it (487–498, 621, 622) are withdrawn.
 - **Zero-byte files:** each gets the content it stands for or goes. `py.typed` carries the text PEP 561 allows (`partial`), or is generated at build time.
 
 **The established way.**
-- **Moves and renames:** Fowler's *Move Function*, *Move Field* and *Rename*, plus *Collapse Hierarchy* applied to folders (refactoring.com/catalog).
+- **Moves and renames:** Fowler's *Move Function*, *Move Field* and *Rename*, (refactoring.com/catalog).
 - **Packages:** an `__init__.py` that states the package's surface, as httpx re-exports its public names under one `__all__` and trio's `_core/__init__.py` states its namespace and re-exports from private submodules.
-- **Exceptions:** one module per package, as in requests `exceptions.py`, pydantic `errors.py` and httpx `_exceptions.py`. PEP 8: "use the suffix 'Error' on your exception names".
+- **Exceptions:** the library's hierarchy in one errors module, re-exported from the package (httpx `_exceptions.py`, requests, click, SQLAlchemy `exc.py`); a subpackage with its own errors keeps them in its own errors module. PEP 8: "use the suffix 'Error' on your exception names".
 - **Docstrings:** PEP 257, a one-line summary first.
 
-**Gate.** Three conditions:
+**Gate.** Four conditions:
+- `src/substrate/` holds the parts and nothing else, checked in the commit hook and CI against the list above.
 - No zero-byte file exists, and every `__init__.py` has an `import` and an `__all__`. Both are checked in the commit hook and CI.
 - Every module docstring opens with one plain sentence.
 - The tests, the conformance checks and the run records are unchanged.
@@ -117,7 +132,7 @@ Comments 1, 2, 3, 4, 5, 7, 8, 10, 11, 13. Internal moves first, then the public 
 | The Bus–Runtime coupling | `bus.py` reads or writes Runtime private fields 14 times (`rt._phase`, `rt._last_event`, `rt._final_event`, `rt._stats`, `rt._flush_scheduled`, `rt.terminator`); `execution.py:145` constructs the Bus | The Bus owns the run's phase and last event itself |
 | `Registration`, `Registrable`, `ProducerKindReg`, `TriggerReg`, `RouteReg`, `InitialReg` | `topology/registration.py`; read in 11 files (`bus.py`, `topology/definition.py`, `runtime/execution.py`, `run_manifest.py`, `payload_resolution.py`, `producer_supervisor.py`, `trigger_firing.py`, `run_start.py`, `cli/validate.py`, `__init__.py`) | Removed; the Bus and the run read the Topology's parts directly |
 | `Subscription` | `event.py`; 11 files | Removed; what a View, Trigger or Route listens to is its own `on` |
-| `ProducerShape`, `ViewShape`, `EmbeddedShape` | `_support/contracts.py` | Removed; the parts are the types |
+| `ProducerShape`, `ViewShape`, `EmbeddedShape` | the producer and view packages | Removed; the parts are the types |
 | `TermContext` | `termination/policy.py` | Into TerminationPolicy |
 | `Join` | `topology/join.py` | Into Topology |
 | The rest of `runtime/` | `producer_input.py`, `producer_supervisor.py` (Producer); `run_terminator.py`, `run_finalisation.py` (TerminationPolicy); `run_manifest.py`, `run_start.py`, `run_result.py`, `execution.py` (the run) | Private machinery under `Topology.run()`: the writer loop, Producer tasks, fsync, locking |
@@ -172,7 +187,8 @@ Comments 16, 18, 29 (its substrate half).
 Four conversation examples are configurations of one engine. No example has its own command line or flags. All but game_of_life call a model, and none lets the user choose which. No example uses `Predicate` or `TopologyBuilder`.
 
 **The changes.**
-- **Each example is a real topology.** One module or folder per example, built on the pass-3 forms, runnable as `python -m substrate.examples.<name>` with its own flags: model, rounds, topic. Each is the reference layout for a topology.
+- **The examples leave the library package** for a top-level `examples/` folder in the repository, not installed (pass-1 layout). Any `substrate.examples` path substrate-ui imports stays as a re-export until pass 5.
+- **Each example is a real topology.** One folder per example with its own `__main__.py`, built on the pass-3 forms, runnable as `python -m examples.<name>` from the repository with its own flags: model, rounds, topic. Each is the reference layout for a topology.
 - **Prompt and turn templates** are files beside the topology that uses them, shared where shared.
 - **Examples that use no LLM are added.**
 - **The CLI's place:** `python -m` runs an example, and the CLI's verbs (`run`, `replay`, `inspect`, `narrate`, `tail`) read the records it produces.
@@ -199,7 +215,7 @@ Four conversation examples are configurations of one engine. No example has its 
 
 ## Pass 5 — substrate-ui adapts
 
-Comments 21–32. First the session topology moves to the new forms, then substrate-ui gets the same organization substrate received in pass 1, then its own layout.
+Comments 21–32. First substrate's non-library packages leave the `substrate` package as the pass-1 layout states (command line, language-model adapters, tools, ready-made topologies, testing support, conformance suite, installation helpers, evaluation formats), and substrate-ui's imports move with them. Then the session topology moves to the new forms, then substrate-ui gets the same organization substrate received in pass 1, then its own layout.
 
 **The session topology onto the new forms.**
 - **Predicates.** `topologies/session/predicates.py` holds `phase_is`, `answers_reply`, `turn_open` and `final_reply`, written as bare functions. No file under `topologies/` imports `Predicate`. They become Predicates.
@@ -272,7 +288,7 @@ Remove every form deprecated in pass 3:
 - the embedded inner/outer machinery
 - the callable-alias `Predicate`
 - `TopologyBuilder`
-- any remaining compatibility re-export
+- any remaining compatibility re-export, so that `src/substrate/` holds exactly the pass-1 root list
 
 Then amend the specs under `substrate/docs/specs/` to match:
 - **technical §16:** `Subscription`, `Fragment`, `Topology.as_fragment`, `Topology.external`, `Runtime.run`
@@ -332,7 +348,7 @@ The plan leaves no question for the Architect. Every choice inside a pass is set
 - the kit and SDD practice;
 - engineering standards with a named source.
 
-Each settlement is recorded in the pass's `DECK.md`. Among them: names, module placement, the APIs of the new forms, and the examples added.
+Each settlement is recorded in the pass's `DECK.md`. Module placement is not among them: where every module goes is fixed in this plan from the established layout, and a card writer carries it out without choosing. The writer settles only what the plan leaves to execution: exact names of private modules within a part, the order of cards, and the APIs of the new forms in pass 3.
 
 **Comment 31, the form of a topology: settled.**
 - **A topology is a named class.** `class SessionTopology(Topology)` takes typed constructor parameters and assembles its parts as fields. It holds every part, the Bus included, and runs itself: `SessionTopology(config).run()` (comments 3 and 5).

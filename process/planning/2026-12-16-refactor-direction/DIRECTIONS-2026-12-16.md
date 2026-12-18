@@ -16,8 +16,7 @@
    *Overrode:* treating the refactor as open design.
 6. **No empty files.** "There can't be any empty files in the fucking code base. That's crazy … Literally not software engineering." An `__init__.py` holding only a header or a docstring counts as empty.
    *Overrode:* "In the simplest case, `__init__.py` can just be an empty file."
-7. **The comments stay where they are.** "Those are my comments. They're all in the appropriate place where they need to be." They were committed in place (substrate `bdce0725`, substrate-ui `fda646d2`).
-   *Overrode:* proposing to move the comments out of the code.
+7. **The comments are ordinary comments.** They were committed in place (substrate `bdce0725`, substrate-ui `fda646d2`). "Comments in code aren't immutable" (2026-12-17): a card moves or removes them like any other line.
 
 ## How the refactor runs
 
@@ -52,7 +51,12 @@
 23. **What the result is.** The result is the Architect's words wherever they speak, and elsewhere the default at the point the path has reached.
 24. **What these directions are for.** Today's corrections were the inputs that moved that point. Read first, this document puts a new session at the point those corrections reached.
 
+## The layout
+
+26. **The root holds the parts, as packages, and nothing else.** "Substrate's root should show Producer, Event, Bus, View, Predicate, Trigger, Route, TerminationPolicy and the run record … AND NOTHING ELSE." "Piling BS at root is failure." Every part is a package; nothing named for a kind of code (`exceptions`, `limits`, `names`, `utils`) exists. The layout is the established one, looked up, not invented: "its not something to find out … hundreds of books, millions of engineers … have already defined and solved all these problems." (2026-12-17)
+   *Overrode:* one file per part, and root modules named for kinds of code (pass-1 cards 001–006, 049, 125–128).
+
 ## Software engineering best practice
 
-25. **Software engineering best practice governs the work, unless a direction says otherwise.** A change is checked by what it touches: the tests that cover it, lint and type-check on the files it changes. The full suite, the project-wide gates and the slow checks run at integration points, once per chunk and once per pass, not on every change (the commit build and later stages of continuous integration). Work is not repeated to check itself: execution, card by card with its own checks, is the test of a card. A mechanical change that tools make whole is not inflated into many hand-made pieces.
+25. **Software engineering best practice governs the work, unless a direction says otherwise.** A change is checked by what it touches: the tests that cover it, lint and type-check on the files it changes. The full suite, the project-wide gates and the slow checks run at integration points, once per chunk and once per pass, not on every change (the commit build and later stages of continuous integration). Work is not repeated to check itself: execution, card by card with its own checks, is the test of a card. A mechanical change that tools make whole is not inflated into many hand-made pieces. Every engineering choice (layout, placement, naming, checks, process) is a lookup of the established answer, never reasoned out from the directions; where the established answer exists, inventing another is the failure. A wrong target is corrected at its source, never compensated for with added process.
    *Overrode:* every card running every project-wide check and regenerating every run record; a "dry run" that carried out the whole deck to check it.

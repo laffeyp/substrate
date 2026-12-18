@@ -9,7 +9,7 @@ pass_kind: docs
 ---
 ```
 
-Kind: describe (module docstring only). Written against substrate `76feb96b`. Card 082 changes `test_failure_frames.py` first: it replaces lines 34–36 with three lines (`from substrate.producer import Producer`, `from substrate.view import View`, `from substrate.names import ViewName`). The docstring and its line numbers, quoted below, are as 082 leaves them. No card of 054–108 changes `test_event_types.py`.
+Kind: describe (module docstring only). Written against substrate `76feb96b`. Card 082 changes `test_failure_frames.py` first: it replaces lines 34–36 with three lines (`from substrate.producer import Producer`, `from substrate.view import View`, `from substrate.names import ViewName`), and card 148 then changes the third to `from substrate.view import ViewName`. The docstring and its line numbers, quoted below, are as 082 and 148 leave them. No card of 054–108 changes `test_event_types.py`.
 
 ## scope
 
@@ -18,6 +18,7 @@ Replace the module docstring of `tests/kernel/test_event_types.py` (line 3) and 
 ## prerequisites
 
 - 082 (`test_failure_frames.py` imports `Producer`, `View` and `ViewName` from `substrate.producer`, `substrate.view` and `substrate.names`)
+- 148 (`test_failure_frames.py` imports `ViewName` from `substrate.view`)
 - Deck order: this card runs after 210.
 
 ## context_files
@@ -110,7 +111,7 @@ After the steps, `test_event_types.py` has 58 lines and `test_failure_frames.py`
 - `sed -n 5p tests/kernel/test_event_types.py` prints `import msgspec`.
 - `sed -n 5p tests/kernel/test_failure_frames.py` prints `from __future__ import annotations`.
 - `grep -c '^# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0$' tests/kernel/test_event_types.py tests/kernel/test_failure_frames.py` prints `1` for each file.
-- `grep -c '^from substrate.names import ViewName$' tests/kernel/test_failure_frames.py` prints `1`.
+- `grep -c '^from substrate.view import ViewName$' tests/kernel/test_failure_frames.py` prints `1`.
 - `sh -c "! grep -nE 'types\.py|Sprint|Stage|Card 361' tests/kernel/test_event_types.py tests/kernel/test_failure_frames.py"` returns 0.
 - `grep -cE '^(async )?def test_' tests/kernel/test_event_types.py` prints `6`.
 - `grep -cE '^(async )?def test_' tests/kernel/test_failure_frames.py` prints `4`.

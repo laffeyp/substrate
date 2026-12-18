@@ -9,11 +9,11 @@ pass_kind: docs
 ---
 ```
 
-Kind: docstring. Written against substrate `76feb96b`. No card before this one changes `research/tests/assay/test_assay_preregistration.py` or `research/tests/assay/test_assay_report_reproduction.py`.
+Kind: docstring. Written against substrate `efc85d8b`. No card before this one changes `research/tests/assay/test_assay_preregistration.py` or `research/tests/assay/test_assay_report_reproduction.py`.
 
 ## scope
 
-Replace the module docstrings of `research/tests/assay/test_assay_preregistration.py` (which cites sprint 151) and `research/tests/assay/test_assay_report_reproduction.py` (which cites sprint 158 and "§5") with one plain sentence each, saying what the file tests. The property to check: each file's module docstring is one line, equal to the sentence below, and both files pass their 38 tests.
+Replace the module docstring of `research/tests/assay/test_assay_preregistration.py` (lines 3–9; it cites sprint 151 and names three checks where the file tests four, the graded-rate floor included) and the module docstring of `research/tests/assay/test_assay_report_reproduction.py` (lines 3–14; it cites sprint 158 and `docs/swebench/swebench-solver-design.md §5`) with one plain sentence each, saying what the file tests. The property to check: line 3 of each file is the one-line docstring given below, and the 38 tests of the two files pass.
 
 ## prerequisites
 
@@ -35,13 +35,15 @@ None — behavior-preserving. No tag in `process/signals/current.json` changes.
 
 ### Consumes
 
-- the two files above
+- `research/tests/assay/test_assay_preregistration.py`
+- `research/tests/assay/test_assay_report_reproduction.py`
 
 ### Invariants
 
 - `process/signals/current.json` is not modified.
-- Lines 1–2, the license header, are not changed in either file. Neither file has a NOTE comment.
-- Only the docstring lines below change; no import, test or helper changes. No file other than the two named below changes.
+- Lines 1–2 of each file, the SPDX and copyright header, do not change. Neither file has a `# NOTE:` comment.
+- No import, helper or test changes; the test count stays 27 and 11.
+- No file other than the two below changes.
 
 ## artifact contract
 
@@ -76,7 +78,7 @@ failure that would let a confirmatory run start against a stale or missing pre-r
 """Tests the pre-registration gate's file, arms-fingerprint, comparator and graded-rate checks."""
 ```
 
-   The file is then 296 lines; the blank line and `from __future__ import annotations` follow unchanged.
+   Line 10 (blank) and line 11 (`from __future__ import annotations`) follow unchanged. The file is then 296 lines.
 
 2. In `research/tests/assay/test_assay_report_reproduction.py`, replace lines 3–14.
 
@@ -103,7 +105,7 @@ already cover end-to-end).
 """Tests the reproduction-against-oracle 2x2 table, agreement rate and Cohen's kappa per arm."""
 ```
 
-   The file is then 173 lines; the blank line and `from __future__ import annotations` follow unchanged.
+   Line 15 (blank) and line 16 (`from __future__ import annotations`) follow unchanged. The file is then 173 lines.
 
 ### Content assertions
 
@@ -111,7 +113,7 @@ already cover end-to-end).
 - `sed -n 3p research/tests/assay/test_assay_report_reproduction.py` prints `"""Tests the reproduction-against-oracle 2x2 table, agreement rate and Cohen's kappa per arm."""`.
 - `test "$(wc -l < research/tests/assay/test_assay_preregistration.py)" -eq 296 && test "$(wc -l < research/tests/assay/test_assay_report_reproduction.py)" -eq 173` returns 0.
 - `sh -c "! grep -qiE 'sprint|§' research/tests/assay/test_assay_preregistration.py research/tests/assay/test_assay_report_reproduction.py"` returns 0.
-- `grep -cE '^(async )?def test_' research/tests/assay/test_assay_preregistration.py` prints `27`; the same for `research/tests/assay/test_assay_report_reproduction.py` prints `11`.
+- `test "$(grep -cE '^(async )?def test_' research/tests/assay/test_assay_preregistration.py)" -eq 27 && test "$(grep -cE '^(async )?def test_' research/tests/assay/test_assay_report_reproduction.py)" -eq 11` returns 0.
 - `head -1 research/tests/assay/test_assay_preregistration.py research/tests/assay/test_assay_report_reproduction.py | grep -c SPDX` prints `2`.
 
 ### Command exit codes
@@ -126,17 +128,18 @@ No `mypy` command: both files are under `research/tests/`, and `mypy` checks `sr
 
 ## observation contract
 
-- The pytest command reports `38 passed` (27 and 11), as at `76feb96b`. No network or model is used.
-- No record changes by design. The full suite and the project-wide gates run at chunk close (checklist G), not by this card (direction 25).
+- The pytest command reports `38 passed` (27 and 11). No network or model is used.
+- No run record changes by design. The full suite and the project-wide gates run once at the pass close (checklist G), not by this card (direction 25).
 
 ## done criteria
 
-Both files open, after the license header, with one plain sentence saying what they test, and every command above returns 0.
+Both test files open, after the license header, with one plain sentence saying what they test, and every command above returns 0.
 
 ## notes
 
 - Gap B of the review, entries 25 and 26 of the list in `DECK-chunk-1.md`. The sentence says what the file tests when pass 1 ends (deck Settled 9); the sprint and section citations go.
-- `test_assay_report_reproduction.py` imports `research.tests.assay.case_results`; after card 133 removes `research/tests/__init__.py` that import still resolves (card 133's own check), and this card does not touch it.
+- `test_assay_report_reproduction.py` also holds `test_exact_mcnemar_is_still_here` (line 183), a one-line presence check on `exact_mcnemar_p`; the sentence names the file's subject, the 2x2 and kappa aggregation, and leaves it out.
+- `test_assay_report_reproduction.py` imports `research.tests.assay.case_results` (line 22); `research/tests/__init__.py` is already absent at `efc85d8b` and the import resolves; this card does not touch it.
 - `W505` holds docstrings to 100 columns; the new lines are 98 and 96 columns.
 
 ## self-review checklist
