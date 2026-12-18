@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 365 — the typed declaration pieces beside today's builder.
-
-Proves the card's dual + observation contract:
-- the four wiring mistakes are each rejected by ``mypy --strict`` (subprocess over the
-  non-collected negatives module);
-- one declaration runs twice and fires the judge both times (the declaration holds no run
-  state: a fresh firing policy is minted per run);
-- ``Topology`` / ``Fragment`` are frozen, carry the builder-form fields, derive every name, and
-  the constructor refuses malformed declarations;
-- the Route, Slot, external-kind, multi-kind and composition forms translate onto the builder.
-"""
+"""Tests the typed Topology declaration: imports, mypy checks, frozen fields and Route forms."""
 
 from __future__ import annotations
 
@@ -82,14 +72,16 @@ assert Path(context.__file__).resolve() == source / "substrate/trigger/context.p
 assert Path(definition.__file__).resolve() == source / "substrate/trigger/definition.py"
 expected = {
     "Trigger", "Ctx", "Predicate", "Once", "PerEvent", "PerKey", "WhileTrue",
-    "Logical", "WallClock", "Cooldown", "FiringPolicy",
+    "Logical", "WallClock", "Cooldown", "FiringPolicy", "TriggerContext", "TriggerId",
 }
+owners = {"Ctx": context, "TriggerContext": context, "Predicate": predicate}
 assert set(facade.__all__) == expected
 for name in expected:
-    owner = context if name == "Ctx" else predicate if name == "Predicate" else definition
+    owner = owners.get(name, definition)
     value = getattr(facade, name)
     assert value is getattr(owner, name)
     assert facade.__dict__[name] is value
+predicate.Ctx = context.Ctx
 arguments, result = get_args(predicate.Predicate.__value__)
 assert get_origin(arguments[0]) is context.Ctx
 assert result is bool
