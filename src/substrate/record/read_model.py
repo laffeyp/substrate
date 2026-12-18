@@ -1,26 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`Record`, the read model over a run's log (stage 10, design r4 "Reading the record").
-
-The log is the write model. `Record.open(path)` reads and CRC-checks the frames ONCE and keeps
-them, so several questions about one record cost one read (today every `projections/` function
-calls `load_envelopes` first, so a provenance question and a graph question read the file twice).
-It owns four things: the cached frames, the index of firings, the run's `TopologyManifest`, and
-the blob resolver.
-
-Two views of the same cached frames:
-
-- `events()` yields one `types.Event` per frame, in seq order. A lifecycle frame's payload is the
-  typed Struct from `lifecycle.py` (`TriggerFired`, `ProducerStarted`, ...); an application frame's
-  payload stays the decoded JSON value. A blob-stub payload is redeemed by default, lazily, as the
-  iterator reaches the frame.
-- `events_raw()` yields the frame dicts exactly as written (blob stubs left in place), for the
-  integrity readers (torn-tail, blob-integrity, byte comparison). The dicts are the cache itself,
-  so a caller must not mutate them.
-
-`read_record` and `load_envelopes` are unchanged and keep their `resolve_blobs` flag for external
-callers; `Record` is the read surface the projections move onto, one at a time.
-"""
+"""`Record`, which reads a run record once and gives its frames as dicts or typed Events."""
 
 from __future__ import annotations
 
@@ -32,18 +12,23 @@ from typing import Any
 import msgspec
 from msgspec import UNSET, Struct
 
-from .._support.limits import INITIAL_TRIGGER_ID
-from .._support.kinds import (
+from ..event import Event, ProducerRef
+from ..event.kinds import (
     LIFECYCLE_SCHEMA_VERSION,
     PRODUCER_STARTED,
     RUN_FINALISED,
     RUN_STARTED,
     TRIGGER_FIRED,
 )
-from .._support.errors import ProducerNotFound, RecordIncompleteError, UnsupportedFrameVersion
-from ..runtime.lifecycle_events import LIFECYCLE_STRUCT_BY_KIND, ProducerStarted, TriggerFired
-from ..runtime.lifecycle_events import TopologyManifest
-from ..event import Event, ProducerRef
+from ..exceptions import ProducerNotFound
+from ..runtime.lifecycle_events import (
+    INITIAL_TRIGGER_ID,
+    LIFECYCLE_STRUCT_BY_KIND,
+    ProducerStarted,
+    TopologyManifest,
+    TriggerFired,
+)
+from .exceptions import RecordIncompleteError, UnsupportedFrameVersion
 from .record_reader import _read_record_raw, resolve_blob_payload
 
 

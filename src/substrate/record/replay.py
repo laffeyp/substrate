@@ -1,29 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The replay engine — honest tiers of reconstruction from a record (technical §12).
-
-Levels (the honesty ladder — a record admits exactly the tiers its content supports):
-
-- **Level 1 — state reconstruction.** Read frames in seq order, count kinds, expose the
-  event stream. Any View's state at any seq is reconstructable (see inspect.view_at);
-  this level establishes the stream + counts the higher levels build on.
-- **Level 2 — decision reconstruction.** Level 1 plus verification of the recorded
-  runtime decisions: every substrate.TriggerFired carried its resolved input AND an
-  input_sha256, and Level 2 RE-COMPUTES the canonical hash of the recorded resolved
-  input and checks it matches input_sha256 (D-5). No re-execution — the decisions were
-  recorded when they happened; replay reads and verifies them.
-- **Level 3(a) — native re-execution (precondition check only here).** Re-run the
-  topology with real Producers. Preconditioned, verified from RunStarted: every Producer
-  kind author-flagged deterministic AND replay_ceiling == "3a". The runtime checks and
-  REFUSES rather than producing a divergence. This module performs the precondition check
-  (the gate); actually re-running the topology is the Runtime's job, driven by the CLI.
-- **Level 3(b) — substitution re-execution.** DEFERRED (see BLACKBOARD ## Deferred): it
-  needs a t-replay decision (deterministic clock substitution) not yet specified. Not
-  faked here — replay(level="3b") raises NotImplementedError with the reason.
-
-Inputs accept a record root path (so the blob store and manifest are reachable) or an
-iterable of envelope dicts (Level 1/2 only — no blob resolution, no manifest).
-"""
+"""Checks a run record at replay levels 1, 2 and 3a, and refuses level 3b."""
 
 from __future__ import annotations
 
@@ -34,13 +11,13 @@ from typing import Any, Literal
 
 from msgspec import Struct
 
-from .._support.kinds import RUN_FINALISED, RUN_STARTED, TRIGGER_FIRED
-from .._support.encoding import content_hash, sha256_hex
-from .._support.errors import CRCMismatchError, RecordIncompleteError
-from .blobstore import BlobStore
-from .exceptions import ReplayError as ReplayError
-from .read_model import Record
+from ..encoding import content_hash, sha256_hex
 from ..event import BlobRef
+from ..event.kinds import RUN_FINALISED, RUN_STARTED, TRIGGER_FIRED
+from ..exceptions import CRCMismatchError
+from .blobstore import BlobStore
+from .exceptions import RecordIncompleteError, ReplayError as ReplayError
+from .read_model import Record
 
 ReplayLevel = Literal["1", "2", "3a", "3b"]
 
