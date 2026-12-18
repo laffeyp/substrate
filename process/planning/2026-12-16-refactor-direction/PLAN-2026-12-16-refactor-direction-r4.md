@@ -58,15 +58,18 @@ Each file opens with one plain sentence saying what it does.
 
 **The NOTE comments** are ordinary comments. A card moves or removes them like any other line.
 
+**The layout** is `standards/python-form.md` applied to substrate, written out in full in `FORM-substrate.md`; where this section and that file differ, `FORM-substrate.md` governs.
+
 **The layout: the established Python library layout, applied, not invented.** Sources: PyPA's packaging guide (src layout), PEP 8 (internal names take a leading underscore), pytest's "Good Integration Practices" (test layout), package by feature (Brown's package by component; Evans's Modules), and the split of a core library from its integrations, CLI and examples used by `opentelemetry-api`/`-sdk`/`-exporter-*`, `langchain-core`/`-community`/`-openai`, httpx, trio and pip.
 
 - **The package root** `src/substrate/` holds the public face and one package per part, nothing more:
   - `__init__.py`: the public API, re-exporting each part's public names and the library's errors.
-  - `_exceptions.py`: the library's error hierarchy, `SubstrateError` and the errors it raises, one private module re-exported from `__init__.py`, as httpx keeps its errors in `httpx/_exceptions.py` (requests `exceptions.py`, click `exceptions.py`, SQLAlchemy `exc.py`).
+  - `exceptions.py`: the library's error hierarchy, `SubstrateError` and the errors it raises, re-exported from `__init__.py` (requests `exceptions.py`, click `exceptions.py`, SQLAlchemy `exc.py`).
+  - `utils.py`: helpers several parts call.
   - `py.typed`.
   - `producer/`, `event/`, `bus/`, `view/`, `predicate/`, `trigger/`, `route/`, `termination/`, `topology/`, `record/`.
-- **Inside each part:** `__init__.py` states the part's public names in `__all__`; every other module is private, with a leading underscore, as trio's `_core`, httpx's `_client` and pip's `_internal` are. A part's errors, limits, ids and helpers live in its own private modules; the canonical encoding is part of `record/`.
-- **No catch-all module** — `limits`, `constants`, `names`, `utils`, `helpers`, `common`, `support`, `misc` — at the root or for several parts. Errors are the exception the established practice makes: one errors module for the library (`_exceptions.py`), and one per subpackage that has its own errors (`record/exceptions.py`, as SQLAlchemy's `orm/exc.py`). That is the junk-drawer anti-pattern: coincidental cohesion (Stevens, Myers, Constantine, *Structured Design*, 1974), against the Common Closure Principle (Martin) and information hiding (Parnas, 1972). A constant lives at module level in the module it configures (PEP 8); a helper lives with its callers.
+- **Inside each part:** `__init__.py` states the part's public names in `__all__`; each module is named plainly for the concern it holds (PEP 8). A leading underscore marks only what no caller outside the package imports. A part's errors, limits, ids and helpers live in its own private modules; the canonical encoding is part of `record/`.
+- **No catch-all module** — `limits`, `constants`, `names`, `utils`, `helpers`, `common`, `support`, `misc` — at the root or for several parts. Errors are the exception the established practice makes: one errors module for the library (`exceptions.py`), and one per subpackage that has its own errors (`record/exceptions.py`, as SQLAlchemy's `orm/exc.py`). That is the junk-drawer anti-pattern: coincidental cohesion (Stevens, Myers, Constantine, *Structured Design*, 1974), against the Common Closure Principle (Martin) and information hiding (Parnas, 1972). A constant lives at module level in the module it configures (PEP 8); a helper lives with its callers.
 - **What is not the library leaves the package:**
   - Examples: a top-level `examples/` folder in the repository, not installed.
   - The command line: its own package with a console-script entry point; `__main__.py` goes with it.
