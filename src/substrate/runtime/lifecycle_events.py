@@ -45,11 +45,14 @@ dict.
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Any, ClassVar
 
 from msgspec import UNSET, Struct, UnsetType
 
-from .._support.kinds import (
+from ..encoding import InvalidReason
+from ..event import ProducerRef
+from ..event.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,
@@ -62,10 +65,13 @@ from .._support.kinds import (
     RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
-    InvalidReason,
-    RunFailureReason,
 )
-from ..event import ProducerRef
+
+
+class RunFailureReason(StrEnum):
+    VIEW_FAILURE = "view_failure"
+    KERNEL_ERROR = "kernel_error"
+    STUCK_QUIESCENT = "stuck_quiescent"
 
 
 class Fingerprint(Struct, frozen=True):
