@@ -1,20 +1,38 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`RunResult` and the ambient reads of the run a coroutine executes in."""
+"""A run's status, phase and result, and the ambient reads of the run a coroutine is in."""
 
 from __future__ import annotations
 
 import contextvars
+from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
 
-from .._support.kinds import RunStatus
 from ..event import Event
 
 if TYPE_CHECKING:
     from .execution import Runtime
+
+
+class RunStatus(StrEnum):
+    INCOMPLETE = "incomplete"
+    PAUSED = "paused"
+    FINALISED = "finalised"
+    FAILED = "failed"
+
+
+class RunPhase(StrEnum):
+    RUNNING = "running"
+    PAUSED = RunStatus.PAUSED.value
+    FINALISED = RunStatus.FINALISED.value
+    FAILED = RunStatus.FAILED.value
+
+    @property
+    def is_terminal(self) -> bool:
+        return self in (RunPhase.FINALISED, RunPhase.FAILED)
 
 
 class RunResult(Struct, frozen=True):

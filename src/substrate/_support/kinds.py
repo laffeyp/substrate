@@ -18,7 +18,6 @@ and states the run boundary per run; building blocks B9 emits it and sets the st
 
 from __future__ import annotations
 
-import enum as _enum
 from enum import StrEnum
 
 from ..encoding import InvalidReason
@@ -41,6 +40,7 @@ from ..event.kinds import (
     VOCAB_VERSION,
     is_reserved,
 )
+from ..runtime.run_result import RunPhase, RunStatus
 
 __all__ = [
     "FAILURE_KINDS",
@@ -68,13 +68,6 @@ __all__ = [
 ]
 
 
-class RunStatus(StrEnum):
-    INCOMPLETE = "incomplete"
-    PAUSED = "paused"
-    FINALISED = "finalised"
-    FAILED = "failed"
-
-
 class RunFailureReason(StrEnum):
     VIEW_FAILURE = "view_failure"
     KERNEL_ERROR = "kernel_error"
@@ -84,14 +77,3 @@ class RunFailureReason(StrEnum):
 FAILURE_KINDS: frozenset[str] = frozenset(
     {PRODUCER_FAILED, INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, PRODUCER_EMITTED_INVALID}
 )
-
-
-class RunPhase(_enum.StrEnum):
-    RUNNING = "running"
-    PAUSED = RunStatus.PAUSED.value
-    FINALISED = RunStatus.FINALISED.value
-    FAILED = RunStatus.FAILED.value
-
-    @property
-    def is_terminal(self) -> bool:
-        return self in (RunPhase.FINALISED, RunPhase.FAILED)
