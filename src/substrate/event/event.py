@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The on-disk envelope and its sub-structures — the canonical home for the
-core data types (WORKING_AGREEMENT canonical home registry).
-
-Frozen msgspec Structs. The envelope field set is technical spec §3.4; the public
-signatures mirror technical spec §16. Frozen is load-bearing: it is how the runtime
-enforces input immutability "by construction" (F-PROD-3) — mutating a frozen Struct
-raises AttributeError (verified against msgspec 0.21.1).
-"""
+"""The Event, the references it carries, its envelope, and the Subscription that matches it."""
 
 from __future__ import annotations
 
