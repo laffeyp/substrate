@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Scripted draft and validate bodies, and the best-of-N topology the pattern tests run."""
+
 from collections.abc import AsyncIterator
 from typing import Any
 

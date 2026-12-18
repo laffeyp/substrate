@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Stub model Responders that raise or answer one text, and a helper that drains a body."""
+
 from __future__ import annotations
 
 import asyncio
