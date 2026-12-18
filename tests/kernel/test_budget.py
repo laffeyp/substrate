@@ -1,24 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel `Budget` primitive — Sprint 164 (initial), amended Sprint 166 (fold external F6).
-
-Additive kernel change: `producer_kind` accepts an optional `budget: Budget` kwarg.
-Sprint 164 stored the budget on the `ProducerKindReg` and exported `Budget` from
-`substrate.api`. Sprint 166 amends Budget to use a named `Cap` struct for its axes
-so the enforcement site reads `cap.limit` / `cap.reason` at every call site instead
-of positional-tuple access that hides which slot is which.
-
-Enforcement is a follow-on runtime sprint (roadmap v2 S1b); this test file covers
-registration only.
-
-Tests pin the additive + typed contract:
-- Existing producer_kind registrations (no budget) still work; ProducerKindReg.budget is
-  None by default.
-- A producer_kind with a Budget stores it verbatim on the ProducerKindReg.
-- A Budget can carry wall_seconds only, event_counts only, both, or neither.
-- Every Cap carries a named `limit` and a named `reason` — no positional tuples.
-- Budget and Cap are re-exported from substrate.api.
-"""
+"""Tests that a Producer Budget and its Caps reach the registration unchanged and are frozen."""
 
 from __future__ import annotations
 
