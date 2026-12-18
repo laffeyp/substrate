@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""SWE-bench predictions, pure and tested: forming the prediction (the three real fields, no
-invention), reading `resolved` off a report, reading the run report (asserting schema_version 2 so a
-harness bump fails loudly), and verifying our field-name constants against the installed swebench
-when present (the bridge-mapping discipline, executable).
-"""
+"""Writes SWE-bench predictions, reads the harness reports, and checks the harness key names."""
 
 import json
 from collections.abc import Mapping, Sequence
