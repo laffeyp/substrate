@@ -73,7 +73,7 @@ import msgspec
 from msgspec import UNSET, Struct
 
 from ..encoding import SafeCanonical, safe_raw, try_canonical
-from ..event import ProducerRef
+from ..event import Event, ProducerRef
 from ..event.kinds import is_reserved, lifecycle_schema
 from ..event.lifecycle import InvalidReason, LifecycleEvent, ProducerEmittedInvalidEvent
 
@@ -109,6 +109,16 @@ class ResolvedEvent:
     producer: ProducerRef | None
     recorded_payload: Any
     live_payload: Any
+
+    def recorded_event(self, seq: int, t: float) -> Event:
+        return Event(
+            seq=seq,
+            kind=self.kind,
+            schema=self.schema,
+            producer=self.producer,
+            t=t,
+            payload=self.recorded_payload,
+        )
 
 
 def resolve_pending(
@@ -373,14 +383,7 @@ New:
         return self.write_event(ResolvedEvent(kind, schema, producer, payload, payload))
 
     def write_event(self, resolved: ResolvedEvent) -> Event:
-        event = Event(
-            seq=self.next_seq,
-            kind=resolved.kind,
-            schema=resolved.schema,
-            producer=resolved.producer,
-            t=time.time(),
-            payload=resolved.recorded_payload,
-        )
+        event = resolved.recorded_event(self.next_seq, time.time())
         self._record.append(event)
         self.next_seq = event.seq + 1
         return event
@@ -448,6 +451,7 @@ None; the card changes no behavior.
 ## rules
 
 - 11: one method writes a frame, `def write_event(self, resolved: ResolvedEvent) -> Event:`.
+- 12: the Event that goes to the record is built in one place, `def recorded_event(self, seq: int, t: float) -> Event:`, for the Bus and for `append_at_rest`.
 - 14: each kind of message has its own function, and `resolve_pending` only chooses; a bad case returns first, `if not canonical.ok: return resolved`.
 - 16: the five values that were a tuple are a type, `class ResolvedEvent`; the choice of why an emission is refused is an enum, `InvalidReason.SCHEMA_VIOLATION`.
 - 17: the two payloads are named for what they are, `recorded_payload` and `live_payload`.

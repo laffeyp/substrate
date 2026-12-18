@@ -5,16 +5,17 @@ phase: 2
 pass_kind: architecture
 ---
 
-# Sprint 039 — substrate-ui's boot-scan test frames Events
+# Sprint 039 — substrate-ui's boot-scan test builds its frames with the helper
 
 ## scope
 
-In `../substrate-ui`, `tests/orchestration/registry/test_boot_scan_restart.py` gives `frame` an `Event`, not a dict, and imports `frame` from `substrate.record.framing`, where it is defined.
+In `../substrate-ui`, `tests/orchestration/registry/test_boot_scan_restart.py` builds its frames with `build_frame`, not with dicts given to `frame`. No file of substrate-ui then imports `frame` from `substrate.testing_support`.
 
 ## prerequisites
 
 - 031 (makes `frame` take an Event alone), and every substrate card of this pass that the deck orders before this one
-- 038 (the commit before this one in that worktree)
+- 041 (creates `tests/orchestration/support/record_frames.py`)
+- 042 (the commit before this one in that worktree)
 
 ## where this card runs
 
@@ -36,6 +37,7 @@ The second command prints `pass2` and the third prints nothing; otherwise stop. 
 - `../substrate/process/planning/2026-12-16-refactor-direction/pass-2/FORM.md`, §1 and gate 6
 - `WORKING_AGREEMENT.md`, "Build and verification commands"
 - `tests/orchestration/registry/test_boot_scan_restart.py`
+- `tests/orchestration/support/record_frames.py`
 
 ## signal contract
 
@@ -73,9 +75,9 @@ from support.ci_session import calculator_ci_session
 New:
 
 ```python
-from substrate import Decision, Event, RUN_STARTED, Runtime, TERMINATION_MATCHED
-from substrate.record.framing import frame
+from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
 from support.ci_session import calculator_ci_session
+from support.record_frames import build_frame
 ```
 
 **`tests/orchestration/registry/test_boot_scan_restart.py`**, lines 105–122 before the edit above. Old:
@@ -104,13 +106,9 @@ def _parked_record_bytes() -> bytes:
 New:
 
 ```python
-def _event(seq: int, kind: str, payload: dict) -> Event:
-    return Event(seq=seq, kind=kind, schema=f"{kind}@1", producer=None, t=0.0, payload=payload)
-
-
 def _parked_record_bytes() -> bytes:
     pause = {"decision": Decision.PAUSE_AWAIT_INPUT.value}
-    return frame(_event(0, RUN_STARTED, {})) + frame(_event(1, TERMINATION_MATCHED, pause))
+    return build_frame(0, RUN_STARTED, {}) + build_frame(1, TERMINATION_MATCHED, pause)
 ```
 
 ### Content assertions
@@ -128,7 +126,7 @@ Commit in `../substrate-ui`, through its hook:
 
 ```sh
 git add tests/orchestration/registry/test_boot_scan_restart.py
-git commit -m "pass 2, card 039: the boot-scan test frames Events"
+git commit -m "pass 2, card 039: the boot-scan test builds its frames with the helper"
 ```
 
 ## observation contract
@@ -137,13 +135,11 @@ None; the card changes no behavior.
 
 ## rules
 
-- 12: the test uses the library's `frame` from the module that defines it.
-- 14: one function builds the event and one the record's bytes.
-- 16: the test builds the real type, `Event(…)`.
+- 12: the test uses the helper card 041 made, and its own copy, a function inside a function, goes.
 
 ## done criteria
 
-The test passes on the new substrate and gives `frame` an Event.
+The test passes on the new substrate and builds no envelope dict.
 
 ## notes
 

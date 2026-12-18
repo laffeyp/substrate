@@ -158,7 +158,7 @@ No signature on the writing path accepts a dict.
 
 `canonical_bytes(event)` is `rfc8785.dumps(to_canonical_builtins(event))` (`encoding.py`), the pipeline the form names. The guards ask which fields the Event's type has, and msgspec gives them in `__struct_fields__`. `verify_line` keeps the other two imports.
 
-A dict given to `frame` now fails. One test of substrate-ui gives it one; card 039 changes that test.
+A dict given to `frame` now fails. Three tests of substrate-ui give it one: `test_lazy_turn_index.py`, `test_session_turn_numbering.py` and `test_boot_scan_restart.py`. Cards 041, 042 and 039 change them.
 
 `Any` stays imported in both files, for the frames `verify_line` and `recover` return and for the manifest.
 

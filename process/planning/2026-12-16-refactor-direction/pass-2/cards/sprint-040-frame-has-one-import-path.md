@@ -9,13 +9,13 @@ pass_kind: architecture
 
 ## scope
 
-`src/substrate/testing_support/assertions.py` no longer re-exports `frame`. Its one importer was a test of substrate-ui, which card 039 points at `substrate.record.framing`.
+`src/substrate/testing_support/assertions.py` no longer re-exports `frame`. Its importers are three tests of substrate-ui, which cards 041, 042 and 039 move to one helper that imports `frame` from `substrate.record.framing`.
 
 ## prerequisites
 
 - none in substrate
 
-Built before 038 and 039, with the other substrate cards.
+Built with the other substrate cards, before 038, 041, 042 and 039.
 
 ## context_files
 
@@ -81,7 +81,7 @@ None; the card changes no behavior.
 
 ## rules
 
-- 11: an import path with no importer is deleted; `frame` is on the face of `record/`.
+- 11: an import path that only tests outside the library use is deleted; `frame` is on the face of `record/`.
 
 ## done criteria
 
@@ -89,7 +89,7 @@ None; the card changes no behavior.
 
 ## notes
 
-`git grep -nE 'import frame|assertions import'` over substrate and substrate-ui finds one importer of `frame` from this module, `substrate-ui/tests/orchestration/registry/test_boot_scan_restart.py:106`. The module itself does not call it. `substrate_boundary.py` takes only `assert_event` and `assert_no_event`.
+`git grep -nP '\bframe(_envelope)?\(|import frame|frame as|framing'` over both worktrees finds three importers of `frame` from this module, all in `substrate-ui/tests/orchestration/`: `registry/test_boot_scan_restart.py:106`, `registry/test_lazy_turn_index.py:53` and `session/test_session_turn_numbering.py:17`. They fail from this commit until their cards are committed. The module itself does not call it. `substrate_boundary.py` takes only `assert_event` and `assert_no_event`.
 
 ## self-review checklist
 

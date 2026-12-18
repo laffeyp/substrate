@@ -1,6 +1,6 @@
-# Deck: context, and the closing cards; cards 091–109
+# Deck: context, and the closing cards; cards 091–110
 
-Form §4 and §5, §6 and §7 in the group's files, then the closing cards. The searches ran at `0e1cd2a3`, whose source is that of `67ae74b2`. Every source file and test of the group was read in full, and every card of `events` (001 to 040) and cards 054, 057, 058, 059 and 063 of `readers`. Cards 110–120 are unused.
+Form §4 and §5, §6 and §7 in the group's files, then the closing cards. The searches ran at `0e1cd2a3`, whose source is that of `67ae74b2`. Every source file and test of the group was read in full, and every card of `events` (001 to 040) and cards 054, 057, 058, 059 and 063 of `readers`. Cards 111–120 are unused.
 
 ## Concerns
 
@@ -114,6 +114,15 @@ and `runtime/run_manifest.py:38:25,38:33`, which go with the file. The four of `
 tests/orchestration/session/test_scripted_session_declaration.py:47:    return t.predicate(ctx), (t.input_builder(ctx) if t.predicate(ctx) else None)  # type: ignore[arg-type]
 ```
 
+### S8. Who patches, replaces or reads a member the cards change
+
+Over `src`, `tests`, `research`, `scripts` and the whole of substrate-ui outside `process/` and `_deprecated/`, `git grep -nP` was run for two things:
+
+- every function, method, field and class whose signature or type a card changes, private ones included: `_resume_bootstrap`, `_bootstrap`, `_run_name`, `evaluate_triggers`, `_firing`, `Firing`, `_fixed_factory`, `_producer_kind_reg`, `_lower`, `_lower_transform`, `_wire_kind`, `_on_kinds`, `TriggerReg`, `ProducerKindReg`, `RouteReg`, `Registrable`, `TriggerContext`, `_raw`, `Ctx(`, `.predicate`, `.input_builder`, `describe(`, `run_manifest`, `resolve_blob_payload`;
+- every `setattr(`, and every assignment to an attribute of `Runtime`, `Bus`, `Topology`, `Firing`, `Join`, `Ctx` or `RecordWriter`.
+
+One place replaces a member the cards change: `testing_support/runtime_faults.py:31–37`, `Runtime._resume_bootstrap` with its old arguments (110). In substrate-ui, S7's test is the only reader. Its tests that put a class in the place of `Runtime` stand in for `run`, whose signature does not change, and `test_lazy_turn_index.py:86` wraps `resolve_blob_payload`, whose arguments do not change.
+
 ## Every instance and its card
 
 | Instance | Card |
@@ -137,6 +146,7 @@ tests/orchestration/session/test_scripted_session_declaration.py:47:    return t
 | S6 `context.py` | 091 |
 | S6 `run_manifest.py` | 104 |
 | S7 | 109 |
+| S8 `testing_support/runtime_faults.py` | 110 |
 | `record/record_reader.py`, the return type of `resolve_blob_payload`, and `docs/api.md:424` | 105 |
 | `view/definition.py:22` | 106 |
 | gate 4 | 107 |
@@ -160,6 +170,7 @@ A file is finished by the last card named.
 | `trigger/context.py` | 091, 100 |
 | `examples/code_evolution.py`, `examples/research_sweep.py` | 093 |
 | `topologies/best_of_n/topology.py`, `topologies/code_review/topology.py` | 094 |
+| `testing_support/runtime_faults.py` | 110 |
 | `record/record_reader.py` | 105 |
 | `view/definition.py` | 106 |
 | `pyproject.toml` | 107 |
@@ -175,7 +186,7 @@ A file is finished by the last card named.
 
 ## Order
 
-**091 to 104 by number, after the substrate cards of `events`. Then `readers` is merged. Then 105 to 108 by number. Last, in `../substrate-ui`, 038 and 039 of `events` and then 109.**
+**091 to 102 by number, then 110, 103 and 104, after the substrate cards of `events`. Then `readers`, 051 to 064, is merged. Then 105 to 108 by number. Last, in `../substrate-ui`, 038, 041, 042 and 039 of `events` and then 109.**
 
 | Card | What it does | Depends on |
 | --- | --- | --- |
@@ -191,13 +202,14 @@ A file is finished by the last card named.
 | 100 | `TriggerContext` goes | 099 |
 | 101 | the registration of a Producer and a Route names its types | 098 |
 | 102 | `Topology.describe` | 101; 002 |
-| 103 | the Runtime builds `RunStarted` from it | 098, 102; 028 |
+| 110 | holding a resumed run's start passes on its arguments | none |
+| 103 | the Runtime builds `RunStarted` from it | 098, 102, 110; 028 |
 | 104 | `run_manifest.py` goes | 103 |
 | 105 | `resolve_blob_payload` returns `object` | 016, 020, 054 |
 | 106 | `ViewShape.value` returns `object` | 100; 017 |
 | 107 | `ANN401` is on | every card that takes a finding |
-| 108 | the registry names what moved | 104, 106, and all of `events` |
-| 109 | substrate-ui's declaration test builds a `Ctx` | 098, 100; 038, 039 |
+| 108 | the registry names what moved | 104, 106, 064, and all of `events` |
+| 109 | substrate-ui's declaration test builds a `Ctx` | 098, 100; 038, 041, 042, 039 |
 
 ### The parallel changes, and the card that ends each
 
@@ -214,14 +226,12 @@ A file is finished by the last card named.
 - `docs/api.md`: this group changes lines 29, 223 and 424; card 063 of `readers` changes 229–233 and 440, card 017 of `events` line 504.
 - `topology/registration.py:36` is card 059's. No card here quotes it.
 - `topology/definition.py` names no `ProducerShape`, which card 059 makes generic, so cards 101 and 102 hold before and after the merge.
-- The commit hook of substrate-ui counts abbreviated names over both repositories. No card here adds one.
+- The commit hook of substrate-ui counts abbreviated names over both repositories. No card here adds one: every name the new code of cards 091 to 104, 109 and 110 declares was read against `scripts/abbreviations.json`. The two new names that came near it are written out, `positional` and `named` in card 110, and `__doc__` is not used in card 102.
 - substrate-ui's `test_scripted_session_declaration.py` fails from card 091 until card 109.
 
 ## Open points
 
-None is left without a card. One point of the form was wrong against the code, and the cards follow the form's design:
-
-1. **A third builder of a raw context.** Form §4 says that outside the library only `tests/topology/test_joins.py` builds one, and gate 6 lets only the substrate-ui tests named in §1 change. `substrate-ui/tests/orchestration/session/test_scripted_session_declaration.py:43–47` makes an object with `event`, `views` and `staged` and calls a registered Trigger's `predicate` and `input_builder` with it. Once the registered Predicate is the Trigger's own `when`, the test cannot pass as it stands. Card 109 changes it, by the rule that a test of a form that goes changes with it. §4 and gate 6 need its name.
+None. The form as of `f52d83e5` names substrate-ui's `test_scripted_session_declaration.py` in §4 as the second test that builds a context, and gate 6 lets it change; card 109 changes it.
 
 ## What differs from today, in cases neither repository has
 

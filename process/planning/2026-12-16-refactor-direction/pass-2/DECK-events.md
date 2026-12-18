@@ -1,6 +1,6 @@
-# Deck: events, cards 001–040
+# Deck: events, cards 001–042
 
-Form §1, §2 and §3, and §6 and §7 in the group's files. The code is branch `pass2` at `2ffa17b3`, whose source is that of `67ae74b2`. Every source file and test of the group was read in full. Cards 041–050 are unused.
+Form §1, §2 and §3, and §6 and §7 in the group's files. The code is branch `pass2` at `2ffa17b3`, whose source is that of `67ae74b2`. Every source file and test of the group was read in full. Cards 043–050 are unused.
 
 ## Concerns
 
@@ -125,7 +125,22 @@ Tests that give `Record.events`, by way of a projection, a frame without `schema
 
 ### S10. `frame` through `testing_support`
 
-`git grep -nE 'frame as frame|import frame' -- src tests research scripts` gives `src/substrate/record/__init__.py:14` and `src/substrate/testing_support/assertions.py:13`. In substrate-ui, outside `process/` and `_deprecated/`, `tests/orchestration/registry/test_boot_scan_restart.py:106` is the one importer of the second, and gives `frame` a dict at line 109.
+`git grep -nE 'frame as frame|import frame' -- src tests research scripts` gives `src/substrate/record/__init__.py:14` and `src/substrate/testing_support/assertions.py:13`.
+
+`git grep -nP '\bframe(_envelope)?\(|import frame|frame as|framing' -- .` over the whole substrate-ui worktree. The Python hits outside `process/` and `_deprecated/`:
+
+```
+tests/orchestration/registry/test_boot_scan_restart.py:106,108,109,120
+tests/orchestration/registry/test_lazy_turn_index.py:53,75
+tests/orchestration/session/test_session_turn_numbering.py:17,72
+tests/orchestration/session/test_model_thinking.py:14    prose in a docstring
+```
+
+The other hits are prose, logs, record data and TypeScript about other frames. The three tests import `frame` from `substrate.testing_support.assertions` and give it dicts.
+
+### S11. The other removed or changed names, in substrate-ui
+
+`git grep -nP` over the Python, TypeScript, TOML and JSON files outside `process/` and `_deprecated/`, for `from_envelope`, `build_envelope`, `append_envelope`, `Lifecycle(`, `FailureTerminal`, `matched_payload`, `finalisation_payloads`, `kernel_error_terminal`, `stuck_quiescent_terminal`, `kind_by_instance`, `parent_by_instance`, `_producer_task`, `_kernel_error`, `InvalidReason`, `submit_emission`, `resolve_pending`, `enqueue_control_event`, `opening_frames`, `OpeningFrame`, `fold_views`, `run_manifest`, `producer_input`, `RecordWriter`, `cancel_reasons`, `frame_payload`, `SafeCanonical`, `try_canonical`, `to_canonical_builtins`, `canonical_bytes`, `safe_raw`, `offload_payload`: only `from_envelope`, in the four lines of S1. `append_event` there is substrate-ui's own method. `view_at`, `decisions_between` and `live_instances` are called as before and give the same values.
 
 ## Every instance and its card
 
@@ -143,7 +158,9 @@ Tests that give `Record.events`, by way of a projection, a frame without `schema
 | S1 `docs/architecture/topology-and-runtime.md:44` | 034 |
 | S1 `test_runtime_liveness.py:145` | 037; its behavior is covered by 036 |
 | S1 substrate-ui `test_turn_state_advance.py:161,204,210,219` | 038 |
-| S10 substrate-ui `test_boot_scan_restart.py:106–118` | 039 |
+| S10 substrate-ui `test_lazy_turn_index.py:53,62–75` | 041 |
+| S10 substrate-ui `test_session_turn_numbering.py:17,62–72` | 042 |
+| S10 substrate-ui `test_boot_scan_restart.py:105–122` | 039 |
 | S10 `testing_support/assertions.py:13` | 040 |
 | S2 `runtime/lifecycle_events.py`, and `test_vocabulary_parity.py` | 002, 003 |
 | S2 `run_checks.py`, `pipeline.py` | 004 |
@@ -224,13 +241,16 @@ A file is finished by the last card named.
 | `tests/runtime/test_robustness_ingestion.py` | 033 |
 | `tests/runtime/test_runtime_liveness.py` | 007, 037 |
 | substrate-ui `tests/orchestration/session/test_turn_state_advance.py` | 038 |
+| substrate-ui `tests/orchestration/support/record_frames.py`, new | 041 |
+| substrate-ui `tests/orchestration/registry/test_lazy_turn_index.py` | 041 |
+| substrate-ui `tests/orchestration/session/test_session_turn_numbering.py` | 042 |
 | substrate-ui `tests/orchestration/registry/test_boot_scan_restart.py` | 039 |
 
 Three tests and a helper that `CHUNKS.md` does not list: `tests/record/projections/test_narrate.py` (010), `tests/record/projections/test_graph.py` (011), `tests/runtime/test_resume.py` (022), and the new `tests/record/frames.py` (010).
 
 ## Order
 
-**001 to 029 by number, then 035, 030, 031, 032, 033, 034, 036, 037, 040; then, in `../substrate-ui`, 038 and 039.** The table is in that order. Cards 038 and 039 are committed in the substrate-ui worktree, on its branch `pass2`, after the substrate cards. They may wait until the cards of `context` are built as well; substrate-ui's two tests fail from card 031 until they are committed.
+**001 to 029 by number, then 035, 030, 031, 032, 033, 034, 036, 037, 040; then, in `../substrate-ui`, 038, 041, 042 and 039.** The table is in that order. The last four are committed in the substrate-ui worktree, on its branch `pass2`, after the substrate cards. They may wait until the cards of `context` are built as well. Until they are committed, the three tests that frame a dict fail from card 031, and the turn-state test from card 037.
 
 | Card | What it does | Depends on |
 | --- | --- | --- |
@@ -273,7 +293,9 @@ Three tests and a helper that `CHUNKS.md` does not list: `tests/record/projectio
 | 037 | `Event.from_envelope` goes | 007, 016, 017, 026, 032, 036 |
 | 040 | `testing_support` does not re-export `frame` | none |
 | 038 | substrate-ui's turn-state test decodes with msgspec | 037 |
-| 039 | substrate-ui's boot-scan test frames Events | 031, 038 |
+| 041 | one helper builds the frames substrate-ui's tests write; the lazy-index test uses it | 031, 038, 040 |
+| 042 | substrate-ui's turn-numbering test uses it | 041 |
+| 039 | substrate-ui's boot-scan test uses it | 041, 042 |
 
 ### The parallel changes, and the card that ends each
 
@@ -296,7 +318,7 @@ Three tests and a helper that `CHUNKS.md` does not list: `tests/record/projectio
 
 ## Open points
 
-None. The form as of `bb3f75e3` settles `Event.from_envelope`: it goes (037), and the tests that used it or gave `frame` a dict change (037, 038, 039).
+None. The form as of `bb3f75e3` settles `Event.from_envelope`: it goes (037), and the tests that used it or gave `frame` a dict change (037, 038, 041, 042, 039).
 
 ## Where the form did not match the code, and what the cards do
 
@@ -308,6 +330,7 @@ None. The form as of `bb3f75e3` settles `Event.from_envelope`: it goes (037), an
 
 - The four functions of `run_finalisation.py` are `build_termination_matched`, `build_finalisation`, `build_kernel_error_finalised` and `build_stuck_quiescent_finalised`. Ground: the form has them renamed for what they return; rule 17, functions are verbs.
 - The Bus's one writing method is `write_event`. It returns the Event it appended, with the recorded payload, and `append_event` puts the live payload in. Ground: form §2, "appends it to the record and returns it".
+- `ResolvedEvent.recorded_event(seq, t)` builds the Event that goes to the record, for the Bus and for `append_at_rest`. Ground: rule 12.
 - `resolve_lifecycle` is public in `payload_resolution.py`. Ground: `RunTerminator` and `append_at_rest` write lifecycle events outside the append cycle and need the same form.
 - `CanonicalValue` names the type `to_canonical_builtins` returns. Ground: form §7, case 1; technical spec §4.2 lists the values.
 - After card 031 `frame` encodes with `canonical_bytes`, which is `rfc8785.dumps(to_canonical_builtins(event))`, and its guards read the fields of the Event's type. Ground: form §1 names that pipeline; rule 12.

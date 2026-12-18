@@ -268,19 +268,6 @@ def _restate_pause(recorded: list[Event], root: Path) -> ResolvedEvent:
     )
 
 
-def _append(record: RecordWriter, seq: int, resolved: ResolvedEvent) -> None:
-    record.append(
-        Event(
-            seq=seq,
-            kind=resolved.kind,
-            schema=resolved.schema,
-            producer=resolved.producer,
-            t=time.time(),
-            payload=resolved.recorded_payload,
-        )
-    )
-
-
 def append_at_rest(record_root: str | Path, event: object) -> int:
     external = ExternalEvent(event, "at_rest")
     canonical = external.validate()
@@ -309,7 +296,7 @@ def append_at_rest(record_root: str | Path, event: object) -> int:
                 live_payload=canonical.builtins,
             )
             for seq, resolved in enumerate([*opening, added, pause], start=first_seq):
-                _append(record, seq, resolved)
+                record.append(resolved.recorded_event(seq, time.time()))
         finally:
             record.close()
     finally:
@@ -336,8 +323,8 @@ None; the card changes no behavior.
 
 ## rules
 
-- 12: the opening of the next run is the recorded one changed by msgspec, `msgspec.structs.replace(previous, run_id=…, previous_run_id=previous.run_id, …)`.
-- 14: each step has its name, `_refuse_unless_at_rest`, `_open_next_run`, `_restate_pause`, `_append`; a bad case raises first.
+- 12: the opening of the next run is the recorded one changed by msgspec, `msgspec.structs.replace(previous, run_id=…, previous_run_id=previous.run_id, …)`; each recorded Event is built by the method the Bus uses, `resolved.recorded_event(seq, time.time())`.
+- 14: each step has its name, `_refuse_unless_at_rest`, `_open_next_run`, `_restate_pause`; a bad case raises first.
 - 16: the record is decoded once, where it is read, `[msgspec.convert(frame, Event) for frame in recover_and_read(root)]`.
 - 19: the lock and the writer are given back in `finally`, as they were.
 

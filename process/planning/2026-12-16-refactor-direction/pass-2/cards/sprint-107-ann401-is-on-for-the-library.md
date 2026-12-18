@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- every card that takes an `ANN401` finding: 008, 009, 012, 016, 017, 018, 019, 020, 023, 027, 028, 032 of `events`; 053 to 062 of `readers`; 091, 101, 104, 105, 106 of this group
+- every card that takes an `ANN401` finding: 008, 009, 012, 016, 017, 018, 019, 020, 023, 027, 028, 032 of `events`; 053 to 062 and 064 of `readers`; 091, 098, 101, 104, 105, 106 of this group
 
 ## context_files
 
@@ -58,6 +58,21 @@ New:
 
 ```toml
   "RUF006", "ASYNC210", "ASYNC230", "ASYNC251", "PT011", "ANN401",
+```
+
+**`pyproject.toml`**, the comment at the top of `[tool.ruff.lint.per-file-ignores]`. Old:
+
+```toml
+# research are not packages, and they import inside functions on purpose. The codes after N818 in these
+# three trees name findings that are still there.
+```
+
+New:
+
+```toml
+# research are not packages, and they import inside functions on purpose. The codes from N818 to PT011
+# in these three trees name findings that are still there. ANN401 is off outside the library: in these
+# trees, in conftest.py and in the nine packages that are to leave it.
 ```
 
 **`pyproject.toml`**, in `[tool.ruff.lint.per-file-ignores]`. Old:

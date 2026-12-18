@@ -83,16 +83,15 @@ from ..trigger import (
 New:
 
 ```python
-from ..event import (
-    Event,
+from ..event import Event, Subscription as _Subscription
+from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved
+from ..event.lifecycle import (
     Fingerprint,
     ProducerKindManifest,
     RouteManifest,
-    Subscription as _Subscription,
     TopologyManifest,
     TriggerManifest,
 )
-from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved
 from ..exceptions import RegistrationError
 from ..producer.definition import EmbeddedShape, Producer as _Producer
 from ..route import Route as _Route
@@ -243,11 +242,16 @@ New:
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Annotated, Any
 
-from msgspec import Struct
+from msgspec import Meta, Struct
 
-from substrate.event import Fingerprint, RouteManifest, TopologyManifest, TriggerManifest
+from substrate.event.lifecycle import (
+    Fingerprint,
+    RouteManifest,
+    TopologyManifest,
+    TriggerManifest,
+)
 from substrate.producer.definition import Producer
 from substrate.producer.embedded import Embedded
 from substrate.route import Route, Slot
@@ -261,9 +265,7 @@ class Ping(Struct, frozen=True):
 
 
 class Pong(Struct, frozen=True):
-    __doc__ = "The answer to a Ping."
-
-    n: int
+    n: Annotated[int, Meta(description="the number the Ping held")]
 
 
 async def serve(_: None, /) -> AsyncIterator[Ping]:
@@ -400,7 +402,7 @@ The fingerprint is the `__qualname__` of the registered factory, which `_fixed_f
 
 `Topology.termination` was `Any`. Every caller in `src` passes a `TerminationPolicy` or nothing, `TopologyBuilder` holds `TerminationPolicy | None`, and substrate-ui's `SessionConfig.termination` has that type.
 
-`msgspec.json.schema` takes a Struct's `__doc__` as its `description` (`msgspec/_json_schema.py`, `_get_doc`); the record leaves it out. The test sets `__doc__` by name in the class body, because the commit hook's `strip_comments.py --check` refuses a docstring below the top of a file. The schema of a Struct sits under `$defs` by its name. A field that is itself called `description` is left out of `properties` too, as it is today; changing that would change records.
+`msgspec.json.schema` writes a `description` from a Struct's docstring and from a field's `Meta(description=...)`; the record leaves both out. The test uses `Meta`: msgspec's `inspect.py` copies its `description` into the field's JSON schema, and `_json_schema.py` merges that into the field's entry. A docstring would be refused by the commit hook's `strip_comments.py --check`, and `__doc__` set by name by substrate-ui's `scripts/check_names.py`, which reads this repository too and counts `doc` as an abbreviation. The schema of a Struct sits under `$defs` by its name. A field that is itself called `description` is left out of `properties` too, as it is today; changing that would change records.
 
 ## self-review checklist
 

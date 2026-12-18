@@ -147,7 +147,7 @@ from ..event import Event
 from ..exceptions import FsyncError, RegistrationError
 ```
 
-**`src/substrate/runtime/execution.py`**, line 201 before the edit above, in `_bootstrap`. Old:
+**`src/substrate/runtime/execution.py`**, lines 200–201 before the edit above, in `_bootstrap`. Old:
 
 ```python
     def _bootstrap(self, reg: Registration) -> None:

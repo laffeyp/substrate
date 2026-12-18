@@ -14,6 +14,7 @@ In `process/WORKING_AGREEMENT.md`, the rows of the canonical home registry that 
 ## prerequisites
 
 - 034, 037 and the other cards of `events`
+- 064 (of `readers`; deletes `ContextBody`)
 - 104, 106 (end this group's changes to the library)
 
 ## context_files
@@ -38,7 +39,7 @@ In `process/WORKING_AGREEMENT.md`, the rows of the canonical home registry that 
 
 ### Invariants
 
-- No row outside the fourteen below changes.
+- No row outside the fifteen below changes.
 
 ## artifact contract
 
@@ -76,6 +77,18 @@ New:
 
 ```
 | The twelve lifecycle Structs (`RunStarted`, `TriggerFired`, `InputBuildFailed`, `ProducerStarted`, `ProducerEmittedInvalidEvent`, `ProducerCompleted`, `ProducerFailed`, `ProducerCancelled`, `InjectionApplied`, `PredicateQuarantined`, `TerminationMatched`, `RunFinalised`), their union `LifecycleEvent`, and `LIFECYCLE_STRUCT_BY_KIND` | `substrate/event/lifecycle.py` | Frozen msgspec Structs, one per kind in `event/kinds.py`'s `LIFECYCLE_KINDS`, each naming its reserved wire kind. Code that records a lifecycle event builds its Struct. `substrate/runtime/lifecycle_events.py` re-exports them for importers outside the library. |
+```
+
+Line 61. Old:
+
+```
+| Typed topology declaration (`Body`/`ContextBody`, `Producer[In,Out]`,
+```
+
+New:
+
+```
+| Typed topology declaration (`Body`, `Producer[In,Out]`,
 ```
 
 Line 62. Old:
@@ -218,7 +231,7 @@ Line 131, deleted with its line end:
 
 ### Content assertions
 
-- `sh -c '! sed -n "/^## Canonical home registry$/,/^## Canonical home registry — daily driver$/p" process/WORKING_AGREEMENT.md | grep -nE "build_envelope|run_manifest|TriggerContext|.Lifecycle.,|ready_in|matched_payload|kernel_error_terminal|kernel-error text"'`
+- `sh -c '! sed -n "/^## Canonical home registry$/,/^## Canonical home registry — daily driver$/p" process/WORKING_AGREEMENT.md | grep -nE "build_envelope|ContextBody|run_manifest|TriggerContext|.Lifecycle.,|ready_in|matched_payload|kernel_error_terminal|kernel-error text"'`
 - `sh -c 'test "$(grep -c "substrate/event/lifecycle.py" process/WORKING_AGREEMENT.md)" = 4'`
 - `sh -c 'test "$(grep -c "lifecycle_events" process/WORKING_AGREEMENT.md)" = 1'`
 
@@ -241,9 +254,9 @@ No row of the registry names a path or a name this pass took away.
 
 ## notes
 
-Fourteen rows change: thirteen are edited and one is deleted. Where the old text is part of a row, only that part is quoted; it is on one line and occurs once in the file.
+Fifteen rows change: fourteen are edited and one is deleted. Where the old text is part of a row, only that part is quoted; it is on one line and occurs once in the file.
 
-The row of the typed declaration, line 61, names `Ctx` at `substrate/trigger/context.py`, which is right, and is left alone though its second half is out of date. So are the rows of code this pass did not move. `lifecycle_events` stays in one row, as the path that re-exports.
+The row of the typed declaration, line 61, loses `ContextBody` and nothing else, though its second half is out of date. Rows of code this pass did not move are left alone. `lifecycle_events` stays in one row, as the path that re-exports.
 
 Historical sections of the file, the authorization log above all, keep the old names.
 

@@ -1,6 +1,6 @@
 # Deck: readers
 
-Cards 051 to 063, written against `2ffa17b3`, whose `src/` and `tests/` are those of `67ae74b2`. No card depends on a card of `events`.
+Cards 051 to 064, written against `2ffa17b3`, whose `src/` and `tests/` are those of `67ae74b2`. No card depends on a card of `events`.
 
 ## Concerns
 
@@ -72,6 +72,8 @@ view/standard.py:106:24 value
 - `termination/policy.py:22`, `TermContext.event: Any`: a field, so `ANN401` does not see it. `completed` reads it. Card 057.
 - `producer/embedded.py:103`, `exports: Mapping[type, Any]`: `Any` inside a type. `EmbeddedSubstrate` names the real one. Card 061.
 - `docs/api.md:230` and `:440`, the signatures of `completed` and `terminal_output`. Card 063.
+- `record/projections/summary.py:29`, the blind `except` of `terminal_output`, a function card 056 rewrites (rule 19). Card 056.
+- `producer/__init__.py:7,18`, the two lines that export `ContextBody`. `git grep -nw ContextBody -- src tests research scripts` finds these two and the class. In substrate-ui only planning documents name it. Card 064.
 
 ## Cards
 
@@ -85,13 +87,16 @@ view/standard.py:106:24 value
 | 056 | terminal-output-returns-object | finish | `record/projections/summary.py`, `tests/record/projections/test_summary.py` (new) | none |
 | 057 | termination-context-event-type | finish | `termination/policy.py` | none |
 | 058 | completed-takes-the-termination-context | finish | `predicate/definition.py` | 057 |
-| 059 | producer-shapes-generic | finish | `producer/definition.py`, `topology/registration.py` (line 36) | none |
+| 059 | producer-shapes-generic | retype | `producer/definition.py`, `topology/registration.py` (line 36) | none |
 | 060 | on-failure-generic | finish | `producer/failure.py` | none |
 | 061 | embedded-signature-types | finish | `producer/embedded.py` | none |
 | 062 | standard-view-value-types | finish | `view/standard.py` | none |
 | 063 | api-reference-types | docs | `docs/api.md` | 056, 058 |
+| 064 | context-body-goes | remove | `producer/definition.py`, `producer/__init__.py` | 059 |
 
-Build order: the order of the numbers. No file is changed by two cards.
+Build order: the order of the numbers. One file is changed by two cards: `producer/definition.py`, by 059 and then 064.
+
+Card 061 changes only the signature of `_inner_root_from_input`. Its test for a callable `get` stays, since an author's own Struct that defines `get` passes it today.
 
 ## Coverage
 
@@ -101,21 +106,23 @@ Build order: the order of the numbers. No file is changed by two cards.
 | `cli/utils.py` | 95 | 051 |
 | `cli/validate.py` | 42, 48 | 052 |
 | `predicate/definition.py` | 27 | 058 |
-| `producer/definition.py` | 26, 31 | 059 |
+| `producer/__init__.py` | 7, 18 | 064 |
+| `producer/definition.py` | 26 | 064 |
+| `producer/definition.py` | 31 | 059 |
 | `producer/embedded.py` | 37, 100, 103, 104, 139, 203 | 061 |
 | `producer/failure.py` | 23 | 060 |
 | `record/blobstore.py` | none | needs none |
 | `record/inputs.py` | 16 | 053 |
 | `record/live.py` | none | needs none |
 | `record/projections/divergence.py` | 37 (2), 77 (2), 140, 147 (2), 163, 165, 189 (3), 190, 195 (2), 208 (2) | 055 |
-| `record/projections/summary.py` | 26, 32 | 056 |
+| `record/projections/summary.py` | 26, 29, 32 | 056 |
 | `record/record_reader.py` | 48, 131, 135 (parameter) | 054 |
-| `record/record_reader.py` | 135 (return type) | no card: open point 1 |
+| `record/record_reader.py` | 135 (return type) | 105, of `context` |
 | `record/replay.py` | none | needs none |
 | `record/sidecar.py` | none | needs none |
 | `route/route.py` | 29 | 053 |
 | `termination/policy.py` | 22, 56 | 057 |
-| `view/definition.py` | 22 | no card: open point 2 |
+| `view/definition.py` | 22 | 106, of `context` |
 | `view/standard.py` | 76, 106 | 062 |
 
 The four files that need no card: `uv run --locked --extra dev --python 3.12 ruff check --select ANN401 src/substrate/record/blobstore.py src/substrate/record/live.py src/substrate/record/replay.py src/substrate/record/sidecar.py` returns 0, and `grep -F '"substrate."'` on the same four finds nothing. Each was read in full. Where they name `Any`, it stands inside `dict[str, Any]` for a frame or a sidecar line as written, which §7 leaves.
@@ -128,13 +135,14 @@ The four files that need no card: `uv run --locked --extra dev --python 3.12 ruf
 
 ## Open points, left to the supervisor
 
-1. **`record/record_reader.py:135`, the return type of `resolve_blob_payload`.** §7 case 4 makes it `object`. `runtime/external_event.py:87` is `dict(resolve_blob_payload(opening["payload"], root))`, and `mypy` refuses `dict` of an `object`. The file is in `events`, and §2 has that line decode a `RunStarted`. Once it does, one line closes the finding: `-> Any:` to `-> object:`, and `docs/api.md:424` with it.
-2. **`view/definition.py:22`, `ViewShape.value() -> Any`.** With `object`, `topology/join.py:42` fails: it passes the value to `_select`, which takes `Iterable[Mapping[str, Any]]`. The file is in `context`, and §4 has `Join.group` read a `Ctx` instead. Once it does, one line closes the finding: `def value(self) -> object: ...`. §7 case 3 would make the Protocol generic, which reaches `registration.py`, `run_start.py`, `provenance.py`, `context.py` and `performance.py`. The form leaves `ViewShape` to pass 3, so it does not decide between the two.
+1. **`verify_line` in `record/framing.py:60` lets errors outside `SubstrateError` through.** It calls `rfc8785.dumps` outside its `try`. A line whose damage makes a lone surrogate parses, because `json.loads` decodes bytes with `surrogatepass`, and then raises `rfc8785.CanonicalizationError`, a `ValueError`. `recover` and `read_record` catch only `TornFrameError` and `CRCMismatchError`, so they raise it bare, with no segment or line named. Card 056 catches `ValueError` for this reason. The file belongs to `events`.
+2. **`ContextBody` in the vocabulary:** the definition of Body in `process/signals/0.8.json:214` names it, and no card changes that file. Card 108 of `context` takes it out of the registry row, `process/WORKING_AGREEMENT.md:61`. The technical and product specs are for pass 6.
 
-Both lines fit a closing card, which runs after the merge. Without them gate 4 fails on two findings.
+The two findings this deck left open, the return types of `resolve_blob_payload` and `ViewShape.value`, are settled by §7 and carded by `context` as 105 and 106.
 
 ## Settlements
 
 - A record source is written `Path | str | Iterable[dict[str, Any]]` in place, with no alias. Ground: `Record.of`, `replay` and `view_at` write it so.
 - `on_failure` has one type for the body's events and the failure event. Ground: the failure event must be in the Producer's `emits`, so it is one of the events the body yields.
-- `ContextBody` is made generic, not deleted, though nothing uses it. Ground: §7 case 3, and the technical spec §16 names it.
+- `ContextBody` is deleted. Ground: §7 and rule 11; nothing in either repository uses it.
+- `terminal_output` catches `OSError`, `SubstrateError` and `ValueError`. Ground: rule 19, and the errors `read_record` raises for a bad record, listed in card 056.

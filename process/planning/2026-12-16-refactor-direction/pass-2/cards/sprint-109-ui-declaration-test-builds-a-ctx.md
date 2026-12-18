@@ -14,7 +14,7 @@ In `../substrate-ui`, `tests/orchestration/session/test_scripted_session_declara
 ## prerequisites
 
 - 098 (a registered Predicate and input take a `Ctx`) and 100 (`Ctx` has its one constructor), and every substrate card of this pass that the deck orders before this one
-- 038, 039 (of `events`; the commits before this one in that worktree)
+- 038, 041, 042, 039 (of `events`, in that order; the commits before this one in that worktree)
 
 ## where this card runs
 
@@ -133,7 +133,7 @@ The test passes on the new substrate.
 
 ## notes
 
-The form says that outside the library only `tests/topology/test_joins.py` of substrate builds a context. This test does too: it makes an object with `event`, `views` and `staged` and calls `t.predicate` with it. That worked because the registered Predicate was a wrapper which built the `Ctx`. The registered Predicate is now the Trigger's own `when`, as form §4 has it, and reads `c.event.turn_index`, which the made-up event does not have. The test of a removed form changes, as the tests of `from_envelope` did.
+Form §4 names this test as one of the two outside the library that build a context, and gate 6 lets it change. It makes an object with `event`, `views` and `staged` and calls `t.predicate` with it. That worked because the registered Predicate was a wrapper which built the `Ctx`. The registered Predicate is now the Trigger's own `when`, as form §4 has it, and reads `c.event.turn_index`, which the made-up event does not have. The test of a removed form changes, as the tests of `from_envelope` did.
 
 `trigger.on` is `Returned`, the first of the Trigger's two event types, so a `Park` payload is decoded as a `Returned`, with its extra field left out, as it is in a run.
 

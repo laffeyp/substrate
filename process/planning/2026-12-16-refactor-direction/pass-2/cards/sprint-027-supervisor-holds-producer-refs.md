@@ -102,7 +102,8 @@ class ProducerSupervisor:
         self.began: set[str] = set()
 
     def live_instances(self) -> dict[str, str]:
-        return {instance: live.kind for instance, live in self.producer_by_instance.items()}
+        live = list(self.producer_by_instance.items())
+        return {instance: producer.kind for instance, producer in live}
 
     def flush_scheduled(self) -> None:
         bus = self._bus
@@ -114,12 +115,18 @@ class ProducerSupervisor:
             self.tasks.add(task)
             self.task_by_instance[instance] = task
             self.producer_by_instance[instance] = producer
-            task.add_done_callback(partial(self._forget, producer))
+            task.add_done_callback(partial(self._settle, producer))
+
+    def _settle(self, producer: ProducerRef, task: asyncio.Task[None]) -> None:
+        if task.cancelled() and producer.instance not in self.began:
+            self._record_never_began(producer)
+        self._forget(producer, task)
+
+    def _record_never_began(self, producer: ProducerRef) -> None:
+        self._bus.inbox.put_nowait(ProducerStarted(producer=producer))
+        self._bus.inbox.put_nowait(self._cancellation(producer))
 
     def _forget(self, producer: ProducerRef, task: asyncio.Task[None]) -> None:
-        if task.cancelled() and producer.instance not in self.began:
-            self._bus.inbox.put_nowait(ProducerStarted(producer=producer))
-            self._bus.inbox.put_nowait(self._cancellation(producer))
         self.began.discard(producer.instance)
         self.tasks.discard(task)
         self.task_by_instance.pop(producer.instance, None)
@@ -271,7 +278,7 @@ None; the card changes no behavior.
 ## rules
 
 - 12: `asyncio.timeout(None)` is the timer that never fires, `Counter` counts, `partial` binds the Producer, and `asdict` makes the public dict.
-- 14: running, submitting, failing and forgetting are each a function; the body of `_run_producer` names them, `inbox.put_nowait(_over_wall_cap(producer, wall_cap))`.
+- 14: running, submitting, failing, recording and forgetting are each a function; the callback `_settle` names its two steps, `_record_never_began` and `_forget`; the body of `_run_producer` names them, `inbox.put_nowait(_over_wall_cap(producer, wall_cap))`.
 - 16: one `ProducerRef` for each instance takes the place of two tables of its parts, `self.producer_by_instance[instance] = producer`; a cancel's reason is the event it becomes.
 - 17: `_run_producer` and `_submit_emissions` are verbs for what they do.
 - 19: the broad `except` is the old one with its reason; cancellation is recorded and raised again.
@@ -285,7 +292,7 @@ The module builds no lifecycle dict, and the cancel, budget and liveness tests p
 
 `asyncio.timeout(None)` enters and leaves without scheduling anything (`asyncio/timeouts.py`, "If `when` is `None`, the timeout will never trigger"), and its `expired()` is then false, so the branch without a wall cap is gone. A wall cap's clock starts where it did, after the factory has returned the body.
 
-`live_instances` gave out the supervisor's own table. It now builds a dict of instance to kind, so a caller cannot change the table. Every caller reads the result at once and keeps none.
+`live_instances` gave out the supervisor's own table. It now builds a dict of instance to kind, from a copy of the items. `Runtime.live_instances` is public and works from another thread today. A comprehension over the live table runs Python code between its steps, so a Producer that starts or ends meanwhile would raise `RuntimeError: dictionary changed size during iteration`; `list(….items())` copies in one step.
 
 `cancel_others` takes `producer_by_instance[inst]`: the two tables gain and lose an instance together, in `flush_scheduled` and `_forget`.
 

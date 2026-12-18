@@ -16,6 +16,7 @@ The `Registrable` Protocol gains `describe`. In `runtime/execution.py` one metho
 - 028 (of `events`; leaves `runtime/execution.py` as quoted)
 - 098 (leaves `topology/registration.py` as quoted)
 - 102 (gives `Topology.describe`)
+- 110 (makes `testing_support/runtime_faults.py`, which replaces `Runtime._resume_bootstrap`, pass on any arguments)
 
 ## context_files
 
@@ -66,7 +67,8 @@ from ..event import Subscription
 New:
 
 ```python
-from ..event import Subscription, TopologyManifest
+from ..event import Subscription
+from ..event.lifecycle import TopologyManifest
 ```
 
 **`src/substrate/topology/registration.py`**, the end of the file. Old:
@@ -102,7 +104,9 @@ from msgspec import UNSET
 from ulid import ULID
 
 from ..bus import Bus
-from ..event import VOCAB_VERSION, Event, RunStarted
+from ..event import Event
+from ..event.kinds import VOCAB_VERSION
+from ..event.lifecycle import RunStarted
 from ..exceptions import FsyncError, RegistrationError
 ```
 
