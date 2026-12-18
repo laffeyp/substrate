@@ -11,7 +11,7 @@ from typing import Any
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.record.projections.divergence import all_divergences, first_divergence, load_name_map
-from tests.record.support import TOPOLOGIES, committed_record
+from tests.record.record_topologies import TOPOLOGIES, committed_record
 
 _COMMITTED_RECORD = committed_record("round_robin")
 

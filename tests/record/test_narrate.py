@@ -4,7 +4,7 @@
 
 from substrate.record.record_reader import read_record
 from substrate.record.projections.narration import narrate, narration_summary
-from tests.record.support import committed_record
+from tests.record.record_topologies import committed_record
 
 REC = committed_record("fan_out_and_cancel")
 

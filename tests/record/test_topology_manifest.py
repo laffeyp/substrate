@@ -16,7 +16,7 @@ from substrate.record.exceptions import RecordIncompleteError
 from substrate.runtime.lifecycle_events import INITIAL_TRIGGER_ID, TopologyManifest
 from substrate.record.projections.graph import topology_graph
 from substrate.record.read_model import Record
-from tests.record.support import TOPOLOGIES, committed_record
+from tests.record.record_topologies import TOPOLOGIES, committed_record
 
 _ALL = sorted(TOPOLOGIES)
 

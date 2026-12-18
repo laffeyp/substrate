@@ -30,7 +30,7 @@ from substrate.runtime.lifecycle_events import (
 )
 from substrate.record.read_model import Record
 from substrate.event import Event
-from tests.record.support import TOPOLOGIES, committed_record
+from tests.record.record_topologies import TOPOLOGIES, committed_record
 
 CI_RECORD = committed_record("fan_out_and_cancel")
 

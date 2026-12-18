@@ -14,7 +14,7 @@ from substrate.record.projections.provenance import decisions_between, view_at
 from substrate.record.replay import assert_replayable, replay
 from substrate.view.standard import KindCount
 from substrate.record.read_model import Record
-from tests.record.support import TOPOLOGIES, committed_record
+from tests.record.record_topologies import TOPOLOGIES, committed_record
 
 RECORDS = [committed_record(name) for name in TOPOLOGIES]
 
