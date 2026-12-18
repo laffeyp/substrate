@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """The Event part: the Event, the lifecycle events, the Subscription and the kind strings."""
 
-from .event import BlobRef, Event, ProducerRef, Subscription, build_envelope
+from .event import BlobRef, Event, ProducerRef, Subscription
 from .kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -75,7 +75,6 @@ __all__ = [
     "TopologyManifest",
     "TriggerFired",
     "TriggerManifest",
-    "build_envelope",
     "INJECTION_APPLIED",
     "INPUT_BUILD_FAILED",
     "LIFECYCLE_KINDS",

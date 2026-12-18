@@ -66,21 +66,3 @@ class Subscription(Struct, frozen=True):
             return True
         p = event.producer
         return p is not None and (p.kind in self.producers or p.instance in self.producers)
-
-
-def build_envelope(
-    seq: int,
-    kind: str,
-    schema: str,
-    producer: dict[str, Any] | None,
-    t: float,
-    payload: Any,
-) -> dict[str, Any]:
-    return {
-        "seq": seq,
-        "kind": kind,
-        "schema": schema,
-        "producer": producer,
-        "t": t,
-        "payload": payload,
-    }
