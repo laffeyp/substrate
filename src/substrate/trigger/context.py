@@ -4,15 +4,24 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, overload
 
 import msgspec
 
-from ..event import ProducerRef
+from ..event import Event, ProducerRef
+from ..route import Slot
 
 if TYPE_CHECKING:
-    from ..route import Slot
-    from ..view.definition import View
+    from ..view.definition import View, ViewShape
+
+
+@dataclass(frozen=True)
+class TriggerContext:
+    event: Event
+    views: Mapping[str, ViewShape]
+    staged: Mapping[str, Any]
 
 
 class Ctx[E]:
@@ -40,8 +49,6 @@ class Ctx[E]:
     def __getitem__[S](self, key: "Slot[S]") -> S | None: ...
 
     def __getitem__(self, key: Any) -> Any:
-        from ..route import Slot
-
         if isinstance(key, Slot):
             raw = self._raw.staged.get(key.wire_name)
             return None if raw is None else key.decode(raw)
