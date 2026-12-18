@@ -17,7 +17,7 @@ Replace the module docstring of `src/substrate/examples/ci_configurations.py`, w
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `src/substrate/examples/ci_configurations.py`
 
 ## signal contract
@@ -58,12 +58,12 @@ A module attribute named like an example builds that configuration on access, so
 New:
 
 ```python
-"""Builds each example whose run record is committed, with deterministic stand-in Producers."""
+"""Builds the CI configuration of ten example topologies, with deterministic stand-in Producers."""
 ```
 
 ### Content assertions
 
-- `grep -qxF '"""Builds each example whose run record is committed, with deterministic stand-in Producers."""' src/substrate/examples/ci_configurations.py`
+- `grep -qxF '"""Builds the CI configuration of ten example topologies, with deterministic stand-in Producers."""' src/substrate/examples/ci_configurations.py`
 
 ### Command exit codes
 
@@ -80,7 +80,8 @@ The module opens with one plain sentence, and every CI configuration still runs 
 
 ## notes
 
-How to run a configuration from the command line is in `README.md:89` and `docs/adding-a-topology.md`.
+- `CI_CONFIGURATIONS` holds ten entries. It leaves out `tool_loop`, whose run record is also committed, so the sentence does not say "each example whose record is committed".
+- How to run a configuration from the command line is in `README.md:89` and `docs/adding-a-topology.md`.
 
 ## self-review checklist
 

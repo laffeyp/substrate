@@ -105,6 +105,7 @@ Usage:
 
 `n` is the number of drafts per round. The defaults are qwen3-coder:480b-cloud, 3 drafts, and
 the instances astropy__astropy-12907 and django__django-10914.
+It stops on the first instance with a ValueError: the case it builds has no payload.
 Needs the `swebench` extra, git, Docker and an Ollama server.
 
 Environment:
@@ -119,6 +120,7 @@ Environment:
 - `grep -Fxq '"""Runs the repair topology on named SWE-bench instances and prints which ones resolve.' research/scripts/assay_repair_topology_verify.py`
 - `grep -Fxq 'Usage:' research/scripts/assay_matrix_run.py`
 - `grep -Fxq 'Usage:' research/scripts/assay_repair_topology_verify.py`
+- `grep -Fxq 'It stops on the first instance with a ValueError: the case it builds has no payload.' research/scripts/assay_repair_topology_verify.py`
 
 ### Command exit codes
 
@@ -140,6 +142,8 @@ Each file opens with the sentence and usage above, and every command returns 0.
 ## notes
 
 No test imports either script, and both import `datasets`, which is not installed, so `py_compile` stands in for a test. The import inside `main` of `assay_repair_topology_verify.py` stays: `ruff-form.toml` does not apply `PLC0415` to `research/`.
+
+`assay_repair_topology_verify.py` does not work today. It builds its case with `payload={}` (line 42), and `_build_solver_arm_from_payload` raises `ValueError` for a payload without `base_checkout` (`research/swebench/matrix.py` lines 197–202). The usage states this. The repair is a behavior change, outside this pass; this card leaves the code as it is.
 
 ## self-review checklist
 

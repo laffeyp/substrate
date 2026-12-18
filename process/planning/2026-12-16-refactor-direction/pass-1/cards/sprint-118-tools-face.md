@@ -58,7 +58,7 @@ new:
 ```python
 """Exports what a tool is to a model's loop, the tools a model acts with, and their arguments."""
 
-from substrate.tools.background_tasks import TaskStatus, TaskTable
+from substrate.tools.background_tasks import Task, TaskStatus, TaskTable
 from substrate.tools.exceptions import ToolCancelled
 from substrate.tools.record_tools import make_inspect_record
 from substrate.tools.shell_tool import kill_process_group
@@ -97,6 +97,7 @@ __all__ = [
     "TOOL_NAME_EDIT_FILE",
     "TOOL_NAME_READ_FILE",
     "TOOL_NAME_WRITE_FILE",
+    "Task",
     "TaskStatus",
     "TaskTable",
     "Tool",
@@ -141,7 +142,7 @@ Each returns 0. `RUN` stands for `uv run --locked --extra dev --python 3.12`.
 
 ## notes
 
-- `__all__` holds the names that code outside `tools/` imports and that are not tests (`src/substrate/topologies`, `src/substrate/testing_support`, `research/`, `scripts/`, substrate-ui), and `ToolCancelled`, the package's error.
+- `__all__` holds the names that code outside `tools/` imports and that are not tests (`src/substrate/topologies`, `src/substrate/testing_support`, `research/`, `scripts/`, substrate-ui); `Task`, which the public methods of `TaskTable` take and return; and `ToolCancelled`, the package's error.
 - The face reaches `substrate.record` and `substrate.models.token_count` (through `record_tools.py`). Neither `record/` nor `models/` imports `tools`, so no cycle closes.
 
 ## self-review checklist

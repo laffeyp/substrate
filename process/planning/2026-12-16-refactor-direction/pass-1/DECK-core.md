@@ -96,7 +96,7 @@ New files, with the card that last changes each: `utils.py` 003, `encoding.py` 0
 | 036 | `producer/exceptions.py`; `producer/embedded.py` finish | 004, 012, 013 |
 | 037 | `runtime/exceptions.py`: `RecordNotAtRestError` | 004 |
 | 038 | `runtime/exceptions.py`: `_EventCapExceededError` | 037 |
-| 039 | `pyproject.toml`: the import contracts name the new modules | 010, 031, 036, 038 |
+| 039 | `pyproject.toml`: the import contracts name the new modules | 005, 010, 031, 036, 038 |
 | 040 | `producer/__init__.py`, `producer/failure.py`; finish | 025, 036 |
 | 041 | `termination/policy.py`, `termination/recipes.py`; finish | |
 | 042 | `termination/__init__.py`, `predicate/__init__.py`; finish | |

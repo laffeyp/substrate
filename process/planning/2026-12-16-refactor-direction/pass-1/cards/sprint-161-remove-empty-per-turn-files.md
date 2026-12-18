@@ -17,7 +17,7 @@ Remove the two zero-byte `per-turn.md` files of the example bundles, and change 
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "`py.typed`", last paragraph
 - `tests/test_installed_public_examples.py`
 

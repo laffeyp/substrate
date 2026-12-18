@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-Finish `src/substrate/topologies/coding_flow/__init__.py` and `src/substrate/topologies/coding_flow/gate.py`: `__init__.py` imports `describe_error` from `substrate/utils.py`; `gate.py` opens with one plain sentence and has every import at its top.
+Finish `src/substrate/topologies/coding_flow/__init__.py` and `src/substrate/topologies/coding_flow/gate.py`: `__init__.py` imports `describe_error` from `substrate/utils.py` and lists in `__all__` the names of `gate.py` and `task.py` that code outside the package imports, with the types they return; `gate.py` opens with one plain sentence and has every import at its top.
 
 ## prerequisites
 
@@ -20,6 +20,7 @@ Finish `src/substrate/topologies/coding_flow/__init__.py` and `src/substrate/top
 - `../sdd-kit-3/AGENTS.md`
 - `src/substrate/topologies/coding_flow/__init__.py`
 - `src/substrate/topologies/coding_flow/gate.py`
+- `src/substrate/topologies/coding_flow/task.py`
 - `src/substrate/utils.py`
 
 ## signal contract
@@ -34,7 +35,8 @@ Finish `src/substrate/topologies/coding_flow/__init__.py` and `src/substrate/top
 
 ### Invariants
 
-- The docstring and `__all__` of the package do not change.
+- The docstring of the package does not change, and `__all__` keeps its three names.
+- Every name keeps its module path: `coding_flow.gate` and `coding_flow.task` still give what they gave.
 - `gate_environment` reads `os.environ` and `sys.executable` at each call, as before.
 
 ## artifact contract
@@ -60,6 +62,38 @@ New:
 
 ```
 from ...utils import describe_error
+```
+
+**`src/substrate/topologies/coding_flow/__init__.py`**, lines 49–56. Old:
+
+```
+from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
+from .task import CodingTask, kvstore_task
+
+__all__ = [
+    "coding_flow_topology",
+    "ci_responders",
+    "walkthrough_responders",
+]
+```
+
+New:
+
+```
+from .gate import GateResult, parse_artifacts, run_gate, sanitize_candidate_artifacts
+from .task import CodingTask, kvstore_task
+
+__all__ = [
+    "CodingTask",
+    "GateResult",
+    "ci_responders",
+    "coding_flow_topology",
+    "kvstore_task",
+    "parse_artifacts",
+    "run_gate",
+    "sanitize_candidate_artifacts",
+    "walkthrough_responders",
+]
 ```
 
 **`src/substrate/topologies/coding_flow/gate.py`**, lines 3–24. Old:
@@ -129,6 +163,7 @@ def gate_environment(environment: Mapping[str, str] | None = None) -> dict[str, 
 - `sh -c '! grep -q "_support" src/substrate/topologies/coding_flow/__init__.py'`
 - `sh -c '! grep -qE "^ +(import|from) " src/substrate/topologies/coding_flow/gate.py'`
 - `grep -qx 'from ...utils import describe_error' src/substrate/topologies/coding_flow/__init__.py`
+- `uv run --locked --extra dev --python 3.12 python -c "import substrate.topologies.coding_flow as p; assert all(hasattr(p, n) for n in p.__all__) and {'CodingTask', 'GateResult', 'kvstore_task', 'parse_artifacts', 'run_gate', 'sanitize_candidate_artifacts'} <= set(p.__all__)"`
 
 ### Command exit codes
 
@@ -137,7 +172,7 @@ def gate_environment(environment: Mapping[str, str] | None = None) -> dict[str, 
 - `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/topologies/coding_flow/__init__.py src/substrate/topologies/coding_flow/gate.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy src/substrate/topologies/coding_flow/__init__.py src/substrate/topologies/coding_flow/gate.py` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "topologies/coding_flow/__init__.py or topologies/coding_flow/gate.py"` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/agents/patterns/test_coding_flow.py tests/agents/patterns/test_coding_flow_declared.py tests/agents/patterns/test_coding_flow_drafter_failure.py tests/agents/patterns/test_coding_gate_kills_its_group.py tests/agents/patterns/test_coding_gate_python_home.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/agents/patterns/test_coding_flow.py tests/agents/patterns/test_coding_flow_declared.py tests/agents/patterns/test_coding_flow_drafter_failure.py tests/agents/patterns/test_coding_gate_kills_its_group.py tests/agents/patterns/test_coding_gate_python_home.py -m "not realmodel"` returns 0
 
 ## observation contract
 
@@ -145,11 +180,11 @@ None; the card changes no behavior.
 
 ## done criteria
 
-The package names no `_support` module, no import sits inside a function of `gate.py`, and the checks above exit 0.
+The package names no `_support` module and lists its nine public names, no import sits inside a function of `gate.py`, and the checks above exit 0.
 
 ## notes
 
-The form's `PLC0415` list names `gate.py` lines 104–106; the three are standard-library modules, so no cycle can form. `tests/agents/patterns/test_coding_gate_kills_its_group.py` patches `killpg` on the `os` module itself, which the move does not touch. The package docstring's first line is already one sentence and cites no number, so it stays.
+The form's `PLC0415` list names `gate.py` lines 104–106; the three are standard-library modules, so no cycle can form. `tests/agents/patterns/test_coding_gate_kills_its_group.py` patches `killpg` on the `os` module itself, which the move does not touch. The package docstring's first line is already one sentence and cites no number, so it stays. The six names the face gains are those `src/substrate/examples/code_evolution.py` (lines 68–73) and `research/assay/coding.py` (lines 39–44) import from the package's modules, and `GateResult`, which `run_gate` returns.
 
 ## self-review checklist
 

@@ -81,7 +81,8 @@ Usage, with Ollama running and the model pulled:
 --model       an Ollama model (default qwen2.5-coder:7b)
 --workdir     the folder the agent works in (default a new temporary folder)
 --max-steps   the most tool calls (default 6)
---max-tokens  the most tokens per model call; 0 sets no limit (default 0)
+--max-tokens  the most tokens per model call (default 0: 32768 for a local model, no limit for an
+              Ollama cloud model)
 --read-only   leaves out the tools that edit, write and run commands
 --think       turns on the model's thinking mode
 --timeout     seconds allowed per model call (default 300)
@@ -134,7 +135,7 @@ The script names no `_support` module, opens with its sentence, and its test pas
 
 ## notes
 
-`tests/scripts/test_run_tool_agent.py` loads the script as a module, so it runs every import. The options and defaults in the new text are those of `main`, lines 95–124 of the file before this card.
+`tests/scripts/test_run_tool_agent.py` loads the script as a module, so it runs every import. The options and default values in the new text are those of `main`, lines 95–124 of the file before this card. What `--max-tokens 0` does comes from `src/substrate/models/ollama/responder.py`, lines 54–59: the limit is `num_ctx`, 32768, unless the model is an Ollama cloud model, which gets none. The help string at line 108, "0 = no cap (default)", is wrong for a local model; it is program output, so this card leaves it.
 
 ## self-review checklist
 

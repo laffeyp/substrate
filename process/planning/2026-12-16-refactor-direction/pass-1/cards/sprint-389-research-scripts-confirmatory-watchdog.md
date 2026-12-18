@@ -127,14 +127,16 @@ Environment, all optional unless a line says otherwise:
     SWEBENCH_TRIALS        trials per arm and case (default 1)
     SWEBENCH_CONCURRENCY   cells run at once (default 8)
     SWEBENCH_ARMS          solver, pass1, matrix or solve_and_grade (default solver)
-    SWEBENCH_ROLE          the solver arm's role: baseline, ablation or full (default full)
+    SWEBENCH_ROLE          the solver arm's role: baseline, ablation, placebo or full (default
+                           full)
     SWEBENCH_ARM_NAME      the solver arm's name (default swebench_solver)
     SWEBENCH_ENSEMBLE      comma-separated ensemble models; required unless ARMS is solver
     SWEBENCH_K             matched-compute drafts; required by matrix and solve_and_grade
     SWEBENCH_TOOL_STEPS    steps of the container arm (default 8)
     SWEBENCH_REPRO_K       accepted, and changes nothing today
-    SWEBENCH_CONTROL       the control arm (default: the arm name for solver, the only arm for
-                           pass1, single_draft_baseline for the others)
+    SWEBENCH_CONTROL       the control arm (default: the arm name for solver,
+                           single_draft_baseline for matrix and solve_and_grade); pass1
+                           ignores it and uses its only arm
     SWEBENCH_MARGIN        equivalence margin (default 0.10)
     SWEBENCH_PREG          pre-registration file the arms must match (default none)
     SWEBENCH_DATASET       dataset (default princeton-nlp/SWE-bench_Verified)
@@ -146,8 +148,9 @@ Environment, all optional unless a line says otherwise:
                            research/swebench/swebench_timeouts.json wins
     SWEBENCH_SKIP_BASE_PYTEST      1 skips the base test run (default 1 for a Verified dataset)
     SWEBENCH_PREPULL_IMAGES        1 pulls every image first (default 1)
-    SWEBENCH_BATCH_GRADE           1 grades all cells in one call after the run (default 0);
-                                   solve_and_grade ignores it
+    SWEBENCH_BATCH_GRADE           1 grades every cell that has a patch in one call after the
+                                   run and writes those verdicts over the cells (default 0);
+                                   with solve_and_grade those cells are graded twice
     SWEBENCH_SKIP_MODEL_PREFLIGHT  1 skips the check that each model answers (default 0); the
                                    check always asks 127.0.0.1:11434
     SWEBENCH_OLLAMA_TIER   rate limits to keep to: local, free, pro or max (default local)
@@ -224,7 +227,7 @@ Each returns 0:
 - `uv run --locked --extra dev --python 3.12 ruff format --check research/scripts/assay_swebench_confirmatory.py research/scripts/assay_watchdog.py`
 - `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml research/scripts/assay_swebench_confirmatory.py research/scripts/assay_watchdog.py`
 - `uv run --locked --extra dev --python 3.12 python -m py_compile research/scripts/assay_swebench_confirmatory.py research/scripts/assay_watchdog.py`
-- `uv run --locked --extra dev --python 3.12 pytest research/tests/swebench/test_image_pull_events.py research/tests/swebench/test_confirmatory_runner_exception_scope.py`
+- `uv run --locked --extra dev --python 3.12 pytest research/tests/swebench/test_image_pull_events.py research/tests/swebench/test_confirmatory_runner_exception_scope.py research/tests/swebench/test_per_cell_timeout.py`
 
 ## observation contract
 
@@ -236,7 +239,7 @@ Each file opens with the sentence and usage above, and every command returns 0.
 
 ## notes
 
-The two tests read the source of `assay_swebench_confirmatory.py`; what they look for stands in the code below the docstring. `assay_watchdog.py` passes the first line of `__doc__` to `argparse` (line 118 today), so its `--help` description becomes the new sentence. The old texts cite five sprints and state defaults the code no longer has: the scratch folder, the no-patch threshold (0.85 in the code) and the stall limit (1800 in the code). The new usage is taken from the code: lines 103–127 and 285 of the runner, `build_arms_for_mode` and `preflight_models` in `research/swebench/confirmatory.py`, `ollama_quota_from_environment` in `research/swebench/matrix.py`, and lines 42–45 and 103–137 of the watchdog. It adds eight variables the old text left out: `SWEBENCH_INSTANCE_IDS`, `SWEBENCH_TOOL_STEPS`, `SWEBENCH_REPRO_K`, `SWEBENCH_PREG`, `SWEBENCH_BATCH_GRADE`, `SWEBENCH_SKIP_MODEL_PREFLIGHT`, `SWEBENCH_OLLAMA_TIER` and `OLLAMA_BASE_URL`.
+The three tests read the source of `assay_swebench_confirmatory.py`; what they look for stands in the code below the docstring. `assay_watchdog.py` passes the first line of `__doc__` to `argparse` (line 118 today), so its `--help` description becomes the new sentence. The old texts cite five sprints and state defaults the code no longer has: the scratch folder, the no-patch threshold (0.85 in the code) and the stall limit (1800 in the code). The new usage is taken from the code: lines 103–127, 285 and 412–447 of the runner, the roles in `research/assay/suite.py` lines 35–39, `build_arms_for_mode` and `preflight_models` in `research/swebench/confirmatory.py`, `ollama_quota_from_environment` in `research/swebench/matrix.py`, and lines 42–45 and 103–137 of the watchdog. It adds eight variables the old text left out: `SWEBENCH_INSTANCE_IDS`, `SWEBENCH_TOOL_STEPS`, `SWEBENCH_REPRO_K`, `SWEBENCH_PREG`, `SWEBENCH_BATCH_GRADE`, `SWEBENCH_SKIP_MODEL_PREFLIGHT`, `SWEBENCH_OLLAMA_TIER` and `OLLAMA_BASE_URL`.
 
 ## self-review checklist
 

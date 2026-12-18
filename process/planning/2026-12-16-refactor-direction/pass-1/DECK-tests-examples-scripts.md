@@ -87,7 +87,6 @@ Run from the repository root.
 - `git grep -nwE '<the form's 30 error classes>' -- scripts tests/examples`: one import, `ScoringError` in `tests/examples/conversation/test_instruments_scoring.py:13`.
 - `ast.get_docstring` of each file, printed and read against the brief's list of history words. Five files have no docstring: the four `__init__.py` and `code_evolution_task.py`.
 - `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml scripts tests/examples`: five findings, the same five files (`D104` four times, `D100` once).
-- `git ls-files 'tests/*.py' 'research/tests/*.py' | xargs -n1 basename | sort | uniq -d`: `__init__.py` and `conftest.py` only, so no two test files share a basename once the `__init__.py` files go.
 - Found by reading: `test_examples_through_the_command_line.py` says its examples replay, and no test in it replays one; `gen_topology_records.py`, `gen_walkthrough_records.py`, `test_score_command.py` and `test_examples_through_the_command_line.py` name paths that do not exist.
 
 ## The tests today

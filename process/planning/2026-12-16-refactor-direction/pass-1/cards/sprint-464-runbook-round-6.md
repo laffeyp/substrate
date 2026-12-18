@@ -58,7 +58,7 @@ git mv RUNBOOK-2026-12-16-substrate-r5.md process/archive/
 cp process/archive/RUNBOOK-2026-12-16-substrate-r5.md RUNBOOK-2026-12-18-substrate-r6.md
 ```
 
-Steps 2 to 9 edit `RUNBOOK-2026-12-18-substrate-r6.md`.
+Steps 2 to 9, and step 13, edit `RUNBOOK-2026-12-18-substrate-r6.md`.
 
 **2.** Line 3, old:
 
@@ -204,6 +204,18 @@ New:
 uv run lint-imports        # the import contracts in pyproject.toml (import-linter)
 ```
 
+**13.** `RUNBOOK-2026-12-18-substrate-r6.md`, lines 3 and 35, every occurrence (two), old:
+
+```text
+RUNBOOK-2026-12-16-project-r12.md
+```
+
+New:
+
+```text
+RUNBOOK-2026-12-18-project-r13.md
+```
+
 ### Content assertions
 
 Each returns 0.
@@ -213,7 +225,7 @@ Each returns 0.
 - `test -f process/archive/RUNBOOK-2026-12-16-substrate-r5.md`
 - `sh -c '! grep -nE "\`(bus|event|route)\.py\`|No refactor is in flight" RUNBOOK-2026-12-18-substrate-r6.md'`
 - `sh -c '! grep -n "substrate-r5" README.md CONTRIBUTING.md'`
-- `sh -c 'test "$(git diff --no-index --numstat process/archive/RUNBOOK-2026-12-16-substrate-r5.md RUNBOOK-2026-12-18-substrate-r6.md | cut -f1)" = 8'`
+- `sh -c 'test "$(git diff --no-index --numstat process/archive/RUNBOOK-2026-12-16-substrate-r5.md RUNBOOK-2026-12-18-substrate-r6.md | cut -f1)" = 9'`
 
 ### Command exit codes
 
@@ -230,7 +242,7 @@ Round 6 stands at the repository top, names the final tree, and is the runbook `
 
 ## notes
 
-Four files change because a round is one thing: a moved runbook with a stale link breaks two documents. Round 5 goes to `process/archive/`, where round 4 went. The last assertion counts changed lines: 3, 7, 15, 32, 33, 41, 88 and 126 are eight.
+Four files change because a round is one thing: a moved runbook with a stale link breaks two documents. Round 5 goes to `process/archive/`, where round 4 went. The last assertion counts changed lines: 3, 7, 15, 32, 33, 35, 41, 88 and 126 are nine. Step 13 names round 13 of substrate-ui's runbook, which card 472 writes; until then that link does not resolve.
 
 ## self-review checklist
 

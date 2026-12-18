@@ -69,7 +69,7 @@ New:
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that a failing View, policy or finalisation payload ends the run with a record of it."""
+"""Tests that a View or policy failure and a dropped finalisation payload are recorded."""
 
 import pytest
 
@@ -84,7 +84,7 @@ from substrate.testing_support.assertions import assert_event
 
 ### Content assertions
 
-- `grep -qxF '"""Tests that a failing View, policy or finalisation payload ends the run with a record of it."""' tests/kernel/test_robustness_failures.py` returns 0
+- `grep -qxF '"""Tests that a View or policy failure and a dropped finalisation payload are recorded."""' tests/kernel/test_robustness_failures.py` returns 0
 - `grep -qxF 'from substrate.exceptions import RegistrationError' tests/kernel/test_robustness_failures.py` returns 0
 - `sh -c '! grep -q "substrate\._support" tests/kernel/test_robustness_failures.py'` returns 0
 

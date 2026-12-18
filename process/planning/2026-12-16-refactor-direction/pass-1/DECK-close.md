@@ -1,10 +1,10 @@
-# Deck: close, cards 441–469
+# Deck: close, cards 441–473
 
-29 cards that close pass 1, written on branch `pass1-run2` at `ae037a7f`. They start from the tree as cards 001–435 leave it. No card here was run.
+33 cards that close pass 1, written on branch `pass1-run2` at `ae037a7f`; 470–473 were added at `58b240e1`. They start from the tree as cards 001–435 leave it. No card here was run.
 
 ## Build order
 
-Number order. Cards 441–447, 449–451 and 453–456 depend on no other closing card. The rest wait for the cards named. Card 469 is the last of the pass.
+Number order. Cards 441–447, 449–451 and 453–456 depend on no other closing card. The rest wait for the cards named. Card 469 is the last that changes substrate. Cards 470–473 change `../substrate-ui` only and are committed there, on a branch `pass1-run2` cut from its HEAD. Nothing is committed in substrate-ui between card 011 and card 470.
 
 | Card | What it does | Depends on |
 | --- | --- | --- |
@@ -36,7 +36,11 @@ Number order. Cards 441–447, 449–451 and 453–456 depend on no other closin
 | 466 | the home registry: the other packages | 465 |
 | 467 | the home registry: tests and language measures | 441–457, 466 |
 | 468 | the form's lint codes move into `pyproject.toml`; `ruff-form.toml` removed | 001–460 |
-| 469 | `OPEN_REASON` and the mark that reads it go | all |
+| 469 | `OPEN_REASON` and the mark that reads it go | 001–468 |
+| 470 | substrate-ui: `scripts/baselines/names.json` and `private_imports.json` | 469 |
+| 471 | substrate-ui: `.importlinter` | 470 |
+| 472 | substrate-ui: the runbook's round 13 | 464, 470 |
+| 473 | substrate-ui: one test docstring | 452, 470 |
 
 458 comes before 460 because import-linter stops with "does not exist" on a contract that names a missing module, and the commit hook runs it.
 
@@ -66,6 +70,22 @@ Each card checks its number on the old paths before the move and on the new ones
 | `test_bash_arguments.py`, `test_edit_and_write_arguments.py`, `test_fetch_and_calculator_arguments.py`, `test_read_tool_arguments.py` | `parents[2]` to `parents[1]` | 453 |
 
 Every other moved file that finds a path from `__file__` keeps its depth: `test_failure_frames.py`, `test_resume.py`, `test_typed_topology.py`, `test_vocabulary_parity.py`, `test_failure_surfacing.py`, `test_code_review_declared.py`, `test_tool_loop_declared.py`. `scripts/gen_fixture_records.py` imports `tests.record.support`, which stays. `pyproject.toml`, `ruff-form.toml`, `.github/`, `.githooks/` and the scripts name no folder that moves. No fixture or golden file names a test path.
+
+## substrate-ui
+
+Searched at `ca6087b5`: every tracked file, JSON and YAML included, outside `process/`, `runs/`, `_deprecated/`, `BLACKBOARD.md` and `KIT_DIARY.md`, for `_support`, `cli._common`, `bus.py`, `event.py`, `route.py`, substrate's old test folders, its runbook, and every `../substrate` path. What pass 1 breaks:
+
+| File | What it names | Card |
+| --- | --- | --- |
+| `scripts/baselines/names.json` | 50 paths that move or go | 470 |
+| `scripts/baselines/private_imports.json` | 3 paths that move; two private imports the form adds, one it ends | 470 |
+| `.importlinter` | `substrate._support` (twice), `substrate.cli._common` | 471 |
+| `RUNBOOK-2026-12-16-project-r12.md`, line 63 | substrate's round 5 | 472 |
+| `tests/orchestration/drivers/test_context_tokens_lookup_real_model.py`, line 5 | `tests/agents/models/test_ollama_context_tokens.py` | 473 |
+
+Both baselines change in one commit, the first on the branch, because the hook runs both checks on every commit. Counted with the scripts' own functions: the names baseline holds 2,796 and the files have 2,007, so `--update` raises nothing; the private-import baseline is exact at 56 in 35 files and becomes 57 in 36. The two rises are `_EventCapExceededError` in `runtime/producer_supervisor.py` (cards 038, 073) and `_ServerError` in `models/ollama/connection.py` (card 192).
+
+`substrate.assay` in `.importlinter` was gone before this pass; card 471 takes it out with the other two.
 
 ## Searches
 
@@ -107,7 +127,7 @@ Every item of `FORM-substrate.md` that pass 1 has to carry out has a card. The p
 
 No card changes these.
 
-- `CONTRIBUTING.md`, line 41, says `cli` imports only `substrate.api`. That module is gone, and no import contract says so any more.
+- `docs/design/substrate-as-a-tool.md`, line 96, and `docs/swebench/attaching-a-topology-to-swebench.md`, line 95, name `substrate.api`, which is gone.
 - `src/substrate/examples/README.md` names `src/substrate/agents/patterns/code_review/` and gives its commands paths under `examples/`.
 - `docs/cradle-x-substrate/three-way-intersection.md` and `docs/design/string-literal-discipline.md` name modules that were gone before this pass.
-- `process/WORKING_AGREEMENT.md`: line 78 says `__all__` has 84 names, and it has 117; lines 262, 263 and 281 name `agents/` outside the registry; rows 195 to 198 and 206 name old substrate-ui paths.
+- `process/WORKING_AGREEMENT.md`: line 78 says `__all__` has 84 names, and it has 117; line 248 names `language/token_count.py`; lines 262, 263 and 281 name `agents/` outside the registry; lines 340, 349 and 350, in the hand-author log, name modules that have since moved or gone; rows 195 to 198 and 206 name old substrate-ui paths.

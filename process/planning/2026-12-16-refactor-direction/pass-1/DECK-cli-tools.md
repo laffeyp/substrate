@@ -98,14 +98,9 @@ Two files are new: `cli/utils.py` (101) and `tools/exceptions.py` (113). No file
 
 ## Settled from the form and the code
 
-- **What each `__all__` holds.** The form asks for the package's public names and does not list them for these five packages. The lists hold the names that non-test code outside the package imports today, with the types those names return and the package's own error.
+- **What each `__all__` holds.** The form ("Package faces") asks for every name that non-test code outside the package imports, the types those names take or return, and the package's own errors. An `ast` scan of the annotations of every listed function, class field and public method finds these types of this repository: `ConformanceReport`, `CheckResult` and `Status` in `conformance`; `ReportFile` in `evaluation`; `Task`, `TaskStatus`, `TaskTable`, `Tool` and `ToolContext` in `tools`; none in `cli` or `installation`. Each is listed. `_ProgressReporter`, the type of `ToolContext.report_progress`, has a leading underscore and is left out.
 - **`NOTE` comments.** The one in `conformance/performance.py` goes: the plan gives comment 15 to pass 1 alone. The one in `cli/__init__.py` stays for pass 4 (comment 16), and the one in `evaluation/__init__.py` stays for pass 5 (comment 17).
 - **Help texts.** The docstrings of the click command functions cite requirement numbers and sections. They are what `substrate <command> --help` prints, and rule 8 covers module docstrings, so no card changes them.
-
-## Where the form is silent or differs from the code
-
-- "Tooling, as installed" says each remaining `PLC0415` case moves to the top and lists the cases. It does not list `cli/_common.py:137–138`, `cli/install.py:19`, `cli/tail.py:48`, `tools/file_tools.py:91, 92, 109` or `tools/shell_tool.py:42, 43, 64`. All are standard-library imports, so none can close a cycle; cards 101, 105, 107, 114 and 115 move them by the general sentence.
-- `cli/__init__.py` imports its command modules at the foot of the file under `# noqa: E402, F401`, because each registers itself on `main`. The form lists no exception for `E402`. Both ruff configurations pass with the `noqa`, and the form names no other home for `main`, so card 102 leaves the import where it is.
 
 ## The tests today
 

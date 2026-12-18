@@ -17,7 +17,7 @@ Give the header-only `src/substrate/examples/spec_references/__init__.py` a docs
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Package faces (rule 5)"
 - `src/substrate/examples/spec_references/__init__.py`
 - `src/substrate/examples/spec_references/codesynth.py`

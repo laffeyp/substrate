@@ -17,7 +17,7 @@ Replace the module docstring of `src/substrate/examples/spec_references/ensemble
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `src/substrate/examples/spec_references/ensemble.py`
 
 ## signal contract

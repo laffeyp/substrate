@@ -17,7 +17,7 @@ Give `src/substrate/examples/__init__.py` a docstring of one sentence and an `__
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `../standards/python-form.md`, rule 5
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Package faces (rule 5)"
 - `src/substrate/examples/__init__.py`

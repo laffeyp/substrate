@@ -9,7 +9,7 @@ pass_kind: docs
 
 ## scope
 
-Correct the three passages of `docs/api.md` that pass 1 made false: the sentence on `_support`, the home of `ViewName`, and the base of two errors. The checkable property: the document names no `_support`, and each changed sentence is true of the package.
+Correct four passages of `docs/api.md`. Pass 1 made three false: the sentence on `_support`, the home of `ViewName`, and the base of two errors. The fourth, on `BlobStore`, was false before. The checkable property: the document names no `_support`, and each changed sentence is true of the package.
 
 ## prerequisites
 
@@ -84,10 +84,23 @@ New:
 Every error on this page derives from `SubstrateError`. `InnerRootRequired` is also a `ValueError`, and `RecordNotAtRestError` is also a `RuntimeError`.
 ```
 
+**4.** Line 668, old:
+
+```text
+The content-addressed store of payloads too large to sit in a frame, under `<root>/blobs/sha256/`.
+```
+
+New:
+
+```text
+The content-addressed store of payloads whose canonical encoding is over `BLOB_THRESHOLD_BYTES`, under `<root>/blobs/sha256/`.
+```
+
 ### Content assertions
 
 Each returns 0.
 
+- `sh -c '! grep -n "too large to sit in a frame" docs/api.md'`
 - `sh -c '! grep -n "_support" docs/api.md'`
 - `uv run --locked --extra dev --python 3.12 python -c "import substrate as s; from substrate.view.definition import ViewName; assert s.ViewName is ViewName; assert issubclass(s.InnerRootRequired, (s.SubstrateError,)) and issubclass(s.InnerRootRequired, ValueError); assert issubclass(s.RecordNotAtRestError, s.SubstrateError) and issubclass(s.RecordNotAtRestError, RuntimeError)"`
 
@@ -101,7 +114,7 @@ Not required: `pass_kind: docs`.
 
 ## done criteria
 
-The three passages say what the package does, and the headings still match `__all__`.
+The four passages say what the package does, and the headings still match `__all__`.
 
 ## notes
 

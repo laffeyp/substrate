@@ -107,6 +107,7 @@ What the carded faces do load that was not loaded before:
 ## Other points
 
 - **`httpx`.** It stays imported inside the functions of `models/ollama/connection.py` (the form, "Tooling, as installed"), so every example that imports the Ollama adapter at its top still loads without `httpx`.
+- **Commands keep their usage.** `conversation/score.py` (145) and `spec_references/walkthrough.py` (158) are commands, so their docstrings hold the usage below the sentence, checked against the code (rule 8, PEP 257).
 - **Docstrings the form's list does not name.** `debate.py` and `score.py` get cards because their docstrings name paths that do not exist (`../conversation.py`; `examples.conversation.score`).
 - **`walkthrough.py:185`** prints a usage line with `python -m examples.spec_references.walkthrough`, a path that does not exist. It is program output, not a docstring, so card 158 leaves it.
 

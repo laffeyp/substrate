@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 010, 031, 036, 038
+- 005, 010, 031, 036, 038
 
 ## context_files
 

@@ -77,7 +77,7 @@ Both files are gone and the tests of both folders pass.
 
 ## notes
 
-`tests/examples/code_evolution/test_code_evolution_join.py` imports `tests.examples.code_evolution_task` and `tests.support.trigger_firings`. `tests/` has no `__init__.py`, so `tests` is already a namespace package, found because pytest puts the folder of the root `conftest.py` on `sys.path`. No module under `tests/` imports anything from the two folders.
+`tests/examples/code_evolution/test_code_evolution_join.py` imports `tests.examples.code_evolution_task` and `tests.support.trigger_firings`. `tests/` has no `__init__.py`, so `tests` is already a namespace package, found because `pythonpath = ["."]` in `pyproject.toml` puts the repository root on `sys.path`. No module under `tests/` imports anything from the two folders.
 
 ## self-review checklist
 

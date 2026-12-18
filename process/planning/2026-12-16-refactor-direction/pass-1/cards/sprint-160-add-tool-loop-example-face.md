@@ -17,7 +17,7 @@ Create `src/substrate/examples/tool_loop/__init__.py`, which imports the four pu
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Package faces (rule 5)"
 - `src/substrate/examples/tool_loop/calculator.py`
 

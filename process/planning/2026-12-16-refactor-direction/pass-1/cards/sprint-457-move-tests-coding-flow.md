@@ -66,7 +66,7 @@ Each returns 0.
 
 - `sh -c 'test "$(git ls-files tests/topologies/coding_flow | wc -l | tr -d " ")" = 5'`
 - `sh -c 'test -z "$(git ls-files tests/agents)"'`
-- `sh -c '! git grep -nE "tests[./](kernel|library|agents|command_line)" -- "*.py" "*.sh" "*.toml" "*.yml" ":!src/substrate/_support"'`
+- `sh -c '! git grep -nE "tests[./](kernel|library|agents|command_line)" -- "*.py" "*.sh" "*.toml" "*.yml"'`
 
 ### Command exit codes
 
@@ -89,7 +89,7 @@ The five files sit in `tests/topologies/coding_flow/`, 22 tests are collected, t
 
 ## notes
 
-One test of `test_coding_flow.py` is marked `realmodel`; it takes about seven minutes against local models and runs in the full suite at the close. The last command loads the one script that imports from `tests/`: `gen_fixture_records.py` takes three names from `tests.record.support`, which keeps its path. Importing it writes nothing; it writes only under `__main__`. The search leaves out `src/substrate/_support/`, whose `kinds.py` names `tests/kernel/` in its docstring until card 460 removes the folder.
+One test of `test_coding_flow.py` is marked `realmodel`; it takes about seven minutes against local models and runs in the full suite at the close. The last command loads the one script that imports from `tests/`: `gen_fixture_records.py` takes three names from `tests.record.support`, which keeps its path. Importing it writes nothing; it writes only under `__main__`.
 
 ## self-review checklist
 

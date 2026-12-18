@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- every other card of pass 1; this is the last
+- 001–468; this is the last card that changes substrate (470–473 change substrate-ui)
 
 ## context_files
 

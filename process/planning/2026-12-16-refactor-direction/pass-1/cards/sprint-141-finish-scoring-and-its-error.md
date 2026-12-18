@@ -17,7 +17,7 @@ Create `src/substrate/examples/conversation/instruments/exceptions.py` holding `
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Errors (rule 6)", the row for `ScoringError`
 - `src/substrate/examples/conversation/instruments/scoring.py`
 - `tests/examples/conversation/test_instruments_scoring.py`

@@ -19,7 +19,7 @@ In `src/substrate/examples/spec_references/pipeline.py`, replace the docstring w
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Imports of `_support` outside the library"
 - `src/substrate/examples/spec_references/pipeline.py`
 

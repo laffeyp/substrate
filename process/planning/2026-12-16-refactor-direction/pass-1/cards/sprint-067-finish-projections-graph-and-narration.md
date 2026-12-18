@@ -116,7 +116,7 @@ substrate.* beat plus every application event. Suppresses lifecycle bracketing b
 New:
 
 ```python
-"""Renders a run record as one line of prose per event, and as a summary of its counts."""
+"""Renders a run record as lines of prose, one for each event told, and as a summary of counts."""
 ```
 
 `src/substrate/record/projections/narration.py`, lines 15–16 of the file before this card, old:

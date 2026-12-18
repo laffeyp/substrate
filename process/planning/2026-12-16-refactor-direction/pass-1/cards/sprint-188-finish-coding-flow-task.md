@@ -77,7 +77,7 @@ New:
 - `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/topologies/coding_flow/task.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy src/substrate/topologies/coding_flow/task.py` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "topologies/coding_flow/task.py"` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/agents/patterns/test_coding_flow.py tests/agents/patterns/test_coding_flow_declared.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/agents/patterns/test_coding_flow.py tests/agents/patterns/test_coding_flow_declared.py -m "not realmodel"` returns 0
 
 ## observation contract
 

@@ -93,7 +93,7 @@ from collections.abc import Iterable
 - `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/testing_support/claude_token_texts.py src/substrate/testing_support/exception_repr_sites.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy src/substrate/testing_support/claude_token_texts.py src/substrate/testing_support/exception_repr_sites.py` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "testing_support/claude_token_texts.py or testing_support/exception_repr_sites.py"` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/agents/test_token_count.py tests/agents/patterns/test_coding_flow.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/agents/test_token_count.py tests/agents/patterns/test_coding_flow.py -m "not realmodel"` returns 0
 
 ## observation contract
 

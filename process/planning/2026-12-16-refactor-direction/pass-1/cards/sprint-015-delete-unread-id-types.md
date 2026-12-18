@@ -82,7 +82,7 @@ ViewName = _NewType("ViewName", str)
 ### Content assertions
 
 - `sh -c '! grep -qE "InstanceId|ContentHash|CanonicalValue" src/substrate/_support/names.py'` returns 0
-- `sh -c '! git grep -qE "^(from|import) .*(InstanceId|ContentHash|CanonicalValue)" -- src tests research scripts'` returns 0
+- `sh -c '! git grep -qP "^(from|import) .*\b(InstanceId|ContentHash|CanonicalValue)\b" -- src tests research scripts'` returns 0
 
 ### Command exit codes
 

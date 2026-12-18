@@ -17,7 +17,7 @@ In `src/substrate/examples/pair_coding.py`, replace the docstring with one plain
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Placement of the rest of `_support/` (rule 7)", the row for `ViewName`
 - `src/substrate/examples/pair_coding.py`
 

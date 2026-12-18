@@ -17,7 +17,7 @@ Replace the module docstring of `src/substrate/examples/debate.py`, which names 
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `src/substrate/examples/debate.py`
 
 ## signal contract

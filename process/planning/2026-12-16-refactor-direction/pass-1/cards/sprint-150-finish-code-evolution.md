@@ -17,7 +17,7 @@ Replace the module docstring of `src/substrate/examples/code_evolution.py`, whic
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `src/substrate/examples/code_evolution.py`
 
 ## signal contract

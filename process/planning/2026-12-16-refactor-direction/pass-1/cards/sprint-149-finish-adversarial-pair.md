@@ -17,7 +17,7 @@ In `src/substrate/examples/adversarial_pair.py`, replace the docstring with one 
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Tooling, as installed", the `PLC0415` list
 - `src/substrate/examples/adversarial_pair.py`
 

@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-In `src/substrate/examples/spec_references/walkthrough.py`, replace the docstring with one plain sentence and import the four kind strings from `substrate.event.kinds`. The property to check: the module does not name `substrate._support`.
+In `src/substrate/examples/spec_references/walkthrough.py`, replace the docstring with one plain sentence and, below it, the command's usage, and import the four kind strings from `substrate.event.kinds`. The property to check: the module does not name `substrate._support`.
 
 ## prerequisites
 
@@ -17,7 +17,7 @@ In `src/substrate/examples/spec_references/walkthrough.py`, replace the docstrin
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Imports of `_support` outside the library"
 - `src/substrate/examples/spec_references/walkthrough.py`
 
@@ -68,7 +68,19 @@ Documented runs (record roots + what each demonstrated) live in docs/walkthrough
 New:
 
 ```python
-"""Runs one of the three reference topologies with local Ollama models and prints what it did."""
+"""Runs one of the three reference topologies with local Ollama models and prints what it did.
+
+Usage:
+    python -m substrate.examples.spec_references.walkthrough r1|r2|r3 [ROOT] [INNER_ROOT]
+
+`r1` runs the ensemble, `r2` the pipeline and `r3` code synthesis. ROOT is the folder for the run
+record and defaults to `walkthrough/` plus the name given. INNER_ROOT, used by `r3` only, is the
+folder for the inner run's record and defaults to `r3-inner` beside ROOT.
+
+Needs the `openai-compat` extra and a running Ollama with the models `llama3.2:1b` (`r1`, `r2`) and
+`huihui_ai/qwen2.5-coder-abliterate:7b` (`r1`, `r3`). OLLAMA_BASE_URL sets the server's address;
+the default is `http://localhost:11434`.
+"""
 ```
 
 - The same file, line 27 as it stands before the edit above. Old:
@@ -86,6 +98,7 @@ from substrate.event.kinds import (
 ### Content assertions
 
 - `sh -c "! grep -q '_support' src/substrate/examples/spec_references/walkthrough.py"`
+- `grep -qxF '    python -m substrate.examples.spec_references.walkthrough r1|r2|r3 [ROOT] [INNER_ROOT]' src/substrate/examples/spec_references/walkthrough.py`
 - `uv run --locked --extra dev --python 3.12 python -c "import substrate.examples.spec_references.walkthrough"`
 
 ### Command exit codes
@@ -99,11 +112,12 @@ from substrate.event.kinds import (
 
 ## done criteria
 
-The module opens with one plain sentence, imports the kind strings from their home, and imports cleanly from the installed wheel.
+The module opens with one plain sentence and its usage, imports the kind strings from their home, and imports cleanly from the installed wheel.
 
 ## notes
 
-`tests/test_installed_public_examples.py:61` is the one test that imports this module. Its command needs a live Ollama, so no test runs it.
+- `tests/test_installed_public_examples.py:61` is the one test that imports this module. Its command needs a live Ollama, so no test runs it.
+- The module is a command (the form, "Package faces"), so its docstring keeps its usage below the sentence (rule 8, PEP 257). The arguments and defaults are in `main`, lines 181–200; the models are `_WEAK` and `_STRONG`, lines 41–42; `OLLAMA_BASE_URL` is read at `models/ollama/connection.py:21`; `pyproject.toml` declares the `openai-compat` extra, which is `httpx`.
 
 ## self-review checklist
 

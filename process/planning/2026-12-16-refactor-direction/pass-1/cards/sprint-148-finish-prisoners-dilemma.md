@@ -17,7 +17,7 @@ Replace the module docstring of `src/substrate/examples/prisoners_dilemma.py`, w
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `src/substrate/examples/prisoners_dilemma.py`
 
 ## signal contract

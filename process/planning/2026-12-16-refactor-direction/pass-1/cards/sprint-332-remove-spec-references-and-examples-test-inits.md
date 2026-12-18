@@ -77,7 +77,7 @@ Both files are gone and the tests under `tests/examples/` pass.
 
 ## notes
 
-`tests/examples/code_evolution/test_code_evolution_join.py` and `tests/examples/test_code_evolution_declared.py` import `tests.examples.code_evolution_task`. With no `__init__.py`, `tests.examples` is a namespace package under `tests`, which is one already. No two test files in the repository share a basename, which pytest requires of test folders without `__init__.py`.
+`tests/examples/code_evolution/test_code_evolution_join.py` and `tests/examples/test_code_evolution_declared.py` import `tests.examples.code_evolution_task`. With no `__init__.py`, `tests.examples` is a namespace package under `tests`, which is one already.
 
 `-m "not realmodel"` leaves out the tests of `tests/examples/test_real_model_demos.py`, which call live Ollama models; pytest still imports that file to collect it.
 

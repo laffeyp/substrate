@@ -72,8 +72,8 @@ Usage:
     uv run python scripts/gen_topology_records.py
 
 It takes no arguments. It runs each topology from its CI configuration and replaces the record
-beside its code. The wall-clock `t`, the run id and the instance ids differ on each run; the event
-sequence is stable.
+beside its code, the swebench_repair record under research/swebench/solver/records included. The
+wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is stable.
 """
 ```
 

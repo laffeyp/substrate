@@ -54,7 +54,7 @@ Create `src/substrate/producer/exceptions.py`:
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The errors only an embedded inner run raises."""
+"""The errors only the Producer that embeds an inner run raises."""
 
 from __future__ import annotations
 

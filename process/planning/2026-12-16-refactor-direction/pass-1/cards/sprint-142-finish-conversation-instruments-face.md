@@ -17,7 +17,7 @@ Replace the docstring-only `src/substrate/examples/conversation/instruments/__in
 
 ## context_files
 
-- `sdd-kit-3/AGENTS.md`
+- `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, section "Package faces (rule 5)"
 - `src/substrate/examples/conversation/instruments/__init__.py`
 - `src/substrate/examples/conversation/instruments/common_ground.py`

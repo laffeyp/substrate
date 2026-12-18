@@ -68,7 +68,7 @@ component, §17); a two-level fan-out keeps directories small.
 New:
 
 ```python
-"""The run record's content-addressed store for payloads too large to sit in a frame."""
+"""The run record's content-addressed store for payloads over the blob threshold."""
 ```
 
 `src/substrate/record/blobstore.py`, lines 20–22 as card 078 leaves them, old:

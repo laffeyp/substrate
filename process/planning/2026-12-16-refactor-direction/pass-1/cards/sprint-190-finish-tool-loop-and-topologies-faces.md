@@ -146,7 +146,7 @@ __all__ = [
 - `uv run --locked --extra dev --python 3.12 ruff check --config ruff-form.toml src/substrate/topologies/tool_loop/__init__.py src/substrate/topologies/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy src/substrate/topologies/tool_loop/__init__.py src/substrate/topologies/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py --runxfail -k "topologies/tool_loop/__init__.py or topologies/__init__.py"` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/agents/tool_loop tests/agents/patterns` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/agents/tool_loop tests/agents/patterns -m "not realmodel"` returns 0
 
 ## observation contract
 
