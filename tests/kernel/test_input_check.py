@@ -1,18 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The accepted Producer input types (technical §8.3 / F-PROD-3, amended K267).
-
-Replaces test_sealing.py: the kernel no longer seals inputs (read-only mappings, tuples); it
-validates them here and hands each Producer a fresh decode of the recorded bytes
-(test_input_isolation.py). The rejections are unchanged.
-"""
+"""Tests which Producer input values `check_input` accepts, and that a rejection names its path."""
 
 import datetime
 
 import pytest
 from msgspec import Struct
 
-from substrate._support.errors import InputTypeError
+from substrate.exceptions import InputTypeError
 from substrate.record.inputs import check_input
 from substrate.event import BlobRef
 
