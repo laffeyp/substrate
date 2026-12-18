@@ -1,18 +1,17 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Rebuild the Kobak excess-style lexicons from the authors' published data (sprint 303).
+"""Builds the two Kobak excess-style lexicons from the published yearly counts and annotations.
 
-Kobak, González-Márquez, Horvát & Lause (2025), "Delving into LLM-assisted writing in biomedical
-publications through excess vocabulary", Science Advances 11(27), eadt3813. Data and code:
-github.com/berenslab/llm-excess-vocab (MIT), commit 53db991a. This script repeats the selection in
-`scripts/03-figures.ipynb` cells 2, 3, 7, 12 and 25-26 in plain Python and writes two lexicons:
+Usage:
+    uv run python scripts/build_lexicon_kobak.py <yearly-counts.csv.gz> <excess_words.csv> <out_dir>
 
-- `kobak_style_2024_rare.toml`: the 2024 excess words annotated "style" with 2024 frequency below
-  0.02, the paper's set of 291 (supplementary figure S6);
-- `kobak_style_2024.toml`: all 379 excess style words of 2024.
+Both inputs come from the `results/` folder of github.com/berenslab/llm-excess-vocab at the commit
+in `COMMIT`. `<out_dir>` must exist; the script writes two files there:
 
-Usage: build_lexicon_kobak.py <yearly-counts.csv.gz> <excess_words.csv> <out_dir>
-Both inputs come from the repository's `results/` folder at the commit above.
+- `kobak_style_2024.toml`: the 379 excess style words of 2024;
+- `kobak_style_2024_rare.toml`: the 291 of them with a 2024 frequency below 0.02.
+
+It writes neither and exits 1 when the selection does not give 379 and 291 words.
 """
 
 from __future__ import annotations
