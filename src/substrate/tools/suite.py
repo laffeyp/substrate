@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Builds the suite of file, image, web and shell tools for one root folder and one owner."""
 
 from __future__ import annotations
 
