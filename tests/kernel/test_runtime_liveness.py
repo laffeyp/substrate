@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 251: runtime liveness and one copy of each rule.
-
-Each test is one lens-audit finding:
-- F016: `cancel_producer` returns the instance's real parent, not None;
-- F018: a relative and an absolute spelling of one record root find the same live runtime;
-- F024: `Budget.event_counts` stops a Producer at its cap (it was stored and only warned about);
-- F028: a factory that raises when built is refused at registration, not swallowed;
-- F037: one subscription rule, on `Subscription.matches`;
-- F022, F033: one copy of the run-outcome and run-failure strings.
-"""
+"""Tests cancellation, event-count caps, factory refusal, subscription matching and run outcomes."""
 
 from __future__ import annotations
 
@@ -21,17 +12,19 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate._support.kinds import PRODUCER_FAILED, PRODUCER_STARTED, RunFailureReason, RunStatus
+from substrate.event.kinds import PRODUCER_FAILED, PRODUCER_STARTED
 from substrate.event import Event, ProducerRef, Subscription
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topology.registration import Budget, Cap, RegistrationError
+from substrate.exceptions import RegistrationError
+from substrate.topology.registration import Budget, Cap
 from substrate.trigger import PerEvent
 from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate._support.kinds import RunPhase
+from substrate.runtime.lifecycle_events import RunFailureReason
+from substrate.runtime.run_result import RunPhase, RunStatus
 
 
 class Start(Struct, frozen=True):
