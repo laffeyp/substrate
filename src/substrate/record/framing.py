@@ -28,7 +28,6 @@ from typing import Any
 
 import rfc8785
 
-from .._support.limits import FRAME_MAX_BYTES
 from .._support.encoding import to_canonical_builtins
 from .._support.errors import (
     CRCMismatchError,
@@ -36,6 +35,8 @@ from .._support.errors import (
     SegmentDamagedError,
     TornFrameError,
 )
+
+FRAME_MAX_BYTES = 1 * 1024 * 1024
 
 
 def _crc8(data: bytes) -> str:

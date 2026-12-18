@@ -9,6 +9,7 @@ construction.
 from __future__ import annotations
 
 from ..encoding import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
+from ..record.framing import FRAME_MAX_BYTES
 
 __all__ = [
     "BLOB_THRESHOLD_BYTES",
@@ -23,7 +24,6 @@ __all__ = [
 ]
 
 SEGMENT_MAX_BYTES = 64 * 1024 * 1024
-FRAME_MAX_BYTES = 1 * 1024 * 1024
 BLOB_THRESHOLD_BYTES = 64 * 1024
 BUDGET_US = 100
 HYSTERESIS_K = 3
