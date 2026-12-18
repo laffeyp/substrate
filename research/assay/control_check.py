@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The control-ran conformance check — Sprint 3, the anti-cargo-cult enforcement surface.
-
-The round-1 design (§4.1) requires a reported result to be a delta against a control that ACTUALLY
-RAN — and that this be an EXECUTABLE check, not a type. The project's own scar tissue is the reason:
-a type happily told a lie (the dead `LET_FINISH` enum; the fake-but-named-real R-3 'checker'), both
-green under mypy, caught only by reading the claim against the code. So the guard is a function over
-the collected CaseResults, three-state, and `build_report` refuses to emit any delta unless it
-returns `pass`. There is no way to get a delta number without the control having run on every Case.
-"""
+"""Checks that a suite's control arm ran on every case before a report gives any delta."""
 
 from __future__ import annotations
 
