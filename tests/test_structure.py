@@ -26,9 +26,6 @@ OUTSIDE_LIBRARY: frozenset[str] = frozenset(
         "topologies",
     }
 )
-OPEN_REASON = (
-    "pass 1 of the refactor is open; a card runs this file with --runxfail -k on what it finishes"
-)
 
 PACKAGE_DIR = ROOT / "src" / PACKAGE
 TESTS_DIR = ROOT / "tests"
@@ -40,8 +37,6 @@ HISTORY = re.compile(
     r"(?i:\b(?:stage|sprint|round|wave) ?[0-9]|decision #|amendment)"
     r"|§|\br[0-9]+:|\b[Cc]ard [A-Z]?[0-9]|\bK[0-9]+\b|\b[A-Z]-[A-Z]+-[0-9]+|\bD-[0-9]+|\(\)\."
 )
-
-pytestmark = [pytest.mark.xfail(reason=OPEN_REASON, strict=False)] if OPEN_REASON else []
 
 
 def _relative(path: Path) -> str:
