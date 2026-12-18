@@ -279,6 +279,7 @@ Remove every form deprecated in pass 3:
 - the embedded inner/outer machinery
 - the callable-alias `Predicate`
 - `TopologyBuilder`
+- `Event.from_envelope`, once pass 5 has moved the four calls in substrate-ui's `test_turn_state_advance.py`
 - the nine error names without `Error`, and the old module paths of the parts' central modules
 - any remaining compatibility re-export, so that `src/substrate/` holds exactly the pass-1 root list
 

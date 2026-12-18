@@ -41,7 +41,7 @@ src/substrate/runtime/trigger_firing.py
 
 That is 22 files that change, one new file and one reduced to a re-export. Two files outside the library change their imports: `src/substrate/conformance/run_checks.py`, `src/substrate/examples/spec_references/pipeline.py`. `src/substrate/runtime/run_manifest.py` changes its import here and is deleted by `context`.
 
-Tests: `tests/event/test_vocabulary_parity.py`; `tests/record/test_attach.py`, `test_damage_inside_a_record.py`, `test_framing.py`, `test_read_last_envelope.py`, `test_read_range.py`, `test_record_integrity.py`, `test_record_read_model.py`, `test_record_writer.py`, `test_topology_manifest.py`, `test_unsupported_frame_version.py`; `tests/runtime/test_cancel_producer.py`, `test_lifecycle_structs.py`, `test_robustness_ingestion.py`, `test_runtime_liveness.py`.
+Tests: `tests/event/test_vocabulary_parity.py`; `tests/record/projections/test_narrate.py`, `test_graph.py`; `tests/record/test_attach.py`, `test_damage_inside_a_record.py`, `test_framing.py`, `test_read_last_envelope.py`, `test_read_range.py`, `test_record_integrity.py`, `test_record_read_model.py`, `test_record_writer.py`, `test_topology_manifest.py`, `test_unsupported_frame_version.py`; `tests/runtime/test_cancel_producer.py`, `test_lifecycle_structs.py`, `test_robustness_ingestion.py`, `test_runtime_liveness.py`.
 
 ## readers
 
@@ -84,7 +84,9 @@ src/substrate/trigger/__init__.py
 src/substrate/trigger/context.py
 ```
 
-Tests: `tests/topology/test_joins.py`, `tests/topology/test_typed_topology.py`. Document: `docs/api.md`, the entry for `Join`.
+Tests: `tests/topology/test_joins.py`, `tests/topology/test_typed_topology.py`. Document: `docs/api.md`, the entries for `Join` and `resolve_blob_payload`.
+
+Two one-line changes in files of `readers`, after the merge: `record/record_reader.py` and `view/definition.py`, as form §7 says. Card 059 of `readers` changes line 36 of `topology/registration.py`; `context` leaves that line alone.
 
 The closing cards: `ANN401` in `pyproject.toml` as gate 4 of the form says; the rows of `process/WORKING_AGREEMENT.md`'s canonical home registry that name what moved.
 

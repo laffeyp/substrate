@@ -20,7 +20,7 @@ The structure test reads the tree in `../FORM-substrate.md`, and the commit hook
 
 ## 1. The Event (comment 6)
 
-`Event` in `event/event.py` is the one form of an event inside the library. Its fields, their order and its constructor stay. `Event.from_envelope` and `build_envelope` go, the second from the face of `event/` too, and the NOTE on the envelope goes with them.
+`Event` in `event/event.py` is the one form of an event inside the library. Its fields, their order and its constructor stay. `build_envelope` goes, from the face of `event/` too. Nothing in `src/substrate` calls `Event.from_envelope`; the method, its NOTE and its test stay for substrate-ui, whose `tests/orchestration/session/test_turn_state_advance.py` calls it in four places. Pass 5 moves those calls and pass 6 removes the method.
 
 - **Encoding.** `record/framing.py` has `frame(event: Event) -> bytes`. It passes the Event to `to_canonical_builtins`, which already takes a Struct; this is the pipeline technical spec §4.1 states. Its two guards stay (no `crc` field, no field that sorts before `crc`). Their tests reach them with a subclass of `Event` that adds such a field.
 - **Writing.** `RecordWriter.append(event: Event)` reads `event.seq`.
@@ -85,12 +85,14 @@ The Runtime builds `RunStarted` in one method, from `describe`, the baseline and
 3. A Protocol or a wrapper that a caller's own typed function must fit: make it generic in that type.
 4. The function takes or returns any value at all, such as an application's payload: `object`, and the code narrows it with `isinstance` or `msgspec.convert` before use.
 
-Grounds: the Python documentation, `typing`: "Use `object` to indicate that a value could be any type in a typesafe manner. Use `Any` to indicate that a value is dynamically typed." Ruff's `ANN401`: "use `Any` as an 'escape hatch' only when it is really needed." No `noqa`, no `cast` to `Any`, and no alias of `Any` answers the finding. `Any` inside `dict[str, Any]` for a frame as written, and in the field `Event.payload`, is not a finding and stays.
+Grounds: the Python documentation, `typing`: "Use `object` to indicate that a value could be any type in a typesafe manner. Use `Any` to indicate that a value is dynamically typed." Ruff's `ANN401`: "use `Any` as an 'escape hatch' only when it is really needed." The `context` group closes two findings that files of the other groups hold, once the calls that block them are gone: `resolve_blob_payload` in `record/record_reader.py` returns `object` (and `docs/api.md` says so), and `ViewShape.value` in `view/definition.py` returns `object`. `ViewShape` is not made generic; pass 3 replaces it.
+
+No `noqa`, no `cast` to `Any`, and no alias of `Any` answers the finding. `Any` inside `dict[str, Any]` for a frame as written, and in the field `Event.payload`, is not a finding and stays.
 
 ## Gate
 
-1. In `src/substrate`, `git grep` finds none of `from_envelope`, `build_envelope`, `append_envelope`, `TriggerContext`, `run_manifest`, `class Lifecycle`.
-2. The prefix `"substrate."` is written in `event/kinds.py` only.
+1. In `src/substrate`, `git grep` finds `from_envelope` only where `event/event.py` defines it, and none of `build_envelope`, `append_envelope`, `TriggerContext`, `run_manifest`, `class Lifecycle`.
+2. The string `"substrate."` is written in `event/kinds.py` only (`git grep -F '"substrate."'`). A whole kind, such as `"substrate.RunStarted"` in `testing_support/time_budget.py`, and the help text `"substrate.*` in `cli/inspect.py` are not the prefix and stay.
 3. No dict literal of a lifecycle payload is in `bus/` or `runtime/`.
 4. `ANN401` is on in `pyproject.toml`, and finds nothing in the library. The nine packages that leave in pass 5 (`cli`, `conformance`, `evaluation`, `examples`, `installation`, `models`, `testing_support`, `tools`, `topologies`), `tests/`, `scripts/`, `research/` and `conftest.py` are ignored by tree.
 5. The checks of the process, G1, each exit 0. `scripts/diff_regenerated_records.py` reports 12 of 12.
