@@ -7,8 +7,8 @@ from __future__ import annotations
 import msgspec
 import pytest
 
-from substrate.runtime import lifecycle_events as lifecycle
-from substrate.runtime.lifecycle_events import RunFailureReason
+from substrate.event import lifecycle
+from substrate.event.lifecycle import InvalidReason, RunFailureReason
 from substrate.event.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -24,7 +24,7 @@ from substrate.event.kinds import (
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
 )
-from substrate.encoding import InvalidReason, canonical_bytes
+from substrate.encoding import canonical_bytes
 from substrate.event import ProducerRef
 
 _REF_DICT = {"kind": "answer", "instance": "01JABCDEFGHJKMNPQRSTVWX000", "parent": None}

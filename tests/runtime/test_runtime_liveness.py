@@ -23,7 +23,7 @@ from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate.runtime.lifecycle_events import RunFailureReason
+from substrate.event.lifecycle import RunFailureReason
 from substrate.runtime.run_result import RunPhase, RunStatus
 
 
