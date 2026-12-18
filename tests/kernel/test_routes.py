@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Routes + same-cycle staging (kernel Decision #8) and the unsealable-input path."""
+"""Tests that a Trigger reads a Route value in the same cycle, and that a bad input is recorded."""
 
 from enum import StrEnum
 
