@@ -1,21 +1,17 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Walkthrough-mode runner for the reference topologies (product §8).
+"""Runs one of the three reference topologies with local Ollama models and prints what it did.
 
-`python -m examples.spec_references.walkthrough <r1|r2|r3> <root> [<inner_root>]` runs a reference
-topology in WALKTHROUGH mode — with REAL local LLMs via the openai-compat adapter (Ollama at
-http://localhost:11434/v1) — and prints what it demonstrated. This is the mode that proves
-the CLAIM each topology exists for (real adjudication in R-1, a real model's structured-error
-behavior in R-2, real code-synthesis with cross-chunk overlap in R-3), as opposed to CI mode
-(deterministic stand-ins, proves only the wiring). The spec requires both; CI mode alone
-"sanitizes away the thing each topology exists to demonstrate."
+Usage:
+    python -m substrate.examples.spec_references.walkthrough r1|r2|r3 [ROOT] [INNER_ROOT]
 
-Models (LOCAL only; cloud models avoided): `llama3.2:1b` for the weak ensemble members and
-the R-2 transform; `huihui_ai/qwen2.5-coder-abliterate:7b` as the R-1 adjudicator and the
-R-3 writer. Inputs are kept SMALL — this is a demonstration on the operator's machine, not a
-benchmark. Requires the `openai-compat` extra (httpx) and a running Ollama with those models.
+`r1` runs the ensemble, `r2` the pipeline and `r3` code synthesis. ROOT is the folder for the run
+record and defaults to `walkthrough/` plus the name given. INNER_ROOT, used by `r3` only, is the
+folder for the inner run's record and defaults to `r3-inner` beside ROOT.
 
-Documented runs (record roots + what each demonstrated) live in docs/walkthroughs/.
+Needs the `openai-compat` extra and a running Ollama with the models `llama3.2:1b` (`r1`, `r2`) and
+`huihui_ai/qwen2.5-coder-abliterate:7b` (`r1`, `r3`). OLLAMA_BASE_URL sets the server's address;
+the default is `http://localhost:11434`.
 """
 
 from __future__ import annotations
@@ -24,7 +20,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-from substrate._support.kinds import (
+from substrate.event.kinds import (
     INPUT_BUILD_FAILED,
     PRODUCER_CANCELLED,
     PRODUCER_EMITTED_INVALID,
@@ -182,7 +178,7 @@ def main(argv: list[str] | None = None) -> None:
     args = argv if argv is not None else sys.argv[1:]
     if not args:
         print(
-            "usage: python -m examples.spec_references.walkthrough <r1|r2|r3> <root> [<inner_root>]"
+            "usage: python -m substrate.examples.spec_references.walkthrough r1|r2|r3 [ROOT] [INNER_ROOT]"
         )
         raise SystemExit(64)
     which = args[0]
