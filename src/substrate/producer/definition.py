@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Producer, Body, ContextBody — the authoring surface for a Producer declaration
-(r4:907). Split out of declaration.py in stage 12."""
+"""Producer, the body it is declared from, and the shapes the runtime drives it through."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterable, AsyncIterator, Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, NewType, Protocol, TYPE_CHECKING
+from typing import Any, NewType, Protocol, TYPE_CHECKING, runtime_checkable
 
+from ..event import Event
 from ..utils import kebab
 
 if TYPE_CHECKING:
@@ -24,6 +24,22 @@ class Body[In, Out](Protocol):
 
 class ContextBody[In, Out](Protocol):
     def __call__(self, input: In, run: Any, /) -> AsyncIterator[Out]: ...
+
+
+@runtime_checkable
+class ProducerShape(Protocol):
+    def __call__(self, input: Any) -> AsyncIterable[Event]: ...
+
+
+ProducerFactory = Callable[[], ProducerShape]
+
+
+@runtime_checkable
+class EmbeddedShape(Protocol):
+    @property
+    def export_map(self) -> dict[str, str]: ...
+
+    def start(self) -> ProducerShape: ...
 
 
 @dataclass(frozen=True)
