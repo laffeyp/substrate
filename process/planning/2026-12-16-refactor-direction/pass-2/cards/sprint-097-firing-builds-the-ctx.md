@@ -125,7 +125,7 @@ New:
                 continue
             trigger = triggers[index]
             self._trigger_match_count[index] = self._trigger_match_count.get(index, 0) + 1
-            context = Ctx(event, trigger.on, views, staged)
+            context: Ctx[Any] = Ctx(event, trigger.on, views, staged)
             started_at = time.perf_counter()
 ```
 
@@ -212,6 +212,8 @@ Neither file names `TriggerContext`, and one `Ctx` serves a Trigger's Predicate 
 ## notes
 
 The body of `evaluate` already calls the Predicate and the input builder with a local named `context`, so those two lines do not change. The rest of the function stays as it is: pass 3 takes `Firing`.
+
+`context` states its type because `TriggerReg.on` is a bare `type`: a registration holds Triggers of many event types, so `mypy` has none to infer.
 
 Building a `Ctx` stores four references and decodes nothing. It was done inside the measured time and is now done before it, so the measure loses only that. The decoding stays in `c.event` and `c[view]`, inside the Predicate's call.
 
