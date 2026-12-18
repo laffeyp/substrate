@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`python -m examples.conversation.score` — the calibration payoff is surfaced as a result."""
+"""Tests the conversation score command, which reports the calibration loss of each speaker."""
 
 import re
 import subprocess
