@@ -23,7 +23,6 @@ from .utils import (
     _load_attr,
     _producer_label,
 )
-from .utils import FAILURE_KINDS as _FAILURE_KINDS
 
 __all__ = [
     "EXIT_CONFIG",
@@ -32,7 +31,6 @@ __all__ = [
     "EXIT_OK",
     "EXIT_PAUSED",
     "EXIT_SIGINT",
-    "_FAILURE_KINDS",
     "_err",
     "_failure_summary",
     "_format_event_line",
