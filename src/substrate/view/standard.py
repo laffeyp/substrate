@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Standard Views — deterministic incremental projections over the bus (F-VIEW-2).
-
-Each declares a Subscription; the writer's subscription index consults a View only on
-matching events, and calls `update` synchronously in append-cycle step 3 (before any
-Route or Predicate). `deterministic` declares participation in N-DET-1.
-"""
+"""The standard Views, which fold the events of a kind or a Producer into a value."""
 
 from __future__ import annotations
 
@@ -16,14 +11,14 @@ from typing import Any
 import msgspec
 
 from ..event import Event, Subscription
-from .._support.kinds import (
+from ..event.kinds import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
 )
-from .._support.names import ViewName, kebab
-from .definition import View
+from ..utils import kebab
+from .definition import View, ViewName
 
 
 class BufferView:
