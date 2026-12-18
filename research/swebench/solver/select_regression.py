@@ -1,36 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""SELECT regression-set choice — the firewall-clean, deterministic test picker (finding 17b, review
-#65).
-
-The problem (review #65): at base_commit the repo's existing tests encode the OLD (buggy) behavior,
-and the fixed-behavior tests (FAIL_TO_PASS) are absent. So "run every existing test" PENALIZES a
-correct patch that intentionally changes buggy-but-tested behavior — those tests fail though the
-patch is right. A naive "passed-before -> must-pass-after" baseline has the same flaw. The fix
-(Agentless's step) is to use as the regression set only the tests UNRELATED to the issue.
-
-This v1 is a DETERMINISTIC proximity heuristic, not a model call (review #65: the regression set is
-a SELECTOR input, not the grade — a mis-pick lowers selection quality but can't poison the oracle
-verdict, so don't over-engineer; make a model picker a MEASURED upgrade later, same recall@k
-discipline). A test file is "related to the change" — and therefore EXCLUDED from the regression set
-— if any of:
-  - the candidate patch touches it directly (it's a test the fix edits),
-  - it shares a directory with a file the patch touches,
-  - its name stem matches a touched source file's stem (test_blueprints.py ~
-    src/flask/blueprints.py) — the common test<->module pairing, the signal directory alone misses
-    when tests live in a separate tree.
-
-THE FIREWALL (precise — review #69): this is firewall-clean on test SELECTION-BY-CONTENT and on the
-solver's localize/repair — the candidate `model_patch` and the repo `test_files` come from the
-CHECKOUT, never the PASS_TO_PASS field, and the eval_script's test selection is never reused. It is
-HARNESS-ASSISTED on the regression FILE-SET: `exclude` is the held-out `test_patch` file PATHS
-(grade metadata — path-only, never reaching the solver, so not a teach-to-the-test leak), used to
-drop issue-related test files that PROXIMITY MISSES (non-co-located). That modestly spares a correct
-patch from a test a self-contained solver couldn't know to skip. `exclude_delta` measures exactly
-how often that assist bites per instance, so the advantage is disclosed, not silent (don't report a
-flat "firewall-clean" rate). A separate runtime filter (passed-at-base) is applied where the tests
-actually run; this module only chooses WHICH test files are eligible.
-"""
+"""Picks the regression test files unrelated to a patch, and builds their test command."""
 
 from __future__ import annotations
 

@@ -1,18 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""DockerTestRunner — run an instance's tests in its container with a candidate patch applied.
-
-Env-gated (needs Docker + the per-instance swebench eval image). On
-arm64 it runs under emulation (`--platform linux/amd64`) — the path the gold smoke proved works. The
-repo lives at /testbed in the image (checked out at base_commit), so a model_patch (a git diff from
-base_commit) applies cleanly.
-
-`build_regression_command` keeps the firewall: it reuses ONLY the repo's env-setup (`pip install -e
-.`) and test-runner invocation (e.g. `pytest -rA`) from swebench's per-repo spec — NEVER the
-eval_script's test selection (which applies `test_patch` and names the held-out
-FAIL_TO_PASS/PASS_TO_PASS tests — that script IS the grade, review #67). The test FILES come from
-the checkout via the proximity picker, never the PASS_TO_PASS field.
-"""
+"""Runs an instance's tests in its SWE-bench container with a candidate patch applied."""
 
 from __future__ import annotations
 
