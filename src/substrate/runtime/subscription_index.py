@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The subscription dispatch index (technical §6.5): which subscribers an event matches."""
+"""The subscription index: which subscribers an event reaches, by kind and by Producer."""
 
 from __future__ import annotations
 

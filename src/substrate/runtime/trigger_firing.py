@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Firing: append-cycle step 5, evaluating Predicates and firing Triggers (technical §6.2, §10)."""
+"""Firing: evaluates the matching Triggers' Predicates and schedules the Producers they start."""
 
 from __future__ import annotations
 
@@ -10,13 +10,13 @@ from typing import TYPE_CHECKING, Any
 
 from ulid import ULID
 
-from .._support.kinds import INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, TRIGGER_FIRED
 from ..event import Event
-from .._support.errors import describe_error
-from .producer_input import producer_input
-from .._support.contracts import TriggerContext
-from .subscription_index import SubscriptionIndex
+from ..event.kinds import INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, TRIGGER_FIRED
 from ..trigger import Logical
+from ..trigger.context import TriggerContext
+from ..utils import describe_error
+from .producer_input import producer_input
+from .subscription_index import SubscriptionIndex
 
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
