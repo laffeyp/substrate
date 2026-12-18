@@ -4,7 +4,6 @@
 
 from .definition import (
     Body,
-    ContextBody,
     EmbeddedShape,
     Producer,
     ProducerKind,
@@ -15,7 +14,6 @@ from .exceptions import EmbeddedRunFailed, InnerRootRequired
 __all__ = [
     "Producer",
     "Body",
-    "ContextBody",
     "EmbeddedShape",
     "ProducerKind",
     "ProducerShape",

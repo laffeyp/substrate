@@ -22,10 +22,6 @@ class Body[In, Out](Protocol):
     def __call__(self, input: In, /) -> AsyncIterator[Out]: ...
 
 
-class ContextBody[In, Out](Protocol):
-    def __call__(self, input: In, run: Any, /) -> AsyncIterator[Out]: ...
-
-
 @runtime_checkable
 class ProducerShape[In](Protocol):
     def __call__(self, input: In) -> AsyncIterable[Event]: ...
