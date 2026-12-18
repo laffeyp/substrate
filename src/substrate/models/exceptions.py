@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The errors the language-model adapters raise."""
+
+from __future__ import annotations
+
+
+class ProviderStatusError(RuntimeError):
+    def __init__(self, status: int, retry_after: float | None, body: str) -> None:
+        super().__init__(f"provider returned HTTP {status}: body={body!r}")
+        self.status = status
+        self.retry_after = retry_after
+        self.body = body

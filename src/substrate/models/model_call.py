@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""A model call's request, response and usage, and the Responder protocol that answers one."""
 
 from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
 from msgspec import Struct
+
+from .exceptions import ProviderStatusError as ProviderStatusError
 
 
 class ModelUsage(Struct, frozen=True):
@@ -34,14 +37,6 @@ class ModelResponse(Struct, frozen=True):
 @runtime_checkable
 class Responder(Protocol):
     async def respond(self, request: ModelRequest) -> ModelResponse: ...
-
-
-class ProviderStatusError(RuntimeError):
-    def __init__(self, status: int, retry_after: float | None, body: str) -> None:
-        super().__init__(f"provider returned HTTP {status}: body={body!r}")
-        self.status = status
-        self.retry_after = retry_after
-        self.body = body
 
 
 def parse_retry_after(header: str | None) -> float | None:
