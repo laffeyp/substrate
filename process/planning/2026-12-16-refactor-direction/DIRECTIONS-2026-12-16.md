@@ -53,7 +53,7 @@
 
 ## The layout
 
-26. **The root holds the parts, as packages, and nothing else.** "Substrate's root should show Producer, Event, Bus, View, Predicate, Trigger, Route, TerminationPolicy and the run record … AND NOTHING ELSE." "Piling BS at root is failure." Every part is a package; nothing named for a kind of code (`exceptions`, `limits`, `names`, `utils`) exists. The layout is the established one, looked up, not invented: "its not something to find out … hundreds of books, millions of engineers … have already defined and solved all these problems." (2026-12-17)
+26. **The root holds the parts, as packages, and nothing else.** "Substrate's root should show Producer, Event, Bus, View, Predicate, Trigger, Route, TerminationPolicy and the run record … AND NOTHING ELSE." "Piling BS at root is failure." Every part is a package. The form follows `standards/python-form.md` as applied in `FORM-substrate.md`: the library's errors in one `exceptions.py`, shared helpers in `utils.py`, no catch-all such as `names.py` or `limits.py`. The layout is the established one, looked up, not invented: "its not something to find out … hundreds of books, millions of engineers … have already defined and solved all these problems." (2026-12-17)
    *Overrode:* one file per part, and root modules named for kinds of code (pass-1 cards 001–006, 049, 125–128).
 
 ## Software engineering best practice
