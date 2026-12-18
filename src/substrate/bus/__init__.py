@@ -3,5 +3,6 @@
 """The Bus part: the single writer every event of a run passes through."""
 
 from .bus import Bus
+from .exceptions import ReentrantAppendError
 
-__all__ = ["Bus"]
+__all__ = ["Bus", "ReentrantAppendError"]
