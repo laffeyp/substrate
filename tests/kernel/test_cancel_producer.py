@@ -1,23 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 217c — Runtime.cancel_producer(instance) with the v0.3 provenance annotation.
-
-Nine tests covering the primitive contract:
-
-  1. Cancel a running producer by instance → ProducerRef returned; ProducerCancelled
-     lands with cause="external", caller="test".
-  2. Cross-thread cancel via loop.call_soon_threadsafe → same envelope shape.
-  3. Cancel on an unknown instance → None; no envelope.
-  4. Cancel on an already-done instance → None; no envelope.
-  5. Cancel a wait_for-wrapped producer (wall budget) → CancelledError propagates cleanly;
-     ProducerCancelled carries cause="external", NOT error="budget_exceeded".
-  6. Policy path (`_cancel_others`) writes cause="policy", caller=<policy name>.
-  7. Topology WITH a park-on-interrupt ProducerCancelled subscriber → Park fires,
-     pause_await_input pauses.
-  8. Topology WITHOUT any ProducerCancelled subscriber → run ends cleanly at
-     quiescence; RunFinalised lands.
-  9. Cancel called before Runtime.run/.resume → RuntimeError.
-"""
+"""Tests `Runtime.cancel_producer` and the cause and caller it records on ProducerCancelled."""
 
 from __future__ import annotations
 
@@ -35,7 +18,7 @@ from substrate.topology.registration import Budget, Cap
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, cancel_all_others, pause_await_input
 from substrate.termination.policy import quiescence
-from substrate._support.kinds import PRODUCER_CANCELLED, RUN_FINALISED
+from substrate.event.kinds import PRODUCER_CANCELLED, RUN_FINALISED
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
