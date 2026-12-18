@@ -2,22 +2,20 @@
 # Copyright (C) 2026 Peter Laffey
 """Trigger declarations, firing policies, and typed evaluation context."""
 
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from ..predicate.definition import Predicate as Predicate
-    from .context import Ctx
-    from .definition import (
-        Cooldown as Cooldown,
-        FiringPolicy as FiringPolicy,
-        Logical as Logical,
-        Once as Once,
-        PerEvent as PerEvent,
-        PerKey as PerKey,
-        Trigger as Trigger,
-        WallClock as WallClock,
-        WhileTrue as WhileTrue,
-    )
+from ..predicate.definition import Predicate
+from .context import Ctx, TriggerContext
+from .definition import (
+    Cooldown,
+    FiringPolicy,
+    Logical,
+    Once,
+    PerEvent,
+    PerKey,
+    Trigger,
+    TriggerId,
+    WallClock,
+    WhileTrue,
+)
 
 __all__ = [
     "Trigger",
@@ -31,23 +29,6 @@ __all__ = [
     "WallClock",
     "Cooldown",
     "FiringPolicy",
+    "TriggerContext",
+    "TriggerId",
 ]
-
-
-def __getattr__(name: str) -> Any:
-    if name not in __all__:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    if name == "Predicate":
-        from ..predicate.definition import Predicate
-
-        value: Any = Predicate
-    elif name == "Ctx":
-        from .context import Ctx
-
-        value = Ctx
-    else:
-        from . import definition
-
-        value = getattr(definition, name)
-    globals()[name] = value
-    return value
