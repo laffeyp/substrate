@@ -1,21 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Power simulation for the equivalence verdict — checkable, not asserted.
+"""Simulates how often the assay statistics earn a verdict, by problems, trials and margin.
 
-Question (the builder's plan): does "10 problems + trials>1" let `full` EARN `equivalent`? Run
-synthetic experiments through the REAL stats (`bootstrap_delta_pass_k` + the TOST verdict), sweeping
-problems n, trials, and the equivalence margin, under a true-null topology (arm == control on
-average), and report P(equivalent). Also a true-difference scenario, to show superiority is earned
-at smaller n than equivalence (equivalence is the harder claim).
-
-Two null shapes, because the answer DEPENDS on the variance decomposition:
-  - heterogeneous null: per-problem true effect varies (the structure helps on some problems, hurts
-    on others, mean ~0) — the realistic "full ~ strong overall, problem-by-problem they differ".
-    Here the between-problem variance is irreducible by trials; only n shrinks the CI.
-  - homogeneous null: identical per-problem difficulty; the arm/control difference is PURE sampling
-    noise — here trials DO shrink the CI. (Unrealistic for real topologies, included for contrast.)
-
+Usage:
     uv run python research/scripts/power_sim.py
+
+It takes no arguments, reads no environment variable and calls no model. It prints how often
+`equivalent` is earned when arm and control are equal on average, once with an effect that
+varies by problem and once with none, and how often `superior` is earned when the arm is better
+by up to 0.15.
 """
 
 from __future__ import annotations
