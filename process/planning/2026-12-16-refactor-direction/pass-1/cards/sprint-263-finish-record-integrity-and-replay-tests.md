@@ -13,7 +13,11 @@ Bring `tests/record/test_record_integrity.py` and `tests/record/test_replay.py` 
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/event/kinds.py` and `src/substrate/record/exceptions.py` (with `FrameTooLargeError` and `ReplayError` defined in it), and that define `RunStatus` in `src/substrate/runtime/run_result.py` and `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`.
+- 005 (defines `FrameTooLargeError` in `src/substrate/record/exceptions.py`)
+- 006 (defines `ReplayError` there)
+- 012 (creates `src/substrate/event/kinds.py`)
+- 013 (defines `RunStatus` in `src/substrate/runtime/run_result.py`)
+- 019 (defines `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`)
 
 ## context_files
 

@@ -16,7 +16,8 @@ Make `research/swebench/batch_grade.py` import `RecordGapError` from `substrate.
 
 ## prerequisites
 
-- The core cards (block 001–060) that create `src/substrate/exceptions.py` and `src/substrate/record/exceptions.py`
+- 004 (defines `RecordGapError` in `src/substrate/exceptions.py`)
+- 005 (defines `RecordIncompleteError` in `src/substrate/record/exceptions.py`)
 
 ## context_files
 

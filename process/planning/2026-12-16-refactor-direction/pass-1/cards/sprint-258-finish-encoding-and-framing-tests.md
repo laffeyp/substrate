@@ -13,7 +13,10 @@ Bring `tests/record/test_encoding.py` and `tests/record/test_framing.py` to the 
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/encoding.py`, `src/substrate/exceptions.py` and `src/substrate/record/exceptions.py`.
+- 004 (defines `CRCMismatchError` in `src/substrate/exceptions.py`)
+- 005 (defines `FrameTooLargeError` and `TornFrameError` in `src/substrate/record/exceptions.py`)
+- 007 (defines `NonCanonicalValueError` in `src/substrate/exceptions.py`)
+- 008 (creates `src/substrate/encoding.py`)
 
 ## context_files
 

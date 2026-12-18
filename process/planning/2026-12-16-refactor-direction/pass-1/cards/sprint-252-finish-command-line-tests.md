@@ -13,7 +13,7 @@ Bring `tests/command_line/test_command_line.py` and `tests/command_line/test_fai
 
 ## prerequisites
 
-- The cli-tools card (101–140) that turns `src/substrate/cli/_common.py` into `src/substrate/cli/utils.py`.
+- 101 (creates `src/substrate/cli/utils.py` from `src/substrate/cli/_common.py`)
 
 ## context_files
 

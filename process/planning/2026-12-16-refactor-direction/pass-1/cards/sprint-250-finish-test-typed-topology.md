@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` card that moves the `Ctx` import in `src/substrate/predicate/definition.py` under `if TYPE_CHECKING:`. This card follows it directly.
+- 048 (moves the `Ctx` import in `src/substrate/predicate/definition.py` under `if TYPE_CHECKING:`). This card follows it directly.
 
 ## context_files
 

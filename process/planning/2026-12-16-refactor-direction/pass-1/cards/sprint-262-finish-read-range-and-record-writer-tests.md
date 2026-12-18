@@ -13,7 +13,7 @@ Bring `tests/record/test_read_range.py` and `tests/record/test_record_writer.py`
 
 ## prerequisites
 
-- The core card (001–060) that creates `src/substrate/exceptions.py`.
+- 004 (defines `RecordGapError` in `src/substrate/exceptions.py`)
 
 ## context_files
 

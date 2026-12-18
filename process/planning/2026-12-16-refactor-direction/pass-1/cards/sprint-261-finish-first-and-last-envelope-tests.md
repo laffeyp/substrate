@@ -13,7 +13,7 @@ Bring `tests/record/test_read_first_envelope.py` and `tests/record/test_read_las
 
 ## prerequisites
 
-- The core card (001–060) that creates `src/substrate/event/kinds.py`.
+- 012 (creates `src/substrate/event/kinds.py`)
 
 ## context_files
 

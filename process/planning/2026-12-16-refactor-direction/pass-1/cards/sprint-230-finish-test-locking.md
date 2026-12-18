@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` card that creates `src/substrate/exceptions.py`.
+- 004 (defines `BusLockedError` in `src/substrate/exceptions.py`)
 
 ## context_files
 

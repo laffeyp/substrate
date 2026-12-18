@@ -86,19 +86,19 @@ Tests before any change: `pytest tests/record tests/command_line tests/conforman
 
 | Card | Needs |
 | --- | --- |
-| 252 | the cli-tools card (101–140) that creates `cli/utils.py` |
-| 256 | core (001–060): `ViewName` in `view/definition.py`, `BLOB_THRESHOLD_BYTES` in `runtime/payload_resolution.py` |
-| 257, 259 | core: `exceptions.py`, `record/exceptions.py` |
-| 258 | core: `encoding.py`, `exceptions.py`, `record/exceptions.py` |
-| 260, 262 | core: `exceptions.py` |
-| 261 | core: `event/kinds.py` |
-| 263 | core: `event/kinds.py`, `record/exceptions.py` with `FrameTooLargeError` and `ReplayError`, `RunStatus` in `runtime/run_result.py`, `BLOB_THRESHOLD_BYTES` in `runtime/payload_resolution.py` |
-| 264 | core: `event/kinds.py`, `exceptions.py`, `ViewName` in `view/definition.py`, `BLOB_THRESHOLD_BYTES` in `runtime/payload_resolution.py` |
-| 265 | core: `event/kinds.py`, `RunStatus` in `runtime/run_result.py` |
-| 266 | core: `event/kinds.py`, `exceptions.py`, `record/exceptions.py`, `INITIAL_TRIGGER_ID` in `record/read_model.py` |
+| 252 | 101 |
+| 256 | 019, 028 |
+| 257, 259 | 004, 005 |
+| 258 | 004, 005, 007, 008 |
+| 260, 262 | 004 |
+| 261 | 012 |
+| 263 | 005, 006, 012, 013, 019 |
+| 264 | 004, 012, 019, 028 |
+| 265 | 012, 013 |
+| 266 | 004, 005, 012, 020 |
 | 251, 253–255, 267–273 | none |
 
-The core and cli-tools cards did not exist when these were written, so each card names its prerequisite by what it creates.
+Each card says what its prerequisite creates.
 
 ## Cross-package
 

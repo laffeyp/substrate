@@ -51,7 +51,7 @@ From the plan, pass 1, and the form: package faces, errors modules, names import
 | --- | --- | --- | --- |
 | 141 | `conversation/instruments/exceptions.py` (new), `conversation/instruments/scoring.py` | finish | none |
 | 142 | `conversation/instruments/__init__.py` | finish | 141 |
-| 143 | `conversation/engine.py` | finish | `core`: `substrate.exceptions.RegistrationError`, `substrate.view.definition.ViewName` |
+| 143 | `conversation/engine.py` | finish | 028, 031 |
 | 144 | `conversation/__init__.py` | finish | 143 |
 | 145 | `conversation/score.py` | finish | none |
 | 146 | `debate.py` | finish | none |
@@ -59,14 +59,14 @@ From the plan, pass 1, and the form: package faces, errors modules, names import
 | 148 | `prisoners_dilemma.py` | finish | none |
 | 149 | `adversarial_pair.py` | finish | none |
 | 150 | `code_evolution.py` | finish | none |
-| 151 | `game_of_life.py` | finish | `core`: `ViewName` |
-| 152 | `pair_coding.py` | finish | `core`: `ViewName` |
+| 151 | `game_of_life.py` | finish | 028 |
+| 152 | `pair_coding.py` | finish | 028 |
 | 153 | `recursive_decomposition.py` | finish | none |
 | 154 | `ci_configurations.py` | finish | none |
-| 155 | `spec_references/codesynth.py` | finish | `core`: `ViewName` |
+| 155 | `spec_references/codesynth.py` | finish | 028 |
 | 156 | `spec_references/ensemble.py` | finish | none |
-| 157 | `spec_references/pipeline.py` | finish | `core`: `event/kinds.py`, `utils.kebab`, `ViewName` |
-| 158 | `spec_references/walkthrough.py` | finish | `core`: `event/kinds.py` |
+| 157 | `spec_references/pipeline.py` | finish | 001, 012, 028 |
+| 158 | `spec_references/walkthrough.py` | finish | 012 |
 | 159 | `spec_references/__init__.py` | finish | 155, 156, 157 |
 | 160 | `tool_loop/__init__.py` (new) | finish | none |
 | 161 | two `per-turn.md` files removed, `tests/test_installed_public_examples.py` | remove | none |

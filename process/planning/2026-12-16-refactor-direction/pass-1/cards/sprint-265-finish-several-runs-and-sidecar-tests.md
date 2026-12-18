@@ -13,7 +13,8 @@ Bring `tests/record/test_runs_on_a_record.py` and `tests/record/test_sidecar.py`
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/event/kinds.py` and that define `RunStatus` in `src/substrate/runtime/run_result.py`.
+- 012 (creates `src/substrate/event/kinds.py`)
+- 013 (defines `RunStatus` in `src/substrate/runtime/run_result.py`)
 
 ## context_files
 

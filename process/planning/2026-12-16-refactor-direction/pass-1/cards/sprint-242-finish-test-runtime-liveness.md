@@ -13,7 +13,10 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that create `src/substrate/event/kinds.py` and `src/substrate/exceptions.py`, that define `RunStatus` and `RunPhase` in `src/substrate/runtime/run_result.py`, and that define `RunFailureReason` in `src/substrate/runtime/lifecycle_events.py`.
+- 012 (creates `src/substrate/event/kinds.py`)
+- 013 (defines `RunStatus` and `RunPhase` in `src/substrate/runtime/run_result.py`)
+- 014 (defines `RunFailureReason` in `src/substrate/runtime/lifecycle_events.py`)
+- 031 (defines `RegistrationError` in `src/substrate/exceptions.py`)
 
 ## context_files
 

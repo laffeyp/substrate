@@ -13,7 +13,9 @@ In `src/substrate/examples/spec_references/pipeline.py`, replace the docstring w
 
 ## prerequisites
 
-- The `core` cards (001–060) that define `PRODUCER_EMITTED_INVALID` in `src/substrate/event/kinds.py`, `ViewName` in `src/substrate/view/definition.py` and `kebab` in `src/substrate/utils.py`
+- 001 (defines `kebab` in `src/substrate/utils.py`)
+- 012 (defines `PRODUCER_EMITTED_INVALID` in `src/substrate/event/kinds.py`)
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 

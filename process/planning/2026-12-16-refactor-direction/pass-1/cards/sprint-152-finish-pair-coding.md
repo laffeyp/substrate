@@ -13,7 +13,7 @@ In `src/substrate/examples/pair_coding.py`, replace the docstring with one plain
 
 ## prerequisites
 
-- The `core` card (001–060) that defines `ViewName` in `src/substrate/view/definition.py`
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 

@@ -13,8 +13,8 @@ Finish `tests/agents/tool_loop/test_tool_runner_write_guard.py` and `tests/agent
 
 ## prerequisites
 
-- the `cli-tools` card (block 101–140) that creates `src/substrate/tools/exceptions.py` with `ToolCancelled`
-- the `cli-tools` card that finishes `src/substrate/tools/file_tools.py`, which raises that class
+- 113 (creates `src/substrate/tools/exceptions.py` with `ToolCancelled`)
+- 115 (finishes `src/substrate/tools/file_tools.py`, which raises that class)
 
 ## context_files
 

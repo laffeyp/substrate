@@ -13,7 +13,8 @@ Bring `tests/record/support.py` and `tests/record/test_blob_claim_check.py` to t
 
 ## prerequisites
 
-- The core cards (001–060) that define `ViewName` in `src/substrate/view/definition.py` and `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`.
+- 019 (defines `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`)
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 

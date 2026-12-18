@@ -13,7 +13,11 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that create `src/substrate/event/kinds.py`, `src/substrate/exceptions.py` and `src/substrate/runtime/exceptions.py`, and that define `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`.
+- 004 (defines `BusLockedError` in `src/substrate/exceptions.py`)
+- 012 (creates `src/substrate/event/kinds.py`)
+- 019 (defines `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`)
+- 031 (defines `RegistrationError` in `src/substrate/exceptions.py`)
+- 037 (defines `RecordNotAtRestError` in `src/substrate/runtime/exceptions.py`)
 
 ## context_files
 

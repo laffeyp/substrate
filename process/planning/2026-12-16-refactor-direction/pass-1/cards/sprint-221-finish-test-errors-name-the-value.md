@@ -13,7 +13,9 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that create `src/substrate/event/kinds.py` and `src/substrate/utils.py`, and the one that turns `src/substrate/bus.py` into `src/substrate/bus/bus.py`.
+- 002 (defines `describe_error` in `src/substrate/utils.py`)
+- 012 (creates `src/substrate/event/kinds.py`)
+- 033 (turns `src/substrate/bus.py` into `src/substrate/bus/bus.py`). This card follows it directly, before 034.
 
 ## context_files
 
@@ -123,7 +125,7 @@ The file names no `substrate._support` module, scans `bus/bus.py`, opens with it
 
 ## notes
 
-`sites_writing_a_repr` reads each path under the package folder with `read_text()`, so `"bus.py"` raises `FileNotFoundError` once the Bus is a package. From that `core` card until this one, `test_no_record_site_writes_a_repr` fails.
+`sites_writing_a_repr` reads each path under the package folder with `read_text()`, so `"bus.py"` raises `FileNotFoundError` once the Bus is a package. From card 033 until this one, `test_no_record_site_writes_a_repr` fails.
 
 ## self-review checklist
 

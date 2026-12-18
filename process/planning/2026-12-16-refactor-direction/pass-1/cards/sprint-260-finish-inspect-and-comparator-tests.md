@@ -13,7 +13,7 @@ Bring `tests/record/test_inspect.py` and `tests/record/test_record_comparator.py
 
 ## prerequisites
 
-- The core card (001–060) that creates `src/substrate/exceptions.py`.
+- 004 (defines `ProducerNotFound` and `SequenceOutOfRange` in `src/substrate/exceptions.py`)
 
 ## context_files
 

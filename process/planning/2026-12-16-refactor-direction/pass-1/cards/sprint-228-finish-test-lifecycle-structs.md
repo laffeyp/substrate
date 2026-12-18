@@ -13,7 +13,10 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that create `src/substrate/event/kinds.py` and `src/substrate/encoding.py`, and that define `RunFailureReason` in `src/substrate/runtime/lifecycle_events.py`.
+- 008 (defines `canonical_bytes` in `src/substrate/encoding.py`)
+- 009 (defines `InvalidReason` there)
+- 012 (creates `src/substrate/event/kinds.py`)
+- 014 (defines `RunFailureReason` in `src/substrate/runtime/lifecycle_events.py`)
 
 ## context_files
 

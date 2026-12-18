@@ -13,7 +13,8 @@ Finish `src/substrate/cli/run.py` and `src/substrate/cli/resume.py`: each opens 
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/exceptions.py` and place `RegistrationError` in it.
+- 004 (defines `BusLockedError` and `UnsupportedPlatformError` in `src/substrate/exceptions.py`)
+- 031 (moves `RegistrationError` there)
 - 101
 
 ## context_files

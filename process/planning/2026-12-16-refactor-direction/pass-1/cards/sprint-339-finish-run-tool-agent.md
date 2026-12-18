@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` card (001–060) that defines `RunStatus` in `src/substrate/runtime/run_result.py`.
+- 013 (defines `RunStatus` in `src/substrate/runtime/run_result.py`)
 
 ## context_files
 

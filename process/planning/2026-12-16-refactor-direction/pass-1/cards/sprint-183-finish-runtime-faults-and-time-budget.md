@@ -13,7 +13,7 @@ Finish `src/substrate/testing_support/runtime_faults.py` and `src/substrate/test
 
 ## prerequisites
 
-- the `core` card that defines `BUDGET_US` in `src/substrate/runtime/execution.py` (block 001–060)
+- 021 (defines `BUDGET_US` in `src/substrate/runtime/execution.py`)
 
 ## context_files
 

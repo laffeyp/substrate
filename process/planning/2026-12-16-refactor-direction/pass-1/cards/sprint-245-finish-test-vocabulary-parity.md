@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` card that creates `src/substrate/utils.py`.
+- 003 (defines `RESERVED_PREFIX` in `src/substrate/utils.py`)
 
 ## context_files
 

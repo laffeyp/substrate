@@ -13,7 +13,10 @@ Finish `src/substrate/conformance/run_checks.py` and `src/substrate/conformance/
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/event/kinds.py`, `src/substrate/encoding.py` and `src/substrate/exceptions.py`, and place `RunStatus` in `src/substrate/runtime/run_result.py`.
+- 004 (defines `BusLockedError` and `ProducerNotFound` in `src/substrate/exceptions.py`)
+- 009 (defines `InvalidReason` in `src/substrate/encoding.py`)
+- 012 (creates `src/substrate/event/kinds.py`)
+- 013 (defines `RunStatus` in `src/substrate/runtime/run_result.py`)
 
 ## context_files
 

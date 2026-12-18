@@ -13,7 +13,7 @@ Finish `tests/agents/models/test_command_line_and_ollama_responders.py` and `tes
 
 ## prerequisites
 
-- the `core` card (block 001–060) that creates `src/substrate/utils.py` with `describe_error`
+- 002 (defines `describe_error` in `src/substrate/utils.py`)
 
 ## context_files
 

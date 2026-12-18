@@ -18,18 +18,18 @@ Written against branch `pass1-run2` at `78ed3f9a`. The group covers `src/substra
 | 180 | `testing_support/background_task_start.py`, `testing_support/claude_harness_lines.py` | finish | none |
 | 181 | `testing_support/claude_token_texts.py`, `testing_support/exception_repr_sites.py` | finish | none |
 | 182 | `testing_support/harness_stream_replay.py`, `testing_support/tool_argument_tables.py` | finish | none |
-| 183 | `testing_support/runtime_faults.py`, `testing_support/time_budget.py` | finish | core: `BUDGET_US` in `runtime/execution.py` |
+| 183 | `testing_support/runtime_faults.py`, `testing_support/time_budget.py` | finish | 021 |
 | 184 | `testing_support/tool_arguments.py`, `testing_support/__init__.py` | finish | 183 |
-| 185 | `topologies/best_of_n/__init__.py`, `topologies/best_of_n/contracts.py` | finish | core: `ViewName` in `view/definition.py` |
-| 186 | `topologies/code_review/__init__.py` | finish | core: `ViewName` in `view/definition.py` |
+| 185 | `topologies/best_of_n/__init__.py`, `topologies/best_of_n/contracts.py` | finish | 028 |
+| 186 | `topologies/code_review/__init__.py` | finish | 028 |
 | 187 | `topologies/coding_flow/__init__.py`, `topologies/coding_flow/gate.py` | finish | 002 |
 | 188 | `topologies/coding_flow/task.py` | finish | none |
-| 189 | `topologies/tool_loop/tool_runner.py`, `topologies/tool_loop/topology.py` | finish | 002, 008; core: `ViewName` in `view/definition.py` |
+| 189 | `topologies/tool_loop/tool_runner.py`, `topologies/tool_loop/topology.py` | finish | 002, 008, 028 |
 | 190 | `topologies/tool_loop/__init__.py`, `topologies/__init__.py` | finish | 185–189 |
 | 191 | `models/token_count.py` | finish | none |
 | 192 | `models/ollama/exceptions.py` (new), `models/ollama/connection.py` | move class, finish | 171, 172 |
 
-The core cards for `ViewName` and `BUDGET_US` were not written when this deck was; cards 183, 185, 186 and 189 name them by what they define.
+Core card 028 defines `ViewName` in `view/definition.py`, and 021 defines `BUDGET_US` in `runtime/execution.py`.
 
 ## Error classes and the card that moves each
 

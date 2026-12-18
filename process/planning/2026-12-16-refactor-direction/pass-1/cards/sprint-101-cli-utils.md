@@ -13,7 +13,7 @@ The helpers the command modules share move from `src/substrate/cli/_common.py` t
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/event/kinds.py`.
+- 012 (creates `src/substrate/event/kinds.py`)
 
 ## context_files
 

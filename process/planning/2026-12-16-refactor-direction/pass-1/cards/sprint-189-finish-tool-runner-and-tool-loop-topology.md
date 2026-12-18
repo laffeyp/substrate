@@ -15,7 +15,7 @@ Finish `src/substrate/topologies/tool_loop/tool_runner.py` and `src/substrate/to
 
 - 002 (moves `describe_error` into `src/substrate/utils.py`)
 - 008 (moves `canonical_bytes` into `src/substrate/encoding.py`)
-- the `core` card that defines `ViewName` in `src/substrate/view/definition.py` (block 001–060)
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 

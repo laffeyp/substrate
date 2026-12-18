@@ -13,7 +13,7 @@ In `src/substrate/examples/spec_references/walkthrough.py`, replace the docstrin
 
 ## prerequisites
 
-- The `core` card (001–060) that defines the kind strings in `src/substrate/event/kinds.py`
+- 012 (defines the kind strings in `src/substrate/event/kinds.py`)
 
 ## context_files
 

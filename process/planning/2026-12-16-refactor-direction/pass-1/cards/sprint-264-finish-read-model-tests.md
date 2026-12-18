@@ -13,7 +13,10 @@ Bring `tests/record/test_record_read_model.py` and `tests/record/test_record_sou
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/event/kinds.py` and `src/substrate/exceptions.py`, and that define `ViewName` in `src/substrate/view/definition.py` and `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`.
+- 004 (defines `ProducerNotFound` in `src/substrate/exceptions.py`)
+- 012 (creates `src/substrate/event/kinds.py`)
+- 019 (defines `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`)
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 

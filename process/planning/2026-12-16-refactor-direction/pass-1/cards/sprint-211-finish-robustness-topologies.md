@@ -13,7 +13,8 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that define `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py` and `ViewName` in `src/substrate/view/definition.py`.
+- 019 (defines `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`)
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 

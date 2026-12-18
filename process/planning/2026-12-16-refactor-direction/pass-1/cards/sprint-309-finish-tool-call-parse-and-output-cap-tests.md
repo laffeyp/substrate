@@ -13,7 +13,7 @@ Finish `tests/agents/tool_loop/test_parse_tool_call.py` and `tests/agents/tool_l
 
 ## prerequisites
 
-- the `core` card (block 001–060) that creates `src/substrate/encoding.py` with `canonical_bytes`
+- 008 (creates `src/substrate/encoding.py` with `canonical_bytes`)
 
 ## context_files
 

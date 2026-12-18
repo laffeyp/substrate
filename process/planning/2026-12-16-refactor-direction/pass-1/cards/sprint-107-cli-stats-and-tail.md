@@ -13,7 +13,7 @@ Finish `src/substrate/cli/stats.py` and `src/substrate/cli/tail.py`: each opens 
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/event/kinds.py`.
+- 012 (creates `src/substrate/event/kinds.py`)
 - 101
 
 ## context_files

@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` card that defines `ProducerFactory` in `src/substrate/producer/definition.py`.
+- 025 (defines `ProducerFactory` in `src/substrate/producer/definition.py`)
 
 ## context_files
 

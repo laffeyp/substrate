@@ -13,7 +13,8 @@ Bring `tests/record/test_graph.py` and `tests/record/test_narrate.py` to the for
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/exceptions.py` and `src/substrate/record/exceptions.py`.
+- 004 (defines `SubstrateError` in `src/substrate/exceptions.py`)
+- 005 (defines `RecordIncompleteError` in `src/substrate/record/exceptions.py`)
 
 ## context_files
 

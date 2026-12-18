@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` card that creates `src/substrate/event/kinds.py`.
+- 012 (creates `src/substrate/event/kinds.py`)
 
 ## context_files
 

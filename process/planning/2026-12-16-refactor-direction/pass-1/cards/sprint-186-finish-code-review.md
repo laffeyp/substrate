@@ -13,7 +13,7 @@ Finish `src/substrate/topologies/code_review/__init__.py`: it opens with one pla
 
 ## prerequisites
 
-- the `core` card that defines `ViewName` in `src/substrate/view/definition.py` (block 001–060)
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 

@@ -26,7 +26,7 @@ Source: branch `pass1-run2` at `78ed3f9a`. The group is `git ls-files 'research/
 
 ## Cards
 
-All are `finish` cards. Three have prerequisites: 377 needs 171 and 173; 394 needs the core cards that create `src/substrate/exceptions.py` and `src/substrate/record/exceptions.py`; 393 needs 411, 412 and 435, which removes `research/tests/__init__.py`.
+All are `finish` cards. Three have prerequisites: 377 needs 171 and 173; 394 needs 004 and 005, which create `src/substrate/exceptions.py` and `src/substrate/record/exceptions.py`; 393 needs 411, 412 and 435, which removes `research/tests/__init__.py`.
 
 | Card | Slug | Files |
 | --- | --- | --- |

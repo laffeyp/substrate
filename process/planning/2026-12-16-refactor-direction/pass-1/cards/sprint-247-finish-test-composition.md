@@ -13,7 +13,8 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that define `ViewName` in `src/substrate/view/definition.py` and create `src/substrate/producer/exceptions.py`.
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
+- 036 (creates `src/substrate/producer/exceptions.py`)
 
 ## context_files
 

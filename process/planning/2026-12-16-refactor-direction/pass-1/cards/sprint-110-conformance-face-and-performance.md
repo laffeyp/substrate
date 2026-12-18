@@ -13,7 +13,9 @@ Finish `src/substrate/conformance/__init__.py` and `src/substrate/conformance/pe
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/event/kinds.py` and place `ViewName` and `ViewShape` in `src/substrate/view/definition.py`.
+- 012 (creates `src/substrate/event/kinds.py`)
+- 026 (defines `ViewShape` in `src/substrate/view/definition.py`)
+- 028 (defines `ViewName` there)
 - 109
 
 ## context_files

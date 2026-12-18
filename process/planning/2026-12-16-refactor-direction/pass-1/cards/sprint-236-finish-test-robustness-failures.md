@@ -13,7 +13,8 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that define `ViewName` in `src/substrate/view/definition.py` and `RegistrationError` in `src/substrate/exceptions.py`.
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
+- 031 (defines `RegistrationError` in `src/substrate/exceptions.py`)
 
 ## context_files
 

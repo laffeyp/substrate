@@ -32,7 +32,7 @@ Every card is of kind `finish` and changes two files.
 | Card | Files under `tests/agents/` | Change | Prerequisites |
 | --- | --- | --- | --- |
 | 291 | `models/test_capability_protocols.py`, `models/test_metadata_probes.py` | docstrings | none |
-| 292 | `models/test_command_line_and_ollama_responders.py`, `models/test_command_line_responder_errors.py` | docstrings; `describe_error` from `substrate.utils` | the `core` card that creates `src/substrate/utils.py` |
+| 292 | `models/test_command_line_and_ollama_responders.py`, `models/test_command_line_responder_errors.py` | docstrings; `describe_error` from `substrate.utils` | 002 |
 | 293 | `models/test_command_line_prompt_on_standard_input.py`, `models/test_command_line_responder_cancel.py` | docstrings | none |
 | 294 | `models/test_command_line_responder_working_folder.py`, `models/test_system_channel_requests.py` | docstrings | none |
 | 295 | `models/test_ensemble.py`, `models/test_rate_limit.py` | docstrings; `ProviderStatusError`, `ProviderRateLimited` from `substrate.models.exceptions` | 171, 173 |
@@ -49,10 +49,10 @@ Every card is of kind `finish` and changes two files.
 | 306 | `patterns/test_code_review_golden_master.py`, `patterns/test_coding_flow_declared.py` | docstrings | none |
 | 307 | `patterns/test_coding_flow.py`, `patterns/test_coding_flow_drafter_failure.py` | docstrings | none |
 | 308 | `patterns/test_coding_gate_kills_its_group.py`, `patterns/test_coding_gate_python_home.py` | docstrings | none |
-| 309 | `tool_loop/test_parse_tool_call.py`, `tool_loop/test_tool_output_caps.py` | docstrings; `canonical_bytes` from `substrate.encoding` | the `core` card that creates `src/substrate/encoding.py` |
+| 309 | `tool_loop/test_parse_tool_call.py`, `tool_loop/test_tool_output_caps.py` | docstrings; `canonical_bytes` from `substrate.encoding` | 008 |
 | 310 | `tool_loop/test_tool_context.py`, `tool_loop/test_tool_progress.py` | docstrings | none |
 | 311 | `tool_loop/test_tool_loop.py`, `tool_loop/test_tool_loop_declared.py` | docstrings | none |
-| 312 | `tool_loop/test_tool_runner_write_guard.py`, `tools/test_walking_tools_bounded.py` | docstrings; `ToolCancelled` from `substrate.tools.exceptions` | the `cli-tools` cards that create `src/substrate/tools/exceptions.py` and finish `tools/file_tools.py` |
+| 312 | `tool_loop/test_tool_runner_write_guard.py`, `tools/test_walking_tools_bounded.py` | docstrings; `ToolCancelled` from `substrate.tools.exceptions` | 113, 115 |
 | 313 | `tools/test_argument_decode.py`, `tools/test_read_tool_arguments.py` | docstrings | none |
 | 314 | `tools/test_background_commands.py`, `tools/test_background_task_table.py` | docstrings | none |
 | 315 | `tools/test_bash_arguments.py`, `tools/test_edit_and_write_arguments.py` | docstrings | none |
@@ -60,7 +60,7 @@ Every card is of kind `finish` and changes two files.
 | 317 | `tools/test_fetch_and_calculator_arguments.py`, `tools/test_tool_schemas.py` | docstrings | none |
 | 318 | `tools/test_file_tools.py`, `tools/test_inspect_record.py` | docstrings | none |
 
-No `core` or `cli-tools` card existed when this deck was written, so cards 292, 309 and 312 name their prerequisite by the file it creates.
+Card 002 puts `describe_error` in `utils.py`, 008 creates `encoding.py`, 113 creates `tools/exceptions.py` and 115 finishes `tools/file_tools.py`.
 
 ## Files that meet the form
 

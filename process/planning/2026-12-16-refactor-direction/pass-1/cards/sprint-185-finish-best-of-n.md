@@ -13,7 +13,7 @@ Finish `src/substrate/topologies/best_of_n/__init__.py` and `src/substrate/topol
 
 ## prerequisites
 
-- the `core` card that defines `ViewName` in `src/substrate/view/definition.py` (block 001–060)
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 

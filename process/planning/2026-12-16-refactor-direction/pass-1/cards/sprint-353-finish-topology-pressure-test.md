@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `cli-tools` card (101–140) that creates `src/substrate/cli/utils.py` from `src/substrate/cli/_common.py`.
+- 101 (creates `src/substrate/cli/utils.py` from `src/substrate/cli/_common.py`)
 
 ## context_files
 

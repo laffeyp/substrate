@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` card that creates `src/substrate/exceptions.py` with `RegistrationError` in it.
+- 031 (defines `RegistrationError` in `src/substrate/exceptions.py`)
 
 ## context_files
 

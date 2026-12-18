@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `examples` card (141–170) that creates `src/substrate/examples/conversation/instruments/exceptions.py` with `ScoringError`.
+- 141 (creates `src/substrate/examples/conversation/instruments/exceptions.py` with `ScoringError`)
 
 ## context_files
 

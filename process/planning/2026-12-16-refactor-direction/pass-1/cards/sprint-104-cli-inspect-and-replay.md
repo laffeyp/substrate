@@ -13,7 +13,7 @@ Finish `src/substrate/cli/inspect.py` and `src/substrate/cli/replay.py`: each op
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/exceptions.py`.
+- 004 (defines `ProducerNotFound` and `SequenceOutOfRange` in `src/substrate/exceptions.py`)
 - 101
 
 ## context_files

@@ -72,9 +72,9 @@ The 43 tracked Python files under `scripts/` and `tests/examples/`, read at `049
 
 | Card | Needs |
 | --- | --- |
-| 339 | the `core` card (001–060) that defines `RunStatus` in `src/substrate/runtime/run_result.py` |
-| 344 | the `examples` card (141–170) that creates `src/substrate/examples/conversation/instruments/exceptions.py` |
-| 353 | the `cli-tools` card (101–140) that creates `src/substrate/cli/utils.py` |
+| 339 | 013, which defines `RunStatus` in `src/substrate/runtime/run_result.py` |
+| 344 | 141, which creates `src/substrate/examples/conversation/instruments/exceptions.py` |
+| 353 | 101, which creates `src/substrate/cli/utils.py` |
 
 Inside the group, 332 follows 331. Every other card stands alone.
 

@@ -13,7 +13,10 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that create `src/substrate/exceptions.py` and `src/substrate/record/exceptions.py`.
+- 004 (creates `src/substrate/exceptions.py`)
+- 005 (defines `RecordIncompleteError` in `src/substrate/record/exceptions.py`)
+- 006 (defines `ReplayError` there)
+- 031 (defines `RegistrationError` in `src/substrate/exceptions.py`)
 
 ## context_files
 

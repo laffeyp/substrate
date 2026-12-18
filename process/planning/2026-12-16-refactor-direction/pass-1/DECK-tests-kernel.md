@@ -8,50 +8,50 @@ From the plan and `WRITER.md`: imports of `substrate._support` go to the module 
 
 ## Files and cards
 
-Every card is kind `finish`, one file each. "Docstring" means the card changes nothing else. The `core` cards were not written when this deck was, so a prerequisite names the module a `core` card creates.
+Every card is kind `finish`, one file each. "Docstring" means the card changes nothing else. Each card says what its prerequisite creates.
 
 | Card | File | Changes | Needs from `core` |
 | --- | --- | --- | --- |
-| 211 | `tests/kernel/robustness_topologies.py` | imports, docstring | `runtime/payload_resolution.py`, `view/definition.py` |
-| 212 | `tests/kernel/test_append_at_rest.py` | imports, docstring | `runtime/payload_resolution.py`, `event/kinds.py`, `exceptions.py`, `runtime/exceptions.py` |
+| 211 | `tests/kernel/robustness_topologies.py` | imports, docstring | 019, 028 |
+| 212 | `tests/kernel/test_append_at_rest.py` | imports, docstring | 004, 012, 019, 031, 037 |
 | 213 | `tests/kernel/test_attach.py` | docstring | none |
 | 214 | `tests/kernel/test_budget.py` | docstring | none |
 | 215 | `tests/kernel/test_budget_wall_seconds.py` | docstring | none |
-| 216 | `tests/kernel/test_cancel_before_start.py` | import, docstring | `event/kinds.py` |
+| 216 | `tests/kernel/test_cancel_before_start.py` | import, docstring | 012 |
 | 217 | `tests/kernel/test_cancel_others.py` | docstring | none |
-| 218 | `tests/kernel/test_cancel_producer.py` | import, docstring | `event/kinds.py` |
+| 218 | `tests/kernel/test_cancel_producer.py` | import, docstring | 012 |
 | 219 | `tests/kernel/test_declaration_state_shared.py` | docstring | none |
-| 220 | `tests/kernel/test_error_hierarchy.py` | imports, docstring | `exceptions.py`, `record/exceptions.py` |
-| 221 | `tests/kernel/test_errors_name_the_value.py` | imports, docstring, scanned path `bus.py` to `bus/bus.py` | `event/kinds.py`, `utils.py`, `bus/bus.py` |
+| 220 | `tests/kernel/test_error_hierarchy.py` | imports, docstring | 004, 005, 006, 031 |
+| 221 | `tests/kernel/test_errors_name_the_value.py` | imports, docstring, scanned path `bus.py` to `bus/bus.py` | 002, 012, 033 |
 | 222 | `tests/kernel/test_event_types.py` | docstring | none |
-| 223 | `tests/kernel/test_external_event.py` | import, docstring | `exceptions.py` |
-| 224 | `tests/kernel/test_failure_frames.py` | import, docstring | `view/definition.py` |
-| 225 | `tests/kernel/test_inject_event.py` | import, docstring | `exceptions.py` |
-| 226 | `tests/kernel/test_input_check.py` | import, docstring | `exceptions.py` |
-| 227 | `tests/kernel/test_input_isolation.py` | import, docstring | `view/definition.py` |
-| 228 | `tests/kernel/test_lifecycle_structs.py` | imports, docstring | `event/kinds.py`, `encoding.py`, `runtime/lifecycle_events.py` |
+| 223 | `tests/kernel/test_external_event.py` | import, docstring | 031 |
+| 224 | `tests/kernel/test_failure_frames.py` | import, docstring | 028 |
+| 225 | `tests/kernel/test_inject_event.py` | import, docstring | 031 |
+| 226 | `tests/kernel/test_input_check.py` | import, docstring | 004 |
+| 227 | `tests/kernel/test_input_isolation.py` | import, docstring | 028 |
+| 228 | `tests/kernel/test_lifecycle_structs.py` | imports, docstring | 008, 009, 012, 014 |
 | 229 | `tests/kernel/test_liveness.py` | docstring | none |
-| 230 | `tests/kernel/test_locking.py` | import, docstring | `exceptions.py` |
+| 230 | `tests/kernel/test_locking.py` | import, docstring | 004 |
 | 231 | `tests/kernel/test_on_failure.py` | docstring | none |
-| 232 | `tests/kernel/test_producer_runs_from_declaration.py` | import, docstring | `producer/definition.py` |
-| 233 | `tests/kernel/test_producer_timeout_error.py` | import, docstring | `event/kinds.py` |
+| 232 | `tests/kernel/test_producer_runs_from_declaration.py` | import, docstring | 025 |
+| 233 | `tests/kernel/test_producer_timeout_error.py` | import, docstring | 012 |
 | 234 | `tests/kernel/test_record_runs.py` | docstring | none |
-| 235 | `tests/kernel/test_resume.py` | import, docstring | `exceptions.py` |
-| 236 | `tests/kernel/test_robustness_failures.py` | imports, docstring | `view/definition.py`, `exceptions.py` |
-| 237 | `tests/kernel/test_robustness_ingestion.py` | imports, docstring | `runtime/payload_resolution.py`, `encoding.py` |
-| 238 | `tests/kernel/test_robustness_storage_and_cooldown.py` | imports, docstring | `runtime/payload_resolution.py`, `exceptions.py` |
+| 235 | `tests/kernel/test_resume.py` | import, docstring | 031 |
+| 236 | `tests/kernel/test_robustness_failures.py` | imports, docstring | 028, 031 |
+| 237 | `tests/kernel/test_robustness_ingestion.py` | imports, docstring | 008, 019 |
+| 238 | `tests/kernel/test_robustness_storage_and_cooldown.py` | imports, docstring | 004, 019 |
 | 239 | `tests/kernel/test_routes.py` | docstring | none |
-| 240 | `tests/kernel/test_run_finalised_is_terminal.py` | import, docstring | `event/kinds.py` |
+| 240 | `tests/kernel/test_run_finalised_is_terminal.py` | import, docstring | 012 |
 | 241 | `tests/kernel/test_runtime.py` | docstring | none |
-| 242 | `tests/kernel/test_runtime_liveness.py` | imports, docstring | `event/kinds.py`, `exceptions.py`, `runtime/run_result.py`, `runtime/lifecycle_events.py` |
+| 242 | `tests/kernel/test_runtime_liveness.py` | imports, docstring | 012, 013, 014, 031 |
 | 243 | `tests/kernel/test_subscription_index.py` | docstring | none |
 | 244 | `tests/kernel/test_to_registration.py` | docstring | none |
-| 245 | `tests/kernel/test_vocabulary_parity.py` | import, docstring | `utils.py` |
+| 245 | `tests/kernel/test_vocabulary_parity.py` | import, docstring | 003 |
 | 246 | `tests/kernel/typed_topology_negatives.py` | docstring | none |
-| 247 | `tests/library/test_composition.py` | imports, docstring | `view/definition.py`, `producer/exceptions.py` |
+| 247 | `tests/library/test_composition.py` | imports, docstring | 028, 036 |
 | 248 | `tests/library/test_guides_import.py` | docstring | none |
-| 249 | `tests/library/test_joins.py` | import, docstring | `view/definition.py` |
-| 250 | `tests/kernel/test_typed_topology.py` | sets `predicate.Ctx` before reading the alias, docstring | the `Ctx` import moved in `predicate/definition.py` |
+| 249 | `tests/library/test_joins.py` | import, docstring | 028 |
+| 250 | `tests/kernel/test_typed_topology.py` | sets `predicate.Ctx` before reading the alias, docstring | 048 |
 | none | `tests/kernel/test_hold_resumed_run_start.py` | meets the form | |
 | none | `tests/topology/test_builder_equivalence.py` | meets the form | |
 
@@ -67,7 +67,7 @@ assert get_origin(arguments[0]) is context.Ctx
 assert result is bool
 ```
 
-The form ("Package faces") moves the `Ctx` import in `predicate/definition.py` under `if TYPE_CHECKING:`. `Predicate.__value__` evaluates `Callable[[Ctx[E]], bool]` in that module when it is read, finds no `Ctx`, and raises `NameError`. This test is the only reader of `__value__` in `src`, `tests` and `research`. All eight cases of `test_trigger_import_orders_and_exports` fail from the `core` card that moves the import until card 250 is built. Card 250 puts `context.Ctx` into the module first, as the form says, and keeps the three assertions.
+The form ("Package faces") moves the `Ctx` import in `predicate/definition.py` under `if TYPE_CHECKING:`. `Predicate.__value__` evaluates `Callable[[Ctx[E]], bool]` in that module when it is read, finds no `Ctx`, and raises `NameError`. This test is the only reader of `__value__` in `src`, `tests` and `research`. All eight cases of `test_trigger_import_orders_and_exports` fail from card 048, which moves the import, until card 250 is built. Card 250 puts `context.Ctx` into the module first, as the form says, and keeps the three assertions.
 
 Each other assertion against the target tree:
 
@@ -96,9 +96,9 @@ Each other assertion against the target tree:
 
 ## Order
 
-- Cards with "none" run at any time, side by side. The rest run after the `core` cards that create the modules named.
-- `test_no_record_site_writes_a_repr` fails from the `core` card that makes `bus.py` a package until card 221 is built: the scan reads `bus.py` from disk. Card 221 follows that card directly.
-- Card 250 directly follows the `core` card that moves the `Ctx` import.
+- Cards with "none" run at any time, side by side. The rest run after the `core` cards named.
+- `test_no_record_site_writes_a_repr` fails from card 033, which makes `bus.py` a package, until card 221 is built: the scan reads `bus.py` from disk. Card 221 follows 033 directly.
+- Card 250 directly follows card 048, which moves the `Ctx` import.
 
 ## Cross-package, for the closing cards
 

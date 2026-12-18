@@ -13,7 +13,8 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` cards that create `src/substrate/encoding.py` and that define `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`.
+- 008 (defines `safe_raw` and `try_canonical` in `src/substrate/encoding.py`)
+- 019 (defines `BLOB_THRESHOLD_BYTES` in `src/substrate/runtime/payload_resolution.py`)
 
 ## context_files
 

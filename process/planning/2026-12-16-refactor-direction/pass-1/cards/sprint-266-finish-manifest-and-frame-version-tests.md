@@ -13,7 +13,10 @@ Bring `tests/record/test_topology_manifest.py` and `tests/record/test_unsupporte
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/event/kinds.py`, `src/substrate/exceptions.py` and `src/substrate/record/exceptions.py`, and that define `INITIAL_TRIGGER_ID` in `src/substrate/record/read_model.py`.
+- 004 (defines `SubstrateError` in `src/substrate/exceptions.py`)
+- 005 (defines `RecordIncompleteError` and `UnsupportedFrameVersion` in `src/substrate/record/exceptions.py`)
+- 012 (creates `src/substrate/event/kinds.py`)
+- 020 (defines `INITIAL_TRIGGER_ID` in `src/substrate/record/read_model.py`)
 
 ## context_files
 

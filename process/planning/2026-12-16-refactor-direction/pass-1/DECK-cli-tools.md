@@ -54,16 +54,16 @@ Two files are new: `cli/utils.py` (101) and `tools/exceptions.py` (113). No file
 
 | Card | Slug | Depends on |
 | --- | --- | --- |
-| 101 | cli-utils | core: `event/kinds.py` |
-| 102 | cli-face-and-interpreter | core: `exceptions.py`; 101 |
+| 101 | cli-utils | 012 |
+| 102 | cli-face-and-interpreter | 004, 101 |
 | 103 | cli-conformance-and-validate | 101 |
-| 104 | cli-inspect-and-replay | core: `exceptions.py`; 101 |
+| 104 | cli-inspect-and-replay | 004, 101 |
 | 105 | cli-install-and-narrate | 101 |
-| 106 | cli-run-and-resume | core: `exceptions.py` with `RegistrationError`; 101 |
-| 107 | cli-stats-and-tail | core: `event/kinds.py`; 101 |
+| 106 | cli-run-and-resume | 004, 031, 101 |
+| 107 | cli-stats-and-tail | 012, 101 |
 | 108 | conformance-result-and-report | none |
-| 109 | conformance-checks | core: `event/kinds.py`, `encoding.py`, `exceptions.py`, `RunStatus` in `runtime/run_result.py` |
-| 110 | conformance-face-and-performance | core: `event/kinds.py`, `ViewName` and `ViewShape` in `view/definition.py`; 109 |
+| 109 | conformance-checks | 004, 009, 012, 013 |
+| 110 | conformance-face-and-performance | 012, 026, 028, 109 |
 | 111 | evaluation | none |
 | 112 | installation | none |
 | 113 | tools-exceptions-and-tool | none |

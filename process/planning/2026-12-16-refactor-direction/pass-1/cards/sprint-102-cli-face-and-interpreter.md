@@ -13,7 +13,7 @@ Finish `src/substrate/cli/__init__.py` and `src/substrate/cli/interpreter.py`. T
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/exceptions.py`.
+- 004 (defines `CRCMismatchError` and `RecordGapError` in `src/substrate/exceptions.py`)
 - 101
 
 ## context_files

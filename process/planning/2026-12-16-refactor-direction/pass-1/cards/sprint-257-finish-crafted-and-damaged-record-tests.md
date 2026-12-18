@@ -13,7 +13,8 @@ Bring `tests/record/test_blob_path_traversal.py` and `tests/record/test_damage_i
 
 ## prerequisites
 
-- The core cards (001–060) that create `src/substrate/exceptions.py` and `src/substrate/record/exceptions.py`.
+- 004 (defines `CRCMismatchError` in `src/substrate/exceptions.py`)
+- 005 (defines `SegmentDamagedError` in `src/substrate/record/exceptions.py`)
 
 ## context_files
 

@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- The `core` card that defines `ViewName` in `src/substrate/view/definition.py`.
+- 028 (defines `ViewName` in `src/substrate/view/definition.py`)
 
 ## context_files
 
