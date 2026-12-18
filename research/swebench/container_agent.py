@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Container-backend coding AGENT — a read/edit/bash loop that solves inside the live instance
-container.
-
-The executing arm: unlike the host backend's single blind file pick, the agent can read several
-files, edit, and run tests/bash to check its work, iterating up to a step budget — all inside the
-locked-down container (`ContainerWorkspace`). The patch is `git diff` in-container at the end. Any
-model drops in via `Responder`.
-
-Action protocol (one action per step, parsed from the model's reply):
-    ACTION: read_file   PATH: <path>
-    ACTION: edit_file   PATH: <path>  + a SEARCH/REPLACE block
-    ACTION: bash        CMD: <shell>
-    ACTION: done
-"""
+"""A read, edit and bash agent loop that solves a SWE-bench instance inside its live container."""
 
 from __future__ import annotations
 
