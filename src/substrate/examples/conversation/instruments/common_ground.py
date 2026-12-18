@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Common-ground instrument — accreting shared state as a side-effect of every turn.
-
-Real interlocutors accrete common ground (Clark 1996) as a side-effect of each utterance;
-stateless LLMs must hand-rebuild it every turn. This instrument supplies the missing state: a
-side Producer fired on each Turn reads the transcript View and emits a typed CommonGround event;
-a Route stages it into the next speaker's input. It is non-load-bearing — a failure emits
-ProducerFailed and the conversation continues (substrate gives that for free).
-
-In walkthrough mode the Producer calls an LLM with the extractor prompt; in CI it derives a
-stable digest of the recent turns so the wiring runs deterministically.
-"""
+"""Emits the last three turns, cut to 40 characters each, as a conversation's common ground."""
 
 from __future__ import annotations
 
