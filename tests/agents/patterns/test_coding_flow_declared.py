@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 382 — coding_flow is a frozen ``Topology`` composing ``best_of_n_fragment``.
-
-coding_flow has no committed `ci_mode` record; its multi-candidate OUTCOME behaviour is covered by
-`tests/agents/patterns/test_coding_flow.py`. The four Producer kinds, three Trigger ids and the
-`verdicts` View are pinned to the committed names.
-"""
+"""Tests that coding_flow is a Topology of four producer kinds, three triggers and one view."""
 
 from __future__ import annotations
 

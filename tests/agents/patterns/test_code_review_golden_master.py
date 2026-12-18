@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 360 — a fresh CI-mode run of the code_review pattern matches its committed record."""
+"""Tests that a fresh CI-mode run of the code_review pattern matches its committed record."""
 
 from __future__ import annotations
 
