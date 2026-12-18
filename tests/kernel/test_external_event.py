@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`ExternalEvent` (B10): one check for the three doors an application event enters by, and one
-frame on disk whichever door it used.
-
-The doors are `Runtime.resume`, `Runtime.inject_event` and `append_at_rest`. A frame carries a
-sequence number, a timestamp and a checksum that differ per record; with those three removed the
-frame the event wrote must be the same bytes.
-"""
+"""Tests that an external event is checked and recorded the same way from each of three entries."""
 
 from __future__ import annotations
 
@@ -24,7 +18,8 @@ from substrate.record.record_reader import read_record
 from substrate.producer.definition import Producer
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, RegistrationError, Topology
+from substrate.exceptions import RegistrationError
+from substrate.topology.definition import Initial, Topology
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 
