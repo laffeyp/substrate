@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Patches the Runtime for tests: cancel a new Producer at once, or hold a resumed run's start."""
+
 from __future__ import annotations
 
 import time
