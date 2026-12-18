@@ -33,7 +33,7 @@ class Budget(Struct, frozen=True):
 class ProducerKindReg:
     kind: str
     schemas: dict[str, tuple[type, int]]
-    factory: Callable[[], ProducerShape]
+    factory: Callable[[], ProducerShape[Any]]
     deterministic: bool
     author_version: str | None
     export_map: dict[str, str] | None = None

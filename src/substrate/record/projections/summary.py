@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
-from ...event.kinds import RUN_STARTED
+from ...event.kinds import RUN_STARTED, is_reserved
+from ...exceptions import SubstrateError
 from ..record_reader import read_first_envelope, read_record
 
 
@@ -23,13 +23,12 @@ def run_name(record_root: str) -> str | None:
     return name if isinstance(name, str) else None
 
 
-def terminal_output(record_root: str) -> Any:
+def terminal_output(record_root: str) -> object:
     try:
         envelopes = list(read_record(Path(record_root)))
-    except Exception:  # noqa: BLE001 — a torn record is a real state; no output
+    except (OSError, SubstrateError, ValueError):
         return None
     for envelope in reversed(envelopes):
-        if str(envelope.get("kind", "")).startswith("substrate."):
-            continue
-        return envelope.get("payload")
+        if not is_reserved(str(envelope.get("kind", ""))):
+            return envelope.get("payload")
     return None

@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
 
 from msgspec import Struct
 
@@ -13,7 +12,7 @@ from ..event import BlobRef
 from ..exceptions import InputTypeError
 
 
-def check_input(obj: Any, path: str = "$") -> None:
+def check_input(obj: object, path: str = "$") -> None:
     if obj is None or isinstance(obj, (str, bool, int, float, BlobRef)):
         return
     if isinstance(obj, Struct):

@@ -22,16 +22,12 @@ class Body[In, Out](Protocol):
     def __call__(self, input: In, /) -> AsyncIterator[Out]: ...
 
 
-class ContextBody[In, Out](Protocol):
-    def __call__(self, input: In, run: Any, /) -> AsyncIterator[Out]: ...
-
-
 @runtime_checkable
-class ProducerShape(Protocol):
-    def __call__(self, input: Any) -> AsyncIterable[Event]: ...
+class ProducerShape[In](Protocol):
+    def __call__(self, input: In) -> AsyncIterable[Event]: ...
 
 
-ProducerFactory = Callable[[], ProducerShape]
+ProducerFactory = Callable[[], ProducerShape[Any]]
 
 
 @runtime_checkable
@@ -39,7 +35,7 @@ class EmbeddedShape(Protocol):
     @property
     def export_map(self) -> dict[str, str]: ...
 
-    def start(self) -> ProducerShape: ...
+    def start(self) -> ProducerShape[Any]: ...
 
 
 @dataclass(frozen=True)

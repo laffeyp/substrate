@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
 
 from ...encoding import content_hash
+from ...event.kinds import is_reserved
 from ..record_reader import load_envelopes
 
 
@@ -34,7 +36,9 @@ class FrameDiff(Struct, frozen=True):
     value_b: Any
 
 
-def first_divergence(rec_a: Any, rec_b: Any) -> Divergence | None:
+def first_divergence(
+    rec_a: Path | str | Iterable[dict[str, Any]], rec_b: Path | str | Iterable[dict[str, Any]]
+) -> Divergence | None:
     envelope_a = load_envelopes(rec_a)
     envelope_b = load_envelopes(rec_b)
     seq_a = [(str(e.get("kind")), _payload_hash(e)) for e in envelope_a]
@@ -74,7 +78,9 @@ def first_divergence(rec_a: Any, rec_b: Any) -> Divergence | None:
 
 
 def all_divergences(
-    rec_a: Any, rec_b: Any, name_map: dict[str, str] | None = None
+    rec_a: Path | str | Iterable[dict[str, Any]],
+    rec_b: Path | str | Iterable[dict[str, Any]],
+    name_map: dict[str, str] | None = None,
 ) -> list[FrameDiff]:
     name_map = name_map or {}
     envelope_a = load_envelopes(rec_a)
@@ -98,7 +104,7 @@ def all_divergences(
                     value_b=kind_b,
                 )
             )
-        pa = _apply_name_map(ea.get("kind"), _normalized_payload(ea), name_map)
+        pa = _apply_name_map(str(ea.get("kind")), _normalized_payload(ea), name_map)
         pb = _normalized_payload(eb)
         diffs.extend(_payload_field_diffs(i, seq, kind_a, kind_b, pa, pb))
     for i in range(n, len(envelope_a)):
@@ -137,14 +143,14 @@ _D8_NORMALIZE_KEYS = frozenset({"error", "finalisation_payload_dropped"})
 _EXC_CLASS_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Warning|Interrupt))\b")
 
 
-def error_sentinel(value: Any) -> str:
+def error_sentinel(value: object) -> str:
     if not isinstance(value, str):
         return "<error>"
     m = _EXC_CLASS_RE.search(value)
     return f"<{m.group(1)}>" if m else "<error>"
 
 
-def _d8_normalize_lifecycle(payload: Any) -> Any:
+def _d8_normalize_lifecycle(payload: object) -> object:
     if not isinstance(payload, dict):
         return payload
     out: dict[str, Any] = {}
@@ -160,9 +166,9 @@ def _d8_normalize_lifecycle(payload: Any) -> Any:
     return out
 
 
-def _normalized_payload(envelope: dict[str, Any]) -> Any:
+def _normalized_payload(envelope: dict[str, Any]) -> object:
     payload = envelope.get("payload")
-    if str(envelope.get("kind", "")).startswith("substrate."):
+    if is_reserved(str(envelope.get("kind", ""))):
         return _d8_normalize_lifecycle(payload)
     return payload
 
@@ -186,13 +192,13 @@ _MISSING = object()
 _NAME_MAP_SKIP_KEYS = frozenset({"resolved_input", "firing_key"})
 
 
-def _apply_name_map(kind: Any, payload: Any, name_map: dict[str, str]) -> Any:
-    if not name_map or not str(kind).startswith("substrate."):
+def _apply_name_map(kind: str, payload: object, name_map: dict[str, str]) -> object:
+    if not name_map or not is_reserved(kind):
         return payload
     return _map_names(payload, name_map)
 
 
-def _map_names(value: Any, name_map: dict[str, str], key: str | None = None) -> Any:
+def _map_names(value: object, name_map: dict[str, str], key: str | None = None) -> object:
     if key in _NAME_MAP_SKIP_KEYS:
         return value
     if isinstance(value, str):
@@ -205,7 +211,7 @@ def _map_names(value: Any, name_map: dict[str, str], key: str | None = None) -> 
 
 
 def _payload_field_diffs(
-    index: int, seq: int, kind_a: str | None, kind_b: str | None, pa: Any, pb: Any
+    index: int, seq: int, kind_a: str | None, kind_b: str | None, pa: object, pb: object
 ) -> list[FrameDiff]:
     if pa == pb:
         return []

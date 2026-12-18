@@ -9,6 +9,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from ..event import Event
+
 
 class Decision(enum.StrEnum):
     CONTINUE = "continue"
@@ -19,7 +21,7 @@ class Decision(enum.StrEnum):
 
 @dataclass(frozen=True)
 class TermContext:
-    event: Any
+    event: Event | None
     quiescent: bool
     running: int
     started: int
@@ -53,7 +55,7 @@ class TerminationPolicy:
     def decide(self, ctx: TermContext) -> Decision:
         return self._fn(ctx)
 
-    def finalisation_payload(self, ctx: TermContext) -> Any | None:
+    def finalisation_payload(self, ctx: TermContext) -> object:
         return self.finalisation(ctx) if self.finalisation is not None else None
 
 

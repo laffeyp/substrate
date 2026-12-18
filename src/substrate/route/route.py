@@ -26,7 +26,7 @@ class Slot[S]:
         base = self.name or kebab(getattr(self.of, "__name__", str(self.of)))
         return base if self.namespace is None else f"{self.namespace}-{base}"
 
-    def decode(self, raw: Any) -> S:
+    def decode(self, raw: object) -> S:
         return msgspec.convert(raw, self.of)
 
 

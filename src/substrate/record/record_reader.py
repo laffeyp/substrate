@@ -8,7 +8,7 @@ import json
 import os
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from ..event import BlobRef
 from ..exceptions import CRCMismatchError, RecordGapError
@@ -45,7 +45,9 @@ def _read_bytes_nofollow(path: Path) -> bytes:
         os.close(fd)
 
 
-def load_envelopes(record: Any, *, resolve_blobs: bool = False) -> list[dict[str, Any]]:
+def load_envelopes(
+    record: Path | str | Iterable[dict[str, Any]], *, resolve_blobs: bool = False
+) -> list[dict[str, Any]]:
     if isinstance(record, (str, Path)):
         return list(read_record(record, resolve_blobs=resolve_blobs))
     if isinstance(record, Iterable):
@@ -128,11 +130,11 @@ def _last_complete_line(path: Path) -> bytes | None:
             return data[begin + 1 : end]
 
 
-def _is_blob_stub(payload: Any) -> bool:
+def _is_blob_stub(payload: object) -> TypeGuard[dict[str, Any]]:
     return isinstance(payload, dict) and set(payload) == {"$blob", "bytes"}
 
 
-def resolve_blob_payload(payload: Any, root: Path | str) -> Any:
+def resolve_blob_payload(payload: object, root: Path | str) -> Any:
     if not _is_blob_stub(payload):
         return payload
     blob_reference = BlobRef(sha256=str(payload["$blob"]), bytes=int(payload["bytes"]))

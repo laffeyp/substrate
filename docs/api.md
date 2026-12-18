@@ -227,10 +227,10 @@ A named fan-in: a group is ready when `count` events of type `on` have arrived i
 ### `completed`
 
 ```python
-completed(producer) -> Callable[[event], bool]
+completed(producer) -> Callable[[TermContext], bool]
 ```
 
-A Predicate over the raw event that is true when a Producer completes. It compares the `producer.kind` of a `substrate.ProducerCompleted` event with the kind derived for `producer`, so the author types no kind string.
+A condition over the `TermContext` that is true when a Producer completes. It compares the `producer.kind` of a `substrate.ProducerCompleted` event with the kind derived for `producer`, so the author types no kind string.
 
 ### `all_completed`
 
@@ -437,7 +437,7 @@ The name a run was started under, read from the `RunStarted` payload of the firs
 ### `terminal_output`
 
 ```python
-terminal_output(record_root) -> Any
+terminal_output(record_root) -> object
 ```
 
 The payload of the last application event of the record at `record_root`, skipping events in the reserved `substrate.` namespace. `None` when the record is unreadable or holds no application event.
