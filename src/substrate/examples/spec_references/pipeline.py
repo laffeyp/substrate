@@ -21,7 +21,7 @@ from substrate.topology.definition import Initial, Topology
 from substrate.trigger import Trigger
 from substrate.utils import kebab
 from substrate.view.definition import View, ViewName
-from substrate.runtime.lifecycle_events import ProducerEmittedInvalidEvent
+from substrate.event.lifecycle import ProducerEmittedInvalidEvent
 from substrate.event import Event
 
 MAX_RETRIES = 1

@@ -11,7 +11,6 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..encoding import InvalidReason
 from ..event.kinds import (
     PREDICATE_QUARANTINED,
     PRODUCER_COMPLETED,
@@ -21,6 +20,7 @@ from ..event.kinds import (
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
 )
+from ..event.lifecycle import InvalidReason, ProducerFailed
 from ..producer.definition import Producer
 from ..topology.definition import Initial, Topology
 from ..trigger import Trigger
@@ -30,7 +30,6 @@ from ..termination.recipes import threshold_count
 from ..runtime.external_event import append_at_rest
 from ..runtime.execution import Runtime
 from ..trigger import Once, PerEvent
-from ..runtime.lifecycle_events import ProducerFailed
 from ..runtime.run_result import RunStatus
 from ..record.projections.divergence import first_divergence
 from ..record.replay import replay
