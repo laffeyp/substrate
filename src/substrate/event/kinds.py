@@ -41,3 +41,7 @@ LIFECYCLE_KINDS: tuple[str, ...] = (
 
 def is_reserved(kind: str) -> bool:
     return kind.startswith(RESERVED_PREFIX)
+
+
+def lifecycle_schema(kind: str) -> str:
+    return f"{kind}@{LIFECYCLE_SCHEMA_VERSION}"

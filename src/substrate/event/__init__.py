@@ -14,12 +14,14 @@ from .kinds import (
     PRODUCER_EMITTED_INVALID,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
+    RESERVED_PREFIX,
     RUN_FINALISED,
     RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
     VOCAB_VERSION,
     is_reserved,
+    lifecycle_schema,
 )
 
 __all__ = [
@@ -38,10 +40,12 @@ __all__ = [
     "PRODUCER_EMITTED_INVALID",
     "PRODUCER_FAILED",
     "PRODUCER_STARTED",
+    "RESERVED_PREFIX",
     "RUN_FINALISED",
     "RUN_STARTED",
     "TERMINATION_MATCHED",
     "TRIGGER_FIRED",
     "VOCAB_VERSION",
     "is_reserved",
+    "lifecycle_schema",
 ]
