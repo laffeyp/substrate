@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K267: a Producer's input is its own copy of the recorded input.
-
-Before: the kernel recorded and hashed the input's canonical form but handed the Producer
-`seal(input)` (read-only MappingProxyType, tuples), a second form. Now the Producer gets a fresh
-decode of the same canonical bytes the record holds: equal to the record by construction, and
-private, so a Producer that changes it touches nothing else.
-"""
+"""Tests that each Producer gets a private copy of its recorded input, and bad input starts none."""
 
 from __future__ import annotations
 
@@ -22,8 +16,7 @@ from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate.view.definition import View
-from substrate._support.names import ViewName
+from substrate.view.definition import View, ViewName
 
 SEEN: dict[str, list[Any]] = {}
 
