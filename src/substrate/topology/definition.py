@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Topology, Initial and Fragment: the declaration of a run, and its lowering to a Registration."""
+"""Topology, Initial and Fragment: a run's declaration, its Registration and its description."""
 
 from __future__ import annotations
 
@@ -13,11 +13,19 @@ import msgspec as _msgspec
 
 from ..event import Event, Subscription as _Subscription
 from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved
+from ..event.lifecycle import (
+    Fingerprint,
+    ProducerKindManifest,
+    RouteManifest,
+    TopologyManifest,
+    TriggerManifest,
+)
 from ..exceptions import RegistrationError
 from ..producer.definition import EmbeddedShape, Producer as _Producer
 from ..route import Route as _Route
-from ..termination.policy import quiescence
+from ..termination.policy import TerminationPolicy, quiescence
 from ..trigger import (
+    FiringPolicy,
     Logical as _Logical,
     PerEvent as _PerEvent,
     Trigger as _Trigger,
@@ -64,7 +72,7 @@ class Topology:
     triggers: tuple[_Trigger[Any, Any], ...] = ()
     routes: tuple[_Route[Any, Any], ...] = ()
     initial: tuple[Initial[Any], ...] = ()
-    termination: Any = None
+    termination: TerminationPolicy | None = None
     baseline: dict[str, Any] = _field(default_factory=dict)
     external: tuple[type[Any], ...] = ()
 
@@ -99,6 +107,27 @@ class Topology:
     def as_fragment(self) -> Fragment:
         return Fragment(self.producers, self.views, self.triggers, self.routes)
 
+    def describe(self, registration: Registration) -> TopologyManifest:
+        producer_kinds = [
+            _describe_producer(p, registration.producer_kinds[p.kind]) for p in self.producers
+        ]
+        return TopologyManifest(
+            producer_kinds=producer_kinds,
+            triggers=[_describe_trigger(t) for t in self.triggers],
+            routes=[RouteManifest(id=r.id, slot=r.into.wire_name) for r in self.routes],
+            views=sorted({v.wire_name for v in self.views}),
+            policies=[self._termination_policy().name],
+            exports={
+                inner: outer
+                for described in producer_kinds
+                for inner, outer in (described.export_map or {}).items()
+            },
+            initial_producers=[i.producer.kind for i in self.initial],
+        )
+
+    def _termination_policy(self) -> TerminationPolicy:
+        return self.termination or quiescence()
+
     def to_registration(self) -> Registration:
         reg = Registration()
         for p in self.producers:
@@ -129,7 +158,7 @@ class Topology:
             )
         reg.external_kinds = frozenset(_wire_kind(x) for x in self.external)
         reg.baseline.update(self.baseline)
-        reg.termination = self.termination or quiescence()
+        reg.termination = self._termination_policy()
         for treg in reg.triggers:
             if treg.starts not in reg.producer_kinds:
                 raise RegistrationError(
@@ -150,13 +179,57 @@ def _subscribed_kinds(part: _Trigger[Any, Any] | _Route[Any, Any]) -> frozenset[
     return frozenset(_wire_kind(event_type) for event_type in part._on_kinds)
 
 
+def _firing_policy(trigger: _Trigger[Any, Any]) -> FiringPolicy:
+    return trigger.policy or _PerEvent()
+
+
+def _describe_trigger(trigger: _Trigger[Any, Any]) -> TriggerManifest:
+    return TriggerManifest(
+        id=trigger.id,
+        subscription=sorted(_subscribed_kinds(trigger)),
+        firing_policy=type(_firing_policy(trigger)).__name__,
+        starts=trigger.start.kind,
+    )
+
+
+def _describe_producer(
+    producer: _Producer[Any, Any], registered: ProducerKindReg
+) -> ProducerKindManifest:
+    return ProducerKindManifest(
+        kind=producer.kind,
+        schema_version=producer.schema_version if producer.emits else 1,
+        schemas={
+            schema.__name__: _without_descriptions(_msgspec.json.schema(schema))
+            for schema in producer.emits
+        },
+        deterministic=producer.deterministic,
+        fingerprint=Fingerprint(
+            qualname=registered.factory.__qualname__,
+            author_version=producer.author_version,
+        ),
+        export_map=_export_map(producer),
+    )
+
+
+def _without_descriptions(schema: object) -> object:
+    if isinstance(schema, dict):
+        return {
+            name: _without_descriptions(value)
+            for name, value in schema.items()
+            if name != "description"
+        }
+    if isinstance(schema, list):
+        return [_without_descriptions(item) for item in schema]
+    return schema
+
+
 def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
     subscription = _Subscription(kinds=_subscribed_kinds(trigger))
     if subscription.is_empty():
         raise RegistrationError(
             f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
         )
-    policy = trigger.policy or _PerEvent()
+    policy = _firing_policy(trigger)
     cooldown = trigger.cooldown
     if cooldown is None and isinstance(policy, _WhileTrue):
         cooldown = policy.cooldown
