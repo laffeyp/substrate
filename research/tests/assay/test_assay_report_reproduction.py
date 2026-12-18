@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Repro-vs-oracle 2x2 + Cohen's kappa aggregation on ArmReport (sprint 158).
-
-Pins the four cell counts, the raw agreement rate, and the chance-corrected kappa across the
-edge cases that matter: the trusted repro (high kappa), the trivially-passing repro (high
-raw agreement, kappa near zero — the exact false-positive that motivated the metric per
-docs/swebench/swebench-solver-design.md §5), the "no signal" fallbacks, and the degenerate marginal
-that makes kappa undefined.
-
-Constructs `CaseResult`s directly so the test scope is the aggregation logic, not the
-downstream reporting pipeline (which `test_assay_control_plane.py` and `test_assay_cells.py`
-already cover end-to-end).
-"""
+"""Tests the reproduction-against-oracle 2x2 table, agreement rate and Cohen's kappa per arm."""
 
 from __future__ import annotations
 
