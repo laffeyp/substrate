@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate run` (F-CLI-1)."""
+"""Defines `substrate run`, which runs a topology from a module and writes its run record."""
 
 from __future__ import annotations
 
@@ -8,26 +8,43 @@ import asyncio
 import sys
 import uuid
 from pathlib import Path
+from typing import Any
 
 import click
 
-from substrate._support.errors import BusLockedError, UnsupportedPlatformError
+from substrate.exceptions import BusLockedError, RegistrationError, UnsupportedPlatformError
+from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topology.registration import RegistrationError
 
 from . import main
-from ._common import (
+from .utils import (
     EXIT_CONFIG,
     EXIT_FAILED,
     EXIT_LOCKED,
     EXIT_OK,
     EXIT_PAUSED,
     EXIT_SIGINT,
+    FAILURE_KINDS,
+    _drive_maybe_tailing,
     _err,
-    _failure_summary,
     _load_attr,
-    _run_maybe_tailing,
 )
+
+
+def _failure_summary(root: Path) -> tuple[dict[str, int], int]:
+    counts: dict[str, int] = {}
+    for env in read_record(root):
+        kind = str(env.get("kind", ""))
+        if kind in FAILURE_KINDS:
+            short = kind.removeprefix("substrate.")
+            counts[short] = counts.get(short, 0) + 1
+    return counts, sum(counts.values())
+
+
+async def _run_maybe_tailing(
+    rt: Any, topology: Any, record_root: Path, tail_live: bool, verbose: bool
+) -> Any:
+    return await _drive_maybe_tailing(rt.run(topology), record_root, tail_live, verbose)
 
 
 @main.command()

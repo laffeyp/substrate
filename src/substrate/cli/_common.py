@@ -7,8 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from substrate.record.record_reader import read_record
-
 from .utils import (
     EXIT_CONFIG,
     EXIT_FAILED,
@@ -16,7 +14,6 @@ from .utils import (
     EXIT_OK,
     EXIT_PAUSED,
     EXIT_SIGINT,
-    FAILURE_KINDS,
     _drive_maybe_tailing,
     _err,
     _format_event_line,
@@ -32,29 +29,11 @@ __all__ = [
     "EXIT_PAUSED",
     "EXIT_SIGINT",
     "_err",
-    "_failure_summary",
     "_format_event_line",
     "_load_attr",
     "_producer_label",
     "_resume_maybe_tailing",
-    "_run_maybe_tailing",
 ]
-
-
-def _failure_summary(root: Path) -> tuple[dict[str, int], int]:
-    counts: dict[str, int] = {}
-    for env in read_record(root):
-        kind = str(env.get("kind", ""))
-        if kind in FAILURE_KINDS:
-            short = kind.removeprefix("substrate.")
-            counts[short] = counts.get(short, 0) + 1
-    return counts, sum(counts.values())
-
-
-async def _run_maybe_tailing(
-    rt: Any, topology: Any, record_root: Path, tail_live: bool, verbose: bool
-) -> Any:
-    return await _drive_maybe_tailing(rt.run(topology), record_root, tail_live, verbose)
 
 
 async def _resume_maybe_tailing(
