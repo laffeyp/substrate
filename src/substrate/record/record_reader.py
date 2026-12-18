@@ -134,7 +134,7 @@ def _is_blob_stub(payload: object) -> TypeGuard[dict[str, Any]]:
     return isinstance(payload, dict) and set(payload) == {"$blob", "bytes"}
 
 
-def resolve_blob_payload(payload: object, root: Path | str) -> Any:
+def resolve_blob_payload(payload: object, root: Path | str) -> object:
     if not _is_blob_stub(payload):
         return payload
     blob_reference = BlobRef(sha256=str(payload["$blob"]), bytes=int(payload["bytes"]))

@@ -421,7 +421,7 @@ The envelopes of the record at `root` with `from_seq <= seq <= to_seq`, in seq o
 ### `resolve_blob_payload`
 
 ```python
-resolve_blob_payload(payload, root) -> Any
+resolve_blob_payload(payload, root) -> object
 ```
 
 A payload as stored, made whole: a blob stub (`{"$blob": ..., "bytes": ...}`) is replaced by the JSON it stands for, read from the blob store under `root`; any other payload is returned as given. A stub whose blob is missing or fails its content hash raises from the blob store.
