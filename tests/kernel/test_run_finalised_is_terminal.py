@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that each `RunFinalised` closes its run, and the next frame starts a new run."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate._support.kinds import RUN_FINALISED, RUN_STARTED
+from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
 from substrate.record.record_reader import read_record
 from substrate.runtime.external_event import append_at_rest
 from substrate.producer.definition import Producer
