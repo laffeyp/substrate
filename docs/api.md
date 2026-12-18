@@ -220,7 +220,7 @@ A `View` over every event of the Struct type `of`, decoded to a tuple of that St
 Join(on, view, count, key=<whole view>)
 ```
 
-A named fan-in: a group is ready when `count` events of type `on` have arrived in `view`. `key` groups the payloads; left out, the whole View is one group. `.ready` and `.group` serve a raw trigger context, `.ready_in` and `.group_in` the typed `Ctx`. A Join is a View plus a Predicate over public interfaces and adds no kernel primitive.
+A named fan-in: a group is ready when `count` events of type `on` have arrived in `view`. `key` groups the payloads; left out, the whole View is one group. Both methods take the `Ctx` a Trigger's callbacks receive: `.ready(c)` answers whether the group of the event that fired has reached `count`, and `.group(c)` gives that group's events in the View's order. A Join is a View plus a Predicate over public interfaces and adds no kernel primitive.
 
 ## Predicates and termination
 

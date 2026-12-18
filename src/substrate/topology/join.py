@@ -40,9 +40,3 @@ class Join:
 
     def _key_of(self, payload: object) -> Hashable:
         return self.key(payload if isinstance(payload, Mapping) else msgspec.to_builtins(payload))
-
-    def group_in(self, context: Ctx[Any]) -> list[Any]:
-        return self.group(context)
-
-    def ready_in(self, context: Ctx[Any]) -> bool:
-        return self.ready(context)
