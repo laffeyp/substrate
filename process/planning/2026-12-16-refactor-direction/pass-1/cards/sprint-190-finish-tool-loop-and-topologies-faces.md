@@ -38,7 +38,7 @@ Finish `src/substrate/topologies/tool_loop/__init__.py` and `src/substrate/topol
 ### Invariants
 
 - No module of `models/`, `tools/` or the library imports `substrate.topologies`, so the faces close no cycle.
-- `from substrate.topologies.tool_loop.model_step import …` and `from substrate.topologies.tool_loop.tool_runner import …` keep working.
+- `from substrate.topologies.tool_loop.model_step import …` and `from substrate.topologies.tool_loop.tool_runner import …` keep working, and on the package both names are the modules.
 
 ## artifact contract
 
@@ -78,12 +78,11 @@ from .events import (
 from .model_step import (
     ModelStep,
     answer_text,
-    model_step,
     step_input,
     stopped_answer,
     trailing_failures,
 )
-from .tool_runner import build_tool_context, emit_tool_progress, tool_runner
+from .tool_runner import build_tool_context, emit_tool_progress
 from .topology import tool_loop_topology
 
 __all__ = [
@@ -100,11 +99,9 @@ __all__ = [
     "answer_text",
     "build_tool_context",
     "emit_tool_progress",
-    "model_step",
     "step_input",
     "stopped_answer",
     "tool_loop_topology",
-    "tool_runner",
     "trailing_failures",
 ]
 ```
@@ -139,7 +136,7 @@ __all__ = [
 ### Content assertions
 
 - `sh -c '! grep -q "substrate.agents" src/substrate/topologies/tool_loop/__init__.py'`
-- `uv run --locked --extra dev --python 3.12 python -c "import substrate.topologies as t, substrate.topologies.tool_loop as l; assert all(hasattr(p, n) for p in (t, l) for n in p.__all__)"`
+- `uv run --locked --extra dev --python 3.12 python -c "import types; import substrate.topologies as t, substrate.topologies.tool_loop as l; assert all(hasattr(p, n) for p in (t, l) for n in p.__all__) and isinstance(l.model_step, types.ModuleType) and isinstance(l.tool_runner, types.ModuleType)"`
 - `uv run --locked --extra dev --python 3.12 python -c "from substrate.topologies.tool_loop.model_step import ModelStep, model_step; from substrate.topologies.tool_loop.tool_runner import tool_runner; from substrate.topologies.code_review.ci_configuration import RECORD"`
 
 ### Command exit codes
@@ -161,7 +158,7 @@ Both packages import and list their public names, and the checks above exit 0.
 
 ## notes
 
-`model_step` and `tool_runner` each name both a module and the function it defines. On the package the name is now the function. `from …model_step import name` reads the module from `sys.modules` and is unaffected; only `import substrate.topologies.tool_loop.model_step as x` or a dotted patch string would meet the function. A `git grep` over both repositories finds neither form. `topologies/` holds no module of its own, so its face states the four topologies its packages hold. `events.py` and `model_step.py` already meet the form and get no card.
+`model_step` and `tool_runner` each name both a module and a function it defines. The face leaves the two functions out, because on the package each would hide its module (form, "Package faces"); they stay at their module paths, where every caller imports them. `topologies/` holds no module of its own, so its face states the four topologies its packages hold. `events.py` and `model_step.py` already meet the form and get no card.
 
 ## self-review checklist
 
