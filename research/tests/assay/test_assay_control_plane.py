@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The assay control plane + control-ran guard + paired Report — Sprints 3 & 4.
-
-End-to-end and deterministic, no network: two Arms (a baseline that always answers "20" and a full
-Arm that answers each Case's ground truth) run over two Cases through `run_suite`, and
-`build_report` produces the paired comparison. The arms emit a ModelUsage (via the metered seam,
-with a deterministic stand-in) so the per-dimension usage aggregation is exercised too. The
-conformance guard's three states and the delta-gating (no control -> no delta number) are tested
-directly.
-"""
+"""Tests run_suite, the control-ran check and the paired report on two deterministic arms."""
 
 import pytest
 from msgspec import Struct
