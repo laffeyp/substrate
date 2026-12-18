@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""A pytest mark that skips a test where the macOS `sips` tool is absent."""
+
 from __future__ import annotations
 
 import shutil

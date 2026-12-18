@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Picks out the `TriggerFired` events of one Trigger from a record's events."""
+
 from __future__ import annotations
 
 from typing import Any
