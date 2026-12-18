@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 101: the bash tool's deadline covers the whole command.
-
-2026-10-02, session s_74df6e70…, turn 28: the model ran `node server.js & … kill %1`. In a
-non-interactive shell `%1` names no job, so the server kept the tool's stdout pipe open; the
-tool's read loop had no deadline (its 60 s limit applied only after stdout closed), and the turn
-sat for ten minutes until the daemon's turn cap cancelled it. Cancelling did not stop the tool's
-thread, so the server was still listening on :3001 after the turn was cancelled.
-"""
+"""Tests that the deadline and cancellation of the bash tool end the command and its children."""
 
 from __future__ import annotations
 

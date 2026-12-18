@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K295: `bash` says when it cut its output.
-
-Before: stdout came back as its first 8,000 bytes and stderr as its last 2,000 characters, with
-nothing to say either was cut. A model read 222 lines of a 4,000-line file and answered 222. The
-caps now sit at 48,000 bytes / 48,000 characters (sprint 433).
-"""
+"""Tests that bash marks where it cut a long stdout or stderr."""
 
 from __future__ import annotations
 
