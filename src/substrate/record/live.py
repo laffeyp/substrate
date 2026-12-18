@@ -32,11 +32,12 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
-from .._support.limits import POLL_INTERVAL_MS
 from .._support.errors import SegmentDamagedError
 from .._support.kinds import RUN_FINALISED
 from . import framing
 from .record_reader import hot_segment, resolve_blob_payload, sealed_segments, segment_index
+
+POLL_INTERVAL_MS = 100
 
 
 class LiveRecord:

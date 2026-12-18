@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from ..encoding import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
 from ..record.framing import FRAME_MAX_BYTES
+from ..record.live import POLL_INTERVAL_MS
 from ..record.record_writer import SEGMENT_MAX_BYTES
 
 __all__ = [
@@ -27,6 +28,5 @@ __all__ = [
 BLOB_THRESHOLD_BYTES = 64 * 1024
 BUDGET_US = 100
 HYSTERESIS_K = 3
-POLL_INTERVAL_MS = 100
 
 INITIAL_TRIGGER_ID = "__initial__"
