@@ -1,25 +1,28 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Firing policies and cooldowns (kernel §6; technical §10).
-
-A firing policy decides, given a satisfying event, whether the Trigger fires now and
-under what `firing_key`. PerKey extraction is canonically encoded before dedup so
-behavior is implementation-stable (technical §10). Cooldowns are logical by default
-(append-counted); wall-clock is opt-in and demotes the replay ceiling to 3(b).
-"""
+"""Trigger, the firing policies that decide when it fires, and the cooldowns between firings."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any, NewType
 
 from msgspec import Struct
 
-from .._support.encoding import canonical_bytes
-from .._support.names import TriggerId, always, kebab
+from ..encoding import canonical_bytes
 from .context import Ctx
 from ..event import Event
 from ..predicate.definition import Predicate
+from ..producer.definition import Producer
+from ..utils import kebab
+
+TriggerId = NewType("TriggerId", str)
+
+
+def always(_c):  # type: ignore[no-untyped-def]
+    return True
 
 
 class Logical(Struct, frozen=True):
@@ -101,15 +104,7 @@ class WhileTrue:
 FiringPolicy = Once | PerEvent | PerKey | WhileTrue
 
 
-from enum import StrEnum  # noqa: E402
-
-from ..producer.definition import Producer  # noqa: E402
-
-
-from dataclasses import dataclass as _dataclass  # noqa: E402
-
-
-@_dataclass(frozen=True)
+@dataclass(frozen=True)
 class Trigger[E, In]:
     on: type[E] | tuple[type[Any], ...]
     start: Producer[In, Any]
