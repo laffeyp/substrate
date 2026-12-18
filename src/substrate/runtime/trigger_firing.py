@@ -8,10 +8,16 @@ import time
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
+from msgspec import UNSET, UnsetType
 from ulid import ULID
 
 from ..event import Event
-from ..event.kinds import INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, TRIGGER_FIRED
+from ..event.lifecycle import (
+    InputBuildFailed,
+    LifecycleEvent,
+    PredicateQuarantined,
+    TriggerFired,
+)
 from ..trigger import Logical
 from ..trigger.context import TriggerContext
 from ..utils import describe_error
@@ -43,7 +49,7 @@ class Firing:
         budget_us: int,
         hysteresis_k: int,
         diagnostics: DiagnosticSidecar | None,
-        append_control: Callable[[str, dict[str, Any]], None],
+        append_control: Callable[[LifecycleEvent], None],
         schedule: Callable[[tuple[str, Any, str, str | None]], None],
     ) -> None:
         self._triggers = triggers
@@ -115,43 +121,40 @@ class Firing:
                 )
             except Exception as exception:  # noqa: BLE001 — user code (View, Route, Predicate, policy, input builder) raising is recorded per §6.3, never a writer crash
                 self._append_control(
-                    INPUT_BUILD_FAILED,
-                    {
-                        "trigger_id": trigger.id,
-                        "firing_key": None,
-                        "error": describe_error(exception),
-                    },
+                    InputBuildFailed(
+                        trigger_id=trigger.id,
+                        firing_key=None,
+                        error=describe_error(exception),
+                    )
                 )
                 continue
             if not do_fire:
                 continue
             try:
-                resolved = trigger.input_builder(context)
-                input_fields, input_hash, input_copy = producer_input(self._record, resolved)
+                started_with = producer_input(self._record, trigger.input_builder(context))
             except Exception as exception:  # noqa: BLE001 — user code (View, Route, Predicate, policy, input builder) raising is recorded per §6.3, never a writer crash
                 self._append_control(
-                    INPUT_BUILD_FAILED,
-                    {
-                        "trigger_id": trigger.id,
-                        "firing_key": firing_key,
-                        "error": describe_error(exception),
-                    },
+                    InputBuildFailed(
+                        trigger_id=trigger.id,
+                        firing_key=firing_key,
+                        error=describe_error(exception),
+                    )
                 )
                 continue
             instance = str(ULID())
             parent = event.producer.instance if event.producer else None
             self._append_control(
-                TRIGGER_FIRED,
-                {
-                    "trigger_id": trigger.id,
-                    "firing_key": firing_key,
-                    "factory": trigger.starts,
-                    "instance": instance,
-                    **input_fields,
-                    "input_sha256": input_hash,
-                },
+                TriggerFired(
+                    trigger_id=trigger.id,
+                    firing_key=firing_key,
+                    factory=trigger.starts,
+                    instance=instance,
+                    input_sha256=started_with.sha256,
+                    resolved_input=started_with.resolved_input,
+                    input_blob=started_with.input_blob,
+                )
             )
-            self._schedule((trigger.starts, input_copy, instance, parent))
+            self._schedule((trigger.starts, started_with.copy, instance, parent))
             self._trigger_last_fired_match[index] = self._trigger_match_count[index]
 
     def _quarantine(
@@ -161,17 +164,17 @@ class Firing:
         *,
         reason: str,
         measured_us: float = 0.0,
-        error: str | None = None,
+        error: str | UnsetType = UNSET,
     ) -> None:
         self._quarantined.add(index)
         self._predicate_violations[index] = 0
-        payload: dict[str, Any] = {
-            "predicate_id": trigger_id,
-            "trigger_id": trigger_id,
-            "reason": reason,
-            "measured_us": measured_us,
-            "k": self._hysteresis_k,
-        }
-        if error is not None:
-            payload["error"] = error
-        self._append_control(PREDICATE_QUARANTINED, payload)
+        self._append_control(
+            PredicateQuarantined(
+                predicate_id=trigger_id,
+                trigger_id=trigger_id,
+                reason=reason,
+                measured_us=measured_us,
+                k=self._hysteresis_k,
+                error=error,
+            )
+        )

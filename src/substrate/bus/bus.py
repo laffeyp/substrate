@@ -15,14 +15,18 @@ import msgspec
 from ..encoding import content_hash
 from ..event import Event, ProducerRef
 from ..event.kinds import (
-    INJECTION_APPLIED,
-    INPUT_BUILD_FAILED,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
 )
-from ..event.lifecycle import LifecycleEvent, RunFailureReason, RunFinalised
+from ..event.lifecycle import (
+    InjectionApplied,
+    InputBuildFailed,
+    LifecycleEvent,
+    RunFailureReason,
+    RunFinalised,
+)
 from ..record.sidecar import DiagnosticSidecar
 from ..runtime.payload_resolution import (
     Emission,
@@ -74,7 +78,7 @@ class Bus:
         self.poll_s = poll_s
         self.inbox: asyncio.Queue[Any] = asyncio.Queue()
         self.credits = asyncio.Semaphore(admission_bound)
-        self.control: deque[Any] = deque()
+        self.control: deque[LifecycleEvent] = deque()
         self.scheduled: list[tuple[str, Any, str, str | None]] = []
         self.next_seq = 0
         self.in_cycle = False
@@ -178,8 +182,8 @@ class Bus:
         while self.control:
             self.process_event(self.control.popleft())
 
-    def enqueue_control_event(self, kind: str, payload: dict[str, Any]) -> None:
-        self.control.append(Lifecycle(kind, payload))
+    def enqueue_control_event(self, event: LifecycleEvent) -> None:
+        self.control.append(event)
 
     def evaluate_triggers(self, event: Event) -> None:
         context = TriggerContext(
@@ -240,21 +244,15 @@ class Bus:
             try:
                 message = r.transform(event)
             except Exception as exc:  # noqa: BLE001 — design §6.3: route transform raises -> InputBuildFailed
-                self.control.append(
-                    Lifecycle(
-                        INPUT_BUILD_FAILED,
-                        {"route_id": r.id, "firing_key": None, "error": describe_error(exc)},
-                    )
+                self.enqueue_control_event(
+                    InputBuildFailed(route_id=r.id, firing_key=None, error=describe_error(exc))
                 )
                 continue
             self.staged[r.slot] = message
-            self.control.append(
-                Lifecycle(
-                    INJECTION_APPLIED,
-                    {
-                        "route_id": r.id,
-                        "target_input_slot": r.slot,
-                        "message_sha256": content_hash(message),
-                    },
+            self.enqueue_control_event(
+                InjectionApplied(
+                    route_id=r.id,
+                    target_input_slot=r.slot,
+                    message_sha256=content_hash(message),
                 )
             )
