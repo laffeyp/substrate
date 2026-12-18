@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""How a run opens: the frames a fresh run starts with, and the state a resumed run restores
-from its record."""
+"""How a run opens: the frames of a fresh run, and the state a resumed run restores."""
 
 from __future__ import annotations
 
@@ -11,10 +10,8 @@ from typing import TYPE_CHECKING, Any
 
 from ulid import ULID
 
-from .._support.limits import INITIAL_TRIGGER_ID
 from ..event import Event
-from .._support.errors import describe_error
-from .._support.kinds import (
+from ..event.kinds import (
     INPUT_BUILD_FAILED,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
@@ -24,9 +21,11 @@ from .._support.kinds import (
     TRIGGER_FIRED,
 )
 from ..record.read_model import Record
-from .producer_input import producer_input
-from .._support.contracts import ViewShape
 from ..topology.registration import InitialReg
+from ..utils import describe_error
+from ..view.definition import ViewShape
+from .lifecycle_events import INITIAL_TRIGGER_ID
+from .producer_input import producer_input
 
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter

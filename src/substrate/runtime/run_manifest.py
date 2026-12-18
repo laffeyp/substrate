@@ -9,7 +9,7 @@ from typing import Any
 import msgspec
 from msgspec import UNSET
 
-from .._support.kinds import VOCAB_VERSION
+from ..event.kinds import VOCAB_VERSION
 from .lifecycle_events import (
     Fingerprint,
     ProducerKindManifest,
