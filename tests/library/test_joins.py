@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 449 — `Join`, the named fan-in (stage 9, card 1).
-
-Unit: `Join.ready` is false at count-1 and true at count, grouped by `key`, on both trigger APIs
-(the raw `TriggerContext` and the typed `Ctx`); with no `key` the whole View is one group.
-"""
+"""Tests that `Join` groups the events of a View by key and is ready at its count."""
 
 from types import SimpleNamespace
 from typing import Any
@@ -12,9 +8,8 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.topology.join import Join
-from substrate._support.names import ViewName
 from substrate.trigger import Ctx
-from substrate.view.definition import View
+from substrate.view.definition import View, ViewName
 from substrate.view.standard import KindBuffer
 
 
