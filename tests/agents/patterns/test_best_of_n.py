@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Observation contract for the extracted best-of-N + correction loop (sprint 136, Wave-0).
-
-Proves the SHARED builder works standalone with deterministic stand-in factories — select-passing,
-correction-then-pass, exhausted — and the validator-extra-schema path (swebench's AppliedPatch is
-emitted by the validator alongside the Verdict; this proves an extra validator schema reaches the
-record). Mirrors coding_flow's CI-outcome tests on the extracted module; the record is the
-observable (#24/#38).
-"""
+"""Tests the best-of-N loop: a passing pick, a correction round, exhaustion, an extra schema."""
 
 from collections.abc import AsyncIterator
 from typing import Any

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that best_of_n_fragment returns a Fragment of the four best-of-N producers."""
 
 from __future__ import annotations
 
