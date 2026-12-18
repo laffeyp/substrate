@@ -11,6 +11,7 @@ from typing import Any, Protocol
 from msgspec import Struct
 
 from ..event import Subscription
+from ..event.lifecycle import TopologyManifest
 from ..exceptions import RegistrationError as RegistrationError
 from ..producer.definition import ProducerShape
 from ..termination.policy import TerminationPolicy
@@ -86,3 +87,5 @@ class Registration:
 
 class Registrable(Protocol):
     def to_registration(self) -> Registration: ...
+
+    def describe(self, registration: Registration) -> TopologyManifest: ...

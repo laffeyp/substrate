@@ -9,10 +9,13 @@ import time
 from pathlib import Path
 from typing import Any
 
+from msgspec import UNSET
 from ulid import ULID
 
 from ..bus import Bus
 from ..event import Event
+from ..event.kinds import VOCAB_VERSION
+from ..event.lifecycle import RunStarted
 from ..exceptions import FsyncError, RegistrationError
 from ..record import locking
 from ..record.record_reader import hot_segment, recover_and_read, recover_open_segment
@@ -22,7 +25,6 @@ from ..topology.registration import Registrable, Registration
 from .external_event import ExternalEvent
 from .payload_resolution import ExternalEmission
 from .producer_supervisor import ProducerSupervisor
-from .run_manifest import run_manifest
 from .run_result import CURRENT_RUNTIME, RunPhase, RunResult, RunStatus
 from .run_start import fold_views, opening_frames, restore_run
 from .run_terminator import RunTerminator
@@ -60,6 +62,7 @@ class Runtime:
         self._established = False
         self._phase: RunPhase = RunPhase.RUNNING
         self._run_id: str = ""
+        self._run_name: str | None = None
         self._replay_ceiling: str = "3a"
         self._record_closed = False
         self._last_event: Event | None = None
@@ -133,9 +136,9 @@ class Runtime:
             self._supervisor = ProducerSupervisor(reg, self._bus)
             self._loop = asyncio.get_running_loop()
             if resuming:
-                self._resume_bootstrap(reg, resume_event)
+                self._resume_bootstrap(topology, reg, resume_event)
             else:
-                self._bootstrap(reg)
+                self._bootstrap(topology, reg)
             self._flush_scheduled()
             await self._bus.run_writer_loop()
         except FsyncError:
@@ -193,40 +196,47 @@ class Runtime:
             return RunStatus.PAUSED
         return RunStatus.FINALISED
 
-    def _bootstrap(self, reg: Registration) -> None:
-        opening = run_manifest(
-            reg,
+    def _build_run_started(
+        self,
+        topology: Registrable,
+        reg: Registration,
+        *,
+        name: str | None,
+        previous_run_id: str | None = None,
+    ) -> RunStarted:
+        return RunStarted(
             run_id=self._run_id,
-            name=getattr(self, "_run_name", None),
-            termination_name=self._termination.name,
-            fsync=self._fsync,
-            admission=self._admission_bound,
-            budget_us=self._budget_us,
-            hysteresis_k=self._hysteresis_k,
-            replay_ceiling=self._replay_ceiling,
+            name=name if name is not None else UNSET,
+            previous_run_id=previous_run_id if previous_run_id is not None else UNSET,
+            topology=topology.describe(reg),
+            baseline=reg.baseline,
+            config={
+                "fsync": type(self._fsync).__name__,
+                "admission": self._admission_bound,
+                "budget_us": self._budget_us,
+                "hysteresis_k": self._hysteresis_k,
+                "replay_ceiling": self._replay_ceiling,
+                "vocab_version": VOCAB_VERSION,
+            },
         )
+
+    def _bootstrap(self, topology: Registrable, reg: Registration) -> None:
+        opening = self._build_run_started(topology, reg, name=self._run_name)
         for frame in opening_frames(self._record, opening, reg.initials):
             self._bus.process_event(frame.event)
             if frame.scheduled is not None:
                 self._bus.scheduled.append(frame.scheduled)
 
-    def _resume_bootstrap(self, reg: Registration, resume_event: object) -> None:
+    def _resume_bootstrap(
+        self, topology: Registrable, reg: Registration, resume_event: object
+    ) -> None:
         bus = self._bus
         restored = restore_run(self._resume_envelopes)
         fold_views(self._resume_envelopes, reg.views)
         bus.next_seq = restored.next_seq
         if restored.finalised:
-            opening = run_manifest(
-                reg,
-                run_id=self._run_id,
-                name=restored.name,
-                termination_name=self._termination.name,
-                fsync=self._fsync,
-                admission=self._admission_bound,
-                budget_us=self._budget_us,
-                hysteresis_k=self._hysteresis_k,
-                replay_ceiling=self._replay_ceiling,
-                previous_run_id=restored.run_id,
+            opening = self._build_run_started(
+                topology, reg, name=restored.name, previous_run_id=restored.run_id
             )
             bus.process_event(opening)
         else:
