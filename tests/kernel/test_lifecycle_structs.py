@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Byte-identity characterization for the twelve lifecycle Structs (card 366, stage 3).
-
-Each case builds a payload the way the emit site builds it today (a dict literal from
-`kernel/sequencer.py` / `kernel/runtime.py`) AND the same payload as the new
-`substrate.lifecycle` Struct, then encodes both through `encoding.canonical_bytes` (the
-RFC-8785 pipeline) and asserts the bytes are equal. Twelve kinds, every optional-field
-variant the emit sites produce, and the `UNSET`-vs-`None` demonstration on TriggerFired.
-
-The dicts here are transcribed from the emit sites, not copied from any run record.
-"""
+"""Tests that each lifecycle event Struct encodes to the same bytes as its payload dict."""
 
 from __future__ import annotations
 
@@ -17,7 +8,8 @@ import msgspec
 import pytest
 
 from substrate.runtime import lifecycle_events as lifecycle
-from substrate._support.kinds import (
+from substrate.runtime.lifecycle_events import RunFailureReason
+from substrate.event.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     LIFECYCLE_KINDS,
@@ -31,10 +23,8 @@ from substrate._support.kinds import (
     RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
-    InvalidReason,
-    RunFailureReason,
 )
-from substrate._support.encoding import canonical_bytes
+from substrate.encoding import InvalidReason, canonical_bytes
 from substrate.event import ProducerRef
 
 _REF_DICT = {"kind": "answer", "instance": "01JABCDEFGHJKMNPQRSTVWX000", "parent": None}
