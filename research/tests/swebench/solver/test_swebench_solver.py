@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""End-to-end observation contract for `swebench_repair_topology` (LOCALIZE -> best-of-N REPAIR ->
-emit the first applied patch) on a FIXTURE repo with deterministic responders. The record is the
-observable: a SelectedPatch with the resolving diff and a RepairSummary come out the far end, and a
-model failure in either model-calling phase records ProducerFailed with no SelectedPatch (the
-2026-08-09 halt-on-error contract). Sprint 451 removed the retired test-selection topology and the
-tests that drove only it."""
+"""Tests the SWE-bench repair topology's outcomes and model failures on a fixture repository."""
 
 import subprocess
 from pathlib import Path

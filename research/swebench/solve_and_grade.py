@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The solve-and-grade topology: the swebench solver plus a grade producer on its SelectedPatch.
-
-An evaluation composition, so it lives in assay with the grade producer it adds (it sat in
-`topologies/swebench_solver`, which then imported assay while assay imported the solver, a package
-cycle).
-"""
+"""The solve-and-grade topology: the swebench solver plus a grade producer on its SelectedPatch."""
 
 from __future__ import annotations
 

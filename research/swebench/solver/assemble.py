@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""ASSEMBLE — the swebench_solver topology: LOCALIZE -> best-of-N REPAIR -> emit the first patch
-that applied, one event-sourced graph that ends on a RepairSummary.
-
-Composes the shared `best_of_n_fragment` (drafter, validator, judge, seeder and their Triggers) with
-the swebench phase factories (localizer, repair drafter/validator) and the post-loop selector and
-outcome. LOCALIZE seeds the loop (the seeder fires on EditLocations rather than as an Initial), and
-SELECT runs after the loop's Solved.
-
-  localizer(initial) -EditLocations-> seed -> [best-of-N: drafter -> validator(applier) -> judge]
-  -Solved-> selector(first applied patch) -SelectedPatch-> outcome -RepairSummary
-"""
+"""The SWE-bench repair topology: localize, draft edits, apply them, and select one that applied."""
 
 from __future__ import annotations
 

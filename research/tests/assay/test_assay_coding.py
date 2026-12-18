@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The firewalled coding benchmark — Sprint (review cracks 1, 2, 6). Deterministic: no models.
-
-The oracle is tested directly against a constructed record. The firewall's whole point is that a
-candidate which passes the DEV tests it iterated on can still FAIL the held-out tests it is graded
-on — so an overfit / leaked "win" is caught. The grading subprocess (ruff/pytest) runs for real; no
-model does.
-"""
+"""Tests the firewalled coding benchmark's oracle, gate and suite, with no model."""
 
 from research.assay.coding import CodingProblem, coding_oracle, coding_suite
 from research.assay.coding_problems import coding_problem_bank

@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A cells JSONL (+ its `.meta.json`) -> an assay Report — the canonical "read a finished assay run"
-seam, so the CLI (`research/scripts/bench_coding.py report`) and the substrate-ui server share ONE
-implementation and the arm matrix can't drift between them.
-
-Reconstructs CaseResults from the incrementally-written rows (null compute -> 0; a salvage/fail cell
-legitimately made no calls) and the Suite from the meta sidecar + the pre-registered coding bank,
-then runs the same `build_report`. Coding-assay-specific for now (it knows the coding bank); other
-assay types reconstruct their own suite when they exist."""
+"""Rebuilds a finished run's assay report from its cells file and sidecar files."""
 
 from __future__ import annotations
 

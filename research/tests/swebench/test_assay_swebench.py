@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""SWE-bench external-grader Adapter — Sprint 5. Pure binding only: no Docker, no swebench
-installed.
-
-Covers what the Adapter does WITHOUT the harness: forming the three-field prediction (no invented
-fields), writing predictions JSONL, reading `resolved` off a per-instance report.json (including the
-model-name '/'->'__' rewrite the harness uses), asserting the run-report schema_version, the
-constants-verify no-op when swebench is absent, and the Oracle reading a verdict from a pre-run
-report (stamped run-and-observe). The actual harness invocation (`run_swebench`) is env-gated and
-never called here — it needs Docker + swebench + image pulls on the Architect's box.
-"""
+"""Tests the SWE-bench predictions, reports, oracles and harness binding, without Docker."""
 
 import json
 

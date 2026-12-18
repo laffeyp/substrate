@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 142 — firewall_check parses test ids and MUST fail closed on unparseable ones.
-
-The unittest/django test-id branch (matching `test_func (module.sub.Class)`) previously returned
-True on parse failure with the reasoning "condition 1 still guards" — but condition 1 checks
-patch/test_patch FILE intersection, not held-out test-id resolution, so an unparseable FAIL_TO_PASS
-id silently admitted an instance whose held-out tests could not be verified to be added by
-test_patch. That is fail-open on a security check. Sprint 142 flips the default: an unparseable id
-is treated as "not in test_patch" (a leak), so firewall_check surfaces it and the caller excludes
-the instance.
-"""
+"""Tests that firewall_check resolves held-out test ids and fails closed on ids it cannot."""
 
 from __future__ import annotations
 

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that the report names each arm whose graded rate falls below the pre-registered floor."""
 
 import pytest
 

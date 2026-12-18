@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Observation contract for the REPAIR phase (sprint 137).
-
-Runs the shared best-of-N + correction loop with the swebench drafter (deterministic stand-in
-responders)
-+ the applier-as-validator (real git clones of a fixture repo). The record is the observable (#24):
-  a
-candidate's SEARCH/REPLACE edit is applied to a pristine clone and an AppliedPatch with the git-diff
-lands.
-"""
+"""Tests the repair loop: a drafted edit is applied to a clone, and a failed edit is corrected."""
 
 import subprocess
 from pathlib import Path

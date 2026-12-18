@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 193 (roadmap v2 S5.6): typed events on the B6 swebench-harness boundary.
-
-`run_swebench_one` at `assay/swebench.py:397` emits `HarnessCallFired` on entry, then one
-of `HarnessReportRead` / `HarnessCompleted` / `HarnessTimeout` / `HarnessError` on the
-terminal branch. Same stderr-JSON pattern as Sprint 190's repo-clone events and Sprint 192's
-image-pull events.
-
-The empty-patch fast path exits before spawning the harness subprocess and is deterministic
-under any environment (no Docker, no swebench install needed) — cover it here. The four
-Docker-dependent branches (Timeout / ContainerCrashed / MissingReport / Completed via
-`read_resolved`) fire under live Docker and land under
-`tests/test_assay_swebench_harness_binding.py` when the swebench harness gate is enabled.
-Source-scan pins verify the emit call sites survive future edits.
-"""
+"""Tests the events the SWE-bench harness call writes to stderr and names in its source."""
 
 from __future__ import annotations
 

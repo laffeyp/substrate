@@ -1,31 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Watchdog for a running SWE-bench confirmatory sweep.
-
-Polls the cells JSONL every INTERVAL seconds and prints a one-line health report:
-  - progress: (n_cells / expected)
-  - rate: cells/min
-  - resolve: passed / total
-  - no_patch_rate: cells whose detail says "no model_patch on the record" — the systemic-model-
-    failure signature that pass 1 hit at 89% (three cloud tags returned HTTP 400 silently, so
-    every drafter died and the topology quiesced without a SelectedPatch; the runner then graded
-    the empty patch as not-resolved and the resolve rate was zero-with-no-alarm)
-  - error_rate: cells with source="error" — the typed-flake taxonomy landed in cells rather than
-    halting the sweep
-  - repos: current per-repo breakdown of processed instances (so you can see one repo is stuck)
-  - active docker: how many docker run/pull sub-processes exist right now (idle-worker signal)
-  - active git: how many git clone sub-processes exist right now (mother-clone or per-instance)
-
-Fails LOUD if:
-  - the running process has died (no `assay_swebench_confirmatory.py` in ps)
-  - no_patch_rate exceeds NO_PATCH_HALT_THRESHOLD (default 0.5) after MIN_CELLS_FOR_HALT cells
-  - the cells file has not grown in STALL_SECONDS (default 900 = 15 min)
+"""Reports a running SWE-bench sweep's health from its cells file and exits nonzero on a halt.
 
 Usage:
-  uv run python research/scripts/assay_watchdog.py path/to/cells.jsonl [--interval=300] [--tail]
+    uv run python research/scripts/assay_watchdog.py CELLS [--interval SECONDS] [--tail]
 
---tail streams status forever until Ctrl-C. Without --tail it prints one report and exits — good
-for cron-driven pings. Env-free; reads only the cells file, ps, and the pass1 directory.
+Without --tail it prints one report and exits, with 1 on a halt. With --tail it prints a report
+every interval (default 300 seconds) until a halt, and then exits with 2.
+
+It halts when the cells file holds rows and one of these is true:
+    the confirmatory runner is not running
+    over 85% of at least 40 cells, across at least 3 repositories, carry no patch
+    the cells file has not changed for 1800 seconds
+
+It reads no environment variable.
 """
 
 from __future__ import annotations

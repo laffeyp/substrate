@@ -1,27 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The control plane — run each Arm on each Case, grade, collect (Sprint 4 execution).
-
-Each Arm is a normal top-level run at its OWN minted root — not a meta-topology — and the Oracle
-reads the resulting record. `embedded_substrate` is for a topology that embeds a sub-substrate; the
-harness does not need it. NB: the design doc contradicts itself here — §A1 sketches
-arms-via-embedded_substrate with two records, §A5 argues no outer topology. This implementation
-takes the plain-Runtime path as the simpler one; the choice is deferred to open-decision §8.3. Do
-not cite the design as cleanly mandating either form.
-
-Two TIME axes, kept distinct because conflating them inverts the concurrency benefit: the REAL
-elapsed wall-clock of each run (timed around `Runtime.run` — this is where N concurrent Producers
-show up as a DROP), and the SUM of per-call inference latencies (a work measure that OVERCOUNTS when
-calls overlap, so it must never be read as latency). Tokens and both times are measurements, not a
-cost (there is no money here).
-
-Sprint 199 (roadmap v2 S7a) — the assay layer's generic per-cell orchestrator:
-`run_suite_with_salvage` runs a Suite over its (arm, case, trial) triples with concurrency,
-per-cell wall-clock (`PerCellBudget`), a salvage short-circuit that regrades a finished record
-without new model calls, and typed exception classification. The runner writes the JSONL rows via
-an `on_outcome` callback — the loop does not own disk. Sprint 199b then rewrites the confirmatory
-runner around `run_suite_with_salvage`, cutting it from 1045 lines to ~350.
-"""
+"""Runs each arm of a suite on each case, grades the record, and collects the per-cell results."""
 
 from __future__ import annotations
 

@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 190 (roadmap v2 S5.5): `_mother_clone` emits typed events on stderr.
-
-The B5 GitHub-clone boundary runs in the prep phase before any substrate topology starts.
-Sprint 190 emits typed `RepoCloneRequested` / `RepoCloneCached` / `RepoCloned` /
-`RepoCloneFailed` events to stderr as canonical JSON lines. Pins:
-- Cache hit path emits `RepoCloneRequested` then `RepoCloneCached`.
-- Cache miss + successful fetch emits `RepoCloneRequested` then `RepoCloned` with a
-  `fetch_ms` field.
-- Kind names match vocab v0.3 § G.4.
-- Every event is one canonical JSON line on stderr with `boundary=repo_clone`.
-
-Cache-miss test skipped (would require a live github fetch); cache-hit test uses a
-pre-populated fake mother directory to exercise the fast path deterministically.
-"""
+"""Tests the events the repository clone cache writes to stderr on a hit and a failed clone."""
 
 from __future__ import annotations
 

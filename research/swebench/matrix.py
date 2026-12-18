@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The SWE-bench matrix — run the backends as Arms over a frozen set and compare them with the real
-stats.
-
-Each backend (host / container) becomes a one-producer substrate topology: a producer runs the
-backend's solve and emits its patch as a `SelectedPatch`. That makes them genuine Arms, so the
-existing assay control plane drives everything unchanged — `run_suite` runs each (Arm × Case ×
-Trial), `swebench_record_oracle` grades the SelectedPatch via the official harness, and
-`build_report` gives the paired McNemar / two-level bootstrap + the equivalence power floor (n<~90
-can't claim equivalence). The first DEFENSIBLE comparison, not n=5 anecdotes.
-
-Token/time note: these arms call the model directly (not the metered Responder path), so no
-`ModelUsage` lands on the record yet — the report's token totals are 0 for them; the real wall-clock
-(`elapsed_ms`) IS measured (it times the whole solve). Wiring metered calls is a later refinement.
-"""
+"""Builds the host, container and repair arms and the suite that compares them on SWE-bench."""
 
 from __future__ import annotations
 

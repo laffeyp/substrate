@@ -1,29 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""SWE-bench external-grader Adapter — Sprint 5.
-
-Binds the assay layer's external-grader Oracle to the OFFICIAL swebench evaluation harness, per
-docs/swebench/swebench-bridge-mapping.md (reverse-engineered from the real princeton-nlp/SWE-bench
-source, pin 4.1.0). The harness grades by running each instance in Docker and writing a per-instance
-report.json with a `resolved` bool — an EXTERNAL, non-deterministic system, so this is an
-external-grader Oracle (run-and-observe, NOT replayable), exactly the class the design reserves for
-it (design §3).
-
-ENV-GATED (Docker + swebench + image pulls, on the Architect's box, never in this session / CI):
-actually invoking the harness — `run_swebench` lazy-imports swebench and is the run-and-observe
-truth source whose verdict is captured once. The Adapter never constructs Docker image names by hand
-(the `__`->`_1776_` / arch / namespace rules live in swebench's TestSpec); it drives the harness and
-reads its reports.
-
-VALIDATION PATH (Architect's box): the harness accepts the literal predictions_path `"gold"` to run
-the reference patches — so the binding can be differential-tested (gold must resolve; an empty patch
-must not) WITHOUT any topology, isolating Adapter correctness from topology quality. Do that first.
-
-Note: SWE-bench-Live (the contamination-dated split the design wants as PRIMARY) ships its OWN
-harness and image set keyed by an `image_key` column — a DISTINCT backend, not wired here; this
-module targets the stock swebench harness. SWE-bench-Live is a follow-up backend (bridge mapping
-§5.2 / §6).
-"""
+"""Runs the official SWE-bench evaluation harness and reads back each instance's verdict."""
 
 from __future__ import annotations
 

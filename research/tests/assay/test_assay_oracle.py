@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Oracle taxonomy — Sprint 2 of the objective-validation layer.
-
-Two Oracle classes, the split the round-1 design (docs/benchmarking/benchmarking-design-round1.md
-§3) makes for honesty: a log-projection Oracle grades by reading a typed terminal value off the
-inner RECORD (deterministic, replayable); an external-grader Oracle grades by running an EXTERNAL
-system (run-and-observe, NOT replayable). Both tested here without a network or a container — the
-log-projection path against a real deterministic topology record, the external path against a stub
-grader standing in for the Docker/test-harness run.
-"""
+"""Tests the log-projection and external-grader oracles and the Result they return."""
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime

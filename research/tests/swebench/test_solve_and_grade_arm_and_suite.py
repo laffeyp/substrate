@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 197 (roadmap v2 S6 consumer): arm + suite builders for the solve-and-grade topology.
-
-`swebench_solve_and_grade_arm` returns an Arm whose `build(case)` produces a topology that
-emits `GradeResult` on the cell's record. `swebench_solve_and_grade_suite` returns a Suite
-whose oracle is `SwebenchLogProjectionOracle` — reads `GradeResult` off each cell's record
-instead of running the harness externally.
-
-Substance tests without live Docker: build a Case with a fixture payload, build an arm,
-verify `arm.build(case)` returns a callable topology; verify the suite's oracle is the
-projection variant; verify the arm registers the grader producer.
-"""
+"""Tests the solve-and-grade arm and suite builders."""
 
 from __future__ import annotations
 

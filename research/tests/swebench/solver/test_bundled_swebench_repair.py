@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`swebench_repair` is research: its CI factory is
-`research.swebench.solver.ci_configuration.swebench_repair_ci`, and the committed CI record
-round-trips.
-
-- `swebench_repair_ci()` returns a `Topology`.
-- The committed record at `research/swebench/solver/records/ci_mode.record` reads back
-  cleanly, contains a `RepairSummary` terminal, and includes the `SelectedPatch` +
-  `RunFinalised` events the topology's contract mandates.
-
-Fixture-repo path: the factory uses `SUBSTRATE_CI_FIXTURE_ROOT` when set; tests point it at
-a tmpdir so a fresh test box works without a pre-existing `~/.substrate/ci-fixtures/`.
-"""
+"""Tests the SWE-bench repair CI factory and its committed run record."""
 
 from __future__ import annotations
 

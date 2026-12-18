@@ -1,36 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The SEARCH/REPLACE applier — REPAIR's deterministic core (design §4b, KIT_DIARY finding 11).
-
-The one component where a v1 shortcut poisons the MEASUREMENT, not just lowers it: a candidate that
-fails to apply for MECHANICAL reasons (ambiguous match, whitespace drift, overlap) confounds "the
-model wrote a bad fix" with "the applier dropped a good one". So the contract is pinned and
-deterministic:
-
-  - SEARCH/REPLACE blocks (Aider/Agentless format), NOT unified diffs (LLMs miscount `@@` lines).
-  - Unique-match-or-reject via a TIERED match: (1) exact-byte; (2) if zero, a
-    leading-whitespace-flexible line match, accepted ONLY if still UNIQUE; NEVER fuzzy/similarity.
-    Zero/multi at every tier -> reject.
-  - File creation: an empty SEARCH block writes a whole new file (path must not already exist).
-  - Overlap: all blocks resolve against the ORIGINAL file, spliced in one pass; overlapping spans ->
-    reject.
-  - CRLF: the file's real line endings are detected and restored on write.
-  - Atomic, all-or-nothing across the whole candidate: every file's every block resolves, or nothing
-    is written.
-  - Output is `git diff` on the clone, NEVER hand-built hunks -> the `model_patch`.
-
-Deterministic given (candidate text, repo state): its observation contract (#24) is an ordinary unit
-test.
-
-Block format (markers each on their own line):
-
-    # path: pkg/mod.py
-    <<<<<<< SEARCH
-    <exact source to find>
-    =======
-    <replacement>
-    >>>>>>> REPLACE
-"""
+"""Applies SEARCH/REPLACE edit blocks to a git checkout, all or nothing, and returns the diff."""
 
 from __future__ import annotations
 

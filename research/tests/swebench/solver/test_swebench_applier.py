@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Observation contract for the SEARCH/REPLACE applier (sprint 135, gate #2).
-
-The applier is DETERMINISTic given (candidate text, repo state), so its observation contract is an
-ordinary unit test (design §4b / KIT_DIARY 11). Real git repos in tmp; asserts on the structured
-result
-+ the produced model_patch + the on-disk bytes. Every tier and every reject path is exercised.
-"""
+"""Tests the SEARCH/REPLACE applier on real git repositories, its match tiers and reject paths."""
 
 from __future__ import annotations
 

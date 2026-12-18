@@ -1,28 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Corrected statistics for the assay Report (external-review folds).
-
-Replaces "collapse k trials to a boolean, feed McNemar, accept the null on non-significance" — which
-under-propagates trial variance (crack 4) and treats non-significance as equivalence (crack 3) —
-with the textbook instruments, applied to agent orchestration:
-
-  - **pass^k** as the reliability estimand (tau-bench 2024): the probability that ALL k independent
-    attempts pass, estimated from n trials as the unbiased subset ratio C(passes, k) / C(n, k). This
-    is distinct from pass@k (which caps an oracle selector); pass^k measures consistency.
-  - a PAIRED two-level bootstrap on the per-Case Δ-pass^k (resample Cases, then resample trials
-    within each Case) — carrying the trial-level uncertainty the boolean collapse discarded.
-  - an EQUIVALENCE verdict against a PRE-SPECIFIED margin by CI-inclusion (the percentile-bootstrap
-    analogue of TOST, Lakens 2017 — NOT the Tango/Nam score-TOST the power analysis prefers; that
-    score test is the upgrade owed before any equivalence claim actually runs). The CI is the
-    bootstrap percentile interval, ~0.068 coverage error (the mild variant), not the Wald ~0.20. A
-    non-significant result is NOT "no effect"; to claim equivalence the whole CI must sit inside
-    ±margin, and a zero-width (all-identical) bootstrap is ruled INCONCLUSIVE, never equivalent.
-  - Benjamini-Hochberg FDR across the arm matrix (Benjamini & Hochberg 1995) — raw per-arm p-values
-    are uncorrected; BH is less conservative than Holm for many arms.
-
-None of this is novel (Dietterich 1998; Lakens 2017; BH 1995; Miller, "Adding Error Bars to Evals,"
-2024). The layer's contribution is importing it, not inventing it.
-"""
+"""Assay statistics: pass^k, a paired bootstrap interval, equivalence verdicts and BH-FDR."""
 
 from __future__ import annotations
 

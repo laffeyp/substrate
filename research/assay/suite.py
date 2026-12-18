@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Suite / Case / Arm — what an assay run executes (Sprint 4 inputs).
-
-A Suite is the PRE-REGISTERED benchmark: a frozen Case set, the Arm matrix (the control comparison),
-the Oracle that grades every Case, the control Arm the paired comparison is measured against, and
-the single pre-registered primary endpoint + the published null-acceptance rule. Pre-registration is
-the anti-cherry-pick discipline (design §4.2/4.3): the Cases and the headline are fixed before any
-run, so neither the task set nor the metric can be chosen after seeing results.
-"""
+"""The suite, case and arm types that say what an assay run executes and how it is graded."""
 
 from __future__ import annotations
 

@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Pre-registration gate for confirmatory assay runs — sprint 151.
-
-Pins the three checks the gate enforces (presence, arms match, comparator) and the
-`arms_fingerprint` canonical form. A pre-reg that trips any check must raise
-`PreregistrationViolation` with a routable `reason` — the runner never sees a partial or silent
-failure that would let a confirmatory run start against a stale or missing pre-reg.
-"""
+"""Tests the pre-registration gate's file, arms-fingerprint, comparator and graded-rate checks."""
 
 from __future__ import annotations
 

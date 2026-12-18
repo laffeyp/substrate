@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Builds case results and a bare suite for the assay report tests."""
+
 from __future__ import annotations
 
 from research.assay.oracle import EXTERNAL_GRADER, Result

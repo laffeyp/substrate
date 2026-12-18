@@ -1,9 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Container-backend score: run the executing agent over the SAME repo-spanning set as the host
-backend, to compare. Real model, live containers, official grading. Env-gated, slow.
+"""Solves SWE-bench Lite instances with the container agent and prints how many resolve.
 
-Usage: uv run python research/scripts/assay_container_run.py [n] [model] [max_steps]
+Usage:
+    uv run python research/scripts/assay_container_run.py [n] [model] [max_steps]
+
+The defaults are 5 instances, qwen3-coder:480b-cloud and 8 steps.
+Needs the `swebench` extra, Docker and an Ollama server.
+
+Environment:
+    OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
 import sys

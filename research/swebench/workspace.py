@@ -1,27 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The SWE-bench workspace adapter — turn ANY topology's edits to a repo checkout into a
-model_patch.
-
-This is the whole bridge between "a topology that codes" and SWE-bench: the topology changes a
-checkout of the repo at base_commit (however it codes), and `git diff` of the checkout IS the patch
-the official grader runs. It is environment-independent — the official harness (`run_swebench`)
-applies the diff in its OWN fresh container, so the diff STRING is the only thing that crosses the
-boundary. Two backends fill the workspace and both end here at `workspace_diff`: a host clone
-(`host_clone`, this module) and a live instance container (later). The topology never needs to know
-anything about SWE-bench.
-
-DROP THE GRADE'S TEST FILES (the sharp gotcha + the inflation guard): the grader re-applies the
-held-out `test_patch` ON TOP of the model_patch and re-runs the graded tests. A topology's edit to a
-graded test file is BANNED two ways: (1) a file `test_patch` also touches collides at apply time →
-false not-resolved;
-(2) a file holding a graded test could be WEAKENED → a false resolve. The SEMANTIC drop set is the
-    files
-`test_patch` touches (`graded_test_files`); a name-based `is_test_file` is a backstop for
-pre-existing test files the model shouldn't touch (incl. Django's bare `tests.py`). Build/config
-edits are KEPT — a real fix may legitimately touch setup.py/pyproject. Dropping only ever DEFLATES a
-patch, never fakes one.
-"""
+"""Clones a repo at a base commit and turns edits to it into a patch without test files."""
 
 from __future__ import annotations
 

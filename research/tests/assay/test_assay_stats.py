@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Corrected statistics — pass^k, paired bootstrap Δ-CI, TOST equivalence, BH-FDR.
-
-Deterministic (the bootstrap is seeded, so the Report is repeatable). These pin the properties the
-external review demanded: pass^k is the subset estimator; non-significance is NOT equivalence (a
-TOST verdict against a margin); the bootstrap carries trial variance; FDR controls the arm matrix.
-"""
+"""Tests the assay statistics: pass^k, the bootstrap interval, equivalence verdicts and BH-FDR."""
 
 import math
 

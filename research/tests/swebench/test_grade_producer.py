@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 195 (roadmap v2 S6 part 1 of 2): `grade_producer_factory` wraps
-`run_swebench_one` as a Substrate producer emitting `GradeResult` on the record.
-
-The empty-patch fast path exits `run_swebench_one` with `Verdict.FAIL` before any
-subprocess spawns — deterministic under any environment. This test verifies the producer
-yields a single `GradeResult` with the mapped wire strings when given an empty patch;
-Sprint 196's consumer sprint verifies the wire-into-a-topology shape.
-"""
+"""Tests the grade producer that turns a harness outcome into one GradeResult."""
 
 from __future__ import annotations
 

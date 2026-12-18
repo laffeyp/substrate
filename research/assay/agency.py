@@ -1,21 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Agency assay — score the TRAJECTORY of a tool-loop run, not the artifact (RESEARCH R-13/R-16).
-
-SWE-bench and most coding evals grade the final artifact (does the patch pass the held-out tests).
-That is structurally blind to AGENCY: did the model actually RUN its code, read the real result, and
-FIX what broke — the loop that separates an agent from a code-completer. Substrate can score it
-because the run record IS the trajectory: every `ToolCall` / `ToolResult` / `FinalAnswer` is a typed
-event on the log. `score_agency` reads those events and returns a structured score that is
-orthogonal to whether the output is correct — the fact SWE-bench cannot see (R-13).
-`deepseek-v4-pro` is the clean case: artifact-plausible ("proven working") while its trajectory
-shows `exit 1` twice — the artifact grade passes it, the agency grade fails it.
-
-The label is the primary signal; the 0-100 score weights the verify loop (ran + saw exit 0 = half of
-it) so a write-spin or a no-op can't score like a real verify. NB: the LIVE record view yields a
-tool output as a `mappingproxy`, `read_record` as a plain `dict` — hence the `Mapping` check, not
-`dict`.
-"""
+"""Scores a tool-loop run's trajectory: whether the model wrote, ran and fixed its code."""
 
 from __future__ import annotations
 

@@ -1,24 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Container backend — a LIVE instance container an executing topology edits and runs tests in.
-
-The faithful workspace: bring up the instance's eval image (repo at `/testbed`, deps installed),
-keep it alive, and route a topology's read/edit/bash actions into it via `docker exec`. The patch is
-`git diff` in-container — the same seam as the host backend, just produced inside the container. For
-agents that run tests/bash while solving (where the host backend's static clone can't help them).
-
-CONTAMINATION LOCKDOWN (reviews #69/#71): inside the eval image an agent with bash could reach the
-network (`pip install` the fixed package version) or LOCAL git history (the fixing commit is a
-descendant of base_commit, reachable via `git log --all` / `git show <sha>`). Guards, all at
-`start()`:
-  - `--network none` — no fetch, no pip-from-index.
-  - strip all git remotes — no `git fetch`.
-  - NEUTER LOCAL HISTORY — detach HEAD at base, delete every branch/tag ref, expire the reflog, so
-    no ref reaches the fix; `git log --all` then shows only base + its ancestors (#71 NET 2).
-Residual (documented, not silent): the fix's loose objects still exist until gc, so an agent that
-already KNEW the exact fix SHA could `git show` it — but it has no way to learn the SHA once no ref
-points to it.
-"""
+"""A locked-down live SWE-bench instance container that a topology reads, edits and tests in."""
 
 from __future__ import annotations
 

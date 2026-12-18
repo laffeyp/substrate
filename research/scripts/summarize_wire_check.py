@@ -1,25 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Summarize a wire-check cells JSONL against the S9 observation contract.
+"""Prints counts and spreads of verdicts, sources, repos, wall time and tokens from a cells file.
 
 Usage:
-    uv run python research/scripts/summarize_wire_check.py <cells.jsonl>
+    uv run python research/scripts/summarize_wire_check.py CELLS
 
-Reads the cells JSONL a confirmatory-runner sweep wrote and reports the four numeric
-checks the roadmap v2 § "Sprint 9" observation contract names:
-
-    1. Total cells present / expected (N=300 for Lite, N=500 for Verified).
-    2. Verdict distribution: pass / fail / no_verdict; reason_counts across no_verdict rows.
-    3. Source distribution: run / salvage / error.
-    4. Per-repo cell count + wall-clock spread (the interleaving check — no repo should
-       dominate a batch).
-    5. Elapsed statistics: min / p50 / p95 / max per-cell wall (seconds).
-    6. Model-call statistics: min / p50 / p95 / max per-cell prompt+completion tokens.
-
-The observation contract's boundary-event checks (`RateLimitDenied` count per cell,
-`ContainerKilled` count = 0, sustained rate-limit bound) require reading the per-cell
-records, not the cells JSONL alone; a follow-on script `summarize_wire_check_boundaries.py`
-will read the records for those. The cells file is the fast summary.
+It reads no environment variable. It exits 64 when the file is not given or not found, and 65
+when it holds no rows.
 """
 
 from __future__ import annotations

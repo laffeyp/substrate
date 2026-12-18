@@ -1,18 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The SWE-bench Adapter + Suite — wire substrate topologies as Arms over real SWE-bench instances.
-
-The assay harness (suite.py / run.py / report.py / oracle.py) is generic and already proven by the
-firewalled coding benchmark (coding.py). This is the SWE-bench analog: a `Case` per instance, an Arm
-matrix of topologies, and the record-grading `swebench_record_oracle`. The Adapter does the per-case
-setup the session's `research/scripts/solve_instance.py` did by hand — clone the repo at
-base_commit, discover the canonical test modules, build the firewall-clean regression command, and
-run the base suite ONCE for the passed-at-base set — and packs PRIMITIVES into `Case.payload` so
-each Arm's `build(case)` reconstructs the runner + regression planner without redoing the I/O. Every
-Arm on a Case consumes the IDENTICAL payload (the Wave-0-carry discipline); the firewall lives here
-(the held-out test_patch/FAIL_TO_PASS never enter the payload — `exclude` carries only test_patch
-FILE PATHS, used to drop issue-related tests, disclosed).
-"""
+"""Prepares a SWE-bench instance as an assay Case and builds the SWE-bench Suites."""
 
 from __future__ import annotations
 

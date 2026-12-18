@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Real-model coverage for the assay layer's model-bearing path (Ollama present).
-
-The rest of the assay suite is deterministic CI (a stand-in responder), which proves the WIRING. The
-one thing a stand-in cannot show is whether the metered seam captures a REAL provider's
-token/latency accounting and lands it on the record as provider-truth (estimated=False) — the
-Sprint-1 review flagged exactly this as "the metered glue CI can't see". These run the live local
-model and assert it from the record, never from the model's words.
-
-GATING (the repo convention): a required model ABSENT -> SKIP (names the model); model PRESENT but
-the claim FAILS -> HARD FAIL (the seam did not work). Run as part of `uv run pytest`; deselect with
-`pytest -m "not realmodel"`.
-"""
+"""Tests that a live Ollama model's token and latency counts reach its reply and the report."""
 
 from __future__ import annotations
 

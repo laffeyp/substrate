@@ -1,42 +1,25 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Behavioral smoke: `container_arm` against 5 Lite instances, read the record.
+"""Runs the SWE-bench matrix on a few Lite instances and prints the container arm's results.
 
-Sprint 180 (closes external round-2 R1). The paper cites `container_arm` in three places
-as the same-boundary counter-experiment that grounds the natural-experiment claim:
-`container_arm` touches the same six external boundaries as the failing solver topology
-and works. `container_arm` has been in the matrix since 2026-08-11 (commit 2f311d6); no
-assay run has isolated its resolve rate. No sprint declares an observation contract for
-it beyond `assert producer_kinds == ["solve"]`.
-
-This script fires `container_arm` on 5 Lite instances and reads the resulting record for:
-
-  - `SelectedPatch` present per cell — the arm emitted its output
-  - grade verdict per cell — the harness graded the patch
-  - `RateLimitAttempted` shape at the boundary — same signal Sprint 179's rate-limit smoke reads
-  - resolve rate — `passes / (attempted - no_verdict)` on the sample
-
-A five-instance smoke does not produce a confirmatory number; a resolve rate on n=5 has a
-95% CI of roughly ±40 points. The point is not statistical: it is to prove `container_arm`
-runs cleanly under the same boundaries as the repair topology, which is what the paper's
-natural-experiment argument turns on.
-
-Two possible outcomes:
-1. Clean record with `SelectedPatch` on every cell and verdicts landing → the paper's
-   natural-experiment claim gets its first evidence beyond a shape check.
-2. Failures land on the record with typed reasons → the natural-experiment claim
-   falsifies, and the paper's § 2 argument needs the caveat.
-
-Either way the paper stops leaning on `container_arm` without evidence.
-
-Usage
------
-    SUBSTRATE_ARM_N=5 \\
-    SUBSTRATE_ARM_MODEL=deepseek-v4-pro:cloud \\
-    SUBSTRATE_OLLAMA_TIER=pro \\
-    OLLAMA_HOST=https://ollama.com \\
-    OLLAMA_API_KEY=... \\
+Usage, from the repository root:
     uv run python research/scripts/smoke_container_arm_n5.py
+
+Needs the `swebench` extra, git, Docker and an Ollama server.
+
+Environment, required by the matrix:
+    SWEBENCH_ENSEMBLE      comma-separated models of the ensemble arm
+    SWEBENCH_K             drafts of the matched-compute arm, 1 or more
+
+Environment, optional:
+    SUBSTRATE_ARM_N        instances (default 5)
+    SUBSTRATE_ARM_MODEL    the model (default deepseek-v4-pro:cloud)
+    SUBSTRATE_OLLAMA_TIER  rate limits to keep to: local, free, pro or max (default pro)
+    SUBSTRATE_ARM_OUT      output folder (default process/smokes/<time>_container_arm_n<N>)
+    OLLAMA_BASE_URL        the Ollama server (default http://localhost:11434)
+
+The other SWEBENCH_ variables of assay_swebench_confirmatory.py pass through to it, save those
+this script sets: LIMIT, TRIALS, MODELS, ARMS, CELLS, SCRATCH, OLLAMA_TIER, DATASET and SPLIT.
 """
 
 from __future__ import annotations

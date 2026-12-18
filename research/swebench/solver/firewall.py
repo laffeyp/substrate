@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The solver's input rule: the held-out tests never reach the solver.
-
-`firewall_check` decides, from the instance's own data, whether a SWE-bench instance can be solved
-without the solver seeing the tests that grade it; `FirewallViolation` is the typed refusal. Both
-lived in `research.swebench.harness` until the solver topology
-imported them from assay while assay imported the solver, a package cycle. The rule belongs to
-the solver's inputs; assay imports it from here.
-"""
+"""Checks that a SWE-bench instance can be solved without the solver seeing its held-out tests."""
 
 from __future__ import annotations
 

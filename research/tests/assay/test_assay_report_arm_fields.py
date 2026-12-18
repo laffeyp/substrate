@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests the report's per-arm fields: reproduction agreement, resolves per call and recall."""
 
 from __future__ import annotations
 

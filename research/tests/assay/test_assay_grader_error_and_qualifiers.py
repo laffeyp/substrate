@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprints 153 + 154 — Result.grader_error_band + ArmReport.model_ensemble_id/split_id.
-
-Both are additive with safe defaults: existing callers unchanged. These tests lock (a) that the
-fields round-trip through msgspec / dataclass construction; (b) that `build_report` stamps the
-qualifiers on every ArmReport when passed; (c) that omitting them keeps existing behaviour.
-"""
+"""Tests Result.grader_error_band and the ensemble and split qualifiers on each ArmReport."""
 
 from __future__ import annotations
 

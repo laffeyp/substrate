@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""LOCALIZE — the swebench solver's localization phase.
-
-v1: LLM-on-repo-skeleton for file-level localization — the embedding arm is a deliberate cut, GATED
-on a measured `recall_at_k` (design §5); without recall measured, a low resolve rate can't be
-attributed to localization vs repair. Emits SuspectFiles (the model's suspect set from the issue +
-repo skeleton) and EditLocations (the targets the Repairer edits). `recall_at_k(suspect, gold)` is
-the observable (#24), computed against the gold-patch files (the ground truth we have at eval time,
-NOT shown to the solver).
-"""
+"""The localization Producer that asks a model for suspect files, and recall measures over them."""
 
 from __future__ import annotations
 

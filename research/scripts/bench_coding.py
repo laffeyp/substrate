@@ -1,30 +1,25 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The firewalled coding A/B — concurrent, RESUMABLE, trial-powered. The legible run, made robust.
+"""Runs the firewalled coding assay, resuming from its cells file, and prints the report.
 
-CONTROL = a strong single model (the bar to erode; defaults to the 480B cloud coder). Arms ablate
-orchestration over weaker/free LOCAL models: single weak / weak ensemble no-correction / full
-ensemble + correction. The agent iterates on the DEV tests; the oracle grades on disjoint HELD-OUT
-tests (the firewall). Headline = the TOST equivalence verdict on `full` vs the strong control at a
-MEANINGFUL margin (±0.10). Output quality only; tokens/time are measurements, never money.
+Usage:
+    uv run python research/scripts/bench_coding.py           # run or continue, then report
+    uv run python research/scripts/bench_coding.py report    # rebuild the report from the cells
 
-Robustness (the lesson from the all-or-nothing first run):
-  - INCREMENTAL: every cell's outcome is appended to BENCH_CELLS (a JSONL) the moment it finishes,
-    so a kill/crash/interrupt never loses completed work.
-  - RESUMABLE: on start, cells already in the JSONL are skipped — re-running continues, never
-    restarts.
-  - SALVAGE: BENCH_SALVAGE=<old scratch dir> re-grades finished records from disk (NO model calls —
-    just the held-out gate), so a re-run only spends models on cells never reached.
-  - TIMEOUT: each cell is bounded by BENCH_RUN_TIMEOUT (a hung model/gate can't stall the sweep).
-  - The report is built from the JSONL, so `… report` rebuilds it from whatever has completed,
-    anytime.
+Needs an Ollama server that holds the models, except for `report`.
 
-    BENCH_TRIALS=10 uv run python research/scripts/bench_coding.py   # run/continue the sweep
-    uv run python research/scripts/bench_coding.py report            # rebuild the report from the
-                                                                     JSONL
-
-Env: BENCH_STRONG, BENCH_WEAK (comma-sep), BENCH_TRIALS, BENCH_CONCURRENCY, BENCH_MARGIN,
-BENCH_LIMIT, BENCH_CELLS, BENCH_SALVAGE, BENCH_SCRATCH, BENCH_RUN_TIMEOUT.
+Environment, all optional:
+    BENCH_STRONG       the control model (default qwen3-coder:480b-cloud)
+    BENCH_WEAK         comma-separated weak models (default llama3:8b,qwen2.5:7b-instruct)
+    BENCH_TRIALS       trials per arm and problem (default 10)
+    BENCH_CONCURRENCY  cells run at once (default 8)
+    BENCH_MARGIN       equivalence margin (default 0.10); `report` uses the recorded margin
+    BENCH_LIMIT        use only the first N problems (default all)
+    BENCH_RUN_TIMEOUT  seconds allowed per cell (default 240)
+    BENCH_CELLS        cells file (default process/runs/benches/coding/coding_cells.jsonl)
+    BENCH_SCRATCH      folder for new run records (default /tmp)
+    BENCH_SALVAGE      folder of finished records to grade again without model calls
+    OLLAMA_BASE_URL    the Ollama server (default http://localhost:11434)
 """
 
 from __future__ import annotations

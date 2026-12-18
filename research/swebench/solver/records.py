@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""swebench_solver records — the locked vocabulary, as frozen Structs.
-
-Vocabulary doc: `process/signals/swebench-solver-vocabulary.md`. Registered in WORKING_AGREEMENT.
-
-The shared best-of-N + correction records (`Draft`, `Candidate`, `Verdict`, `Solved`, `Exhausted`)
-are REUSED from coding_flow as the canonical 3-consumer contract (review #57 / #58 — verified
-byte-for-byte; NOT re-rolled). This module re-exports them and adds the swebench-specific LOCALIZE /
-REPAIR-bridge / SELECT records that wrap the shared loop. Collections are `tuple[...]` (a frozen
-record's fields are immutable — the locked vocab's `list[str]` is realized as `tuple[str, ...]` for
-hash/encode stability).
-"""
+"""The SWE-bench solver's record types, with the shared best-of-N records re-exported."""
 
 from __future__ import annotations
 

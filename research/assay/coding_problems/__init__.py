@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A curated, PRE-REGISTERED bank of firewalled coding problems — breadth for the coding claims.
-
-Each problem carries DEV tests (the agent's gate) and HELD-OUT tests (the oracle's grade) on
-DISJOINT inputs, so a candidate overfit to the dev inputs fails the held-out grade (the firewall).
-The set spans string ops, parsing, search, and small algorithms — enough breadth that "orchestration
-reaches the strong model" is a claim about coding, not about one lucky task. The bank is committed
-(git-timestamped = the pre-registration); `tests/test_coding_problems.py` verifies every problem is
-solvable and the firewall is fair by running a reference solution through both gates.
-"""
+"""The bank of coding problems the assay grades, with dev and held-out tests per problem."""
 
 from research.assay.coding import CodingProblem
 from research.assay.coding_problems.algorithms import algorithm_problems

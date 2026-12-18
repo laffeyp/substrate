@@ -1,20 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 196 (roadmap v2 S6 part 2 of 2): `swebench_solve_and_grade_topology` runs the
-repair loop + grade producer end-to-end; `SwebenchLogProjectionOracle` projects
-`GradeResult` off the record.
-
-The end-to-end path (fixture repo + deterministic responders + real `run_swebench_one`)
-would require Docker + the swebench harness install. The tests here cover:
-
-- The topology builds without error and registers the grader producer with the correct
-  schemas.
-- `SwebenchLogProjectionOracle.grade` reads a `GradeResult` off a synthetic record and
-  returns a `Result` whose verdict + reason + replayable match.
-- The oracle's fallback (no `GradeResult` on the record) returns `Verdict.FAIL` with the
-  expected detail — the honest "arm produced no patch to grade" state that Exhausted or
-  no-SelectedPatch paths produce.
-"""
+"""Tests the solve-and-grade topology and the log-projection oracle that reads its GradeResult."""
 
 from __future__ import annotations
 

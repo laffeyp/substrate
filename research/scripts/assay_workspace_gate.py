@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Step-1 anti-fake gate: the GOLD patch, round-tripped through the NEW workspace seam, must grade
-resolved.
+"""Checks that the gold flask-4045 patch, taken through the workspace diff, grades as resolved.
 
-Clone flask-4045 at base_commit (host_clone) -> git apply the gold source fix -> workspace_diff (the
-seam both backends use) -> grade with the official harness. Confirms the general seam produces a
-gradeable patch (gold -> resolved). The empty -> not-resolved half is structural (grade_patch
-returns False on an empty patch without invoking Docker). Env-gated (git + Docker), slow.
+Usage:
+    uv run python research/scripts/assay_workspace_gate.py
+
+It takes no arguments and needs the `swebench` extra, git and Docker. It exits 0 when the patch
+resolves, 2 when the gold patch does not apply, and 3 when the patch does not resolve.
 """
 
 import subprocess

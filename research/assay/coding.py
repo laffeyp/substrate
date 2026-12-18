@@ -1,30 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The firewalled coding benchmark — the legible first measurement (review cracks 1, 2, 6).
-
-A topology winning on a coding benchmark is the thing people already understand; this builds it to a
-standard that survives scrutiny. Two corrections from the methodology review are structural here:
-
-  - CRACK 1 — the FIREWALL. coding_flow's correction loop is fed the gate's failures, so if the gate
-    the agent iterates on shares tests with the oracle that grades it, the loop is taught to the
-    test and a "win" is leakage. So a CodingProblem carries TWO disjoint test sets: the DEV tests
-    (the agent's gate — what it sees and iterates against) and the HELD-OUT grading tests (what the
-    `coding_oracle` scores on, never shown to the agent). The candidate cannot overwrite the
-    held-out tests either (fixtures win on key collision, both in the gate and here).
-  - CRACK 2 — ATTRIBUTE the win to the MECHANISM, not "more attempts." The arm matrix is an ablation
-    ladder: a single weak model, the weak ENSEMBLE without correction, and the full ensemble + the
-    correction loop — each a delta against the control, so a gain is pinned to the specific
-    structure.
-  - CRACK 6 — the control is the STRONG single model (the bar to erode). The headline question is
-    the TOST equivalence verdict on `full`: does orchestration around weak/free models reach the
-    strong model? "equivalent" = the erosion the whole project is aiming at, measured rather than
-    asserted.
-
-The oracle is an external-grader (it runs the held-out tests in a sandbox), so it is
-run-and-observe, NOT replayable, and a deterministic grader is not a valid one — partial/leaky tests
-still mis-score (SWE-Bench+; crack 5). `coding_oracle` reports the held-out verdict per Case;
-grader-validity (residual oracle error) is a follow-up axis, not claimed away as "ground truth".
-"""
+"""The firewalled coding Suite: dev tests for the loop, held-out tests for the oracle."""
 
 from __future__ import annotations
 

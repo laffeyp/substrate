@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""First HONEST score: run the host-backend coding step over a SET of real SWE-bench instances
-spanning repos, with a real model, no answers handed over, and grade each with the official harness.
-Reports the real resolved count (expected low). Env-gated (git + Docker + image pulls + a live
-model). Slow.
+"""Solves SWE-bench Lite instances with the host backend and prints how many resolve.
 
-Usage: uv run python research/scripts/assay_host_run.py [n_instances] [model]
+Usage:
+    uv run python research/scripts/assay_host_run.py [n_instances] [model]
+
+The defaults are 5 instances and qwen3-coder:480b-cloud.
+Needs the `swebench` extra, git, Docker and an Ollama server.
+
+Environment:
+    OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
 import sys

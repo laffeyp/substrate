@@ -1,8 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Live smoke of the container backend on flask-4045: env works, network is OFF (lockdown), an edit
-lands in /testbed, the in-container diff captures it, and the baseline (pre-edit) diff is clean.
-Env-gated."""
+"""Checks that a flask-4045 container runs, has no network, and shows an edit in its diff.
+
+Usage:
+    uv run python research/scripts/assay_container_smoke.py
+
+It takes no arguments and needs Docker. It exits 0 when every check holds and 3 when one fails,
+and raises when the container does not start.
+"""
 
 import sys
 from pathlib import Path
