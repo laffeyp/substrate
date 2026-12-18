@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Narration projection tests (Wave 14).
-
-Narration is a pure, deterministic, read-only projection over a run record: same log ->
-same prose, no mutation, no wall-clock leakage. These tests pin (a) the lifecycle-noise
-suppression contract, (b) the per-kind beat renderings (including every authoring
-failure), (c) the summary tally, and (d) that it accepts both a root path and an iterable
-of envelopes — the inspect-surface contract.
-"""
+"""Tests the narration projection that renders a run record as lines of prose."""
 
 from substrate.record.record_reader import read_record
 from substrate.record.projections.narration import narrate, narration_summary

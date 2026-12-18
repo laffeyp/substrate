@@ -1,16 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Graph-projection tests (Wave 12 prep): topology_graph (static structure) and run_graph
-(dynamic run-as-graph). Both are pure read-only projections — same record, same graph; they
-accept a root path or an iterable of envelopes; they cite seqs. These pin the structure/edges,
-the spawn forest with lifecycle spans, the concurrency the spans encode, and the edge cases
-(a still-running instance, a record with no manifest).
-"""
+"""Tests the topology graph and run graph projections of a run record."""
 
 import pathlib
 
 from substrate.record.record_reader import read_record
-from substrate._support.errors import RecordIncompleteError, SubstrateError
+from substrate.exceptions import SubstrateError
+from substrate.record.exceptions import RecordIncompleteError
 from substrate.record.projections.graph import run_graph, topology_graph
 from tests.record.support import committed_record
 
