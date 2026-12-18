@@ -110,7 +110,6 @@ src/substrate/
     producer_input.py
     producer_supervisor.py
     run_finalisation.py
-    run_manifest.py
     run_result.py
     run_start.py
     run_terminator.py

@@ -26,7 +26,7 @@ Topology(producers, views=(), triggers=(), routes=(), initial=(), termination=No
          baseline={}, external=())
 ```
 
-A frozen declaration of which Producers run and what connects them: Views, Triggers, Routes, the initial Producers and the TerminationPolicy. The constructor refuses a malformed arrangement before any run: two Producers that derive one kind, a Trigger that starts an undeclared Producer, a Trigger or Route on an event no Producer emits (declare events that arrive from outside in `external`), or no initial Producer. `Runtime.run` takes a Topology. `to_registration()` lowers it to the structure the runtime drives, and `as_fragment()` returns the arrangement without its initials and termination, for composing.
+A frozen declaration of which Producers run and what connects them: Views, Triggers, Routes, the initial Producers and the TerminationPolicy. The constructor refuses a malformed arrangement before any run: two Producers that derive one kind, a Trigger that starts an undeclared Producer, a Trigger or Route on an event no Producer emits (declare events that arrive from outside in `external`), or no initial Producer. `Runtime.run` takes a Topology. `to_registration()` lowers it to the structure the runtime drives, `describe(registration)` gives the `TopologyManifest` that the run records in `RunStarted`, and `as_fragment()` returns the arrangement without its initials and termination, for composing.
 
 ### `TopologyBuilder`
 
