@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""intel_asymmetry — INFORMATION asymmetry: each analyst holds private intel, must reach a joint
-call.
-
-A thin config over the conversation engine (`../conversation.py`). The deciding analyst structures
-ITS OWN turn into a typed `JointCall` (its current calibrated assessment) and emits it at its own
-mouth (`outcome=`) — provenance is the analyst, not a downstream parser (F-OBS-2), and the bus
-validates it (F-BUS-6). `_intel_outcome` prefers the prompt-mandated 'ASSESSMENT: x CONFIDENCE: n%'
-line and returns None when the analyst made no call (honest absence). CI menus supply deterministic
-decision-bearing lines. Record in `records/`.
-"""
+"""Two analysts who hold different intelligence each give a call over the conversation engine."""
 
 from __future__ import annotations
 
