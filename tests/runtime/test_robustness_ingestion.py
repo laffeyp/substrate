@@ -5,7 +5,7 @@
 import math
 
 from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
-from substrate.encoding import safe_raw, try_canonical
+from substrate.encoding import EncodingFailure, safe_raw, try_canonical
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.testing_support.assertions import assert_event, assert_no_event
@@ -29,7 +29,7 @@ def test_try_canonical_ok_round_trip():
 def test_try_canonical_out_of_range_int_is_not_ok():
     sc = try_canonical({"big": 2**60})
     assert not sc.ok
-    assert sc.reason == "non_canonical_value"
+    assert sc.reason is EncodingFailure.NOT_CANONICAL
     assert sc.at_path == "$.big"
     assert isinstance(sc.raw["big"], str)
     assert try_canonical(sc.raw).ok
@@ -38,8 +38,19 @@ def test_try_canonical_out_of_range_int_is_not_ok():
 def test_try_canonical_nonfinite_float_is_not_ok():
     sc = try_canonical({"x": math.inf})
     assert not sc.ok
-    assert sc.reason == "non_canonical_value"
+    assert sc.reason is EncodingFailure.NOT_CANONICAL
     assert try_canonical(sc.raw).ok
+
+
+def test_try_canonical_of_a_value_msgspec_cannot_encode_is_not_ok():
+    sc = try_canonical(object())
+    assert not sc.ok
+    assert sc.reason is EncodingFailure.NOT_ENCODABLE
+    assert try_canonical(sc.raw).ok
+
+
+def test_an_encoding_failure_reads_as_the_string_a_record_holds():
+    assert [str(failure) for failure in EncodingFailure] == ["unknown_kind", "non_canonical_value"]
 
 
 def test_safe_raw_never_reintroduces_a_crashing_value():

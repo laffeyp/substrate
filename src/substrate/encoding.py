@@ -29,10 +29,9 @@ type CanonicalValue = (
 )
 
 
-class InvalidReason(StrEnum):
-    UNKNOWN_KIND = "unknown_kind"
-    SCHEMA_VIOLATION = "schema_violation"
-    NON_CANONICAL_VALUE = "non_canonical_value"
+class EncodingFailure(StrEnum):
+    NOT_ENCODABLE = "unknown_kind"
+    NOT_CANONICAL = "non_canonical_value"
 
 
 def _check(node: object, path: str = "$") -> None:
@@ -90,7 +89,7 @@ class SafeCanonical:
     raw_bytes: bytes = b""
     hash: str = ""
     nbytes: int = 0
-    reason: InvalidReason | None = None
+    reason: EncodingFailure | None = None
     at_path: str | None = None
     raw: Any = None
 
@@ -128,13 +127,13 @@ def try_canonical(obj: object) -> SafeCanonical:
     try:
         builtins = msgspec.to_builtins(obj)
     except Exception as exc:  # noqa: BLE001 — the writer's ingestion boundary: any value, never a crash
-        return SafeCanonical(ok=False, reason=InvalidReason.UNKNOWN_KIND, raw=repr(exc))
+        return SafeCanonical(ok=False, reason=EncodingFailure.NOT_ENCODABLE, raw=repr(exc))
     try:
         _check(builtins)
     except NonCanonicalValueError as exc:
         return SafeCanonical(
             ok=False,
-            reason=InvalidReason.NON_CANONICAL_VALUE,
+            reason=EncodingFailure.NOT_CANONICAL,
             at_path=exc.at_path,
             raw=_stringify_non_canonical(builtins),
         )
@@ -145,7 +144,7 @@ def try_canonical(obj: object) -> SafeCanonical:
     ):  # pragma: no cover - the whitelist guarantees encodability
         return SafeCanonical(
             ok=False,
-            reason=InvalidReason.NON_CANONICAL_VALUE,
+            reason=EncodingFailure.NOT_CANONICAL,
             raw=_stringify_non_canonical(builtins),
         )
     return SafeCanonical(
