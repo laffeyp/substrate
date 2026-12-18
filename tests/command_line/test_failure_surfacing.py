@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""CLI surfaces authoring failures + clean inspect errors (review #19 DX-1, CLI-1).
-
-A run that finalises while Producers/inputs/predicates failed must LOOK broken to the author
-(a WARNING line, and a nonzero exit under --strict); a bad inspect ref must be a clean [config]
-error, not a raw traceback.
-"""
+"""Tests that the CLI flags a run with failures and reports a bad inspect reference cleanly."""
 
 from pathlib import Path
 
@@ -17,7 +12,7 @@ from substrate.producer.definition import Producer
 from substrate.topology.definition import Initial, Topology
 from substrate.termination.policy import quiescence
 from substrate.cli import main
-from substrate.cli._common import EXIT_FAILED, EXIT_OK
+from substrate.cli.utils import EXIT_FAILED, EXIT_OK
 from substrate.testing_support.assertions import normalize
 from substrate.testing_support.assertions import pin_frames
 

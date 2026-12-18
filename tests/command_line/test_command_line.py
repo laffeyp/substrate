@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""CLI tests (design §5; F-CLI-1..6): the commands run end to end over a real run record through
-Click's CliRunner, asserting the documented output shapes and exit codes (§5.1)."""
+"""Tests the substrate command line end to end over real run records through Click's CliRunner."""
 
 from click.testing import CliRunner
 from msgspec import Struct
@@ -11,7 +10,7 @@ from substrate.termination.recipes import threshold_count
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.cli import main
-from substrate.cli._common import (
+from substrate.cli.utils import (
     EXIT_CONFIG,
     EXIT_FAILED,
     EXIT_OK,
