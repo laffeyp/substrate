@@ -1,19 +1,20 @@
 #!/usr/bin/env python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Agency assay — run one task across models and score each run's TRAJECTORY, not its artifact.
+"""Runs tool-loop tasks across Ollama models and prints each model's agency scores or rates.
 
-This measures the thing SWE-bench structurally can't (RESEARCH R-13): did the model actually run its
-code, react to failures, and report honestly — the loop that separates an agent from a
-code-completer. Each model drives the real tool loop on the same task; the run RECORD is the
-trajectory, and `score_agency` reads it into a 0-100 score + a label (VERIFIED / ATTEMPTED /
-NO_VERIFY / NO_ENGAGE), orthogonal to whether the produced artifact is correct. Prints an agency
-leaderboard.
+Usage:
+    uv run python research/scripts/agency_assay.py --model MODEL [--model MODEL ...]
+        [--suite | --task TEXT] [--repeats N] [--max-steps N] [--max-tokens N]
+        [--timeout SECONDS] [--think] [--out DIR] [--keep-records DIR]
 
-Usage: `uv run python research/scripts/agency_assay.py --model kimi-k2.6:cloud
---model qwen3-coder:480b-cloud [--think] [--task ...]`. Ollama must be running with the models
-available. n=1 per model — these are behaviour classes, not rates; run repeatedly to turn classes
-into rates.
+It prints scores for one run per model, and rates when --repeats is above 1 (default 1). Each
+run's score goes to a JSONL file under --out (default process/runs/benches/agency).
+
+Needs an Ollama server that holds the models.
+
+Environment:
+    OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
 from __future__ import annotations
