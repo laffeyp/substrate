@@ -8,23 +8,27 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+import msgspec
 from ulid import ULID
 
 from ..event import Event
 from ..event.kinds import (
-    INPUT_BUILD_FAILED,
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
-    RUN_STARTED,
-    TRIGGER_FIRED,
+)
+from ..event.lifecycle import (
+    INITIAL_TRIGGER_ID,
+    InputBuildFailed,
+    LifecycleEvent,
+    RunStarted,
+    TriggerFired,
 )
 from ..record.read_model import Record
 from ..topology.registration import InitialReg
 from ..utils import describe_error
 from ..view.definition import ViewShape
-from .lifecycle_events import INITIAL_TRIGGER_ID
 from .producer_input import producer_input
 
 if TYPE_CHECKING:
@@ -33,8 +37,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class OpeningFrame:
-    kind: str
-    payload: dict[str, Any]
+    event: LifecycleEvent
     scheduled: tuple[str, Any, str, str | None] | None = None
 
 
@@ -51,36 +54,31 @@ class RestoredRun:
 
 def opening_frames(
     record: RecordWriter,
-    manifest: dict[str, Any],
+    opening: RunStarted,
     initials: list[InitialReg],
 ) -> Iterator[OpeningFrame]:
-    yield OpeningFrame(RUN_STARTED, manifest)
+    yield OpeningFrame(opening)
     for init in initials:
-        instance = str(ULID())
         try:
-            input_fields, input_hash, input_copy = producer_input(record, init.input)
+            started_with = producer_input(record, init.input)
         except Exception as exc:  # noqa: BLE001 — the writer boundary: a failure in user code or the record is recorded, never a crash
-            yield OpeningFrame(
-                INPUT_BUILD_FAILED,
-                {
-                    "trigger_id": INITIAL_TRIGGER_ID,
-                    "firing_key": INITIAL_TRIGGER_ID,
-                    "error": describe_error(exc),
-                },
+            failed = InputBuildFailed(
+                trigger_id=INITIAL_TRIGGER_ID,
+                firing_key=INITIAL_TRIGGER_ID,
+                error=describe_error(exc),
             )
+            yield OpeningFrame(failed)
             continue
-        yield OpeningFrame(
-            TRIGGER_FIRED,
-            {
-                "trigger_id": INITIAL_TRIGGER_ID,
-                "firing_key": INITIAL_TRIGGER_ID,
-                "factory": init.kind,
-                "instance": instance,
-                **input_fields,
-                "input_sha256": input_hash,
-            },
-            scheduled=(init.kind, input_copy, instance, None),
+        fired = TriggerFired(
+            trigger_id=INITIAL_TRIGGER_ID,
+            firing_key=INITIAL_TRIGGER_ID,
+            factory=init.kind,
+            instance=str(ULID()),
+            input_sha256=started_with.sha256,
+            resolved_input=started_with.resolved_input,
+            input_blob=started_with.input_blob,
         )
+        yield OpeningFrame(fired, scheduled=(init.kind, started_with.copy, fired.instance, None))
 
 
 def restore_run(envelopes: list[dict[str, Any]]) -> RestoredRun:
@@ -109,9 +107,9 @@ def restore_run(envelopes: list[dict[str, Any]]) -> RestoredRun:
     )
 
 
-def fold_views(envelopes: list[dict[str, Any]], views: dict[str, ViewShape]) -> None:
-    for env in envelopes:
+def fold_views(frames: list[dict[str, Any]], views: dict[str, ViewShape]) -> None:
+    for frame in frames:
+        event = msgspec.convert(frame, Event)
         for view in views.values():
-            event = Event.from_envelope(env)
             if view.subscription.matches(event):
                 view.update(event)

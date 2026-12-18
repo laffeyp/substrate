@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-import msgspec
 from ulid import ULID
 
 from ..bus import Bus
@@ -209,8 +208,8 @@ class Runtime:
             hysteresis_k=self._hysteresis_k,
             replay_ceiling=self._replay_ceiling,
         )
-        for frame in opening_frames(self._record, msgspec.to_builtins(opening), reg.initials):
-            self._bus.process_event(Lifecycle(frame.kind, frame.payload))
+        for frame in opening_frames(self._record, opening, reg.initials):
+            self._bus.process_event(frame.event)
             if frame.scheduled is not None:
                 self._bus.scheduled.append(frame.scheduled)
 
