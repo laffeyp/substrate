@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Each import of this package that a guide's Python block shows resolves, so a reader who copies
-the block does not meet a module that has gone."""
+"""Tests that the `substrate` imports in the Python blocks of three guides resolve."""
 
 from __future__ import annotations
 
