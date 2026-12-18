@@ -1,19 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 187 (roadmap v2 S2 dual-mode): `swebench_repair_topology(responders=None)`
-runs against DeterministicResponder defaults and produces a byte-stable record.
-
-Pin the additive contract:
-- Caller omitting `responders=` gets a deterministic run — the same pattern every other
-  bundled topology uses per `docs/adding-a-topology.md` § "Make it dual-mode".
-- Caller supplying `responders=[...]` behaves identically to the pre-Sprint-187 shape.
-- The deterministic run emits a `RepairSummary` terminal, matching the topology's own
-  invariant (always-emit summary at every Solved/Exhausted terminal).
-
-The topology still requires `base_checkout / issue / repo_skeleton / known_files` — those
-are inputs to the topology, not model-seam parameters. A fixture repo covers them at
-test time; bundled-registration (Sprint 188 follow-on) covers them at demo time.
-"""
+"""Tests that the SWE-bench repair topology runs with default or given responders."""
 
 from __future__ import annotations
 
