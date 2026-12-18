@@ -17,6 +17,17 @@ from .exceptions import NonCanonicalValueError
 JSON_SAFE_INT_MAX = 2**53 - 1
 JSON_SAFE_INT_MIN = -(2**53 - 1)
 
+type CanonicalValue = (
+    None
+    | bool
+    | int
+    | float
+    | str
+    | list[CanonicalValue]
+    | tuple[CanonicalValue, ...]
+    | dict[str, CanonicalValue]
+)
+
 
 class InvalidReason(StrEnum):
     UNKNOWN_KIND = "unknown_kind"
@@ -24,7 +35,7 @@ class InvalidReason(StrEnum):
     NON_CANONICAL_VALUE = "non_canonical_value"
 
 
-def _check(node: Any, path: str = "$") -> None:
+def _check(node: object, path: str = "$") -> None:
     if node is None or isinstance(node, bool):
         return
     if isinstance(node, int):
@@ -54,13 +65,13 @@ def _check(node: Any, path: str = "$") -> None:
     raise NonCanonicalValueError(f"type {type(node).__name__} is not in the JCS whitelist", path)
 
 
-def to_canonical_builtins(obj: Any) -> Any:
-    builtins = msgspec.to_builtins(obj)
+def to_canonical_builtins(obj: object) -> CanonicalValue:
+    builtins: CanonicalValue = msgspec.to_builtins(obj)
     _check(builtins)
     return builtins
 
 
-def canonical_bytes(obj: Any) -> bytes:
+def canonical_bytes(obj: object) -> bytes:
     return rfc8785.dumps(to_canonical_builtins(obj))
 
 
@@ -68,7 +79,7 @@ def sha256_hex(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
-def content_hash(obj: Any) -> str:
+def content_hash(obj: object) -> str:
     return sha256_hex(canonical_bytes(obj))
 
 
@@ -84,7 +95,7 @@ class SafeCanonical:
     raw: Any = None
 
 
-def safe_raw(obj: Any) -> Any:
+def safe_raw(obj: object) -> CanonicalValue:
     try:
         builtins = msgspec.to_builtins(obj)
     except Exception:  # noqa: BLE001 — diagnostic rendering of an arbitrary value must never raise
@@ -92,7 +103,7 @@ def safe_raw(obj: Any) -> Any:
     return _stringify_non_canonical(builtins)
 
 
-def _stringify_non_canonical(node: Any) -> Any:
+def _stringify_non_canonical(node: object) -> CanonicalValue:
     if node is None or isinstance(node, bool) or isinstance(node, str):
         return node
     if isinstance(node, int):
@@ -113,7 +124,7 @@ def _stringify_non_canonical(node: Any) -> Any:
     return repr(node)
 
 
-def try_canonical(obj: Any) -> SafeCanonical:
+def try_canonical(obj: object) -> SafeCanonical:
     try:
         builtins = msgspec.to_builtins(obj)
     except Exception as exc:  # noqa: BLE001 — the writer's ingestion boundary: any value, never a crash

@@ -6,11 +6,11 @@ from __future__ import annotations
 
 import json
 import zlib
-from typing import Any
+from typing import Any, cast
 
 import rfc8785
 
-from ..encoding import to_canonical_builtins
+from ..encoding import CanonicalValue, to_canonical_builtins
 from ..exceptions import CRCMismatchError
 from .exceptions import FrameTooLargeError, SegmentDamagedError, TornFrameError
 
@@ -24,7 +24,7 @@ def _crc8(data: bytes) -> str:
 def frame(envelope: dict[str, Any]) -> bytes:
     if "crc" in envelope:
         raise ValueError("frame() expects an envelope WITHOUT a crc field (§3.3)")
-    builtins = to_canonical_builtins(envelope)
+    builtins = cast("dict[str, CanonicalValue]", to_canonical_builtins(envelope))
     bad = [k for k in builtins if str(k) < "crc"]
     if bad:
         raise ValueError(
