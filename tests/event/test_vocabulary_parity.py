@@ -9,7 +9,7 @@ from pathlib import Path
 
 import msgspec
 
-import substrate.runtime.lifecycle_events as lifecycle
+import substrate.event.lifecycle as lifecycle
 from substrate.event.kinds import RESERVED_PREFIX
 
 _CURRENT_VOCAB = Path(__file__).resolve().parents[2] / "process" / "signals" / "current.json"
