@@ -9,7 +9,7 @@ simulation. Neither a model nor a user interface is required.
 
 | Piece | Responsibility | Implementation home under `src/substrate/` |
 |---|---|---|
-| Event | Immutable envelope around a typed payload, with sequence and producer identity | `event/event.py`; the lifecycle kinds in `event/kinds.py` |
+| Event | Immutable record of one payload, with its sequence and producer identity | `event/event.py`; the lifecycle events in `event/lifecycle.py`, their kinds in `event/kinds.py` |
 | Producer | Typed input and output declaration around a computation | `producer/definition.py` |
 | Bus | Admission, serial append, projections, routes and trigger evaluation | `bus/bus.py` |
 | View | A projection of preceding events | `view/definition.py`; standard projections in `view/standard.py` |
@@ -41,7 +41,7 @@ producer does not call the next graph node directly; it submits an output to the
 2. A running producer yields a typed payload. `Bus.submit_emission` admits it to the inbox
    using the existing credit limit. Producers may run concurrently; record appends are serial.
 3. `Bus.run_writer_loop` consumes pending work. `process_event` resolves its payload and
-   calls `append_event`; `append_envelope` assigns the next sequence and writes the record.
+   calls `append_event`; `write_event` assigns the next sequence and writes the record.
 4. The Bus tracks lifecycle changes and updates subscribed Views. `stage_routes` computes
    staged inputs. `evaluate_triggers` evaluates the registered conditions against this state.
 5. Trigger decisions schedule producer firings. Control events use `enqueue_control_event`
