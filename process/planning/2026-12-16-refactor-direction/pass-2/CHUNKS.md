@@ -67,7 +67,7 @@ src/substrate/view/definition.py
 src/substrate/view/standard.py
 ```
 
-In `cli/` only §6 applies; `ANN401` comes on there in pass 4.
+`src/substrate/producer/__init__.py` loses `ContextBody`. In `cli/` only §6 applies; `ANN401` comes on there in pass 4.
 
 ## context
 
@@ -86,10 +86,10 @@ src/substrate/trigger/context.py
 
 Tests: `tests/topology/test_joins.py`, `tests/topology/test_typed_topology.py`. Callers of `Join.group_in` and `ready_in`: `src/substrate/examples/code_evolution.py`, `examples/research_sweep.py`, `topologies/best_of_n/topology.py`, `topologies/code_review/topology.py`. Document: `docs/api.md`, the entries for `Join` and `resolve_blob_payload`.
 
-Two one-line changes in files of `readers`, after the merge: `record/record_reader.py` and `view/definition.py`, as form §7 says. Card 059 of `readers` changes line 36 of `topology/registration.py`; `context` leaves that line alone.
+Two one-line changes in files of `readers`, after the merge: `record/record_reader.py` and `view/definition.py`, as form §7 says. `src/substrate/testing_support/runtime_faults.py` replaces a method of the Runtime that form §5 changes, and changes before it. Card 059 of `readers` changes line 36 of `topology/registration.py`; `context` leaves that line alone.
 
 The closing cards: `ANN401` in `pyproject.toml` as gate 4 of the form says; the rows of `process/WORKING_AGREEMENT.md`'s canonical home registry that name what moved.
 
 ## Files of the library that no search names
 
-`bus/__init__.py`, `bus/exceptions.py`, `exceptions.py`, `utils.py`, `predicate/__init__.py`, `producer/__init__.py`, `producer/exceptions.py`, `record/__init__.py`, `record/exceptions.py`, `record/locking.py`, `record/projections/__init__.py`, `record/utils.py`, `route/__init__.py`, `runtime/exceptions.py`, `runtime/run_result.py`, `runtime/subscription_index.py`, `termination/__init__.py`, `termination/recipes.py`, `topology/builder.py`, `trigger/definition.py`, `view/__init__.py`, `__main__.py`. The coverage reviewer confirms each.
+`bus/__init__.py`, `bus/exceptions.py`, `exceptions.py`, `utils.py`, `predicate/__init__.py`, `producer/exceptions.py`, `record/__init__.py`, `record/exceptions.py`, `record/locking.py`, `record/projections/__init__.py`, `record/utils.py`, `route/__init__.py`, `runtime/exceptions.py`, `runtime/run_result.py`, `runtime/subscription_index.py`, `termination/__init__.py`, `termination/recipes.py`, `topology/builder.py`, `trigger/definition.py`, `view/__init__.py`, `__main__.py`. The coverage reviewer confirms each.

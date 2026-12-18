@@ -21,7 +21,7 @@ The structure test reads the tree in `../FORM-substrate.md`, and the commit hook
 
 ## 1. The Event (comment 6)
 
-`Event` in `event/event.py` is the one form of an event inside the library. Its fields, their order and its constructor stay. `Event.from_envelope` and `build_envelope` go, the second from the face of `event/` too, and the NOTE on the envelope goes with them. Tests that call them, or that give `frame` a dict, change to the form that remains; in substrate-ui these are `tests/orchestration/session/test_turn_state_advance.py` and `test_boot_scan_restart.py`.
+`Event` in `event/event.py` is the one form of an event inside the library. Its fields, their order and its constructor stay. `Event.from_envelope` and `build_envelope` go, the second from the face of `event/` too, and the NOTE on the envelope goes with them. Tests that call them, or that give `frame` a dict, change to the form that remains; in substrate-ui these are `test_turn_state_advance.py` and `test_session_turn_numbering.py` in `tests/orchestration/session/`, and `test_boot_scan_restart.py` and `test_lazy_turn_index.py` in `tests/orchestration/registry/`.
 
 - **Encoding.** `record/framing.py` has `frame(event: Event) -> bytes`. It passes the Event to `to_canonical_builtins`, which already takes a Struct; this is the pipeline technical spec §4.1 states. Its two guards stay (no `crc` field, no field that sorts before `crc`). Their tests reach them with a subclass of `Event` that adds such a field.
 - **Writing.** `RecordWriter.append(event: Event)` reads `event.seq`.
@@ -86,7 +86,7 @@ The Runtime builds `RunStarted` in one method, from `describe`, the baseline and
 3. A Protocol or a wrapper that a caller's own typed function must fit: make it generic in that type.
 4. The function takes or returns any value at all, such as an application's payload: `object`, and the code narrows it with `isinstance` or `msgspec.convert` before use.
 
-Grounds: the Python documentation, `typing`: "Use `object` to indicate that a value could be any type in a typesafe manner. Use `Any` to indicate that a value is dynamically typed." Ruff's `ANN401`: "use `Any` as an 'escape hatch' only when it is really needed." The `context` group closes two findings that files of the other groups hold, once the calls that block them are gone: `resolve_blob_payload` in `record/record_reader.py` returns `object` (and `docs/api.md` says so), and `ViewShape.value` in `view/definition.py` returns `object`. `ViewShape` is not made generic; pass 3 replaces it.
+Grounds: the Python documentation, `typing`: "Use `object` to indicate that a value could be any type in a typesafe manner. Use `Any` to indicate that a value is dynamically typed." Ruff's `ANN401`: "use `Any` as an 'escape hatch' only when it is really needed." The `context` group closes two findings that files of the other groups hold, once the calls that block them are gone: `resolve_blob_payload` in `record/record_reader.py` returns `object` (and `docs/api.md` says so), and `ViewShape.value` in `view/definition.py` returns `object`. `ViewShape` is not made generic; pass 3 replaces it. `ContextBody` in `producer/definition.py` has no user in either repository and is deleted, from the face of `producer/` too (rule 11).
 
 No `noqa`, no `cast` to `Any`, and no alias of `Any` answers the finding. `Any` inside `dict[str, Any]` for a frame as written, and in the field `Event.payload`, is not a finding and stays.
 
