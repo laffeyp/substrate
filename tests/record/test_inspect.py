@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Inspection / provenance / divergence tests (technical §14).
+"""Tests provenance, `view_at`, `decisions_between` and first divergence over run records."""
 
-Close conformance check 11 (provenance closure — no dangling ProducerIds),
-check 12 (view-at fidelity), check 13 (divergence localization)."""
-
+import time
+import uuid
 from enum import StrEnum
 
 from msgspec import Struct
@@ -15,12 +14,12 @@ from substrate.trigger import PerEvent
 from substrate.record.projections.provenance import explain_producer, trace_ancestry, view_at
 from substrate.record.projections.divergence import first_divergence
 from substrate.termination.recipes import threshold_count
-from substrate.termination.policy import quiescence
+from substrate.termination.policy import Decision, TerminationPolicy, quiescence
 from substrate.view.standard import KindCount
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate._support.errors import ProducerNotFound, SequenceOutOfRange
+from substrate.exceptions import ProducerNotFound, SequenceOutOfRange
 from substrate.record.projections.provenance import decisions_between
 
 
@@ -238,12 +237,8 @@ async def test_first_divergence_prefix_is_localized(tmp_path):
     assert div.kind_a is None and div.kind_b is not None
 
 
-import time as _time  # noqa: E402
-import uuid  # noqa: E402
-
-
 def _slow_predicate(ctx):
-    _time.sleep(0.0005)
+    time.sleep(0.0005)
     return False
 
 
@@ -272,9 +267,6 @@ async def test_first_divergence_excludes_measured_us_on_quarantine(tmp_path):
     qb = [e for e in read_record(tmp_path / "b") if e["kind"] == "substrate.PredicateQuarantined"]
     assert qa and qb and qa[0]["payload"]["reason"] == "budget"
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None
-
-
-from substrate.termination.policy import Decision, TerminationPolicy  # noqa: E402
 
 
 def _raising_finalisation_topo():

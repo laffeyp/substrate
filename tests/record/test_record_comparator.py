@@ -1,22 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 359 — the all-frames, name-map record comparator.
-
-`all_divergences(rec_a, rec_b, name_map)` is the sibling of `first_divergence`: it applies a
-committed old->new name map to record A's names and returns EVERY post-mapping frame difference,
-each naming the frame seq and the field, excluding exactly what `first_divergence` excludes
-(run_id, instance ULIDs, `t`). This file is the card's observation contract, run for real:
-
-  1. Two equivalent records -> empty list (a fresh round-robin run vs its committed record).
-  2. One flipped payload field in a copy of the committed record -> the comparator names that
-     frame seq and the field.
-  3. A renamed producer in a copy + the matching map -> no difference; remove the map entry and
-     the rename is reported, naming the field.
-
-Plus the card invariant: an empty map's verdict equals `first_divergence is None`, in both
-directions. The committed record is read-only; every mutation is on an in-memory deep copy
-(`load_envelopes` accepts an iterable of envelopes), so no committed record is ever altered.
-"""
+"""Tests `all_divergences`, every frame difference between two records after a name map."""
 
 from __future__ import annotations
 
