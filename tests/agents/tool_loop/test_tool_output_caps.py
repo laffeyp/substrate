@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that glob and read_file cap their output and that an image is stored as a blob."""
 
 import pytest
 
-from substrate._support.encoding import canonical_bytes
+from substrate.encoding import canonical_bytes
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from tests.support.host_tools import requires_sips
