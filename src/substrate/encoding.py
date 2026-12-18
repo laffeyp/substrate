@@ -13,7 +13,9 @@ import msgspec
 import rfc8785
 
 from .exceptions import NonCanonicalValueError
-from ._support.limits import JSON_SAFE_INT_MAX, JSON_SAFE_INT_MIN
+
+JSON_SAFE_INT_MAX = 2**53 - 1
+JSON_SAFE_INT_MIN = -(2**53 - 1)
 
 
 class InvalidReason(StrEnum):
