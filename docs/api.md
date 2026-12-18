@@ -501,7 +501,7 @@ The spawn chain from `producer` up to the root, root last: index 0 is the Produc
 ### `view_at`
 
 ```python
-view_at(record, seq, view) -> Any
+view_at(record, seq, view) -> object
 ```
 
 A View's value as observed at sequence `seq`: every matching event up to and including `seq` is folded into the given View instance (Level-1 replay, truncated), and its `value()` returned. Raises `SequenceOutOfRange` for a `seq` outside the record.

@@ -8,7 +8,10 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+import msgspec
+
 from ...event import Event
+from ...event.kinds import is_reserved
 from ...exceptions import ProducerNotFound, SequenceOutOfRange
 from ...view.definition import ViewShape
 from ..read_model import Explanation, Record
@@ -39,7 +42,7 @@ def trace_ancestry(
 
 def view_at(
     record: Record | Path | str | Iterable[dict[str, Any]], seq: int, view: ViewShape
-) -> Any:
+) -> object:
     rec = Record.of(record)
     max_seq = max((int(e["seq"]) for e in rec.events_raw() if "seq" in e), default=-1)
     if seq < 0 or seq > max_seq:
@@ -57,12 +60,11 @@ def view_at(
 
 def decisions_between(
     record: Record | Path | str | Iterable[dict[str, Any]], a: int, b: int
-) -> tuple[Any, ...]:
+) -> tuple[Event, ...]:
     if a > b:
         raise SequenceOutOfRange(f"decisions_between: a={a} > b={b}")
-    out: list[Any] = []
-    for envelope in Record.of(record).events_raw():
-        s = int(envelope.get("seq", -1))
-        if a <= s <= b and str(envelope.get("kind", "")).startswith("substrate."):
-            out.append(Event.from_envelope(envelope))
-    return tuple(out)
+    return tuple(
+        msgspec.convert(frame, Event)
+        for frame in Record.of(record).events_raw()
+        if a <= frame["seq"] <= b and is_reserved(frame["kind"])
+    )
