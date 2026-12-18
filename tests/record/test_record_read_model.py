@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 457 (stage 10, A1): `Record`, the read model over the log.
-
-Additive: nothing but this test reads `Record` yet. The checks run against the committed
-fan-out-and-cancel record (typed events, the firing index, `explain` parity with
-`explain_producer`), the committed record that holds all twelve lifecycle kinds, and a built
-record that carries a blob Claim Check (resolved by default, raw through `events_raw`).
-"""
+"""Tests `Record`, the read model that gives the events of a run record as typed Structs."""
 
 import msgspec
 import pytest
@@ -20,14 +14,13 @@ from substrate.record.projections.provenance import explain_producer
 from substrate.termination.recipes import any_of
 from substrate.termination.policy import quiescence
 from substrate.view.standard import PerKindLatest
-from substrate._support.limits import BLOB_THRESHOLD_BYTES
-from substrate._support.kinds import LIFECYCLE_KINDS
+from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.event.kinds import LIFECYCLE_KINDS
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate.view.definition import View
-from substrate._support.names import ViewName
-from substrate._support.errors import ProducerNotFound
+from substrate.view.definition import View, ViewName
+from substrate.exceptions import ProducerNotFound
 from substrate.runtime.lifecycle_events import (
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerCompleted,

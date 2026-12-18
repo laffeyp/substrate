@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 459 (stage 10, A3): `run_graph`, `replay`, `assert_replayable`, `view_at` and
-`decisions_between` read through `Record`.
-
-Each gives one result for an opened `Record`, a record path and an envelope list, on every
-record the record tests write themselves; and a held `Record` is
-read once.
-"""
+"""Tests that projections give one result for a `Record`, a record path and an envelope list."""
 
 from collections import Counter
 from pathlib import Path
