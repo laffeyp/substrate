@@ -443,9 +443,9 @@ At the end of pass 1 nothing has left the package. Pass 5 moves the non-library 
 
 ## Tooling, as installed
 
-- ruff `extend-select` includes `N`, `D`, `INP`, `E402`, `PLC0415`, `TID`: no. `pyproject.toml:138` reads `extend-select = ["BLE", "S", "W505"]`.
+- ruff: the codes the rules name (`N999`, `N818`, `INP001`, `D100`, `D104`, `D400`, `E402`, `PLC0415`) are in `ruff-form.toml`, which extends `pyproject.toml`, since 2026-12-17. A card runs it on the files it finishes. The card that closes pass 1 moves the codes into `pyproject.toml` and deletes `ruff-form.toml`.
 - import-linter contracts: one `layers` contract and seven `forbidden` contracts ("core implementations remain closed to helpers and higher layers"; "general computation imports no adapters, concrete topologies, examples or research"; "production code imports no test support"; "adapters import no product topology, examples or CLI"; "reusable topologies import no examples, research or CLI"; "public package does not import private UI or research"; "examples do not import CLI").
-- Structure test `tests/test_structure.py`: does not exist.
+- Structure test `tests/test_structure.py`: installed 2026-12-17. While pass 1 is open its tests are expected failures, so they do not stop a commit; a card runs the file with `--runxfail` on the modules it finishes. The card that closes pass 1 empties `OPEN_REASON`, and every test in it must pass.
 
 At the end of pass 1, so the commit hook passes every card, the tooling carries these exceptions for what this form defers, and no others:
 

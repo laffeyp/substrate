@@ -1,0 +1,165 @@
+"""Checks the shape of a package against its form file and the rules of python-form.md."""
+
+from __future__ import annotations
+
+import ast
+import builtins
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = "substrate"
+FORM_FILE = ROOT / "process/planning/2026-12-16-refactor-direction/FORM-substrate.md"
+ERROR_BASE = "SubstrateError"
+OUTSIDE_LIBRARY: frozenset[str] = frozenset(
+    {
+        "cli",
+        "conformance",
+        "evaluation",
+        "examples",
+        "installation",
+        "models",
+        "testing_support",
+        "tools",
+        "topologies",
+    }
+)
+OPEN_REASON = (
+    "pass 1 of the refactor is open; a card runs this file with --runxfail -k on what it finishes"
+)
+
+PACKAGE_DIR = ROOT / "src" / PACKAGE
+CATCH_ALLS = {"names", "limits", "constants", "common", "misc", "support"}
+ERROR_MODULES = {"exceptions.py", "exc.py"}
+EMPTY_BY_STANDARD = {"py.typed"}
+HISTORY = re.compile(
+    r"(?i:\b(?:stage|sprint|round|wave) ?[0-9]|decision #|amendment)"
+    r"|§|\br[0-9]+:|\bcard [A-Z]?[0-9]|\bK[0-9]+\b|\b[A-Z]-[A-Z]+-[0-9]+|\bD-[0-9]+|\(\)\."
+)
+
+pytestmark = [pytest.mark.xfail(reason=OPEN_REASON, strict=False)] if OPEN_REASON else []
+
+
+def _relative(path: Path) -> str:
+    return path.relative_to(PACKAGE_DIR).as_posix()
+
+
+def _files() -> list[Path]:
+    found = (p for p in PACKAGE_DIR.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+    return sorted(found)
+
+
+def _modules() -> list[Path]:
+    return [p for p in _files() if p.suffix == ".py"]
+
+
+def _area(relative: str) -> str:
+    return relative.split("/", 1)[0]
+
+
+def _target_tree() -> set[str]:
+    section = FORM_FILE.read_text(encoding="utf-8").split("## The target tree", 1)[1]
+    files: set[str] = set()
+    folders: list[str] = []
+    for line in section.split("```", 2)[1].splitlines()[2:]:
+        if not line.strip():
+            continue
+        depth = (len(line) - len(line.lstrip())) // 2 - 1
+        name = line.split()[0]
+        del folders[depth:]
+        if name.endswith("/"):
+            folders.append(name.rstrip("/"))
+        else:
+            files.add("/".join([*folders, name]))
+    return files
+
+
+def _base_names(node: ast.ClassDef) -> set[str]:
+    return {b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in node.bases}
+
+
+def _classes() -> list[tuple[str, ast.ClassDef]]:
+    return [
+        (_relative(path), node)
+        for path in _modules()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.ClassDef)
+    ]
+
+
+def _descendants(classes: list[tuple[str, ast.ClassDef]], roots: set[str]) -> set[str]:
+    known = set(roots)
+    while True:
+        grown = known | {node.name for _, node in classes if _base_names(node) & known}
+        if grown == known:
+            return known
+        known = grown
+
+
+BUILTIN_ERRORS = {
+    name
+    for name, value in vars(builtins).items()
+    if isinstance(value, type) and issubclass(value, BaseException)
+}
+
+
+def test_library_tree_is_the_target_tree() -> None:
+    target = _target_tree()
+    actual = {_relative(path) for path in _files()}
+    expected = {f for f in target if _area(f) not in OUTSIDE_LIBRARY}
+    library = {f for f in actual if _area(f) not in OUTSIDE_LIBRARY}
+    missing = sorted((expected - library) | (target - expected - actual))
+    assert not missing, f"missing: {missing}"
+    assert not library - expected, f"not in the form: {sorted(library - expected)}"
+
+
+def test_no_file_is_empty() -> None:
+    empty = [_relative(p) for p in _files() if not p.stat().st_size]
+    assert [f for f in empty if f not in EMPTY_BY_STANDARD] == []
+
+
+def test_errors_live_in_errors_modules() -> None:
+    classes = _classes()
+    errors = _descendants(classes, BUILTIN_ERRORS)
+    stray = [
+        f"{where}: {node.name}"
+        for where, node in classes
+        if node.name in errors and Path(where).name not in ERROR_MODULES
+    ]
+    assert stray == []
+
+
+def test_library_errors_share_the_base_class() -> None:
+    classes = _classes()
+    errors = _descendants(classes, BUILTIN_ERRORS)
+    based = _descendants(classes, {ERROR_BASE})
+    unbased = [
+        f"{where}: {node.name}"
+        for where, node in classes
+        if _area(where) not in OUTSIDE_LIBRARY and node.name in errors - based
+    ]
+    assert unbased == []
+
+
+@pytest.mark.parametrize("module", _modules(), ids=_relative)
+def test_module_follows_the_rules(module: Path) -> None:
+    for part in Path(_relative(module)).parts:
+        name = part.removesuffix(".py")
+        assert name.strip("_") not in CATCH_ALLS, f"{part} is a catch-all name (rule 7)"
+        assert not name.startswith("_") or name.startswith("__"), f"{part} is underscored (rule 2)"
+    tree = ast.parse(module.read_text(encoding="utf-8"))
+    docstring = ast.get_docstring(tree)
+    assert docstring, "no module docstring (rule 8)"
+    assert not HISTORY.search(docstring), "the docstring cites history (rule 8)"
+    if module.name == "__init__.py":
+        assigned = {
+            target.id
+            for node in tree.body
+            if isinstance(node, ast.Assign | ast.AnnAssign)
+            for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+            if isinstance(target, ast.Name)
+        }
+        imports = [n for n in tree.body if isinstance(n, ast.Import | ast.ImportFrom)]
+        assert imports and "__all__" in assigned, "the package does not state its names (rule 5)"
