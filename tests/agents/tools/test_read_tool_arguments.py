@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 432: read_image, fetch_url_image, list_dir, glob and grep read typed args Structs decoded
-from the UNCHANGED recorded positional list. For each, the tables pin what the pre-seam list body
-produced: the recorded ToolCall.args, the ToolResult payload, the error type and text; and
-arguments_schema(Struct) equals the tool's pre-437 schema literal entry."""
+"""Tests read_image, fetch_url_image, list_dir, glob and grep against their pinned tables."""
 
 from __future__ import annotations
 

@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 431: the Tool[Args] decode seam. read_file reads a ReadFile Struct decoded from the
-UNCHANGED recorded positional list; the recorded ToolCall.args, the ToolResult bytes, the error
-text and the model-facing schema are identical to the pre-seam list-taking body."""
+"""Tests that each tool decodes its recorded positional arguments into its argument Struct."""
 
 from __future__ import annotations
 
