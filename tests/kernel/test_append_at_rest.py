@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K340 (editor shared item 0(d)): an application event appended to a session's record during a
-turn or between turns.
-
-`append_at_rest` appends to a PAUSED record without resuming it: the event, then the pause
-restated, so the record still ends paused (kernel vocabulary v0.4, AT-REST APPEND).
-"""
+"""Tests `append_at_rest`: an event appended to a record at rest, and what it refuses."""
 
 from __future__ import annotations
 
@@ -16,16 +11,16 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate._support.limits import BLOB_THRESHOLD_BYTES
-from substrate._support.kinds import RUN_FINALISED, RUN_STARTED, TERMINATION_MATCHED, VOCAB_VERSION
-from substrate._support.errors import BusLockedError
+from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.event.kinds import RUN_FINALISED, RUN_STARTED, TERMINATION_MATCHED, VOCAB_VERSION
+from substrate.exceptions import BusLockedError, RegistrationError
 from substrate.record.record_reader import read_record
 from substrate.producer.definition import Producer
-from substrate.runtime.external_event import RecordNotAtRestError, append_at_rest
+from substrate.runtime.exceptions import RecordNotAtRestError
+from substrate.runtime.external_event import append_at_rest
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import Decision
 from substrate.topology.definition import Initial, Topology
-from substrate.topology.registration import RegistrationError
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 
