@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Adversarial pair — CI structural + bound + determinism tests (Wave 13)."""
+"""Tests that the adversarial pair refinement loop is bounded and deterministic."""
 
 import pytest
 

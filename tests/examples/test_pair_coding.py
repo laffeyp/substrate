@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Pair coding topology — CI MODE structural tests (Sprint 131).
-
-Deterministic driver + navigator, asserting the wiring: the driver streams chunks in
-instantiations, the navigator reviews each chunk (never itself), its Suggestion is staged
-(substrate.InjectionApplied) and reaches the driver's NEXT instantiation's resolved input.
-"""
+"""Tests that pair coding starts a driver per chunk and routes each Suggestion to the next one."""
 
 import pytest
 
