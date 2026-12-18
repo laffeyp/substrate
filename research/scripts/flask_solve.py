@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""First real solve, gold-fed (controlled): take flask-4045's known fix, reshape it into the
-find/replace edits the solver speaks, apply it through our applier on a real flask checkout, and
-confirm it round-trips.
+"""Solves pallets__flask-4045 from its known fix through the applier and the solver pipeline.
 
-Stage 1 (this file, run directly): the diff->SEARCH/REPLACE conversion + a real flask checkout +
-apply, proving the known fix survives the trip through our applier. Stage 2 (the full pipeline +
-oracle grade) builds on a verified stage 1.
+Usage:
+    uv run python research/scripts/flask_solve.py
+
+It takes no arguments, calls no model, and needs the `swebench` extra, git and Docker. It exits 2
+when the fix does not survive the applier and 3 when the pipeline selects no patch.
 """
 
 import subprocess
