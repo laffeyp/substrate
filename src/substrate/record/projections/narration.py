@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Narration: `narrate` and `narration_summary` render a run's causal beats as prose — one line per
-substrate.* beat plus every application event. Suppresses lifecycle bracketing by default
-(`lifecycle=True` recovers every frame)."""
+"""Renders a run record as lines of prose, one for each event told, and as a summary of counts."""
 
 from __future__ import annotations
 
@@ -12,8 +10,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..._support.limits import INITIAL_TRIGGER_ID
-from ..._support.kinds import (
+from ...event import Event, ProducerRef
+from ...event.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,
@@ -28,6 +26,7 @@ from ..._support.kinds import (
     TRIGGER_FIRED,
 )
 from ...runtime.lifecycle_events import (
+    INITIAL_TRIGGER_ID,
     InjectionApplied,
     InputBuildFailed,
     PredicateQuarantined,
@@ -41,9 +40,8 @@ from ...runtime.lifecycle_events import (
     TerminationMatched,
     TriggerFired,
 )
-from ...event import Event, ProducerRef
-from ..read_model import Record
 from ...termination.policy import Decision
+from ..read_model import Record
 
 
 _LIFECYCLE_NOISE = frozenset(

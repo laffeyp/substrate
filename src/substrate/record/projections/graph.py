@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Graph projections: `topology_graph(record)` reads the static Producer-kind structure from the
-RunStarted manifest; `run_graph(record)` reconstructs the dynamic run-as-graph — every Producer
-instance as a node, its spawn link, its lifecycle span, and the events it emitted."""
+"""Projects a run record onto two graphs: its topology's parts and its Producer instances."""
 
 from __future__ import annotations
 
@@ -13,7 +11,8 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..._support.kinds import (
+from ...event import ProducerRef
+from ...event.kinds import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
@@ -22,13 +21,11 @@ from ..._support.kinds import (
     RUN_STARTED,
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
-    RunFailureReason,
-    RunStatus,
 )
-from ...event import ProducerRef
-from ...runtime.lifecycle_events import TriggerFired
-from ..read_model import Record
+from ...runtime.lifecycle_events import RunFailureReason, TriggerFired
+from ...runtime.run_result import RunStatus
 from ...termination.policy import Decision
+from ..read_model import Record
 
 
 class ProducerStatus(StrEnum):
