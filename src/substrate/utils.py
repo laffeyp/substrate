@@ -7,5 +7,14 @@ from __future__ import annotations
 import re
 
 
+def describe_error(exc: BaseException, *, _depth: int = 0) -> str:
+    text = str(exc)
+    head = f"{type(exc).__name__}: {text}" if text else type(exc).__name__
+    cause = exc.__cause__
+    if cause is not None and _depth < 2:
+        return f"{head}; caused by {describe_error(cause, _depth=_depth + 1)}"
+    return head
+
+
 def kebab(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower().replace("_", "-")

@@ -11,14 +11,26 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..utils import describe_error
 
-def describe_error(exc: BaseException, *, _depth: int = 0) -> str:
-    text = str(exc)
-    head = f"{type(exc).__name__}: {text}" if text else type(exc).__name__
-    cause = exc.__cause__
-    if cause is not None and _depth < 2:
-        return f"{head}; caused by {describe_error(cause, _depth=_depth + 1)}"
-    return head
+__all__ = [
+    "BusLockedError",
+    "CRCMismatchError",
+    "FrameTooLargeError",
+    "FsyncError",
+    "InputTypeError",
+    "ProducerNotFound",
+    "RecordGapError",
+    "RecordIncompleteError",
+    "ReentrantAppendError",
+    "SegmentDamagedError",
+    "SequenceOutOfRange",
+    "SubstrateError",
+    "TornFrameError",
+    "UnsupportedFrameVersion",
+    "UnsupportedPlatformError",
+    "describe_error",
+]
 
 
 class SubstrateError(Exception):
