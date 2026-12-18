@@ -143,6 +143,18 @@ def test_library_errors_share_the_base_class() -> None:
     assert unbased == []
 
 
+def _lists_only_submodules(init: Path, tree: ast.Module) -> bool:
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "__all__":
+            names = ast.literal_eval(node.value)
+            return bool(names) and all(
+                (init.parent / f"{name}.py").is_file()
+                or (init.parent / name / "__init__.py").is_file()
+                for name in names
+            )
+    return False
+
+
 @pytest.mark.parametrize("module", _modules(), ids=_relative)
 def test_module_follows_the_rules(module: Path) -> None:
     for part in Path(_relative(module)).parts:
@@ -162,4 +174,7 @@ def test_module_follows_the_rules(module: Path) -> None:
             if isinstance(target, ast.Name)
         }
         imports = [n for n in tree.body if isinstance(n, ast.Import | ast.ImportFrom)]
-        assert imports and "__all__" in assigned, "the package does not state its names (rule 5)"
+        assert "__all__" in assigned, "the package does not state its names (rule 5)"
+        assert imports or _lists_only_submodules(module, tree), (
+            "the package neither imports its names nor lists only submodules (rule 5)"
+        )
