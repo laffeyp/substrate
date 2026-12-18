@@ -72,9 +72,9 @@ assert Path(context.__file__).resolve() == source / "substrate/trigger/context.p
 assert Path(definition.__file__).resolve() == source / "substrate/trigger/definition.py"
 expected = {
     "Trigger", "Ctx", "Predicate", "Once", "PerEvent", "PerKey", "WhileTrue",
-    "Logical", "WallClock", "Cooldown", "FiringPolicy", "TriggerContext", "TriggerId",
+    "Logical", "WallClock", "Cooldown", "FiringPolicy", "TriggerId",
 }
-owners = {"Ctx": context, "TriggerContext": context, "Predicate": predicate}
+owners = {"Ctx": context, "Predicate": predicate}
 assert set(facade.__all__) == expected
 for name in expected:
     owner = owners.get(name, definition)

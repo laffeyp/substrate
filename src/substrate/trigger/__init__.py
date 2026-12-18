@@ -3,7 +3,7 @@
 """Trigger declarations, firing policies, and typed evaluation context."""
 
 from ..predicate.definition import Predicate
-from .context import Ctx, TriggerContext
+from .context import Ctx
 from .definition import (
     Cooldown,
     FiringPolicy,
@@ -29,6 +29,5 @@ __all__ = [
     "WallClock",
     "Cooldown",
     "FiringPolicy",
-    "TriggerContext",
     "TriggerId",
 ]
