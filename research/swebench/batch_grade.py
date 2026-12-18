@@ -30,7 +30,9 @@ def batch_grade_from_records(
     namespace: str = "swebench",
     timeout: int = 1800,
 ) -> dict[str, bool]:
-    from substrate import RecordGapError, RecordIncompleteError, read_record
+    from substrate import read_record
+    from substrate.exceptions import RecordGapError
+    from substrate.record.exceptions import RecordIncompleteError
 
     records_dir = Path(records_dir)
     report_dir = Path(report_dir)
