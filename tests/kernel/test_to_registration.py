@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 464 — `Topology.to_registration()` is what the Runtime drives from.
-
-Declaration checks that outlive the one-time equivalence proof: a Producer with `state=` hands back
-one body per run from its `Registration`, and an `Embedded` Producer's export map reaches the
-`Registration` in wire form.
-"""
+"""Tests that `Topology.to_registration()` carries per-run Producer bodies and an export map."""
 
 from __future__ import annotations
 
