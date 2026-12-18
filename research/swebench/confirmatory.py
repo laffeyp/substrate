@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Helpers of the confirmatory SWE-bench run: error reasons, cell rows, arm sets, model checks."""
 
 from __future__ import annotations
 
@@ -28,7 +29,8 @@ from research.swebench.matrix import (
     swebench_repair_arm,
 )
 from research.swebench.arms import swebench_solve_and_grade_arm, swebench_solver_arm
-from substrate.models.rate_limit import ProviderRateLimited, SemaphorePool
+from substrate.models.exceptions import ProviderRateLimited
+from substrate.models.rate_limit import SemaphorePool
 from research.swebench.solver.firewall import FirewallViolation
 
 _ERROR_UNCLASSIFIED = "unclassified_error"
