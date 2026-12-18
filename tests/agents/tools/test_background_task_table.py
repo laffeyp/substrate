@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests the bash task table: one table per suite, its folder, and the output files it keeps."""
+
 from __future__ import annotations
 
 from pathlib import Path

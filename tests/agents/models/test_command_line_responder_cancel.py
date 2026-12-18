@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 102: cancelling a CLI-driven model call stops the CLI and everything it started.
-
-Interrupting a turn cancels the model producer's task. CommandLineResponder.arespond killed its
-subprocess only on its own timeout, so an interrupted CLI agent kept running after the turn
-had parked.
-"""
+"""Tests that cancelling a command-line model call stops the command and its children."""
 
 from __future__ import annotations
 

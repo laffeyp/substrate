@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 114: a CLI driver runs in the directory it is given, the session's workspace.
-
-The command prints its working directory; the prompt rides as one more argv entry, which the
-printing script ignores. Before the sprint, `CommandLineResponder` set no `cwd`, so the CLI ran in
-the server's directory (the app bundle or the kernel repo) whatever the session's workspace.
-"""
+"""Tests that a command-line responder runs in the folder it is given."""
 
 from __future__ import annotations
 

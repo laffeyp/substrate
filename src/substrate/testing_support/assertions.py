@@ -1,18 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Record-assertion test helpers (F-API-4 / technical §15).
-
-`assert_event` / `assert_no_event` / `assert_sequence` operate uniformly over a
-recorded run record (a root path) or any iterable of envelope dicts — so a
-confirmed-good run record is directly usable as a regression fixture, and the same
-assertions work on a live attached record.
-
-`frame` encodes one envelope as a record frame, for a test that writes a record by hand.
-
-`normalize` and `pin_frames` pin a run's whole frame stream against a committed JSON
-fixture: `normalize` scrubs per-run noise from the frames, `pin_frames` compares them with
-the fixture frame for frame.
-"""
+"""Assertions over a run record's events, and the pinning of a run's frames to a fixture."""
 
 from __future__ import annotations
 

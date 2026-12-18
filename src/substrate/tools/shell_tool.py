@@ -1,17 +1,21 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Defines the bash tool and the tools that read, stop and list its background tasks."""
 
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
+import time
 from pathlib import Path
 from typing import Annotated, Any, Final
 
 from msgspec import Meta, Struct
 
 from substrate.tools.background_tasks import Task, TaskStatus, TaskTable, read_since
-from substrate.tools.tool import ToolContext, as_boolean
+from substrate.tools.tool import ToolContext
+from substrate.tools.utils import as_boolean
 
 
 class Bash(Struct, frozen=True):
@@ -39,9 +43,6 @@ BASH_MAX_TIMEOUT_S: Final[float] = 600.0
 
 
 def kill_process_group(proc: subprocess.Popen[Any]) -> None:
-    import os
-    import signal
-
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
@@ -61,8 +62,6 @@ def bash(
     *,
     environment_exclusions: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
-    import time
-
     command = str(args.cmd)
     timeout_s = float(args.timeout_s)
     if not 0 < timeout_s <= BASH_MAX_TIMEOUT_S:

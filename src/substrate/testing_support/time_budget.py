@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Runs a topology with no time budget and reads its record back with the default budget."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from substrate._support.limits import BUDGET_US
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.runtime.execution import BUDGET_US, Runtime
 
 NO_BUDGET_US = 10**9
 

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""A command-line Responder that replays a recorded harness stream from `harness_streams/`."""
+
 from __future__ import annotations
 
 import sys

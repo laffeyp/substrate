@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 227 — inspect_record: five formats, five filters, HMAC cursor,
-token-budget cap.
-
-Reads a record the module writes with the kernel under `tmp_path`: forty `Verdict` events, long
-enough to page at a 50-token cap.
-"""
+"""Tests the inspect_record tool: its formats, filters, signed cursors and token cap."""
 
 from __future__ import annotations
 

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""HTTP calls to an Ollama server: chat, retried with back-off, and one model's details."""
 
 from __future__ import annotations
 
@@ -8,8 +9,9 @@ import json
 import os
 from collections.abc import AsyncIterator, Mapping
 
-from ..model_call import ProviderStatusError, parse_retry_after
-from ..model_capabilities import IntrospectionUnavailable
+from ..exceptions import IntrospectionUnavailable, ProviderStatusError
+from ..model_call import parse_retry_after
+from .exceptions import _ServerError
 
 
 def is_ollama_cloud_model(model: str) -> bool:
@@ -23,11 +25,6 @@ def ollama_base_url(base_url: str | None = None) -> str:
 
 
 _LONGEST_WAIT = 60.0
-
-
-class _ServerError(Exception):
-    def __init__(self, status: int, body: str) -> None:
-        super().__init__(f"HTTP {status} body={body!r}")
 
 
 def _check_status(model: str, status: int, headers: Mapping[str, str], body: str) -> None:

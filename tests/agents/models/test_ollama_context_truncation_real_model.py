@@ -1,28 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 051 — Ollama silently truncates a prompt larger than num_ctx.
-
-Regression pin for the mismatch surfaced by the sprint 050 audit: our
-compaction budgeted against the model's advertised context length
-(`resolve_driver_context_tokens` reads `/api/show`), but the responder
-capped Ollama input via `num_ctx` — a hardcoded 32768 before
-the fix. When the two disagreed, Ollama dropped the front of the prompt
-silently. No error, no warning. Only `prompt_eval_count` on the response
-tells you.
-
-This test pins the behaviour:
-
-1. Send a ~2000-token prompt with num_ctx=512 to llama3.2:1b. Assert
-   `prompt_eval_count < 512` and confirm the RESPONSE is coherent for
-   the TAIL of the prompt only — a lower cap means the head silently
-   disappeared. This is a live behavioural test of Ollama itself.
-
-2. Same prompt with num_ctx=4096 (comfortably above the prompt). Assert
-   `prompt_eval_count >= 400` — Ollama read most of the prompt this time.
-   Match compaction budget to num_ctx and truncation stops.
-
-Gate: @pytest.mark.realmodel. Skipped when Ollama or llama3.2:1b is absent.
-"""
+"""Tests against a live Ollama that a prompt longer than num_ctx is cut without an error."""
 
 from __future__ import annotations
 

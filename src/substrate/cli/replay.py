@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate replay` (F-CLI-2)."""
+"""Defines `substrate replay`, which replays a run record at a chosen level and checks it."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from substrate.record.projections.divergence import first_divergence
 from substrate.record.replay import replay as _replay
 
 from . import main
-from ._common import (
+from .utils import (
     EXIT_FAILED,
     _err,
 )

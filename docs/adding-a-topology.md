@@ -1,6 +1,6 @@
 # Adding a topology
 
-The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/topologies/code_review/__init__.py` is a working template alongside.
+The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/topologies/code_review/topology.py` is a working template alongside.
 
 Prerequisites: the tutorial's mental model. Producers emit typed Events. A Trigger fires a Producer when its `when` predicate holds over the Views. A TerminationPolicy ends the run.
 
@@ -160,7 +160,7 @@ topology = review_poll()                                # CI default: Determinis
 live = review_poll(OllamaResponder("llama3.2:1b"))      # a walkthrough: the same declaration, a real model
 ```
 
-`OllamaResponder` is in `substrate.models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `code_review.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `src/substrate/examples/spec_references/walkthrough.py` runs the three reference topologies for real.
+`OllamaResponder` is in `substrate.models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `src/substrate/topologies/code_review/topology.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `src/substrate/examples/spec_references/walkthrough.py` runs the three reference topologies for real.
 
 The catalogue's rule of thumb: a Producer is a **model** only where the work is generative or judgement — a reviewer, a writer, a debater. Everything deterministic (a validator, a payoff calculator, a typechecker, a transform) is plain code. Producers are heterogeneous by design. Reaching for a model to do a deterministic job is the wrong tool.
 
@@ -176,9 +176,9 @@ Three mechanical steps follow, mirroring every shipped topology.
 
 ## Where to look
 
-- `src/substrate/topologies/code_review/__init__.py` — canonical template (roles, adjudication, cancellation).
+- `src/substrate/topologies/code_review/topology.py` — canonical template (roles, adjudication, cancellation).
 - `src/substrate/examples/ci_configurations.py` — the CI configuration of each example, and how a record is regenerated.
 - `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
-- `src/substrate/topologies/coding_flow/__init__.py` — a `Topology` composed from `best_of_n_fragment`.
+- `src/substrate/topologies/coding_flow/topology.py` — a `Topology` composed from `best_of_n_fragment`.
 - `docs/api.md` — the full public surface: `Subscription`, the firing policies, the standard Views and policies, the record/inspection functions.
 - `docs/specs/product_spec/draft7.md` §8 — the dual-mode discipline, normatively.

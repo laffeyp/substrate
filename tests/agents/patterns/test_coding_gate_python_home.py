@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 177: the app's Python home stays with the app. In the packaged app the server starts
-with PYTHONHOME pointing into the bundle; a user's `python3` run with it died with "Failed to import
-encodings module". After `release_python_home`, a session's bash gets no
-PYTHONHOME, and the coding gate, which runs the app's own interpreter, gets it back."""
+"""Tests that the coding gate gets PYTHONHOME back after release_python_home takes it away."""
 
 from __future__ import annotations
 

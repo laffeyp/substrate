@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests the streamed tool turn of OllamaResponder: deltas, tool calls, usage and truncation."""
 
 from __future__ import annotations
 

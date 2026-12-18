@@ -1,17 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""EnsembleResponder — sprint 157b, pinned on the merged seam `respond_to` (stage 6, card 413).
-
-The ensemble's four old seam methods (the sync and async, plain and metered call paths) are
-removed by the contract fold; its one surviving model call is the async
-`respond_to(request) -> ModelResponse`, which routes each successive call to the next backend
-round-robin and forwards that backend's own `ModelResponse` UNCHANGED — "an ensemble adds routing,
-not accounting". These tests exercise `respond_to` for: round-robin cycling across N backends (the
-per-backend call record holds), provider-truth usage forwarded intact (`estimated=False`, the
-backend's own model id), the word-count stand-in a plain backend derives in its own `respond_to`
-(`estimated=True`, the backend's own id — NOT the "ensemble-standin" the removed metered path
-synthesised), the degenerate single-backend case, and the empty-list rejection.
-"""
+"""Tests that the ensemble responder routes calls round-robin and forwards each usage."""
 
 from __future__ import annotations
 

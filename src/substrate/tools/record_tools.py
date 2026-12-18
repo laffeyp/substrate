@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The `inspect_record` tool: a model reads any record, a page at a time. Five formats
-(summary, narrate, events, first_divergence, run_graph), five filters (kinds, seq_range,
-producer, application, time_range), a token cap of `min(1024, 0.25 * context tokens)`, and an
-HMAC-signed cursor for the next page."""
+"""Defines the `inspect_record` tool, with which a model reads a run record a page at a time."""
 
 from __future__ import annotations
 
@@ -19,13 +16,8 @@ import msgspec
 from msgspec import UNSET, Struct
 
 from substrate.models.token_count import count_tokens
-from substrate.tools.tool import (
-    TOOL_NAME_INSPECT_RECORD,
-    Tool,
-    ToolContext,
-    positive_integer,
-    require_argument,
-)
+from substrate.tools.tool import TOOL_NAME_INSPECT_RECORD, Tool, ToolContext
+from substrate.tools.utils import positive_integer, require_argument
 from substrate.record.record_reader import read_first_envelope, read_record
 from substrate.record.projections.divergence import first_divergence
 from substrate.record.projections.graph import run_graph

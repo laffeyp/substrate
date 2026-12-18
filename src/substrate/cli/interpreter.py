@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The app's own Python interpreter and the processes it starts ().
-
-The packaged app starts its server with `PYTHONHOME` set, because the bundled `python3` is a link
-into the bundle and cannot find its standard library without it (`electron/main.js`, F10). Every
-process the server starts inherited the variable: a session's `bash`, a run's checks, a CLI driver's
-own shell. There a user's `python3` (any other interpreter) read the bundle's 3.14 library and died
-with "Failed to import encodings module". The server calls `release_python_home` first thing: the
-running interpreter has already found its home, and the processes it starts get the user's
-environment. A process that runs the app's own interpreter takes its home back with
-`own_interpreter_env`. Outside the packaged app `PYTHONHOME` is unset and both do nothing.
-"""
+"""Moves PYTHONHOME aside for child processes and restores it for the app's own interpreter."""
 
 from __future__ import annotations
 

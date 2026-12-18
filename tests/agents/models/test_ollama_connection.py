@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""One Ollama connection (card A12): the retry policy `post_chat` and `stream_chat` share, the
-typed 429/503 failure, and the single `/api/show` read, against an in-process httpx transport."""
+"""Tests the Ollama connection: its retries, its 429 and 503 errors, and its model show request."""
 
 from __future__ import annotations
 
@@ -11,8 +10,8 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from substrate.models.model_call import ModelRequest, ProviderStatusError
-from substrate.models.model_capabilities import IntrospectionUnavailable
+from substrate.models.exceptions import IntrospectionUnavailable, ProviderStatusError
+from substrate.models.model_call import ModelRequest
 from substrate.models.ollama.connection import post_chat, show_model, stream_chat
 from substrate.models.ollama.responder import OllamaResponder
 from substrate.models.rate_limit import ProviderQuota, RateLimitedResponder, SemaphorePool

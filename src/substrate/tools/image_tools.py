@@ -1,15 +1,20 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Defines the tools that store an image file or a web page's screenshot in the run record."""
 
 from __future__ import annotations
 
 import os
+import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
 
-from substrate.tools.tool import ToolContext, resolve_path
+from substrate.record.blobstore import BlobStore
+from substrate.tools.tool import ToolContext
+from substrate.tools.utils import resolve_path
 
 
 class ReadImage(Struct, frozen=True):
@@ -21,11 +26,6 @@ class FetchUrlImage(Struct, frozen=True):
 
 
 def read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> dict[str, Any]:
-    from substrate.record.blobstore import BlobStore
-
-    import subprocess
-    import tempfile
-
     path = resolve_path(root, args.path)
     probe = subprocess.run(
         ["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(path)],
@@ -88,9 +88,6 @@ def read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> d
 def fetch_url_image(
     root: Path, args: FetchUrlImage, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    import subprocess
-    import tempfile
-
     url = str(args.url)
     if not (url.startswith("http://") or url.startswith("https://")):
         raise ValueError(f"fetch_url_image takes an http(s) URL, not {url!r}")

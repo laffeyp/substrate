@@ -10,8 +10,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topology.definition import Topology
+
+from .topology import DEFAULT_ROLES, code_review_topology
 
 RECORD = Path(__file__).resolve().parent / "records" / "ci_mode.record"
 

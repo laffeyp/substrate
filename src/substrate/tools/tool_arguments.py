@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Turns a model's tool call into a tool's arguments, and builds the schemas a model is shown."""
 
 from __future__ import annotations
 

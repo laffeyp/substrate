@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests the token counts of the Claude tokenizer on fixed texts, and the Claude factor."""
+
 from __future__ import annotations
 
 from substrate.models.token_count import CLAUDE_FACTOR, count_tokens

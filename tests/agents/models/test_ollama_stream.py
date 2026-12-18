@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The pure members of OllamaResponder's streaming read (sprint 554a).
-
-`thinking` and `streamed_reply` are the no-I/O halves of the 554a streaming
-addition: the public read of the `think` flag, and the assembly of a streamed
-reply's accumulated `content` with its final NDJSON line. The network path —
-`astream_chat` against a live daemon — is covered by the session test in 554b.
-"""
+"""Tests OllamaResponder.thinking and streamed_reply, the parts of its stream with no I/O."""
 
 from __future__ import annotations
 

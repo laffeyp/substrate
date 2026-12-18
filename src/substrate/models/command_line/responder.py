@@ -1,14 +1,20 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The Responder that runs a model's command-line program and reads the reply it prints."""
 
 from __future__ import annotations
 
+import asyncio
+import errno
 import os
+import shutil
+import signal
 from collections.abc import AsyncIterator, Awaitable
 from pathlib import Path
 from typing import Any
 
 from ..model_call import ModelRequest, ModelResponse, ModelUsage, joined_prompt
+from .stream_parsers import STREAM_FORMATS, StreamReply, parser_for
 
 
 class CommandLineResponder:
@@ -35,8 +41,6 @@ class CommandLineResponder:
         self._system_flag = list(system_flag) if system_flag is not None else None
         self._env = dict(env) if env else None
         if stream_format is not None:
-            from .stream_parsers import STREAM_FORMATS
-
             if stream_format not in STREAM_FORMATS:
                 raise ValueError(f"unknown stream format {stream_format!r}")
         self._stream_format = stream_format
@@ -72,9 +76,6 @@ class CommandLineResponder:
         )
 
     def _spawnable(self, argv: list[str]) -> list[str]:
-        import errno
-        import shutil
-
         if self._cwd is not None and not Path(self._cwd).is_dir():
             raise FileNotFoundError(
                 errno.ENOENT,
@@ -98,8 +99,6 @@ class CommandLineResponder:
         return base, (f"{system}\n\n{prompt}" if system else prompt)
 
     def _reply_from_stream(self, stdout: str) -> str:
-        from .stream_parsers import parser_for
-
         if self._stream_format is None:
             raise RuntimeError(f"CommandLineResponder({self.name}) has no stream format")
         parser = parser_for(self._stream_format)
@@ -110,20 +109,15 @@ class CommandLineResponder:
         return parser.final_text
 
     async def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]:
-        import asyncio as _asyncio
-        import signal as _signal
-
-        from .stream_parsers import StreamReply, parser_for
-
         if self._stream_format is None:
             raise RuntimeError(f"CommandLineResponder({self.name}) has no stream format")
         parser = parser_for(self._stream_format)
         argv, stdin_text = self._call(prompt, system)
-        proc = await _asyncio.create_subprocess_exec(
+        proc = await asyncio.create_subprocess_exec(
             *self._spawnable(argv),
-            stdin=_asyncio.subprocess.PIPE,
-            stdout=_asyncio.subprocess.PIPE,
-            stderr=_asyncio.subprocess.PIPE,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
             cwd=self._cwd,
             env=self._subprocess_env(),
             start_new_session=True,
@@ -131,8 +125,8 @@ class CommandLineResponder:
         )
         if proc.stdout is None or proc.stderr is None:
             raise RuntimeError(f"CommandLineResponder({self.name}) has no output pipes")
-        stderr_task = _asyncio.ensure_future(proc.stderr.read())
-        writer_task: _asyncio.Task[None] | None = None
+        stderr_task = asyncio.ensure_future(proc.stderr.read())
+        writer_task: asyncio.Task[None] | None = None
         if proc.stdin is not None:
             pipe = proc.stdin
 
@@ -145,13 +139,13 @@ class CommandLineResponder:
                 finally:
                     pipe.close()
 
-            writer_task = _asyncio.ensure_future(_feed())
-        loop = _asyncio.get_running_loop()
+            writer_task = asyncio.ensure_future(_feed())
+        loop = asyncio.get_running_loop()
         deadline = None if self._timeout is None else loop.time() + self._timeout
 
         async def _within(awaitable: Awaitable[Any]) -> Any:
             remaining = None if deadline is None else deadline - loop.time()
-            return await _asyncio.wait_for(awaitable, remaining)
+            return await asyncio.wait_for(awaitable, remaining)
 
         tail: list[str] = []
         finished = False
@@ -167,27 +161,27 @@ class CommandLineResponder:
             await _within(proc.wait())
             stderr = (await _within(stderr_task)).decode("utf-8", "replace").strip()
             finished = True
-        except (TimeoutError, _asyncio.TimeoutError):
+        except (TimeoutError, asyncio.TimeoutError):
             raise RuntimeError(
                 f"CommandLineResponder({self.name}) timed out after {self._timeout}s"
             ) from None
         finally:
             if not finished:
                 try:
-                    os.killpg(proc.pid, _signal.SIGKILL)
+                    os.killpg(proc.pid, signal.SIGKILL)
                 except (ProcessLookupError, PermissionError):
                     pass
                 stderr_task.cancel()
                 try:
                     await proc.wait()
-                except _asyncio.CancelledError:
+                except asyncio.CancelledError:
                     pass
             if writer_task is not None:
                 if not finished:
                     writer_task.cancel()
                 try:
                     await writer_task
-                except _asyncio.CancelledError:
+                except asyncio.CancelledError:
                     pass
         if proc.returncode != 0:
             raise RuntimeError(
@@ -199,23 +193,17 @@ class CommandLineResponder:
         yield StreamReply(parser.final_text)
 
     async def arespond(self, prompt: str, *, system: str = "") -> str:
-        import asyncio as _asyncio
-
         if self._stream_format is not None:
-            from .stream_parsers import StreamReply
-
             async for item in self.astream(prompt, system=system):
                 if isinstance(item, StreamReply):
                     return item.text
             raise RuntimeError(f"CommandLineResponder({self.name}) produced no reply in its stream")
-        import signal as _signal
-
         argv, stdin_text = self._call(prompt, system)
-        proc = await _asyncio.create_subprocess_exec(
+        proc = await asyncio.create_subprocess_exec(
             *self._spawnable(argv),
-            stdin=_asyncio.subprocess.PIPE,
-            stdout=_asyncio.subprocess.PIPE,
-            stderr=_asyncio.subprocess.PIPE,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
             cwd=self._cwd,
             env=self._subprocess_env(),
             start_new_session=True,
@@ -224,24 +212,24 @@ class CommandLineResponder:
 
         async def _kill_group() -> None:
             try:
-                os.killpg(proc.pid, _signal.SIGKILL)
+                os.killpg(proc.pid, signal.SIGKILL)
             except (ProcessLookupError, PermissionError):
                 pass
             try:
                 await proc.wait()
-            except _asyncio.CancelledError:
+            except asyncio.CancelledError:
                 pass
 
         try:
-            stdout, stderr = await _asyncio.wait_for(
+            stdout, stderr = await asyncio.wait_for(
                 proc.communicate(stdin_bytes), timeout=self._timeout
             )
-        except (TimeoutError, _asyncio.TimeoutError):
+        except (TimeoutError, asyncio.TimeoutError):
             await _kill_group()
             raise RuntimeError(
                 f"CommandLineResponder({self.name}) timed out after {self._timeout}s"
             ) from None
-        except _asyncio.CancelledError:
+        except asyncio.CancelledError:
             await _kill_group()
             raise
         if proc.returncode != 0:

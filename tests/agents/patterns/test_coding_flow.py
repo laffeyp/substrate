@@ -1,23 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests for the coding_flow topology — best-of-N codegen + build-validation + a correction loop.
-
-The validator runs a REAL gate (ruff + mypy + pytest in a subprocess), so the run is not
-replay-deterministic (verdict order tracks subprocess timing). These assert the OUTCOME — which
-candidate the gate passes, which terminal the run reaches — which IS deterministic for the canned
-candidates. The @realmodel test closes the loop with a real local coder + the real gate.
-"""
+"""Tests coding_flow: its gate, its choice of a passing candidate, and its correction loop."""
 
 import pytest
 
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topologies.coding_flow import (
-    ci_responders,
-    coding_flow_topology,
-    walkthrough_responders,
-)
+from substrate.topologies.coding_flow import coding_flow_topology, walkthrough_responders
+from substrate.topologies.coding_flow.topology import ci_responders
 from substrate.topologies.coding_flow.gate import parse_artifacts, run_gate
 from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
 from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
@@ -205,4 +196,4 @@ async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
 
 
 def test_no_coding_flow_record_site_writes_a_repr() -> None:
-    assert not sites_writing_a_repr(["topologies/coding_flow/__init__.py"])
+    assert not sites_writing_a_repr(["topologies/coding_flow/topology.py"])

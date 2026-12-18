@@ -1,25 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Reading a harness driver's event stream (session vocabulary § Q).
-
-A harness CLI (Claude Code, Codex, cursor-agent) runs its own agent loop and, asked for a stream,
-prints one JSON object per line as it works. Each parser here turns those lines into four items:
-a tool call starting, its result, the final reply text, and the call's token counts. The model step
-writes the first two as `HarnessToolCall` / `HarnessToolResult` and takes the last
-two as the reply and its usage.
-
-The formats were read from real runs on 2026-10-10 (`substrate-ui/process/planning/evidence-2026-
-10-10-harness-streams/`): Claude Code 2.1.296 `--output-format stream-json --verbose`, Codex 0.157.0
-`exec --json`, cursor-agent 2026.09.23 `--output-format stream-json`. Fields a stream carries for
-dollar estimates or rate limits are never read: Substrate tracks tokens and time, not money.
-A line that is not a JSON object (Codex prints "Reading additional input from stdin...") is skipped.
-"""
+"""Parsers for the JSON-lines event streams of Claude Code, Codex and cursor-agent."""
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
 from typing import Any, Final
+
+from .exceptions import HarnessStreamError
 
 
 @dataclass(frozen=True)
@@ -66,10 +55,6 @@ StreamItem = (
 CLAUDE_STREAM_JSON: Final[str] = "claude-stream-json"
 CODEX_JSON: Final[str] = "codex-json"
 CURSOR_STREAM_JSON: Final[str] = "cursor-stream-json"
-
-
-class HarnessStreamError(RuntimeError):
-    pass
 
 
 def _text(content: Any) -> str:

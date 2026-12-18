@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""A scripted Claude harness stream, as JSON lines, and the texts it carries, for parser tests."""
+
 from __future__ import annotations
 
 import json

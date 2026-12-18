@@ -1,19 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Characterization of the coding_flow drafter failure output (sprint 456).
-
-Pins, at the body level, the exact event sequence the body yields when its model call raises, and
-when it succeeds. Written against the old inline-catch body FIRST; the `on_failure`-wrapped body
-must reproduce the same events. A failing call yields NO ModelUsage: the usage yield sits after a
-successful `respond`. coding_flow names the failure by `describe_error(exc)` (type, message, cause
-chain).
-"""
+"""Tests the events the coding_flow drafter yields when its model call fails or succeeds."""
 
 from __future__ import annotations
 
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.best_of_n import Candidate
-from substrate.topologies.coding_flow import _drafter_body
+from substrate.topologies.coding_flow.topology import _drafter_body
 from substrate.topologies.coding_flow.task import kvstore_task
 from tests.support.model_call_stubs import USAGE, Raises, Says, drain
 

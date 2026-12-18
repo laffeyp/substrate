@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that the stream parsers read thinking, interim text, tool calls and usage."""
+
 from __future__ import annotations
 
 import json

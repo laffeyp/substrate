@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""A Responder that answers each prompt with text derived from a seed; it calls no model."""
 
 from __future__ import annotations
 

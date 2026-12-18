@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Defines the `web_fetch` tool, which returns the start of a URL's response body, decoded."""
 
 from __future__ import annotations
 

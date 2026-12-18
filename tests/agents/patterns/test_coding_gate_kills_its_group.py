@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A coding gate that times out leaves no process behind.
-
-`subprocess.run(shell=True, timeout=…)` killed only the shell; the candidate's grandchildren kept
-running in a deleted sandbox (lens audit F176: measured with `sleep 8; echo done` and
-`sleep 8 & wait` under a 1 s timeout, both `sleep` processes survived).
-"""
+"""Tests that a coding gate that times out kills its whole process group."""
 
 from __future__ import annotations
 

@@ -1,22 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Phase 8 item 8 — ToolProgress emission from a streaming bash tool.
-
-The tool_loop's run_tool passes a ToolContext (call_id, report_progress) to
-the body inside asyncio.to_thread; bash runs subprocess.Popen with a
-line-buffered stdout and calls ctx.report_progress for each line, which
-reaches emit_tool_progress.
-emit_tool_progress reads the current Runtime from the kernel's
-CURRENT_RUNTIME contextvar and enqueues the envelope via
-loop.call_soon_threadsafe(runtime.inject_event, ...).
-
-The test runs a bash command that emits three lines with a small delay
-between each and verifies the record carries:
-  - Three ToolProgress envelopes, each with producer=null and monotonic
-    offset advancing by the line's byte length.
-  - A trailing ToolProgress(eof=True, chunk="") that closes the stream.
-  - The paired ToolResult carrying the full concatenated stdout.
-"""
+"""Tests that the bash tool streams each output line onto the record as a ToolProgress event."""
 
 from __future__ import annotations
 

@@ -1,21 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Rate-limit shim spike (design DESIGN-2026-08-11-responder-rate-limit-shim.md),
-pinned on the merged seam `respond_to` (stage 6, card 414).
-
-The contract fold removes the `respond`/`arespond` seam these tests used to drive; the
-wrapper's surviving model call is the async `respond_to(request) -> ModelResponse`, gated
-IDENTICALLY to the old `arespond` — the same per-(provider, model) semaphore caps concurrency
-and the same Retry-After / backoff loop honours 429/503, with the slot held only around each
-in-flight call and released during the retry sleep (sprint 168 F1). The in-flight call is now
-the inner responder's `respond_to`. Every assertion below moved onto `respond_to`: the gate is
-per-key not per-wrapper, Retry-After is honoured on 429, exhaustion raises typed
-ProviderRateLimited, the slot is released during retry-sleep, and distinct keys isolate.
-
-No test exercised `arespond`'s sync-fallback (every double here defines the async seam), so
-nothing was dropped in the migration — unlike card 413's ensemble, which had an explicit
-fallback test with no `respond_to` analogue.
-"""
+"""Tests the per-key concurrency cap of RateLimitedResponder and its retries on 429 and 503."""
 
 from __future__ import annotations
 
@@ -24,11 +9,11 @@ import asyncio
 import httpx
 import pytest
 
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage, ProviderStatusError
+from substrate.models.exceptions import ProviderRateLimited, ProviderStatusError
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.rate_limit import (
     OllamaQuota,
     ProviderQuota,
-    ProviderRateLimited,
     RateLimitedResponder,
     SemaphorePool,
 )

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate narrate`."""
+"""Defines `substrate narrate`, which tells a run record as prose or prints its summary."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from substrate.record.record_reader import read_record
 from substrate.record.projections.narration import narrate as _narrate, narration_summary
 
 from . import main
-from ._common import (
-    _FAILURE_KINDS,
+from .utils import (
+    FAILURE_KINDS,
     _err,
 )
 
@@ -71,7 +71,7 @@ def narrate(root: str, lifecycle: bool, summary: bool) -> None:
     fail_lines = 0
     for line in _narrate(read_record(root), lifecycle=lifecycle):
         click.echo(f"seq {line.seq:>5}  {line.text}")
-        if line.kind in _FAILURE_KINDS:
+        if line.kind in FAILURE_KINDS:
             fail_lines += 1
     if fail_lines:
         _err.print(

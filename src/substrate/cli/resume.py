@@ -1,31 +1,39 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`substrate resume`."""
+"""Defines `substrate resume`, which continues a paused run on its existing record."""
 
 from __future__ import annotations
 
 import asyncio
 import sys
 from pathlib import Path
+from typing import Any
 
 import click
 
-from substrate._support.errors import BusLockedError, UnsupportedPlatformError
+from substrate.exceptions import BusLockedError, RegistrationError, UnsupportedPlatformError
 from substrate.runtime.execution import Runtime
-from substrate.topology.registration import RegistrationError
 
 from . import main
-from ._common import (
+from .utils import (
     EXIT_CONFIG,
     EXIT_FAILED,
     EXIT_LOCKED,
     EXIT_OK,
     EXIT_PAUSED,
     EXIT_SIGINT,
+    _drive_maybe_tailing,
     _err,
     _load_attr,
-    _resume_maybe_tailing,
 )
+
+
+async def _resume_maybe_tailing(
+    rt: Any, topology: Any, resume_event: Any, record_root: Path, tail_live: bool, verbose: bool
+) -> Any:
+    return await _drive_maybe_tailing(
+        rt.resume(topology, resume_event=resume_event), record_root, tail_live, verbose
+    )
 
 
 @main.command()

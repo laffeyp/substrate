@@ -1,22 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 387 — tool_loop converted from the builder form to a frozen ``Topology``.
-
-Stage 5, group 7. ``tool_loop_topology`` was a ``topo(b)`` builder with author-typed string names
-(``model`` / ``tool`` Producer kinds, ``run-tool`` / ``continue`` / ``wrap-up`` Trigger ids, the
-``results`` View). It is now a frozen ``Topology`` built from typed parts: the ``model`` Producer
-kind derives from its body; the ``tool`` Producer uses the declaration's ``state=`` form (card 388)
-so its ``prev_write`` anti-spin guard persists across the run's firings; the ``tool`` kind, the
-three Trigger ids and the ``results`` View are pinned to the committed record's names via
-``_Vocab``.
-
-The conversion moves only each Producer's ``fingerprint.qualname`` — every factory ``<lambda>``
-becomes the body function the declaration composes from (``model`` and ``run_tool``) — so the
-committed old->new name map carries exactly those two qualname renames. A fresh CI run of the
-converted declaration equals the OLD committed ci_mode record under that map: zero divergences.
-
-The map is committed under ``tests/golden/name_map_tool_loop_387.json``.
-"""
+"""Tests that tool_loop is a Topology of typed parts whose CI run matches its record."""
 
 from __future__ import annotations
 

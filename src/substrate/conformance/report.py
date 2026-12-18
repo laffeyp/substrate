@@ -1,24 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The 17-check conformance suite — the v1.0 release gate (product §7; CT-5 spine).
-
-Each check builds the smallest canonical topology that exercises one product-§7 property,
-runs it, and asserts the property over the resulting RECORD (the product surface), returning
-a typed CheckResult. Most properties are already proven per-wave in the test suite; this
-module ASSEMBLES them behind one runnable gate (`substrate conformance`).
-
-Three-state status — honesty over green-ness (the whole point of the A1 amendment):
-  - PASS     the property holds.
-  - FAIL     the property does not hold (the suite, and the CLI, exit non-zero).
-  - DEFERRED the check is an explicit, spec-amended deferral (check 6, Level-3b byte-identity
-             — product amendment A1.1). A DEFERRED check is NOT a pass and NOT a fail: it is
-             surfaced distinctly, and the release-gate caller decides (v1.0 ships with
-             check 6 deferred per A1.1). A deferred check must NEVER read as green — that is
-             exactly the silent-pass the amendment exists to prevent.
-
-The suite is pure-async and self-contained (it constructs its own topologies in a temp
-dir); `substrate conformance` drives it via the CLI.
-"""
+"""Runs the 17 conformance checks in order and collects their results into one report."""
 
 from __future__ import annotations
 

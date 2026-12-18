@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Doubles for a tool migrated to a typed args Struct (sprints 431-437).
-
-A migrated tool's recorded `ToolCall.args` stays the positional list.
-`assert_schema_matches_literal` pins `arguments_schema(tool.args_type)` to the tool's entry in the
-schema fixture it is given (`tests/fixtures/tool_schemas_437.json`), the schema literal as it
-stood before sprint 437 removed it. `observe` runs a model's named
-arguments through `parse_tool_call` and the tool, and returns the recorded list with the result or
-the exception type and text.
-"""
+"""Helpers that check a tool's typed arguments: schema, decoding, recorded form and outcome."""
 
 from __future__ import annotations
 

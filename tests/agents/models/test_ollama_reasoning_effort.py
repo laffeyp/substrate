@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests how OllamaResponder maps a reasoning effort to the think field of its request."""
 
 from __future__ import annotations
 
