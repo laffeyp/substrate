@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Host-backend coding step — the non-network parts (file pick parsing). The clone+grade integration
-is env-gated and run live."""
+"""Tests that the host backend picks only a file the repository holds."""
 
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from research.swebench.host import _pick_file
