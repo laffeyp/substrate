@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests that nine public substrate errors are subclasses of `SubstrateError`."""
 
 
 def test_public_exception_hierarchy_is_rooted_at_substrate_error():
-    from substrate._support.errors import (
+    from substrate.exceptions import (
         BusLockedError,
         FsyncError,
         InputTypeError,
         ProducerNotFound,
-        RecordIncompleteError,
+        RegistrationError,
         SequenceOutOfRange,
         SubstrateError,
         UnsupportedPlatformError,
     )
-    from substrate.topology.registration import RegistrationError
-    from substrate.record.replay import ReplayError
+    from substrate.record.exceptions import RecordIncompleteError, ReplayError
 
     for cls in (
         BusLockedError,
