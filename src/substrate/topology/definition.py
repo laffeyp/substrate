@@ -113,35 +113,10 @@ class Topology:
                     f"(both empty is never an implicit subscribe-to-everything)."
                 )
             reg.views[v.wire_name] = view
-        for t in self.triggers:
-            kinds = frozenset(_wire_kind(k) for k in t._on_kinds)
-            event_type = t.on if not isinstance(t.on, tuple) else t._on_kinds[0]
-            subscription = _Subscription(kinds=kinds)
-            if subscription.is_empty():
-                raise RegistrationError(
-                    f'trigger "{t.id}": subscription is empty; subscribe to a kind/producer.'
-                )
-            policy = t.policy or _PerEvent()
-            cooldown = t.cooldown
-            if cooldown is None and isinstance(policy, _WhileTrue):
-                cooldown = policy.cooldown
-            cooldown = cooldown or _Logical(0)
-            if isinstance(cooldown, _WallClock):
-                reg.has_wall_clock_cooldown = True
-            reg.triggers.append(
-                TriggerReg(
-                    t.id,
-                    subscription,
-                    _lower(t.when, event_type),
-                    t.start.kind,
-                    _lower(t.input, event_type),
-                    policy,
-                    cooldown,
-                )
-            )
+        reg.triggers.extend(_trigger_reg(t) for t in self.triggers)
+        reg.has_wall_clock_cooldown = any(isinstance(t.cooldown, _WallClock) for t in reg.triggers)
         for r in self.routes:
-            kinds = frozenset(_wire_kind(k) for k in r._on_kinds)
-            subscription = _Subscription(kinds=kinds)
+            subscription = _Subscription(kinds=_subscribed_kinds(r))
             if subscription.is_empty():
                 raise RegistrationError(f'route "{r.id}": subscription is empty.')
             reg.routes.append(
@@ -169,6 +144,33 @@ class Topology:
 def _wire_kind(t: type) -> str:
     wk = getattr(t, "wire_kind", None)
     return wk if isinstance(wk, str) else t.__name__
+
+
+def _subscribed_kinds(part: _Trigger[Any, Any] | _Route[Any, Any]) -> frozenset[str]:
+    return frozenset(_wire_kind(event_type) for event_type in part._on_kinds)
+
+
+def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
+    subscription = _Subscription(kinds=_subscribed_kinds(trigger))
+    if subscription.is_empty():
+        raise RegistrationError(
+            f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
+        )
+    event_type = trigger._on_kinds[0]
+    policy = trigger.policy or _PerEvent()
+    cooldown = trigger.cooldown
+    if cooldown is None and isinstance(policy, _WhileTrue):
+        cooldown = policy.cooldown
+    return TriggerReg(
+        id=trigger.id,
+        subscription=subscription,
+        on=event_type,
+        predicate=_lower(trigger.when, event_type),
+        starts=trigger.start.kind,
+        input_builder=_lower(trigger.input, event_type),
+        policy=policy,
+        cooldown=cooldown or _Logical(0),
+    )
 
 
 def _fixed_factory(start: Any) -> Any:
@@ -245,7 +247,7 @@ def _producer_kind_reg(p: _Producer[Any, Any]) -> ProducerKindReg:
 def _lower(f: Any, on: type) -> Any:
 
     def call(raw: Any) -> Any:
-        return f(_Ctx(raw, on))
+        return f(raw if isinstance(raw, _Ctx) else _Ctx(raw, on))
 
     return call
 
