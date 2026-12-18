@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 378 — recursive_decomposition is a frozen ``Topology`` declaration with pinned names.
-
-Producer kinds and Trigger ids are pinned to a closed `_Vocab` enum because the committed record and
-`test_recursive_decomposition_topology` read them as a contract. The record-level guard (recursive
-spawns included) is the golden master (`test_golden_master_18_360`).
-"""
+"""Tests that recursive decomposition is a Topology with pinned Producer kinds and Trigger ids."""
 
 from __future__ import annotations
 
