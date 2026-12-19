@@ -1,6 +1,6 @@
-# Deck: shared, cards 001–015
+# Deck: shared, cards 001–016
 
-The group is what every example calls, the tools' settings, and `producer/failure.py`. The cards are written against `9e291616` of substrate and `c74168a0` of substrate-ui. Cards 016–040 are unused.
+The group is what every example calls, the tools' settings, and `producer/failure.py`. The cards are written against `9e291616` of substrate and `c74168a0` of substrate-ui. Cards 017–040 are unused.
 
 No earlier card of pass 4 changes a file of this group. Where one card of the group changes a file after another, it quotes the file as the earlier card leaves it.
 
@@ -99,6 +99,14 @@ async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult
 
 The parameter's name, `inner_record` here, is the references group's to give.
 
+### `tests/support/ollama_models.py` (card 016)
+
+```python
+def require_models(*models: str) -> None
+```
+
+A test marked `realmodel` calls it first, with every model it uses: `require_models("llama3.2:1b", "qwen2.5:7b-instruct")`. It skips the test when Ollama cannot be reached or one of them is absent. It asks the server that `OllamaResponder` asks, `OLLAMA_BASE_URL` or the local one. The import is `from tests.support.ollama_models import require_models`.
+
 ### Writing a record, and proving it, in a card
 
 The scripts name a new example `examples.<name>`. `U` is `uv run --locked --extra dev --python 3.12`.
@@ -168,6 +176,19 @@ pyproject.toml:360,367  two contracts
 
 `git grep -nE 'gen_topology_records|diff_regenerated_records|record_sources' -- ':!process'`: the two scripts, and text in `docs/adding-a-topology.md:174`, `src/substrate/examples/README.md:42–43`, two tests of the old examples and one of `research/`. Only `diff_regenerated_records.py` imports the other.
 
+### S5. The check for a model of Ollama
+
+`git grep -nE 'httpx\.get' -- tests research/tests src scripts`:
+
+```
+research/tests/assay/test_assay_realmodel.py:37
+tests/examples/test_real_model_demos.py:37
+tests/models/ollama/test_ollama_context_truncation_real_model.py:22
+tests/topologies/coding_flow/test_coding_flow.py:152
+```
+
+Each writes out `http://localhost:11434/v1`, which `ollama_base_url` gives.
+
 ### Found by reading
 
 - Both scripts hold a source as one factory and one path, so neither can run `resume`, nor find a record a run writes beside its own. Card 014.
@@ -198,6 +219,7 @@ Leaves first: the function, then what imports it; the dependency, then the modul
 | 14 | three checks of the hook do not read it | 013 |
 | 15 | `gen_topology_records.py` knows only the old examples, one run and one record each | 014, 015 |
 | 16 | `diff_regenerated_records.py` likewise | 014 |
+| 17 | no one place where a real-model test asks for its models; three groups of examples need it | 016 |
 
 Files of the group that need no change: `docs/api.md`, which names `on_failure` and no module path; `scripts/ci_local.sh` and `.github/workflows/ci.yml`, which read their folders from `pyproject.toml`.
 
@@ -220,6 +242,7 @@ Files of the group that need no change: `docs/api.md`, which names `on_failure` 
 | 013 | the-commit-hook-reads-the-examples | finish | `.githooks/pre-commit` | 006, 012 |
 | 014 | the-record-scripts-find-the-examples | finish | `scripts/gen_topology_records.py`, `scripts/diff_regenerated_records.py` | none |
 | 015 | the-record-script-is-tested | add | `tests/scripts/test_gen_topology_records.py` | 014 |
+| 016 | a-real-model-test-asks-for-its-models | add | `tests/support/ollama_models.py` | none |
 
 Card 001 also changes one line of the tree in `FORM-substrate.md` (checklist F4). A module and its test are two cards where the module's card also changes `examples/__init__.py`, so that no card has three files.
 
@@ -252,6 +275,13 @@ For the closing group:
 - `examples/__init__.py` lists the three shared modules after card 010. The closing group adds the examples.
 - In `pyproject.toml`, the contracts name `substrate.examples` in lines 293, 335, 349, 356 and 369 of the file at `9e291616`. Card 012 leaves them, because part of that package stays until pass 5.
 
+For pass 5, which the plan gives `tests/` and `research/`: the copies of the check that card 016 writes once.
+
+- `research/tests/assay/test_assay_realmodel.py:33`, `_require`. Its skip texts say "real-model assay".
+- `tests/models/ollama/test_ollama_context_truncation_real_model.py:20`, `_require_model`. Its skip texts say "num_ctx test". Line 17 also writes out the address of `/api/chat`.
+- `tests/topologies/coding_flow/test_coding_flow.py:148`, `_ensemble`. It picks the first models present from a list and skips only when none is, so `require_models` does not take its place as it stands; the address and the listing are the part they share.
+- `tests/examples/test_real_model_demos.py:33`, `_require`, the fourth, goes in this pass: the closing group removes the file.
+
 For the build order: card 005 is committed in substrate-ui, on its branch `pass4`. Cards 004 and 005 need the network, card 004 for two new packages and card 012 for the build of the source distribution if `hatchling` is not in uv's cache.
 
 Files outside the group that a card changes: none but the line of `FORM-substrate.md`.
@@ -265,6 +295,7 @@ Each on files typed for it in the scratchpad, outside any copy of the tree (K3).
 - import-linter 2.11: the independence contract of card 012 over a package of five small modules. It reported the two imports that are not allowed and passed the others.
 - A Topology of one Producer under a policy that always continues: `RunStatus.FAILED`.
 - ruff's format and lint, the latter under the project's settings, and mypy on `command_line.py`, `prompts.py` and `responders.py`: the new text of cards 006–011, 014 and 015 as typed. The tests in those cards were not run; the build is their test.
+- httpx 0.28.1, for card 016: a refused connection raises `ConnectError`, which, like a timeout, is an `HTTPError`; a reply of `{"data": null}` reads as `None`. ruff's format and lint pass the card's text as typed; its two assertions that run the function were not run.
 - `scripts/diff_regenerated_records.py` as it stands at `9e291616`: 12 of 12 records match, in 0.6 seconds.
 
 The old blocks of the fifteen cards were searched for in the files, each as the earlier cards leave it. Every one stands there once, but for the two lines of card 001 that the card says are two.
