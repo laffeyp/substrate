@@ -44,3 +44,10 @@ class Producer[In, Out]:
             if self.key is not None:
                 base = f"{base}-{self.key}"
         return ProducerKind(base if self.namespace is None else f"{self.namespace}-{base}")
+
+    @property
+    def export_map(self) -> dict[str, str] | None:
+        return None
+
+    def body_for_run(self) -> Body[In, Out]:
+        return self.body if self.state is None else self.state()

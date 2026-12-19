@@ -23,11 +23,13 @@ from ..record.live import LiveRecord
 from ..runtime.execution import Runtime
 from ..runtime.run_result import RunStatus
 from ..topology.registration import Budget, Registrable
-from .definition import Producer
 from .exceptions import (
     EmbeddedRunFailed as EmbeddedRunFailed,
+    EmbeddedRunFailedError,
     InnerRootRequired as InnerRootRequired,
+    InnerRootRequiredError,
 )
+from .producer import Body, Producer
 
 ExportRule = tuple[type, Callable[[dict[str, Any]], Any]]
 
@@ -89,6 +91,9 @@ class Embedded[In, Out](Producer[In, Out]):
     def start(self) -> Callable[[Any], AsyncIterator[Any]]:
         start: Callable[[Any], AsyncIterator[Any]] = self.substrate.start()
         return start
+
+    def body_for_run(self) -> Body[In, Out]:
+        return self.start()
 
     @classmethod
     def of(
@@ -177,7 +182,7 @@ def embedded_substrate(
 
         if result is not None and getattr(result, "status", None) == RunStatus.FAILED:
             rid = getattr(result, "run_id", "") or inner_run_id
-            raise EmbeddedRunFailed(
+            raise EmbeddedRunFailedError(
                 f"embedded substrate inner run {rid} failed",
                 inner_run_id=rid,
                 inner_root=str(inner_root),
@@ -200,10 +205,10 @@ def _inner_root_from_input(input: object) -> Path:
     if isinstance(input, EmbeddedInput):
         if input.inner_root:
             return Path(input.inner_root)
-        raise InnerRootRequired(_INNER_ROOT_MESSAGE)
+        raise InnerRootRequiredError(_INNER_ROOT_MESSAGE)
     get = getattr(input, "get", None)
     if callable(get):
         root = get("inner_root")
         if root:
             return Path(root)
-    raise InnerRootRequired(_INNER_ROOT_MESSAGE)
+    raise InnerRootRequiredError(_INNER_ROOT_MESSAGE)
