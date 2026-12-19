@@ -3,7 +3,7 @@
 """Exports the `Tool` type, the suite and inspect builders, the task table and argument helpers."""
 
 from substrate.tools.background_tasks import Task, TaskStatus, TaskTable
-from substrate.tools.exceptions import ToolCancelled
+from substrate.tools.exceptions import ToolCancelled, ToolCancelledError
 from substrate.tools.record_tools import make_inspect_record
 from substrate.tools.shell_tool import kill_process_group
 from substrate.tools.suite import file_and_shell_suite
@@ -44,6 +44,7 @@ __all__ = [
     "TaskTable",
     "Tool",
     "ToolCancelled",
+    "ToolCancelledError",
     "ToolContext",
     "arguments_schema",
     "decode_arguments",

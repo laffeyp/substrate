@@ -11,8 +11,11 @@
 from .deterministic_responder import DeterministicResponder
 from .exceptions import (
     ContextLengthUnknown,
+    ContextLengthUnknownError,
     IntrospectionUnavailable,
+    IntrospectionUnavailableError,
     ProviderRateLimited,
+    ProviderRateLimitedError,
     ProviderStatusError,
 )
 from .model_call import ModelRequest, ModelResponse, ModelUsage, Responder, joined_prompt
@@ -30,8 +33,10 @@ __all__ = [
     "CLAUDE_FACTOR",
     "CommandMetadata",
     "ContextLengthUnknown",
+    "ContextLengthUnknownError",
     "DeterministicResponder",
     "IntrospectionUnavailable",
+    "IntrospectionUnavailableError",
     "ModelIntrospection",
     "ModelRequest",
     "ModelResponse",
@@ -39,6 +44,7 @@ __all__ = [
     "OllamaQuota",
     "ProviderQuota",
     "ProviderRateLimited",
+    "ProviderRateLimitedError",
     "ProviderStatusError",
     "RateLimitedResponder",
     "Responder",
