@@ -13,13 +13,12 @@ from substrate.trigger import PerEvent
 from substrate.record.projections.provenance import explain_producer
 from substrate.termination.recipes import any_of
 from substrate.termination.policy import quiescence
-from substrate.view.standard import PerKindLatest
+from substrate.view.standard import kind_latest
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.event.kinds import LIFECYCLE_KINDS
 from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
-from substrate.view.definition import View, ViewName
 from substrate.exceptions import ProducerNotFoundError
 from substrate.event.lifecycle import (
     LIFECYCLE_STRUCT_BY_KIND,
@@ -117,16 +116,16 @@ async def _saw(inp):
 
 _emit = Producer(_emit_big, (Big,))
 _saw_producer = Producer(_saw, (Saw,))
-_big_view = View(ViewName("big"), lambda: PerKindLatest("Big"), lambda raw: raw)
+_latest_big = kind_latest(Big)
 
 _topo = Topology(
     producers=(_emit, _saw_producer),
-    views=(_big_view,),
+    views=(_latest_big,),
     initial=(Initial(_emit, input=None),),
     triggers=(
         Trigger(
             on=Big,
-            when=lambda c: len(c[_big_view]["blob"]) == BLOB_LEN,
+            when=lambda c: len(c[_latest_big].blob) == BLOB_LEN,
             start=_saw_producer,
             input=lambda c: {"n": BLOB_LEN},
             policy=PerEvent(),

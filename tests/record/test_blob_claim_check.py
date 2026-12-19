@@ -9,12 +9,11 @@ from substrate.runtime.execution import Runtime
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, pause_await_input
 from substrate.termination.policy import quiescence
-from substrate.view.standard import PerKindLatest
+from substrate.view.standard import kind_latest
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.trigger import Ctx, Trigger
 from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
-from substrate.view.definition import View, ViewName
+from substrate.producer.producer import Producer
 
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1
 
@@ -47,11 +46,11 @@ async def resumed_saw(inp):
     yield ResumedSaw(n=inp["n"])
 
 
-_big_view = View(ViewName("big"), lambda: PerKindLatest("Big"), lambda raw: raw)
+_latest_big = kind_latest(Big)
 
 
 def _blob_len(c: Ctx) -> int:
-    return len(c[_big_view]["blob"])
+    return len(c[_latest_big].blob)
 
 
 _emit = Producer(emit_big, (Big,))
@@ -60,7 +59,7 @@ _resumed = Producer(resumed_saw, (ResumedSaw,))
 
 topo = Topology(
     producers=(_emit, _live, _resumed),
-    views=(_big_view,),
+    views=(_latest_big,),
     initial=(Initial(_emit, input=None),),
     triggers=(
         Trigger(
@@ -130,4 +129,4 @@ async def test_follower_and_view_at_redeem_the_claim_check(tmp_path):
     live = attach(root, resolve_blobs=True).read_new()
     big = next(e for e in live if e["kind"] == "Big")
     assert big["payload"] == {"blob": "x" * BLOB_LEN}
-    assert view_at(root, big["seq"], PerKindLatest("Big")) == {"blob": "x" * BLOB_LEN}
+    assert view_at(root, big["seq"], _latest_big) == Big(blob="x" * BLOB_LEN)
