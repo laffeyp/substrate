@@ -6,27 +6,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from typing import Any, NewType, Protocol, Self, runtime_checkable
+from typing import Any, NewType, Self
 
-from ..event import Event, Subscription
+from ..event import Event
 from ..event.kinds import recorded_kinds, sources_in
 from ..producer.producer import Producer
 
 ViewName = NewType("ViewName", str)
 
 type Source = type[Any] | Producer[Any, Any]
-
-
-@runtime_checkable
-class ViewShape(Protocol):
-    @property
-    def subscription(self) -> Subscription: ...
-
-    @property
-    def deterministic(self) -> bool: ...
-
-    def update(self, event: Event) -> None: ...
-    def value(self) -> object: ...
 
 
 @dataclass(eq=False)
@@ -56,20 +44,16 @@ class View[T]:
     @property
     def kinds(self) -> frozenset[str]:
         if self.fold is None:
-            projected: frozenset[str] = getattr(self._state, "subscription", self._state).kinds
+            projected: frozenset[str] = self._state.kinds
             return projected
         return recorded_kinds(source for source in self.sources if isinstance(source, type))
 
     @property
     def producers(self) -> frozenset[str]:
         if self.fold is None:
-            projected: frozenset[str] = getattr(self._state, "subscription", self._state).producers
+            projected: frozenset[str] = self._state.producers
             return projected
         return frozenset(source.kind for source in self.sources if isinstance(source, Producer))
-
-    @property
-    def subscription(self) -> Subscription:
-        return Subscription(kinds=self.kinds, producers=self.producers)
 
     def for_new_run(self) -> Self:
         return replace(self)
