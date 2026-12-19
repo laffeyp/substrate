@@ -77,9 +77,9 @@ def test_solve_and_grade_arm_registers_grader_producer(tmp_path):
     )
     case = _fixture_case()
     topo = arm.build(case)
-    kinds = topo.to_registration().producer_kinds
-    assert "grader" in kinds, f"expected 'grader' producer kind; got {sorted(kinds)}"
-    assert "GradeResult" in kinds["grader"].schemas
+    emitted = {producer.kind: producer.emits for producer in topo.producers}
+    assert "grader" in emitted, f"expected 'grader' producer kind; got {sorted(emitted)}"
+    assert "GradeResult" in {event_type.__name__ for event_type in emitted["grader"]}
 
 
 def test_solve_and_grade_suite_uses_log_projection_oracle(tmp_path):

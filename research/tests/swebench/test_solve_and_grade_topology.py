@@ -39,12 +39,10 @@ def test_solve_and_grade_topology_builds(tmp_path):
         n=1,
         max_rounds=1,
     )
-    reg = topo.to_registration()
 
-    kinds = reg.producer_kinds
-    assert "grader" in kinds, f"expected 'grader' producer_kind; got {sorted(kinds)}"
-    grader_reg = kinds["grader"]
-    assert "GradeResult" in grader_reg.schemas
+    emitted = {producer.kind: producer.emits for producer in topo.producers}
+    assert "grader" in emitted, f"expected 'grader' producer kind; got {sorted(emitted)}"
+    assert "GradeResult" in {event_type.__name__ for event_type in emitted["grader"]}
 
 
 def test_log_projection_oracle_reads_grade_result_pass(tmp_path):
