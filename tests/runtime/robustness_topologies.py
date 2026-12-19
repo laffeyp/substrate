@@ -8,7 +8,7 @@ from msgspec import Struct
 
 from substrate.event import Subscription
 from substrate.producer.definition import Producer
-from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.termination.policy import Decision, TerminationPolicy
 from substrate.topology.definition import Initial, Topology
 from substrate.trigger import Logical, PerEvent, PerKey, Trigger

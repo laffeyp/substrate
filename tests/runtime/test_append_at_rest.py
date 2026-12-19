@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.event.kinds import RUN_FINALISED, RUN_STARTED, TERMINATION_MATCHED, VOCAB_VERSION
 from substrate.exceptions import BusLockedError, RegistrationError
 from substrate.record.record_reader import read_record
