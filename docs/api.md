@@ -68,18 +68,22 @@ The ordered, single-writer log of Events for one run: admission, the sequence co
 ### `View`
 
 ```python
-View(name, make, decode, namespace=None)
+View(name, make, decode, namespace=None, on=(), fold=None, deterministic=True)
 ```
 
-A declaration-side handle on a projection of the Bus: its derived name, a factory that makes a fresh projection per run, and a `decode` that types what its value returns. A Predicate reads a View with `ctx[view]`. `kind_buffer` makes one; the standard View classes below are what `make` returns for the common cases.
+A deterministic fold of events into one typed value. `on` says what the View listens to: event Struct types, Producers, or a tuple of either. `make()` gives the empty state, `fold(state, event)` the next state, and `decode(state)` the typed value. `update(event)` folds one event, `value()` gives the value, and `for_new_run()` gives the same View with nothing folded, which is how each run starts. A Predicate reads a View with `ctx[view]`. The functions under "Views" below make the common ones.
+
+Deprecated: a View without `on` and `fold`, whose `make` returns a separate object with `subscription`, `update` and `value`, and `ViewShape` in `substrate.view`, the type of that object.
 
 ### `Predicate`
 
 ```python
-type Predicate[E] = Callable[[Ctx[E]], bool]
+Predicate(rule)
 ```
 
-The shape of a Trigger's `when` callback: it receives a `Ctx` (the event that fired the Trigger as `ctx.event`, its `seq` and `producer`, and View values through `ctx[view]`) and answers yes or no. `completed` builds one.
+A rule over a context that answers yes or no. `rule` is a function of that context: for a Trigger's `when` a `Ctx` (the event that fired the Trigger as `ctx.event`, its `seq` and `producer`, and View values through `ctx[view]`), for a TerminationPolicy the term context. Predicates combine with `&` (and), `|` (or) and `~` (not). A Predicate takes its name from its rule, and the name goes into the id of the Trigger that uses it; a `lambda` and a combination have none. `completed` returns one.
+
+Deprecated: a bare function as a Trigger's `when`.
 
 ### `Trigger`
 
@@ -166,53 +170,73 @@ The verdict a TerminationPolicy returns each cycle. `CONTINUE` does nothing. `FI
 
 ## Views
 
-### `BufferView`
-
-```python
-BufferView(producer)
-```
-
-The payloads of every event one Producer kind emitted, in order. Holds all of them for the run's lifetime, and `value()` copies the list, so a Predicate that scans it on each event costs time proportional to the history per event. Use `KindCount` or `PerKindLatest` for a high-volume kind.
-
-### `KindBuffer`
-
-```python
-KindBuffer(kind)
-```
-
-The payloads of every event of one kind, whichever Producer kind emitted it. The same memory cost as `BufferView`. `kind_buffer` wraps it as a typed `View`.
-
-### `KindCount`
-
-```python
-KindCount(kind)
-```
-
-The number of events of one kind. `value()` is an `int`.
-
-### `PerKindLatest`
-
-```python
-PerKindLatest(kind)
-```
-
-The payload of the latest event of one kind, or `None` before the first.
-
-### `StartedCompletedCounts`
-
-```python
-StartedCompletedCounts()
-```
-
-Per Producer kind, how many instances have started and how many have ended (completed, failed or cancelled). `value()` is a read-only mapping `{"started": {kind: n}, "ended": {kind: n}}`. It is the basis of progress-gating Predicates: a cohort has finished when `ended` meets `started`.
-
 ### `kind_buffer`
 
 ```python
 kind_buffer(of, name=None) -> View[tuple[E, ...]]
 ```
 
-A `View` over every event of the Struct type `of`, decoded to a tuple of that Struct. The View's name derives from the kind (`kind-buffer-candidate`) unless `name` pins it. The same memory cost as `KindBuffer`.
+Every event of the Struct type `of`, in order, decoded to a tuple of that Struct. It holds all of them for the run's lifetime and decodes them at each read, so a Predicate that reads it on each event costs time proportional to the history per event. Use `kind_count` or `kind_latest` for a high-volume kind. The View's name derives from the type (`kind-buffer-candidate`) unless `name` pins it, as for each View below.
+
+### `kind_count`
+
+```python
+kind_count(of, name=None) -> View[int]
+```
+
+The number of events of the Struct type `of`.
+
+### `kind_latest`
+
+```python
+kind_latest(of, name=None) -> View[E | None]
+```
+
+The latest event of the Struct type `of`, or `None` before the first.
+
+### `producer_buffer`
+
+```python
+producer_buffer(producer, name=None) -> View[tuple[Out, ...]]
+```
+
+Every event the Producer `producer` emitted, in order, each decoded to its own Struct. The same memory and reading cost as `kind_buffer`.
+
+### `started_completed_counts`
+
+```python
+started_completed_counts(name=None) -> View[InstanceCounts]
+```
+
+Per Producer kind, how many instances have started and how many have ended. It is the basis of progress-gating Predicates: a cohort has finished when `ended` meets `started`.
+
+### `InstanceCounts`
+
+```python
+InstanceCounts(started, ended)
+```
+
+The value of `started_completed_counts`: two `Counter`s by Producer kind. An instance has ended when it completed, failed or was cancelled.
+
+### `BufferView`
+
+Deprecated: use `producer_buffer`. The projection class of the old `View` form that holds the payloads one Producer kind emitted.
+
+### `KindBuffer`
+
+Deprecated: use `kind_buffer`. The projection class of the old `View` form that holds the payloads of one kind.
+
+### `KindCount`
+
+Deprecated: use `kind_count`. The projection class of the old `View` form that counts the events of one kind.
+
+### `PerKindLatest`
+
+Deprecated: use `kind_latest`. The projection class of the old `View` form that holds the latest payload of one kind.
+
+### `StartedCompletedCounts`
+
+Deprecated: use `started_completed_counts`. The projection class of the old `View` form whose value is the mapping `{"started": {kind: n}, "ended": {kind: n}}`.
 
 ### `Join`
 
@@ -227,10 +251,10 @@ A named fan-in: a group is ready when `count` events of type `on` have arrived i
 ### `completed`
 
 ```python
-completed(producer) -> Callable[[TermContext], bool]
+completed(producer) -> Predicate[TermContext]
 ```
 
-A condition over the `TermContext` that is true when a Producer completes. It compares the `producer.kind` of a `substrate.ProducerCompleted` event with the kind derived for `producer`, so the author types no kind string.
+A Predicate over the `TermContext` that is true when a Producer completes. It compares the `producer.kind` of a `substrate.ProducerCompleted` event with the kind derived for `producer`, so the author types no kind string.
 
 ### `all_completed`
 
@@ -304,7 +328,7 @@ Finalise once `n` events of `kind` have been appended.
 Embedded.of(topology, emits, *, exports=None, default_export=None, inner_poll_ms=5, key=None, ...)
 ```
 
-A Producer whose body runs an inner Runtime at its own record root and exports only the mapped inner kinds onto the outer Bus. `Embedded.of` builds one from an inner topology. Inner `substrate.*` kinds never cross unless an export rule maps them, and unmapped application kinds never cross. The outer record keeps one `ProducerFailed` carrying the inner run id if the inner run does not finalise normally (`EmbeddedRunFailed`), and the inner record stays complete at its own root.
+A Producer whose body runs an inner Runtime at its own record root and exports only the mapped inner kinds onto the outer Bus. `Embedded.of` builds one from an inner topology. Inner `substrate.*` kinds never cross unless an export rule maps them, and unmapped application kinds never cross. The outer record keeps one `ProducerFailed` carrying the inner run id if the inner run does not finalise normally (`EmbeddedRunFailedError`), and the inner record stays complete at its own root.
 
 ### `EmbeddedInput`
 
@@ -312,7 +336,7 @@ A Producer whose body runs an inner Runtime at its own record root and exports o
 EmbeddedInput(inner_root)
 ```
 
-The typed input an Embedded Producer is fired with: the path of the inner record root. The outer `TriggerFired` records it, so the inner run is always citable from the outer record. Omitting it raises `InnerRootRequired`.
+The typed input an Embedded Producer is fired with: the path of the inner record root. The outer `TriggerFired` records it, so the inner run is always citable from the outer record. Omitting it raises `InnerRootRequiredError`.
 
 ### `embedded_substrate`
 
@@ -504,7 +528,7 @@ The spawn chain from `producer` up to the root, root last: index 0 is the Produc
 view_at(record, seq, view) -> object
 ```
 
-A View's value as observed at sequence `seq`: every matching event up to and including `seq` is folded into the given View instance (Level-1 replay, truncated), and its `value()` returned. Raises `SequenceOutOfRangeError` for a `seq` outside the record.
+A View's value as observed at sequence `seq`: every matching event up to and including `seq` is folded into a fresh copy of the given View (Level-1 replay, truncated), and its `value()` returned. A projection of the old form is folded into as it is. Raises `SequenceOutOfRangeError` for a `seq` outside the record.
 
 ### `decisions_between`
 
@@ -605,11 +629,11 @@ What a Trigger's `when` and `input` callbacks receive: the firing event, its `se
 
 ### `Budget`
 
-The resource caps of one Producer (`Producer(budget=...)`), each axis a `Cap` or `None`; defined in `substrate.topology.registration`.
+The resource caps of one Producer (`Producer(budget=...)`), each axis a `Cap` or `None`; defined in `substrate.producer`.
 
 ### `Cap`
 
-One ceiling in a `Budget`: a `limit` and the `reason` recorded when it is breached; defined in `substrate.topology.registration`.
+One ceiling in a `Budget`: a `limit` and the `reason` recorded when it is breached; defined in `substrate.producer`.
 
 ### `Once`
 
@@ -685,7 +709,7 @@ The event kinds and the Producer kinds or instances a View or Route listens to. 
 
 ### `ViewName`
 
-A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate.view.definition`.
+A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate.view`.
 
 ### `Fragment`
 
@@ -697,7 +721,7 @@ An arrangement without initial Producers or a termination policy, for composing 
 
 ## Errors
 
-Every error on this page derives from `SubstrateError`. `InnerRootRequired` is also a `ValueError`, and `RecordNotAtRestError` is also a `RuntimeError`.
+Every error on this page derives from `SubstrateError`. `InnerRootRequiredError` is also a `ValueError`, and `RecordNotAtRestError` is also a `RuntimeError`.
 
 ### `SubstrateError`
 
@@ -717,6 +741,10 @@ A `CRCMismatchError` for a line that fails its checksum with a good line after i
 
 ### `EmbeddedRunFailed`
 
+A deprecated alias of `EmbeddedRunFailedError`.
+
+### `EmbeddedRunFailedError`
+
 An embedded substrate's inner run did not finalise normally. Carries `inner_run_id` and `inner_root`. The outer runtime records one `ProducerFailed` for it.
 
 ### `FrameTooLargeError`
@@ -728,6 +756,10 @@ A framed event exceeds the frame limit. A payload that large belongs in the blob
 `fsync` failed and the medium cannot be trusted. The writer does not write `RunFinalised` on it; recovery reports the truncated tail.
 
 ### `InnerRootRequired`
+
+A deprecated alias of `InnerRootRequiredError`.
+
+### `InnerRootRequiredError`
 
 An embedded substrate's resolved input did not carry `inner_root`. Raised inside the Embedded Producer, so it surfaces as a recorded outer failure.
 

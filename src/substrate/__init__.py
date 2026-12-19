@@ -3,7 +3,12 @@
 """Substrate runs Producers concurrently on one ordered, append-only Bus and records the run."""
 
 from .producer.embedded import Embedded, EmbeddedInput, embedded_substrate
-from .producer.exceptions import EmbeddedRunFailed, InnerRootRequired
+from .producer.exceptions import (
+    EmbeddedRunFailed,
+    EmbeddedRunFailedError,
+    InnerRootRequired,
+    InnerRootRequiredError,
+)
 from .producer.failure import on_failure
 from .installation.home import substrate_home
 from .topology.join import Join
@@ -66,8 +71,8 @@ from .record.record_reader import (
     read_record,
     resolve_blob_payload,
 )
-from .producer.definition import Producer
-from .topology.registration import Budget, Cap, Registration
+from .producer.producer import Budget, Cap, Producer
+from .topology.registration import Registration
 from .route import Route, Slot
 from .runtime.run_result import RunResult, RunStatus, current_record_root
 from .runtime.execution import Runtime
@@ -75,8 +80,8 @@ from .termination.policy import Decision, TerminationPolicy, quiescence
 from .topology.builder import TopologyBuilder
 from .topology.definition import Fragment, Initial, Topology
 from .trigger import Once, PerEvent, PerKey, Trigger, WhileTrue
-from .view.definition import View, ViewName
-from .predicate.definition import Predicate, completed
+from .view.view import View, ViewName
+from .predicate.predicate import Predicate, completed
 from .record.projections.divergence import all_divergences, first_divergence
 from .record.read_model import Explanation
 from .record.projections.graph import RunGraph, TopologyGraph, run_graph, topology_graph
@@ -105,11 +110,16 @@ from .termination.recipes import (
 )
 from .view.standard import (
     BufferView,
+    InstanceCounts,
     KindBuffer,
     KindCount,
     PerKindLatest,
     StartedCompletedCounts,
     kind_buffer,
+    kind_count,
+    kind_latest,
+    producer_buffer,
+    started_completed_counts,
 )
 
 from importlib.metadata import PackageNotFoundError
@@ -149,11 +159,16 @@ __all__ = [
     "RunStatus",
     "Decision",
     "BufferView",
+    "InstanceCounts",
     "KindBuffer",
     "KindCount",
     "PerKindLatest",
     "StartedCompletedCounts",
     "kind_buffer",
+    "kind_count",
+    "kind_latest",
+    "producer_buffer",
+    "started_completed_counts",
     "Join",
     "completed",
     "all_completed",
@@ -224,9 +239,11 @@ __all__ = [
     "BusLockedError",
     "CRCMismatchError",
     "EmbeddedRunFailed",
+    "EmbeddedRunFailedError",
     "FrameTooLargeError",
     "FsyncError",
     "InnerRootRequired",
+    "InnerRootRequiredError",
     "InputTypeError",
     "ProducerNotFound",
     "ProducerNotFoundError",
