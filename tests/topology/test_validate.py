@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Tests what `Topology.validate` refuses before a run, and the bodies a run is given."""
+
+from dataclasses import dataclass, replace
+from enum import StrEnum
+from typing import Any
+
+import pytest
+from msgspec import Struct
+
+from substrate.event import Subscription
+from substrate.exceptions import RegistrationError
+from substrate.producer.producer import Producer
+from substrate.route import Route, Slot
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import Trigger, WallClock, WhileTrue
+from substrate.view.view import View, ViewName
+
+
+class Draft(Struct, frozen=True):
+    words: int
+
+
+class Loose(Struct):
+    words: int
+
+
+class Reserved(StrEnum):
+    KIND = "substrate.writer"
+
+
+@dataclass
+class _DeafProjection:
+    subscription: Subscription = Subscription()
+    deterministic: bool = True
+
+    def value(self) -> None:
+        return None
+
+
+async def writer(_input: Any) -> Any:
+    yield Draft(words=1)
+
+
+_WRITER = Producer(writer, (Draft,))
+
+
+def _topology(producer: Any = _WRITER, **declared: Any) -> Topology:
+    return Topology(producers=(producer,), initial=(Initial(producer, None),), **declared)
+
+
+def test_a_topology_a_run_can_drive_is_not_refused() -> None:
+    _topology().validate()
+
+
+@pytest.mark.parametrize(
+    ("topology", "message"),
+    [
+        (_topology(replace(_WRITER, name=Reserved.KIND)), "reserved"),
+        (_topology(replace(_WRITER, emits=(Loose,))), "not frozen"),
+        (_topology(replace(_WRITER, emits=(int,))), "not a msgspec Struct"),
+        (_topology(views=(View(ViewName("deaf"), _DeafProjection, str),)), 'view "deaf"'),
+        (_topology(triggers=(Trigger((), _WRITER, lambda context: None),)), "trigger"),
+        (_topology(routes=(Route((), Slot(int), int),)), "route"),
+        (
+            Topology(producers=(_WRITER,), initial=(Initial(Producer(writer, (), key=2), None),)),
+            "unknown Producer kind",
+        ),
+    ],
+)
+def test_a_topology_no_run_can_drive_is_refused(topology: Topology, message: str) -> None:
+    with pytest.raises(RegistrationError, match=message):
+        topology.validate()
+
+
+def test_each_run_gets_its_own_body_of_a_producer_with_state() -> None:
+    def make() -> Any:
+        async def body(_input: Any) -> Any:
+            yield Draft(words=1)
+
+        return body
+
+    topology = _topology(replace(_WRITER, state=make))
+
+    first, second = topology.bodies_for_run(), topology.bodies_for_run()
+
+    assert list(first) == ["writer"]
+    assert first["writer"] is not second["writer"]
+
+
+def test_a_state_factory_that_raises_is_refused_by_name() -> None:
+    def broken() -> Any:
+        raise OSError("no socket at build time")
+
+    with pytest.raises(RegistrationError, match='"writer".*no socket at build time'):
+        _topology(replace(_WRITER, state=broken)).bodies_for_run()
+
+
+@pytest.mark.parametrize(
+    "declared", [{"cooldown": WallClock(1.0)}, {"policy": WhileTrue(WallClock(1.0))}]
+)
+def test_a_wall_clock_cooldown_is_found_on_the_trigger_and_on_its_policy(declared: Any) -> None:
+    trigger = Trigger(Draft, _WRITER, lambda context: None, **declared)
+
+    assert _topology(triggers=(trigger,)).has_wall_clock_cooldown
+    assert not _topology().has_wall_clock_cooldown

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass as _dc, field as _field, replace as _replace
 from enum import Enum as _Enum
 from typing import Any
@@ -21,17 +21,10 @@ from ..event.lifecycle import (
     TriggerManifest,
 )
 from ..exceptions import RegistrationError
-from ..producer.producer import Producer as _Producer
+from ..producer.producer import Body, Producer as _Producer
 from ..route import Route as _Route
 from ..termination.policy import TerminationPolicy, quiescence
-from ..trigger import (
-    FiringPolicy,
-    Logical as _Logical,
-    PerEvent as _PerEvent,
-    Trigger as _Trigger,
-    WallClock as _WallClock,
-    WhileTrue as _WhileTrue,
-)
+from ..trigger import Trigger as _Trigger, WallClock as _WallClock
 from ..utils import describe_error as _describe_error
 from ..view.view import View as _View
 from .registration import InitialReg, ProducerKindReg, Registration, RouteReg, TriggerReg
@@ -107,16 +100,54 @@ class Topology:
     def as_fragment(self) -> Fragment:
         return Fragment(self.producers, self.views, self.triggers, self.routes)
 
+    @property
+    def termination_policy(self) -> TerminationPolicy:
+        return self.termination or quiescence()
+
+    @property
+    def has_wall_clock_cooldown(self) -> bool:
+        return any(isinstance(t.effective_cooldown, _WallClock) for t in self.triggers)
+
+    def validate(self) -> None:
+        for producer in self.producers:
+            _refuse_unless_registrable(producer)
+        for view in self.views:
+            if not view.kinds and not view.producers:
+                raise RegistrationError(
+                    f'view "{view.wire_name}": subscription is empty; subscribe to a kind/producer '
+                    f"(both empty is never an implicit subscribe-to-everything)."
+                )
+        for trigger in self.triggers:
+            if not trigger.kinds:
+                raise RegistrationError(
+                    f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
+                )
+        for route in self.routes:
+            if not route.kinds:
+                raise RegistrationError(f'route "{route.id}": subscription is empty.')
+        for initial in self.initial:
+            self.refuse_undeclared(initial)
+
+    def refuse_undeclared(self, initial: Initial[Any]) -> None:
+        if initial.producer.kind not in {producer.kind for producer in self.producers}:
+            raise RegistrationError(f'initial "{initial.producer.kind}" — unknown Producer kind.')
+
+    def bodies_for_run(self) -> dict[str, Body[Any, Any]]:
+        return {str(producer.kind): _build_body(producer) for producer in self.producers}
+
     def describe(self, registration: Registration) -> TopologyManifest:
-        producer_kinds = [
-            _describe_producer(p, registration.producer_kinds[p.kind]) for p in self.producers
-        ]
+        return self.manifest(
+            {kind: registered.factory() for kind, registered in registration.producer_kinds.items()}
+        )
+
+    def manifest(self, bodies: Mapping[str, Body[Any, Any]]) -> TopologyManifest:
+        producer_kinds = [_describe_producer(p, bodies[p.kind]) for p in self.producers]
         return TopologyManifest(
             producer_kinds=producer_kinds,
             triggers=[_describe_trigger(t) for t in self.triggers],
             routes=[RouteManifest(id=r.id, slot=r.into.wire_name) for r in self.routes],
             views=sorted({v.wire_name for v in self.views}),
-            policies=[self._termination_policy().name],
+            policies=[self.termination_policy.name],
             exports={
                 inner: outer
                 for described in producer_kinds
@@ -124,9 +155,6 @@ class Topology:
             },
             initial_producers=[i.producer.kind for i in self.initial],
         )
-
-    def _termination_policy(self) -> TerminationPolicy:
-        return self.termination or quiescence()
 
     def to_registration(self) -> Registration:
         reg = Registration()
@@ -143,7 +171,7 @@ class Topology:
                 )
             reg.views[v.wire_name] = view
         reg.triggers.extend(_trigger_reg(t) for t in self.triggers)
-        reg.has_wall_clock_cooldown = any(isinstance(t.cooldown, _WallClock) for t in reg.triggers)
+        reg.has_wall_clock_cooldown = self.has_wall_clock_cooldown
         for r in self.routes:
             subscription = _Subscription(kinds=r.kinds)
             if subscription.is_empty():
@@ -158,7 +186,7 @@ class Topology:
             )
         reg.external_kinds = frozenset(recorded_kind(x) for x in self.external)
         reg.baseline.update(self.baseline)
-        reg.termination = self._termination_policy()
+        reg.termination = self.termination_policy
         for treg in reg.triggers:
             if treg.starts not in reg.producer_kinds:
                 raise RegistrationError(
@@ -170,22 +198,16 @@ class Topology:
         return reg
 
 
-def _firing_policy(trigger: _Trigger[Any, Any]) -> FiringPolicy:
-    return trigger.policy or _PerEvent()
-
-
 def _describe_trigger(trigger: _Trigger[Any, Any]) -> TriggerManifest:
     return TriggerManifest(
         id=trigger.id,
         subscription=sorted(trigger.kinds),
-        firing_policy=type(_firing_policy(trigger)).__name__,
+        firing_policy=type(trigger.firing_policy).__name__,
         starts=trigger.start.kind,
     )
 
 
-def _describe_producer(
-    producer: _Producer[Any, Any], registered: ProducerKindReg
-) -> ProducerKindManifest:
+def _describe_producer(producer: _Producer[Any, Any], body: Body[Any, Any]) -> ProducerKindManifest:
     return ProducerKindManifest(
         kind=producer.kind,
         schema_version=producer.schema_version if producer.emits else 1,
@@ -195,7 +217,7 @@ def _describe_producer(
         },
         deterministic=producer.deterministic,
         fingerprint=Fingerprint(
-            qualname=registered.factory.__qualname__,
+            qualname=getattr(body, "__qualname__", type(body).__qualname__),
             author_version=producer.author_version,
         ),
         export_map=producer.export_map,
@@ -220,10 +242,6 @@ def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
         raise RegistrationError(
             f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
         )
-    policy = _firing_policy(trigger)
-    cooldown = trigger.cooldown
-    if cooldown is None and isinstance(policy, _WhileTrue):
-        cooldown = policy.cooldown
     return TriggerReg(
         id=trigger.id,
         subscription=subscription,
@@ -231,8 +249,8 @@ def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
         predicate=trigger.when,
         starts=trigger.start.kind,
         input_builder=trigger.input,
-        policy=policy,
-        cooldown=cooldown or _Logical(0),
+        policy=trigger.firing_policy,
+        cooldown=trigger.effective_cooldown,
     )
 
 
@@ -245,7 +263,7 @@ def _fixed_factory[T](body: T) -> Callable[[], T]:
     return _factory
 
 
-def _build_body(producer: _Producer[Any, Any]) -> Callable[..., AsyncIterator[Any]]:
+def _build_body(producer: _Producer[Any, Any]) -> Body[Any, Any]:
     try:
         return producer.body_for_run()
     except Exception as exc:  # noqa: BLE001 — author code can raise anything; Producer kinds that fail construction become a RegistrationError naming the kind
@@ -273,8 +291,7 @@ def _refuse_unless_event_schema(kind: str, schema: type[Any]) -> None:
         )
 
 
-def _producer_kind_reg(producer: _Producer[Any, Any]) -> ProducerKindReg:
-    body = _build_body(producer)
+def _refuse_unless_registrable(producer: _Producer[Any, Any]) -> None:
     kind = str(producer.kind)
     if _is_reserved(kind):
         raise RegistrationError(
@@ -283,8 +300,13 @@ def _producer_kind_reg(producer: _Producer[Any, Any]) -> ProducerKindReg:
         )
     for schema in producer.emits:
         _refuse_unless_event_schema(kind, schema)
+
+
+def _producer_kind_reg(producer: _Producer[Any, Any]) -> ProducerKindReg:
+    _refuse_unless_registrable(producer)
+    body = _build_body(producer)
     return ProducerKindReg(
-        kind=kind,
+        kind=str(producer.kind),
         schemas={schema.__name__: (schema, producer.schema_version) for schema in producer.emits},
         factory=_fixed_factory(body),
         deterministic=producer.deterministic,
