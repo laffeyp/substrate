@@ -34,19 +34,13 @@ A frozen arrangement of the parts: which Producers run, the Views, Triggers and 
 
 The constructor refuses two Producers that derive one kind, and two Triggers or Routes that derive one id. A Topology with an initial Producer is refused also for a Trigger that starts an undeclared Producer, and for a Trigger or Route on an event no Producer emits. One without an initial Producer is a part for another to include; `validate()`, which every run calls, refuses it with a `RegistrationError`.
 
-Deprecated: `external`, for which `input_producer` declares a Producer; `as_fragment()`, for which `includes` takes the Topology itself; `to_registration()` and `describe(registration)`, for which a Topology's own parts and `manifest(bodies_for_run())` serve.
+`bodies_for_run()` gives the body of each Producer by its kind, and `manifest(bodies)` the `TopologyManifest` that a run records in `RunStarted`. A test reads the parts themselves: `topology.producers`, `topology.triggers` and the rest, and fires a Trigger with its own `when` and `input`.
+
+Deprecated: `external`, for which `input_producer` declares a Producer; `as_fragment()`, for which `includes` takes the Topology itself.
 
 ### `TopologyBuilder`
 
 Deprecated: extend `Topology`, or call it with its parts. Collects the parts one at a time; `build()` creates the `Topology`.
-
-### `Registration`
-
-```python
-Topology.to_registration() -> Registration
-```
-
-Deprecated: read the parts of the Topology. A second form of a Topology that no run reads: `producer_kinds` and `views` by name, `triggers`, `routes` and `initials` in order, `termination`, `baseline`, `external_kinds` and whether any Trigger has a wall-clock cooldown.
 
 ### `Producer`
 

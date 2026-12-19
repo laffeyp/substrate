@@ -74,7 +74,6 @@ from .record.record_reader import (
     resolve_blob_payload,
 )
 from .producer.producer import Budget, Cap, Producer
-from .topology.registration import Registration
 from .route import Route, Slot
 from .bus.phase import RunStatus
 from .termination.policy import Decision, TerminationPolicy, quiescence
@@ -138,7 +137,6 @@ del _dist_version, PackageNotFoundError
 __all__ = [
     "Topology",
     "TopologyBuilder",
-    "Registration",
     "Producer",
     "Event",
     "Bus",
