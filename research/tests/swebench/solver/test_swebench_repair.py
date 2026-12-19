@@ -10,9 +10,9 @@ from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.topologies.best_of_n import Verdict, best_of_n_fragment
+from substrate.topologies.best_of_n import Verdict, best_of_n_topology
 from research.swebench.solver.records import AppliedPatch
 from research.swebench.solver.repair import (
     repair_drafter_factory,
@@ -39,7 +39,7 @@ def _fixture_repo(tmp_path: Path) -> str:
 
 
 def _topology(responders: list, *, max_rounds: int, base: str) -> Topology:
-    frag = best_of_n_fragment(
+    rounds = best_of_n_topology(
         n=1,
         max_rounds=max_rounds,
         draft_body=repair_drafter_factory(
@@ -49,15 +49,13 @@ def _topology(responders: list, *, max_rounds: int, base: str) -> Topology:
         validator_emits=(Verdict, AppliedPatch),
     )
     return Topology(
-        producers=frag.producers,
-        views=frag.views,
-        triggers=frag.triggers,
-        initial=(Initial(frag.producers[0], None),),
+        initial=(Initial(rounds.producers[0], None),),
         termination=any_of(
             threshold_count("Solved", 1),
             threshold_count("Exhausted", 1),
             quiescence(),
         ),
+        includes=(rounds,),
     )
 
 
