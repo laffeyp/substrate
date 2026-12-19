@@ -85,8 +85,8 @@
 | remove | deletes an old place once nothing imports it | the file removed, and at most one other |
 | docstring | replaces a module docstring with one plain sentence | at most two files |
 
-- [ ] **B4.** Write the deck file: inventory, the card table (number, slug, kind, files, prerequisites), coverage (every instance to its card), settlements with their grounds.
-- [ ] **B5.** Settle only what the plan leaves to execution (private module names within a part, card order, pass-3 APIs) on the directions, the plan and sdd-kit-3, and record it. Never choose where a module goes; if the plan does not say, stop and report it to the supervisor.
+- [ ] **B4.** Write the deck file: inventory, the card table (number, slug, kind, files, prerequisites), coverage (every instance to its card), gaps in the plan that were filled, each with its ground.
+- [ ] **B5.** Execute the plan. Fill only the gaps it leaves to execution (private module names within a part, card order, pass-3 APIs) on the directions, the plan and sdd-kit-3, and record it. Never choose where a module goes; if the plan does not say, stop and report it to the supervisor.
 
 ## C — Check each card (each writer)
 
@@ -163,7 +163,7 @@ The supervisor gives each agent the brief below, filled in. Nothing else.
 > Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
 > You are a card-writing supervisor for pass N of a refactor of the Python library `substrate`. Repository: `<path>` at `<commit>`. Your files: `<folders, with count>`. Your card numbers: `<block>`. Your deck file: `pass-N/DECK-<group>.md`.
 > Rules: checklist K of `PROCESS-…-r5.md`. No source edits, no commits, no `process/BLACKBOARD.md`. Apply no card to any copy of the tree.
-> Read in full first: the directions, the plan (pass N), this checklist (K, A, B, C), all of `sdd-kit-3/` except `_prior-2026-10-29/` (direction 18), `pass-N/CHUNKS.md`, the settlements of the pass's earlier decks, and every earlier card that changes a file you change. Then all your files, in full.
+> Read in full first: the directions, the plan (pass N), this checklist (K, A, B, C), all of `sdd-kit-3/` except `_prior-2026-10-29/` (direction 18), `pass-N/CHUNKS.md`, the gaps filled in the pass's earlier decks, and every earlier card that changes a file you change. Then all your files, in full.
 > Every function, class and test you write in a card meets rules 11 to 21 and looks like their right examples; name in the card the existing parts it uses (rule 12).
 > Work A, B and C for your files. Report: cards written, instances found, cross-package items, anything not done.
 

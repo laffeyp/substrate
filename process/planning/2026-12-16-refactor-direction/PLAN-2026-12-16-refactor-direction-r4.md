@@ -343,12 +343,12 @@ Direction 27. Every class shows its own constructor, and no `@dataclass` is left
 
 ## Settled, not open
 
-The plan leaves no question for the Architect. Every choice inside a pass is settled by the card-writing supervisor on the three grounds of `sdd-kit-3/AGENTS.md` "Resolve-and-record":
+The plan leaves no question for the Architect. The plan fixes the work. Where it leaves a gap, the card-writing supervisor fills it on the three grounds of `sdd-kit-3/AGENTS.md` "Resolve-and-record":
 - the Architect's comments;
 - the kit and SDD practice;
 - engineering standards with a named source.
 
-Each settlement is recorded in the pass's deck files, `pass-N/DECK-<group>.md`. Module placement is not among them: where every module goes is fixed in this plan from the established layout, and a card writer carries it out without choosing. The writer settles only what the plan leaves to execution: exact names of private modules within a part, the order of cards, and the APIs of the new forms in pass 3.
+Each gap filled is recorded in the pass's deck files, `pass-N/DECK-<group>.md`. Module placement is not among them: where every module goes is fixed in this plan from the established layout, and a card writer carries it out without choosing. The writer fills only the gaps the plan leaves to execution: exact names of private modules within a part, the order of cards, and the APIs of the new forms in pass 3.
 
 **Comment 31, the form of a topology: settled.**
 - **A topology is a named class.** `class SessionTopology(Topology)` takes typed constructor parameters and assembles its parts as fields. It holds every part, the Bus included, and runs itself: `SessionTopology(config).run()` (comments 3 and 5).

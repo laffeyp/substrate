@@ -42,6 +42,7 @@ A summary of these documents is not the documents. A session whose context was s
 
 ## Rules that hold in every pass
 
+- The work is the execution of the plan. Where the plan has a gap, the gap is filled and recorded as a gap. A report says which of the two it describes.
 - Nothing starts without the Architect's approval: not the card-writing (P1), not the build (P2). A push, a merge to `main` or a release needs its own approval.
 - A question is answered before any command runs, and the answer is the whole reply.
 - Nothing is added that the directions, the plan or the Architect did not ask for. No other product is a source for what a part is.
