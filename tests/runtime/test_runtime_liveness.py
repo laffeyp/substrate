@@ -16,15 +16,14 @@ from substrate.event.kinds import PRODUCER_FAILED, PRODUCER_STARTED
 from substrate.event import Event, ProducerRef, Subscription
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
+from substrate.bus.phase import RunPhase, RunStatus
 from substrate.exceptions import RegistrationError
-from substrate.topology.registration import Budget, Cap
 from substrate.trigger import PerEvent
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Budget, Cap, Producer
 from substrate.trigger import Trigger
 from substrate.event.lifecycle import RunFailureReason
-from substrate.runtime.run_result import RunPhase, RunStatus
 
 
 class Start(Struct, frozen=True):
@@ -110,7 +109,7 @@ async def test_event_counts_stops_a_producer_at_its_cap(tmp_path: Path) -> None:
     }
 
 
-def test_a_factory_that_raises_is_refused_at_registration() -> None:
+def test_a_factory_that_raises_is_refused_before_the_run() -> None:
     def broken() -> Any:
         raise OSError("no socket at build time")
 
@@ -122,7 +121,7 @@ def test_a_factory_that_raises_is_refused_at_registration() -> None:
     )
 
     with pytest.raises(RegistrationError, match="no socket at build time"):
-        topo.to_registration()
+        topo.bodies_for_run()
 
 
 def test_one_subscription_rule() -> None:

@@ -61,7 +61,7 @@ def test_empty_view_subscription_rejected():
         initial=(Initial(count_three_producer, None),),
     )
     with pytest.raises(RegistrationError, match="subscription is empty"):
-        topology.to_registration()
+        topology.validate()
 
 
 async def test_finalisation_payload_flows_to_record_and_result(tmp_path):
