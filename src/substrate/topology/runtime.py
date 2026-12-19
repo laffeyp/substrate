@@ -18,7 +18,7 @@ import msgspec
 from msgspec import UNSET
 from ulid import ULID
 
-from ..bus.phase import RunPhase
+from ..bus.phase import RunPhase, RunStatus
 from ..bus.resolution import Emission, ExternalEmission
 from ..event import Event
 from ..event.kinds import VOCAB_VERSION
@@ -39,9 +39,9 @@ from ..record.record_reader import hot_segment, recover_and_read, recover_open_s
 from ..record.record_writer import FsyncPolicy, Interval, RecordWriter
 from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..runtime.external_event import ExternalEvent
-from ..runtime.run_result import CURRENT_RUNTIME, RunResult, RunStatus
 from ..termination.terminator import Terminator
 from ..utils import describe_error
+from .run_result import CURRENT_RUNTIME, RunResult
 from .run_start import initial_start, restore_run
 
 if TYPE_CHECKING:

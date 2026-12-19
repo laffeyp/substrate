@@ -23,8 +23,8 @@ from ...event.kinds import (
     TRIGGER_FIRED,
     is_reserved,
 )
+from ...bus.phase import RunStatus
 from ...event.lifecycle import RunFailureReason, TriggerFired
-from ...runtime.run_result import RunStatus
 from ...termination.policy import Decision
 from ..read_model import Record
 
