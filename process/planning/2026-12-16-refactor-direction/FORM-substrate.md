@@ -91,6 +91,7 @@ src/substrate/
     definition.py
     join.py
     registration.py
+    topology.py
   record/
     __init__.py
     blobstore.py
