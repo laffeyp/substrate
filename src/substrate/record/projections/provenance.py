@@ -10,10 +10,18 @@ from typing import Any
 
 import msgspec
 
+from ...bus.dispatch import Dispatch
 from ...event import Event
 from ...event.kinds import is_reserved
 from ...exceptions import ProducerNotFoundError, SequenceOutOfRangeError
-from ...view.view import View, ViewShape
+from ...view.standard import (
+    BufferView,
+    KindBuffer,
+    KindCount,
+    PerKindLatest,
+    StartedCompletedCounts,
+)
+from ...view.view import View
 from ..read_model import Explanation, Record
 
 
@@ -43,7 +51,7 @@ def trace_ancestry(
 def view_at(
     record: Record | Path | str | Iterable[dict[str, Any]],
     seq: int,
-    view: View[Any] | ViewShape,
+    view: View[Any] | BufferView | KindBuffer | KindCount | PerKindLatest | StartedCompletedCounts,
 ) -> object:
     rec = Record.of(record)
     max_seq = max((int(e["seq"]) for e in rec.events_raw() if "seq" in e), default=-1)
@@ -52,11 +60,11 @@ def view_at(
             f"seq {seq} is outside the record [0, {max_seq}] (view_at fidelity, §14)"
         )
     folded = view.for_new_run() if isinstance(view, View) else view
-    subscription = folded.subscription
+    dispatch = Dispatch((folded,), producers_of=lambda listener: listener.producers)
     for event in rec.events():
         if event.seq > seq:
             break
-        if subscription.matches(event):
+        if dispatch.parts_reached_by(event):
             folded.update(event)
     return folded.value()
 

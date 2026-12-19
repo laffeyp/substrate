@@ -12,7 +12,7 @@ from typing import Any
 
 import msgspec
 
-from ..event import Event, Subscription
+from ..event import Event
 from ..event.kinds import (
     PRODUCER_CANCELLED,
     PRODUCER_COMPLETED,
@@ -33,9 +33,10 @@ from .view import View, ViewName
 
 class BufferView:
     deterministic = True
+    kinds: frozenset[str] = frozenset()
 
     def __init__(self, producer: str) -> None:
-        self.subscription = Subscription(producers=frozenset({producer}))
+        self.producers = frozenset({producer})
         self._items: list[Any] = []
 
     def update(self, event: Event) -> None:
@@ -47,9 +48,10 @@ class BufferView:
 
 class KindBuffer:
     deterministic = True
+    producers: frozenset[str] = frozenset()
 
     def __init__(self, kind: str) -> None:
-        self.subscription = Subscription(kinds=frozenset({kind}))
+        self.kinds = frozenset({kind})
         self._items: list[Any] = []
 
     def update(self, event: Event) -> None:
@@ -61,9 +63,10 @@ class KindBuffer:
 
 class KindCount:
     deterministic = True
+    producers: frozenset[str] = frozenset()
 
     def __init__(self, kind: str) -> None:
-        self.subscription = Subscription(kinds=frozenset({kind}))
+        self.kinds = frozenset({kind})
         self._n = 0
 
     def update(self, event: Event) -> None:
@@ -75,9 +78,10 @@ class KindCount:
 
 class PerKindLatest:
     deterministic = True
+    producers: frozenset[str] = frozenset()
 
     def __init__(self, kind: str) -> None:
-        self.subscription = Subscription(kinds=frozenset({kind}))
+        self.kinds = frozenset({kind})
         self._latest: Any = None
 
     def update(self, event: Event) -> None:
@@ -89,18 +93,10 @@ class PerKindLatest:
 
 class StartedCompletedCounts:
     deterministic = True
+    kinds = frozenset({PRODUCER_STARTED, PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_CANCELLED})
+    producers: frozenset[str] = frozenset()
 
     def __init__(self) -> None:
-        self.subscription = Subscription(
-            kinds=frozenset(
-                {
-                    PRODUCER_STARTED,
-                    PRODUCER_COMPLETED,
-                    PRODUCER_FAILED,
-                    PRODUCER_CANCELLED,
-                }
-            )
-        )
         self._started: dict[str, int] = {}
         self._ended: dict[str, int] = {}
 
