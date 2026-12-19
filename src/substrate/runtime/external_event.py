@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""An application event from outside the run: injected, given on resume, or appended at rest."""
+"""An event from outside a run, the deprecated form that an input Producer replaces."""
 
 from __future__ import annotations
 
@@ -12,6 +12,12 @@ from typing import Any, Literal
 import msgspec
 from ulid import ULID
 
+from ..bus.resolution import (
+    ExternalEmission,
+    ResolvedEvent,
+    resolve_external,
+    resolve_lifecycle,
+)
 from ..encoding import SafeCanonical, try_canonical
 from ..event import Event
 from ..event.kinds import (
@@ -21,7 +27,6 @@ from ..event.kinds import (
     TERMINATION_MATCHED,
     VOCAB_VERSION,
     is_reserved,
-    lifecycle_schema,
 )
 from ..event.lifecycle import RunStarted, TerminationMatched
 from ..exceptions import RegistrationError
@@ -30,7 +35,6 @@ from ..record.record_reader import hot_segment, recover_and_read, resolve_blob_p
 from ..record.record_writer import RecordWriter
 from ..termination.policy import Decision
 from .exceptions import RecordNotAtRestError as RecordNotAtRestError
-from .payload_resolution import ResolvedEvent, offload_payload, resolve_lifecycle
 
 
 _ENTRY_LABEL = {
@@ -40,9 +44,6 @@ _ENTRY_LABEL = {
 }
 
 
-# NOTE: This is also an odd confusion of the concept... Producers produce events... there is no need
-# to make up an external event class outside of the core Topology. It should be a standard producer
-# kind.
 @dataclass(frozen=True)
 class ExternalEvent:
     event: Any
@@ -138,14 +139,7 @@ def append_at_rest(record_root: str | Path, event: object) -> int:
         first_seq = recorded[-1].seq + 1
         record = RecordWriter(root, resume=True)
         try:
-            recorded_payload, live_payload = offload_payload(record, canonical)
-            added = ResolvedEvent(
-                kind=external.kind,
-                schema=lifecycle_schema(external.kind),
-                producer=None,
-                recorded_payload=recorded_payload,
-                live_payload=live_payload,
-            )
+            added = resolve_external(record, ExternalEmission(external.kind, canonical))
             for seq, resolved in enumerate([*opening, added, pause], start=first_seq):
                 record.append(resolved.recorded_event(seq, time.time()))
         finally:
