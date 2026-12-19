@@ -15,9 +15,9 @@ from ...producer.failure import on_failure
 from ...models.deterministic_responder import DeterministicResponder
 from ...models.ollama.responder import OllamaResponder
 from ...models.model_call import Responder, ModelRequest
-from ...topology.definition import Initial, Topology
+from ...topology.topology import Initial, Topology
 
-from ..best_of_n import best_of_n_fragment
+from ..best_of_n import best_of_n_topology
 from ..best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
@@ -106,7 +106,7 @@ def coding_flow_topology(
     deterministic: bool = False,
 ) -> Topology:
     job = task or kvstore_task()
-    frag = best_of_n_fragment(
+    rounds = best_of_n_topology(
         n=n,
         max_rounds=max_rounds,
         draft_body=_drafter_body(job, responders),
@@ -114,17 +114,15 @@ def coding_flow_topology(
         judge_body=_judge_body(n, max_rounds),
         deterministic=deterministic,
     )
-    seeder = frag.producers[0]
+    seeder = rounds.producers[0]
     return Topology(
-        producers=frag.producers,
-        views=frag.views,
-        triggers=frag.triggers,
         initial=(Initial(seeder, None),),
         termination=any_of(
             threshold_count("Solved", 1),
             threshold_count("Exhausted", 1),
             quiescence(),
         ),
+        includes=(rounds,),
     )
 
 

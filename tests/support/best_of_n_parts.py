@@ -5,10 +5,10 @@
 from collections.abc import AsyncIterator
 from typing import Any
 
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
-from substrate.topologies.best_of_n import Candidate, Verdict, best_of_n_fragment
+from substrate.topologies.best_of_n import Candidate, Verdict, best_of_n_topology
 
 
 def draft_factory(good_from_round: int):  # type: ignore[no-untyped-def]
@@ -48,7 +48,7 @@ def topology(
     validate_factory: Any,
     validator_schemas: list[type] | None = None,
 ) -> Topology:
-    frag = best_of_n_fragment(
+    rounds = best_of_n_topology(
         n=n,
         max_rounds=max_rounds,
         draft_body=draft_factory(),
@@ -56,13 +56,11 @@ def topology(
         validator_emits=tuple(validator_schemas or [Verdict]),
     )
     return Topology(
-        producers=frag.producers,
-        views=frag.views,
-        triggers=frag.triggers,
-        initial=(Initial(frag.producers[0], None),),
+        initial=(Initial(rounds.producers[0], None),),
         termination=any_of(
             threshold_count("Solved", 1),
             threshold_count("Exhausted", 1),
             quiescence(),
         ),
+        includes=(rounds,),
     )
