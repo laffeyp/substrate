@@ -11,7 +11,7 @@ import pytest
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.runtime.run_result import CURRENT_RUNTIME, current_record_root
+from substrate.topology.run_result import CURRENT_RUNTIME, current_record_root
 from tests.support.tool_loop import scripted_loop
 from substrate.tools.tool import Tool, ToolContext
 

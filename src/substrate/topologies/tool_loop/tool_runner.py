@@ -25,7 +25,7 @@ from substrate.tools.tool_arguments import (
 from substrate.tools.utils import resolve_path
 from substrate.encoding import canonical_bytes
 from substrate.utils import describe_error
-from substrate.runtime.run_result import CURRENT_RUNTIME, current_record_root
+from substrate.topology.run_result import CURRENT_RUNTIME, current_record_root
 
 _MAX_RESULT_BYTES = 48_000
 
