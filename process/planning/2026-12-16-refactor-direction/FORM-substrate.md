@@ -64,6 +64,7 @@ src/substrate/
   predicate/
     __init__.py
     definition.py
+    predicate.py
   trigger/
     __init__.py
     context.py
