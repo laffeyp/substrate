@@ -103,6 +103,18 @@ def test_started_and_ended_instances_are_counted_by_producer_kind():
     assert counts.ended == {"scout": 1, "judge": 1}
 
 
+def test_counts_already_read_do_not_change_with_later_events():
+    view = started_completed_counts()
+    start = _event(ProducerStarted(producer=ProducerRef(kind="scout", instance="01S")))
+    view.update(start)
+    read = view.value()
+
+    view.update(start)
+
+    assert read.started == {"scout": 1}
+    assert view.value().started == {"scout": 2}
+
+
 @pytest.mark.parametrize(
     ("view", "name"),
     [

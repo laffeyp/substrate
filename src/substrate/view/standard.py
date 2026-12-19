@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
@@ -134,10 +134,11 @@ def _append_event(events: list[Event], event: Event) -> list[Event]:
 
 
 def _count_instance(counts: InstanceCounts, event: Event) -> InstanceCounts:
-    instance = Counter([msgspec.to_builtins(event.payload)["producer"]["kind"]])
-    if event.kind == PRODUCER_STARTED:
-        return replace(counts, started=counts.started + instance)
-    return replace(counts, ended=counts.ended + instance)
+    payload = event.payload
+    built = payload if isinstance(payload, dict) else msgspec.to_builtins(payload)
+    counted = counts.started if event.kind == PRODUCER_STARTED else counts.ended
+    counted[built["producer"]["kind"]] += 1
+    return counts
 
 
 def kind_buffer[E: msgspec.Struct](of: type[E], name: StrEnum | None = None) -> View[tuple[E, ...]]:
@@ -191,7 +192,7 @@ def started_completed_counts(name: StrEnum | None = None) -> View[InstanceCounts
     return View(
         _view_name("started-completed-counts", name),
         InstanceCounts,
-        lambda counts: counts,
+        lambda counts: InstanceCounts(counts.started.copy(), counts.ended.copy()),
         on=(ProducerStarted, ProducerCompleted, ProducerFailed, ProducerCancelled),
         fold=_count_instance,
     )
