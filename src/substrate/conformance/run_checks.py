@@ -81,7 +81,6 @@ async def check_1_retry_enrichment(root: Path) -> CheckResult:
         triggers=(on_fail,),
         initial=(Initial(failing_p, None),),
         termination=quiescence(),
-        external=(ProducerFailed,),
     )
     await topo.run(root)
     envs = list(read_record(root))

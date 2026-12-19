@@ -74,7 +74,6 @@ def _park_on_cancel_topo() -> Topology:
             ),
             quiescence(),
         ),
-        external=(ProducerCancelled,),
     )
 
 
