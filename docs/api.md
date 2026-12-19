@@ -22,15 +22,23 @@ The sections follow the README's nouns: the nine ideas a topology is built from,
 ### `Topology`
 
 ```python
-Topology(producers, views=(), triggers=(), routes=(), initial=(), termination=None,
-         baseline={}, external=())
+Topology(producers=(), views=(), triggers=(), routes=(), initial=(), termination=None,
+         baseline={}, external=(), includes=())
 ```
 
-A frozen declaration of which Producers run and what connects them: Views, Triggers, Routes, the initial Producers and the TerminationPolicy. The constructor refuses a malformed arrangement before any run: two Producers that derive one kind, a Trigger that starts an undeclared Producer, a Trigger or Route on an event no Producer emits (declare events that arrive from outside in `external`), or no initial Producer. `Runtime.run` takes a Topology. `to_registration()` lowers it to the structure the runtime drives, `describe(registration)` gives the `TopologyManifest` that the run records in `RunStarted`, and `as_fragment()` returns the arrangement without its initials and termination, for composing.
+A frozen arrangement of the parts: which Producers run, the Views, Triggers and Routes that connect them, the initial Producers and the TerminationPolicy. Its `bus` is the `Bus` that joins them. A topology of one's own is a class that extends `Topology` and gives its parts to `super().__init__`.
+
+`await topology.run(record_root, name=None, persistent=False, **options)` runs it into a fresh record at `record_root` and returns a `RunResult`. One Topology can be run many times. `await topology.resume(record_root, initial)` goes on with a run that a `pause_await_input` policy paused, by starting the Producer of `initial`, such as one that `input_producer` makes; the policy is first asked when that Producer has emitted an event or ended. A run to be resumed is started with `persistent=True`. The options of both are those of `Runtime`: `fsync`, `admission`, `budget_us`, `hysteresis_k`, `writer_stats` and `diagnostics`.
+
+`includes` takes other Topologies and adds their Producers, Views, Triggers, Routes and external types to this one; their initial Producers, policy and baseline are left out. `namespaced(member)` returns a copy to include, with the enum member's value before the name of every Producer, View, Trigger, Route and Slot and with the same three left out, so that two copies can be included in one.
+
+The constructor refuses two Producers that derive one kind, and two Triggers or Routes that derive one id. A Topology with an initial Producer is refused also for a Trigger that starts an undeclared Producer, and for a Trigger or Route on an event no Producer emits. One without an initial Producer is a part for another to include; `validate()`, which every run calls, refuses it with a `RegistrationError`.
+
+Deprecated: `external`, for which `input_producer` declares a Producer; `as_fragment()`, for which `includes` takes the Topology itself; `to_registration()` and `describe(registration)`, for which a Topology's own parts and `manifest(bodies_for_run())` serve.
 
 ### `TopologyBuilder`
 
-Collect typed topology declarations incrementally. Call `build()` to create and validate a `Topology`.
+Deprecated: extend `Topology`, or call it with its parts. Collects the parts one at a time; `build()` creates the `Topology`.
 
 ### `Registration`
 
@@ -38,7 +46,7 @@ Collect typed topology declarations incrementally. Call `build()` to create and 
 Topology.to_registration() -> Registration
 ```
 
-What `Topology.to_registration()` returns and the runtime reads: `producer_kinds` and `views` by name, `triggers`, `routes` and `initials` in registration order, `termination`, `baseline`, `external_kinds` and whether any Trigger has a wall-clock cooldown. A test calls `to_registration()` to read which Producers and Triggers a topology registers, and to fire one Trigger's predicate and input directly.
+Deprecated: read the parts of the Topology. A second form of a Topology that no run reads: `producer_kinds` and `views` by name, `triggers`, `routes` and `initials` in order, `termination`, `baseline`, `external_kinds` and whether any Trigger has a wall-clock cooldown.
 
 ### `Producer`
 
@@ -60,10 +68,10 @@ One typed, immutable record of the Bus, persisted as one frame. `seq` is its pla
 ### `Bus`
 
 ```python
-Bus(reg, record, runtime, *, budget_us, hysteresis_k, admission_bound, poll_s, diagnostics=None)
+Bus(producers, views=(), triggers=(), routes=())
 ```
 
-The ordered, single-writer log of Events for one run: admission, the sequence counter, the append cycle and the write to the run record. Only Producers write to it, through admission. A `Runtime` makes one Bus per run; application code reads the log through a View, a `Record` or `attach`, and does not construct a Bus.
+The part that joins the Producers, which write to it, to the Views, Triggers and Routes, which it gives each event. A Topology makes its own and holds it as `topology.bus`. Each run opens it: the open Bus is the ordered, single-writer log of Events for that run, with its admission, its sequence counter, its staged messages and its append cycle. Application code reads the log through a View, a `Record` or `attach`, and does not construct a Bus.
 
 ### `View`
 
@@ -118,7 +126,9 @@ Runtime(record_root, *, persistent=False, fsync=Interval(100), admission=1024,
         budget_us=100, hysteresis_k=3, writer_stats=False, diagnostics=False)
 ```
 
-Executes one topology and writes one run record at `record_root`. A Runtime is single-use. `await runtime.run(topology, name=None)` runs the topology to a fresh record and returns a `RunResult`. `await runtime.resume(topology, resume_event=...)` continues a run that a `pause_await_input` policy paused; it requires `persistent=True` and an event that passes the same check as `ExternalEvent`. On a live run, `inject_event(event)` appends an application event from outside any Producer, `cancel_producer(instance)` cancels one live Producer, `live_instances()` lists them, `is_running()` reports liveness and `loop` is the event loop the run drives.
+The machinery under `Topology.run`: it executes one topology and writes one run record at `record_root`. A Runtime is single-use. Code makes one itself to reach a run while it goes on. `start_producer(initial)` starts a declared Producer from outside the run, such as one that `input_producer` makes; `cancel_producer(instance)` cancels one live Producer, `live_instances()` lists them, `is_running()` reports liveness and `loop` is the event loop the run drives. From another thread, call the first two through `loop.call_soon_threadsafe`.
+
+Deprecated: `await runtime.run(topology, name=None)` as the way to run a topology; use `Topology.run`. `await runtime.resume(topology, resume_event=...)`; use `Topology.resume`. `inject_event(event)`; use `start_producer`.
 
 ### `ExternalEvent`
 
@@ -126,7 +136,7 @@ Executes one topology and writes one run record at `record_root`. A Runtime is s
 ExternalEvent(event, entry)
 ```
 
-An application event arriving from outside the topology, and the one check it must pass. `entry` names the door it used: `"resume"` (`Runtime.resume`), `"inject"` (`Runtime.inject_event`) or `"at_rest"` (appending to a record whose run is paused and has no live writer). All three refuse an event whose kind is in the reserved `substrate.` namespace and a payload outside the canonical type whitelist, each by raising `RegistrationError`. The frame on disk is the same whichever door was used: `producer` null, schema `<kind>@<lifecycle version>`.
+Deprecated: use `input_producer`. An application event arriving from outside the topology, and the one check it must pass. `entry` names the door it used: `"resume"` (`Runtime.resume`), `"inject"` (`Runtime.inject_event`) or `"at_rest"` (appending to a record whose run is paused and has no live writer). All three refuse an event whose kind is in the reserved `substrate.` namespace and a payload outside the canonical type whitelist, each by raising `RegistrationError`. The frame on disk is the same whichever door was used: `producer` null, schema `<kind>@<lifecycle version>`.
 
 ### `append_at_rest`
 
@@ -134,7 +144,7 @@ An application event arriving from outside the topology, and the one check it mu
 append_at_rest(record_root, event) -> int
 ```
 
-Append an application event to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event's frame. The event passes the `ExternalEvent` check (`entry="at_rest"`). It takes the record's lock first, so it never overlaps a Runtime. After a pause it writes the event and restates the pause. After a `RunFinalised` it writes the next run's `RunStarted`, the event and a pause. Raises `RecordNotAtRestError` when there is no record, the record has no frames, or its last frame is neither a pause nor `RunFinalised`.
+Deprecated: use `Topology.resume` with an `input_producer`. Append an application event to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event's frame. The event passes the `ExternalEvent` check (`entry="at_rest"`). It takes the record's lock first, so it never overlaps a Runtime. After a pause it writes the event and restates the pause. After a `RunFinalised` it writes the next run's `RunStarted`, the event and a pause. Raises `RecordNotAtRestError` when there is no record, the record has no frames, or its last frame is neither a pause nor `RunFinalised`.
 
 ### `RunResult`
 
@@ -142,7 +152,7 @@ Append an application event to a record whose run is paused or finalised and tha
 RunResult(run_id, record_root, status, final_event, elapsed_seconds, finalisation_payload)
 ```
 
-What `Runtime.run` and `Runtime.resume` return: the run's id, where its record lives, its `status`, the last `Event`, the elapsed seconds and the policy's finalisation payload. `status` is `RunStatus.FINALISED`, `PAUSED` or `FAILED`; `final_event` is the last Event on the Bus, or `None`.
+What `Topology.run` and `Topology.resume` return: the run's id, where its record lives, its `status`, the last `Event`, the elapsed seconds and the policy's finalisation payload. `status` is `RunStatus.FINALISED`, `PAUSED` or `FAILED`; `final_event` is the last Event on the Bus, or `None`.
 
 ### `current_record_root`
 
@@ -166,7 +176,7 @@ A run's state as a string enum: `str(RunStatus.FINALISED)` is `"finalised"`, so 
 Decision.CONTINUE | Decision.FINALISE_RUN | Decision.CANCEL_OTHERS | Decision.PAUSE_AWAIT_INPUT
 ```
 
-The verdict a TerminationPolicy returns each cycle. `CONTINUE` does nothing. `FINALISE_RUN` ends the run. `CANCEL_OTHERS` cancels every live Producer except the one that emitted the event just appended, and the run goes on. `PAUSE_AWAIT_INPUT` halts the run in a state `Runtime.resume` can continue.
+The verdict a TerminationPolicy returns each cycle. `CONTINUE` does nothing. `FINALISE_RUN` ends the run. `CANCEL_OTHERS` cancels every live Producer except the one that emitted the event just appended, and the run goes on. `PAUSE_AWAIT_INPUT` halts the run in a state `Topology.resume` can continue.
 
 ## Views
 
@@ -302,7 +312,7 @@ Finalise when the event just appended is of `kind`.
 pause_await_input(when, resume_condition) -> TerminationPolicy
 ```
 
-When `when(term_context)` holds, pause the run and record `resume_condition`, a description of what the resuming event must be. `Runtime.resume` continues it.
+When `when(term_context)` holds, pause the run and record `resume_condition`, a description of what the resuming event must be. `Topology.resume` continues it.
 
 ### `quiescence`
 
@@ -322,13 +332,38 @@ Finalise once `n` events of `kind` have been appended.
 
 ## Composition
 
+### `input_producer`
+
+```python
+input_producer(*emits, name=None) -> Producer
+```
+
+A Producer through which events from outside a run reach its Bus. It yields the event it is started with: `runtime.start_producer(Initial(messages, Message(...)))` during a run, or `topology.resume(record_root, Initial(messages, Message(...)))` after a pause. `emits` lists the Struct types that may come from outside, and an event of another type is recorded as invalid, like that of any Producer. Its kind derives from them (`input-message`) unless `name` pins it.
+
+### `topology_producer`
+
+```python
+topology_producer(topology, exports, *, record_root, key=None, name=None, deterministic=False)
+    -> Producer
+```
+
+A Producer whose body runs `topology` into a record of its own and yields the events that cross to the outer Bus. `exports` is a tuple of `Export`s; an inner event that none of them names does not cross. `record_root` is a function from the Producer's input to the place of the inner record, so the outer `TriggerFired`, which records that input, always says where the inner run is. If the inner run fails, the outer record keeps one `ProducerFailed` carrying the inner run id (`EmbeddedRunFailedError`), and the inner record stays complete at its own root.
+
+### `Export`
+
+```python
+Export(inner, outer, translate)
+```
+
+One kind of event that crosses from an inner run: the Struct type `inner` on the inner Bus, the Struct type `outer` on the outer one, and the function `translate` from an event of the first to one of the second. `inner` may be a lifecycle event, such as `substrate.event.lifecycle.RunFinalised`.
+
 ### `Embedded`
 
 ```python
 Embedded.of(topology, emits, *, exports=None, default_export=None, inner_poll_ms=5, key=None, ...)
 ```
 
-A Producer whose body runs an inner Runtime at its own record root and exports only the mapped inner kinds onto the outer Bus. `Embedded.of` builds one from an inner topology. Inner `substrate.*` kinds never cross unless an export rule maps them, and unmapped application kinds never cross. The outer record keeps one `ProducerFailed` carrying the inner run id if the inner run does not finalise normally (`EmbeddedRunFailedError`), and the inner record stays complete at its own root.
+Deprecated: use `topology_producer`. A Producer whose body runs an inner Runtime at its own record root and exports only the mapped inner kinds onto the outer Bus. `Embedded.of` builds one from an inner topology. Inner `substrate.*` kinds never cross unless an export rule maps them, and unmapped application kinds never cross. The outer record keeps one `ProducerFailed` carrying the inner run id if the inner run does not finalise normally (`EmbeddedRunFailedError`), and the inner record stays complete at its own root.
 
 ### `EmbeddedInput`
 
@@ -336,7 +371,7 @@ A Producer whose body runs an inner Runtime at its own record root and exports o
 EmbeddedInput(inner_root)
 ```
 
-The typed input an Embedded Producer is fired with: the path of the inner record root. The outer `TriggerFired` records it, so the inner run is always citable from the outer record. Omitting it raises `InnerRootRequiredError`.
+Deprecated: use `topology_producer`, whose `record_root` reads the place from any input. The typed input an Embedded Producer is fired with: the path of the inner record root. The outer `TriggerFired` records it, so the inner run is always citable from the outer record. Omitting it raises `InnerRootRequiredError`.
 
 ### `embedded_substrate`
 
@@ -345,7 +380,7 @@ embedded_substrate(topology, *, exports=None, default_export=None, inner_poll_ms
     -> Callable[[input], AsyncIterator[event]]
 ```
 
-The `start` callable `Embedded` wraps: it runs `topology` as an inner substrate and yields the translated outer events. `exports` maps an inner event Struct to an outer Struct type, or to an `(outer_type, transform)` pair. An outer Producer may not emit a `substrate.*` kind, so the inner `RunFinalised` crosses only through `default_export`, an author-named carrier Struct.
+Deprecated: use `topology_producer`. The `start` callable `Embedded` wraps: it runs `topology` as an inner substrate and yields the translated outer events. `exports` maps an inner event Struct to an outer Struct type, or to an `(outer_type, transform)` pair. An outer Producer may not emit a `substrate.*` kind, so the inner `RunFinalised` crosses only through `default_export`, an author-named carrier Struct.
 
 ## Failure and home
 
@@ -617,7 +652,7 @@ The payload that says one Producer instance was cancelled, with the `cause` and 
 
 ### `Initial`
 
-A Producer and the input it starts with, listed in `Topology(initial=...)`; defined in `substrate.topology.definition`.
+A Producer and the input it starts with, listed in `Topology(initial=...)`; defined in `substrate.topology`.
 
 ### `Slot`
 
@@ -705,7 +740,7 @@ The size above which a payload's canonical encoding is written to the blob store
 Subscription(kinds=frozenset(), producers=frozenset())
 ```
 
-The event kinds and the Producer kinds or instances a View or Route listens to. `matches(event)` is true when the event's kind is listed or its producer's kind or instance is listed; `is_empty()` is true when neither set holds a name. Defined in `substrate.event`.
+Deprecated: what a View, a Trigger or a Route listens to is its own `on`. The event kinds and the Producer kinds or instances a View or Route listens to. `matches(event)` is true when the event's kind is listed or its producer's kind or instance is listed; `is_empty()` is true when neither set holds a name. Defined in `substrate.event`.
 
 ### `ViewName`
 
@@ -717,7 +752,7 @@ A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`).
 Fragment(producers=(), views=(), triggers=(), routes=())
 ```
 
-An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. `Topology.as_fragment()` returns one. Defined in `substrate.topology.definition`.
+Deprecated: use a `Topology` without an initial Producer, and `Topology(includes=...)`. An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. `Topology.as_fragment()` returns one. Defined in `substrate.topology`.
 
 ## Errors
 
@@ -785,7 +820,7 @@ A record has no terminal `RunFinalised`, for example because it was torn at some
 
 ### `RecordNotAtRestError`
 
-Appending to a record at rest found no record, or one whose last frame is not a pause. A run is live there, its writer died mid-run, or it finalised; nothing follows `RunFinalised`.
+Deprecated with `append_at_rest`. Appending to a record at rest found no record, or one whose last frame is not a pause. A run is live there, its writer died mid-run, or it finalised; nothing follows `RunFinalised`.
 
 ### `ReentrantAppendError`
 

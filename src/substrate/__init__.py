@@ -10,6 +10,8 @@ from .producer.exceptions import (
     InnerRootRequiredError,
 )
 from .producer.failure import on_failure
+from .producer.input_producer import input_producer
+from .producer.topology_producer import Export, topology_producer
 from .installation.home import substrate_home
 from .topology.join import Join
 from .bus import Bus
@@ -74,11 +76,12 @@ from .record.record_reader import (
 from .producer.producer import Budget, Cap, Producer
 from .topology.registration import Registration
 from .route import Route, Slot
-from .runtime.run_result import RunResult, RunStatus, current_record_root
-from .runtime.execution import Runtime
+from .bus.phase import RunStatus
 from .termination.policy import Decision, TerminationPolicy, quiescence
 from .topology.builder import TopologyBuilder
-from .topology.definition import Fragment, Initial, Topology
+from .topology.run_result import RunResult, current_record_root
+from .topology.runtime import Runtime
+from .topology.topology import Fragment, Initial, Topology
 from .trigger import Once, PerEvent, PerKey, Trigger, WhileTrue
 from .view.view import View, ViewName
 from .predicate.predicate import Predicate, completed
@@ -179,6 +182,9 @@ __all__ = [
     "pause_await_input",
     "quiescence",
     "threshold_count",
+    "Export",
+    "input_producer",
+    "topology_producer",
     "Embedded",
     "EmbeddedInput",
     "embedded_substrate",
