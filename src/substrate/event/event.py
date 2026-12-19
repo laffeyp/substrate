@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Event, the references it carries, and the Subscription that matches it."""
+"""The Event and the references it carries, and the deprecated Subscription of old Views."""
 
 from __future__ import annotations
 
@@ -29,8 +29,6 @@ class Event(Struct, frozen=True):
     payload: Any
 
 
-# NOTE: It is not yet clear what this abstraction is for... there is not concept of "subscription"
-# in the Topology design... this may be a stray concept we need to clean up eventually.
 class Subscription(Struct, frozen=True):
     kinds: frozenset[str] = frozenset()
     producers: frozenset[str] = frozenset()
