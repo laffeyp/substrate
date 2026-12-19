@@ -121,7 +121,6 @@ src/substrate/
     execution.py
     external_event.py
     lifecycle_events.py
-    payload_resolution.py
     run_result.py
   cli/
     utils.py
