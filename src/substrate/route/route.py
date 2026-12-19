@@ -10,6 +10,7 @@ from typing import Any, NewType
 
 import msgspec
 
+from ..event.kinds import recorded_kinds, sources_in
 from ..utils import kebab
 
 RouteId = NewType("RouteId", str)
@@ -39,14 +40,22 @@ class Route[E, S]:
     namespace: str | None = None
 
     @property
+    def event_types(self) -> tuple[type[Any], ...]:
+        return sources_in(self.on)
+
+    @property
+    def kinds(self) -> frozenset[str]:
+        return recorded_kinds(self.event_types)
+
+    @property
     def _on_kinds(self) -> tuple[type[Any], ...]:
-        return self.on if isinstance(self.on, tuple) else (self.on,)
+        return self.event_types
 
     @property
     def id(self) -> RouteId:
         if self.name is not None:
             base = self.name
         else:
-            event = "-".join(kebab(k.__name__) for k in self._on_kinds)
+            event = "-".join(kebab(event_type.__name__) for event_type in self.event_types)
             base = f"{self.into.wire_name}-on-{event}"
         return RouteId(base if self.namespace is None else f"{self.namespace}-{base}")

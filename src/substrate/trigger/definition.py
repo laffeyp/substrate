@@ -14,6 +14,7 @@ from msgspec import Struct
 from ..encoding import canonical_bytes
 from .context import Ctx
 from ..event import Event
+from ..event.kinds import recorded_kinds, sources_in
 from ..predicate.definition import Predicate
 from ..producer.definition import Producer
 from ..utils import kebab
@@ -116,15 +117,23 @@ class Trigger[E, In]:
     namespace: str | None = None
 
     @property
+    def event_types(self) -> tuple[type[Any], ...]:
+        return sources_in(self.on)
+
+    @property
+    def kinds(self) -> frozenset[str]:
+        return recorded_kinds(self.event_types)
+
+    @property
     def _on_kinds(self) -> tuple[type[Any], ...]:
-        return self.on if isinstance(self.on, tuple) else (self.on,)
+        return self.event_types
 
     @property
     def id(self) -> TriggerId:
         if self.name is not None:
             base = self.name.value
         else:
-            event = "-".join(kebab(k.__name__) for k in self._on_kinds)
+            event = "-".join(kebab(event_type.__name__) for event_type in self.event_types)
             when_name = getattr(self.when, "__name__", "<lambda>")
             qualifier = "" if when_name in ("always", "<lambda>") else f"-{kebab(when_name)}"
             base = f"{self.start.kind}{qualifier}-on-{event}"
