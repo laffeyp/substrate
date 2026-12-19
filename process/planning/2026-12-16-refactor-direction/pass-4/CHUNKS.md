@@ -167,6 +167,7 @@ docs/architecture/public-api-migration.md
 docs/architecture/topology-and-runtime.md
 docs/demo.md
 docs/design/ui-design-handoff.md
+docs/research/topology-research-directions.md         names `game_of_life_glider`
 docs/tool-loop/tool-loop-futures.md
 process/WORKING_AGREEMENT.md                          the rows of the homes that move
 ../substrate-ui/scripts/baselines/names.json
