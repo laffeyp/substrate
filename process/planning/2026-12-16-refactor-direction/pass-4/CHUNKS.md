@@ -176,7 +176,7 @@ The plan leaves two names open. They are filled here:
 | Open in the plan | Filled with | Ground |
 | --- | --- | --- |
 | "T0 of this pass fixes the name" of `producer/failure.py` | `producer/error_to_event.py`; the function is still `on_failure` | rule 17: the module turns an error into an event |
-| "Examples that use no LLM are added" | `word_count` and `k_means` | Apache Flink, a dataflow system, uses both as examples |
+| "Examples that use no LLM are added" | `word_count` and `k_means` | standard dataflow programs: one counts over many files at once, the other repeats a round until it settles |
 
 The models do not change. `--model` hands a name to the adapters in `src/substrate/models/`, which no card touches. Without the flag an example runs on `DeterministicResponder`, as it does today.
 
