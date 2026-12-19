@@ -9,6 +9,8 @@ Pass 3 starts from `d5360b3b` on branch `pass3-run2`; substrate-ui from `34f3a73
 | run: `bus/`, `topology/`, `runtime/` | 22 | 121–200 | `DECK-run.md` | after parts |
 | callers: files outside the library that name what the pass changes | 58 | 201–260 | `DECK-callers.md` | after run |
 | closing: the rows the four decks leave unwritten (S5) | 3 | 261–300 | `DECK-closing.md` | after callers |
+| speed: what the append path works out again for every event | 7 | 301–330 | `DECK-speed.md` | after closing |
+| subscription: `Subscription` and `ViewShape` go | 23 | 331–380 | `DECK-subscription.md` | after closing, beside speed |
 
 The groups start in order, because each quotes files as the one before leaves them (S3). A test that covers a group's files goes with that group.
 
@@ -168,3 +170,57 @@ src/substrate/topology/topology.py
 ```
 
 The rows: in `WORKING_AGREEMENT.md`, every row the decks list "for the cards that close the pass"; in `event/event.py`, comment 7 on `Subscription` (`DECK-record.md`, "Cross-package"); in `topology/topology.py`, as the earlier cards leave it, a Trigger or a Route on a lifecycle event (`DECK-callers.md`, gap 1).
+
+## speed
+
+Pass 3 appends about 12% fewer events a second than pass 2 on one and the same probe: pass 2's `conformance/performance.py` gives 59,400 on pass 2's library and 51,900 on this one. Nothing may be slower than pass 2. Technical spec §6.5: the index is "Built once at registration freeze, immutable for the run", and a lookup is "two dict gets plus iteration over actual matches". A profile of both libraries shows what is done again for each event:
+
+| Place | Done for each event | Pass 2 |
+| --- | --- | --- |
+| `bus/dispatch.py`, `parts_reached_by` | a set is filled and sorted, three times an event | the stored list, when one bucket matches |
+| `bus/resolution.py`, `_declared_version` | a dict of the Producer's event types is built | built once, when the run opened |
+| `trigger/firing.py`, `answer` | `event_types`, the Predicate and the namespace are read from the Trigger through properties, and two methods are called, for each Trigger | read from the registered Trigger, in one method |
+| `termination/terminator.py`, `consult`, with `started` and `ended` of `bus/open_bus.py` | the ended Producers are summed again | a counter |
+| `topology/runtime.py`, `_write_until_done` | `_flush_scheduled` and `_is_emission_or_end_of` for each message | the flush alone |
+
+```
+src/substrate/bus/dispatch.py
+src/substrate/bus/resolution.py
+src/substrate/bus/open_bus.py
+src/substrate/trigger/firing.py
+src/substrate/termination/terminator.py
+src/substrate/topology/runtime.py
+tests/topology/test_runtime.py
+```
+
+`tests/topology/test_runtime.py` gains the test of the plan's pass 5 line on interrupts: in a live run, an event from a Producer that stays running makes the TerminationPolicy cancel another, and nothing calls the `Runtime`.
+
+## subscription
+
+The plan's pass 3: `Subscription`: "Removed; what a View, Trigger or Route listens to is its own `on`". `ViewShape`: "Removed; the parts are the types". Both still stand. Their users, in both repositories, move: a View in the new form has its `on`, and the projection an old-form View makes, which stays until pass 6, says what it listens to with the two names a View already answers, `kinds` and `producers`. The plan keeps the paths substrate-ui imports until pass 5; substrate-ui moves off this one here.
+
+```
+src/substrate/event/event.py
+src/substrate/event/__init__.py
+src/substrate/__init__.py
+src/substrate/view/view.py
+src/substrate/view/standard.py
+src/substrate/view/definition.py
+src/substrate/view/__init__.py
+src/substrate/record/projections/provenance.py
+src/substrate/trigger/context.py
+src/substrate/examples/spec_references/pipeline.py
+docs/api.md
+process/WORKING_AGREEMENT.md
+tests/event/test_event_types.py
+tests/runtime/test_robustness_failures.py
+tests/runtime/test_runtime_liveness.py
+tests/topology/test_validate.py
+tests/view/test_view.py
+tests/view/test_standard.py
+../substrate-ui/substrate_boundary.py
+../substrate-ui/gen_demo_records.py
+../substrate-ui/topologies/session/views/projections.py
+../substrate-ui/vulture_whitelist.py
+../substrate-ui/tests/orchestration/ (test_one_shot_runs_report.py, test_defect_turn_state_view.py)
+```

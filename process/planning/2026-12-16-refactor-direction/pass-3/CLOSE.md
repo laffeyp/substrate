@@ -1,4 +1,6 @@
-# Pass 3: closed
+# Pass 3: not closed
+
+*Reopened 2026-12-19. The library is slower than pass 2 left it, and `Subscription` and `ViewShape`, which the plan removes in this pass, still stand. Cards 301 on mend both. What follows is the state of 2026-12-18.*
 
 *2026-12-18. Branch `pass3-run2` in substrate and in substrate-ui, cut from the end of pass 2. Nothing is pushed or merged to `main`.*
 
