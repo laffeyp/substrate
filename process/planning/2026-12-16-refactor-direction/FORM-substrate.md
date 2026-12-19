@@ -48,6 +48,7 @@ src/substrate/
     failure.py
     producer.py
     start.py
+    supervisor.py
   event/
     __init__.py
     event.py
