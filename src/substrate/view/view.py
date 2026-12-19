@@ -50,15 +50,26 @@ class View[T]:
         return ViewName(self.name if self.namespace is None else f"{self.namespace}-{self.name}")
 
     @property
-    def subscription(self) -> Subscription:
+    def sources(self) -> tuple[Source, ...]:
+        return sources_in(self.on)
+
+    @property
+    def kinds(self) -> frozenset[str]:
         if self.fold is None:
-            projected: Subscription = self._state.subscription
+            projected: frozenset[str] = self._state.subscription.kinds
             return projected
-        sources = sources_in(self.on)
-        return Subscription(
-            kinds=recorded_kinds(source for source in sources if isinstance(source, type)),
-            producers=frozenset(source.kind for source in sources if isinstance(source, Producer)),
-        )
+        return recorded_kinds(source for source in self.sources if isinstance(source, type))
+
+    @property
+    def producers(self) -> frozenset[str]:
+        if self.fold is None:
+            projected: frozenset[str] = self._state.subscription.producers
+            return projected
+        return frozenset(source.kind for source in self.sources if isinstance(source, Producer))
+
+    @property
+    def subscription(self) -> Subscription:
+        return Subscription(kinds=self.kinds, producers=self.producers)
 
     def for_new_run(self) -> Self:
         return replace(self)

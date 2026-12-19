@@ -84,10 +84,9 @@ def test_a_run_s_view_leaves_the_declared_view_empty():
 def test_a_view_listens_to_event_types_and_producers():
     view = _warmest(on=(Reading, ProducerStarted, Producer(sensor, (Reading,))))
 
-    assert view.subscription == Subscription(
-        kinds=frozenset({"Reading", "substrate.ProducerStarted"}),
-        producers=frozenset({"sensor"}),
-    )
+    assert view.kinds == {"Reading", "substrate.ProducerStarted"}
+    assert view.producers == {"sensor"}
+    assert view.subscription == Subscription(kinds=view.kinds, producers=view.producers)
 
 
 def test_a_view_that_folds_must_say_what_it_listens_to():
