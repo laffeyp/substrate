@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that a Trigger reads a Route value in the same cycle, and that a bad input is recorded."""
+"""Tests the kinds a Route listens to, its value read in the same cycle, and a bad input."""
 
 from enum import StrEnum
 
 from msgspec import Struct
 
+from substrate.event.lifecycle import ProducerFailed
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.trigger import PerEvent
@@ -13,7 +14,7 @@ from substrate.termination.policy import quiescence
 from substrate.testing_support.assertions import assert_event
 from substrate.trigger import Ctx, Trigger
 from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.producer.producer import Producer
 from substrate.route import Route, Slot
 
 
@@ -103,3 +104,9 @@ async def test_unsealable_input_becomes_input_build_failed(tmp_path):
         if e["kind"] == "substrate.ProducerStarted" and e["payload"]["producer"]["kind"] == "echo"
     ]
     assert started == []
+
+
+def test_a_route_listens_to_the_recorded_kinds_of_its_event_types():
+    route = Route(on=(CountReached, ProducerFailed), into=_last_n, transform=lambda event: 0)
+
+    assert route.kinds == {"CountReached", "substrate.ProducerFailed"}

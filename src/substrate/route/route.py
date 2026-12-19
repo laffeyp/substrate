@@ -48,10 +48,6 @@ class Route[E, S]:
         return recorded_kinds(self.event_types)
 
     @property
-    def _on_kinds(self) -> tuple[type[Any], ...]:
-        return self.event_types
-
-    @property
     def id(self) -> RouteId:
         if self.name is not None:
             base = self.name
