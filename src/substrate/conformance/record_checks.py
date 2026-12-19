@@ -10,20 +10,18 @@ from pathlib import Path
 from typing import Any
 
 from ..event.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
-from ..producer.definition import Producer
-from ..topology.definition import Initial, Topology
-from ..trigger import Trigger
-from ..exceptions import BusLockedError, ProducerNotFound
+from ..exceptions import BusLockedError, ProducerNotFoundError
+from ..producer.producer import Producer
+from ..record import locking
+from ..record.projections.divergence import first_divergence
+from ..record.projections.provenance import trace_ancestry, view_at
+from ..record.record_reader import read_record
+from ..record.replay import replay
 from ..termination.policy import quiescence
 from ..termination.recipes import threshold_count
-from ..runtime.execution import Runtime
-from ..trigger import PerEvent
-from ..view.standard import KindCount
-from ..record import locking
-from ..record.projections.provenance import trace_ancestry, view_at
-from ..record.projections.divergence import first_divergence
-from ..record.replay import replay
-from ..record.record_reader import read_record
+from ..topology.topology import Initial, Topology
+from ..trigger import PerEvent, Trigger
+from ..view.standard import kind_count
 from .performance import measure_append_rate
 from .result import CheckResult, Status
 from .run_checks import BASIC, COUNTER, CountReached
@@ -33,21 +31,19 @@ async def check_10_locking(root: Path) -> CheckResult:
     persist = root.parent / "c10-persist"
     fd = locking.acquire_lock(persist, start_time=time.time())
     try:
-        Runtime(persist, persistent=True)
-        try:
-            await Runtime(persist, persistent=True).run(BASIC)
-            return CheckResult(
-                10, "Persistent-bus locking", Status.FAIL, "second runtime did not fail fast"
-            )
-        except BusLockedError:
-            return CheckResult(
-                10,
-                "Persistent-bus locking",
-                Status.PASS,
-                "second runtime failed fast (BusLockedError)",
-            )
+        await BASIC.run(persist, persistent=True)
+    except BusLockedError:
+        return CheckResult(
+            10,
+            "Persistent-bus locking",
+            Status.PASS,
+            "second runtime failed fast (BusLockedError)",
+        )
     finally:
         locking.release_lock(fd)
+    return CheckResult(
+        10, "Persistent-bus locking", Status.FAIL, "second runtime did not fail fast"
+    )
 
 
 async def check_11_provenance(root: Path) -> CheckResult:
@@ -67,7 +63,7 @@ async def check_11_provenance(root: Path) -> CheckResult:
         initial=(Initial(COUNTER, None),),
         termination=quiescence(),
     )
-    await Runtime(root).run(topo)
+    await topo.run(root)
     envs = list(read_record(root))
     started = [e for e in envs if e["kind"] == PRODUCER_STARTED]
     try:
@@ -78,7 +74,7 @@ async def check_11_provenance(root: Path) -> CheckResult:
                 return CheckResult(
                     11, "Provenance closure", Status.FAIL, f"{inst} does not trace to RunStarted"
                 )
-    except ProducerNotFound as exc:
+    except ProducerNotFoundError as exc:
         return CheckResult(11, "Provenance closure", Status.FAIL, f"dangling producer: {exc}")
     return CheckResult(
         11, "Provenance closure", Status.PASS, f"all {len(started)} producers trace to RunStarted"
@@ -86,11 +82,12 @@ async def check_11_provenance(root: Path) -> CheckResult:
 
 
 async def check_12_view_at(root: Path) -> CheckResult:
-    await Runtime(root).run(BASIC)
+    await BASIC.run(root)
     envs = list(read_record(root))
     cr_seqs = [e["seq"] for e in envs if e["kind"] == "CountReached"]
-    at_2 = view_at(root, cr_seqs[1], KindCount("CountReached"))
-    at_last = view_at(root, max(e["seq"] for e in envs), KindCount("CountReached"))
+    counts = kind_count(CountReached)
+    at_2 = view_at(root, cr_seqs[1], counts)
+    at_last = view_at(root, max(e["seq"] for e in envs), counts)
     if at_2 == 2 and at_last == 3:
         return CheckResult(
             12, "View-at fidelity", Status.PASS, "view_at folds match observed counts"
@@ -114,8 +111,8 @@ async def check_13_divergence(root: Path) -> CheckResult:
         )
 
     b_root = root.parent / "c13-b"
-    await Runtime(root).run(built([1, 2, 3]))
-    await Runtime(b_root).run(built([1, 2, 99]))
+    await built([1, 2, 3]).run(root)
+    await built([1, 2, 99]).run(b_root)
     div = first_divergence(root, b_root)
     if div is not None and div.hash_a != div.hash_b:
         return CheckResult(
@@ -131,8 +128,8 @@ async def check_13_divergence(root: Path) -> CheckResult:
 
 async def check_14_diagnostic_invariance(root: Path) -> CheckResult:
     on_root = root.parent / "c14-on"
-    await Runtime(root).run(BASIC)
-    await Runtime(on_root, diagnostics=True).run(BASIC)
+    await BASIC.run(root)
+    await BASIC.run(on_root, diagnostics=True)
     if first_divergence(root, on_root) is None:
         return CheckResult(
             14, "Diagnostic invariance", Status.PASS, "bus D-8-identical with diagnostics on/off"
@@ -159,7 +156,7 @@ async def check_15_perf(root: Path) -> CheckResult:
 
 
 async def check_16_torn_tail(root: Path) -> CheckResult:
-    await Runtime(root).run(BASIC)
+    await BASIC.run(root)
     hot = next(p for p in root.glob("events-*.jsonl"))
     data = hot.read_bytes()
     lines = data.splitlines(keepends=True)
@@ -206,7 +203,7 @@ async def check_17_input_build_failed(root: Path) -> CheckResult:
         initial=(Initial(a_p, None),),
         termination=quiescence(),
     )
-    await Runtime(root).run(topo)
+    await topo.run(root)
     envs = list(read_record(root))
     ibf = [
         e
