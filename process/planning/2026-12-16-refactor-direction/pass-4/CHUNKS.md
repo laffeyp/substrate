@@ -167,19 +167,20 @@ process/WORKING_AGREEMENT.md                          the rows of the homes that
 
 `process/BLACKBOARD.md` is in no group.
 
-## T0: the target, checked
+## T0: the plan's target, checked
 
-| Question | Answer | Ground |
+The plan, pass 4, says what is built: the top-level `examples/` folder, a folder and a `__main__.py` for each example, `python -m examples.<name>` with the example's own flags, one parent parser, a named class, Jinja2 templates with `PackageLoader` and `StrictUndefined`, a CI record for each, and a real-model walkthrough for each that calls a model. The sources it names support it.
+
+The plan leaves two names open. They are filled here:
+
+| Open in the plan | Filled with | Ground |
 | --- | --- | --- |
-| How an example is run | `__main__.py` holds a call and nothing else; `main()` is in `command_line.py` | docs.python.org, `__main__`: such files "are kept short, importing functions to execute from other modules"; `venv` is its example |
-| The flags the examples share | one parent parser with `add_help=False`, given to each by `parents=` | the plan; docs.python.org, `argparse` |
-| Prompts | Jinja2, `PackageLoader("examples.<name>")` over that folder's `templates/`, with `StrictUndefined` | the plan; jinja.palletsprojects.com, API |
-| Where an example's files go | one folder, with `topology.py` and `ci_configuration.py` | comment 18, "Everything should be within its own file, clearly organized with the entry point according to standard Python"; `topologies/code_review/` already has this shape |
-| The name of `producer/failure.py` | `error_to_event.py`. The function keeps its public name, `on_failure` | comment 14; rule 17. The act is ReactiveX's Catch: an error becomes an item of the stream |
-| Which examples use no language model | `word_count` and `k_means`, beside the Game of Life | comment 29: "a couple examples that have nothing to do with models", or "a different kind of model". Apache Flink, a dataflow system, ships both as examples: WordCount, and K-Means as its example of an iteration. K-means fits a model that is not a language model |
-| What `--model` takes | any model Ollama serves, by its name; `claude` and `codex`, by their programs; `deterministic`, the stand-in, which is the default as it is today | comment 29: "with any model that you want"; the adapters in `models/` |
+| "T0 of this pass fixes the name" of `producer/failure.py` | `producer/error_to_event.py`; the function is still `on_failure` | rule 17: the module turns an error into an event |
+| "Examples that use no LLM are added" | `word_count` and `k_means` | Apache Flink, a dataflow system, uses both as examples |
 
-## Settled for every group
+The models do not change. `--model` hands a name to the adapters in `src/substrate/models/`, which no card touches. Without the flag an example runs on `DeterministicResponder`, as it does today.
+
+## What holds in every group
 
 - **Form.** `class <Name>(Topology)` with an `__init__` that takes the example's own typed parameters, builds its parts and calls `super().__init__(...)`. It sets no attribute. `Essay` in `tests/topology/test_run.py` is the pattern. No new `@dataclass`; the ones in the examples today become classes with an `__init__`, or msgspec Structs where rule 16 says so.
 - **New forms only.** `topology.run(root)` and `topology.resume(root, Initial(...))`; `kind_buffer` and its kin, not `KindBuffer` or `BufferView`; `Predicate`; `includes=` and `namespaced`, not `Fragment`; `input_producer`, not `external=` or `ExternalEvent`; `topology_producer`, not `Embedded`. A ready-made topology of `substrate.topologies` that is still a function is included as it is; pass 5 makes it a class.
