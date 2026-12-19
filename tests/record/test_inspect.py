@@ -16,9 +16,9 @@ from substrate.record.projections.provenance import explain_producer, trace_ance
 from substrate.record.projections.divergence import first_divergence
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import Decision, TerminationPolicy, quiescence
-from substrate.view.standard import KindCount
+from substrate.view.standard import KindCount, kind_count
 from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 from substrate.exceptions import ProducerNotFoundError, SequenceOutOfRangeError
 from substrate.record.projections.provenance import decisions_between
@@ -142,6 +142,16 @@ async def test_view_at_matches_state_observed_during_run(tmp_path):
     assert at_second == 2
     last = max(e["seq"] for e in envs)
     assert view_at(tmp_path / "run", last, KindCount("CountReached")) == 3
+
+
+async def test_view_at_gives_one_view_the_same_answer_twice(tmp_path):
+    counts = kind_count(CountReached)
+    await Runtime(tmp_path / "run").run(_doubler_topo)
+    last = max(e["seq"] for e in read_record(tmp_path / "run"))
+
+    answers = [view_at(tmp_path / "run", last, counts) for _ in range(2)]
+
+    assert answers == [3, 3]
 
 
 async def test_view_at_out_of_range_raises(tmp_path):

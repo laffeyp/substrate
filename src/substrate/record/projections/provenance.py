@@ -13,7 +13,7 @@ import msgspec
 from ...event import Event
 from ...event.kinds import is_reserved
 from ...exceptions import ProducerNotFoundError, SequenceOutOfRangeError
-from ...view.definition import ViewShape
+from ...view.view import View, ViewShape
 from ..read_model import Explanation, Record
 
 
@@ -41,7 +41,9 @@ def trace_ancestry(
 
 
 def view_at(
-    record: Record | Path | str | Iterable[dict[str, Any]], seq: int, view: ViewShape
+    record: Record | Path | str | Iterable[dict[str, Any]],
+    seq: int,
+    view: View[Any] | ViewShape,
 ) -> object:
     rec = Record.of(record)
     max_seq = max((int(e["seq"]) for e in rec.events_raw() if "seq" in e), default=-1)
@@ -49,13 +51,14 @@ def view_at(
         raise SequenceOutOfRangeError(
             f"seq {seq} is outside the record [0, {max_seq}] (view_at fidelity, §14)"
         )
-    sub = view.subscription
+    folded = view.for_new_run() if isinstance(view, View) else view
+    subscription = folded.subscription
     for event in rec.events():
         if event.seq > seq:
             break
-        if sub.matches(event):
-            view.update(event)
-    return view.value()
+        if subscription.matches(event):
+            folded.update(event)
+    return folded.value()
 
 
 def decisions_between(
