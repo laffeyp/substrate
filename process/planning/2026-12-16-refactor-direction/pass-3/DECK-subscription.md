@@ -154,7 +154,7 @@ For the supervisor:
 - **In the example, the demo generator and the one-shot test the View moves to `on` and `fold`.** Ground: `DECK-callers.md`, in a file a card changes the View moves. The session's eight Views keep the old form: the plan's pass 5 moves the session, and five test files fold those classes directly.
 - **The count in place has a card of its own.** Ground: checklist C3, one concept; card 332 changes what the projections listen to. The name in `trigger/context.py` goes into card 334, the one card of that file (B2).
 - **The value of `started_completed_counts` is a copy.** Ground: a fold that changes its state would otherwise change a value already read; `StartedCompletedCounts` copied too. A read costs 679 ns against 108 ns for pass 2's form with 20 kinds counted, because the value is two `Counter`s, which `docs/api.md` states. No Topology of either repository uses the View. An event costs 86 ns, against 73 ns for pass 2's form and 1,006 ns today; the 13 ns are the `Counter`.
-- **Tests.** Two tests are removed, both of the class that goes: `test_one_subscription_rule` (card 333) and `test_subscription_defaults_empty_and_is_empty` (card 344). Each card says where its cases are tested. One test is renamed in card 336. Three are added, in 331, 333 and 347.
+- **Tests.** Two tests are removed, both of the class that goes: `test_one_subscription_rule` (card 333) and `test_subscription_defaults_empty_and_is_empty` (card 344). Ground: the plan's row, "`Subscription` … Removed"; a test cannot outlive the class it tests. Each card says where its cases are still tested. One test is renamed in card 336. Three are added, in 331, 333 and 347.
 
 ## Checks made
 

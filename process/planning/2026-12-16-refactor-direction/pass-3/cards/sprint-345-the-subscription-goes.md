@@ -100,7 +100,7 @@ class Event(Struct, frozen=True):
 
 ### Content assertions
 
-- `sh -c '! git grep -nwE "Subscription|ViewShape" -- "*.py" docs/api.md'`
+- `sh -c '! git grep -nwE "Subscription|ViewShape" -- "*.py" docs/api.md ":(exclude)process"'`
 - `sh -c '! git -C ../substrate-ui grep -nwE "Subscription|ViewShape" -- "*.py" ":(exclude)process" ":(exclude)_deprecated"'`
 
 ### Command exit codes

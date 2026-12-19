@@ -126,7 +126,7 @@ def test_decode_validation_raises_validationerror():
 ### Content assertions
 
 - `sh -c '! grep -niw subscription src/substrate/event/__init__.py tests/event/test_event_types.py'`
-- `sh -c '! git grep -lw Subscription -- "*.py" | grep -v "^src/substrate/event/event.py$"'`
+- `sh -c '! git grep -lw Subscription -- "*.py" ":(exclude)process" | grep -v "^src/substrate/event/event.py$"'`
 
 ### Command exit codes
 
@@ -146,11 +146,17 @@ None; the card changes no behavior.
 
 ## done criteria
 
-`Subscription` is named in `event/event.py` alone, where nothing uses it.
+Of the Python files outside `process/`, `event/event.py` alone names `Subscription`, and nothing uses it there. `process/WORKING_AGREEMENT.md` names it until card 346.
 
 ## notes
 
-One test is removed, with the class it tests (C12). What it guarded, that a part listening to nothing is known as such, is checked where it matters: `test_a_view_that_listens_to_nothing_is_refused` in `tests/runtime/test_robustness_failures.py` and the cases `view "deaf"`, `trigger` and `route` in `tests/topology/test_validate.py`.
+One test is removed, `test_subscription_defaults_empty_and_is_empty`. The ground is the plan's row for pass 3, "`Subscription` … Removed": the test cannot outlive the class, which card 345 removes. Its cases:
+
+| Case of the removed test | Place |
+| --- | --- |
+| a `Subscription` made with no arguments has two empty sets | none: it is the default of a field of the class, and goes with it |
+| one that names nothing is empty | `test_a_view_that_listens_to_nothing_is_refused` in `tests/runtime/test_robustness_failures.py`, and the cases `view "deaf"`, `trigger` and `route` of `test_a_topology_no_run_can_drive_is_refused` in `tests/topology/test_validate.py` |
+| one that names a kind is not empty | `test_a_part_may_listen_to_an_event_the_run_emits` in `tests/topology/test_validate.py`, for a Trigger and a Route; for a View, every run of a Topology that has one, since a run calls `validate()` first |
 
 ## self-review checklist
 

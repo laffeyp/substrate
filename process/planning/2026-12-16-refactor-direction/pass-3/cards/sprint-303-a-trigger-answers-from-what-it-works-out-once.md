@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-When a Trigger's Predicate says no within its budget, `Firing.answer` calls the Predicate and no method of its own. `Trigger` works out its `event_types`, `firing_policy`, `effective_cooldown` and `id` once, on first use. What a Trigger answers does not change.
+When a Trigger's Predicate says no within its budget and the run keeps no diagnostics, `Firing.answer` calls the Predicate and no method of its own. `Trigger` works out its `event_types`, `firing_policy`, `effective_cooldown` and `id` once, on first use. What a Trigger answers does not change.
 
 ## prerequisites
 
@@ -175,9 +175,7 @@ New:
             self._over_budget_in_a_row = 0
         if not holds:
             if self._diagnostics is not None:
-                self._diagnostics.predicate_evaluated(
-                    seq=event.seq, predicate_id=trigger.id, result=False, elapsed_us=elapsed_us
-                )
+                self._note_refusal(self._diagnostics, event.seq, elapsed_us)
             return None
         if self._is_cooling_down():
             return None
@@ -192,12 +190,18 @@ New:
                 measured_us=elapsed_us,
                 count=self._over_budget_in_a_row,
             )
+
+    def _note_refusal(self, diagnostics: DiagnosticSidecar, seq: int, elapsed_us: float) -> None:
+        diagnostics.predicate_evaluated(
+            seq=seq, predicate_id=self._trigger.id, result=False, elapsed_us=elapsed_us
+        )
 ```
 
 ### Content assertions
 
 - `sh -c 'test "$(grep -c "@cached_property" src/substrate/trigger/trigger.py)" -eq 4'`
-- `sh -c '! grep -nE "_note_refusal|_count_against_budget" src/substrate/trigger/firing.py'`
+- `sh -c '! grep -n "_count_against_budget" src/substrate/trigger/firing.py'`
+- `grep -q "self._note_refusal(self._diagnostics, event.seq, elapsed_us)" src/substrate/trigger/firing.py`
 
 ### Command exit codes
 
@@ -215,12 +219,12 @@ New:
 ## rules
 
 - 12: `functools.cached_property` of the standard library, as in card 302.
-- 14: `answer` keeps the common path, a Predicate that says no, in its own lines. What is rare keeps its own function: `_count_over_budget`, `_quarantine`, `_fire`.
+- 14: `answer` asks the questions and names the steps: `_count_over_budget`, `_quarantine`, `_note_refusal`, `_fire`. It asks whether there are diagnostics before it calls the step, so the step is called only when it has an entry to make.
 - 16: the four values are worked out from the Trigger's fields and, the Trigger being frozen, cannot go stale.
 
 ## done criteria
 
-For a Trigger that says no, the only calls besides the Predicate are the context's constructor and the clock.
+For a Trigger that says no within its budget, in a run without diagnostics, the only calls besides the Predicate are the context's constructor and the clock.
 
 ## notes
 

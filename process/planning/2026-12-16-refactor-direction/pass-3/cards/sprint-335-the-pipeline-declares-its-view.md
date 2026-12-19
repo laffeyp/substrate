@@ -36,7 +36,7 @@ In `examples/spec_references/pipeline.py` the View that counts invalid emissions
 
 ### Invariants
 
-- The View's recorded name stays `invalid-by-row`, as in `docs/walkthroughs/records/r2`.
+- The View's recorded name stays `invalid-by-row`.
 - The example retries and escalates the same rows.
 
 ## artifact contract

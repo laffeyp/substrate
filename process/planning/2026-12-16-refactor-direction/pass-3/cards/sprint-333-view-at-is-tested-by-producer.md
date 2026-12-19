@@ -154,7 +154,7 @@ The rule for what an event reaches is tested once for `Dispatch`, and once throu
 
 ## notes
 
-One test is removed, with the method it tests (C12). Its cases are in `tests/bus/test_dispatch.py`, in the table of `test_an_event_reaches_each_part_that_listens_once_in_declared_order`:
+One test is removed, `test_one_subscription_rule`. The ground is the plan's row for pass 3, "`Subscription` … Removed": the test cannot outlive the class, which card 345 removes. Each of its cases is still tested in `tests/bus/test_dispatch.py`, in the table of `test_an_event_reaches_each_part_that_listens_once_in_declared_order`:
 
 | Case of the removed test | Place |
 | --- | --- |

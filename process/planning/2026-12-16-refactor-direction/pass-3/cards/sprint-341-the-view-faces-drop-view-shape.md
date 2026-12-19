@@ -110,7 +110,7 @@ None; the card changes no behavior.
 
 ## done criteria
 
-`ViewShape` is named in `view/view.py` alone, where nothing uses it.
+Of the Python files, `view/view.py` alone names `ViewShape`, and nothing uses it there. `docs/api.md` names it until card 343 and `process/WORKING_AGREEMENT.md` until card 346.
 
 ## notes
 

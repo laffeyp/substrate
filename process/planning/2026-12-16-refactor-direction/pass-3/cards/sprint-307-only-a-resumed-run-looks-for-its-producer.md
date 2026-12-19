@@ -5,21 +5,24 @@ phase: 3
 pass_kind: functional
 ---
 
-# Sprint 307 — only a resumed run looks for the Producer it waits for
+# Sprint 307 — the run does for a message only what the message calls for
 
 ## scope
 
-`Runtime._write_until_done` compares a message with the awaited Producer only while a Producer is awaited. Today it does so for every message of every run. When a run asks its policy does not change.
+`Runtime._write_until_done` starts Producers only when the Bus has starts, and compares a message with the awaited Producer only while one is awaited. Today it does both for every message of every run. What a run starts, and when it asks its policy, do not change.
 
 ## prerequisites
 
 - 134, 138, 147 (write `topology/runtime.py`)
+- 305 (adds `OpenBus.has_starts`)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
 - `src/substrate/topology/runtime.py`
+- `src/substrate/bus/open_bus.py`, `has_starts` and `take_starts`
+- `src/substrate/testing_support/runtime_faults.py`
 - `tests/topology/test_runtime.py`, the three tests that resume a run
 
 ## signal contract
@@ -36,7 +39,7 @@ pass_kind: functional
 
 - A run resumed with a Producer does not ask its policy before that Producer has emitted or ended.
 - Every other run asks its policy after each message.
-- `Runtime._flush_scheduled` keeps its name; `testing_support/runtime_faults.py` replaces it.
+- `Runtime._flush_scheduled` keeps its name and its body. `testing_support/runtime_faults.py` replaces it to cancel what a flush has just started, and a flush with nothing to start gives it nothing to cancel.
 
 ## artifact contract
 
@@ -65,7 +68,8 @@ New:
 
 ```python
                 bus.process(message)
-                self._flush_scheduled()
+                if bus.has_starts:
+                    self._flush_scheduled()
                 awaited = self._awaited_instance
                 if awaited is not None and not _is_emission_or_end_of(awaited, message):
                     continue
@@ -87,6 +91,7 @@ def _is_emission_or_end_of(instance: str, message: Message) -> bool:
 
 ### Content assertions
 
+- `grep -q "if bus.has_starts:" src/substrate/topology/runtime.py`
 - `grep -q "def _is_emission_or_end_of(instance: str, message: Message) -> bool:" src/substrate/topology/runtime.py`
 - `grep -q "if awaited is not None and not _is_emission_or_end_of(awaited, message):" src/substrate/topology/runtime.py`
 
@@ -102,19 +107,23 @@ def _is_emission_or_end_of(instance: str, message: Message) -> bool:
 ### Expected runtime signals
 
 - A run paused for an `Approved` and resumed with the Producer that emits it records `Drafted`, `Approved`, `Published` and is finalised; resumed with an input that cannot be recorded, it ends on `substrate.InputBuildFailed` and `substrate.TerminationMatched`, paused again (`tests/topology/test_runtime.py`).
+- A Producer cancelled as it is created still records its start and its cancellation (`tests/runtime/test_cancel_before_start.py`).
 
 ## rules
 
+- 11: the Bus says whether it has starts; the run does not take its list to find out.
 - 14: the case that waits leaves first, and the main path is not nested.
 - 16: `_is_emission_or_end_of` takes a name that is there, not one that may be.
 
 ## done criteria
 
-A run that was not resumed with a Producer makes no such comparison.
+A message that starts nothing, in a run that waits for nothing, costs the run one question to the Bus and one to itself.
 
 ## notes
 
-The comparison takes 0.1 µs for each message. `_flush_scheduled` is called for each message in pass 2 too, so it stays.
+With nothing to start, `_flush_scheduled` takes 92 ns: it goes through `_live_run`, and `take_starts` makes a new list. Pass 2 called its flush for each message too, but the body tested `while bus.scheduled` and returned, 40 ns. The question to the Bus takes 24.
+
+The comparison with the awaited Producer takes 0.1 µs for each message, and pass 2 made none.
 
 ## self-review checklist
 
