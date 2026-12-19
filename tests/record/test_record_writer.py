@@ -1,14 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests the record writer: segment rolling, torn-tail recovery, and gaps found on read."""
+"""Tests the record writer: segment rolling, offloading, torn-tail recovery, and gaps on read."""
 
 import pytest
 
 import substrate.record.record_writer as record
+from substrate.encoding import try_canonical
 from substrate.event import Event
 from substrate.exceptions import RecordGapError
-from substrate.record.record_reader import read_record, recover_open_segment
-from substrate.record.record_writer import Always, RecordWriter
+from substrate.record.record_reader import (
+    read_record,
+    recover_open_segment,
+    resolve_blob_payload,
+)
+from substrate.record.record_writer import BLOB_THRESHOLD_BYTES, Always, RecordWriter
 
 
 def _event(seq):
@@ -90,3 +95,28 @@ def test_lost_sealed_segment_is_detected(tmp_path, monkeypatch):
     sealed[0].unlink()
     with pytest.raises(RecordGapError):
         list(read_record(tmp_path))
+
+
+def _text_of_canonical_size(nbytes):
+    return "x" * (nbytes - len('""'))
+
+
+def test_a_value_at_the_threshold_is_not_offloaded(tmp_path):
+    writer = RecordWriter(tmp_path)
+
+    stub = writer.offload(try_canonical(_text_of_canonical_size(BLOB_THRESHOLD_BYTES)))
+    writer.close()
+
+    assert stub is None
+
+
+def test_a_value_over_the_threshold_is_offloaded_and_its_stub_resolves(tmp_path):
+    text = _text_of_canonical_size(BLOB_THRESHOLD_BYTES + 1)
+    writer = RecordWriter(tmp_path)
+
+    stub = writer.offload(try_canonical(text))
+    writer.close()
+
+    assert stub is not None
+    assert stub["bytes"] == BLOB_THRESHOLD_BYTES + 1
+    assert resolve_blob_payload(stub, tmp_path) == text

@@ -12,6 +12,7 @@ from typing import Any
 
 from msgspec import Struct
 
+from ..encoding import SafeCanonical
 from ..event import BlobRef, Event
 from ..exceptions import FsyncError
 from . import framing
@@ -24,6 +25,7 @@ try:
 except ImportError:  # pragma: no cover - Windows
     fcntl = None  # type: ignore[assignment]
 
+BLOB_THRESHOLD_BYTES = 64 * 1024
 SEGMENT_MAX_BYTES = 64 * 1024 * 1024
 
 
@@ -106,6 +108,12 @@ class RecordWriter:
 
     def put_blob(self, data: bytes) -> BlobRef:
         return self.blobs.put(data)
+
+    def offload(self, canonical: SafeCanonical) -> dict[str, str | int] | None:
+        if canonical.nbytes <= BLOB_THRESHOLD_BYTES:
+            return None
+        blob_reference = self.put_blob(canonical.raw_bytes)
+        return {"$blob": blob_reference.sha256, "bytes": blob_reference.bytes}
 
     def append(self, event: Event) -> None:
         line = framing.frame(event)
