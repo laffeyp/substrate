@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Defines the error a cancelled tool raises."""
+"""The error a cancelled tool raises; its name without `Error` is a deprecated alias."""
 
 
-class ToolCancelled(Exception):
+class ToolCancelledError(Exception):
     pass
+
+
+ToolCancelled = ToolCancelledError
