@@ -15,12 +15,11 @@ from .standard import (
     producer_buffer,
     started_completed_counts,
 )
-from .view import View, ViewName, ViewShape
+from .view import View, ViewName
 
 __all__ = [
     "View",
     "ViewName",
-    "ViewShape",
     "BufferView",
     "InstanceCounts",
     "KindBuffer",

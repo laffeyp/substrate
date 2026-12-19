@@ -2,6 +2,6 @@
 # Copyright (C) 2026 Peter Laffey
 """The old path of `view/view.py`, deprecated and kept for the modules that still import it."""
 
-from .view import View, ViewName, ViewShape
+from .view import View, ViewName
 
-__all__ = ["View", "ViewName", "ViewShape"]
+__all__ = ["View", "ViewName"]
