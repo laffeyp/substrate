@@ -1,6 +1,6 @@
-# Deck: references, cards 221–262
+# Deck: references, cards 221–263
 
-The group is the three reference topologies of the product spec, the new forms of the three examples substrate-ui also uses, and the walkthroughs. The cards are written against `14874fa1`. Cards 263–280 are unused.
+The group is the three reference topologies of the product spec, the new forms of the three examples substrate-ui also uses, and the walkthroughs. The cards are written against `14874fa1`. Cards 264–280 are unused.
 
 The earlier cards this group builds on are 001, 006, 008, 010, 014 and 016 of shared, and 101 of conversations, whose `recorded` the tests read their records with. None of them changes a file that a card here changes.
 
@@ -14,7 +14,7 @@ From the plan, pass 4, and `CHUNKS.md`:
 4. A Producer's input is a frozen Struct; no `Any`, no positional boolean, no flag that switches a model for a stand-in.
 5. Each example has a committed CI record that a fresh run matches.
 6. Each example that calls a model has a test marked `realmodel`, which reads its claim from the record.
-7. The old modules `best_of_n_verified`, `fanout_review` and `research_sweep` stay as they are.
+7. The old modules `best_of_n_verified`, `fanout_review` and `research_sweep` stay until pass 5. They do not change, but for the fault F6 in `fanout_review`, which direction 29 has mended in this pass.
 8. The records of `docs/walkthroughs/records/` move to the examples, and `scripts/gen_walkthrough_records.py` goes.
 
 ## Searches
@@ -99,7 +99,7 @@ Faults in the old code. A fault is mended in the pass that finds it (direction 2
 | F3 | a declaration is checked when its body has only begun, so half a line is parsed | read `_complete_defs`; `def add(a, b):\n    return a + ` counts as complete | 235, test 238 |
 | F4 | a chunk that completes two declarations announces one | read the Trigger, which takes `[-1]` | 235, test 238 |
 | F5 | the artifact is ready at the first declaration that passes and always counts one | read the Trigger; the committed `r3-inner` says `"declarations": 1` for two | 235, test 238 |
-| F6 | a new file with a space in its name is left out of a review | read `changed_files`, which splits git's list at spaces | 251, test 252 |
+| F6 | a new file is left out of a review when its name holds a space, or a character that git quotes, such as a letter outside ASCII | read `changed_files`, which splits git's list at spaces, and ran it over nine names; it found three | new form: 251, test 252; old module: 263 with its test |
 
 Also: `fanout_review_topology` runs git while the Topology is built (rule 18, card 251). `test_pipeline_cascade_halt_and_resume` is marked `realmodel` and calls no model (card 233). Four of the six examples had no live test in this repository: the pipeline, best-of-N verified, the fan-out review and the research sweep.
 
@@ -127,8 +127,9 @@ Also: `fanout_review_topology` runs git while the Topology is built (rule 18, ca
 | `docs/walkthroughs/README.md` | 260 |
 | `tests/examples/spec_references/test_reference_topologies.py` | 261 |
 | `docs/walkthroughs/records/`, `scripts/gen_walkthrough_records.py` | 262 |
+| `changed_files` of the old `fanout_review.py`, the fault F6 | 263 |
 
-No card changes `spec_references/` or the three modules that stay. The closing group removes the first; the others stay until pass 5.
+No card changes `spec_references/`, which the closing group removes. Of the three modules that stay until pass 5, card 263 changes two lines of `fanout_review.py`; `best_of_n_verified.py` and `research_sweep.py` do not change.
 
 ## Cards
 
@@ -176,6 +177,7 @@ No card changes `spec_references/` or the three modules that stay. The closing g
 | 260 | the-walkthroughs-run-the-examples | docs | `docs/walkthroughs/README.md` | 224, 226, 230, 232, 237, 239 |
 | 261 | the-old-test-of-the-reference-topologies-goes | remove | `test_reference_topologies.py` | 225, 231, 238 |
 | 262 | the-old-walkthrough-records-and-their-script-go | remove | `docs/walkthroughs/records/`, `scripts/gen_walkthrough_records.py` | 224, 230, 237, 260, and the closing group |
+| 263 | the-old-fanout-review-finds-every-new-file | finish | `src/substrate/examples/fanout_review.py`, `test_old_fanout_review_module.py` | none |
 
 A record is written by a program, from the file of the same card, so it stands beside that file and is not counted as a file the builder edits.
 
@@ -228,8 +230,9 @@ For the closing group:
 - Of `test_real_model_demos.py`, the tests of the ensemble, the pipeline and code synthesis are in 227, 231, 233 and 240.
 - `tests/test_installed_public_examples.py:61` names `spec_references.walkthrough`.
 - `process/WORKING_AGREEMENT.md`: the six examples need their rows.
+- `tests/examples/fanout_review/test_old_fanout_review_module.py` (card 263) imports the old module, so it stays through the closing group and goes with that module in pass 5.
 
-For the build order: cards 221–261 after shared and after card 101; card 262 after the closing group's documents.
+For the build order: cards 221–261 after shared and after card 101; card 262 after the closing group's documents; card 263 at any time.
 
 ## Probes
 
@@ -239,9 +242,10 @@ Each on files typed for it in the scratchpad (K3).
 - The old pipeline with a Responder that waits 0.2 seconds, and with the stand-in: F1 and F2 above.
 - A Topology of five small Producers: a pause that asks for `context.quiescent`, the resumption through an `input_producer`, a View that folds into a `Counter`, and the ids of Triggers with a named rule and with its inverse.
 - Two small Producers, with and without `asyncio.sleep(0)` between events: "A A A A B B B B" without it and an interleaved order with it, four runs of four alike.
+- The old `changed_files`, and git's two calls with `-z`, over nine names of new files from a folder outside the repository: three found, and nine.
 - The pattern for a declaration on four texts, and the layout of five templates under the settings of `examples/prompts.py`.
 
-The new files quoted in cards 006, 008, 010, 016, 101 and 221–259 were copied out of the cards by a program into the scratchpad, where ruff's lint and format, the three codes of C8 and mypy read them; all pass. The four assertions that compare a template with the old text were run there too, and pass. The program writes to no card. No test of these cards and no example was run: the build is their test.
+The new files quoted in cards 006, 008, 010, 016, 101, 221–259 and 263 were copied out of the cards by a program into the scratchpad, where ruff's lint and format, the three codes of C8 and mypy read them; all pass. The four assertions that compare a template with the old text were run there too, and pass. The program writes to no card. No test of these cards and no example was run: the build is their test.
 
 ## Files read
 
