@@ -129,17 +129,18 @@ class OpenBus:
         self._record = record
         self._producers = {str(producer.kind): producer for producer in producers}
         self._views = {str(view.wire_name): view.for_new_run() for view in views}
+        self._routes = tuple(routes)
         self._firings = tuple(firings)
         self._view_dispatch = Dispatch(
             self._views.values(), producers_of=lambda view: view.producers
         )
-        self._route_dispatch = Dispatch(routes)
+        self._route_dispatch = Dispatch(self._routes)
         self._firing_dispatch = Dispatch(self._firings)
         self._inbox: asyncio.Queue[Message] = asyncio.Queue()
         self._credits = asyncio.Semaphore(admission)
         self._control: deque[LifecycleEvent | ProducerStart] = deque()
         self._starts: list[ProducerStart] = []
-        self._staged: dict[str, Any] = {}
+        self._staged: dict[str, Any] = {route.into.wire_name: None for route in self._routes}
         self._counts: Counter[str] = Counter()
         self._next_seq = 0
         self._running = 0
@@ -548,9 +549,11 @@ None beyond the tests; no run uses the class yet.
 
 **Two classes.** The Bus a Topology declares is shared by every run of it, so what one run changes cannot be in it. `OpenBus` is that part; card 137 writes the declared `Bus`.
 
-**What differs from the old class, and is in no record.** A start whose `TriggerFired` ends the run is not handed out, where it was created and then cancelled. A pause no longer hides a View failure in the event that records the pause. `last_event` was kept in two fields that always held the same event.
+**What differs from the old class, and is in no record.** A pause no longer hides a View failure in the event that records the pause. `last_event` was kept in two fields that always held the same event.
 
-**A start waits in the same queue as the control events**, so its `TriggerFired` is written where it was, and its Producer is handed out after the cycle, as before.
+**A start waits in the same queue as the control events**, so its `TriggerFired` is written where it was, and its Producer is handed out after the cycle, as before. A start whose own `TriggerFired` makes a View raise is handed out too, as today; the run has failed by then, so its task is cancelled and nothing more is recorded.
+
+**The staged messages have a key for every Slot a Route of the run fills**, with `None` until the Route stages one. A context reads `None` from such a Slot, as it did when the key was missing; card 151 uses the keys to tell a declared Slot from an unknown one.
 
 `restore` lets a View that raises raise: the run then fails as a kernel error, as today. The restored event has `seq` 6, so the next is 7 and its `TriggerFired` 8.
 

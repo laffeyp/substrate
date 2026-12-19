@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-`Topology(includes=(a, b), ...)` takes the Producers, Views, Triggers, Routes and external types of other Topologies beside its own; their initial Producers, policy and baseline stay behind. `topology.namespaced(member)` gives the Topology with every part, and every reference between its parts, under one namespace. `tests/topology/test_composition.py` covers both, and runs a Topology made of two copies of another.
+`Topology(includes=(a, b), ...)` takes the Producers, Views, Triggers, Routes and external types of other Topologies beside its own; their initial Producers, policy and baseline stay behind. `topology.namespaced(member)` gives a Topology for another to include: the same Producers, Views, Triggers and Routes, and every reference between them, under one namespace, without the initial Producers, the policy and the baseline. `tests/topology/test_composition.py` covers both, and runs a Topology made of two copies of another.
 
 ## prerequisites
 
@@ -111,11 +111,6 @@ New:
                 for t in self.triggers
             ),
             routes=tuple(_namespaced_route(r, ns) for r in self.routes),
-            initial=tuple(
-                Initial(_replace(i.producer, namespace=ns), i.input) for i in self.initial
-            ),
-            termination=self.termination,
-            baseline=self.baseline,
             external=self.external,
         )
 
@@ -165,6 +160,7 @@ from msgspec import Struct
 from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
 from substrate.route import Route, Slot
+from substrate.termination.recipes import finalise_on
 from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Once, Trigger
 from substrate.view.standard import kind_count, producer_buffer
@@ -265,6 +261,40 @@ def test_a_namespace_is_put_before_every_name_once():
     assert [route.id for route in left.routes] == ["left-topic-on-brief"]
 
 
+def test_a_namespaced_topology_is_a_part_without_a_start_or_an_end():
+    running = Topology(
+        producers=(_WRITER,),
+        initial=(Initial(_WRITER, "alone"),),
+        termination=finalise_on("Draft"),
+        baseline={"seed": 3},
+    )
+
+    left = running.namespaced(Side.LEFT)
+
+    assert (left.initial, left.termination, left.baseline) == ((), None, {})
+
+
+async def test_a_copy_reads_its_own_empty_slot_and_not_the_one_outside(tmp_path):
+    asks_at_once = Trigger(
+        on=Brief,
+        start=_JUDGE,
+        input=lambda context: {"briefs": 1, "topic": context[_TOPIC], "drafts": 0},
+    )
+    late = Route(on=Verdict, into=_TOPIC, transform=lambda event: event.text)
+    copy = Topology(producers=(_JUDGE,), triggers=(asks_at_once,), routes=(late,))
+    whole = Topology(
+        producers=(_BRIEFER,),
+        initial=(Initial(_BRIEFER, "tides"),),
+        routes=_PANEL.routes,
+        includes=(copy.namespaced(Side.LEFT),),
+    )
+
+    await whole.run(tmp_path)
+
+    verdicts = [frame["payload"] for frame in read_record(tmp_path) if frame["kind"] == "Verdict"]
+    assert verdicts == [{"text": "1 None 0"}]
+
+
 async def test_two_namespaced_copies_run_side_by_side(tmp_path):
     whole = _briefed(_PANEL.namespaced(Side.LEFT), _PANEL.namespaced(Side.RIGHT))
 
@@ -321,6 +351,8 @@ This is the second half of comment 4.
 | `fragment.namespaced(Side.LEFT)` | `topology.namespaced(Side.LEFT)` |
 
 **Event kinds have no namespace.** Two copies emit the same kinds, so a Trigger of one copy also sees the other's events. The test's judge therefore reads the drafts of its own writer through a View on that Producer, whose source is renamed with it. Technical spec §16 says the namespace prefixes "kinds/View names", by which it means the Producer kinds.
+
+**What is namespaced has no policy and no initial Producers.** Technical spec §16 puts `namespaced` on the Fragment, "no termination, no initials". A policy could not follow the new names: `completed(judge)` holds the Producer `judge` in a closure and would never see `left-judge` complete. `includes` leaves the same three out, so nothing is lost when a copy is included, and a copy by itself is a part that `validate()` refuses to run.
 
 **`namespaced` gives a `Topology`**, also for a class that extends it, because such a class has a constructor of its own (direction 21). An included part takes the namespace once, when it is named; a second `namespaced` replaces the first, as `Fragment`'s does.
 

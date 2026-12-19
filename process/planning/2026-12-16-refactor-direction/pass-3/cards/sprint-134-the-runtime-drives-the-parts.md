@@ -50,6 +50,7 @@ pass_kind: architecture
 - The public methods, options, defaults and error texts of `Runtime` stay.
 - `_flush_scheduled` and `_resume_bootstrap` keep their names, which `testing_support/runtime_faults.py` patches.
 - The `config` of `RunStarted` keeps its six keys.
+- A resumed run does not ask its TerminationPolicy until the event it was resumed with is recorded: for `resume`, the outside event; for `resume_with`, the first event of the Producer it was given, or that Producer's end, or the failure to build its input.
 
 ## artifact contract
 
@@ -87,12 +88,20 @@ import msgspec
 from msgspec import UNSET
 from ulid import ULID
 
-from ..bus.open_bus import OpenBus
+from ..bus.open_bus import Message, OpenBus
 from ..bus.phase import RunPhase
-from ..bus.resolution import ExternalEmission
+from ..bus.resolution import Emission, ExternalEmission
 from ..event import Event
 from ..event.kinds import VOCAB_VERSION
-from ..event.lifecycle import InputBuildFailed, RunFailureReason, RunFinalised, RunStarted
+from ..event.lifecycle import (
+    InputBuildFailed,
+    ProducerCancelled,
+    ProducerCompleted,
+    ProducerFailed,
+    RunFailureReason,
+    RunFinalised,
+    RunStarted,
+)
 from ..exceptions import FsyncError, RegistrationError
 from ..producer.start import ProducerStart
 from ..producer.supervisor import ProducerSupervisor
@@ -164,6 +173,7 @@ class Runtime:
         self._diagnostics = diagnostics
         self._used = False
         self._run_id = str(ULID())
+        self._awaited_instance: str | None = None
         self._live: _LiveRun | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
 
@@ -361,7 +371,10 @@ class Runtime:
         else:
             live.bus.restore(recorded, restored.counts)
             self._run_id = restored.run_id or self._run_id
-        live.bus.process(_message_from_outside(live.record, resumed_by))
+        message = _message_from_outside(live.record, resumed_by)
+        if isinstance(message, ProducerStart):
+            self._awaited_instance = message.producer.instance
+        live.bus.process(message)
 
     def _run_started(
         self, live: _LiveRun, *, name: str | None, previous_run_id: str | None = None
@@ -406,7 +419,10 @@ class Runtime:
                     break
                 bus.process(message)
                 self._flush_scheduled()
-                terminator.consult(bus.last_event)
+                if _is_emission_or_end_of(self._awaited_instance, message):
+                    self._awaited_instance = None
+                if self._awaited_instance is None:
+                    terminator.consult(bus.last_event)
             if live.statistics is not None:
                 live.statistics.sample(bus.statistics())
 
@@ -426,6 +442,13 @@ def _message_from_outside(
     if isinstance(outside, ExternalEvent):
         return ExternalEmission(outside.kind, outside.canonicalise())
     return initial_start(record, outside)
+
+
+def _is_emission_or_end_of(instance: str | None, message: Message) -> bool:
+    return (
+        isinstance(message, Emission | ProducerCompleted | ProducerFailed | ProducerCancelled)
+        and message.producer.instance == instance
+    )
 
 
 def _replay_ceiling(topology: Topology) -> str:
@@ -454,6 +477,7 @@ import asyncio
 import pytest
 from msgspec import Struct
 
+from substrate.event.kinds import INPUT_BUILD_FAILED, TERMINATION_MATCHED
 from substrate.exceptions import RegistrationError
 from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
@@ -542,6 +566,19 @@ async def test_a_paused_run_goes_on_with_the_producer_it_is_given(tmp_path):
     assert seqs == list(range(len(seqs)))
 
 
+async def test_a_run_resumed_with_an_input_it_cannot_record_is_paused_again(tmp_path):
+    topology = _publishing(any_of(pause_await_input(_is_waiting, "Approved"), quiescence()))
+    await Runtime(tmp_path, persistent=True).run(topology)
+
+    resumed = await Runtime(tmp_path, persistent=True).resume_with(
+        topology, Initial(_APPROVER, object())
+    )
+
+    assert resumed.status == "paused"
+    kinds = [frame["kind"] for frame in read_record(tmp_path)]
+    assert kinds[-2:] == [INPUT_BUILD_FAILED, TERMINATION_MATCHED]
+
+
 async def test_an_undeclared_producer_cannot_resume_a_run(tmp_path):
     stranger = Producer(approve, (Approved,), key="stranger")
 
@@ -609,6 +646,8 @@ The new `Runtime` runs, pauses and resumes a Topology from its parts, and takes 
 This is the second half of comment 5, "The runtime contains the mechanisms for making it run." `Topology.run()` uses it from card 148.
 
 **Outside events.** An outside event is what a Producer yields, so the two new doors start a Producer. `start_producer` is called on the run's event loop, as `inject_event` is; from another thread, `loop.call_soon_threadsafe(runtime.start_producer, initial)`.
+
+**When a resumed run asks its policy.** A policy may pause on counts alone, as `paused_when` in `tests/support/pause_resume.py` does: one event is there and another is not yet. The old resume writes the outside event before the policy is first asked. A Producer's event comes after its `TriggerFired` and its `ProducerStarted`, and a policy asked after either would pause the run again and the event would be lost. So the run keeps the instance it was resumed with and asks from that instance's first message on. Until then the instance is running, so the run is not quiescent either. An event of the Producer that is recorded as invalid counts as its first. The test's policy pauses on counts alone.
 
 **`start_producer` does not wait for admission**, as a Trigger's start does not; the events its body yields do.
 

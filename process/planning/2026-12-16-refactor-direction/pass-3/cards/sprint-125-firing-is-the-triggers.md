@@ -152,7 +152,7 @@ class Firing:
             )
 
     def _note_refusal(self, seq: int, elapsed_us: float) -> None:
-        if self._diagnostics is not None and elapsed_us <= self._budget_us:
+        if self._diagnostics is not None:
             self._diagnostics.predicate_evaluated(
                 seq=seq, predicate_id=self._trigger.id, result=False, elapsed_us=elapsed_us
             )
@@ -369,7 +369,7 @@ None beyond the tests; no run uses the class yet.
 
 This answers the first half of comment 5. The face of `trigger/` does not name `Firing`, because only the Bus uses it.
 
-A `WallClock` cooldown still changes only the replay ceiling, as today. A refusal that was over budget is not noted as evaluated, as today.
+A `WallClock` cooldown still changes only the replay ceiling, as today.
 
 ## self-review checklist
 

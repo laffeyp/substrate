@@ -214,7 +214,7 @@ __all__ = [
 
 ### Content assertions
 
-- `uv run --locked --extra dev --python 3.12 python -c "import sys, substrate; raise SystemExit(any(f'substrate.runtime.{name}' in sys.modules for name in ('subscription_index', 'trigger_firing', 'run_start', 'run_finalisation')))"`
+- `uv run --locked --extra dev --python 3.12 python -c "import sys, substrate; raise SystemExit(any(f'substrate.runtime.{name}' in sys.modules for name in ('subscription_index', 'trigger_firing', 'run_start', 'run_finalisation', 'payload_resolution', 'producer_input')))"`
 
 ### Command exit codes
 

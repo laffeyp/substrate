@@ -64,7 +64,7 @@ New:
 
 ### Content assertions
 
-- `sh -c '! git grep -n "to_registration" -- tests'`
+- `sh -c '! git grep -n "to_registration" -- tests ":(exclude)tests/topology/test_to_registration.py"'`
 
 ### Command exit codes
 
@@ -82,7 +82,7 @@ None; the card changes no behavior.
 
 ## done criteria
 
-No test names `to_registration`.
+No test names `to_registration` but the file that tests it, which card 244 removes with the method.
 
 ## notes
 

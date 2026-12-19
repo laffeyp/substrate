@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-A `Topology` with no initial Producer is a legal declaration: it is a part for another Topology, as a `Fragment` is today. Whether its Triggers and Routes are connected is asked only of a Topology that can run. `validate()` and `to_registration()` refuse one without an initial Producer, so a run and `substrate validate` still say so before anything starts.
+A `Topology` with no initial Producer is a legal declaration: it is a part for another Topology, as a `Fragment` is today. Whether its Triggers and Routes are connected is asked only of a Topology that can run. `validate()` and `to_registration()` refuse one without an initial Producer, so a run and `substrate validate` still say so before anything starts. `to_registration()` asks `validate()` and loses its own copies of the refusals.
 
 ## prerequisites
 
@@ -136,6 +136,99 @@ New:
         reg = Registration()
 ```
 
+**`src/substrate/topology/topology.py`**, the Views in `to_registration`, as card 068 writes them. Old:
+
+```python
+            view = v.for_new_run()
+            if view.subscription.is_empty():
+                raise RegistrationError(
+                    f'view "{v.wire_name}": subscription is empty; subscribe to a kind/producer '
+                    f"(both empty is never an implicit subscribe-to-everything)."
+                )
+            reg.views[v.wire_name] = view
+```
+
+New:
+
+```python
+            reg.views[v.wire_name] = v.for_new_run()
+```
+
+**`src/substrate/topology/topology.py`**, the Routes in `to_registration`, as card 068 writes them. Old:
+
+```python
+            subscription = _Subscription(kinds=r.kinds)
+            if subscription.is_empty():
+                raise RegistrationError(f'route "{r.id}": subscription is empty.')
+            reg.routes.append(
+                RouteReg(
+                    r.id,
+                    subscription,
+```
+
+New:
+
+```python
+            reg.routes.append(
+                RouteReg(
+                    r.id,
+                    _Subscription(kinds=r.kinds),
+```
+
+**`src/substrate/topology/topology.py`**, the end of `to_registration`. Old:
+
+```python
+        for treg in reg.triggers:
+            if treg.starts not in reg.producer_kinds:
+                raise RegistrationError(
+                    f'trigger "{treg.id}": starts="{treg.starts}" — unknown Producer kind.'
+                )
+        for init in reg.initials:
+            if init.kind not in reg.producer_kinds:
+                raise RegistrationError(f'initial "{init.kind}" — unknown Producer kind.')
+        return reg
+```
+
+New:
+
+```python
+        return reg
+```
+
+**`src/substrate/topology/topology.py`**, the beginning of `_trigger_reg`, as card 132 leaves it. Old:
+
+```python
+    subscription = _Subscription(kinds=trigger.kinds)
+    if subscription.is_empty():
+        raise RegistrationError(
+            f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
+        )
+    return TriggerReg(
+        id=trigger.id,
+        subscription=subscription,
+```
+
+New:
+
+```python
+    return TriggerReg(
+        id=trigger.id,
+        subscription=_Subscription(kinds=trigger.kinds),
+```
+
+**`src/substrate/topology/topology.py`**, the beginning of `_producer_kind_reg`, as card 132 writes it. Old:
+
+```python
+    _refuse_unless_registrable(producer)
+    body = _build_body(producer)
+```
+
+New:
+
+```python
+    body = _build_body(producer)
+```
+
 **`tests/topology/test_typed_topology.py`**, the imports at lines 16–18. Old:
 
 ```python
@@ -198,6 +291,7 @@ New:
 
 - `sh -c 'test "$(grep -c "no initial producer" src/substrate/topology/topology.py)" -eq 1'`
 - `sh -c 'test "$(grep -c "object.__setattr__" src/substrate/topology/topology.py)" -eq 1'`
+- `sh -c 'test "$(grep -c "subscription is empty" src/substrate/topology/topology.py)" -eq 3'`
 
 ### Command exit codes
 
@@ -214,6 +308,7 @@ New:
 
 ## rules
 
+- 11, 12: each refusal of a run is written once, in what `validate` calls; the copies that could no longer run go.
 - 14: the bad cases of every Topology are refused first, then those of one that can run.
 - 19: what cannot run is refused before its record is opened.
 
@@ -226,6 +321,8 @@ A Topology can hold an instrument that listens to another Topology's events, and
 This is the first half of comment 4: "we can just pass arount the Topology itself instead of this indirection." A Fragment has no initial Producer, and an instrument of `examples/conversation/engine.py` has Triggers on events that only the conversation emits, so a Topology that takes its place has to allow both.
 
 **A refusal moves, by design.** The last two lines of `test_constructor_refuses_malformed_declarations` asked that the constructor refuse a Topology without an initial Producer. The check stays, with its words, in a test of its own: what refuses is `validate`, and the error is the one every other refusal of a run has. No check is lost (C12).
+
+The refusal of a Trigger that starts an unknown Producer has no line in `validate`, because the constructor refuses it in every Topology that has an initial Producer.
 
 Both `Fragment` and `Topology` now have defaults for every part. Pass 6 removes `Fragment`.
 

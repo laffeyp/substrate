@@ -13,21 +13,12 @@ In `../substrate-ui`, `substrate_boundary.py` gives `ProducerNotFoundError` and 
 
 ## prerequisites
 
-- 015 (makes the two names public), and every substrate card of this pass that the deck orders before this one
+- 015 (makes the two names public)
+- 249 (installs the substrate of this pass in that worktree, and brings the two baselines the commit hook reads into line)
 
 ## where this card runs
 
-This card changes two files in `../substrate-ui` and is built and committed in that worktree, on its branch `pass3-run2`. It is the first card built there. From the root of the substrate worktree:
-
-```sh
-cd ../substrate-ui
-git branch --show-current
-git status --short
-test -d node_modules || npm ci
-bash scripts/install-local-substrate.sh
-```
-
-The second command prints `pass3-run2` and the third prints nothing; otherwise stop. The last one installs the substrate of `../substrate` as it stands: substrate-ui runs on an installed copy, not on the source. The commit hook needs `node_modules`. Every path and command below is from the root of `../substrate-ui`, unless it begins with `../`.
+In `../substrate-ui`, on its branch `pass3-run2`, after card 249. `git status --short` prints nothing there before it begins. Every path and command below is from the root of `../substrate-ui`, unless it begins with `../`.
 
 ## context_files
 

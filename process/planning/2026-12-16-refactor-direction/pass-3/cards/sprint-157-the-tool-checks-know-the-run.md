@@ -211,6 +211,18 @@ New:
   "substrate.termination.recipes",
 ```
 
+**`pyproject.toml`**, a part of the `source_modules` line of two contracts, "general computation imports no adapters, concrete topologies, examples or research" and "production code imports no test support", as card 079 leaves them. The old text stands once in each, and both change. Old:
+
+```toml
+"substrate.trigger.trigger", "substrate.route"
+```
+
+New:
+
+```toml
+"substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route"
+```
+
 **`pyproject.toml`**, in `source_modules` of the contract card 079 adds, "the parts that only declare import no file, network or clock module". Old:
 
 ```toml
@@ -261,6 +273,7 @@ allow_indirect_imports = true
 ### Content assertions
 
 - `sh -c 'test "$(grep -c "\"SLF001\", \"FBT001\"" pyproject.toml)" -eq 8'`
+- `sh -c 'test "$(grep -c "substrate.trigger.firing" pyproject.toml)" -eq 4'`
 - `uv run --locked --extra dev --python 3.12 ruff check --isolated --target-version py312 --select SLF001,FBT001,N818 src/substrate/bus src/substrate/event src/substrate/predicate src/substrate/producer src/substrate/record src/substrate/route src/substrate/runtime src/substrate/termination src/substrate/topology src/substrate/trigger src/substrate/view`
 
 ### Command exit codes
@@ -288,7 +301,7 @@ None; the card changes no behavior.
 
 Of the 72 findings of the two codes at `ebbfd3eb`, the 30 in the library go with the cards of this pass; the other 42 are in `cli/`, `examples/`, `models/` and `testing_support/`. The plan turns the codes on for the first two in pass 4 and for the rest in pass 5.
 
-`substrate.termination` and `substrate.producer.topology_producer` need no line in the general contracts, which name whole packages. `bus/open_bus.py`, `trigger/firing.py`, `topology/runtime.py` and `producer/supervisor.py` read a clock or a file and are not parts that only declare.
+The contracts "general computation imports no adapters, concrete topologies, examples or research" and "production code imports no test support" name `trigger/` module by module and the other parts as whole packages, so of the new modules only `substrate.trigger.firing` needs a line there. `bus/open_bus.py`, `trigger/firing.py`, `topology/runtime.py` and `producer/supervisor.py` read a clock or a file and are not parts that only declare.
 
 ## self-review checklist
 

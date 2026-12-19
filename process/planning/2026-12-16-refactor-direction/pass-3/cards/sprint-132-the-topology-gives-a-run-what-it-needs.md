@@ -492,7 +492,7 @@ A run can be driven from a Topology's own members.
 
 `to_registration` checks a Producer's name and schemas before it builds its body, where it built the body first.
 
-A body that is an object without a `__qualname__` was described by the name of the function that wrapped it, `_fixed_factory.<locals>._factory`, and is now described by its class. No committed CI-mode record or fixture holds that text (`git grep -l '_fixed_factory'` outside `process/` finds three walkthrough records of real runs, which nothing regenerates).
+A body that is an object without a `__qualname__` was described by the name of the function that wrapped it, `_fixed_factory.<locals>._factory`, and is now described by its class. No committed record or fixture holds that text: `git grep -l "_fixed_factory" -- ':!process'` finds only `topology/definition.py`. The refusals stand in `validate()` and in `to_registration()` until card 153, which makes the second ask the first.
 
 ## self-review checklist
 

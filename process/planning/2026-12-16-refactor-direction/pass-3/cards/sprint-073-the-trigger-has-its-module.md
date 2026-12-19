@@ -17,6 +17,7 @@ pass_kind: architecture
 - 066 (changes `trigger/definition.py`)
 - 067 (creates `predicate/predicate.py`)
 - 068 (the Topology no longer reads `_on_kinds`)
+- 080 (adds `sources_in` and `recorded_kinds`)
 
 ## context_files
 
@@ -76,7 +77,7 @@ from msgspec import Struct
 
 from ..encoding import canonical_bytes
 from ..event import Event
-from ..event.kinds import recorded_kind
+from ..event.kinds import recorded_kinds, sources_in
 from ..predicate.predicate import Predicate, always
 from ..producer.producer import Producer
 from ..utils import kebab
@@ -177,11 +178,11 @@ class Trigger[E, In]:
 
     @property
     def event_types(self) -> tuple[type[Any], ...]:
-        return self.on if isinstance(self.on, tuple) else (self.on,)
+        return sources_in(self.on)
 
     @property
     def kinds(self) -> frozenset[str]:
-        return frozenset(recorded_kind(event_type) for event_type in self.event_types)
+        return recorded_kinds(self.event_types)
 
     @property
     def id(self) -> TriggerId:

@@ -1,6 +1,6 @@
-# Deck: parts, cards 061–079
+# Deck: parts, cards 061–081
 
-The group is `producer/`, `view/`, `predicate/`, `trigger/`, `route/` and `termination/`: 18 files. The cards are written against `8a53e53c`, with the files of cards 001–016 quoted as those cards leave them. All 18 files were read in full, and so was every file outside the group that a card changes, except `docs/specs/` and `process/` files, which no card changes but `FORM-substrate.md`, read in full. Cards 080–120 are unused.
+The group is `producer/`, `view/`, `predicate/`, `trigger/`, `route/` and `termination/`: 18 files. The cards are written against `8a53e53c`, with the files of cards 001–016 quoted as those cards leave them. All 18 files were read in full, and so was every file outside the group that a card changes, except `docs/specs/` and `process/` files, which no card changes but `FORM-substrate.md`, read in full. Cards 082–120 are unused.
 
 ## Concerns
 
@@ -79,7 +79,7 @@ tests/producer/test_producer_runs_from_declaration.py:13,34       ProducerFactor
 - `Ctx` decodes a View's value (`trigger/context.py:54`), so it changes with the View. Card 068.
 - `view_at` folds into the View it is given, so a declared View would give a larger answer the second time. Card 072.
 - `Record.events()` gives a lifecycle payload as a Struct, where the Bus gives a View a dict. `StartedCompletedCounts` reads only the dict and counts nothing under `view_at`. The new `started_completed_counts` reads both. Card 071.
-- `topology/definition.py:173–187` and the two `_on_kinds` hold one rule in two parts. Card 066.
+- `topology/definition.py:173–187` and the two `_on_kinds` hold one rule in two parts, and the View's `on` needs it too. The rule is written once, in `event/kinds.py`, and called by all three. Cards 080, 064, 066, 073.
 
 ## Cards
 
@@ -88,24 +88,26 @@ tests/producer/test_producer_runs_from_declaration.py:13,34       ProducerFactor
 | 061 | the-producer-has-its-module | move | `producer/producer.py` (new), `producer/definition.py`, the form's tree | none |
 | 062 | embedded-errors-end-in-error | add | `producer/exceptions.py`, `tests/producer/test_exceptions.py` (new) | none |
 | 063 | a-producer-gives-its-body-and-exports | add | `producer/producer.py`, `producer/embedded.py` | 010, 061, 062 |
-| 064 | the-view-is-one-class | add | `view/view.py` (new), `tests/view/test_view.py` (new), the form's tree | 009, 061 |
+| 064 | the-view-is-one-class | add | `view/view.py` (new), `tests/view/test_view.py` (new), the form's tree | 061, 080 |
 | 065 | the-old-path-gives-the-one-view | move | `view/definition.py`, `tests/topology/test_joins.py` | 064 |
-| 066 | triggers-and-routes-give-their-kinds | add | `trigger/definition.py`, `route/route.py` | 009 |
+| 066 | triggers-and-routes-give-their-kinds | add | `trigger/definition.py`, `route/route.py` | 080 |
 | 067 | the-predicate-is-a-rule-object | add | `predicate/predicate.py` (new), `tests/predicate/test_predicate.py` (new), the form's tree | 061 |
 | 068 | the-topology-asks-its-parts | retarget | `topology/definition.py`, `trigger/context.py` | 010, 063, 065, 066 |
 | 069 | budget-and-cap-are-the-producers | fold | `producer/producer.py`, `topology/registration.py` | 061, 063, 068 |
 | 070 | the-producer-shapes-go | finish | `producer/definition.py`, `producer/__init__.py` | 061, 062, 068, 069 |
 | 071 | the-standard-views-are-views | add | `view/standard.py`, `tests/view/test_standard.py` (new) | 064, 065, 068 |
 | 072 | view-at-leaves-its-view-empty | finish | `record/projections/provenance.py`, `tests/record/test_inspect.py` | 003, 012, 061, 064, 071 |
-| 073 | the-trigger-has-its-module | move | `trigger/trigger.py` (new), `trigger/definition.py`, the form's tree | 061, 066, 067, 068 |
+| 073 | the-trigger-has-its-module | move | `trigger/trigger.py` (new), `trigger/definition.py`, the form's tree | 061, 066, 067, 068, 080 |
 | 074 | the-predicate-alias-goes | move | `predicate/definition.py`, `tests/topology/test_typed_topology.py` | 061, 067, 073 |
 | 075 | the-trigger-face-and-its-tests | finish | `trigger/__init__.py`, `tests/trigger/test_trigger.py` (new) | 067, 073, 074 |
 | 076 | predicate-and-view-faces | finish | `predicate/__init__.py`, `view/__init__.py` | 065, 071, 074 |
 | 077 | the-route-drops-its-private-kinds | finish | `route/route.py`, `tests/route/test_routes.py` | 061, 066, 068, 073 |
-| 078 | the-public-api-names-the-new-forms | finish | `src/substrate/__init__.py`, `docs/api.md` | 015, 062, 067, 069, 071–074 |
+| 078 | the-public-api-names-the-new-forms | finish | `src/substrate/__init__.py`, `docs/api.md` | 015, 062, 067, 069–074 |
 | 079 | the-tool-checks-know-the-parts | finish | `pyproject.toml` | 016, 061, 062, 064, 067, 073 |
+| 080 | one-rule-for-what-a-part-listens-to | add | `event/kinds.py`, `tests/event/test_kinds.py` | 009 |
+| 081 | the-event-face-states-the-rule | finish | `event/__init__.py` | 011, 080 |
 
-Build order: the order of the numbers. Four files are changed by more than one card, each in a chain that keeps the code working: `producer/producer.py` (061, 063, 069), `producer/definition.py` (061, 070), `trigger/definition.py` (066, 073) and `route/route.py` (066, 077). `FORM-substrate.md` gains one line of the tree in 061, 064, 067 and 073, in the same commit as the module, because the commit hook's structure test compares the two; card 002 of pass 2 did the same.
+Build order: 061–063, 080, 081, 064–079. Cards 080 and 081 were cut from card 066 after the review, and cards 064 and 066 call what they add. Four files are changed by more than one card, each in a chain that keeps the code working: `producer/producer.py` (061, 063, 069), `producer/definition.py` (061, 070), `trigger/definition.py` (066, 073) and `route/route.py` (066, 077). `FORM-substrate.md` gains one line of the tree in 061, 064, 067 and 073, in the same commit as the module, because the commit hook's structure test compares the two; card 002 of pass 2 did the same.
 
 No card changes a run record that is committed. Card 062 changes the text of `ProducerFailed.error` for two errors by design, and no committed record holds either.
 
@@ -114,7 +116,8 @@ No card changes a run record that is committed. Card 062 changes the text of `Pr
 | Instance | Card |
 | --- | --- |
 | S1 the two error names | 062; raised in 063; public in 070, 078; the ignore in 079 |
-| S1 the five reads of `_on_kinds` | 066, 068; the member goes in 073 and 077 |
+| S1 the five reads of `_on_kinds` | 066, 068; the member goes in 073 and 077; the rule it held is in 080 and 081 |
+| S2 `ViewShape` as an old form | marked deprecated in `docs/api.md`, 078 |
 | S2 `EmbeddedShape` | 063, 068; removed in 070 |
 | S2 `ProducerShape` | 069; removed in 070 |
 | S2 `ProducerFactory` | 070 |
@@ -177,6 +180,8 @@ Files outside the group that a card changes. The group that owns each quotes it 
 | `topology/definition.py` | 068 | run |
 | `topology/registration.py` | 069 | run |
 | `record/projections/provenance.py` | 072 | record |
+| `event/kinds.py`, `tests/event/test_kinds.py` | 080 | record |
+| `event/__init__.py` | 081 | record |
 | `src/substrate/__init__.py` | 078 | record |
 | `docs/api.md` | 078 | callers |
 | `tests/topology/test_typed_topology.py` | 074 | callers |
@@ -197,7 +202,9 @@ For the cards that close the pass, `process/WORKING_AGREEMENT.md`: the rows that
 
 - **A View is built from functions, not subclassed.** `View(name, make, decode, namespace, on=…, fold=…)`. Grounds: technical spec §16 gives it a subscription, `update(event)` and `value()`; direction 21, "every part is an instance of a class substrate ships". The old `View(name, make, decode)` is the same constructor without `on` and `fold`, so one class serves both until pass 6.
 - **`for_new_run()` gives each run its own state.** Ground: one Topology is run many times (`test_declaration_runs_twice`), and a View now holds its state (rule 15).
-- **`ViewShape` stays until pass 6.** It is the type of the object `make` returns in the old form, and the plan keeps that form until pass 6. No new form names it.
+- **`ViewShape` stays until pass 6.** It is the type of the object `make` returns in the old form, and the plan keeps that form until pass 6. No new form names it. It is not in `substrate.__all__`, so it has no heading of its own in `docs/api.md`; the section of the View marks it deprecated with the old form.
+- **What an `on` means is written once**, as `sources_in` and `recorded_kinds` in `event/kinds.py`, beside `recorded_kind`. Ground: rule 12; the Trigger, the Route and the View change for the same reason.
+- **The buffers' folds change the list they are given.** Ground: card 071; a copy at every event costs quadratic time, and `for_new_run()` gives each run its own list.
 - **A standard View is a function that returns a View**, named like the one that exists, `kind_buffer`. Ground: F-VIEW-2 names the four others.
 - **A Predicate combines by `&`, `|` and `~`.** Grounds: the plan, "`and`, `or`, `not`"; Python's data model, which has no method for those three words and has `__and__`, `__or__` and `__invert__`.
 - **`Predicate[C]` is generic over its context**, because `completed` is asked by a TerminationPolicy and `when` by a Trigger.

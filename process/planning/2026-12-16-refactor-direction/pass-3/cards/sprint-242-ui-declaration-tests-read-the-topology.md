@@ -15,7 +15,7 @@ In `../substrate-ui`, `tests/orchestration/session/test_scripted_session_declara
 
 - 066, 123 (give a Trigger `kinds`, `event_types` and `firing_policy`)
 - 132 (gives the Topology `validate` and `termination_policy`)
-- 237 (installs the substrate of this pass in that worktree)
+- 249 (installs the substrate of this pass in that worktree)
 
 ## where this card runs
 

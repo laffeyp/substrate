@@ -120,7 +120,7 @@ None; the card changes no behavior.
 
 ## done criteria
 
-No module of `topology/` but the old paths names a `definition` module.
+`topology/builder.py` and `topology/join.py` name no `definition` module.
 
 ## notes
 

@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 009 (adds `recorded_kind`)
+- 080 (adds `sources_in` and `recorded_kinds`)
 
 ## context_files
 
@@ -62,7 +62,7 @@ New:
 
 ```python
 from ..event import Event
-from ..event.kinds import recorded_kind
+from ..event.kinds import recorded_kinds, sources_in
 ```
 
 **`src/substrate/trigger/definition.py`**, lines 118–127 before the edit above. Old:
@@ -85,11 +85,11 @@ New:
 ```python
     @property
     def event_types(self) -> tuple[type[Any], ...]:
-        return self.on if isinstance(self.on, tuple) else (self.on,)
+        return sources_in(self.on)
 
     @property
     def kinds(self) -> frozenset[str]:
-        return frozenset(recorded_kind(event_type) for event_type in self.event_types)
+        return recorded_kinds(self.event_types)
 
     @property
     def _on_kinds(self) -> tuple[type[Any], ...]:
@@ -112,7 +112,7 @@ from ..utils import kebab
 New:
 
 ```python
-from ..event.kinds import recorded_kind
+from ..event.kinds import recorded_kinds, sources_in
 from ..utils import kebab
 ```
 
@@ -136,11 +136,11 @@ New:
 ```python
     @property
     def event_types(self) -> tuple[type[Any], ...]:
-        return self.on if isinstance(self.on, tuple) else (self.on,)
+        return sources_in(self.on)
 
     @property
     def kinds(self) -> frozenset[str]:
-        return frozenset(recorded_kind(event_type) for event_type in self.event_types)
+        return recorded_kinds(self.event_types)
 
     @property
     def _on_kinds(self) -> tuple[type[Any], ...]:
@@ -172,7 +172,7 @@ None; the card changes no behavior.
 ## rules
 
 - 11: what a Trigger listens to is its own `on`, and it says so itself.
-- 12: both use the existing `recorded_kind`.
+- 12: both call `sources_in` and `recorded_kinds` (card 080), so what an `on` means is written once.
 - 17: `_on_kinds` held types, not kinds; the two new names say which is which.
 
 ## done criteria

@@ -54,7 +54,7 @@ pass_kind: architecture
 **`src/substrate/route/route.py`**, in `Route`, as card 066 leaves the file. Old:
 
 ```python
-        return frozenset(recorded_kind(event_type) for event_type in self.event_types)
+        return recorded_kinds(self.event_types)
 
     @property
     def _on_kinds(self) -> tuple[type[Any], ...]:
@@ -67,7 +67,7 @@ pass_kind: architecture
 New:
 
 ```python
-        return frozenset(recorded_kind(event_type) for event_type in self.event_types)
+        return recorded_kinds(self.event_types)
 
     @property
     def id(self) -> RouteId:

@@ -13,6 +13,7 @@ pass_kind: docs
 
 ## prerequisites
 
+- 134 (says when a resumed run asks its policy)
 - 138, 148, 154 (the Topology holds its Bus, runs itself and includes others)
 - 142 to 146, 161 (leave `runtime/` with the deprecated forms and old paths)
 - 158 (marks the builder deprecated)
@@ -117,7 +118,8 @@ New:
    gives the event to each Trigger, whose Predicate is asked against this state.
 5. A Trigger's answer is the start of a Producer, which passes through the same cycle as a
    recorded event. The writer loop starts the Producers whose starts are recorded, then consults
-   the Terminator about the event. It also consults it when the run becomes quiescent.
+   the Terminator about the event. It also consults it when the run becomes quiescent. A resumed
+   run first consults it when the Producer it was resumed with has emitted an event or ended.
 ```
 
 **`docs/architecture/topology-and-runtime.md`**, lines 74–108. Old:
@@ -239,7 +241,7 @@ New:
 ### Content assertions
 
 - `sh -c '! grep -nE "TopologyBuilder|registration\.py|/definition\.py|Runtime\.run|submit_emission|run_writer_loop" docs/architecture/topology-and-runtime.md docs/architecture/public-api-migration.md'`
-- `uv run --locked --extra dev --python 3.12 python -c "import pathlib, re; page = pathlib.Path('docs/architecture/topology-and-runtime.md').read_text(); exec(re.search(r'(?ms)^[^\n]{3}python$(.*?)^[^\n]{3}$', page)[1], {'__name__': 'guide'})"`
+- `uv run --locked --extra dev --python 3.12 python -c 'import pathlib, re; page = pathlib.Path("docs/architecture/topology-and-runtime.md").read_text(); exec(re.search(r"(?ms)^[^\n]{3}python$(.*?)^[^\n]{3}$", page)[1], {"__name__": "guide"})'`
 
 ### Command exit codes
 

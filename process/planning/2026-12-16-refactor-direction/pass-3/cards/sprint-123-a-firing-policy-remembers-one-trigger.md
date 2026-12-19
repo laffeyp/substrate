@@ -162,7 +162,7 @@ class WhileTrue:
 ```python
     @property
     def kinds(self) -> frozenset[str]:
-        return frozenset(recorded_kind(event_type) for event_type in self.event_types)
+        return recorded_kinds(self.event_types)
 ```
 
 New:
@@ -170,7 +170,7 @@ New:
 ```python
     @property
     def kinds(self) -> frozenset[str]:
-        return frozenset(recorded_kind(event_type) for event_type in self.event_types)
+        return recorded_kinds(self.event_types)
 
     @property
     def firing_policy(self) -> FiringPolicy:

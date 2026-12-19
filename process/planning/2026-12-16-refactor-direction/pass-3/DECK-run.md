@@ -1,6 +1,6 @@
 # Deck: run, cards 121–161
 
-The group is `bus/`, `topology/` and `runtime/`: 22 files. The cards are written against `ebbfd3eb`, with every file that cards 001–079 change quoted as those cards leave it. All 22 files were read in full, and so was every file outside the group that a card changes, except `view/view.py`, `producer/producer.py`, `predicate/predicate.py` and `trigger/trigger.py`, which exist only as the text of cards 064, 061–069, 067 and 073. Cards 162–200 are unused.
+The group is `bus/`, `topology/` and `runtime/`: 22 files. The cards are written against `ebbfd3eb`, with every file that cards 001–081 change quoted as those cards leave it. All 22 files were read in full, and so was every file outside the group that a card changes, except `view/view.py`, `producer/producer.py`, `predicate/predicate.py` and `trigger/trigger.py`, which exist only as the text of cards 064, 061–069, 067 and 073. Cards 162–200 are unused.
 
 ## Concerns
 
@@ -25,7 +25,7 @@ Run from the root of the worktree at `ebbfd3eb`. `rf` stands for `uv run --locke
 
 ### S2. The Registration
 
-`git grep -nP 'topology\.registration' -- src tests research`: 17 lines. In the core: `bus.py:46`, `embedded.py:25`, `producer/definition.py:16`, `execution.py:24`, `payload_resolution.py:20`, `producer_supervisor.py:26`, `run_start.py:29`, `trigger_firing.py:29`. Beside them `src/substrate/__init__.py:67` and five files of `tests/runtime/`.
+`git grep -nP 'topology\.registration' -- src tests research`: 16 lines. In the core: `bus.py:46`, `embedded.py:25`, `producer/definition.py:16`, `execution.py:24`, `payload_resolution.py:20`, `producer_supervisor.py:26`, `run_start.py:29`, `trigger_firing.py:29`. Beside them `src/substrate/__init__.py:67` and five files of `tests/runtime/`.
 
 `git grep -ln to_registration -- src tests research scripts docs`: `topology/definition.py`, `topology/registration.py`, `execution.py`, `cli/validate.py`, 11 files of `tests/`, 4 of `research/tests/swebench/`, and `docs/api.md`. In substrate-ui, `grep -rn to_registration --include='*.py'`: `scripts/gen_kinds.py` and 7 files of `tests/orchestration/`.
 
@@ -93,7 +93,7 @@ substrate-ui imports three modules of this group: `substrate.runtime.lifecycle_e
 | 148 | the-topology-runs-itself | add | `topology/topology.py`, `tests/topology/test_run.py` (new) | 134, 138, 147 |
 | 149 | an-outside-event-comes-from-a-producer | add | `producer/input_producer.py` (new), `tests/producer/test_input_producer.py` (new), the form's tree | 061, 129, 134, 148 |
 | 150 | a-topology-runs-inside-a-producer | add | `producer/topology_producer.py` (new), `tests/producer/test_topology_producer.py` (new), the form's tree | 062, 063, 126, 148, 149 |
-| 151 | a-context-reads-its-own-namespace | add | `trigger/context.py`, `tests/trigger/test_context.py` (new) | 064, 068 |
+| 151 | a-context-reads-its-own-namespace | add | `trigger/context.py`, `tests/trigger/test_context.py` (new) | 064, 068, 128 |
 | 152 | a-namespaced-trigger-is-named-once | finish | `trigger/trigger.py`, `trigger/firing.py` | 123, 125, 151 |
 | 153 | a-topology-may-be-a-part-of-another | add | `topology/topology.py`, `tests/topology/test_typed_topology.py` | 074, 132, 138 |
 | 154 | topologies-are-composed-of-topologies | add | `topology/topology.py`, `tests/topology/test_composition.py` (new) | 121, 148, 151–153 |
@@ -241,9 +241,12 @@ For the cards that close the pass, `process/WORKING_AGREEMENT.md`: rows 62–68 
 - **The options of a run** are passed on as a typed set, `RunOptions`, so their defaults stay in one place. Ground: rule 16; the Python library documentation, `typing.Unpack`.
 - **`Topology.resume(record_root, initial)`**. The plan's row replaces "the external event of `Runtime.resume`" by an input Producer, so what a paused run is given is a Producer and its input, which is an `Initial`.
 - **An input Producer is an ordinary `Producer`**, made by a function. Grounds: comment 11, "a standard producer kind"; direction 21, every part is an instance of a class substrate ships.
-- **`append_at_rest` has no function of its own in the new form.** To resume with an input Producer whose event fires nothing leaves the event and the pause in the record, which is what it did.
+- **`append_at_rest` has no function of its own in the new form.** To resume with an input Producer whose event fires nothing leaves the event and the pause in the record, which is what it did. This holds for a policy that pauses on counts alone, because a resumed run first asks its policy when the resuming Producer has emitted or ended (card 134); card 149 tests it. It speaks of a paused run. After a `RunFinalised`, `append_at_rest` wrote a pause whatever the policy, and a resumed run ends as its policy decides.
 - **`topology_producer` raises `EmbeddedRunFailedError`**, which exists and which the supervisor reads. So that error, unlike the rest of the embedding, must stay in pass 6.
 - **A Topology without an initial Producer may be declared**, because a Fragment has none. `validate()` refuses to run it. Ground: comment 4; card 153 says which test's check moves.
+- **A resumed run waits for the event it was resumed with.** It does not ask its policy before that event is recorded. Ground: `Runtime.resume(resume_event=...)`, which records the event first; a policy that pauses on counts, such as `paused_when`, would otherwise pause again and lose it.
+- **What is namespaced has no policy, no initial Producers and no baseline.** Ground: technical spec §16, where `namespaced` is the Fragment's, "no termination, no initials"; a policy such as `completed(judge)` holds the Producer under its old name and would never match.
+- **A run's staged messages have a key for every Slot a Route fills**, so a context can tell an empty Slot of its own namespace from one the run does not declare. Ground: rule 11; cards 128 and 151.
 - **Event kinds have no namespace.** Ground: technical spec §16, "prefix kinds/View names", read with `Fragment.namespaced`, which renames Producers, Views, Triggers and Routes.
 - **`Join` stays in `topology/join.py`, and `TermContext` in `termination/policy.py`.** Each is already in the part the plan names.
 - **Three Protocols stand for a few cards.** The old Bus, the old terminator and `CURRENT_RUNTIME` were typed by the class `Runtime`, and the commit hook runs `mypy` on the whole library, so that class could not be replaced by itself. Cards 159 and 160 type each by the members it reads. The Protocols go with what they type, in cards 161, 137 and 146, and no card touches more than two files.

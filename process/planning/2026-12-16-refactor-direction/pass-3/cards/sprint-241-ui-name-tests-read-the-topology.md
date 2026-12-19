@@ -14,7 +14,7 @@ In `../substrate-ui`, `tests/orchestration/session/test_kind_names.py` and `test
 ## prerequisites
 
 - 131 (creates `topology/topology.py`)
-- 237 (installs the substrate of this pass in that worktree)
+- 249 (installs the substrate of this pass in that worktree)
 
 ## where this card runs
 

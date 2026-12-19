@@ -13,8 +13,8 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 009 (adds `recorded_kind`)
 - 061 (creates `producer/producer.py`)
+- 080 (adds `sources_in` and `recorded_kinds`)
 
 ## context_files
 
@@ -72,7 +72,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, NewType, Protocol, Self, runtime_checkable
 
 from ..event import Event, Subscription
-from ..event.kinds import recorded_kind
+from ..event.kinds import recorded_kinds, sources_in
 from ..producer.producer import Producer
 
 ViewName = NewType("ViewName", str)
@@ -117,11 +117,9 @@ class View[T]:
         if self.fold is None:
             projected: Subscription = self._state.subscription
             return projected
-        sources = self.on if isinstance(self.on, tuple) else (self.on,)
+        sources = sources_in(self.on)
         return Subscription(
-            kinds=frozenset(
-                recorded_kind(source) for source in sources if isinstance(source, type)
-            ),
+            kinds=recorded_kinds(source for source in sources if isinstance(source, type)),
             producers=frozenset(source.kind for source in sources if isinstance(source, Producer)),
         )
 
@@ -293,7 +291,7 @@ None beyond the tests; no run uses the class yet.
 ## rules
 
 - 11: a caller gives a View its events and reads its value; how the state is kept is behind those two.
-- 12: the class uses `recorded_kind`, `Producer.kind` and `dataclasses.replace`.
+- 12: the class uses `sources_in`, `recorded_kinds`, `Producer.kind` and `dataclasses.replace`.
 - 14: the bad declaration raises first.
 - 15: a View has its state once it is constructed, and only `update` changes it.
 - 21: the tests give events and read values.
@@ -308,7 +306,7 @@ None beyond the tests; no run uses the class yet.
 
 **One constructor for both forms.** The old form passes no `fold`. Then the state is the projection that `make` builds, and `on` is that projection's subscription. In pass 6 the three branches on `fold is None` go and `on` and `fold` become required.
 
-**`ViewShape`** has its two data members as properties here, because a View gives them without a setter. It is the type of the old projection and goes with it in pass 6.
+**`ViewShape`** has its two data members as properties here, because a View gives them without a setter. It is the type of the old projection, `docs/api.md` marks it deprecated with the old form (card 078), and it goes with it in pass 6.
 
 **`Subscription`** is returned for the Bus and the run, which read it today. The group `run` reads `on` in its place.
 

@@ -1,6 +1,6 @@
-# Deck: callers, cards 201–246
+# Deck: callers, cards 201–249
 
-The group is the files outside the library's core that name what the pass changes: the 58 files `CHUNKS.md` lists in substrate and substrate-ui, and 32 more that the searches or the earlier decks name. The cards are written against substrate `c29702a5` and substrate-ui `34f3a730`, with every file that cards 001–161 change quoted as those cards leave it. Cards 247–260 are unused.
+The group is the files outside the library's core that name what the pass changes: the 58 files `CHUNKS.md` lists in substrate and substrate-ui, and 37 more that the searches, the earlier decks or the review name. The cards are written against substrate `c29702a5` and substrate-ui `34f3a730`, with every file that cards 001–161 change quoted as those cards leave it. Cards 247–249 were added after the review. Cards 250–260 are unused.
 
 The cards were first written from files printed with `cat`, `sed` and `grep`. Afterwards every existing file that a card changes was read in full with the Read tool, with no line range, and each card was checked against it; "Checks made" gives the corrections. The nine files of the group that no card changes were only printed.
 
@@ -97,14 +97,26 @@ Read in full: `run_checks.py`, `record_checks.py`, `performance.py`. They use `R
 
 ### S6. The guides
 
-`git grep -nE 'Runtime\(|TopologyBuilder|as_fragment|KindCount|definition\.py|registration\.py' -- README.md docs/*.md docs/architecture docs/tool-loop`: `README.md:19`, `docs/tutorial.md:26,48,63,221,226`, `docs/adding-a-topology.md:20,22,181–183`, `docs/architecture/topology-and-runtime.md:13–23,38,76,87,100,107`, `docs/architecture/public-api-migration.md:12,28`, `docs/tool-loop/tool-loop-agent.md:94,115`.
+`git grep -nE 'Runtime\(|TopologyBuilder|as_fragment|KindCount|definition\.py|registration\.py' -- README.md docs/*.md docs/architecture docs/tool-loop`: `README.md:19`, `docs/tutorial.md:26,48,63,221,226`, `docs/adding-a-topology.md:20,22,181–183`, `docs/architecture/topology-and-runtime.md:13–23,38,76,87,100,107`, `docs/architecture/public-api-migration.md:12,28`, `docs/tool-loop/tool-loop-agent.md:94,115`, `docs/tool-loop/tool-loop-futures.md:36,37`.
+
+A wider search after the review, over every tracked `*.md` outside `process/`, `docs/specs/` and `docs/proof/`, for `Subscription`, `input_builder`, `predicate=`, `b.view`, `b.trigger`, `embedded_substrate`, the old projections and the nine old error names, adds `docs/tool-loop/tool-loop-futures.md:38–45,69–77` and `docs/tool-loop/tool-loop-tool-suite.md:86`. What else it finds needs no card:
+
+| Pages | Why |
+| --- | --- |
+| `docs/cradle-x-substrate/`, `docs/design/`, `docs/research/`, `docs/benchmarking/`, `docs/swebench/`, `.substrate/memory/` | dated proposals, design drafts and research notes, which speak of the code of their day |
+| `CHANGELOG.md` | says what past releases held |
+| `docs/walkthroughs/README.md:101,127`, `src/substrate/examples/README.md:72` | tell what the examples do, which use these forms until pass 4 |
+
+### S7. Baselines of substrate-ui that name files of substrate
+
+`grep -l source_files ../substrate-ui/scripts/check_*.py`: `check_names.py`, `check_private_imports.py` and `check_file_size.py` read both repositories. The first two were run, in memory, on the text the cards leave: `trigger/trigger.py:50 fn`, moved by card 073, is in no baseline, and `runtime/producer_supervisor.py`, removed by card 161, is in both.
 
 ### Found by reading
 
 - The search in `cli/validate.py` for an undeclared event kind can find nothing in a `Topology`, whose constructor refuses one first; and its line on a missing TerminationPolicy could never print. Card 213.
 - `assemble.py` declared a second View named `verdicts` beside the loop's own. Card 226.
 - `swebench_repair` has a committed record that lists Producers in order, so that Topology cannot use `includes`. Card 226.
-- `test_to_registration.py` tests what three other files test. Card 218.
+- `test_to_registration.py` tests what four other files test. Card 244 removes it with the method.
 - `external` also admits lifecycle events. See "Gaps".
 - `README.md:130` counts `runtime/` in the computation core, and this pass leaves only deprecated paths there. Card 235.
 
@@ -123,13 +135,13 @@ Read in full: `run_checks.py`, `record_checks.py`, `performance.py`. They use `R
 | 209 | inspect-catches-the-renamed-errors | retarget | `cli/inspect.py` | 001 |
 | 210 | the-performance-probe-uses-the-new-forms | finish | `conformance/performance.py` | 064, 067, 071, 073, 138, 148 |
 | 211 | record-checks-use-the-new-forms | finish | `conformance/record_checks.py` | 001, 071, 072, 148 |
-| 212 | run-checks-use-the-new-forms | finish | `conformance/run_checks.py` | 067, 073, 126, 134, 148–150, 153, 154 |
+| 212 | run-checks-use-the-new-forms | finish | `conformance/run_checks.py` | 067, 073, 126, 134, 148–154 |
 | 213 | validate-asks-the-topology | finish | `cli/validate.py`, `tests/cli/test_command_line.py` | 132, 153 |
 | 214 | composition-tests-read-the-producers | retarget | `tests/producer/test_composition.py` | 062, 064, 065, 132 |
 | 215 | budget-tests-read-the-producer | retarget | `tests/runtime/test_budget.py`, `test_budget_wall_seconds.py` | 069, 132, 135 |
 | 216 | refusal-tests-ask-the-topology | retarget | `tests/runtime/test_robustness_failures.py`, `test_runtime_liveness.py` | 069, 126, 132 |
 | 217 | cancel-and-timeout-tests-budget-import | retarget | `tests/runtime/test_cancel_producer.py`, `test_producer_timeout_error.py` | 069, 215, 216 |
-| 218 | a-body-for-each-run-is-tested-by-running | remove | `tests/topology/test_declaration_state_shared.py`, `test_to_registration.py` (removed) | 132, 148 |
+| 218 | a-body-for-each-run-is-tested-by-running | retarget | `tests/topology/test_declaration_state_shared.py` | 148 |
 | 219 | topology-tests-read-the-parts | retarget | `tests/topology/test_describe.py`, `test_typed_topology.py` | 074, 132, 153 |
 | 220 | the-builder-is-no-topology | retarget | `tests/topology/test_builder_equivalence.py` | 132, 148, 213–216, 218, 219 |
 | 221 | arm-tests-read-the-parts | retarget | `test_assay_swebench_matrix.py`, `test_container_solve_and_grade_arm.py` | 066, 132 |
@@ -145,21 +157,24 @@ Read in full: `run_checks.py`, `record_checks.py`, `performance.py`. They use `R
 | 231 | record-and-isolation-tests-use-kind-buffer | retarget | `tests/record/record_topologies.py`, `tests/runtime/test_input_isolation.py` | 071, 074 |
 | 232 | failing-views-are-views | retarget | `tests/runtime/robustness_topologies.py`, `test_failure_frames.py` | 064, 065, 140 |
 | 233 | the-first-guides-show-the-new-forms | finish | `docs/tutorial.md`, `docs/adding-a-topology.md` | 078, 154, 158, 223–225 |
-| 234 | the-architecture-pages-describe-the-run | finish | `docs/architecture/topology-and-runtime.md`, `public-api-migration.md` | 138, 142–146, 148, 154, 158, 161 |
+| 234 | the-architecture-pages-describe-the-run | finish | `docs/architecture/topology-and-runtime.md`, `public-api-migration.md` | 134, 138, 142–146, 148, 154, 158, 161 |
 | 235 | the-readme-and-agent-guide-run-the-topology | finish | `README.md`, `docs/tool-loop/tool-loop-agent.md` | 142–146, 148, 158, 161 |
 | 236 | the-tool-checks-let-the-registration-go | finish | `pyproject.toml` | 079, 157, 201, 205 |
-| 237 | ui-boundary-names-the-renamed-errors | retarget | UI `substrate_boundary.py`, `daemon/runs/routes_records.py` | 015, and 201–236 |
-| 238 | ui-context-window-catches-the-renamed-errors | retarget | UI `context_window.py`, `test_context_tokens_cache.py` | 201, 202, 237 |
-| 239 | ui-kind-generator-reads-the-parts | retarget | UI `scripts/gen_kinds.py`, `web/vocabulary/envelope_kinds.gen.ts` | 066, 121, 237 |
-| 240 | ui-prompt-and-producer-tests-read-the-topology | retarget | UI `test_seed_alone_exceeds.py`, `test_session_producers.py` | 066, 132, 237 |
-| 241 | ui-name-tests-read-the-topology | retarget | UI `test_kind_names.py`, `test_trigger_names.py` | 131, 237 |
-| 242 | ui-declaration-tests-read-the-topology | retarget | UI `test_scripted_session_declaration.py`, `test_session_topology_refuses_all_completed.py` | 066, 123, 132, 237 |
+| 237 | ui-boundary-names-the-renamed-errors | retarget | UI `substrate_boundary.py`, `daemon/runs/routes_records.py` | 015, 249 |
+| 238 | ui-context-window-catches-the-renamed-errors | retarget | UI `context_window.py`, `test_context_tokens_cache.py` | 201, 202, 249 |
+| 239 | ui-kind-generator-reads-the-parts | retarget | UI `scripts/gen_kinds.py`, `web/vocabulary/envelope_kinds.gen.ts` | 066, 121, 249 |
+| 240 | ui-prompt-and-producer-tests-read-the-topology | retarget | UI `test_seed_alone_exceeds.py`, `test_session_producers.py` | 066, 132, 249 |
+| 241 | ui-name-tests-read-the-topology | retarget | UI `test_kind_names.py`, `test_trigger_names.py` | 131, 249 |
+| 242 | ui-declaration-tests-read-the-topology | retarget | UI `test_scripted_session_declaration.py`, `test_session_topology_refuses_all_completed.py` | 066, 123, 132, 249 |
 | 243 | ui-order-test-and-contracts-drop-the-registration | retarget | UI `test_session_topology_order.py`, `.importlinter` | 009, 011, 066, 131, 134, 237–242 |
-| 244 | the-topology-lowers-to-nothing | remove | `topology/topology.py` | 154, 213–222, 237–243 |
+| 244 | the-topology-lowers-to-nothing | remove | `topology/topology.py`, `tests/topology/test_to_registration.py` (removed) | 132, 154, 213–222, 237–243 |
 | 245 | the-public-api-drops-the-registration | remove | `src/substrate/__init__.py`, `docs/api.md` | 078, 158, 244 |
 | 246 | the-registration-goes | remove | `topology/registration.py` (removed), `topology/__init__.py`, the form's tree | 146, 156, 217, 236, 244, 245 |
+| 247 | the-review-configuration-names-the-topology | retarget | `topologies/code_review/ci_configuration.py` | 131, 210–212, 223–225, 228 |
+| 248 | the-tool-loop-pages-sketch-in-the-new-forms | finish | `docs/tool-loop/tool-loop-futures.md`, `tool-loop-tool-suite.md` | 078, 158 |
+| 249 | ui-baselines-follow-the-parts | finish | UI `scripts/baselines/names.json`, `private_imports.json` | 073, 161, 201–236, 247, 248 |
 
-**Build order: the order of the numbers, after every card of `run`.** Cards 237–243 are committed in the substrate-ui worktree, on its branch `pass3-run2`; the rest in substrate's. The removal, 244–246, comes after substrate-ui has moved, so substrate-ui works after every card. Card 246 ends by installing the new substrate there and running the tests that read it.
+**Build order: 201–236, 247–249, 237–246, after every card of `run`.** Cards 249 and 237–243 are committed in the substrate-ui worktree, on its branch `pass3-run2`; the rest in substrate's. The removal, 244–246, comes after substrate-ui has moved, so substrate-ui works after every card. Card 249 comes first there because its commit hook reads the two baselines: from card 073 until it, nothing can be committed in substrate-ui. Card 246 ends by installing the new substrate there and running the tests that read it.
 
 No file is changed by two cards of this deck. No card changes a committed run record; cards 223, 225, 226 and 228 run `scripts/diff_regenerated_records.py`, because they change topologies that have one.
 
@@ -191,7 +206,10 @@ No file is changed by two cards of this deck. No card changes a committed run re
 | S4 the loop and its composers | 223–227 |
 | S4 `test_typed_topology.py` | none: it tests the deprecated form |
 | S5 | 210, 211, 212 |
-| S6 | 233, 234, 235 |
+| `namespaced()` and `Runtime.start_producer` in the conformance checks | 212, checks 2 and 3 |
+| the last import of an old `definition.py` in `conformance/` and `topologies/` | 247 |
+| S6 | 233, 234, 235, 248 |
+| S7 | 249; the name `res` that card 213 would have added is `result` |
 
 ## Every file of the group
 
@@ -213,7 +231,7 @@ The other 49 each have one card, in the table above.
 
 ## Gaps
 
-1. **A Trigger on a lifecycle event has no new form.** The constructor asks that a Producer emit what a Trigger or Route listens to, or that `external` name it. `ProducerFailed`, `ProducerCancelled`, `RunStarted` and the like are emitted by the run, so every Trigger on one needs `external`: the session of substrate-ui (four kinds), conformance check 1, `test_cancel_producer.py`, the example `pipeline.py`. Card 158 marks `external` deprecated in favour of `input_producer`, which cannot emit a reserved kind. Pass 6 removes `external`; before that the constructor has to take a lifecycle event without being told. The plan does not name this, so no card here does it.
+1. **A Trigger on a lifecycle event has no new form.** The constructor asks that a Producer emit what a Trigger or Route listens to, or that `external` name it. `ProducerFailed`, `ProducerCancelled`, `RunStarted` and the like are emitted by the run, so every Trigger on one needs `external`: the session of substrate-ui (four kinds), conformance check 1, `test_cancel_producer.py`, the example `pipeline.py`. Card 158 marks `external` deprecated in favour of `input_producer`, which cannot emit a reserved kind. Pass 6 removes `external`; before that the constructor has to take a lifecycle event without being told. The plan does not name this, so no card here does it; cards 261 to 263 of `closing` do.
 2. **A tool's progress** still enters through `Runtime.inject_event` (`tool_runner.py:49`). Its new form is an input Producer in every topology that runs tools, the session among them (card 229).
 3. **`docs/tool-loop/tool-loop-agent.md`** names modules that earlier work removed: `substrate.adapters`, `CliResponder`, `full_suite`, `FULL_SUITE`, `topologies/tool_loop/{__init__,tools}.py`. Card 235 changes only the lines on running a topology.
 
@@ -221,9 +239,9 @@ The other 49 each have one card, in the table above.
 
 - **The examples** use the old View form in six modules, the Fragment in four and bare functions as `when`. The plan's pass 4: "No example uses a deprecated form."
 - **The session of substrate-ui** uses the old Views, the Fragment, `external`, `inject_event` and `Runtime.run`. The plan's pass 5 moves it.
-- **The old module paths** still stand in 118 files after this deck: 62 under `tests/`, 31 in the examples, 15 under `research/`, 6 in the rest of `src/` and 4 in `scripts/`. They work until pass 6.
+- **The old module paths** still stand in 117 files after this deck: 62 under `tests/`, 31 in the examples, 15 under `research/`, 5 in the rest of `src/` and 4 in `scripts/`. They work until pass 6.
 - **`Runtime(root).run(topology)`** stands in 90 files, 55 of them tests. It works until pass 6.
-- **A bare function as a Trigger's `when`** stands in eleven files of `tests/` outside the examples: `test_command_line.py`, `record_topologies.py`, `test_blob_claim_check.py`, `test_inspect.py`, `test_record_read_model.py`, `test_replay.py`, `pause_resume.py`, `typed_ensemble.py`, `test_builder_equivalence.py`, `test_typed_topology.py` and `typed_topology_negatives.py`. Pass 5 rewrites the tests.
+- **A bare function as a Trigger's `when`** stands in twelve files of `tests/` outside the examples: `test_command_line.py`, `record_topologies.py`, `test_blob_claim_check.py`, `test_inspect.py`, `test_record_read_model.py`, `test_replay.py`, `test_sidecar.py`, `pause_resume.py`, `typed_ensemble.py`, `test_builder_equivalence.py`, `test_typed_topology.py` and `typed_topology_negatives.py`; and in two that cards of `run` create, `tests/bus/test_open_bus.py` and `tests/topology/test_composition.py`. Pass 5 rewrites the tests.
 - **Four tests of old projections** stay with the form they test until pass 6: `test_inspect.py`, `test_joins.py` (a View of payload dicts), `test_record_sources_agree.py` (counts by kind string, for which there is no event type) and `test_empty_view_subscription_rejected` in `test_robustness_failures.py`.
 - **`Subscription` and `ViewShape`** stay, unused by the core's runs, for the old View form and `view_at`.
 
@@ -242,6 +260,8 @@ Files that no list of `CHUNKS.md` gives to this group, and why a card changes ea
 | `pyproject.toml` | 236 | `DECK-record.md`, card 016 |
 | `topology/topology.py`, `topology/__init__.py`, `topology/registration.py`, `src/substrate/__init__.py` | 244–246 | `DECK-run.md`, "Not done here" |
 | UI `.importlinter`, `web/vocabulary/envelope_kinds.gen.ts` | 243, 239 | S2; the generator |
+| `topologies/code_review/ci_configuration.py`, `docs/tool-loop/tool-loop-futures.md`, `tool-loop-tool-suite.md` | 247, 248 | the review; S6 |
+| UI `scripts/baselines/names.json`, `private_imports.json` | 249 | the review; S7 |
 
 For the cards that close the pass, `process/WORKING_AGREEMENT.md`: rows 62 to 64 (the Registration and the lowering), and the rows and paragraphs that name the four renamed errors (140, 153, 156, 206, 241, 244). `CHANGELOG.md` has no entry for the pass. `docs/api.md` still gives `RegistrationError` its meaning and needs nothing.
 
@@ -253,17 +273,19 @@ For the cards that close the pass, `process/WORKING_AGREEMENT.md`: rows 62 to 64
 - **`best_of_n_topology`** is the name of the loop. Ground: rule 17, one word for one thing; its neighbours are `code_review_topology`, `coding_flow_topology` and `tool_loop_topology`. `best_of_n_fragment` is a plain alias, like an old error name.
 - **`substrate validate` has no search of its own.** Ground: rules 11 and 12; the constructor and `validate()` hold every refusal. Its note on a missing policy now prints, as F-CLI-3 asks.
 - **Conformance check 6 expects one decision more on two runs**, because the outside event now comes from a Producer whose start is a decision (card 212).
-- **Tests.** One test file is removed, `test_to_registration.py`, and card 218 gives the place of each of its cases. One check in `test_best_of_n_fragment.py`, that the loop is a `Fragment`, goes with the Fragment. No other check is lost.
+- **Tests.** One test file is removed, `test_to_registration.py`, by card 244 with the method it tests, and that card gives the place of each of its cases. One check in `test_best_of_n_fragment.py`, that the loop is a `Fragment`, goes with the Fragment. No other check is lost.
 
 ## Checks made
 
 - Reading each changed file whole with the Read tool corrected eight cards: one missed instance (`README.md:130`, card 235); line ranges that were 1 to 5 lines off (226, 227, 242, 243, 246); and earlier cards whose text a card quotes but did not name as prerequisites (236, 245, 246). No other old block, new block or instance changed. A script then compared each stated line range with the file at that place.
-- A script read cards 001–246 in their build order and compared each old block with the text of its file, held in memory, as the cards before it leave it. Each old block of this deck occurs once. The script wrote nothing into either tree and no card.
-- The final text of each of the 71 Python files this deck changes was given, from memory, to `ruff format` and `ruff check` with its repository's settings. No finding is left.
-- The content assertions that read single files with `grep` were run on those texts and hold. After the deck no file under `src`, `tests`, `research` or `scripts` holds a name of the Registration.
+- After the review, cards 212, 213, 218, 220, 234, 237–242, 244 and 246 were corrected and 247–249 written; card 244 also quotes `topology/topology.py` as the corrected card 153 leaves it. The checks below were run again on the result.
+- substrate-ui's `check_names.py` and `check_private_imports.py` were run from memory on the text the cards leave after 248 and after each of 237–246 and 261–267. Against the baselines card 249 writes, neither finds anything, and no count rises but `PerKey.fn`, which moved.
+- A script read cards 001–267 in their build order and compared each old block with the text of its file, held in memory, as the cards before it leave it. Each old block of this deck occurs once. The script wrote nothing into either tree and no card.
+- The final text of each of the 72 Python files this deck changes was given, from memory, to `ruff format` and `ruff check` with its repository's settings. No finding is left.
+- The content assertions that read single files with `grep` were run on those texts, each as its card leaves them, in `sh` and in `zsh`, and hold. After the deck no file under `src`, `tests`, `research` or `scripts` holds a name of the Registration.
 - `mypy --strict` passes on a small file typed for the purpose, with the shapes of the library's parts: the probe's `defstruct` types and Predicates, a `Predicate` made from a named function and from `Join.ready`, `topology_producer` with `record_root=Path`, `input_producer`, and a `kind_buffer` under a `StrEnum` name.
 - The tests the cards run pass today: 1,271 passed and 4 skipped in substrate's `tests/`, 172 passed and 4 skipped in `research/tests/swebench`, 59 passed in the ten test files of substrate-ui, whose 44 import contracts hold.
 
 No card was applied to any tree. The new code has not been run, and `mypy` has not read it inside the library.
 
-While the cards were being checked, a `uv run` in the substrate-ui worktree replaced its `.venv` with an empty one for Python 3.12. `bash scripts/install-local-substrate.sh` made it again, on Python 3.14.4, with the substrate of `c29702a5`; card 237 runs the same script. No tracked file changed.
+While the cards were being checked, a `uv run` in the substrate-ui worktree replaced its `.venv` with an empty one for Python 3.12. `bash scripts/install-local-substrate.sh` made it again, on Python 3.14.4, with the substrate of `c29702a5`; card 249 runs the same script. No tracked file changed.

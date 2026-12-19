@@ -103,10 +103,15 @@ from enum import StrEnum
 import pytest
 from msgspec import Struct
 
-from substrate.event.kinds import PRODUCER_EMITTED_INVALID
+from substrate.event.kinds import (
+    PRODUCER_COMPLETED,
+    PRODUCER_EMITTED_INVALID,
+    TERMINATION_MATCHED,
+)
 from substrate.producer.input_producer import input_producer
 from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
+from substrate.termination.recipes import pause_await_input
 from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Trigger
@@ -180,6 +185,26 @@ async def test_an_outside_event_that_is_not_declared_is_recorded_as_invalid(tmp_
     assert "Stray" not in {frame["kind"] for frame in frames}
 
 
+def _awaits_a_reply(context):
+    return context.counts(PRODUCER_COMPLETED) >= 1 and context.counts("Reply") == 0
+
+
+async def test_an_event_nothing_answers_is_recorded_and_the_run_is_paused_again(tmp_path):
+    listening = Topology(
+        producers=(_WAITER, _MESSAGES),
+        initial=(Initial(_WAITER, None),),
+        termination=pause_await_input(_awaits_a_reply, "Reply"),
+    )
+    await listening.run(tmp_path, persistent=True)
+
+    resumed = await listening.resume(tmp_path, Initial(_MESSAGES, Message(text="noted")))
+
+    assert resumed.status == "paused"
+    event, pause = list(read_record(tmp_path))[-2:]
+    assert (event["kind"], event["payload"]) == ("Message", {"text": "noted"})
+    assert pause["kind"] == TERMINATION_MATCHED
+
+
 @pytest.mark.parametrize(
     ("producer", "kind"),
     [
@@ -236,7 +261,7 @@ New:
 
 ## done criteria
 
-An event from outside can enter a run, live or paused, only as the event of a declared Producer.
+An event from outside can enter a run, live or paused, as the event of a declared Producer. The old forms work beside it until pass 6.
 
 ## notes
 
@@ -249,9 +274,11 @@ This is comment 11: "It should be a standard producer kind."
 | `Topology(external=(Message,))` | `input_producer(Message)` among the Producers |
 | `runtime.inject_event(message)` | `runtime.start_producer(Initial(messages, message))` |
 | `Runtime(root, persistent=True).resume(topology, resume_event=message)` | `topology.resume(root, Initial(messages, message))` |
-| `append_at_rest(root, message)` | the same `resume`: the run writes the event and, when no Trigger answers it, the policy pauses the run again |
+| `append_at_rest(root, message)` | the same `resume`: the run writes the event and, when nothing answers it, its policy pauses it again |
 
-The last row asks the policy to pause at rest, as a session's policy does. `RecordNotAtRestError` has no counterpart, because a resumed run takes the record's lock and goes on from its last frame.
+**The last row** holds for a paused run, and the new test shows it with a policy that pauses on counts alone. After a `RunFinalised`, both forms open the next run and write the event; `append_at_rest` then writes a pause whatever the policy, and a resumed run ends as its policy decides, which may be a `RunFinalised`.
+
+`RecordNotAtRestError` has no counterpart, because a resumed run takes the record's lock and goes on from its last frame.
 
 **A record gains three frames** for each outside event, the start and the end of its Producer. No committed record uses the new form yet.
 

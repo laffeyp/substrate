@@ -13,7 +13,7 @@ Every row and paragraph of `process/WORKING_AGREEMENT.md` that names a module, a
 
 ## prerequisites
 
-- 002, 006, 009 (the record and the kinds)
+- 002, 006, 009, 080 (the record and the kinds)
 - 061–079 (the modules of the parts)
 - 122–134, 137, 142–146, 149, 150, 154, 161 (the modules of the run)
 - 201, 205 (rename the errors of the models and the tools)
@@ -185,7 +185,7 @@ New:
 New:
 
 ```
-`is_reserved`, `lifecycle_schema`, `recorded_kind`, `FAILURE_KINDS`, `InvalidReason`, `RunFailureReason`, `EncodingFailure`) | `substrate/event/kinds.py` (the first seven);
+`is_reserved`, `lifecycle_schema`, `recorded_kind`, `recorded_kinds`, `sources_in`, `FAILURE_KINDS`, `InvalidReason`, `RunFailureReason`, `EncodingFailure`) | `substrate/event/kinds.py` (the first nine);
 ```
 
 **Line 116, the end of the line.** Old:
@@ -197,7 +197,7 @@ New:
 New:
 
 ```
-`EncodingFailure` in `substrate/encoding.py` | `recorded_kind` is the one rule for the kind an event type is recorded under. Writes no state (B1). |
+`EncodingFailure` in `substrate/encoding.py` | `recorded_kind` is the one rule for the kind an event type is recorded under, and `sources_in` the one for what a part's `on` names. Writes no state (B1). |
 ```
 
 **Line 117, the whole row.** Old:

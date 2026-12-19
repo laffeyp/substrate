@@ -163,10 +163,10 @@ New:
         )
 ```
 
-**`src/substrate/topology/runtime.py`**, the import of `OpenBus`, which only a type now names. Old:
+**`src/substrate/topology/runtime.py`**, the import of `Message` and `OpenBus`, which only annotations now name. Old:
 
 ```python
-from ..bus.open_bus import OpenBus
+from ..bus.open_bus import Message, OpenBus
 from ..bus.phase import RunPhase
 ```
 
@@ -187,7 +187,7 @@ New:
 
 ```python
 if TYPE_CHECKING:
-    from ..bus.open_bus import OpenBus
+    from ..bus.open_bus import Message, OpenBus
     from ..producer.producer import Body
 ```
 

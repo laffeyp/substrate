@@ -223,10 +223,10 @@ def test_cli_validate_flags_undeclared_kind(tmp_path):
 def test_cli_validate_notes_a_missing_termination_policy(tmp_path):
     mod = tmp_path / "vt.py"
     mod.write_text(_VALIDATE_MODULE)
-    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:without_policy"])
-    assert res.exit_code == EXIT_OK, res.output
-    assert "0 TerminationPolicy." in res.stdout
-    assert "the run defaults to quiescence" in res.stdout
+    result = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:without_policy"])
+    assert result.exit_code == EXIT_OK, result.output
+    assert "0 TerminationPolicy." in result.stdout
+    assert "the run defaults to quiescence" in result.stdout
 ```
 
 ### Content assertions
@@ -251,6 +251,7 @@ def test_cli_validate_notes_a_missing_termination_policy(tmp_path):
 
 - 11: what a legal topology is belongs to the Topology; the search the command made for itself is deleted.
 - 12: `Topology.__post_init__` already asks, for each Trigger and Route, whether some part emits its events.
+- 17: the new test writes `result`, not `res`, which substrate-ui's check of names counts as an abbreviation.
 - 21: the tests give the command a module and read what it prints.
 
 ## done criteria

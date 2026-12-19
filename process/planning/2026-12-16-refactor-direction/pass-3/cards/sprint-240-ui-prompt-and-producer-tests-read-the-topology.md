@@ -14,7 +14,7 @@ In `../substrate-ui`, `tests/orchestration/prompts/test_seed_alone_exceeds.py` a
 ## prerequisites
 
 - 066, 132 (give a Trigger its `kinds` and the Topology `bodies_for_run`)
-- 237 (installs the substrate of this pass in that worktree)
+- 249 (installs the substrate of this pass in that worktree)
 
 ## where this card runs
 

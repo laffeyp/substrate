@@ -15,6 +15,7 @@ pass_kind: architecture
 
 - 068 (changes `trigger/context.py`)
 - 064 (creates `view/view.py`)
+- 128 (gives the staged messages a key for every declared Slot)
 
 ## context_files
 
@@ -157,6 +158,12 @@ def test_a_namespaced_context_reads_its_own_parts_and_else_the_shared_ones(names
     context = _context([shared, own], {"latest": 9, "left-latest": 7}, namespace)
 
     assert (context[_DRAFTS], context[_LATEST]) == expected
+
+
+def test_a_declared_slot_of_its_own_with_nothing_staged_hides_the_shared_one():
+    context = _context([], {"latest": 9, "left-latest": None}, "left")
+
+    assert context[_LATEST] is None
 ```
 
 ### Content assertions
@@ -181,11 +188,13 @@ None beyond the tests; no Trigger passes a namespace until card 152.
 
 ## done criteria
 
-A context reads the parts of its own namespace first.
+A context reads the part of its own namespace when the run declares one, and the shared part only when it does not.
 
 ## notes
 
 A Trigger's `when` and `input` are closures over the View they were written with. `Fragment.namespaced` renames the View and leaves the closure, so a Trigger that reads a View it was namespaced with raises `KeyError` today. No caller in either repository namespaces a Fragment but one test, which reads no View. The plan puts `namespaced()` on the Topology, where it has to work.
+
+**Which Slots a run declares** the context sees from the keys of `staged`. The open Bus of card 128 gives it a key for every Slot a Route of the run fills, with `None` until something is staged. So a Trigger whose own Slot is still empty reads `None`, and not the Slot of the same name outside its namespace. Card 154 tests it in a run.
 
 ## self-review checklist
 

@@ -64,7 +64,7 @@ New:
 and for a Trigger or Route on an event no Producer emits. The run itself emits the lifecycle events, such as `ProducerFailed`, so a Trigger or Route may be on one of those in any Topology. One without an initial Producer
 ```
 
-**`docs/tutorial.md`**, line 60, as card 233 leaves it, in the middle of the line. Old:
+**`docs/tutorial.md`**, line 59, as card 233 leaves it, in the middle of the line. Old:
 
 ```
 a Trigger or Route on a kind no Producer emits. One without `initial`

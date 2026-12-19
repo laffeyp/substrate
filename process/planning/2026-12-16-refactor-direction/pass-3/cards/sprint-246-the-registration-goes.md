@@ -136,7 +136,7 @@ New:
 
 ### Content assertions
 
-- `sh -c '! git grep -nP "topology\.registration|from \.registration|\bRegistration\b|ProducerKindReg|TriggerReg|RouteReg|InitialReg" -- src tests research scripts pyproject.toml docs/api.md'`
+- `sh -c '! git grep -nP "topology\.registration|from \.registration|\bRegistration\b|ProducerKindReg|TriggerReg|RouteReg|InitialReg" -- "*.py" pyproject.toml docs/api.md ":(exclude)process" ":(exclude)docs/specs" ":(exclude)docs/proof"'`
 - `test ! -e src/substrate/topology/registration.py`
 
 ### Command exit codes
@@ -153,6 +153,8 @@ Then, from the root of `../substrate-ui`, which runs on an installed copy of sub
 bash scripts/install-local-substrate.sh
 uv run --project . lint-imports
 uv run --project . python scripts/gen_kinds.py --check
+uv run --project . python scripts/check_names.py
+uv run --project . python scripts/check_private_imports.py
 uv run --project . python -m pytest tests/orchestration/session tests/orchestration/prompts tests/orchestration/drivers -q -p no:cacheprovider
 ```
 
@@ -175,7 +177,7 @@ The library has no Registration, and substrate-ui works with the substrate that 
 
 The plan's row: "Removed; the Bus and the run read the Topology's parts directly". `Registrable` went in card 156 and the class's `NOTE`, comment 2, with it.
 
-`git grep -E` on this machine does not read `\b`, so the first assertion uses `-P`. `RegistrationError` does not match `\bRegistration\b`.
+`git grep -E` on this machine does not read `\b`, so the first assertion uses `-P`. `RegistrationError` does not match `\bRegistration\b`. The assertion reads Python files and the two named ones, because `models/tokenizers/claude-tokenizer.json` holds the word as a token.
 
 ## self-review checklist
 

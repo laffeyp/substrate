@@ -160,14 +160,25 @@ def _context_after(lifecycle_event):
     )
 
 
-@pytest.mark.parametrize(
-    ("number", "both", "either", "neither_even"),
-    [(12, True, True, False), (4, False, True, False), (11, False, True, True)],
-)
-def test_predicates_combine_by_and_or_and_not(number, both, either, neither_even):
-    assert (Predicate(is_even) & Predicate(is_large))(number) is both
-    assert (Predicate(is_even) | Predicate(is_large))(number) is either
-    assert (~Predicate(is_even))(number) is neither_even
+@pytest.mark.parametrize(("number", "answer"), [(12, True), (4, False), (11, False), (3, False)])
+def test_and_holds_only_when_both_rules_hold(number, answer):
+    even_and_large = Predicate(is_even) & Predicate(is_large)
+
+    assert even_and_large(number) is answer
+
+
+@pytest.mark.parametrize(("number", "answer"), [(12, True), (4, True), (11, True), (3, False)])
+def test_or_holds_unless_both_rules_fail(number, answer):
+    even_or_large = Predicate(is_even) | Predicate(is_large)
+
+    assert even_or_large(number) is answer
+
+
+@pytest.mark.parametrize(("number", "answer"), [(4, False), (3, True)])
+def test_not_holds_when_the_rule_fails(number, answer):
+    odd = ~Predicate(is_even)
+
+    assert odd(number) is answer
 
 
 def test_and_does_not_ask_the_second_rule_when_the_first_says_no():

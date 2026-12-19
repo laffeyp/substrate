@@ -13,7 +13,7 @@ The docstrings of `event/event.py` and `event/__init__.py` say that `Subscriptio
 
 ## prerequisites
 
-- 011 (changes `event/__init__.py`)
+- 011, 081 (change `event/__init__.py`)
 - 121, 122, 137 (the Bus finds its parts by their own `kinds`)
 - 144 (removes the old subscription index)
 - 158 (marks `Subscription` deprecated in `docs/api.md`)

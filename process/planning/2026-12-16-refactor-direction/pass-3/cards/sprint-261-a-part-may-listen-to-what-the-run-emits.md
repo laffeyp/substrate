@@ -13,7 +13,7 @@ The constructor of `Topology` accepts a Trigger or a Route on a lifecycle event,
 
 ## prerequisites
 
-- 009 (adds `recorded_kind`)
+- 009, 080 (add `recorded_kind` and `recorded_kinds`)
 - 132 (creates `tests/topology/test_validate.py`)
 - 149 (adds `input_producer`, which the refusal names)
 - 153 (writes `_refuse_unconnected`)
@@ -75,6 +75,7 @@ from ..event.kinds import (
     RESERVED_PREFIX,
     is_reserved as _is_reserved,
     recorded_kind,
+    recorded_kinds,
 )
 ```
 
@@ -115,9 +116,7 @@ New:
 
     def _emitted_kinds(self) -> frozenset[str]:
         declared = [event_type for producer in self.producers for event_type in producer.emits]
-        return frozenset(LIFECYCLE_KINDS).union(
-            recorded_kind(event_type) for event_type in (*declared, *self.external)
-        )
+        return recorded_kinds((*declared, *self.external)).union(LIFECYCLE_KINDS)
 ```
 
 **`src/substrate/topology/topology.py`**, the head of `_refuse_unless_event_schema`. Old:
@@ -208,7 +207,7 @@ def test_each_run_gets_its_own_body_of_a_producer_with_state() -> None:
 
 - `sh -c 'test "$(grep -c "no producer emits" src/substrate/topology/topology.py)" -eq 1'`
 - `sh -c '! grep -n "Topology(external=" src/substrate/topology/topology.py'`
-- `grep -q "frozenset(LIFECYCLE_KINDS)" src/substrate/topology/topology.py`
+- `grep -q "union(LIFECYCLE_KINDS)" src/substrate/topology/topology.py`
 
 ### Command exit codes
 
@@ -229,7 +228,7 @@ def test_each_run_gets_its_own_body_of_a_producer_with_state() -> None:
 
 ## rules
 
-- 12: the card uses `LIFECYCLE_KINDS` and `recorded_kind`, which exist. The check for Triggers and the check for Routes were written twice, and they change for one reason, so they are one function.
+- 12: the card uses `LIFECYCLE_KINDS`, `recorded_kind` and `recorded_kinds`, which exist. The check for Triggers and the check for Routes were written twice, and they change for one reason, so they are one function.
 - 14: `_refuse_unconnected` names its steps; `_emitted_kinds` answers and `_refuse_unless_emitted` refuses.
 - 16: which kinds the run emits is read from `event/kinds.py`.
 - 17: the parts are named by their words, not by one letter.

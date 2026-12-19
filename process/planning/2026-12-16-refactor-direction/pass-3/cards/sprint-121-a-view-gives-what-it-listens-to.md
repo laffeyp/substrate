@@ -59,11 +59,9 @@ pass_kind: architecture
         if self.fold is None:
             projected: Subscription = self._state.subscription
             return projected
-        sources = self.on if isinstance(self.on, tuple) else (self.on,)
+        sources = sources_in(self.on)
         return Subscription(
-            kinds=frozenset(
-                recorded_kind(source) for source in sources if isinstance(source, type)
-            ),
+            kinds=recorded_kinds(source for source in sources if isinstance(source, type)),
             producers=frozenset(source.kind for source in sources if isinstance(source, Producer)),
         )
 ```
@@ -73,16 +71,14 @@ New:
 ```python
     @property
     def sources(self) -> tuple[Source, ...]:
-        return self.on if isinstance(self.on, tuple) else (self.on,)
+        return sources_in(self.on)
 
     @property
     def kinds(self) -> frozenset[str]:
         if self.fold is None:
             projected: frozenset[str] = self._state.subscription.kinds
             return projected
-        return frozenset(
-            recorded_kind(source) for source in self.sources if isinstance(source, type)
-        )
+        return recorded_kinds(source for source in self.sources if isinstance(source, type))
 
     @property
     def producers(self) -> frozenset[str]:
@@ -135,7 +131,7 @@ None; the card changes no behavior.
 ## rules
 
 - 11: what a View listens to is its own `on`, and it says so itself.
-- 12: the properties use `recorded_kind` and `Producer.kind`.
+- 12: the properties use `sources_in`, `recorded_kinds` and `Producer.kind`.
 - 17: `kinds` is the word `Trigger` and `Route` already use.
 
 ## done criteria

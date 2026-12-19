@@ -16,7 +16,7 @@ pass_kind: architecture
 - 015 (changes both files)
 - 062 (renames the errors)
 - 067, 073, 074 (the Predicate)
-- 069 (moves `Budget` and `Cap`)
+- 069, 070 (move `Budget` and `Cap` to the Producer, and put them in the face of `producer/`)
 - 071, 072 (the standard Views, and `view_at` with a View)
 
 ## context_files
@@ -213,12 +213,12 @@ New:
 ### `View`
 
 ```python
-View(name, make, decode, namespace=None, *, on, fold, deterministic=True)
+View(name, make, decode, namespace=None, on=(), fold=None, deterministic=True)
 ```
 
 A deterministic fold of events into one typed value. `on` says what the View listens to: event Struct types, Producers, or a tuple of either. `make()` gives the empty state, `fold(state, event)` the next state, and `decode(state)` the typed value. `update(event)` folds one event, `value()` gives the value, and `for_new_run()` gives the same View with nothing folded, which is how each run starts. A Predicate reads a View with `ctx[view]`. The functions under "Views" below make the common ones.
 
-Deprecated: a View without `on` and `fold`, whose `make` returns a separate object with `subscription`, `update` and `value`.
+Deprecated: a View without `on` and `fold`, whose `make` returns a separate object with `subscription`, `update` and `value`, and `ViewShape` in `substrate.view`, the type of that object.
 
 ### `Predicate`
 

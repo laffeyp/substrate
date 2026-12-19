@@ -368,6 +368,8 @@ Each View that F-VIEW-2 names has a function that returns a `View`.
 
 **`_count_instance` calls `to_builtins`** because a lifecycle payload has two forms: during a run the Bus gives a View a dict, and `Record.events()`, which `view_at` folds, gives the Struct. `StartedCompletedCounts` reads only the dict and counts nothing under `view_at`.
 
+**`_append_payload` and `_append_event` change the list they are given and return it**, which rule 14 would otherwise keep apart. A fold that returned a new list would copy the whole history at every event, quadratic time over a run. The change stays inside one View: `for_new_run()` calls `make`, here `list`, so each run folds into its own list, and `decode` gives the reader a tuple.
+
 `kind_buffer` decodes its whole list when it is read, as it does today, so a payload that does not decode still fails in the Predicate that reads it and not in the View.
 
 ## self-review checklist

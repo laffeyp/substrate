@@ -9,10 +9,11 @@ pass_kind: architecture
 
 ## scope
 
-`topology/topology.py` loses `to_registration()`, `describe(registration)` and the four functions that only they call: `_producer_kind_reg`, `_trigger_reg`, `_fixed_factory` and `_lower_transform`. It no longer imports `topology/registration.py`.
+`topology/topology.py` loses `to_registration()`, `describe(registration)` and the four functions that only they call: `_producer_kind_reg`, `_trigger_reg`, `_fixed_factory` and `_lower_transform`. It no longer imports `topology/registration.py`. `tests/topology/test_to_registration.py`, which tests the method, goes with it; the notes give the place of each of its cases.
 
 ## prerequisites
 
+- 132 (adds `tests/topology/test_validate.py`)
 - 154 (the last card that changes `topology/topology.py`)
 - 213 to 222 (move the callers in substrate)
 - 237 to 243 (move the callers in `../substrate-ui`)
@@ -23,6 +24,9 @@ pass_kind: architecture
 - `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/PLAN-2026-12-16-refactor-direction-r4.md`, pass 3, the row of `Registration`
 - `src/substrate/topology/topology.py`
+- `tests/topology/test_to_registration.py`
+- `tests/topology/test_declaration_state_shared.py`, `test_describe.py` and `test_validate.py`
+- `tests/producer/test_composition.py`
 
 ## signal contract
 
@@ -37,6 +41,7 @@ pass_kind: architecture
 ### Invariants
 
 - `validate()`, `bodies_for_run()` and `manifest(bodies)` do not change, and no run does.
+- Each case of the removed test is a case of a test that stays.
 
 ## artifact contract
 
@@ -48,7 +53,13 @@ pass_kind: architecture
 
 - `src/substrate/topology/topology.py`
 
+### Files removed
+
+- `tests/topology/test_to_registration.py`
+
 ### Edits
+
+`git rm tests/topology/test_to_registration.py`
 
 Every old block is quoted as card 154 leaves the file.
 
@@ -137,23 +148,14 @@ New:
         for i in self.initial:
             reg.initials.append(InitialReg(i.producer.kind, i.input))
         for v in self.views:
-            view = v.for_new_run()
-            if view.subscription.is_empty():
-                raise RegistrationError(
-                    f'view "{v.wire_name}": subscription is empty; subscribe to a kind/producer '
-                    f"(both empty is never an implicit subscribe-to-everything)."
-                )
-            reg.views[v.wire_name] = view
+            reg.views[v.wire_name] = v.for_new_run()
         reg.triggers.extend(_trigger_reg(t) for t in self.triggers)
         reg.has_wall_clock_cooldown = self.has_wall_clock_cooldown
         for r in self.routes:
-            subscription = _Subscription(kinds=r.kinds)
-            if subscription.is_empty():
-                raise RegistrationError(f'route "{r.id}": subscription is empty.')
             reg.routes.append(
                 RouteReg(
                     r.id,
-                    subscription,
+                    _Subscription(kinds=r.kinds),
                     r.into.wire_name,
                     _lower_transform(r.transform, r.event_types[0]),
                 )
@@ -161,14 +163,6 @@ New:
         reg.external_kinds = frozenset(recorded_kind(x) for x in self.external)
         reg.baseline.update(self.baseline)
         reg.termination = self.termination_policy
-        for treg in reg.triggers:
-            if treg.starts not in reg.producer_kinds:
-                raise RegistrationError(
-                    f'trigger "{treg.id}": starts="{treg.starts}" — unknown Producer kind.'
-                )
-        for init in reg.initials:
-            if init.kind not in reg.producer_kinds:
-                raise RegistrationError(f'initial "{init.kind}" — unknown Producer kind.')
         return reg
 ```
 
@@ -183,14 +177,9 @@ New:
 
 ```python
 def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
-    subscription = _Subscription(kinds=trigger.kinds)
-    if subscription.is_empty():
-        raise RegistrationError(
-            f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
-        )
     return TriggerReg(
         id=trigger.id,
-        subscription=subscription,
+        subscription=_Subscription(kinds=trigger.kinds),
         on=trigger.event_types[0],
         predicate=trigger.when,
         starts=trigger.start.kind,
@@ -226,7 +215,6 @@ def _build_body(producer: _Producer[Any, Any]) -> Body[Any, Any]:
 
 
 def _producer_kind_reg(producer: _Producer[Any, Any]) -> ProducerKindReg:
-    _refuse_unless_registrable(producer)
     body = _build_body(producer)
     return ProducerKindReg(
         kind=str(producer.kind),
@@ -282,6 +270,14 @@ Nothing makes a `Registration`.
 
 ## notes
 
+The removed test is named for the method and reads what it returned, so it goes with it (C12). Its cases and their places:
+
+| Case of the removed file | Place |
+| --- | --- |
+| `test_stateful_factory_hands_back_one_body_per_run`: one body within a run | `test_state_body_is_shared_across_firings_within_one_run` in `tests/topology/test_declaration_state_shared.py` |
+| the same test: another body for another run | `test_state_body_is_fresh_across_runs` in the same file, and `test_each_run_gets_its_own_body_of_a_producer_with_state` in `tests/topology/test_validate.py` |
+| `test_embedded_registration_carries_the_export_map` | `test_an_embedded_topology_is_described_with_its_exports` in `tests/topology/test_describe.py`, and `test_producer_kind_reads_the_export_map_from_the_declaration_not_a_built_factory` in `tests/producer/test_composition.py` |
+
 This is comment 2: "there would be no registration layer". Every refusal of `to_registration()` is one of `validate()`, of `bodies_for_run()` or of the constructor: `validate()` names a View, Trigger or Route that listens to nothing and an initial Producer that is not declared; the constructor refuses a Trigger that starts an undeclared one.
 
 The word stays in `RegistrationError` and in the function `_refuse_unless_registrable`. The plan does not rename the error, and the function says which Producer raises it.
@@ -293,4 +289,4 @@ The word stays in `RegistrationError` and in the function `_refuse_unless_regist
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] One file, one concept.
+- [x] Two files, one concept.

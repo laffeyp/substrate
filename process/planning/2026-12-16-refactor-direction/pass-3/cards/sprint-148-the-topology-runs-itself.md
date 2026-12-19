@@ -234,6 +234,8 @@ async def test_a_paused_topology_resumes_with_the_producer_it_is_given(tmp_path)
 
 This is comment 5: "why can't the topology run itself". Direction 21 writes the call as `SessionTopology(config).run()`; the record's place has no default anywhere in substrate or its specs, so it is asked for.
 
+`resume` keeps the order card 134 sets: the policy is first asked when the resuming Producer has emitted or ended, so `waits`, which pauses on counts alone, does not pause the run before `Approved` is recorded.
+
 `Runtime.run` stays until pass 6. A caller that must reach a run while it goes on, to cancel a Producer or to start one, still makes the `Runtime` itself; `DECK-run.md` says what that leaves for pass 6.
 
 Each second assertion begins an import at a module where a cycle could close: `topology/topology.py` now loads `topology/runtime.py`, which names the Topology for types only.

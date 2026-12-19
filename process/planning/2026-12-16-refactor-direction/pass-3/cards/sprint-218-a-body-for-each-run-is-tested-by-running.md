@@ -9,11 +9,10 @@ pass_kind: architecture
 
 ## scope
 
-`tests/topology/test_declaration_state_shared.py` runs a Topology whose Producer has a `state` factory and reads from the record that its firings share one body in a run and that each run gets a new one. `tests/topology/test_to_registration.py`, which tests the method that goes, is removed; the notes give the place of each of its cases.
+`tests/topology/test_declaration_state_shared.py` runs a Topology whose Producer has a `state` factory and reads from the record that its firings share one body in a run and that each run gets a new one. It makes no `Registration`.
 
 ## prerequisites
 
-- 132 (gives the Topology `bodies_for_run` and adds `tests/topology/test_validate.py`)
 - 148 (gives the Topology its `run`)
 
 ## context_files
@@ -23,9 +22,6 @@ pass_kind: architecture
 - `src/substrate/topology/topology.py`
 - `src/substrate/producer/producer.py`
 - `tests/topology/test_declaration_state_shared.py`
-- `tests/topology/test_to_registration.py`
-- `tests/topology/test_describe.py`
-- `tests/topology/test_validate.py`
 
 ## signal contract
 
@@ -39,7 +35,7 @@ pass_kind: architecture
 
 ### Invariants
 
-- Each case of the removed file is a case of a file that stays.
+- No test is removed or renamed.
 
 ## artifact contract
 
@@ -51,13 +47,7 @@ pass_kind: architecture
 
 - `tests/topology/test_declaration_state_shared.py`
 
-### Files removed
-
-- `tests/topology/test_to_registration.py`
-
 ### Edits
-
-`git rm tests/topology/test_to_registration.py`
 
 **`tests/topology/test_declaration_state_shared.py`**, lines 5–56, the rest of the file. Old:
 
@@ -170,8 +160,7 @@ async def test_state_body_is_fresh_across_runs(tmp_path: Path) -> None:
 
 ### Content assertions
 
-- `sh -c '! git grep -n "to_registration" -- tests/topology/test_declaration_state_shared.py'`
-- `test ! -e tests/topology/test_to_registration.py`
+- `sh -c '! grep -n "to_registration" tests/topology/test_declaration_state_shared.py'`
 
 ### Command exit codes
 
@@ -185,7 +174,6 @@ None beyond the tests.
 
 ## rules
 
-- 12: two files tested one rule, and one of them is kept.
 - 15: the count a body keeps is its own variable, not an attribute set on a function.
 - 21: the tests run a Topology and read its record, so how a run keeps its bodies can change.
 
@@ -195,13 +183,7 @@ The rule of one body for each run is tested without a `Registration`.
 
 ## notes
 
-The removed file is named for `to_registration()`, which card 244 removes (C12). Its cases and their places:
-
-| Case of the removed file | Place |
-| --- | --- |
-| `test_stateful_factory_hands_back_one_body_per_run`: one body within a run | `test_state_body_is_shared_across_firings_within_one_run` |
-| the same test: another body for another run | `test_state_body_is_fresh_across_runs`, and `test_each_run_gets_its_own_body_of_a_producer_with_state` in `tests/topology/test_validate.py` |
-| `test_embedded_registration_carries_the_export_map` | `test_an_embedded_topology_is_described_with_its_exports` in `tests/topology/test_describe.py`, and `test_producer_kind_reads_the_export_map_from_the_declaration_not_a_built_factory` in `tests/producer/test_composition.py` |
+`tests/topology/test_to_registration.py` tests `to_registration()` itself, so it stays while the method does and goes with it in card 244.
 
 A body ends its one step before the next firing's begins, or not; either way the first to add to the count writes 1 and the second 2, and the Bus appends them in the order they are yielded.
 
@@ -212,4 +194,4 @@ A body ends its one step before the next firing's begins, or not; either way the
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] Two files, one concept.
+- [x] One file, one concept.

@@ -14,7 +14,7 @@ In `../substrate-ui`, `scripts/gen_kinds.py` collects the event kinds of a sessi
 ## prerequisites
 
 - 066, 121 (give a Trigger and a View their `kinds`)
-- 237 (installs the substrate of this pass in that worktree)
+- 249 (installs the substrate of this pass in that worktree)
 
 ## where this card runs
 
