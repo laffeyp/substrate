@@ -23,11 +23,13 @@ class Ctx[E]:
         on: type[E],
         views: Mapping[str, ViewShape],
         staged: Mapping[str, Any],
+        namespace: str | None = None,
     ) -> None:
         self._event = event
         self._on = on
         self._views = views
         self._staged = staged
+        self._namespace = namespace
 
     @property
     def event(self) -> E:
@@ -49,6 +51,10 @@ class Ctx[E]:
 
     def __getitem__(self, key: View[Any] | Slot[Any]) -> object:
         if isinstance(key, Slot):
-            message = self._staged.get(key.wire_name)
+            message = self._staged.get(self._held_name(key.wire_name, self._staged))
             return None if message is None else key.decode(message)
-        return self._views[key.wire_name].value()
+        return self._views[self._held_name(key.wire_name, self._views)].value()
+
+    def _held_name(self, wire_name: str, held: Mapping[str, Any]) -> str:
+        own = f"{self._namespace}-{wire_name}"
+        return own if self._namespace is not None and own in held else wire_name
