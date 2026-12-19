@@ -5,52 +5,47 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import Any
+from pathlib import Path
 
-import msgspec
+from msgspec import Struct
 
-from substrate.producer import definition as _prod
-from substrate.topology import definition as _topo
-
-
-class decl:
-    Body = _prod.Body
-    Producer = _prod.Producer
-    Topology = _topo.Topology
-    Initial = _topo.Initial
+from substrate.producer.producer import Body, Producer
+from substrate.record.record_reader import read_record
+from substrate.topology.topology import Initial, Topology
 
 
-class _Tick(msgspec.Struct, frozen=True):
+class Tick(Struct, frozen=True):
     n: int
 
 
-def _stateful_body_factory() -> decl.Body[Any, _Tick]:
-    seen: list[int] = []
+def _counting_body() -> Body[None, Tick]:
+    fired = 0
 
-    async def body(_input: Any) -> AsyncIterator[_Tick]:
-        seen.append(len(seen))
-        yield _Tick(n=len(seen))
+    async def count_firings(_input: None) -> AsyncIterator[Tick]:
+        nonlocal fired
+        fired += 1
+        yield Tick(n=fired)
 
-    body._seen = seen  # type: ignore[attr-defined]
-    return body
-
-
-def _registered_tick_factory() -> Any:
-    p = decl.Producer(body=_stateful_body_factory(), emits=(_Tick,), state=_stateful_body_factory)
-    topo = decl.Topology(producers=(p,), initial=(decl.Initial(p, None),))
-    reg = topo.to_registration()
-    (only,) = reg.producer_kinds.values()
-    return only.factory
+    return count_firings
 
 
-def test_state_body_is_shared_across_firings_within_one_run() -> None:
-    factory = _registered_tick_factory()
-    first = factory()
-    second = factory()
-    assert first is second, "state= body must be shared across firings within a run"
+_COUNTER = Producer(_counting_body(), (Tick,), state=_counting_body)
+_FIRED_TWICE = Topology(
+    producers=(_COUNTER,), initial=(Initial(_COUNTER, None), Initial(_COUNTER, None))
+)
 
 
-def test_state_body_is_fresh_across_runs() -> None:
-    first_run = _registered_tick_factory()()
-    second_run = _registered_tick_factory()()
-    assert first_run is not second_run, "state= body must be fresh per run"
+async def _ticks_of_a_run(root: Path) -> list[int]:
+    await _FIRED_TWICE.run(root)
+    return [frame["payload"]["n"] for frame in read_record(root) if frame["kind"] == "Tick"]
+
+
+async def test_state_body_is_shared_across_firings_within_one_run(tmp_path: Path) -> None:
+    assert await _ticks_of_a_run(tmp_path) == [1, 2]
+
+
+async def test_state_body_is_fresh_across_runs(tmp_path: Path) -> None:
+    first = await _ticks_of_a_run(tmp_path / "first")
+    second = await _ticks_of_a_run(tmp_path / "second")
+
+    assert first == second == [1, 2]
