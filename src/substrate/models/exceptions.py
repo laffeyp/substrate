@@ -1,16 +1,22 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The errors the language-model adapters raise."""
+"""The errors the language-model adapters raise; a name without `Error` is a deprecated alias."""
 
 from __future__ import annotations
 
 
-class IntrospectionUnavailable(Exception):
+class IntrospectionUnavailableError(Exception):
     pass
 
 
-class ContextLengthUnknown(Exception):
+IntrospectionUnavailable = IntrospectionUnavailableError
+
+
+class ContextLengthUnknownError(Exception):
     pass
+
+
+ContextLengthUnknown = ContextLengthUnknownError
 
 
 class ProviderStatusError(RuntimeError):
@@ -21,9 +27,12 @@ class ProviderStatusError(RuntimeError):
         self.body = body
 
 
-class ProviderRateLimited(RuntimeError):
+class ProviderRateLimitedError(RuntimeError):
     def __init__(self, key: str, attempts: int, detail: str = "") -> None:
         super().__init__(f"provider rate-limited after {attempts} attempts on {key}: {detail}")
         self.key = key
         self.attempts = attempts
         self.detail = detail
+
+
+ProviderRateLimited = ProviderRateLimitedError
