@@ -2,9 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """Trigger declarations, firing policies, and typed evaluation context."""
 
-from ..predicate.definition import Predicate
+from ..predicate.predicate import Predicate
 from .context import Ctx
-from .definition import (
+from .trigger import (
     Cooldown,
     FiringPolicy,
     Logical,
