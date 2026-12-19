@@ -14,13 +14,12 @@ from msgspec import Struct
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topology.registration import Budget, Cap
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, cancel_all_others, pause_await_input
 from substrate.termination.policy import quiescence
 from substrate.event.kinds import PRODUCER_CANCELLED, RUN_FINALISED
 from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.producer.producer import Budget, Cap, Producer
 from substrate.trigger import Trigger
 from substrate.event.lifecycle import ProducerCancelled
 
