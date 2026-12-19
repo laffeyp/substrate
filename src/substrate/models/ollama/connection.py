@@ -9,7 +9,7 @@ import json
 import os
 from collections.abc import AsyncIterator, Mapping
 
-from ..exceptions import IntrospectionUnavailable, ProviderStatusError
+from ..exceptions import IntrospectionUnavailableError, ProviderStatusError
 from ..model_call import parse_retry_after
 from .exceptions import _ServerError
 
@@ -125,5 +125,5 @@ def show_model(endpoint: str, model: str) -> dict[str, object]:
         resp.raise_for_status()
         data = resp.json()
     except (httpx.HTTPError, ValueError) as exc:
-        raise IntrospectionUnavailable(f"/api/show failed for {model!r}: {exc}") from exc
+        raise IntrospectionUnavailableError(f"/api/show failed for {model!r}: {exc}") from exc
     return data if isinstance(data, dict) else {}
