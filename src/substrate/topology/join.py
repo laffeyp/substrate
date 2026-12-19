@@ -11,7 +11,7 @@ from typing import Any
 import msgspec
 
 from ..trigger.context import Ctx
-from ..view.definition import View
+from ..view.view import View
 
 __all__ = ["Join"]
 

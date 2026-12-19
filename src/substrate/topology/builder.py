@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Incremental authoring for a typed topology declaration."""
+"""TopologyBuilder, the deprecated way to declare a Topology one part at a time."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any, Self
 
-from ..producer.definition import Producer
+from ..producer.producer import Producer
 from ..route import Route
 from ..termination.policy import TerminationPolicy
 from ..trigger import Trigger
-from ..view.definition import View
-from .definition import Initial, Topology
+from ..view.view import View
+from .topology import Initial, Topology
 
 
 class TopologyBuilder:
