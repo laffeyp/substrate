@@ -71,6 +71,7 @@ src/substrate/
     __init__.py
     context.py
     definition.py
+    firing.py
     trigger.py
   route/
     __init__.py
