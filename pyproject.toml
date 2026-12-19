@@ -179,8 +179,6 @@ max-doc-length = 100
 "research/scripts/**" = ["S108", "S310", "S311"]
 "conftest.py" = ["PLC0415", "ANN401"]
 # These errors modules hold public names without the Error suffix until they are renamed.
-"src/substrate/exceptions.py" = ["N818"]
-"src/substrate/record/exceptions.py" = ["N818"]
 "src/substrate/producer/exceptions.py" = ["N818"]
 "src/substrate/models/exceptions.py" = ["N818"]
 "src/substrate/tools/exceptions.py" = ["N818"]
