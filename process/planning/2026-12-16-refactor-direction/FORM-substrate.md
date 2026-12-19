@@ -84,6 +84,7 @@ src/substrate/
     __init__.py
     policy.py
     recipes.py
+    terminator.py
   topology/
     __init__.py
     builder.py
