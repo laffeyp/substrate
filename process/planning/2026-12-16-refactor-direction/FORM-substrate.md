@@ -123,9 +123,7 @@ src/substrate/
     lifecycle_events.py
     payload_resolution.py
     producer_input.py
-    run_finalisation.py
     run_result.py
-    run_start.py
     subscription_index.py
     trigger_firing.py
   cli/
