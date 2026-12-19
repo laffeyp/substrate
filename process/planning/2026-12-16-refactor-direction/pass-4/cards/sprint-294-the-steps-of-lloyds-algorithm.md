@@ -145,7 +145,7 @@ The choices the algorithm leaves open, each as it is known:
 
 - The first centers are the first points of the data, as in MacQueen, "Some Methods for Classification and Analysis of Multivariate Observations" (1967). Equal points are taken once, because two centers at one place leave one of them without points.
 - A point as near to two centers goes to the first of them.
-- A center that no point is nearest to stays where it is, as in Spark's `KMeans.scala`, where only the centers that received points are written anew.
+- A center that no point is nearest to stays where it is, because the mean of no points does not exist.
 
 `fmean` adds without rounding on the way, so the mean does not depend on the order of the points.
 

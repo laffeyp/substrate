@@ -206,7 +206,7 @@ Card 297 observes the Topology: its rounds, its end and what it refuses.
 
 `move` decides whether the centers have settled, because it has both the old and the new ones. Its answer is the type of its event, so no Trigger needs a Predicate: `CentersMoved` starts the next round, and after `Settled` nothing is left to do and the run ends by `quiescence`.
 
-The centers are compared with `==`. When no point changes its cluster the means are worked out from the same numbers and come out the same. `rounds` bounds the run in every case, as `max_iter` does in scikit-learn's `KMeans`; a run that uses them all ends on a `CentersMoved` and records no `Settled`.
+The centers are compared with `==`. When no point changes its cluster the means are worked out from the same numbers and come out the same. `rounds` bounds the run in every case; a run that uses them all ends on a `CentersMoved` and records no `Settled`.
 
 `Assigned` carries the centers its clusters refer to, because a cluster is the number of a center and says nothing without them.
 

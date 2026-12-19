@@ -154,7 +154,7 @@ Card 300 observes the command: the points it clusters and what it refuses.
 
 ## notes
 
-Without `--points` the example clusters the points of its CI configuration, as the word count counts the documents of its own. 300 rounds is the default of `max_iter` in scikit-learn's `KMeans`.
+Without `--points` the example clusters the points of its CI configuration, as the word count counts the documents of its own. 300 rounds is a usual default.
 
 ## self-review checklist
 
