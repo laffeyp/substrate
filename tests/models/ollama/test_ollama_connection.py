@@ -10,7 +10,7 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from substrate.models.exceptions import IntrospectionUnavailable, ProviderStatusError
+from substrate.models.exceptions import IntrospectionUnavailableError, ProviderStatusError
 from substrate.models.model_call import ModelRequest
 from substrate.models.ollama.connection import post_chat, show_model, stream_chat
 from substrate.models.ollama.responder import OllamaResponder
@@ -248,7 +248,7 @@ def test_show_model_failure_is_driver_introspection_unavailable(
 
     monkeypatch.setattr(httpx, "post", post)
 
-    with pytest.raises(IntrospectionUnavailable, match="/api/show failed for 'm'"):
+    with pytest.raises(IntrospectionUnavailableError, match="/api/show failed for 'm'"):
         show_model(ENDPOINT, "m")
 
 

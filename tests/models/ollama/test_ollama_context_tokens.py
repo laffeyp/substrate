@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from substrate.models.exceptions import ContextLengthUnknown
+from substrate.models.exceptions import ContextLengthUnknownError
 from substrate.models.ollama.responder import OllamaResponder
 
 
@@ -81,7 +81,7 @@ def test_missing_context_length_key_raises_typed_error(monkeypatch: pytest.Monke
     payload = {"model_info": {"general.parameter_count": 1_000_000}}
     monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
     r = OllamaResponder("mystery:1b")
-    with pytest.raises(ContextLengthUnknown):
+    with pytest.raises(ContextLengthUnknownError):
         r.context_tokens()
 
 
@@ -89,5 +89,5 @@ def test_missing_model_info_dict_raises_typed_error(monkeypatch: pytest.MonkeyPa
     calls: list[dict[str, Any]] = []
     monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx({}, calls))
     r = OllamaResponder("mystery:1b")
-    with pytest.raises(ContextLengthUnknown):
+    with pytest.raises(ContextLengthUnknownError):
         r.context_tokens()
