@@ -13,7 +13,7 @@ from ..event import Event, ProducerRef
 from ..route import Slot
 
 if TYPE_CHECKING:
-    from ..view.view import View, ViewShape
+    from ..view.view import View
 
 
 class Ctx[E]:
@@ -21,7 +21,7 @@ class Ctx[E]:
         self,
         event: Event,
         on: type[E],
-        views: Mapping[str, ViewShape],
+        views: Mapping[str, View[Any]],
         staged: Mapping[str, Any],
         namespace: str | None = None,
     ) -> None:
@@ -56,5 +56,7 @@ class Ctx[E]:
         return self._views[self._held_name(key.wire_name, self._views)].value()
 
     def _held_name(self, wire_name: str, held: Mapping[str, Any]) -> str:
+        if self._namespace is None:
+            return wire_name
         own = f"{self._namespace}-{wire_name}"
-        return own if self._namespace is not None and own in held else wire_name
+        return own if own in held else wire_name
