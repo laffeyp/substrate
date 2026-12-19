@@ -13,7 +13,7 @@ from substrate.trigger import PerEvent
 from substrate.record.replay import assert_replayable, replay
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
-from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger

@@ -10,7 +10,7 @@ from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, pause_await_input
 from substrate.termination.policy import quiescence
 from substrate.view.standard import PerKindLatest
-from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.trigger import Ctx, Trigger
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
