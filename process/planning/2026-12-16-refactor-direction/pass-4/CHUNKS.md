@@ -28,6 +28,7 @@ tests/producer/test_on_failure.py
 docs/api.md
 pyproject.toml
 uv.lock
+../substrate-ui/uv.lock                               records substrate's extras, so it changes with them
 .githooks/pre-commit
 scripts/ci_local.sh
 scripts/gen_topology_records.py
@@ -37,7 +38,7 @@ scripts/diff_regenerated_records.py
 
 New: `src/substrate/producer/error_to_event.py`, `examples/__init__.py`, `examples/command_line.py`, `examples/prompts.py`, `examples/responders.py` and their tests. `examples/__init__.py` lists only the modules that exist; `closing` adds the examples.
 
-The two record scripts come first because every example writes its record with them. They read the CI configurations of the new examples beside the old ones, and they can write a run that pauses and is resumed, and a run that holds another's record. `dev` gains Jinja2 with the extra `examples`. mypy, the import contracts, the commit hook's own checks and the source distribution take in `examples/`.
+The two record scripts come first because every example writes its record with them. They read the CI configurations of the new examples beside the old ones, and they can write a run that pauses and is resumed, and a run that holds another's record. They find the new examples by their folders, `examples/*/ci_configuration.py`, so no later group edits them; old and new examples of one name are kept apart until `closing`. `DECK-shared.md` fixes the names every `ci_configuration.py` offers. `dev` gains Jinja2 with the extra `examples`. mypy, the import contracts, the commit hook's own checks and the source distribution take in `examples/`.
 
 ## command line
 
@@ -158,7 +159,6 @@ tests/examples/test_real_model_demos.py
 tests/examples/test_topology_pressure.py
 tests/examples/test_topology_replay.py
 scripts/gen_topology_records.py                       the old configurations leave it
-scripts/diff_regenerated_records.py                   the old configurations leave it
 README.md
 RUNBOOK-2026-12-18-substrate-r6.md
 docs/adding-a-topology.md
