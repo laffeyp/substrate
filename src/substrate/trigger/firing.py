@@ -58,10 +58,11 @@ class Firing:
         if self._is_quarantined:
             return None
         self._matches += 1
-        context: Ctx[Any] = Ctx(event, self._trigger.event_types[0], views, staged)
+        trigger = self._trigger
+        context: Ctx[Any] = Ctx(event, trigger.event_types[0], views, staged, trigger.namespace)
         started_at = time.perf_counter()
         try:
-            holds = self._trigger.when(context)
+            holds = trigger.when(context)
         except Exception as exc:  # noqa: BLE001 — a Predicate that raises is quarantined and recorded
             return self._quarantine("exception", error=describe_error(exc))
         elapsed_us = (time.perf_counter() - started_at) * 1e6

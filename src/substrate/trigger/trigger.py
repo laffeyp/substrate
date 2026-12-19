@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any, NewType
 
@@ -106,5 +106,7 @@ class Trigger[E, In]:
             event = "-".join(kebab(event_type.__name__) for event_type in self.event_types)
             when = self.when if isinstance(self.when, Predicate) else Predicate(self.when)
             qualifier = "" if when.name is None else f"-{kebab(when.name)}"
-            base = f"{self.start.kind}{qualifier}-on-{event}"
+            shares_namespace = self.start.namespace == self.namespace
+            start = replace(self.start, namespace=None) if shares_namespace else self.start
+            base = f"{start.kind}{qualifier}-on-{event}"
         return TriggerId(base if self.namespace is None else f"{self.namespace}-{base}")
