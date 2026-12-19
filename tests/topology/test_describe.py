@@ -40,7 +40,7 @@ async def answer(ping: Ping, /) -> AsyncIterator[Pong]:
 
 
 def _describe(topology: Topology) -> TopologyManifest:
-    return topology.describe(topology.to_registration())
+    return topology.manifest(topology.bodies_for_run())
 
 
 def test_a_description_names_every_part_of_the_topology() -> None:

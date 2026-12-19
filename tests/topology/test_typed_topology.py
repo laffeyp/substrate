@@ -249,9 +249,8 @@ async def test_route_slot_and_external_translate_and_run(tmp_path: Path) -> None
         external=(Outside,),
         termination=all_completed(),
     )
-    reg = topo.to_registration()
-    assert [r.slot for r in reg.routes] == ["ping"]
-    assert {t.id for t in reg.triggers} == {"ponger-on-ping-pong"}
+    assert [r.into.wire_name for r in topo.routes] == ["ping"]
+    assert {t.id for t in topo.triggers} == {"ponger-on-ping-pong"}
     r = await _run(tmp_path / "rt", topo)
     kinds = [e["kind"] for e in read_record(str(tmp_path / "rt"))]
     assert r.status == "finalised"  # type: ignore[attr-defined]
