@@ -20,6 +20,8 @@ from ..record.inputs import check_input
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
 
+_CANONICAL_NONE = try_canonical(None)
+
 
 @dataclass(frozen=True)
 class ProducerStart:
@@ -58,6 +60,8 @@ def prepare_start(
 
 
 def _canonical_input(given: object) -> SafeCanonical:
+    if given is None:
+        return _CANONICAL_NONE
     check_input(given)
     canonical = try_canonical(given)
     if not canonical.ok:
