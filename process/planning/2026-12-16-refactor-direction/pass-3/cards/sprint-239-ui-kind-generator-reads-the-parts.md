@@ -15,10 +15,11 @@ In `../substrate-ui`, `scripts/gen_kinds.py` collects the event kinds of a sessi
 
 - 066, 121 (give a Trigger and a View their `kinds`)
 - 249 (installs the substrate of this pass in that worktree)
+- 250 (names `subscription` for the dead-code check, which the commit hook runs)
 
 ## where this card runs
 
-In `../substrate-ui`, on its branch `pass3-run2`, after card 238. `git status --short` prints nothing there before it begins. Every path and command below is from the root of `../substrate-ui`, unless it begins with `../`.
+In `../substrate-ui`, on its branch `pass3-run2`, after card 250. `git status --short` prints nothing there before it begins. Every path and command below is from the root of `../substrate-ui`, unless it begins with `../`.
 
 ## context_files
 

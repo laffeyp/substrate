@@ -173,8 +173,9 @@ A wider search after the review, over every tracked `*.md` outside `process/`, `
 | 247 | the-review-configuration-names-the-topology | retarget | `topologies/code_review/ci_configuration.py` | 131, 210–212, 223–225, 228 |
 | 248 | the-tool-loop-pages-sketch-in-the-new-forms | finish | `docs/tool-loop/tool-loop-futures.md`, `tool-loop-tool-suite.md` | 078, 158 |
 | 249 | ui-baselines-follow-the-parts | finish | UI `scripts/baselines/names.json`, `private_imports.json` | 073, 161, 201–236, 247, 248 |
+| 250 | the-library-reads-a-views-subscription | finish | UI `vulture_whitelist.py` | 249 |
 
-**Build order: 201–236, 247–249, 237–246, after every card of `run`.** Cards 249 and 237–243 are committed in the substrate-ui worktree, on its branch `pass3-run2`; the rest in substrate's. The removal, 244–246, comes after substrate-ui has moved, so substrate-ui works after every card. Card 249 comes first there because its commit hook reads the two baselines: from card 073 until it, nothing can be committed in substrate-ui. Card 246 ends by installing the new substrate there and running the tests that read it.
+**Build order: 201–236, 247–249, 237, 238, 250, 239–246, after every card of `run`.** Card 250 was written in the build, when the dead-code check of substrate-ui stopped card 239. Cards 249, 250 and 237–243 are committed in the substrate-ui worktree, on its branch `pass3-run2`; the rest in substrate's. The removal, 244–246, comes after substrate-ui has moved, so substrate-ui works after every card. Card 249 comes first there because its commit hook reads the two baselines: from card 073 until it, nothing can be committed in substrate-ui. Card 246 ends by installing the new substrate there and running the tests that read it.
 
 No file is changed by two cards of this deck. No card changes a committed run record; cards 223, 225, 226 and 228 run `scripts/diff_regenerated_records.py`, because they change topologies that have one.
 
