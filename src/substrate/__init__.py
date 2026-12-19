@@ -9,7 +9,7 @@ from .installation.home import substrate_home
 from .topology.join import Join
 from .bus import Bus
 from .bus.exceptions import ReentrantAppendError
-from .runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from .record.record_writer import BLOB_THRESHOLD_BYTES
 from .trigger.context import Ctx
 from .event import BlobRef, Event, Subscription
 from .exceptions import (
@@ -18,9 +18,11 @@ from .exceptions import (
     FsyncError,
     InputTypeError,
     ProducerNotFound,
+    ProducerNotFoundError,
     RecordGapError,
     RegistrationError,
     SequenceOutOfRange,
+    SequenceOutOfRangeError,
     SubstrateError,
     UnsupportedPlatformError,
 )
@@ -31,6 +33,7 @@ from .record.exceptions import (
     SegmentDamagedError,
     TornFrameError,
     UnsupportedFrameVersion,
+    UnsupportedFrameVersionError,
 )
 from .utils import describe_error
 from .runtime.exceptions import RecordNotAtRestError
@@ -226,6 +229,7 @@ __all__ = [
     "InnerRootRequired",
     "InputTypeError",
     "ProducerNotFound",
+    "ProducerNotFoundError",
     "RecordGapError",
     "RecordIncompleteError",
     "RecordNotAtRestError",
@@ -234,7 +238,9 @@ __all__ = [
     "ReplayError",
     "SegmentDamagedError",
     "SequenceOutOfRange",
+    "SequenceOutOfRangeError",
     "TornFrameError",
     "UnsupportedFrameVersion",
+    "UnsupportedFrameVersionError",
     "UnsupportedPlatformError",
 ]

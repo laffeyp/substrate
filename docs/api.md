@@ -488,7 +488,7 @@ The dynamic structure: every Producer instance with its spawn link, lifecycle sp
 explain_producer(record, producer) -> Explanation
 ```
 
-The typed cause of a Producer instance's existence: the `TriggerFired` that scheduled it, or the run open for an initial Producer, with its resolved-input hash. Raises `ProducerNotFound` when the instance has no firing on the record.
+The typed cause of a Producer instance's existence: the `TriggerFired` that scheduled it, or the run open for an initial Producer, with its resolved-input hash. Raises `ProducerNotFoundError` when the instance has no firing on the record.
 
 ### `trace_ancestry`
 
@@ -496,7 +496,7 @@ The typed cause of a Producer instance's existence: the `TriggerFired` that sche
 trace_ancestry(record, producer) -> tuple[Explanation, ...]
 ```
 
-The spawn chain from `producer` up to the root, root last: index 0 is the Producer itself, each later entry its parent, ending at an initial Producer. A missing link raises `ProducerNotFound`.
+The spawn chain from `producer` up to the root, root last: index 0 is the Producer itself, each later entry its parent, ending at an initial Producer. A missing link raises `ProducerNotFoundError`.
 
 ### `view_at`
 
@@ -504,7 +504,7 @@ The spawn chain from `producer` up to the root, root last: index 0 is the Produc
 view_at(record, seq, view) -> object
 ```
 
-A View's value as observed at sequence `seq`: every matching event up to and including `seq` is folded into the given View instance (Level-1 replay, truncated), and its `value()` returned. Raises `SequenceOutOfRange` for a `seq` outside the record.
+A View's value as observed at sequence `seq`: every matching event up to and including `seq` is folded into the given View instance (Level-1 replay, truncated), and its `value()` returned. Raises `SequenceOutOfRangeError` for a `seq` outside the record.
 
 ### `decisions_between`
 
@@ -512,7 +512,7 @@ A View's value as observed at sequence `seq`: every matching event up to and inc
 decisions_between(record, a, b) -> tuple[Event, ...]
 ```
 
-Every runtime decision, meaning every `substrate.*` frame, with `a <= seq <= b`, in seq order. A Level-2 read with no re-execution. Raises `SequenceOutOfRange` when `a > b`.
+Every runtime decision, meaning every `substrate.*` frame, with `a <= seq <= b`, in seq order. A Level-2 read with no re-execution. Raises `SequenceOutOfRangeError` when `a > b`.
 
 ### `first_divergence`
 
@@ -737,6 +737,10 @@ A resolved Producer input contains a type outside the accepted set: raw bytes, h
 
 ### `ProducerNotFound`
 
+A deprecated alias of `ProducerNotFoundError`.
+
+### `ProducerNotFoundError`
+
 A provenance query named a Producer instance that is not in the record.
 
 ### `RecordGapError`
@@ -765,13 +769,21 @@ A replay precondition failed, or the requested level is unsupported for the reco
 
 ### `SequenceOutOfRange`
 
+A deprecated alias of `SequenceOutOfRangeError`.
+
+### `SequenceOutOfRangeError`
+
 A `view_at` or `decisions_between` query named a sequence number outside the record.
 
 ### `TornFrameError`
 
-A frame line is unparseable or missing its crc: the cut point of recovery.
+A frame line is unparseable, is missing its crc or has no canonical encoding: the cut point of recovery.
 
 ### `UnsupportedFrameVersion`
+
+A deprecated alias of `UnsupportedFrameVersionError`.
+
+### `UnsupportedFrameVersionError`
 
 A frame's schema version is newer than this reader supports. Names the kind, the version the frame carries and the version supported. The reader refuses and does not reinterpret.
 
