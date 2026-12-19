@@ -7,14 +7,13 @@ from enum import StrEnum
 from msgspec import Struct
 
 from substrate.producer.embedded import Embedded, EmbeddedSubstrate
-from substrate.event import Subscription
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
 from substrate.producer.definition import Producer
 from substrate.topology.definition import Initial, Topology
-from substrate.view.definition import View, ViewName
+from substrate.view.view import View, ViewName
 
 
 class _Kind(StrEnum):
@@ -128,22 +127,15 @@ async def test_inner_failure_surfaces_as_outer_producer_failed_with_run_id(tmp_p
     assert any(e["kind"] == "substrate.ProducerCompleted" for e in outer_envs)
 
 
-class BoomView:
-    deterministic = True
+def _explode(_state, _event):
+    raise RuntimeError("inner view exploded")
 
-    def __init__(self):
-        self.subscription = Subscription(kinds=frozenset({"Tick"}))
 
-    def update(self, event):
-        raise RuntimeError("inner view exploded")
-
-    def value(self):
-        return None
-
+_boom = View(ViewName("boom"), lambda: None, lambda state: state, on=Tick, fold=_explode)
 
 _inner_run_failure_topo = Topology(
     producers=(_ticker,),
-    views=(View(ViewName("boom"), BoomView, lambda raw: raw),),
+    views=(_boom,),
     initial=(Initial(_ticker, input=None),),
     termination=quiescence(),
 )
@@ -225,7 +217,7 @@ class RunDone2(Struct, frozen=True):
 
 _inner_view_failure_topo = Topology(
     producers=(_ticker,),
-    views=(View(ViewName("boom"), BoomView, lambda raw: raw),),
+    views=(_boom,),
     initial=(Initial(_ticker, input=None),),
     termination=quiescence(),
 )
@@ -293,10 +285,11 @@ def test_producer_kind_reads_the_export_map_from_the_declaration_not_a_built_fac
 
     emb = Embedded(body=start_fn, emits=(OuterTick,), name=_Kind.EMBEDDED, substrate=Spy())
     topology = Topology(producers=(emb,), initial=(Initial(emb, input=None),))
-    reg = topology.to_registration().producer_kinds["embedded"]
-    assert reg.export_map == {"Tick": "OuterTick"}
+    assert topology.producers[0].export_map == {"Tick": "OuterTick"}
+    assert built == []
+    bodies = topology.bodies_for_run()
     assert built == ["start"]
-    reg.factory()
+    assert topology.manifest(bodies).exports == {"Tick": "OuterTick"}
     assert built == ["start"]
 
 
@@ -308,7 +301,8 @@ def test_a_producer_carrying_the_old_attribute_is_not_read_for_a_map():
 
     plain = Producer(start, (OuterTick,), name=_Kind.EMBEDDED)
     topology = Topology(producers=(plain,), initial=(Initial(plain, input=None),))
-    assert topology.to_registration().producer_kinds["embedded"].export_map is None
+    (described,) = topology.manifest(topology.bodies_for_run()).producer_kinds
+    assert described.export_map is None
 
 
 def test_the_declaration_derives_the_wire_map_from_struct_class_keys():
@@ -376,10 +370,10 @@ def test_inner_root_from_input_reads_the_typed_field_and_refuses_when_absent():
     import pytest
 
     from substrate.producer.embedded import EmbeddedInput, _inner_root_from_input
-    from substrate.producer.exceptions import InnerRootRequired
+    from substrate.producer.exceptions import InnerRootRequiredError
 
     assert str(_inner_root_from_input(EmbeddedInput(inner_root="/x/y"))) == "/x/y"
     assert str(_inner_root_from_input({"inner_root": "/x/y"})) == "/x/y"
     for bad in (EmbeddedInput(inner_root=""), {}, {"inner_root": ""}, None):
-        with pytest.raises(InnerRootRequired):
+        with pytest.raises(InnerRootRequiredError):
             _inner_root_from_input(bad)
