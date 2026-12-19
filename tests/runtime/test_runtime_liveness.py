@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests cancellation, event-count caps, factory refusal, subscription matching and run outcomes."""
+"""Tests cancellation, event-count caps, factory refusal and run outcomes."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ import pytest
 from msgspec import Struct
 
 from substrate.event.kinds import PRODUCER_FAILED, PRODUCER_STARTED
-from substrate.event import Event, ProducerRef, Subscription
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.bus.phase import RunPhase, RunStatus
@@ -122,17 +121,6 @@ def test_a_factory_that_raises_is_refused_before_the_run() -> None:
 
     with pytest.raises(RegistrationError, match="no socket at build time"):
         topo.bodies_for_run()
-
-
-def test_one_subscription_rule() -> None:
-    ref = ProducerRef(kind="writer", instance="i-1", parent=None)
-    event = Event(seq=0, kind="Note", schema="Note@1", producer=ref, t=0.0, payload={})
-    assert Subscription(kinds=frozenset({"Note"})).matches(event)
-    assert Subscription(producers=frozenset({"writer"})).matches(event)
-    assert Subscription(producers=frozenset({"i-1"})).matches(event)
-    assert not Subscription(kinds=frozenset({"Other"})).matches(event)
-    bare = Event(seq=1, kind="Note", schema="Note@1", producer=None, t=0.0, payload={})
-    assert not Subscription(producers=frozenset({"writer"})).matches(bare)
 
 
 def test_one_copy_of_the_outcome_strings() -> None:

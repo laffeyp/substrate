@@ -16,7 +16,7 @@ from substrate.record.projections.provenance import explain_producer, trace_ance
 from substrate.record.projections.divergence import first_divergence
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import Decision, TerminationPolicy, quiescence
-from substrate.view.standard import KindCount, kind_count
+from substrate.view.standard import KindCount, kind_count, producer_buffer
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
@@ -152,6 +152,15 @@ async def test_view_at_gives_one_view_the_same_answer_twice(tmp_path):
     answers = [view_at(tmp_path / "run", last, counts) for _ in range(2)]
 
     assert answers == [3, 3]
+
+
+async def test_view_at_folds_every_event_a_producer_emitted(tmp_path):
+    await Runtime(tmp_path / "run").run(_doubler_topo)
+    last = max(e["seq"] for e in read_record(tmp_path / "run"))
+
+    emitted = view_at(tmp_path / "run", last, producer_buffer(_doubler))
+
+    assert {event.original for event in emitted} == {1, 2, 3}
 
 
 async def test_view_at_out_of_range_raises(tmp_path):
