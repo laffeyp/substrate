@@ -142,7 +142,7 @@ extend-select = [
   "BLE", "S", "W505",
   "N999", "N818", "INP001", "D100", "D104", "D400", "PLC0415",
   "ERA001", "RUF012", "B006", "N801", "N802", "N806", "PLW0603", "B904", "SIM115",
-  "RUF006", "ASYNC210", "ASYNC230", "ASYNC251", "PT011", "ANN401",
+  "RUF006", "ASYNC210", "ASYNC230", "ASYNC251", "PT011", "ANN401", "SLF001", "FBT001",
 ]
 # S603/S607: every subprocess call here passes an argv list (no shell) to a tool the code names
 # (git, docker, uv, the interpreter). The one shell=True call (the coding gate) is marked where it is.
@@ -154,30 +154,33 @@ max-doc-length = 100
 [tool.ruff.lint.per-file-ignores]
 # Tests assert, write scratch paths, exec fixtures and open local URLs by design. Tests, scripts and
 # research are not packages, and they import inside functions on purpose. The codes from N818 to PT011
-# in these three trees name findings that are still there. ANN401 is off outside the library: in these
-# trees, in conftest.py and in the nine packages that are to leave it.
+# in these three trees name findings that are still there. ANN401, SLF001 and FBT001 are off outside the
+# library: in these trees, in conftest.py and in those of the nine packages to leave it that have findings.
 "tests/**" = [
   "S101", "S102", "S108", "S310", "S110", "BLE001",
-  "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011", "ANN401",
+  "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
+  "ANN401", "SLF001", "FBT001",
 ]
-"src/substrate/cli/**" = ["ANN401"]
+"src/substrate/cli/**" = ["ANN401", "SLF001", "FBT001"]
 "src/substrate/conformance/**" = ["ANN401"]
 "src/substrate/evaluation/**" = ["ANN401"]
-"src/substrate/examples/**" = ["S101", "ANN401"]
+"src/substrate/examples/**" = ["S101", "ANN401", "SLF001", "FBT001"]
 "src/substrate/installation/**" = ["ANN401"]
-"src/substrate/models/**" = ["ANN401"]
-"src/substrate/testing_support/**" = ["S101", "ANN401"]
+"src/substrate/models/**" = ["ANN401", "SLF001", "FBT001"]
+"src/substrate/testing_support/**" = ["S101", "ANN401", "SLF001"]
 "src/substrate/tools/**" = ["ANN401"]
 "src/substrate/topologies/**" = ["ANN401"]
 "scripts/**" = [
-  "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230", "ANN401",
+  "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230",
+  "ANN401", "SLF001", "FBT001",
 ]
 "research/**" = [
-  "S101", "INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011", "ANN401",
+  "S101", "INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011",
+  "ANN401", "SLF001", "FBT001",
 ]
 "research/tests/**" = ["S108"]
 "research/scripts/**" = ["S108", "S310", "S311"]
-"conftest.py" = ["PLC0415", "ANN401"]
+"conftest.py" = ["PLC0415", "ANN401", "SLF001", "FBT001"]
 # These errors modules hold public names without the Error suffix until they are renamed.
 "src/substrate/models/exceptions.py" = ["N818"]
 "src/substrate/tools/exceptions.py" = ["N818"]
@@ -222,8 +225,8 @@ layers = [
   "substrate.cli",
   "substrate.conformance | substrate.testing_support.assertions",
   "substrate.record.projections | substrate.record.replay",
-  "substrate.producer.embedded | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.failure | substrate.installation.home | substrate.evaluation.assay_format",
-  "substrate.bus : substrate.event : substrate.route : substrate.trigger.context : substrate.trigger.definition : substrate.trigger.trigger : substrate.predicate.definition : substrate.predicate.predicate : substrate.producer.definition : substrate.producer.producer : substrate.producer.exceptions : substrate.view.definition : substrate.view.view : substrate.termination.policy : substrate.topology.builder : substrate.topology.definition : substrate.topology.registration : substrate.record.exceptions : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.record.utils : substrate.runtime",
+  "substrate.producer.embedded | substrate.producer.topology_producer | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.failure | substrate.installation.home | substrate.evaluation.assay_format",
+  "substrate.bus : substrate.event : substrate.route : substrate.trigger.context : substrate.trigger.definition : substrate.trigger.trigger : substrate.predicate.definition : substrate.predicate.predicate : substrate.producer.definition : substrate.producer.producer : substrate.producer.exceptions : substrate.producer.input_producer : substrate.producer.start : substrate.producer.supervisor : substrate.trigger.firing : substrate.view.definition : substrate.view.view : substrate.termination.policy : substrate.termination.terminator : substrate.topology.builder : substrate.topology.definition : substrate.topology.registration : substrate.topology.run_result : substrate.topology.run_start : substrate.topology.runtime : substrate.topology.topology : substrate.record.exceptions : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.record.utils : substrate.runtime",
   "substrate.exceptions : substrate.encoding : substrate.utils",
 ]
 ignore_imports = []
@@ -243,7 +246,10 @@ source_modules = [
   "substrate.predicate.definition",
   "substrate.predicate.predicate",
   "substrate.producer.definition",
+  "substrate.producer.input_producer",
   "substrate.producer.producer",
+  "substrate.producer.start",
+  "substrate.producer.supervisor",
   "substrate.record.blobstore",
   "substrate.record.framing",
   "substrate.record.inputs",
@@ -257,16 +263,23 @@ source_modules = [
   "substrate.route",
   "substrate.runtime",
   "substrate.termination.policy",
+  "substrate.termination.terminator",
   "substrate.topology.builder",
   "substrate.topology.definition",
   "substrate.topology.registration",
+  "substrate.topology.run_result",
+  "substrate.topology.run_start",
+  "substrate.topology.runtime",
+  "substrate.topology.topology",
   "substrate.trigger.definition",
+  "substrate.trigger.firing",
   "substrate.trigger.trigger",
   "substrate.view.definition",
   "substrate.view.view",
 ]
 forbidden_modules = [
   "substrate.producer.embedded",
+  "substrate.producer.topology_producer",
   "substrate.topology.join",
   "substrate.termination.recipes",
   "substrate.view.standard",
@@ -290,11 +303,14 @@ allow_indirect_imports = false
 name = "the parts that only declare import no file, network or clock module"
 type = "forbidden"
 source_modules = [
+  "substrate.bus.bus",
+  "substrate.bus.dispatch",
   "substrate.event",
   "substrate.predicate",
   "substrate.producer.producer",
   "substrate.route",
   "substrate.termination",
+  "substrate.topology.topology",
   "substrate.trigger.context",
   "substrate.trigger.trigger",
   "substrate.view",
@@ -312,19 +328,21 @@ forbidden_modules = [
   "time",
   "urllib",
 ]
+# The Topology names Path as the type of a record's place and opens no file.
+ignore_imports = ["substrate.topology.topology -> pathlib"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "general computation imports no adapters, concrete topologies, examples or research"
 type = "forbidden"
-source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.failure", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance"]
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.failure", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance"]
 forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "substrate.examples", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "production code imports no test support"
 type = "forbidden"
-source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.failure", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance", "substrate.models", "substrate.tools", "substrate.topologies", "substrate.cli"]
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.failure", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance", "substrate.models", "substrate.tools", "substrate.topologies", "substrate.cli"]
 forbidden_modules = ["substrate.testing_support"]
 allow_indirect_imports = true
 
