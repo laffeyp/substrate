@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The reserved lifecycle kinds, the prefix that reserves them, and their two versions."""
+"""The kind an event type is recorded under, and the reserved lifecycle kinds and versions."""
 
 from __future__ import annotations
 
@@ -45,3 +45,8 @@ def is_reserved(kind: str) -> bool:
 
 def lifecycle_schema(kind: str) -> str:
     return f"{kind}@{LIFECYCLE_SCHEMA_VERSION}"
+
+
+def recorded_kind(event_type: type) -> str:
+    declared = getattr(event_type, "wire_kind", None)
+    return declared if isinstance(declared, str) else event_type.__name__
