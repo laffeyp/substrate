@@ -58,6 +58,7 @@ src/substrate/
     bus.py
     dispatch.py
     exceptions.py
+    open_bus.py
     phase.py
     resolution.py
   view/
