@@ -366,22 +366,9 @@ def _common(kind, external=()):
     )
 good = _common(Note)
 external_trigger = _common(FailEvent, external=(FailEvent,))  # no Producer emits FailEvent; the topology declares it external
-
-
-class _DeadReference:
-    # a Registrable whose Trigger subscribes to a kind no Producer declares and no `external` names
-    def to_registration(self):
-        from dataclasses import replace
-        from substrate.event import Subscription
-
-        reg = good.to_registration()
-        live = reg.triggers[0]
-        reg.triggers = [replace(live, subscription=Subscription(kinds=frozenset({"Ghost"})))]
-        return reg
-
-
-dead = _DeadReference()
+without_policy = Topology(producers=(_w,), initial=(Initial(_w, input=None),))
 """
+_UNDECLARED_KIND_MODULE = f"{_VALIDATE_MODULE}undeclared = _common(FailEvent)\n"
 
 
 def test_cli_validate_clean_topology_reports_counts(tmp_path):
@@ -402,10 +389,19 @@ def test_cli_validate_admits_trigger_on_external_kind(tmp_path):
 
 def test_cli_validate_flags_undeclared_kind(tmp_path):
     mod = tmp_path / "vt.py"
-    mod.write_text(_VALIDATE_MODULE)
-    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:dead"])
+    mod.write_text(_UNDECLARED_KIND_MODULE)
+    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:undeclared"])
     assert res.exit_code == EXIT_CONFIG, res.output
-    assert "'Ghost'" in res.output and "no Producer declares" in res.output
+    assert "[FAIL]" in res.output and "no producer emits FailEvent" in res.output
+
+
+def test_cli_validate_notes_a_missing_termination_policy(tmp_path):
+    mod = tmp_path / "vt.py"
+    mod.write_text(_VALIDATE_MODULE)
+    result = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:without_policy"])
+    assert result.exit_code == EXIT_OK, result.output
+    assert "0 TerminationPolicy." in result.stdout
+    assert "the run defaults to quiescence" in result.stdout
 
 
 PROGRAM_VERBS = ("builder", "bundle", "chat", "daemon", "handoff", "language", "session")
