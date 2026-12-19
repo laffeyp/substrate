@@ -6,8 +6,9 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Callable
-from dataclasses import dataclass
 from typing import Any
+
+from msgspec import Struct
 
 from ..event import Event
 
@@ -19,8 +20,7 @@ class Decision(enum.StrEnum):
     PAUSE_AWAIT_INPUT = "pause-await-input"
 
 
-@dataclass(frozen=True)
-class TermContext:
+class TermContext(Struct, frozen=True):
     event: Event | None
     quiescent: bool
     running: int
