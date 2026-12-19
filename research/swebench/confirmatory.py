@@ -29,7 +29,7 @@ from research.swebench.matrix import (
     swebench_repair_arm,
 )
 from research.swebench.arms import swebench_solve_and_grade_arm, swebench_solver_arm
-from substrate.models.exceptions import ProviderRateLimited
+from substrate.models.exceptions import ProviderRateLimitedError
 from substrate.models.rate_limit import SemaphorePool
 from research.swebench.solver.firewall import FirewallViolation
 
@@ -46,7 +46,7 @@ def _reason_from_detail(detail: str) -> str:
 def classify_cell_error(exc: BaseException) -> tuple[str, bool]:
     if isinstance(exc, SwebenchRunnerError):
         return (exc.reason, False)
-    if isinstance(exc, ProviderRateLimited):
+    if isinstance(exc, ProviderRateLimitedError):
         return (REASON_RATE_LIMITED, False)
     if isinstance(exc, FirewallViolation):
         return (f"{REASON_FIREWALL_VIOLATION}:{exc.reason}", False)

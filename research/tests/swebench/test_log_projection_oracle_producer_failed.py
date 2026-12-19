@@ -113,7 +113,7 @@ def test_classify_reason_string_shape():
         classify_reason_string("CalledProcessError(1, ['git', 'clone', ...])") == REASON_GIT_ERROR
     )
     assert classify_reason_string("some container-related error") == REASON_DOCKER_ERROR
-    assert classify_reason_string("ProviderRateLimited('exceeded rate limit')") in (
+    assert classify_reason_string("ProviderRateLimitedError('exceeded rate limit')") in (
         "rate_limited",
         REASON_HARNESS_ERROR,
     )
