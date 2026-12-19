@@ -6,7 +6,7 @@ Prerequisites: the tutorial's mental model. Producers emit typed Events. A Trigg
 
 ## A topology is a `Topology` value
 
-A topology is one frozen dataclass, `substrate.declaration.Topology`, built from typed pieces:
+A topology is one frozen dataclass, `substrate.Topology`, built from typed pieces:
 
 | Field | Holds | Piece |
 |---|---|---|
@@ -17,9 +17,9 @@ A topology is one frozen dataclass, `substrate.declaration.Topology`, built from
 | `initial` | the Producers started at run open | `Initial(producer, input)` |
 | `termination` | when the run ends | a `TerminationPolicy` |
 
-`baseline` and `external` are optional: `baseline` is a dict recorded in `RunStarted`; `external` is the tuple of event Structs that arrive from outside the topology, so a Trigger may subscribe to a kind no Producer emits. A reusable bundle of Producers, Views, Triggers and Routes with no initials or termination is a `Fragment`; `topology.as_fragment()` extracts one, and `fragment.namespaced(member)` prefixes every piece name with a closed-enum value so two copies compose without colliding.
+`baseline` is optional, a dict recorded in `RunStarted`. Events that arrive from outside the topology come from a Producer as well: `input_producer(Message)` among the `producers` declares that a `Message` may come from outside. A reusable bundle of Producers, Views, Triggers and Routes is a `Topology` with no `initial`; `Topology(includes=(bundle,), ...)` takes its parts beside the topology's own, and `bundle.namespaced(member)` prefixes every piece name with a closed-enum value so two copies compose without colliding.
 
-`Runtime("./run").run(topology)` takes the value. The constructor validates it before any run and raises `ValueError` for two Producers deriving one kind, two Triggers deriving one id, a Trigger starting a Producer outside `producers`, a Trigger or Route on a kind nothing emits and `external` does not name, and an empty `initial`. The declaration holds no run state: each run mints fresh Views and firing policies, so one value runs many times.
+`await topology.run("./run")` runs the value. The constructor validates it before any run and raises `ValueError` for two Producers deriving one kind, two Triggers deriving one id, a Trigger starting a Producer outside `producers`, and a Trigger or Route on a kind nothing emits. A run of a topology with an empty `initial` is refused with a `RegistrationError`. The declaration holds no run state: each run folds fresh Views and counts its own firings, so one value runs many times.
 
 Names are derived, never typed. A Producer's kind comes from its body function (`review` plus `key="alice"` gives `review-alice`; `pin name=` to a closed `StrEnum` where the kind is a contract on the record). A Trigger's id is `<what-it-starts>-on-<event>`. A View's name comes from its type (`kind-buffer-note`).
 
@@ -33,6 +33,7 @@ from msgspec import Struct
 from substrate import (
     Initial,
     Once,
+    Predicate,
     Producer,
     Topology,
     Trigger,
@@ -100,7 +101,7 @@ def review_poll(responder: Responder | None = None) -> Topology:
             Trigger(
                 on=Note,                            # only consulted on a Note
                 start=summ,
-                when=lambda c: len(c[notes]) >= 2,  # both reviewers in
+                when=Predicate(lambda c: len(c[notes]) >= 2),  # both reviewers in
                 input=lambda c: Summarize(c[notes]),  # recorded; the Producer gets its own copy
                 policy=Once(),                      # fire once, not per Note
             ),
@@ -116,7 +117,7 @@ def review_poll(responder: Responder | None = None) -> Topology:
 topology = review_poll()
 ```
 
-A Trigger is `(on, start, input, when, policy)`. `on` pre-filters which events consult `when`, which keeps predicate evaluation cheap. `when` and `input` both take one `Ctx`, `c`. `c.event` is the typed payload of the event that fired it; `c[view]` reads a declared View's typed value; `c[slot]` reads a Route slot's staged value or `None`; `c.seq` and `c.producer` are the envelope's fields. The `input` return value is sealed: frozen at instantiation and recorded in the `TriggerFired` event, so replay knows exactly what the summarizer was given.
+A Trigger is `(on, start, input, when, policy)`. `on` pre-filters which events consult `when`, which keeps predicate evaluation cheap. `when` is a `Predicate`; its rule and `input` both take one `Ctx`, `c`. `c.event` is the typed payload of the event that fired it; `c[view]` reads a declared View's typed value; `c[slot]` reads a Route slot's staged value or `None`; `c.seq` and `c.producer` are the envelope's fields. The `input` return value is sealed: frozen at instantiation and recorded in the `TriggerFired` event, so replay knows exactly what the summarizer was given.
 
 ## Run it and read the record
 
@@ -178,7 +179,7 @@ Three mechanical steps follow, mirroring every shipped topology.
 
 - `src/substrate/topologies/code_review/topology.py` — canonical template (roles, adjudication, cancellation).
 - `src/substrate/examples/ci_configurations.py` — the CI configuration of each example, and how a record is regenerated.
-- `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial`, `Fragment` and their fields.
-- `src/substrate/topologies/coding_flow/topology.py` — a `Topology` composed from `best_of_n_fragment`.
-- `docs/api.md` — the full public surface: `Subscription`, the firing policies, the standard Views and policies, the record/inspection functions.
+- `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial` and their fields.
+- `src/substrate/topologies/coding_flow/topology.py` — a `Topology` that includes `best_of_n_topology`.
+- `docs/api.md` — the full public surface: the firing policies, the standard Views and policies, the record/inspection functions.
 - `docs/specs/product_spec/draft7.md` §8 — the dual-mode discipline, normatively.

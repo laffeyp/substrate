@@ -23,8 +23,7 @@ A Producer is an async generator. It takes typed input and yields typed Events �
 ```python
 import asyncio
 from msgspec import Struct
-from substrate import Runtime, threshold_count
-from substrate import Initial, Producer, Topology
+from substrate import Initial, Producer, Topology, threshold_count
 
 
 class CountReached(Struct, frozen=True):
@@ -45,7 +44,7 @@ topology = Topology(
 
 
 async def main():
-    result = await Runtime("./runs/first").run(topology)
+    result = await topology.run("./runs/first")
     print(result.status, result.record_root)
 
 
@@ -57,10 +56,10 @@ It prints `finalised runs/first`. That directory is a **run record** — the log
 What you declared:
 
 - `Producer(body, emits)` declares a Producer. `emits` is the tuple of Struct classes the body may yield. The kind on the record derives from the body's function name: `counter`. `schema_version` (default 1), `deterministic`, and `budget` are optional fields.
-- `Topology(producers=..., views=..., triggers=..., routes=..., initial=..., termination=...)` is a frozen dataclass. Its constructor refuses a malformed topology before any run: two Producers deriving one kind, a Trigger starting a Producer not in `producers`, a Trigger or Route on a kind no Producer emits, no `initial`.
+- `Topology(producers=..., views=..., triggers=..., routes=..., initial=..., termination=...)` is a frozen dataclass. Its constructor refuses a malformed topology before any run: two Producers deriving one kind, a Trigger starting a Producer not in `producers`, a Trigger or Route on a kind no Producer emits. One without `initial` is a part for another topology to include, and cannot be run.
 - Every event schema is `frozen=True`. Producer inputs are isolated differently: each Producer receives its own copy of its recorded input, decoded from the record's bytes (F-PROD-3, amended 2026-10-09).
 - `Initial(producer, input)` starts one Producer at run open.
-- `Runtime.run(topology)` takes the `Topology` itself. The declaration holds no run state, so one value runs many times.
+- `topology.run(record_root)` runs it into a fresh record. The declaration holds no run state, so one value runs many times.
 - A `TerminationPolicy` decides when the run ends. `threshold_count(kind, n)` finalises after `n` events of `kind`; here, after the counter's one `substrate.ProducerCompleted`.
 
 ## 2. Add a Trigger and a second Producer
@@ -100,7 +99,7 @@ topology = Topology(
 )
 ```
 
-A Trigger takes `on` (the event Struct class, or a tuple of them), `start` (the declared Producer to create), `input` (builds the new Producer's input from the context), and optionally `when` (a cheap boolean over the context, default always true), `policy` (`PerEvent` by default, or `Once`, `PerKey`, `WhileTrue`) and `cooldown`. The Trigger's id on the record derives as `<what-it-starts>-on-<event>`: `doubler-on-count-reached`. This run emits three `CountReached`, three `Doubled`, goes quiescent, and finalises.
+A Trigger takes `on` (the event Struct class, or a tuple of them), `start` (the declared Producer to create), `input` (builds the new Producer's input from the context), and optionally `when` (a `Predicate`, a cheap yes-or-no rule over the context, default always true), `policy` (`PerEvent` by default, or `Once`, `PerKey`, `WhileTrue`) and `cooldown`. The Trigger's id on the record derives as `<what-it-starts>-on-<event>`: `doubler-on-count-reached`. This run emits three `CountReached`, three `Doubled`, goes quiescent, and finalises.
 
 `when` and `input` take one argument, a `Ctx` called `c` by convention:
 
@@ -116,7 +115,7 @@ A Trigger takes `on` (the event Struct class, or a tuple of them), `start` (the 
 A `when` that is always true fires on every event. Views gate on accumulated state — "fire once three are in":
 
 ```python
-from substrate import Once
+from substrate import Once, Predicate
 from substrate import kind_buffer
 
 seen = kind_buffer(CountReached)             # a View over every CountReached, decoded to a tuple
@@ -132,7 +131,7 @@ topology = Topology(
     triggers=(
         Trigger(
             on=CountReached,
-            when=three_in,
+            when=Predicate(three_in),
             start=dbl,
             input=lambda c: Double(n=len(c[seen])),
             policy=Once(),                   # fire once, not on every CountReached after the third
@@ -143,7 +142,7 @@ topology = Topology(
 )
 ```
 
-A View is a deterministic incremental projection over the bus, declared in `views=` and read as `c[view]`. `kind_buffer(Struct)` is the shipped constructor; its name derives from the type (`kind-buffer-count-reached`). A named `when` function qualifies the Trigger's id (`doubler-three-in-on-count-reached`), which tells two Triggers on one event and Producer apart; a lambda adds no qualifier. A View read through `c[...]` but missing from `views=` raises `KeyError`; from `input` that records `substrate.InputBuildFailed` and the `WARNING` above surfaces.
+A View is a deterministic incremental projection over the bus, declared in `views=` and read as `c[view]`. `kind_buffer(Struct)` is the shipped constructor; its name derives from the type (`kind-buffer-count-reached`). A `Predicate` takes its name from its rule, and the name qualifies the Trigger's id (`doubler-three-in-on-count-reached`), which tells two Triggers on one event and Producer apart; a lambda adds no qualifier. Predicates combine with `&`, `|` and `~`. A View read through `c[...]` but missing from `views=` raises `KeyError`; from `input` that records `substrate.InputBuildFailed` and the `WARNING` above surfaces.
 
 ## 2.6 Carry context forward (Route + `staged`)
 
@@ -218,12 +217,12 @@ caused_by:
 From code:
 
 ```python
-from substrate import read_record, explain_producer, narrate, view_at, KindCount
+from substrate import read_record, explain_producer, narrate, view_at, kind_count
 
 events = list(read_record("./runs/first"))                 # every envelope, in seq order
 story = list(narrate("./runs/first"))                      # NarrationLine(seq, kind, text) per beat
 exp = explain_producer("./runs/first", "doubler[01J...]")  # typed cause, cites the firing seq
-count_at = view_at("./runs/first", 5, KindCount("CountReached"))  # a View's state as of seq 5
+count_at = view_at("./runs/first", 5, kind_count(CountReached))  # a View's value as of seq 5
 ```
 
 ## 4. Replay and diff
