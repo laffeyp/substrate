@@ -10,9 +10,9 @@ from typing import Any, NoReturn
 
 import rfc8785
 
-from ..encoding import canonical_bytes, to_canonical_builtins
+from ..encoding import canonical_bytes
 from ..event import Event
-from ..exceptions import CRCMismatchError
+from ..exceptions import CRCMismatchError, NonCanonicalValueError
 from .exceptions import FrameTooLargeError, SegmentDamagedError, TornFrameError
 
 FRAME_MAX_BYTES = 1 * 1024 * 1024
@@ -50,19 +50,30 @@ def _reject_constant(name: str) -> NoReturn:
     raise ValueError(f"non-JSON constant {name} in a frame")
 
 
-def verify_line(line: bytes) -> dict[str, Any]:
+def _parse_line(line: bytes) -> dict[str, Any]:
     try:
-        obj = json.loads(line, parse_constant=_reject_constant)
-    except (json.JSONDecodeError, ValueError) as exc:
+        fields = json.loads(line, parse_constant=_reject_constant)
+    except ValueError as exc:
         raise TornFrameError(f"unparseable frame line: {exc}") from exc
-    if not isinstance(obj, dict) or "crc" not in obj:
+    if not isinstance(fields, dict) or "crc" not in fields:
         raise TornFrameError("frame line is not an object or has no crc field")
-    stored_crc = obj["crc"]
-    rest = {k: v for k, v in obj.items() if k != "crc"}
-    recomputed = _crc8(rfc8785.dumps(to_canonical_builtins(rest)))
+    return fields
+
+
+def _compute_crc(fields: dict[str, Any]) -> str:
+    try:
+        return _crc8(canonical_bytes(fields))
+    except (NonCanonicalValueError, rfc8785.CanonicalizationError, UnicodeEncodeError) as exc:
+        raise TornFrameError(f"frame line has no canonical encoding: {exc}") from exc
+
+
+def verify_line(line: bytes) -> dict[str, Any]:
+    fields = _parse_line(line)
+    stored_crc = fields.pop("crc")
+    recomputed = _compute_crc(fields)
     if recomputed != stored_crc:
         raise CRCMismatchError(f"crc mismatch: stored {stored_crc!r}, recomputed {recomputed!r}")
-    return rest
+    return fields
 
 
 def _good_line_follows(data: bytes, start: int) -> bool:

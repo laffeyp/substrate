@@ -66,6 +66,32 @@ def test_verify_unparseable_is_torn():
         framing.verify_line(b"{not json")
 
 
+_PAYLOADS_WITHOUT_AN_ENCODING = {
+    "a lone surrogate in a value": rb'"\ud800"',
+    "a lone surrogate in a key": rb'{"\ud800":1}',
+    "an integer out of range": b"9007199254740992",
+    "a float out of range": b"1e999",
+}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    _PAYLOADS_WITHOUT_AN_ENCODING.values(),
+    ids=_PAYLOADS_WITHOUT_AN_ENCODING.keys(),
+)
+def test_verify_a_line_without_a_canonical_encoding_is_torn(payload):
+    with pytest.raises(TornFrameError, match="no canonical encoding"):
+        framing.verify_line(b'{"crc":"00000000","payload":' + payload + b"}")
+
+
+def test_recover_names_the_line_without_a_canonical_encoding():
+    first = framing.frame(_event(1))
+    bad = rb'{"crc":"00000000","payload":"\ud800"}' + b"\n"
+
+    with pytest.raises(CRCMismatchError, match="line 1"):
+        framing.recover(first + bad + framing.frame(_event(3)))
+
+
 def test_recover_keeps_whole_frames_and_cuts_torn_tail():
     good = framing.frame(_event(1)) + framing.frame(_event(2)) + framing.frame(_event(3))
     torn = good + b'{"seq":4,"kind":"K","sch'
