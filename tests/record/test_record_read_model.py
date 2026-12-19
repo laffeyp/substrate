@@ -14,13 +14,13 @@ from substrate.record.projections.provenance import explain_producer
 from substrate.termination.recipes import any_of
 from substrate.termination.policy import quiescence
 from substrate.view.standard import PerKindLatest
-from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.event.kinds import LIFECYCLE_KINDS
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
 from substrate.view.definition import View, ViewName
-from substrate.exceptions import ProducerNotFound
+from substrate.exceptions import ProducerNotFoundError
 from substrate.event.lifecycle import (
     LIFECYCLE_STRUCT_BY_KIND,
     ProducerCompleted,
@@ -72,7 +72,7 @@ def test_explain_matches_explain_producer_for_every_instance():
         assert record.explain(instance) == explain_producer(CI_RECORD, instance)
     kind = record.explain(instances[0]).kind
     assert record.explain(f"{kind}[{instances[0]}]") == explain_producer(CI_RECORD, instances[0])
-    with pytest.raises(ProducerNotFound):
+    with pytest.raises(ProducerNotFoundError):
         record.explain("no-such-instance")
 
 

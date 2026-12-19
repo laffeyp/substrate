@@ -6,6 +6,7 @@ import time
 import uuid
 from enum import StrEnum
 
+import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
@@ -19,7 +20,7 @@ from substrate.view.standard import KindCount
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger
-from substrate.exceptions import ProducerNotFound, SequenceOutOfRange
+from substrate.exceptions import ProducerNotFoundError, SequenceOutOfRangeError
 from substrate.record.projections.provenance import decisions_between
 
 
@@ -127,11 +128,9 @@ async def test_explain_producer_accepts_kind_bracket_instance_form(tmp_path):
 
 async def test_explain_producer_unknown_raises(tmp_path):
     await Runtime(tmp_path / "run").run(_doubler_topo)
-    try:
+
+    with pytest.raises(ProducerNotFoundError):
         explain_producer(tmp_path / "run", "definitely-not-a-real-instance")
-        raise AssertionError("expected ProducerNotFound")
-    except ProducerNotFound:
-        pass
 
 
 async def test_view_at_matches_state_observed_during_run(tmp_path):
@@ -148,11 +147,9 @@ async def test_view_at_matches_state_observed_during_run(tmp_path):
 async def test_view_at_out_of_range_raises(tmp_path):
     await Runtime(tmp_path / "run").run(_doubler_topo)
     last = max(e["seq"] for e in read_record(tmp_path / "run"))
-    try:
+
+    with pytest.raises(SequenceOutOfRangeError):
         view_at(tmp_path / "run", last + 100, KindCount("CountReached"))
-        raise AssertionError("expected SequenceOutOfRange")
-    except SequenceOutOfRange:
-        pass
 
 
 async def test_decisions_between_filters_substrate_frames(tmp_path):
