@@ -7,10 +7,8 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import Any
 
-from msgspec import Struct
+from msgspec import Struct, convert
 
-from substrate.event.kinds import PRODUCER_EMITTED_INVALID
-from substrate.event import Subscription
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, pause_await_input
 from substrate.termination.policy import quiescence
@@ -19,8 +17,7 @@ from substrate.producer.definition import Producer
 from substrate.route import Route, Slot
 from substrate.topology.definition import Initial, Topology
 from substrate.trigger import Trigger
-from substrate.utils import kebab
-from substrate.view.definition import View, ViewName
+from substrate.view.view import View, ViewName
 from substrate.event.lifecycle import ProducerEmittedInvalidEvent
 from substrate.event import Event
 
@@ -65,22 +62,12 @@ class FailureReason(Struct, frozen=True):
     row: int | None
 
 
-class _InvalidByRow:
-    deterministic = True
-
-    def __init__(self) -> None:
-        self.subscription = Subscription(kinds=frozenset({PRODUCER_EMITTED_INVALID}))
-        self._by_row: dict[int, int] = {}
-
-    def update(self, event: Event) -> None:
-        payload = event.payload if isinstance(event.payload, dict) else {}
-        raw = payload.get("raw_payload")
-        row = raw.get("row") if isinstance(raw, dict) else None
-        if isinstance(row, int):
-            self._by_row[row] = self._by_row.get(row, 0) + 1
-
-    def value(self) -> dict[int, int]:
-        return dict(self._by_row)
+def _count_invalid_row(by_row: dict[int, int], event: Event) -> dict[int, int]:
+    raw = convert(event.payload, ProducerEmittedInvalidEvent).raw_payload
+    row = raw.get("row") if isinstance(raw, dict) else None
+    if not isinstance(row, int):
+        return by_row
+    return {**by_row, row: by_row.get(row, 0) + 1}
 
 
 def _parser(rows: list[str], deterministic: bool) -> Producer[None, Row]:
@@ -159,9 +146,11 @@ def pipeline_topology(
     escalator = _escalator(deterministic)
     recovery = _recoverer(deterministic)
     invalid_view = View(
-        ViewName(kebab(_InvalidByRow.__name__.lstrip("_"))),
-        _InvalidByRow,
-        lambda v: v,
+        ViewName("invalid-by-row"),
+        dict[int, int],
+        lambda by_row: by_row,
+        on=ProducerEmittedInvalidEvent,
+        fold=_count_invalid_row,
     )
     failure = Slot(FailureReason)
 
