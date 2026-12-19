@@ -8,7 +8,7 @@ import sys
 
 import click
 
-from substrate.exceptions import ProducerNotFound, SequenceOutOfRange
+from substrate.exceptions import ProducerNotFoundError, SequenceOutOfRangeError
 from substrate.record.record_reader import read_record
 from substrate.record.projections.provenance import (
     decisions_between,
@@ -55,7 +55,7 @@ def inspect(
     if producer is not None and ancestry:
         try:
             chain = list(trace_ancestry(root, producer))
-        except (ProducerNotFound, SequenceOutOfRange) as exc:
+        except (ProducerNotFoundError, SequenceOutOfRangeError) as exc:
             _err.print(f"[config] {exc}")
             sys.exit(EXIT_CONFIG)
         for exp in chain:
@@ -67,7 +67,7 @@ def inspect(
     if producer is not None and why:
         try:
             exp = explain_producer(root, producer)
-        except (ProducerNotFound, SequenceOutOfRange) as exc:
+        except (ProducerNotFoundError, SequenceOutOfRangeError) as exc:
             _err.print(f"[config] {exc}")
             sys.exit(EXIT_CONFIG)
         click.echo(f"producer={exp.kind}[{exp.instance}]")
