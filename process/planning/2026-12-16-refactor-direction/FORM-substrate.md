@@ -50,6 +50,7 @@ src/substrate/
     producer.py
     start.py
     supervisor.py
+    topology_producer.py
   event/
     __init__.py
     event.py
