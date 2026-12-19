@@ -1,20 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Registration a Topology lowers to, which the Bus and the run read."""
+"""The Registration, a deprecated second form of the Topology that no run reads."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 from ..event import Subscription
-from ..event.lifecycle import TopologyManifest
 from ..exceptions import RegistrationError as RegistrationError
 from ..producer.producer import Body, Budget as Budget, Cap as Cap
 from ..termination.policy import TerminationPolicy
 from ..trigger import Cooldown, Ctx, FiringPolicy
-from ..view.definition import ViewShape
+from ..view.view import ViewShape
 
 
 @dataclass(frozen=True)
@@ -54,12 +53,6 @@ class InitialReg:
     input: Any
 
 
-# NOTE: this is a design with too much indirection. The idea of the Topology as expressed in code
-# here is still confused. In the cleanest implementation of this, there would be no registration
-# layer the Topology would contain ALL of named theoretical parts, including the Bus (now ownded by
-# runtime for some rease), Then the runtime would just runtime.run(topology(bus, views, producers,
-# triggers, predicates, events, routes, ... etc)), removing all the uncessary abstraction we have
-# here.
 @dataclass
 class Registration:
     producer_kinds: dict[str, ProducerKindReg] = field(default_factory=dict)
@@ -71,9 +64,3 @@ class Registration:
     baseline: dict[str, Any] = field(default_factory=dict)
     has_wall_clock_cooldown: bool = False
     external_kinds: frozenset[str] = frozenset()
-
-
-class Registrable(Protocol):
-    def to_registration(self) -> Registration: ...
-
-    def describe(self, registration: Registration) -> TopologyManifest: ...
