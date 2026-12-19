@@ -97,7 +97,7 @@ Every card that renders a prompt, runs a record script or uses a shared module a
 | 181 | recursive-decomposition-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 178, 179 |
 | 182 | recursive-decomposition-is-tested | add | `test_topology.py`; the old test removed | 101, 177, 178 |
 | 183 | the-command-of-recursive-decomposition-is-tested | add | `test_command_line.py`; the declared test removed | 101, 181, 182 |
-| 184 | recursive-decomposition-with-a-model | add | `test_real_model.py` | 010, 016, 177, 178 |
+| 184 | recursive-decomposition-with-a-model | add | `test_real_model.py` | 010, 016, 101, 177, 178 |
 | 185 | what-a-program-costs | add | `code_evolution/__init__.py`, `cost.py` | 006 |
 | 186 | the-cost-of-a-program-is-tested | add | `test_cost.py` | 185 |
 | 187 | which-programs-breed-and-when-it-ends | add | `selection.py`, `test_selection.py` | 185 |
@@ -107,7 +107,7 @@ Every card that renders a prompt, runs a record script or uses a shared module a
 | 191 | the-record-of-code-evolution | add | `records/ci_mode.record/` | 190 |
 | 192 | code-evolution-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 187, 189, 190 |
 | 193 | the-generations-of-code-evolution-are-tested | add | `test_topology.py`; the old test removed | 101, 186–189 |
-| 194 | the-command-of-code-evolution-is-tested | add | `test_command_line.py`; the declared test removed | 192, 193 |
+| 194 | the-command-of-code-evolution-is-tested | add | `test_command_line.py`; the declared test removed | 101, 192, 193 |
 | 195 | code-evolution-with-a-model | add | `test_real_model.py`; the join test removed | 010, 016, 101, 193 |
 | 196 | the-old-task-of-code-evolution-goes | remove | `tests/examples/code_evolution_task.py` | 194, 195 |
 | 197 | the-tool-loop-example-is-a-class | add | `tool_loop/__init__.py`, `topology.py` | 006 |
@@ -115,7 +115,7 @@ Every card that renders a prompt, runs a record script or uses a shared module a
 | 199 | the-record-of-the-tool-loop | add | `records/ci_mode.record/` | 198 |
 | 200 | the-tool-loop-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 198 |
 | 201 | the-tool-loop-example-is-tested | add | `test_topology.py` | 101, 197, 198 |
-| 202 | the-tool-loop-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 010, 016, 200 |
+| 202 | the-tool-loop-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 010, 016, 101, 200 |
 | 203 | the-tests-own-their-scripted-loop | retarget | `tests/support/tool_loop.py`, `test_tool_loop_declared.py` | 199, 201 |
 | 204 | the-name-map-of-the-old-tool-loop-goes | remove | `tests/golden/name_map_tool_loop_387.json` | 203 |
 
@@ -160,7 +160,7 @@ For the build order: card 203 changes files that eight tests outside the group u
 
 Files outside the group that a card changes: `tests/golden/name_map_tool_loop_387.json`, removed in card 204.
 
-`tests/support/recorded_events.py`, card 101 of the conversations group, reads the events of one type as that type. Cards 168, 169, 175, 176, 182, 183, 193, 195 and 201 use it, so 101 is built before them; it has no prerequisite. Cards 168, 169, 175, 182, 193 and 201 read lifecycle events with it, which are recorded under `recorded_kind(event_type)` and not under the name of the type. The tests read the frames themselves only for a sequence number, the order of events of two kinds, the last event and the input of a Trigger's firing.
+`tests/support/recorded_events.py`, card 101 of the conversations group, reads the events of one type as that type. Cards 168, 169, 175, 176, 182–184, 193–195, 201 and 202 use it, so 101 is built before them; it has no prerequisite. Cards 168, 169, 175, 182, 193 and 201 read lifecycle events with it, which are recorded under `recorded_kind(event_type)` and not under the name of the type. The tests read the frames themselves only for a sequence number, the order of events of two kinds, the last event and the input of a Trigger's firing.
 
 ## Probes
 

@@ -15,6 +15,7 @@ Two test files are created in `tests/examples/tool_loop/`: one runs the command 
 
 - 010 (creates `model_responder`)
 - 016 (creates `require_models`)
+- 101 (creates `recorded`)
 - 200 (creates the command)
 
 ## context_files
@@ -23,6 +24,7 @@ Two test files are created in `tests/examples/tool_loop/`: one runs the command 
 - `../sdd-kit-3/AGENTS.md`
 - `examples/tool_loop/command_line.py`, as card 200 creates it
 - `tests/support/ollama_models.py`, as card 016 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -61,16 +63,16 @@ Two test files are created in `tests/examples/tool_loop/`: one runs the command 
 import pytest
 
 from examples.tool_loop.command_line import main
-from substrate import read_record
+from substrate.topologies.tool_loop import ToolCall
+from tests.support.recorded_events import recorded
 
 
 @pytest.mark.parametrize(("max_steps", "tools"), [(1, ["add"]), (4, ["add", "mul"])])
 def test_the_command_calls_tools_for_the_steps_it_is_given(tmp_path, max_steps, tools):
     exit_code = main(["--root", str(tmp_path), "--max-steps", str(max_steps)])
 
-    calls = [event["payload"] for event in read_record(tmp_path) if event["kind"] == "ToolCall"]
     assert exit_code == 0
-    assert [call["tool"] for call in calls] == tools
+    assert [call.tool for call in recorded(tmp_path, ToolCall)] == tools
 ```
 
 **`tests/examples/tool_loop/test_real_model.py`**, the whole new file:
@@ -85,8 +87,9 @@ import pytest
 from examples.responders import model_responder
 from examples.tool_loop import ToolLoop
 from examples.tool_loop.ci_configuration import TASK
-from substrate import read_record
+from substrate.topologies.tool_loop import FinalAnswer, ToolResult
 from tests.support.ollama_models import require_models
+from tests.support.recorded_events import recorded
 
 pytestmark = pytest.mark.realmodel
 
@@ -99,12 +102,11 @@ async def test_the_model_answers_with_what_its_tools_gave(tmp_path):
 
     await ToolLoop(TASK, model=model_responder(_MODEL, seed=0)).run(tmp_path)
 
-    events = list(read_record(tmp_path))
-    results = [event["payload"] for event in events if event["kind"] == "ToolResult"]
-    answers = [event["payload"]["text"] for event in events if event["kind"] == "FinalAnswer"]
-    assert ("mul", 20) in [(result["tool"], result["output"]) for result in results]
+    results = [(result.tool, result.output) for result in recorded(tmp_path, ToolResult)]
+    answers = recorded(tmp_path, FinalAnswer)
+    assert ("mul", 20) in results
     assert len(answers) == 1
-    assert "20" in answers[0]
+    assert "20" in answers[0].text
 ```
 
 ### Content assertions

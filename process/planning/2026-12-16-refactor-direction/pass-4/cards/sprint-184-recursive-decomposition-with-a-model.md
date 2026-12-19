@@ -15,6 +15,7 @@ pass_kind: observation
 
 - 010 (creates `model_responder`)
 - 016 (creates `require_models`)
+- 101 (creates `recorded`)
 - 177, 178 (the class and its template)
 
 ## context_files
@@ -23,6 +24,7 @@ pass_kind: observation
 - `../sdd-kit-3/AGENTS.md`
 - `examples/recursive_decomposition/topology.py`, as card 177 creates it
 - `tests/support/ollama_models.py`, as card 016 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 - `tests/examples/test_real_model_demos.py`, lines 160–174
 
 ## signal contract
@@ -61,10 +63,14 @@ pass_kind: observation
 import pytest
 
 from examples.prompts import prompt_environment
-from examples.recursive_decomposition import RecursiveDecomposition
+from examples.recursive_decomposition import (
+    RecursiveDecomposition,
+    SolutionReached,
+    SubtaskProposed,
+)
 from examples.responders import model_responder
-from substrate import read_record
 from tests.support.ollama_models import require_models
+from tests.support.recorded_events import recorded
 
 pytestmark = pytest.mark.realmodel
 
@@ -84,10 +90,8 @@ async def test_the_model_solves_the_subtasks_of_the_last_depth(tmp_path):
 
     await decomposition.run(tmp_path)
 
-    events = list(read_record(tmp_path))
-    depths = [event["payload"]["depth"] for event in events if event["kind"] == "SubtaskProposed"]
-    assert max(depths) == 2
-    assert any(event["kind"] == "SolutionReached" for event in events)
+    assert max(subtask.depth for subtask in recorded(tmp_path, SubtaskProposed)) == 2
+    assert recorded(tmp_path, SolutionReached)
 ```
 
 ### Content assertions
