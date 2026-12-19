@@ -4,8 +4,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import AsyncIterator
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -20,20 +22,20 @@ from ..event.kinds import (
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
 )
+from ..bus.phase import RunStatus
 from ..event.lifecycle import InvalidReason, ProducerFailed
-from ..producer.definition import Producer
-from ..topology.definition import Initial, Topology
-from ..trigger import Trigger
-from ..producer.embedded import Embedded, EmbeddedInput
+from ..predicate.predicate import Predicate
+from ..producer.input_producer import input_producer
+from ..producer.producer import Producer
+from ..producer.topology_producer import Export, topology_producer
+from ..record.projections.divergence import first_divergence
+from ..record.record_reader import read_record
+from ..record.replay import replay
 from ..termination.policy import Decision, TerminationPolicy, quiescence
 from ..termination.recipes import threshold_count
-from ..runtime.external_event import append_at_rest
-from ..runtime.execution import Runtime
-from ..trigger import Once, PerEvent
-from ..runtime.run_result import RunStatus
-from ..record.projections.divergence import first_divergence
-from ..record.replay import replay
-from ..record.record_reader import read_record
+from ..topology.runtime import Runtime
+from ..topology.topology import Initial, Topology
+from ..trigger import Ctx, Once, PerEvent, Trigger
 from .result import CheckResult, Status
 
 
@@ -81,7 +83,7 @@ async def check_1_retry_enrichment(root: Path) -> CheckResult:
         termination=quiescence(),
         external=(ProducerFailed,),
     )
-    await Runtime(root).run(topo)
+    await topo.run(root)
     envs = list(read_record(root))
     failed = [e for e in envs if e["kind"] == PRODUCER_FAILED]
     fired = [
@@ -109,24 +111,27 @@ async def check_1_retry_enrichment(root: Path) -> CheckResult:
 
 
 async def check_2_single_cascade(root: Path) -> CheckResult:
+    class Part(StrEnum):
+        DOUBLING = "doubling"
+
     async def doubler(inp: Any) -> AsyncIterator[CountReached]:
         yield CountReached(n=inp["n"] * 2)
 
+    def is_first(context: Ctx[CountReached]) -> bool:
+        return context.event.n == 1
+
     doubler_p: Producer[Any, CountReached] = Producer(doubler, (CountReached,))
-    double: Trigger[CountReached, Any] = Trigger(
+    on_first: Trigger[CountReached, Any] = Trigger(
         on=CountReached,
         start=doubler_p,
-        when=lambda c: c.event.n == 1,
+        when=Predicate(is_first),
         input=lambda c: {"n": c.event.n},
         policy=Once(),
     )
-    topo = Topology(
-        producers=(COUNTER, doubler_p),
-        triggers=(double,),
-        initial=(Initial(COUNTER, None),),
-        termination=quiescence(),
-    )
-    await Runtime(root).run(topo)
+    doubling = Topology(producers=(doubler_p,), triggers=(on_first,)).namespaced(Part.DOUBLING)
+    (double,) = doubling.triggers
+    topo = Topology(initial=BASIC.initial, termination=quiescence(), includes=(BASIC, doubling))
+    await topo.run(root)
     envs = list(read_record(root))
     seqs = [e["seq"] for e in envs]
     fired = [
@@ -144,9 +149,28 @@ async def check_2_single_cascade(root: Path) -> CheckResult:
 
 
 async def check_3_backpressure(root: Path) -> CheckResult:
-    await Runtime(root, admission=1).run(BASIC)
-    counted = [e for e in read_record(root) if e["kind"] == "CountReached"]
-    if [e["payload"]["n"] for e in counted] == [1, 2, 3]:
+    outside_counts = input_producer(CountReached)
+    topo = Topology(
+        producers=(outside_counts,),
+        initial=BASIC.initial,
+        termination=quiescence(),
+        includes=(BASIC,),
+    )
+    runtime = Runtime(root, admission=1)
+
+    async def count_from_outside() -> None:
+        while not runtime.is_running():
+            await asyncio.sleep(0)
+        runtime.start_producer(Initial(outside_counts, CountReached(n=4)))
+
+    async with asyncio.TaskGroup() as tasks:
+        tasks.create_task(runtime.run(topo))
+        tasks.create_task(count_from_outside())
+    counted: dict[str, list[int]] = {}
+    for e in read_record(root):
+        if e["kind"] == "CountReached":
+            counted.setdefault(e["producer"]["kind"], []).append(e["payload"]["n"])
+    if counted == {COUNTER.kind: [1, 2, 3], outside_counts.kind: [4]}:
         return CheckResult(3, "Backpressure liveness", Status.PASS, "all emissions through bound-1")
     return CheckResult(3, "Backpressure liveness", Status.FAIL, "emissions lost under bound-1")
 
@@ -164,7 +188,7 @@ async def check_4_invalid_emission(root: Path) -> CheckResult:
         initial=(Initial(bad_p, None),),
         termination=quiescence(),
     )
-    await Runtime(root).run(topo)
+    await topo.run(root)
     envs = list(read_record(root))
     inv = [e for e in envs if e["kind"] == PRODUCER_EMITTED_INVALID]
     if (
@@ -179,7 +203,7 @@ async def check_4_invalid_emission(root: Path) -> CheckResult:
 
 
 async def check_5_quiescence(root: Path) -> CheckResult:
-    result = await Runtime(root).run(BASIC)
+    result = await BASIC.run(root)
     envs = list(read_record(root))
     if result.status == RunStatus.FINALISED and envs[-1]["kind"] == RUN_FINALISED:
         return CheckResult(
@@ -189,7 +213,14 @@ async def check_5_quiescence(root: Path) -> CheckResult:
 
 
 async def check_6_replay_roundtrip(root: Path) -> CheckResult:
-    await Runtime(root).run(BASIC)
+    outside_counts = input_producer(CountReached)
+    topo = Topology(
+        producers=(outside_counts,),
+        initial=BASIC.initial,
+        termination=BASIC.termination,
+        includes=(BASIC,),
+    )
+    await topo.run(root, persistent=True)
     r2 = replay(root, level="2")
     if r2.mismatches:
         return CheckResult(
@@ -199,9 +230,9 @@ async def check_6_replay_roundtrip(root: Path) -> CheckResult:
             f"Level 2 (which SHIPS, not deferred) had {len(r2.mismatches)} mismatch(es): "
             f"first at seq {r2.mismatches[0].seq}",
         )
-    append_at_rest(root, CountReached(n=0))
+    await topo.resume(root, Initial(outside_counts, CountReached(n=0)))
     r2_runs = replay(root, level="2")
-    if r2_runs.mismatches or r2_runs.decisions_verified != r2.decisions_verified:
+    if r2_runs.mismatches or r2_runs.decisions_verified != r2.decisions_verified + 1:
         return CheckResult(
             6,
             "Replay round-trip",
@@ -231,15 +262,17 @@ async def check_7_export_boundary(root: Path) -> CheckResult:
         n: int
 
     inner_root = root.parent / "c7-inner"
-    embedded_p: Embedded[Any, Any] = Embedded.of(
-        BASIC, (OuterTick,), exports={CountReached: OuterTick}
+    inner_run = topology_producer(
+        BASIC,
+        (Export(CountReached, OuterTick, lambda count: OuterTick(n=count.n)),),
+        record_root=Path,
     )
     outer = Topology(
-        producers=(embedded_p,),
-        initial=(Initial(embedded_p, EmbeddedInput(inner_root=str(inner_root))),),
+        producers=(inner_run,),
+        initial=(Initial(inner_run, str(inner_root)),),
         termination=quiescence(),
     )
-    await Runtime(root).run(outer)
+    await outer.run(root)
     outer_kinds = [e["kind"] for e in read_record(root)]
     crossed = [e for e in read_record(root) if e["kind"] == "OuterTick"]
     if crossed and "CountReached" not in outer_kinds:
@@ -258,7 +291,7 @@ async def check_8_quarantine(root: Path) -> CheckResult:
     slow: Trigger[CountReached, Any] = Trigger(
         on=CountReached,
         start=noop_p,
-        when=slow_pred,
+        when=Predicate(slow_pred),
         input=lambda c: None,
         policy=PerEvent(),
     )
@@ -273,7 +306,7 @@ async def check_8_quarantine(root: Path) -> CheckResult:
             ),
         ),
     )
-    await Runtime(root).run(topo)
+    await topo.run(root)
     envs = list(read_record(root))
     q = [e for e in envs if e["kind"] == PREDICATE_QUARANTINED]
     tm = [e for e in envs if e["kind"] == TERMINATION_MATCHED]
@@ -295,11 +328,11 @@ async def check_8_quarantine(root: Path) -> CheckResult:
 
 
 async def check_9_determinism(root: Path) -> CheckResult:
-    await Runtime(root).run(BASIC)
+    await BASIC.run(root)
     r_a = replay(root, level="1")
     r_b = replay(root, level="1")
     second = root.parent / "c9-b"
-    await Runtime(second).run(BASIC)
+    await BASIC.run(second)
     if r_a.counts == r_b.counts and first_divergence(root, second) is None:
         return CheckResult(9, "Determinism", Status.PASS, "replay stable; two runs D-8-equivalent")
     return CheckResult(9, "Determinism", Status.FAIL, "replay or D-8 equivalence broken")
