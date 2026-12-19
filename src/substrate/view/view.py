@@ -56,14 +56,14 @@ class View[T]:
     @property
     def kinds(self) -> frozenset[str]:
         if self.fold is None:
-            projected: frozenset[str] = self._state.subscription.kinds
+            projected: frozenset[str] = getattr(self._state, "subscription", self._state).kinds
             return projected
         return recorded_kinds(source for source in self.sources if isinstance(source, type))
 
     @property
     def producers(self) -> frozenset[str]:
         if self.fold is None:
-            projected: frozenset[str] = self._state.subscription.producers
+            projected: frozenset[str] = getattr(self._state, "subscription", self._state).producers
             return projected
         return frozenset(source.kind for source in self.sources if isinstance(source, Producer))
 

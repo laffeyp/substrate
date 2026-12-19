@@ -5,7 +5,7 @@
 import pytest
 from msgspec import Struct
 
-from substrate.event import Event, Subscription
+from substrate.event import Event
 from substrate.event.lifecycle import ProducerStarted
 from substrate.producer.producer import Producer
 from substrate.view.view import View, ViewName
@@ -41,10 +41,10 @@ def _warmest(on=Reading):
 
 
 class _ReadingCount:
-    deterministic = True
+    kinds = frozenset({"Reading"})
+    producers = frozenset({"sensor"})
 
     def __init__(self):
-        self.subscription = Subscription(kinds=frozenset({"Reading"}))
         self._count = 0
 
     def update(self, event):
@@ -86,7 +86,6 @@ def test_a_view_listens_to_event_types_and_producers():
 
     assert view.kinds == {"Reading", "substrate.ProducerStarted"}
     assert view.producers == {"sensor"}
-    assert view.subscription == Subscription(kinds=view.kinds, producers=view.producers)
 
 
 def test_a_view_that_folds_must_say_what_it_listens_to():
@@ -99,12 +98,18 @@ def test_a_view_that_listens_must_say_how_it_folds():
         View(ViewName("readings"), list, tuple, on=Reading)
 
 
+def test_the_old_form_listens_to_what_its_projection_names():
+    view = View(ViewName("readings"), _ReadingCount, str)
+
+    assert view.kinds == {"Reading"}
+    assert view.producers == {"sensor"}
+
+
 def test_the_old_form_folds_through_the_projection_it_makes():
     view = View(ViewName("readings"), _ReadingCount, str)
 
     view.update(_reading(18))
     view.update(_reading(24))
 
-    assert view.subscription == Subscription(kinds=frozenset({"Reading"}))
     assert view.value() == "2"
     assert view.for_new_run().value() == "0"
