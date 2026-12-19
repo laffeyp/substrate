@@ -7,7 +7,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass as _dc, field as _field, replace as _replace
 from enum import Enum as _Enum
-from typing import Any
+from pathlib import Path
+from typing import Any, Unpack
 
 import msgspec as _msgspec
 
@@ -29,6 +30,8 @@ from ..trigger import Trigger as _Trigger, WallClock as _WallClock
 from ..utils import describe_error as _describe_error
 from ..view.view import View as _View
 from .registration import InitialReg, ProducerKindReg, Registration, RouteReg, TriggerReg
+from .run_result import RunResult
+from .runtime import RunOptions, Runtime
 
 
 @_dc(frozen=True)
@@ -97,6 +100,21 @@ class Topology:
             raise ValueError("topology has no initial producer (nothing to do)")
         bus = Bus(self.producers, self.views, self.triggers, self.routes)
         object.__setattr__(self, "bus", bus)
+
+    async def run(
+        self,
+        record_root: Path | str,
+        *,
+        name: str | None = None,
+        persistent: bool = False,
+        **options: Unpack[RunOptions],
+    ) -> RunResult:
+        return await Runtime(record_root, persistent=persistent, **options).run(self, name=name)
+
+    async def resume(
+        self, record_root: Path | str, initial: Initial[Any], **options: Unpack[RunOptions]
+    ) -> RunResult:
+        return await Runtime(record_root, persistent=True, **options).resume_with(self, initial)
 
     def as_fragment(self) -> Fragment:
         return Fragment(self.producers, self.views, self.triggers, self.routes)
