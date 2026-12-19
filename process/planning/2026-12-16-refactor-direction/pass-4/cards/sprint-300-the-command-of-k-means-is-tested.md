@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `tests/support/recorded_events.py`)
 - 299 (creates `examples/k_means/command_line.py`)
 
 ## context_files
@@ -21,6 +22,7 @@ pass_kind: observation
 - `../sdd-kit-3/AGENTS.md`
 - `examples/k_means/command_line.py`, as card 299 creates it
 - `examples/k_means/ci_configuration.py`, as card 298 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -57,13 +59,10 @@ pass_kind: observation
 
 import pytest
 
+from examples.k_means import Assigned, CentersMoved, Settled
 from examples.k_means.ci_configuration import POINTS
 from examples.k_means.command_line import main
-from substrate import read_record
-
-
-def _payloads(root, kind):
-    return [frame["payload"] for frame in read_record(root) if frame["kind"] == kind]
+from tests.support.recorded_events import recorded
 
 
 @pytest.fixture
@@ -79,20 +78,20 @@ def test_the_points_of_the_file_are_clustered(tmp_path, points_file):
     exit_code = main(["--points", str(points_file), "--clusters", "2", "--root", str(root)])
 
     assert exit_code == 0
-    assert _payloads(root, "Assigned")[0]["clusters"] == [0, 1, 0, 1]
-    assert [len(settled["centers"]) for settled in _payloads(root, "Settled")] == [2]
+    assert recorded(root, Assigned)[0].clusters == (0, 1, 0, 1)
+    assert [len(settled.centers) for settled in recorded(root, Settled)] == [2]
 
 
 def test_the_rounds_are_no_more_than_the_flag_allows(tmp_path):
     main(["--rounds", "2", "--root", str(tmp_path)])
 
-    assert [moved["round"] for moved in _payloads(tmp_path, "CentersMoved")] == [1, 2]
+    assert [moved.round for moved in recorded(tmp_path, CentersMoved)] == [1, 2]
 
 
 def test_without_a_file_the_examples_own_points_are_clustered(tmp_path):
     main(["--root", str(tmp_path)])
 
-    assert len(_payloads(tmp_path, "Assigned")[0]["clusters"]) == len(POINTS)
+    assert len(recorded(tmp_path, Assigned)[0].clusters) == len(POINTS)
 
 
 @pytest.mark.parametrize(
@@ -148,6 +147,7 @@ def test_a_file_that_is_not_there_is_a_usage_error(tmp_path, capsys):
 ## rules
 
 - 10: the test is named for the module it tests.
+- 12: `recorded` is the shared reader of card 101.
 - 21: each test calls `main` as the command does and reads the record or the message.
 
 ## done criteria

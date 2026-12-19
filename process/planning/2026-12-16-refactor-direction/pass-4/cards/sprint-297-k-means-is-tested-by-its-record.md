@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `tests/support/recorded_events.py`)
 - 296 (creates `examples/k_means/topology.py`)
 
 ## context_files
@@ -21,6 +22,7 @@ pass_kind: observation
 - `../sdd-kit-3/AGENTS.md`
 - `examples/k_means/topology.py`, as card 296 creates it
 - `examples/k_means/lloyd.py`, as card 294 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -57,38 +59,30 @@ pass_kind: observation
 
 import math
 
-import msgspec
 import pytest
 
 from examples.k_means import Assigned, CentersMoved, KMeans, Settled
-from substrate import RunStatus, read_record
+from substrate import RunStatus
+from tests.support.recorded_events import recorded
 
 TWO_PAIRS = ((0.0,), (1.0,), (10.0,), (11.0,))
-
-
-def _recorded(root, event_type):
-    return [
-        msgspec.convert(frame["payload"], event_type)
-        for frame in read_record(root)
-        if frame["kind"] == event_type.__name__
-    ]
 
 
 async def test_the_centers_move_until_a_round_leaves_them_where_they_are(tmp_path):
     result = await KMeans(TWO_PAIRS, cluster_count=2, rounds=10).run(tmp_path)
 
     assert result.status is RunStatus.FINALISED
-    assert _recorded(tmp_path, CentersMoved) == [
+    assert recorded(tmp_path, CentersMoved) == [
         CentersMoved(round=1, centers=((0.0,), (22 / 3,))),
         CentersMoved(round=2, centers=((0.5,), (10.5,))),
     ]
-    assert _recorded(tmp_path, Settled) == [Settled(round=3, centers=((0.5,), (10.5,)))]
+    assert recorded(tmp_path, Settled) == [Settled(round=3, centers=((0.5,), (10.5,)))]
 
 
 async def test_each_round_records_the_cluster_of_every_point(tmp_path):
     await KMeans(TWO_PAIRS, cluster_count=2, rounds=10).run(tmp_path)
 
-    clusters = [assigned.clusters for assigned in _recorded(tmp_path, Assigned)]
+    clusters = [assigned.clusters for assigned in recorded(tmp_path, Assigned)]
     assert clusters == [(0, 1, 1, 1), (0, 0, 1, 1), (0, 0, 1, 1)]
 
 
@@ -96,8 +90,8 @@ async def test_a_run_out_of_rounds_ends_before_it_settles(tmp_path):
     result = await KMeans(TWO_PAIRS, cluster_count=2, rounds=1).run(tmp_path)
 
     assert result.status is RunStatus.FINALISED
-    assert [moved.round for moved in _recorded(tmp_path, CentersMoved)] == [1]
-    assert _recorded(tmp_path, Settled) == []
+    assert [moved.round for moved in recorded(tmp_path, CentersMoved)] == [1]
+    assert recorded(tmp_path, Settled) == []
 
 
 @pytest.mark.parametrize(
@@ -139,6 +133,7 @@ def test_a_clustering_that_cannot_be_made_is_refused(points, cluster_count, roun
 ## rules
 
 - 10: the test is named for the module it tests.
+- 12: `recorded` is the shared reader of card 101.
 - 21: each test runs a clustering as a caller would and reads its record.
 
 ## done criteria

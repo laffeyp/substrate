@@ -2,7 +2,7 @@
 
 The group is the Game of Life with its two records and its tests, and two new examples, the word count and k-means. The cards are written against `14874fa1`; no source file of the group changed between it and `4f9b2e0e`. Cards 301–320 are unused.
 
-No earlier card of pass 4 changes a file of this group. The cards use what cards 006 and 014 create: `run_flags` and `run_example` of `examples/command_line.py`, and the record scripts that take a name.
+No earlier card of pass 4 changes a file of this group. The cards use what cards 006, 014 and 101 create: `run_flags` and `run_example` of `examples/command_line.py`, the record scripts that take a name, and `recorded` of `tests/support/recorded_events.py`, with which six tests read a record's events as their own types.
 
 ## Concerns
 
@@ -99,23 +99,23 @@ The old module and the old records stay until the closing group removes them, as
 | 281 | the-grid-knows-the-rule-of-life | add | `examples/game_of_life/__init__.py`, `grid.py` | 006 |
 | 282 | the-rule-of-life-is-tested | add | `tests/examples/game_of_life/test_grid.py` | 281 |
 | 283 | the-game-of-life-is-a-named-topology | add | `examples/game_of_life/topology.py`, `__init__.py` | 281 |
-| 284 | the-game-of-life-is-tested-by-its-record | add | `tests/examples/game_of_life/test_topology.py`; `tests/examples/test_game_of_life.py` removed | 283 |
+| 284 | the-game-of-life-is-tested-by-its-record | add | `tests/examples/game_of_life/test_topology.py`; `tests/examples/test_game_of_life.py` removed | 101, 283 |
 | 285 | the-second-old-test-of-life-goes | remove | `tests/examples/test_game_of_life_declared.py` removed | 284 |
 | 286 | the-game-of-life-has-its-two-records | add | `examples/game_of_life/ci_configuration.py`, and the two records it writes | 014, 283 |
 | 287 | the-game-of-life-runs-with-python-m | add | `examples/game_of_life/command_line.py`, `__main__.py` | 006, 283 |
-| 288 | the-command-of-life-is-tested | add | `tests/examples/game_of_life/test_command_line.py` | 287 |
+| 288 | the-command-of-life-is-tested | add | `tests/examples/game_of_life/test_command_line.py` | 101, 287 |
 | 289 | word-count-maps-and-reduces | add | `examples/word_count/__init__.py`, `topology.py` | 006 |
-| 290 | word-count-is-tested-by-its-record | add | `tests/examples/word_count/test_topology.py` | 289 |
+| 290 | word-count-is-tested-by-its-record | add | `tests/examples/word_count/test_topology.py` | 101, 289 |
 | 291 | word-count-has-its-record | add | `examples/word_count/ci_configuration.py`, and the record it writes | 014, 289 |
 | 292 | word-count-runs-with-python-m | add | `examples/word_count/command_line.py`, `__main__.py` | 006, 289, 291 |
-| 293 | the-command-of-word-count-is-tested | add | `tests/examples/word_count/test_command_line.py` | 292 |
+| 293 | the-command-of-word-count-is-tested | add | `tests/examples/word_count/test_command_line.py` | 101, 292 |
 | 294 | the-steps-of-lloyds-algorithm | add | `examples/k_means/__init__.py`, `lloyd.py` | 006 |
 | 295 | the-steps-of-lloyds-algorithm-are-tested | add | `tests/examples/k_means/test_lloyd.py` | 294 |
 | 296 | k-means-repeats-a-round-until-it-settles | add | `examples/k_means/topology.py`, `__init__.py` | 294 |
-| 297 | k-means-is-tested-by-its-record | add | `tests/examples/k_means/test_topology.py` | 296 |
+| 297 | k-means-is-tested-by-its-record | add | `tests/examples/k_means/test_topology.py` | 101, 296 |
 | 298 | k-means-has-its-record | add | `examples/k_means/ci_configuration.py`, and the record it writes | 014, 296 |
 | 299 | k-means-runs-with-python-m | add | `examples/k_means/command_line.py`, `__main__.py` | 006, 296, 298 |
-| 300 | the-command-of-k-means-is-tested | add | `tests/examples/k_means/test_command_line.py` | 299 |
+| 300 | the-command-of-k-means-is-tested | add | `tests/examples/k_means/test_command_line.py` | 101, 299 |
 
 The three examples share no file. 281–288, 289–293 and 294–300 are three chains that can be built side by side.
 

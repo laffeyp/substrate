@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `tests/support/recorded_events.py`)
 - 289 (creates `examples/word_count/topology.py`)
 
 ## context_files
@@ -20,6 +21,7 @@ pass_kind: observation
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
 - `examples/word_count/topology.py`, as card 289 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -54,26 +56,16 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests the totals a word count records, how it divides the work, and what it refuses."""
 
-import msgspec
 import pytest
 
 from examples.word_count import Document, Mapped, Reduced, WordCount
-from substrate import RunStatus, read_record
-
-
-def _recorded(root, event_type):
-    return [
-        msgspec.convert(frame["payload"], event_type)
-        for frame in read_record(root)
-        if frame["kind"] == event_type.__name__
-    ]
+from substrate import RunStatus
+from tests.support.recorded_events import recorded
 
 
 def _totals(root):
     return {
-        word: total
-        for reduced in _recorded(root, Reduced)
-        for word, total in reduced.totals.items()
+        word: total for reduced in recorded(root, Reduced) for word, total in reduced.totals.items()
     }
 
 
@@ -97,7 +89,7 @@ async def test_each_document_is_mapped_once(tmp_path):
 
     await WordCount(documents, partitions=3).run(tmp_path)
 
-    mapped = [event.document for event in _recorded(tmp_path, Mapped)]
+    mapped = [event.document for event in recorded(tmp_path, Mapped)]
     assert sorted(mapped) == sorted(document.name for document in documents)
 
 
@@ -106,7 +98,7 @@ async def test_each_word_is_reduced_in_one_partition(tmp_path):
 
     await WordCount(documents, partitions=3).run(tmp_path)
 
-    reduced = _recorded(tmp_path, Reduced)
+    reduced = recorded(tmp_path, Reduced)
     assert sorted(event.partition for event in reduced) == [0, 1, 2]
     assert sorted(word for event in reduced for word in event.totals) == list("abcdef")
 
@@ -151,6 +143,7 @@ def test_no_partition_is_refused():
 ## rules
 
 - 10: the test is named for the module it tests.
+- 12: `recorded` is the shared reader of card 101.
 - 21: each test runs a count as a caller would and reads its record.
 
 ## done criteria

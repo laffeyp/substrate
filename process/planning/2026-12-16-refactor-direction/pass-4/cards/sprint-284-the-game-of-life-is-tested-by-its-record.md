@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `tests/support/recorded_events.py`)
 - 283 (creates `examples/game_of_life/topology.py`)
 
 ## context_files
@@ -24,6 +25,7 @@ pass_kind: observation
 - `tests/examples/test_game_of_life.py`
 - `tests/examples/test_game_of_life_declared.py`
 - `src/substrate/testing_support/time_budget.py`
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -60,13 +62,13 @@ pass_kind: observation
 
 from collections import Counter
 
-import msgspec
 import pytest
 
 from examples.game_of_life import CellNext, GameOfLife, Generation
 from examples.game_of_life.grid import BLINKER, GLIDER
-from substrate import RUN_FINALISED, RunStatus, first_divergence, read_last_envelope, read_record
+from substrate import RUN_FINALISED, RunStatus, first_divergence, read_last_envelope
 from substrate.testing_support.time_budget import NO_BUDGET_US
+from tests.support.recorded_events import recorded
 
 BLINKER_TURNED = (
     (0, 0, 0, 0, 0),
@@ -77,19 +79,11 @@ BLINKER_TURNED = (
 )
 
 
-def _recorded(root, event_type):
-    return [
-        msgspec.convert(frame["payload"], event_type)
-        for frame in read_record(root)
-        if frame["kind"] == event_type.__name__
-    ]
-
-
 async def test_the_blinker_turns_and_turns_back(tmp_path):
     result = await GameOfLife(BLINKER, generations=2).run(tmp_path)
 
     assert result.status is RunStatus.FINALISED
-    assert _recorded(tmp_path, Generation) == [
+    assert recorded(tmp_path, Generation) == [
         Generation(tick=0, grid=BLINKER),
         Generation(tick=1, grid=BLINKER_TURNED),
         Generation(tick=2, grid=BLINKER),
@@ -100,13 +94,13 @@ async def test_the_glider_moves_one_cell_down_and_right_in_four_generations(tmp_
     await GameOfLife(GLIDER, generations=4).run(tmp_path)
 
     moved = ((0,) * 7, *((0, *row[:-1]) for row in GLIDER[:-1]))
-    assert _recorded(tmp_path, Generation)[-1] == Generation(tick=4, grid=moved)
+    assert recorded(tmp_path, Generation)[-1] == Generation(tick=4, grid=moved)
 
 
 async def test_each_cell_is_computed_once_for_each_new_generation(tmp_path):
     await GameOfLife(BLINKER, generations=2).run(tmp_path)
 
-    computed = _recorded(tmp_path, CellNext)
+    computed = recorded(tmp_path, CellNext)
     assert Counter(cell.tick for cell in computed) == {0: 25, 1: 25}
     assert len({(cell.tick, cell.row, cell.col) for cell in computed}) == 50
 
@@ -114,7 +108,7 @@ async def test_each_cell_is_computed_once_for_each_new_generation(tmp_path):
 async def test_the_run_is_finalised_at_the_last_generation(tmp_path):
     await GameOfLife(BLINKER, generations=0).run(tmp_path)
 
-    assert _recorded(tmp_path, Generation) == [Generation(tick=0, grid=BLINKER)]
+    assert recorded(tmp_path, Generation) == [Generation(tick=0, grid=BLINKER)]
     assert read_last_envelope(tmp_path)["kind"] == RUN_FINALISED
 
 
@@ -169,7 +163,7 @@ def test_a_negative_number_of_generations_is_refused():
 
 ## rules
 
-- 12: `read_record`, `first_divergence` and `NO_BUDGET_US` are substrate's.
+- 12: `recorded` is the shared reader of card 101; `read_last_envelope`, `first_divergence` and `NO_BUDGET_US` are substrate's.
 - 21: each test runs a game as a caller would and reads its record.
 
 ## done criteria

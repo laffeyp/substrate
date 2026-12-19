@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `tests/support/recorded_events.py`)
 - 292 (creates `examples/word_count/command_line.py`)
 
 ## context_files
@@ -21,6 +22,7 @@ pass_kind: observation
 - `../sdd-kit-3/AGENTS.md`
 - `examples/word_count/command_line.py`, as card 292 creates it
 - `examples/word_count/ci_configuration.py`, as card 291 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -57,13 +59,10 @@ pass_kind: observation
 
 import pytest
 
+from examples.word_count import Mapped, Reduced
 from examples.word_count.ci_configuration import DOCUMENTS
 from examples.word_count.command_line import main
-from substrate import read_record
-
-
-def _payloads(root, kind):
-    return [frame["payload"] for frame in read_record(root) if frame["kind"] == kind]
+from tests.support.recorded_events import recorded
 
 
 def test_the_files_are_counted_in_the_partitions_named(tmp_path):
@@ -76,15 +75,15 @@ def test_the_files_are_counted_in_the_partitions_named(tmp_path):
     )
 
     assert exit_code == 0
-    assert _payloads(tmp_path / "record", "Reduced") == [
-        {"partition": 0, "totals": {"be": 2, "not": 1, "or": 1, "to": 2}}
+    assert recorded(tmp_path / "record", Reduced) == [
+        Reduced(partition=0, totals={"be": 2, "not": 1, "or": 1, "to": 2})
     ]
 
 
 def test_without_a_file_the_examples_own_documents_are_counted(tmp_path):
     main(["--root", str(tmp_path)])
 
-    mapped = {payload["document"] for payload in _payloads(tmp_path, "Mapped")}
+    mapped = {event.document for event in recorded(tmp_path, Mapped)}
     assert mapped == {document.name for document in DOCUMENTS}
 
 
@@ -132,6 +131,7 @@ def test_a_file_that_is_not_text_is_a_usage_error(tmp_path, capsys):
 ## rules
 
 - 10: the test is named for the module it tests.
+- 12: `recorded` is the shared reader of card 101.
 - 21: each test calls `main` as the command does and reads the record or the message.
 
 ## done criteria
