@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Tests a Producer started from outside its run, and a paused run resumed with one."""
+
+import asyncio
+
+import pytest
+from msgspec import Struct
+
+from substrate.event.kinds import INPUT_BUILD_FAILED, TERMINATION_MATCHED
+from substrate.exceptions import RegistrationError
+from substrate.producer.producer import Producer
+from substrate.record.record_reader import read_record
+from substrate.termination.recipes import any_of, pause_await_input
+from substrate.termination.policy import quiescence
+from substrate.topology.runtime import Runtime
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import Trigger
+
+
+class Drafted(Struct, frozen=True):
+    words: int
+
+
+class Approved(Struct, frozen=True):
+    by: str
+
+
+class Published(Struct, frozen=True):
+    by: str
+
+
+async def draft(_input):
+    await asyncio.sleep(0.05)
+    yield Drafted(words=100)
+
+
+async def approve(approval):
+    yield approval
+
+
+async def publish(approval):
+    yield Published(by=approval.by)
+
+
+_DRAFTER = Producer(draft, (Drafted,))
+_APPROVER = Producer(approve, (Approved,))
+_PUBLISHER = Producer(publish, (Published,))
+
+
+def _publishing(termination=None):
+    return Topology(
+        producers=(_DRAFTER, _APPROVER, _PUBLISHER),
+        triggers=(Trigger(on=Approved, start=_PUBLISHER, input=lambda context: context.event),),
+        initial=(Initial(_DRAFTER, None),),
+        termination=termination or quiescence(),
+    )
+
+
+def _is_waiting(context):
+    return context.counts("Drafted") == 1 and context.counts("Approved") == 0
+
+
+def _events(root):
+    return [frame for frame in read_record(root) if not frame["kind"].startswith("substrate.")]
+
+
+async def test_a_producer_started_from_outside_is_recorded_and_triggers(tmp_path):
+    runtime = Runtime(tmp_path)
+
+    async def approve_while_it_runs():
+        while not runtime.is_running():
+            await asyncio.sleep(0)
+        runtime.start_producer(Initial(_APPROVER, Approved(by="ada")))
+
+    result, _ = await asyncio.gather(runtime.run(_publishing()), approve_while_it_runs())
+
+    assert result.status == "finalised"
+    by_kind = {frame["kind"]: frame for frame in _events(tmp_path)}
+    assert by_kind["Approved"]["producer"]["kind"] == "approve"
+    assert by_kind["Published"]["payload"] == {"by": "ada"}
+
+
+async def test_a_paused_run_goes_on_with_the_producer_it_is_given(tmp_path):
+    topology = _publishing(any_of(pause_await_input(_is_waiting, "Approved"), quiescence()))
+
+    paused = await Runtime(tmp_path, persistent=True).run(topology)
+    resumed = await Runtime(tmp_path, persistent=True).resume_with(
+        topology, Initial(_APPROVER, Approved(by="ada"))
+    )
+
+    assert (paused.status, resumed.status) == ("paused", "finalised")
+    assert resumed.run_id == paused.run_id
+    assert [frame["kind"] for frame in _events(tmp_path)] == ["Drafted", "Approved", "Published"]
+    seqs = [frame["seq"] for frame in read_record(tmp_path)]
+    assert seqs == list(range(len(seqs)))
+
+
+async def test_a_run_resumed_with_an_input_it_cannot_record_is_paused_again(tmp_path):
+    topology = _publishing(any_of(pause_await_input(_is_waiting, "Approved"), quiescence()))
+    await Runtime(tmp_path, persistent=True).run(topology)
+
+    resumed = await Runtime(tmp_path, persistent=True).resume_with(
+        topology, Initial(_APPROVER, object())
+    )
+
+    assert resumed.status == "paused"
+    kinds = [frame["kind"] for frame in read_record(tmp_path)]
+    assert kinds[-2:] == [INPUT_BUILD_FAILED, TERMINATION_MATCHED]
+
+
+async def test_an_undeclared_producer_cannot_resume_a_run(tmp_path):
+    stranger = Producer(approve, (Approved,), key="stranger")
+
+    with pytest.raises(RegistrationError, match="unknown Producer kind"):
+        await Runtime(tmp_path, persistent=True).resume_with(
+            _publishing(), Initial(stranger, Approved(by="eve"))
+        )
+
+
+async def test_a_runtime_drives_one_run(tmp_path):
+    runtime = Runtime(tmp_path)
+    await runtime.run(_publishing())
+
+    with pytest.raises(RuntimeError, match="single-use"):
+        await runtime.run(_publishing())
