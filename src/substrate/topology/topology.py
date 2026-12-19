@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass as _dc, field as _field, replace as _replace
+from dataclasses import InitVar, dataclass as _dc, field as _field, replace as _replace
 from enum import Enum as _Enum
 from pathlib import Path
 from typing import Any, Unpack
@@ -69,9 +69,13 @@ class Topology:
     termination: TerminationPolicy | None = None
     baseline: dict[str, Any] = _field(default_factory=dict)
     external: tuple[type[Any], ...] = ()
+    includes: InitVar[tuple[Topology, ...]] = ()
     bus: Bus = _field(init=False, repr=False, compare=False)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, includes: tuple[Topology, ...]) -> None:
+        for parts in ("producers", "views", "triggers", "routes", "external"):
+            included = [part for topology in includes for part in getattr(topology, parts)]
+            object.__setattr__(self, parts, (*getattr(self, parts), *included))
         kinds = [p.kind for p in self.producers]
         if len(set(kinds)) != len(kinds):
             raise ValueError(f"two Producers derive one kind; pin a name or key: {kinds}")
@@ -117,6 +121,19 @@ class Topology:
         self, record_root: Path | str, initial: Initial[Any], **options: Unpack[RunOptions]
     ) -> RunResult:
         return await Runtime(record_root, persistent=True, **options).resume_with(self, initial)
+
+    def namespaced(self, member: _Enum) -> Topology:
+        ns = str(member.value)
+        return Topology(
+            producers=tuple(_replace(p, namespace=ns) for p in self.producers),
+            views=tuple(_namespaced_view(v, ns) for v in self.views),
+            triggers=tuple(
+                _replace(t, namespace=ns, start=_replace(t.start, namespace=ns))
+                for t in self.triggers
+            ),
+            routes=tuple(_namespaced_route(r, ns) for r in self.routes),
+            external=self.external,
+        )
 
     def as_fragment(self) -> Fragment:
         return Fragment(self.producers, self.views, self.triggers, self.routes)
@@ -203,6 +220,22 @@ class Topology:
         reg.baseline.update(self.baseline)
         reg.termination = self.termination_policy
         return reg
+
+
+def _namespaced_view(view: _View[Any], namespace: str) -> _View[Any]:
+    sources = tuple(
+        _replace(source, namespace=namespace) if isinstance(source, _Producer) else source
+        for source in view.sources
+    )
+    return _replace(view, namespace=namespace, on=sources)
+
+
+def _namespaced_route(route: _Route[Any, Any], namespace: str) -> _Route[Any, Any]:
+    return _replace(
+        route,
+        namespace=None if route.name is None else namespace,
+        into=_replace(route.into, namespace=namespace),
+    )
 
 
 def _describe_trigger(trigger: _Trigger[Any, Any]) -> TriggerManifest:
