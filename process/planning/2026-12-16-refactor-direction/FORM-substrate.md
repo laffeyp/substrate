@@ -46,6 +46,7 @@ src/substrate/
     embedded.py
     exceptions.py
     failure.py
+    producer.py
   event/
     __init__.py
     event.py
