@@ -22,7 +22,7 @@
   - `runtime/`: stays a package in pass 1; pass 3 dissolves it (plan, pass 1 "When").
 - The modules the whole library shares, at the top (rule 4):
   - `exceptions.py`: `SubstrateError` and every error used by more than one area (rule 6).
-  - `encoding.py`: the canonical encoding. Five areas call it: bus, record, runtime, trigger, topologies (rule 4; Architect, answer 3; SQLAlchemy `types.py`).
+  - `encoding.py`: the canonical encoding. Five areas call it: bus, record, runtime, trigger, topologies (rule 4; Architect, answer 3).
   - `utils.py`: the helpers called from more than one area, `describe_error` and `kebab` (rule 7).
 - Non-library packages that stay at the top until pass 5 moves them out (plan, pass 1 "When"): `cli/`, `conformance/`, `evaluation/`, `examples/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`, and `__main__.py`.
 - `_support/` is gone: it is a catch-all named for a kind of code (rule 7).

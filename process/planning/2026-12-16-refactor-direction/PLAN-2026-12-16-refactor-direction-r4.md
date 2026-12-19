@@ -130,7 +130,7 @@ Comments 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13. Internal moves first, then the publ
 | --- | --- |
 | The Topology holds the Bus: `topology.bus` | the Bus built by the Runtime |
 | `Topology.run()`, which creates each run's log, sequence counter and staged messages | `Runtime.run(topology)` |
-| `View` as one object, which holds its name, what it listens to and its fold | the `View(name, make, decode)` declaration and the separate instance `make()` returns; declared in both repositories, eight of them in the session topology, with five View classes of its own |
+| `View` as one class, as technical spec §16 defines it | the `View(name, make, decode)` declaration and the separate instance `make()` returns; declared in both repositories, eight of them in the session topology, with five View classes of its own |
 | `Predicate` as a rule object with `and`, `or`, `not`; `completed` converted | `type Predicate = Callable[[Ctx], bool]` |
 | An input Producer for outside events, validated like any other | `ExternalEvent`, `Runtime.inject_event`, the external event of `Runtime.resume`, `append_at_rest`, `Topology.external`, `RecordNotAtRestError`; used by 16 files across both repos |
 | A Topology run inside a Producer, as a Producer | `EmbeddedSubstrate`, `Embedded`, `EmbeddedInput`, `InnerRootRequired`, `EmbeddedRunFailed` (`producer/embedded.py`, 261 lines) |
@@ -138,24 +138,20 @@ Comments 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13. Internal moves first, then the publ
 
 **The established way.**
 - **Fowler's moves:** *Remove Middle Man* and *Inline Class* for Registration, Fragment and Subscription; *Move Function* and *Move Field* for Firing and the dispatch table; *Remove Dead Code* for the old paths once their callers have moved (refactoring.com/catalog).
-- **The Topology holding its Bus and running itself.** This is the blueprint and its materialization:
-  - Akka Streams: a `RunnableGraph` is "a blueprint, an execution plan", and "since a stream can be materialized multiple times, the materialized value will also be calculated anew" (doc.akka.io, stream flows and basics).
-  - Beam: a `PCollection` "is owned by the specific `Pipeline` object for which it is created", and `pipeline.run()` returns a result (beam.apache.org §3.2).
-  - Dask: `.compute()` hands the graph to a default scheduler (docs.dask.org).
 
-  So `topology.bus` declares the Bus, and each `run()` builds that run's state.
-- **The Predicate as a rule object:**
-  - the Specification pattern (Evans and Fowler): `isSatisfiedBy`, with And, Or and Not specifications holding their children (martinfowler.com/apsupp/spec.pdf);
-  - Flink CEP conditions, named and combined by `where` and `or` (nightlies.apache.org, Flink CEP);
-  - polars and SQLAlchemy expression trees;
-  - PyHamcrest matchers with `describe_to`.
+**What defines each form.** The Architect's comments and substrate's own specs, and nothing else. No other product is a source for what a part is.
 
-  Each stores its operator, operands, inputs and name, so the rule can be recorded in the run record.
-- **Input as a Producer:**
-  - Akka `Source.queue`, which will "Materialize a `BoundedSourceQueue` … onto which elements can be pushed" (doc.akka.io);
-  - an `asyncio.Queue` read by an async generator;
-  - Temporal signals, recorded in workflow history like any other event (docs.temporal.io).
-- **A Topology inside a Producer:** Akka `Source.fromGraph(g)`; Beam's composite `PTransform`. Airflow's SubDAG, which gave the inner graph its own scheduler, was deprecated: "SubDAG is deprecated hence TaskGroup is always the preferred choice" (airflow.apache.org).
+| Form | Defined by |
+| --- | --- |
+| The Topology holds the Bus | comments 1, 2, 3 |
+| `Topology.run()` | comment 5 |
+| The View | comment 9; technical spec §16: one class with its subscription, `update(event)` and `value()` |
+| The Predicate | comment 10; kernel spec, "Predicate": "A cheap deterministic gate over Views and events", its composite form a "boolean combination" |
+| Outside events from a Producer | comment 11 |
+| A Topology run inside a Producer | comment 13; kernel spec, "Substrate composes with itself" |
+| Topologies composed without Fragment | comment 4 |
+| Firing in the Trigger | comment 5; kernel spec, "Trigger" |
+| Dispatch in the Bus | comment 8; technical spec §6.5 |
 
 **Gate.**
 - The Bus and the run read only the parts.
@@ -184,19 +180,9 @@ Four conversation examples are configurations of one engine. No example has its 
 
 **The established way.**
 - **`python -m`:** a package's `__main__.py` "will be executed when the package itself is invoked directly from the command line using the `-m` flag" (docs.python.org, `__main__`).
-- **Shipped examples:** `python -m http.server`; `python -m rich.progress`; pytorch/examples, one directory per example with its own `main.py`.
+- **Shipped examples:** `python -m http.server`.
 - **Shared flags:** one parent parser, argparse `parents=`.
-- **Templates:** Jinja2 with a `PackageLoader` and `StrictUndefined`, shared parts through `{% include %}` (jinja.palletsprojects.com). Microsoft promptflow's `.prompty` (vendor format) is the file-with-front-matter variant.
-- **Examples with no LLM,** each a standard demonstration elsewhere:
-  - iterated prisoner's dilemma tournaments (the Axelrod library);
-  - Conway's Life and cellular automata;
-  - dining philosophers (Akka samples);
-  - word count (Beam, Flink, Kafka Streams);
-  - gossip and consensus workloads (Jepsen's Maelstrom);
-  - stock-tick and order-book streams (Esper);
-  - agent-based simulation such as Schelling segregation (Mesa);
-  - genetic algorithms (DEAP's OneMax);
-  - ring and ping-pong benchmarks (Erlang, Akka).
+- **Templates:** Jinja2 with a `PackageLoader` and `StrictUndefined`, shared parts through `{% include %}` (jinja.palletsprojects.com).
 
 **Gate.**
 - Every example runs with `python -m` and its own flags, and has a committed CI-mode record and a real-model walkthrough.
@@ -224,7 +210,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 
 | Name | What it holds | Change |
 | --- | --- | --- |
-| `daemon/` | the Python HTTP backend Electron starts as a child process (`electron/main/daemon_process.ts`) | Named for what it is: backend, server or sidecar, the names in use (Tauri: "We call this binary a `sidecar`"; Electron: child process) |
+| `daemon/` | the Python HTTP backend Electron starts as a child process (`electron/main/daemon_process.ts`) | Named for what it is: backend, server or sidecar |
 | `daemon/drivers/` | HTTP routes for model-CLI login and status; no Driver type exists, a driver is a name string in `topologies/session/model_drivers/roster.py` and `cli_catalog.py` | A driver becomes a modeled thing; its routes sit with it |
 | `launch/` | an application catalog (`catalog.py`, `manifests/`, `builders.py`, `pair_coding.py`, `one_shot_runs.py`), served at `/api/applications` and `/api/runs/*`, called by no window code | Leaves substrate-ui; its topologies are substrate examples from pass 4 |
 
@@ -256,7 +242,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 
 **The established way.**
 - **Electron's process model:** one main process, "the application's entry point"; preload scripts; renderers with "no direct access to require or other Node.js APIs" (electronjs.org).
-- **Two standard layouts:** electron-vite's `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/` (electron-vite.org), and Electron Forge's Vite template.
+- **The layout:** `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/`.
 - **React:** "a component should ideally only be concerned with one thing. If it ends up growing, it should be decomposed into smaller subcomponents" (react.dev, Thinking in React). Vite's React template mounts in `main.tsx`.
 - **Fowler's moves:** *Extract Class* and *Extract Function* for the long files.
 - **Scripts:** CPython's `Tools/`, one subfolder per purpose, and pip's `noxfile.py` with `tools/`.
@@ -345,8 +331,8 @@ Each settlement is recorded in the pass's `DECK.md`. Module placement is not amo
 
 **Comment 31, the form of a topology: settled.**
 - **A topology is a named class.** `class SessionTopology(Topology)` takes typed constructor parameters and assembles its parts as fields. It holds every part, the Bus included, and runs itself: `SessionTopology(config).run()` (comments 3 and 5).
-- **Parts are instances composed into the topology, never subclassed.** This is composition over inheritance, the Gang of Four rule. PyTorch's `nn.Module` works the same way: a subclass assigns layer instances in `__init__`, and it does not subclass the layers.
-- **The class stays data.** The constructor only builds parts, so the Topology still describes itself into the run record. That keeps the property Keras credits to its functional form: "a data structure rather than a piece of code", and so "safely serializable" (keras.io, functional API guide).
+- **Parts are instances composed into the topology, never subclassed.** This is composition over inheritance, the Gang of Four rule.
+- **The class stays data.** The constructor only builds parts, so the Topology still describes itself into the run record.
 - **`TopologyBuilder` is removed** (pass 3; contract in pass 6). It is a mutable third statement of the declaration, the indirection comment 2 removes.
 
 The substrate examples (pass 4) and the session topology (pass 5) take this form.
