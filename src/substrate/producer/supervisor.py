@@ -142,10 +142,11 @@ class ProducerSupervisor:
         emitted: Counter[str] = Counter()
         async for emission in emissions:
             kind = type(emission).__name__
-            emitted[kind] += 1
             cap = caps.get(kind)
-            if cap is not None and emitted[kind] > cap.limit:
-                raise EventCapExceededError(kind, cap.limit, cap.reason)
+            if cap is not None:
+                emitted[kind] += 1
+                if emitted[kind] > cap.limit:
+                    raise EventCapExceededError(kind, cap.limit, cap.reason)
             await self._bus.submit(producer, emission)
 
 
