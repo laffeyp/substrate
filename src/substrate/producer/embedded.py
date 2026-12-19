@@ -18,7 +18,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..event.kinds import RUN_FINALISED, RUN_STARTED
+from ..event.kinds import RUN_FINALISED, RUN_STARTED, recorded_kind
 from ..record.live import LiveRecord
 from ..runtime.execution import Runtime
 from ..runtime.run_result import RunStatus
@@ -40,10 +40,6 @@ def _default_transform[Out](outer_type: type[Out]) -> Callable[[dict[str, Any]],
     return build_outer_event
 
 
-def _inner_kind(inner: type) -> str:
-    return str(getattr(inner, "wire_kind", inner.__name__))
-
-
 def _to_rule(rule: type | ExportRule) -> ExportRule:
     if isinstance(rule, tuple):
         return rule
@@ -60,7 +56,7 @@ class EmbeddedSubstrate:
     @property
     def rules(self) -> dict[str, ExportRule]:
         rules: dict[str, ExportRule] = {
-            _inner_kind(k): _to_rule(v) for k, v in self.exports.items()
+            recorded_kind(inner): _to_rule(rule) for inner, rule in self.exports.items()
         }
         if self.default_export is not None and RUN_FINALISED not in rules:
             rules[RUN_FINALISED] = _to_rule(self.default_export)

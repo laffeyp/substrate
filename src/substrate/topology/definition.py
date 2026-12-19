@@ -12,7 +12,7 @@ from typing import Any
 import msgspec as _msgspec
 
 from ..event import Event, Subscription as _Subscription
-from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved
+from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved, recorded_kind
 from ..event.lifecycle import (
     Fingerprint,
     ProducerKindManifest,
@@ -156,7 +156,7 @@ class Topology:
                     _lower_transform(r.transform, r._on_kinds[0]),
                 )
             )
-        reg.external_kinds = frozenset(_wire_kind(x) for x in self.external)
+        reg.external_kinds = frozenset(recorded_kind(x) for x in self.external)
         reg.baseline.update(self.baseline)
         reg.termination = self._termination_policy()
         for treg in reg.triggers:
@@ -170,13 +170,8 @@ class Topology:
         return reg
 
 
-def _wire_kind(t: type) -> str:
-    wk = getattr(t, "wire_kind", None)
-    return wk if isinstance(wk, str) else t.__name__
-
-
 def _subscribed_kinds(part: _Trigger[Any, Any] | _Route[Any, Any]) -> frozenset[str]:
-    return frozenset(_wire_kind(event_type) for event_type in part._on_kinds)
+    return frozenset(recorded_kind(event_type) for event_type in part._on_kinds)
 
 
 def _firing_policy(trigger: _Trigger[Any, Any]) -> FiringPolicy:
