@@ -10,14 +10,13 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.event import Subscription
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.record.projections.divergence import all_divergences
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
-from substrate.view.definition import View, ViewName
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
+from substrate.view.view import View, ViewName
 from substrate.termination.policy import Decision, TerminationPolicy
 from substrate.testing_support.assertions import normalize
 from substrate.testing_support.assertions import pin_frames
@@ -48,24 +47,16 @@ class _Kind(StrEnum):
     P = "p"
 
 
-class _BoomView:
-    deterministic = True
-
-    def __init__(self) -> None:
-        self.subscription = Subscription(kinds=frozenset({"Ok"}))
-
-    def update(self, event: object) -> None:
-        raise RuntimeError("view exploded")
-
-    def value(self) -> None:
-        return None
+def _explode(_state: None, _event: object) -> None:
+    raise RuntimeError("view exploded")
 
 
 def _view_failure_topo() -> Topology:
     p = Producer(_pinned_body("_view_failure_topo.<locals>.<lambda>"), (Ok,), name=_Kind.P)
+    boom = View(ViewName("boom"), lambda: None, lambda state: state, on=Ok, fold=_explode)
     return Topology(
         producers=(p,),
-        views=(View(ViewName("boom"), _BoomView, lambda raw: raw),),
+        views=(boom,),
         initial=(Initial(p, None),),
         termination=quiescence(),
     )

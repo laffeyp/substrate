@@ -6,13 +6,13 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.event import Subscription
-from substrate.producer.definition import Producer
+from substrate.event.lifecycle import TriggerFired
+from substrate.producer.producer import Producer
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.termination.policy import Decision, TerminationPolicy
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Logical, PerEvent, PerKey, Trigger
-from substrate.view.definition import View, ViewName
+from substrate.view.view import View, ViewName
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
 
@@ -209,43 +209,24 @@ big_resolved_topo = Topology(
 )
 
 
-class BoomView:
-    deterministic = True
-
-    def __init__(self):
-        self.subscription = Subscription(kinds=frozenset({"Ok"}))
-
-    def update(self, event):
+def _failing_view(on):
+    def explode(_state, _event):
         raise RuntimeError("view exploded")
 
-    def value(self):
-        return None
+    return View(ViewName("boom"), lambda: None, lambda state: state, on=on, fold=explode)
 
 
 view_failure_topo = Topology(
     producers=(count_three_producer,),
-    views=(View(ViewName("boom"), BoomView, lambda raw: raw),),
+    views=(_failing_view(Ok),),
     initial=(Initial(count_three_producer, None),),
     termination=quiescence(),
 )
 
 
-class BoomOnControlView:
-    deterministic = True
-
-    def __init__(self):
-        self.subscription = Subscription(kinds=frozenset({"substrate.TriggerFired"}))
-
-    def update(self, event):
-        raise RuntimeError("boom on control")
-
-    def value(self):
-        return None
-
-
 view_failure_midcascade_topo = Topology(
     producers=(count_three_producer,),
-    views=(View(ViewName("boom"), BoomOnControlView, lambda raw: raw),),
+    views=(_failing_view(TriggerFired),),
     initial=(Initial(count_three_producer, None),),
     termination=quiescence(),
 )
