@@ -9,7 +9,7 @@ It does not publish a release or introduce a second runtime.
 Use the documented root exports for core shapes and operations:
 
 ```python
-from substrate import Bus, Ctx, Initial, Predicate, Producer, Runtime, Topology, TopologyBuilder
+from substrate import Bus, Ctx, Initial, Predicate, Producer, Runtime, Topology
 from substrate import Trigger, View, read_record, replay
 ```
 
@@ -25,11 +25,11 @@ implementation module.
 | `kernel/envelope.py` | `event/event.py` |
 | `kernel/bus.py` | `bus/bus.py` |
 | Typed context inside the trigger module | `trigger/context.py` |
-| Typed predicate alias inside the trigger module | `predicate/definition.py` |
+| Typed predicate alias inside the trigger module | `Predicate`, a class, in `predicate/predicate.py` |
 | Producer definition, embedding and failure helpers | `producer/` |
 | View definition and root view helpers | `view/` |
 | Typed topology and root join helpers | `topology/` |
-| Runtime execution/supervision | `runtime/` |
+| Runtime execution/supervision | `topology/runtime.py`, with each part's own share in its package; `runtime/` holds deprecated paths |
 | Kernel log, replay and root record projection helpers | `record/` |
 | Root termination policies/recipes | `termination/` |
 | `agents` model responders | `models/` |

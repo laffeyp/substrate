@@ -10,17 +10,16 @@ simulation. Neither a model nor a user interface is required.
 | Piece | Responsibility | Implementation home under `src/substrate/` |
 |---|---|---|
 | Event | Immutable record of one payload, with its sequence and producer identity | `event/event.py`; the lifecycle events in `event/lifecycle.py`, their kinds in `event/kinds.py` |
-| Producer | Typed input and output declaration around a computation | `producer/definition.py` |
-| Bus | Admission, serial append, projections, routes and trigger evaluation | `bus/bus.py` |
-| View | A projection of preceding events | `view/definition.py`; standard projections in `view/standard.py` |
+| Producer | Typed input and output declaration around a computation | `producer/producer.py`; its running instances in `producer/supervisor.py` |
+| Bus | Admission, serial append, projections, routes and trigger evaluation | `bus/bus.py`; the Bus of one run in `bus/open_bus.py` |
+| View | A projection of preceding events | `view/view.py`; standard projections in `view/standard.py` |
 | Context | The event and declared inputs a trigger can inspect | `trigger/context.py` |
-| Predicate | The typed condition a trigger evaluates | `predicate/definition.py` |
-| Trigger | Event subscription, condition, input construction and firing policy | `trigger/definition.py` |
+| Predicate | The typed condition a trigger evaluates | `predicate/predicate.py` |
+| Trigger | The events listened to, condition, input construction and firing policy | `trigger/trigger.py`; its firing in `trigger/firing.py` |
 | Route | Stage a value derived from an event for later producer input | `route/route.py` |
-| Termination | Pause or finish according to declared conditions | `termination/policy.py`, `termination/recipes.py` |
-| Topology | Validate and compose the complete declaration | `topology/definition.py`, `topology/registration.py`, `topology/join.py` |
-| Builder | Incrementally construct that same declaration | `topology/builder.py` |
-| Runtime | Start, resume, supervise and finish a run | `runtime/execution.py` and its adjacent execution mechanisms |
+| Termination | Pause or finish according to declared conditions | `termination/policy.py`, `termination/recipes.py`; carried out by `termination/terminator.py` |
+| Topology | Validate, compose and run the complete declaration | `topology/topology.py`, `topology/join.py` |
+| Runtime | The machinery under `Topology.run`: open, drive, resume and close one run | `topology/runtime.py` |
 | Record | Durable event storage, reading, replay and projections | `record/` |
 
 These are ordinary Python modules around a declarative data model, asynchronous computations,
@@ -35,19 +34,19 @@ are shared by several concepts: `exceptions.py`, `encoding.py` and `utils.py`.
 The graph is the authored structure. Execution is a sequence of discrete transitions. A
 producer does not call the next graph node directly; it submits an output to the Bus.
 
-1. `Runtime.run(topology)` validates/lowers the declaration and creates the run's live Bus,
-   views, producer supervisor and termination machinery. `Runtime.resume(...)` uses the same
-   execution machinery with the recorded state and a resume event.
-2. A running producer yields a typed payload. `Bus.submit_emission` admits it to the inbox
+1. `Topology.run(record_root)` validates the declaration, opens its Bus for the run and creates
+   the producer supervisor and the Terminator. `Topology.resume(record_root, initial)` uses the
+   same machinery with the recorded state, and goes on by starting a Producer.
+2. A running producer yields a typed payload. `OpenBus.submit` admits it to the inbox
    using the existing credit limit. Producers may run concurrently; record appends are serial.
-3. `Bus.run_writer_loop` consumes pending work. `process_event` resolves its payload and
-   calls `append_event`; `write_event` assigns the next sequence and writes the record.
-4. The Bus tracks lifecycle changes and updates subscribed Views. `stage_routes` computes
-   staged inputs. `evaluate_triggers` evaluates the registered conditions against this state.
-5. Trigger decisions schedule producer firings. Control events use `enqueue_control_event`
-   and pass through the same event-processing cycle. The writer drains those controls, flushes
-   scheduled work, then consults termination for the processed work. It also checks termination
-   when the run becomes quiescent.
+3. The Runtime's writer loop takes the pending messages. `OpenBus.process` resolves each to an
+   event, assigns the next sequence, writes the record and counts the kind.
+4. The Bus updates each View that listens to the event, then has each Route stage its value, then
+   gives the event to each Trigger, whose Predicate is asked against this state.
+5. A Trigger's answer is the start of a Producer, which passes through the same cycle as a
+   recorded event. The writer loop starts the Producers whose starts are recorded, then consults
+   the Terminator about the event. It also consults it when the run becomes quiescent. A resumed
+   run first consults it when the Producer it was resumed with has emitted an event or ended.
 6. Newly started producers can emit further payloads. The cycle continues until the declared
    policy pauses or finalises the run, or execution fails.
 
@@ -71,12 +70,11 @@ history; the durable run record preserves it. This is not a claim that Substrate
 literal Turing-machine tape or that external computations become deterministic. Replay has
 its own explicit fidelity levels and records the decisions needed to check them.
 
-## Two ways to author one topology
+## A topology is a named class
 
-Construct `Topology(...)` directly, or use `TopologyBuilder` and call `build()`. Both return
-the same type and enter the same Runtime. The builder is an authoring convenience, not a second
-execution engine. It preserves registration order and the supplied producer/view objects;
-`build()` copies its collected containers and invokes the ordinary Topology validation.
+A class that extends `Topology` takes typed parameters and gives its parts to the constructor.
+Every part is an instance of a class the library has; only the Topology is extended. A
+`Topology(...)` called with its parts is the same thing without a name of its own.
 
 ```python
 import asyncio
@@ -84,7 +82,7 @@ from collections.abc import AsyncIterator
 import msgspec
 from tempfile import TemporaryDirectory
 
-from substrate import Initial, Producer, Runtime, Topology, TopologyBuilder, all_completed
+from substrate import Initial, Producer, Topology, all_completed
 
 class Number(msgspec.Struct, frozen=True):
     value: int
@@ -92,20 +90,21 @@ class Number(msgspec.Struct, frozen=True):
 async def increment(value: int) -> AsyncIterator[Number]:
     yield Number(value + 1)
 
-producer = Producer(increment, (Number,), deterministic=True)
-initial = Initial(producer, 1)
-policy = all_completed()
-direct = Topology(producers=(producer,), initial=(initial,), termination=policy)
-
-builder = TopologyBuilder()
-builder.add_producer(producer)
-builder.add_initial(initial)
-builder.set_termination(policy)
-composed = builder.build()
+class Increment(Topology):
+    def __init__(self, start: int) -> None:
+        producer = Producer(increment, (Number,), deterministic=True)
+        super().__init__(
+            producers=(producer,),
+            initial=(Initial(producer, start),),
+            termination=all_completed(),
+        )
 
 with TemporaryDirectory() as record_root:
-    asyncio.run(Runtime(record_root).run(composed))
+    asyncio.run(Increment(1).run(record_root))
 ```
+
+`Topology(includes=(a, b), ...)` takes the parts of other topologies beside its own, and
+`topology_producer(topology, ...)` runs one inside a Producer, with a record of its own.
 
 ## What surrounds the core
 
