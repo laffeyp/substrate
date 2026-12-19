@@ -8,7 +8,7 @@ import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .exceptions import ProviderRateLimited, ProviderStatusError
+from .exceptions import ProviderRateLimited, ProviderRateLimitedError, ProviderStatusError
 
 if TYPE_CHECKING:
     from .model_call import ModelRequest, ModelResponse, Responder
@@ -81,13 +81,14 @@ class RateLimitedResponder:
                     )
                     last_detail = f"HTTP {exc.status} attempt {attempt + 1}"
             await asyncio.sleep(delay)
-        raise ProviderRateLimited(self._key, self._quota.max_retries, last_detail)
+        raise ProviderRateLimitedError(self._key, self._quota.max_retries, last_detail)
 
 
 __all__ = [
     "OllamaQuota",
     "ProviderQuota",
     "ProviderRateLimited",
+    "ProviderRateLimitedError",
     "RateLimitedResponder",
     "SemaphorePool",
 ]

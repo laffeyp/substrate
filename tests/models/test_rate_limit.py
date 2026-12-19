@@ -9,7 +9,7 @@ import asyncio
 import httpx
 import pytest
 
-from substrate.models.exceptions import ProviderRateLimited, ProviderStatusError
+from substrate.models.exceptions import ProviderRateLimitedError, ProviderStatusError
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.rate_limit import (
     OllamaQuota,
@@ -118,7 +118,7 @@ def test_wrapper_honours_retry_after_header(gates):
         real_sleep = asyncio.sleep
         rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
         try:
-            with pytest.raises(ProviderRateLimited):
+            with pytest.raises(ProviderRateLimitedError):
                 await wrapper.respond(ModelRequest(prompt="prompt"))
         finally:
             rl_module.asyncio.sleep = real_sleep  # type: ignore[assignment]
@@ -134,7 +134,7 @@ def test_wrapper_raises_typed_after_exhaustion(gates):
     wrapper = RateLimitedResponder(inner, key="ollama:exhausted", quota=quota, gates=gates)
 
     async def _run():
-        with pytest.raises(ProviderRateLimited) as excinfo:
+        with pytest.raises(ProviderRateLimitedError) as excinfo:
             await wrapper.respond(ModelRequest(prompt="prompt"))
         assert excinfo.value.key == "ollama:exhausted"
         assert excinfo.value.attempts == 2
@@ -180,7 +180,7 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
             tb = asyncio.create_task(b.respond(ModelRequest(prompt="healthy")))
             try:
                 await ta
-            except ProviderRateLimited:
+            except ProviderRateLimitedError:
                 failing_exited_at.append(fake_time[0])
             await tb
         finally:
@@ -189,7 +189,7 @@ def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
     asyncio.run(_run())
 
     assert healthy_entered_at, "healthy peer should have entered the inner call"
-    assert failing_exited_at, "failing worker should have raised ProviderRateLimited"
+    assert failing_exited_at, "failing worker should have raised ProviderRateLimitedError"
     assert healthy_entered_at[0] < failing_exited_at[0], (
         f"healthy peer entered at t={healthy_entered_at[0]} but failing worker did not "
         f"exit until t={failing_exited_at[0]} — the slot was pinned during retry sleep, "
@@ -309,7 +309,7 @@ async def test_a_503_without_retry_after_backs_off_by_doubling(
         gates=gates,
     )
 
-    with pytest.raises(ProviderRateLimited, match="HTTP 503 attempt 3"):
+    with pytest.raises(ProviderRateLimitedError, match="HTTP 503 attempt 3"):
         await wrapper.respond(ModelRequest(prompt="prompt"))
 
     assert slept == [1.0, 2.0, 4.0]
