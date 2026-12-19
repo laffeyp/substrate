@@ -4,17 +4,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any, Protocol
 
 from msgspec import Struct
 
 from ..event import Event
-
-if TYPE_CHECKING:
-    from .execution import Runtime
 
 
 class RunStatus(StrEnum):
@@ -44,7 +42,17 @@ class RunResult(Struct, frozen=True):
     finalisation_payload: Any | None
 
 
-CURRENT_RUNTIME: contextvars.ContextVar["Runtime | None"] = contextvars.ContextVar(
+class _CurrentRun(Protocol):
+    @property
+    def _record_root(self) -> Path: ...
+
+    @property
+    def loop(self) -> asyncio.AbstractEventLoop | None: ...
+
+    def inject_event(self, event: object) -> None: ...
+
+
+CURRENT_RUNTIME: contextvars.ContextVar[_CurrentRun | None] = contextvars.ContextVar(
     "substrate.CURRENT_RUNTIME", default=None
 )
 
