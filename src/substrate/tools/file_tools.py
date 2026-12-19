@@ -13,7 +13,7 @@ from typing import Annotated, Any
 
 from msgspec import Meta, Struct
 
-from substrate.tools.exceptions import ToolCancelled
+from substrate.tools.exceptions import ToolCancelledError
 from substrate.tools.tool import ToolContext
 from substrate.tools.utils import as_boolean, positive_integer, resolve_path
 
@@ -96,7 +96,7 @@ def walk_files(where: Path, ctx: ToolContext | None = None) -> Any:
         return
     for dirpath, dirnames, filenames in os.walk(where, followlinks=False):
         if stop.is_set():
-            raise ToolCancelled("cancelled")
+            raise ToolCancelledError("cancelled")
         dirnames.sort()
         for name in sorted(filenames):
             yield Path(dirpath) / name

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from substrate.tools import file_tools
-from substrate.tools.exceptions import ToolCancelled
+from substrate.tools.exceptions import ToolCancelledError
 from substrate.tools.file_tools import MAX_GLOB_HITS, MAX_GREP_HITS, Glob, Grep, glob, grep
 from substrate.testing_support.tool_arguments import cancel_ctx
 
@@ -44,5 +44,5 @@ def test_a_cancel_stops_the_walk_between_directories(tmp_path: Path) -> None:
     assert next(walk).name == "first.txt"
     assert len(hooks) == 1, "the walk registered its stop with run_tool"
     hooks[0]()
-    with pytest.raises(ToolCancelled):
+    with pytest.raises(ToolCancelledError):
         next(walk)
