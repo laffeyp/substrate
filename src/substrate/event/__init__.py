@@ -23,6 +23,8 @@ from .kinds import (
     is_reserved,
     lifecycle_schema,
     recorded_kind,
+    recorded_kinds,
+    sources_in,
 )
 from .lifecycle import (
     INITIAL_TRIGGER_ID,
@@ -95,4 +97,6 @@ __all__ = [
     "is_reserved",
     "lifecycle_schema",
     "recorded_kind",
+    "recorded_kinds",
+    "sources_in",
 ]
