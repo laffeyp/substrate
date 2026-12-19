@@ -14,12 +14,10 @@ from ..encoding import SafeCanonical, safe_raw, try_canonical
 from ..event import Event, ProducerRef
 from ..event.kinds import is_reserved, lifecycle_schema
 from ..event.lifecycle import InvalidReason, LifecycleEvent, ProducerEmittedInvalidEvent
+from ..record.record_writer import BLOB_THRESHOLD_BYTES as BLOB_THRESHOLD_BYTES, RecordWriter
 
 if TYPE_CHECKING:
-    from ..record.record_writer import RecordWriter
     from ..topology.registration import Registration
-
-BLOB_THRESHOLD_BYTES = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -143,8 +141,7 @@ def _resolve_invalid(record: RecordWriter, invalid: ProducerEmittedInvalidEvent)
     return replace(resolved, recorded_payload=recorded)
 
 
-def offload_payload(record: RecordWriter, sc: SafeCanonical) -> tuple[Any, Any]:
-    if sc.nbytes <= BLOB_THRESHOLD_BYTES:
-        return sc.builtins, sc.builtins
-    blob_reference = record.put_blob(sc.raw_bytes)
-    return {"$blob": blob_reference.sha256, "bytes": blob_reference.bytes}, sc.builtins
+def offload_payload(record: RecordWriter, canonical: SafeCanonical) -> tuple[Any, Any]:
+    stub = record.offload(canonical)
+    recorded = canonical.builtins if stub is None else stub
+    return recorded, canonical.builtins
