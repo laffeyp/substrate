@@ -60,6 +60,7 @@ src/substrate/
     __init__.py
     definition.py
     standard.py
+    view.py
   predicate/
     __init__.py
     definition.py
