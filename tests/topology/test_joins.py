@@ -11,8 +11,8 @@ from msgspec import Struct
 from substrate.event import Event
 from substrate.topology.join import Join
 from substrate.trigger import Ctx
-from substrate.view.definition import View, ViewName
 from substrate.view.standard import KindBuffer, kind_buffer
+from substrate.view.view import View, ViewName
 
 
 class Verdict(Struct, frozen=True):
@@ -42,7 +42,7 @@ def _context_after(view: View[Any], *verdicts: Verdict) -> Ctx[Verdict]:
         )
         for seq, verdict in enumerate(verdicts)
     ]
-    live = view.make()
+    live = view.for_new_run()
     for event in events:
         live.update(event)
     return Ctx(events[-1], Verdict, {view.wire_name: live}, {})
