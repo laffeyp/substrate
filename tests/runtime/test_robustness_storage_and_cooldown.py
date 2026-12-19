@@ -4,9 +4,9 @@
 
 import pytest
 
-from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
 from substrate.exceptions import BusLockedError
 from substrate.record.record_reader import read_record
+from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.runtime.execution import Runtime
 from tests.runtime.robustness_topologies import (
     big_resolved_topo,
