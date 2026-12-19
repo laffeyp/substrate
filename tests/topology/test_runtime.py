@@ -1,17 +1,22 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests a Producer started from outside its run, and a paused run resumed with one."""
+"""Tests what reaches a run from outside: a Producer, a resumption, and an interrupt."""
 
 import asyncio
 
 import pytest
 from msgspec import Struct
 
-from substrate.event.kinds import INPUT_BUILD_FAILED, TERMINATION_MATCHED
+from substrate.event.kinds import INPUT_BUILD_FAILED, PRODUCER_CANCELLED, TERMINATION_MATCHED
 from substrate.exceptions import RegistrationError
 from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
-from substrate.termination.recipes import any_of, pause_await_input
+from substrate.termination.recipes import (
+    any_of,
+    cancel_all_others,
+    finalise_on,
+    pause_await_input,
+)
 from substrate.termination.policy import quiescence
 from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
@@ -27,6 +32,10 @@ class Approved(Struct, frozen=True):
 
 
 class Published(Struct, frozen=True):
+    by: str
+
+
+class InterruptRequested(Struct, frozen=True):
     by: str
 
 
@@ -59,6 +68,10 @@ def _publishing(termination=None):
 
 def _is_waiting(context):
     return context.counts("Drafted") == 1 and context.counts("Approved") == 0
+
+
+def _is_interrupt(context):
+    return context.event is not None and context.event.kind == "InterruptRequested"
 
 
 def _events(root):
@@ -116,6 +129,41 @@ async def test_an_undeclared_producer_cannot_resume_a_run(tmp_path):
         await Runtime(tmp_path, persistent=True).resume_with(
             _publishing(), Initial(stranger, Approved(by="eve"))
         )
+
+
+@pytest.mark.timeout(15)
+async def test_an_event_from_a_producer_that_stays_running_cancels_another(tmp_path):
+    requests = asyncio.Queue()
+    has_begun = asyncio.Event()
+
+    async def listen(_input):
+        while True:
+            yield await requests.get()
+
+    async def work(_input):
+        has_begun.set()
+        await asyncio.Event().wait()
+        yield Drafted(words=0)
+
+    async def interrupt_once_it_works():
+        await has_begun.wait()
+        requests.put_nowait(InterruptRequested(by="ada"))
+
+    listener = Producer(listen, (InterruptRequested,))
+    worker = Producer(work, (Drafted,))
+    topology = Topology(
+        producers=(listener, worker),
+        initial=(Initial(listener, None), Initial(worker, None)),
+        termination=any_of(cancel_all_others(_is_interrupt), finalise_on(PRODUCER_CANCELLED)),
+    )
+
+    result, _ = await asyncio.gather(topology.run(tmp_path), interrupt_once_it_works())
+
+    assert result.status == "finalised"
+    cancelled = [
+        frame["payload"] for frame in read_record(tmp_path) if frame["kind"] == PRODUCER_CANCELLED
+    ]
+    assert [(end["producer"]["kind"], end["cause"]) for end in cancelled] == [("work", "policy")]
 
 
 async def test_a_runtime_drives_one_run(tmp_path):
