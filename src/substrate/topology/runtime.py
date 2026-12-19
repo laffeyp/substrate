@@ -337,11 +337,13 @@ class Runtime:
                 if bus.phase is not RunPhase.RUNNING:
                     break
                 bus.process(message)
-                self._flush_scheduled()
-                if _is_emission_or_end_of(self._awaited_instance, message):
-                    self._awaited_instance = None
-                if self._awaited_instance is None:
-                    terminator.consult(bus.last_event)
+                if bus.has_starts:
+                    self._flush_scheduled()
+                awaited = self._awaited_instance
+                if awaited is not None and not _is_emission_or_end_of(awaited, message):
+                    continue
+                self._awaited_instance = None
+                terminator.consult(bus.last_event)
             if live.statistics is not None:
                 live.statistics.sample(bus.statistics())
 
@@ -363,7 +365,7 @@ def _message_from_outside(
     return initial_start(record, outside)
 
 
-def _is_emission_or_end_of(instance: str | None, message: Message) -> bool:
+def _is_emission_or_end_of(instance: str, message: Message) -> bool:
     return (
         isinstance(message, Emission | ProducerCompleted | ProducerFailed | ProducerCancelled)
         and message.producer.instance == instance
