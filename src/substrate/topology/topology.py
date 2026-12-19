@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Topology, Initial and Fragment: a run's declaration, its checks, its description and its run."""
+"""Topology and Initial: a run's declaration, its checks and its run. Fragment is deprecated."""
 
 from __future__ import annotations
 
@@ -44,8 +44,6 @@ class Initial[In]:
     input: In
 
 
-# NOTE: The idea of a Fragment is completely uneccessary. Eventually this will be removed, and we
-# can just pass arount the Topology itself instead of this indirection.
 @_dc(frozen=True)
 class Fragment:
     producers: tuple[_Producer[Any, Any], ...] = ()
