@@ -66,20 +66,21 @@ class Firing:
         except Exception as exc:  # noqa: BLE001 — a Predicate that raises is quarantined and recorded
             return self._quarantine("exception", error=describe_error(exc))
         elapsed_us = (time.perf_counter() - started_at) * 1e6
-        self._count_against_budget(event.seq, elapsed_us)
-        if self._over_budget_in_a_row >= max(1, self._hysteresis_k):
-            return self._quarantine("budget", measured_us=elapsed_us)
+        if elapsed_us > self._budget_us:
+            self._count_over_budget(event.seq, elapsed_us)
+            if self._over_budget_in_a_row >= self._hysteresis_k:
+                return self._quarantine("budget", measured_us=elapsed_us)
+        else:
+            self._over_budget_in_a_row = 0
         if not holds:
-            self._note_refusal(event.seq, elapsed_us)
+            if self._diagnostics is not None:
+                self._note_refusal(self._diagnostics, event.seq, elapsed_us)
             return None
         if self._is_cooling_down():
             return None
         return self._fire(event, context)
 
-    def _count_against_budget(self, seq: int, elapsed_us: float) -> None:
-        if elapsed_us <= self._budget_us:
-            self._over_budget_in_a_row = 0
-            return
+    def _count_over_budget(self, seq: int, elapsed_us: float) -> None:
         self._over_budget_in_a_row += 1
         if self._diagnostics is not None:
             self._diagnostics.budget_violation(
@@ -89,11 +90,10 @@ class Firing:
                 count=self._over_budget_in_a_row,
             )
 
-    def _note_refusal(self, seq: int, elapsed_us: float) -> None:
-        if self._diagnostics is not None:
-            self._diagnostics.predicate_evaluated(
-                seq=seq, predicate_id=self._trigger.id, result=False, elapsed_us=elapsed_us
-            )
+    def _note_refusal(self, diagnostics: DiagnosticSidecar, seq: int, elapsed_us: float) -> None:
+        diagnostics.predicate_evaluated(
+            seq=seq, predicate_id=self._trigger.id, result=False, elapsed_us=elapsed_us
+        )
 
     def _is_cooling_down(self) -> bool:
         cooldown = self._trigger.effective_cooldown

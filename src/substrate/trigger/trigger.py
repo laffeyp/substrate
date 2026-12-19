@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import StrEnum
+from functools import cached_property
 from typing import Any, NewType
 
 from msgspec import Struct
@@ -80,7 +81,7 @@ class Trigger[E, In]:
     name: StrEnum | None = None
     namespace: str | None = None
 
-    @property
+    @cached_property
     def event_types(self) -> tuple[type[Any], ...]:
         return sources_in(self.on)
 
@@ -88,17 +89,17 @@ class Trigger[E, In]:
     def kinds(self) -> frozenset[str]:
         return recorded_kinds(self.event_types)
 
-    @property
+    @cached_property
     def firing_policy(self) -> FiringPolicy:
         return self.policy or PerEvent()
 
-    @property
+    @cached_property
     def effective_cooldown(self) -> Cooldown:
         if self.cooldown is not None:
             return self.cooldown
         return self.policy.cooldown if isinstance(self.policy, WhileTrue) else Logical()
 
-    @property
+    @cached_property
     def id(self) -> TriggerId:
         if self.name is not None:
             base = self.name.value
