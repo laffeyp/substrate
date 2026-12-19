@@ -8,6 +8,7 @@ Pass 3 starts from `d5360b3b` on branch `pass3-run2`; substrate-ui from `34f3a73
 | parts: `producer/`, `view/`, `predicate/`, `trigger/`, `route/`, `termination/` | 18 | 061–120 | `DECK-parts.md` | after record |
 | run: `bus/`, `topology/`, `runtime/` | 22 | 121–200 | `DECK-run.md` | after parts |
 | callers: files outside the library that name what the pass changes | 58 | 201–260 | `DECK-callers.md` | after run |
+| closing: the rows the four decks leave unwritten (S5) | 3 | 261–300 | `DECK-closing.md` | after callers |
 
 The groups start in order, because each quotes files as the one before leaves them (S3). A test that covers a group's files goes with that group.
 
@@ -157,3 +158,13 @@ tests/topology/test_typed_topology.py
 ../substrate-ui/tests/orchestration/session/test_trigger_names.py
 ../substrate-ui/topologies/session/model_drivers/context_window.py
 ```
+
+## closing
+
+```
+process/WORKING_AGREEMENT.md
+src/substrate/event/event.py
+src/substrate/topology/topology.py
+```
+
+The rows: in `WORKING_AGREEMENT.md`, every row the decks list "for the cards that close the pass"; in `event/event.py`, comment 7 on `Subscription` (`DECK-record.md`, "Cross-package"); in `topology/topology.py`, as the earlier cards leave it, a Trigger or a Route on a lifecycle event (`DECK-callers.md`, gap 1).
