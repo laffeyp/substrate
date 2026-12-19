@@ -7,12 +7,18 @@ from __future__ import annotations
 from ..exceptions import SubstrateError
 
 
-class EmbeddedRunFailed(SubstrateError):
+class EmbeddedRunFailedError(SubstrateError):
     def __init__(self, message: str, *, inner_run_id: str, inner_root: str) -> None:
         super().__init__(message)
         self.inner_run_id = inner_run_id
         self.inner_root = inner_root
 
 
-class InnerRootRequired(SubstrateError, ValueError):
+EmbeddedRunFailed = EmbeddedRunFailedError
+
+
+class InnerRootRequiredError(SubstrateError, ValueError):
     pass
+
+
+InnerRootRequired = InnerRootRequiredError
