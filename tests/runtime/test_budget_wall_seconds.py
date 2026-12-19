@@ -117,7 +117,7 @@ def test_declaring_only_wall_seconds_no_longer_warns():
         wall_only = Producer(
             _fast_tick, (_Tick,), budget=Budget(wall_seconds=Cap(limit=30.0, reason="test"))
         )
-        Topology(producers=(wall_only,), initial=(Initial(wall_only, None),)).to_registration()
+        Topology(producers=(wall_only,), initial=(Initial(wall_only, None),)).validate()
     budget_warnings = [
         w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
     ]
@@ -134,7 +134,7 @@ def test_declaring_event_counts_does_not_warn():
             (_Tick,),
             budget=Budget(event_counts={"_Tick": Cap(limit=10, reason="test")}),
         )
-        Topology(producers=(counted,), initial=(Initial(counted, None),)).to_registration()
+        Topology(producers=(counted,), initial=(Initial(counted, None),)).validate()
     matching = [
         w
         for w in caught

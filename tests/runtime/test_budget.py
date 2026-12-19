@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that a Producer Budget and its Caps reach the registration unchanged and are frozen."""
+"""Tests that a Budget and its Caps reach the Topology's Producer unchanged and are frozen."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from msgspec import Struct
 
-from substrate.topology.registration import Budget, Cap
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
-from substrate.topology.registration import ProducerKindReg
+from substrate.producer.producer import Budget, Cap, Producer
+from substrate.topology.topology import Initial, Topology
 
 
 class _Note(Struct, frozen=True):
@@ -21,42 +21,35 @@ async def _noop_producer(_inp):  # type: ignore[no-untyped-def]
         yield
 
 
-def _registration(budget: Budget | None = None) -> ProducerKindReg:
+def _validated_producer(budget: Budget | None = None) -> Producer[Any, Any]:
     noop = Producer(_noop_producer, (_Note,), budget=budget)
     topology = Topology(producers=(noop,), initial=(Initial(noop, input=None),))
-    return topology.to_registration().producer_kinds[noop.kind]
-
-
-def _build(*, budget: Budget | None = None) -> ProducerKindReg:
-    import warnings
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", UserWarning)
-        return _registration(budget)
+    topology.validate()
+    (producer,) = topology.producers
+    return producer
 
 
 def test_producer_kind_without_budget_stores_none() -> None:
-    pkr = _build()
-    assert pkr.budget is None
+    assert _validated_producer().budget is None
 
 
 def test_producer_kind_with_wall_seconds_budget_round_trips() -> None:
     b = Budget(wall_seconds=Cap(limit=30.0, reason="unit-test wall cap"))
-    pkr = _build(budget=b)
-    assert pkr.budget is b
-    assert pkr.budget.wall_seconds is not None
-    assert pkr.budget.wall_seconds.limit == 30.0
-    assert pkr.budget.wall_seconds.reason == "unit-test wall cap"
-    assert pkr.budget.event_counts is None
+    budget = _validated_producer(b).budget
+    assert budget is b
+    assert budget.wall_seconds is not None
+    assert budget.wall_seconds.limit == 30.0
+    assert budget.wall_seconds.reason == "unit-test wall cap"
+    assert budget.event_counts is None
 
 
 def test_producer_kind_with_event_counts_budget_round_trips() -> None:
     b = Budget(event_counts={"ModelUsage": Cap(limit=6, reason="matched-compute cap")})
-    pkr = _build(budget=b)
-    assert pkr.budget is b
-    assert pkr.budget.wall_seconds is None
-    assert pkr.budget.event_counts is not None
-    cap = pkr.budget.event_counts["ModelUsage"]
+    budget = _validated_producer(b).budget
+    assert budget is b
+    assert budget.wall_seconds is None
+    assert budget.event_counts is not None
+    cap = budget.event_counts["ModelUsage"]
     assert cap.limit == 6
     assert cap.reason == "matched-compute cap"
 
@@ -69,26 +62,24 @@ def test_producer_kind_with_full_budget_round_trips() -> None:
             "ModelUsage": Cap(limit=7, reason="n*max_rounds+localize"),
         },
     )
-    pkr = _build(budget=b)
-    assert pkr.budget is b
-    assert pkr.budget.wall_seconds is not None
-    assert pkr.budget.wall_seconds.limit == 600.0
-    assert pkr.budget.wall_seconds.reason == "per-cell wall"
-    assert pkr.budget.event_counts is not None
-    assert pkr.budget.event_counts["ContainerRequested"].limit == 1
-    assert (
-        pkr.budget.event_counts["ContainerRequested"].reason == "one grade container per instance"
-    )
-    assert pkr.budget.event_counts["ModelUsage"].limit == 7
-    assert pkr.budget.event_counts["ModelUsage"].reason == "n*max_rounds+localize"
+    budget = _validated_producer(b).budget
+    assert budget is b
+    assert budget.wall_seconds is not None
+    assert budget.wall_seconds.limit == 600.0
+    assert budget.wall_seconds.reason == "per-cell wall"
+    assert budget.event_counts is not None
+    assert budget.event_counts["ContainerRequested"].limit == 1
+    assert budget.event_counts["ContainerRequested"].reason == "one grade container per instance"
+    assert budget.event_counts["ModelUsage"].limit == 7
+    assert budget.event_counts["ModelUsage"].reason == "n*max_rounds+localize"
 
 
 def test_empty_budget_is_legal() -> None:
     b = Budget()
-    pkr = _build(budget=b)
-    assert pkr.budget is b
-    assert pkr.budget.wall_seconds is None
-    assert pkr.budget.event_counts is None
+    budget = _validated_producer(b).budget
+    assert budget is b
+    assert budget.wall_seconds is None
+    assert budget.event_counts is None
 
 
 def test_budget_frozen() -> None:
@@ -119,7 +110,7 @@ def test_cap_accepts_int_or_float_limit() -> None:
 
 
 def test_budget_and_cap_importable_from_kernel_topology() -> None:
-    from substrate.topology.registration import Budget, Cap
+    from substrate.topology import Budget, Cap
 
     assert isinstance(Budget, type)
     assert isinstance(Cap, type)
@@ -130,7 +121,7 @@ def test_wall_seconds_budget_no_longer_warns_after_sprint_199() -> None:
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        _registration(Budget(wall_seconds=Cap(limit=1.0, reason="test")))
+        _validated_producer(Budget(wall_seconds=Cap(limit=1.0, reason="test")))
     budget_warnings = [
         w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
     ]
@@ -144,7 +135,7 @@ def test_event_counts_budget_registers_without_a_warning() -> None:
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        _registration(Budget(event_counts={"_Note": Cap(limit=6, reason="test")}))
+        _validated_producer(Budget(event_counts={"_Note": Cap(limit=6, reason="test")}))
     matching = [
         w
         for w in caught
@@ -158,7 +149,7 @@ def test_no_warning_when_no_budget_declared() -> None:
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        _registration()
+        _validated_producer()
     budget_warnings = [
         w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
     ]
