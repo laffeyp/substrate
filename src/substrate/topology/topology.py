@@ -61,7 +61,7 @@ class Fragment:
 
 @_dc(frozen=True)
 class Topology:
-    producers: tuple[_Producer[Any, Any], ...]
+    producers: tuple[_Producer[Any, Any], ...] = ()
     views: tuple[_View[Any], ...] = ()
     triggers: tuple[_Trigger[Any, Any], ...] = ()
     routes: tuple[_Route[Any, Any], ...] = ()
@@ -75,14 +75,20 @@ class Topology:
         kinds = [p.kind for p in self.producers]
         if len(set(kinds)) != len(kinds):
             raise ValueError(f"two Producers derive one kind; pin a name or key: {kinds}")
-        emitted = {e.__name__ for p in self.producers for e in p.emits}
-        emitted |= {x.__name__ for x in self.external}
         ids = [t.id for t in self.triggers]
         if len(set(ids)) != len(ids):
             raise ValueError(f"two Triggers derive one id; name their `when` functions: {ids}")
         route_ids = [r.id for r in self.routes]
         if len(set(route_ids)) != len(route_ids):
             raise ValueError(f"two Routes derive one id; name them: {route_ids}")
+        if self.initial:
+            self._refuse_unconnected()
+        bus = Bus(self.producers, self.views, self.triggers, self.routes)
+        object.__setattr__(self, "bus", bus)
+
+    def _refuse_unconnected(self) -> None:
+        emitted = {e.__name__ for p in self.producers for e in p.emits}
+        emitted |= {x.__name__ for x in self.external}
         for t in self.triggers:
             if t.start not in self.producers:
                 raise ValueError(f"trigger {t.id}: starts undeclared producer {t.start.kind}")
@@ -96,10 +102,6 @@ class Topology:
             for k in r.event_types:
                 if k.__name__ not in emitted:
                     raise ValueError(f"route {r.id}: no producer emits {k.__name__}")
-        if not self.initial:
-            raise ValueError("topology has no initial producer (nothing to do)")
-        bus = Bus(self.producers, self.views, self.triggers, self.routes)
-        object.__setattr__(self, "bus", bus)
 
     async def run(
         self,
@@ -128,6 +130,8 @@ class Topology:
         return any(isinstance(t.effective_cooldown, _WallClock) for t in self.triggers)
 
     def validate(self) -> None:
+        if not self.initial:
+            raise RegistrationError("topology has no initial producer (nothing to do)")
         for producer in self.producers:
             _refuse_unless_registrable(producer)
         for view in self.views:
@@ -176,29 +180,21 @@ class Topology:
         )
 
     def to_registration(self) -> Registration:
+        self.validate()
         reg = Registration()
         for p in self.producers:
             reg.producer_kinds[p.kind] = _producer_kind_reg(p)
         for i in self.initial:
             reg.initials.append(InitialReg(i.producer.kind, i.input))
         for v in self.views:
-            view = v.for_new_run()
-            if view.subscription.is_empty():
-                raise RegistrationError(
-                    f'view "{v.wire_name}": subscription is empty; subscribe to a kind/producer '
-                    f"(both empty is never an implicit subscribe-to-everything)."
-                )
-            reg.views[v.wire_name] = view
+            reg.views[v.wire_name] = v.for_new_run()
         reg.triggers.extend(_trigger_reg(t) for t in self.triggers)
         reg.has_wall_clock_cooldown = self.has_wall_clock_cooldown
         for r in self.routes:
-            subscription = _Subscription(kinds=r.kinds)
-            if subscription.is_empty():
-                raise RegistrationError(f'route "{r.id}": subscription is empty.')
             reg.routes.append(
                 RouteReg(
                     r.id,
-                    subscription,
+                    _Subscription(kinds=r.kinds),
                     r.into.wire_name,
                     _lower_transform(r.transform, r.event_types[0]),
                 )
@@ -206,14 +202,6 @@ class Topology:
         reg.external_kinds = frozenset(recorded_kind(x) for x in self.external)
         reg.baseline.update(self.baseline)
         reg.termination = self.termination_policy
-        for treg in reg.triggers:
-            if treg.starts not in reg.producer_kinds:
-                raise RegistrationError(
-                    f'trigger "{treg.id}": starts="{treg.starts}" — unknown Producer kind.'
-                )
-        for init in reg.initials:
-            if init.kind not in reg.producer_kinds:
-                raise RegistrationError(f'initial "{init.kind}" — unknown Producer kind.')
         return reg
 
 
@@ -256,14 +244,9 @@ def _without_descriptions(schema: object) -> object:
 
 
 def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
-    subscription = _Subscription(kinds=trigger.kinds)
-    if subscription.is_empty():
-        raise RegistrationError(
-            f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
-        )
     return TriggerReg(
         id=trigger.id,
-        subscription=subscription,
+        subscription=_Subscription(kinds=trigger.kinds),
         on=trigger.event_types[0],
         predicate=trigger.when,
         starts=trigger.start.kind,
@@ -322,7 +305,6 @@ def _refuse_unless_registrable(producer: _Producer[Any, Any]) -> None:
 
 
 def _producer_kind_reg(producer: _Producer[Any, Any]) -> ProducerKindReg:
-    _refuse_unless_registrable(producer)
     body = _build_body(producer)
     return ProducerKindReg(
         kind=str(producer.kind),

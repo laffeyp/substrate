@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
+from substrate.exceptions import RegistrationError
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.trigger import Once
@@ -198,8 +199,15 @@ def test_constructor_refuses_malformed_declarations() -> None:
             initial=decl.initial,
             termination=decl.termination,
         )
-    with pytest.raises(ValueError, match="no initial"):
-        Topology(producers=decl.producers, views=decl.views, triggers=decl.triggers)
+
+
+def test_a_topology_without_an_initial_producer_is_a_part_and_cannot_run() -> None:
+    decl = ensemble_declared("q", members=_members(), judge=_judge(), quorum=3)
+
+    part = Topology(views=decl.views, triggers=decl.triggers)
+
+    with pytest.raises(RegistrationError, match="no initial"):
+        part.validate()
 
 
 class Ping(Struct, frozen=True):
