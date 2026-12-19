@@ -26,7 +26,7 @@ from substrate.trigger import PerEvent
 from substrate.record.projections.graph import run_graph
 from substrate.record.projections.narration import narrate
 from substrate.termination.recipes import pause_await_input, threshold_count
-from substrate.runtime.payload_resolution import BLOB_THRESHOLD_BYTES
+from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.runtime.run_result import RunStatus
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
