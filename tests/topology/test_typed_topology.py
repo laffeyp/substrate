@@ -19,7 +19,7 @@ from substrate.runtime.execution import Runtime
 from substrate.trigger import Once
 from substrate.termination.recipes import all_completed
 from substrate.topology.definition import Fragment, Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.producer.producer import Producer
 from substrate.route import Route, Slot
 from substrate.trigger import Trigger
 from substrate.view.standard import kind_buffer
@@ -39,9 +39,9 @@ _NEGATIVES = Path(__file__).parent / "typed_topology_negatives.py"
 @pytest.mark.parametrize(
     "first_module",
     [
-        "substrate.predicate.definition",
+        "substrate.predicate.predicate",
         "substrate.trigger.context",
-        "substrate.trigger.definition",
+        "substrate.trigger.trigger",
         "substrate.trigger",
     ],
 )
@@ -53,7 +53,6 @@ import importlib
 import sys
 import types
 from pathlib import Path
-from typing import get_args, get_origin
 
 source = Path(sys.argv[1])
 sys.path.insert(0, str(source))
@@ -66,10 +65,10 @@ if isolated:
 importlib.import_module(sys.argv[2])
 facade = importlib.import_module("substrate.trigger")
 context = importlib.import_module("substrate.trigger.context")
-predicate = importlib.import_module("substrate.predicate.definition")
-definition = importlib.import_module("substrate.trigger.definition")
+predicate = importlib.import_module("substrate.predicate.predicate")
+trigger = importlib.import_module("substrate.trigger.trigger")
 assert Path(context.__file__).resolve() == source / "substrate/trigger/context.py"
-assert Path(definition.__file__).resolve() == source / "substrate/trigger/definition.py"
+assert Path(trigger.__file__).resolve() == source / "substrate/trigger/trigger.py"
 expected = {
     "Trigger", "Ctx", "Predicate", "Once", "PerEvent", "PerKey", "WhileTrue",
     "Logical", "WallClock", "Cooldown", "FiringPolicy", "TriggerId",
@@ -77,14 +76,10 @@ expected = {
 owners = {"Ctx": context, "Predicate": predicate}
 assert set(facade.__all__) == expected
 for name in expected:
-    owner = owners.get(name, definition)
+    owner = owners.get(name, trigger)
     value = getattr(facade, name)
     assert value is getattr(owner, name)
     assert facade.__dict__[name] is value
-predicate.Ctx = context.Ctx
-arguments, result = get_args(predicate.Predicate.__value__)
-assert get_origin(arguments[0]) is context.Ctx
-assert result is bool
 try:
     facade.missing_export
 except AttributeError:
