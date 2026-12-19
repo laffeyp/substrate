@@ -22,27 +22,27 @@ from research.swebench.solver.repair import repair_drafter_factory, repair_valid
 from substrate import (
     Ctx,
     Initial,
-    KindBuffer,
     PerEvent,
     Producer,
     Topology,
     Trigger,
-    View,
     any_of,
+    kind_buffer,
     quiescence,
     threshold_count,
 )
 from substrate.models.model_call import ModelUsage, Responder
-from substrate.topologies.best_of_n import best_of_n_fragment
+from substrate.topologies.best_of_n import best_of_n_topology
 from substrate.topologies.best_of_n.contracts import Exhausted, Solved, Verdict
+from substrate.topologies.best_of_n.topology import VERDICTS
 
 _Factory = Callable[[], Any]
 
 
-_VIEW_APPLIED = "applied"
-_VIEW_EDIT_LOCATIONS = "edit_locations"
-_VIEW_SOLVED = "solved"
-_VIEW_VERDICTS = "verdicts"
+class _ViewName(StrEnum):
+    APPLIED = "applied"
+    EDIT_LOCATIONS = "edit_locations"
+    SOLVED = "solved"
 
 
 class _Kind(StrEnum):
@@ -58,31 +58,26 @@ class _Trig(StrEnum):
     OUTCOME_FAIL = "outcome-fail"
 
 
-_EDIT_LOCATIONS: View[tuple[dict[str, Any], ...]] = View(
-    _VIEW_EDIT_LOCATIONS, lambda: KindBuffer("EditLocations"), lambda raw: tuple(raw)
-)
-_APPLIED: View[tuple[dict[str, Any], ...]] = View(
-    _VIEW_APPLIED, lambda: KindBuffer("AppliedPatch"), lambda raw: tuple(raw)
-)
-_SOLVED: View[tuple[dict[str, Any], ...]] = View(
-    _VIEW_SOLVED, lambda: KindBuffer("Solved"), lambda raw: tuple(raw)
-)
-_VERDICTS: View[tuple[dict[str, Any], ...]] = View(
-    _VIEW_VERDICTS, lambda: KindBuffer("Verdict"), lambda raw: tuple(raw)
-)
+_EDIT_LOCATIONS = kind_buffer(EditLocations, _ViewName.EDIT_LOCATIONS)
+_APPLIED = kind_buffer(AppliedPatch, _ViewName.APPLIED)
+_SOLVED = kind_buffer(Solved, _ViewName.SOLVED)
 
 
-def _round_applied_decl(c: Ctx[Any], rnd: int) -> list[dict[str, Any]]:
-    return [a for a in c[_APPLIED] if int(a["round"]) == rnd]
+def _latest_targets(c: Ctx[Any]) -> tuple[str, ...]:
+    located = c[_EDIT_LOCATIONS]
+    return located[-1].targets if located else ()
 
 
-def _outcome_input_decl(c: Ctx[Any], *, is_selected: bool, slot: int) -> dict[str, Any]:
-    el = c[_EDIT_LOCATIONS]
+def _applied_in_round(c: Ctx[Any], number: int) -> list[AppliedPatch]:
+    return [patch for patch in c[_APPLIED] if patch.round == number]
+
+
+def _outcome_input(c: Ctx[Any], *, is_selected: bool, slot: int) -> dict[str, Any]:
     return {
         "is_selected": is_selected,
         "slot": slot,
-        "localized": len(el[-1]["targets"]) if el else 0,
-        "drafted": len(c[_VERDICTS]),
+        "localized": len(_latest_targets(c)),
+        "drafted": len(c[VERDICTS]),
         "applied": len(c[_APPLIED]),
     }
 
@@ -191,7 +186,7 @@ def swebench_repair_topology(
         deterministic=False,
     )
 
-    frag = best_of_n_fragment(
+    rounds = best_of_n_topology(
         n=n,
         max_rounds=max_rounds,
         draft_body=repair_drafter_factory(responders, spec=issue)(),
@@ -199,13 +194,10 @@ def swebench_repair_topology(
         validator_emits=(Verdict, AppliedPatch),
         deterministic=False,
         draft_input_extra=lambda c: {
-            "edit_context": _build_edit_context(
-                base_checkout,
-                tuple(c[_EDIT_LOCATIONS][-1]["targets"]) if c[_EDIT_LOCATIONS] else (),
-            ),
+            "edit_context": _build_edit_context(base_checkout, _latest_targets(c)),
         },
     )
-    seeder = frag.producers[0]
+    seeder = rounds.producers[0]
 
     selector: Producer[Any, Any] = Producer(
         _first_patch_selector_factory()(),
@@ -226,29 +218,29 @@ def swebench_repair_topology(
     selector_trigger: Trigger[Solved, Any] = Trigger(
         on=Solved,
         start=selector,
-        input=lambda c: {"slot": c.event.slot, "applied": _round_applied_decl(c, c.event.round)},
+        input=lambda c: {"slot": c.event.slot, "applied": _applied_in_round(c, c.event.round)},
         policy=PerEvent(),
         name=_Trig.SELECTOR,
     )
     outcome_ok: Trigger[SelectedPatch, Any] = Trigger(
         on=SelectedPatch,
         start=outcome,
-        input=lambda c: _outcome_input_decl(c, is_selected=True, slot=int(c.event.slot)),
+        input=lambda c: _outcome_input(c, is_selected=True, slot=c.event.slot),
         policy=PerEvent(),
         name=_Trig.OUTCOME_OK,
     )
     outcome_fail: Trigger[Exhausted, Any] = Trigger(
         on=Exhausted,
         start=outcome,
-        input=lambda c: _outcome_input_decl(c, is_selected=False, slot=-1),
+        input=lambda c: _outcome_input(c, is_selected=False, slot=-1),
         policy=PerEvent(),
         name=_Trig.OUTCOME_FAIL,
     )
 
     return Topology(
-        producers=(localizer, *frag.producers, selector, outcome),
-        views=(_EDIT_LOCATIONS, _APPLIED, _SOLVED, *frag.views),
-        triggers=(seed_trigger, *frag.triggers, selector_trigger, outcome_ok, outcome_fail),
+        producers=(localizer, *rounds.producers, selector, outcome),
+        views=(_EDIT_LOCATIONS, _APPLIED, _SOLVED, *rounds.views),
+        triggers=(seed_trigger, *rounds.triggers, selector_trigger, outcome_ok, outcome_fail),
         initial=(Initial(localizer, None),),
         termination=any_of(
             threshold_count("RepairSummary", 1),

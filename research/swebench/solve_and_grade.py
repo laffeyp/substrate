@@ -44,7 +44,6 @@ def swebench_solve_and_grade_topology(
         top_k=top_k,
         firewall_instance=firewall_instance,
     )
-    frag = repair.as_fragment()
     grader, grade = grade_piece(
         instance_id=instance_id,
         dataset_name=dataset_name,
@@ -56,15 +55,14 @@ def swebench_solve_and_grade_topology(
         namespace=namespace,
     )
     return Topology(
-        producers=(*frag.producers, grader),
-        views=frag.views,
-        triggers=(*frag.triggers, grade),
-        routes=frag.routes,
+        producers=(grader,),
+        triggers=(grade,),
         initial=repair.initial,
         termination=any_of(
             threshold_count("GradeResult", 1),
             quiescence(),
         ),
+        includes=(repair,),
     )
 
 
