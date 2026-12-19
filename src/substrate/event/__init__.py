@@ -22,6 +22,7 @@ from .kinds import (
     VOCAB_VERSION,
     is_reserved,
     lifecycle_schema,
+    recorded_kind,
 )
 from .lifecycle import (
     INITIAL_TRIGGER_ID,
@@ -93,4 +94,5 @@ __all__ = [
     "VOCAB_VERSION",
     "is_reserved",
     "lifecycle_schema",
+    "recorded_kind",
 ]

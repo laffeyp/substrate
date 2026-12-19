@@ -10,6 +10,7 @@ from .exceptions import (
     SegmentDamagedError,
     TornFrameError,
     UnsupportedFrameVersion,
+    UnsupportedFrameVersionError,
 )
 from .framing import frame
 from .inputs import check_input
@@ -28,12 +29,20 @@ from .record_reader import (
     recover_open_segment,
     resolve_blob_payload,
 )
-from .record_writer import Always, FsyncPolicy, Interval, NoFsync, RecordWriter
+from .record_writer import (
+    BLOB_THRESHOLD_BYTES,
+    Always,
+    FsyncPolicy,
+    Interval,
+    NoFsync,
+    RecordWriter,
+)
 from .replay import HashMismatch, ReplayLevel, ReplayResult, assert_replayable
 from .sidecar import DiagnosticSidecar, WriterStatsSidecar, read_sidecar
 
 __all__ = [
     "Always",
+    "BLOB_THRESHOLD_BYTES",
     "BlobStore",
     "DiagnosticSidecar",
     "Explanation",
@@ -53,6 +62,7 @@ __all__ = [
     "SegmentDamagedError",
     "TornFrameError",
     "UnsupportedFrameVersion",
+    "UnsupportedFrameVersionError",
     "WriterStatsSidecar",
     "acquire_lock",
     "assert_replayable",
