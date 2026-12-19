@@ -169,12 +169,13 @@ docs/demo.md
 docs/design/ui-design-handoff.md
 docs/research/topology-research-directions.md         names `game_of_life_glider`
 docs/tool-loop/tool-loop-futures.md
+docs/tutorial.md                                      names `pair_coding`
 process/WORKING_AGREEMENT.md                          the rows of the homes that move
 ../substrate-ui/scripts/baselines/names.json
 ../substrate-ui/scripts/baselines/private_imports.json
 ```
 
-No other group edits `pyproject.toml` once `shared` is done, and no other group edits `test_real_model_demos.py`: each group writes its real-model tests in its own folders, and `closing` removes the old file. The tests of `code_review` in `test_real_model_demos.py`, `test_topology_pressure.py` and `test_topology_replay.py` go to `tests/topologies/code_review/`.
+No other group edits `pyproject.toml` once `shared` is done, and no other group edits `test_real_model_demos.py`: each group writes its real-model tests in its own folders, and `closing` removes the old file. The tests of `code_review` in `test_real_model_demos.py`, `test_topology_pressure.py` and `test_topology_replay.py` go to `tests/topologies/code_review/`. What `test_topology_replay.py` checks of replay itself, that decisions were verified and that Level 3b is refused, goes to `tests/record/`.
 
 The 13 files of `src/substrate/examples/manifests/` and the 3 of `templates/` stay as they are until pass 5 and have no card. `process/BLACKBOARD.md` is in no group.
 
