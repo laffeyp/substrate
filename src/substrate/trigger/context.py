@@ -13,7 +13,7 @@ from ..event import Event, ProducerRef
 from ..route import Slot
 
 if TYPE_CHECKING:
-    from ..view.definition import View, ViewShape
+    from ..view.view import View, ViewShape
 
 
 class Ctx[E]:
@@ -51,4 +51,4 @@ class Ctx[E]:
         if isinstance(key, Slot):
             message = self._staged.get(key.wire_name)
             return None if message is None else key.decode(message)
-        return key.decode(self._views[key.wire_name].value())
+        return self._views[key.wire_name].value()

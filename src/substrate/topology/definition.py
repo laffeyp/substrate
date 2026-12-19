@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterable, Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass as _dc, field as _field, replace as _replace
 from enum import Enum as _Enum
 from typing import Any
@@ -21,7 +21,7 @@ from ..event.lifecycle import (
     TriggerManifest,
 )
 from ..exceptions import RegistrationError
-from ..producer.definition import EmbeddedShape, Producer as _Producer
+from ..producer.producer import Producer as _Producer
 from ..route import Route as _Route
 from ..termination.policy import TerminationPolicy, quiescence
 from ..trigger import (
@@ -33,7 +33,7 @@ from ..trigger import (
     WhileTrue as _WhileTrue,
 )
 from ..utils import describe_error as _describe_error
-from ..view.definition import View as _View
+from ..view.view import View as _View
 from .registration import InitialReg, ProducerKindReg, Registration, RouteReg, TriggerReg
 
 
@@ -91,14 +91,14 @@ class Topology:
         for t in self.triggers:
             if t.start not in self.producers:
                 raise ValueError(f"trigger {t.id}: starts undeclared producer {t.start.kind}")
-            for k in t._on_kinds:
+            for k in t.event_types:
                 if k.__name__ not in emitted:
                     raise ValueError(
                         f"trigger {t.id}: no producer emits {k.__name__} "
                         f"(declare it in Topology(external=...) if it arrives from outside)"
                     )
         for r in self.routes:
-            for k in r._on_kinds:
+            for k in r.event_types:
                 if k.__name__ not in emitted:
                     raise ValueError(f"route {r.id}: no producer emits {k.__name__}")
         if not self.initial:
@@ -135,7 +135,7 @@ class Topology:
         for i in self.initial:
             reg.initials.append(InitialReg(i.producer.kind, i.input))
         for v in self.views:
-            view = v.make()
+            view = v.for_new_run()
             if view.subscription.is_empty():
                 raise RegistrationError(
                     f'view "{v.wire_name}": subscription is empty; subscribe to a kind/producer '
@@ -145,7 +145,7 @@ class Topology:
         reg.triggers.extend(_trigger_reg(t) for t in self.triggers)
         reg.has_wall_clock_cooldown = any(isinstance(t.cooldown, _WallClock) for t in reg.triggers)
         for r in self.routes:
-            subscription = _Subscription(kinds=_subscribed_kinds(r))
+            subscription = _Subscription(kinds=r.kinds)
             if subscription.is_empty():
                 raise RegistrationError(f'route "{r.id}": subscription is empty.')
             reg.routes.append(
@@ -153,7 +153,7 @@ class Topology:
                     r.id,
                     subscription,
                     r.into.wire_name,
-                    _lower_transform(r.transform, r._on_kinds[0]),
+                    _lower_transform(r.transform, r.event_types[0]),
                 )
             )
         reg.external_kinds = frozenset(recorded_kind(x) for x in self.external)
@@ -170,10 +170,6 @@ class Topology:
         return reg
 
 
-def _subscribed_kinds(part: _Trigger[Any, Any] | _Route[Any, Any]) -> frozenset[str]:
-    return frozenset(recorded_kind(event_type) for event_type in part._on_kinds)
-
-
 def _firing_policy(trigger: _Trigger[Any, Any]) -> FiringPolicy:
     return trigger.policy or _PerEvent()
 
@@ -181,7 +177,7 @@ def _firing_policy(trigger: _Trigger[Any, Any]) -> FiringPolicy:
 def _describe_trigger(trigger: _Trigger[Any, Any]) -> TriggerManifest:
     return TriggerManifest(
         id=trigger.id,
-        subscription=sorted(_subscribed_kinds(trigger)),
+        subscription=sorted(trigger.kinds),
         firing_policy=type(_firing_policy(trigger)).__name__,
         starts=trigger.start.kind,
     )
@@ -202,7 +198,7 @@ def _describe_producer(
             qualname=registered.factory.__qualname__,
             author_version=producer.author_version,
         ),
-        export_map=_export_map(producer),
+        export_map=producer.export_map,
     )
 
 
@@ -219,7 +215,7 @@ def _without_descriptions(schema: object) -> object:
 
 
 def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
-    subscription = _Subscription(kinds=_subscribed_kinds(trigger))
+    subscription = _Subscription(kinds=trigger.kinds)
     if subscription.is_empty():
         raise RegistrationError(
             f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
@@ -231,7 +227,7 @@ def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
     return TriggerReg(
         id=trigger.id,
         subscription=subscription,
-        on=trigger._on_kinds[0],
+        on=trigger.event_types[0],
         predicate=trigger.when,
         starts=trigger.start.kind,
         input_builder=trigger.input,
@@ -249,24 +245,14 @@ def _fixed_factory[T](body: T) -> Callable[[], T]:
     return _factory
 
 
-def _build_body(producer: _Producer[Any, Any]) -> Callable[..., AsyncIterable[Any]]:
-    if producer.state is not None:
-        try:
-            return producer.state()
-        except Exception as exc:  # noqa: BLE001 — author code can raise anything; Producer kinds that fail construction become a RegistrationError naming the kind
-            raise RegistrationError(
-                f'producer_kind "{producer.kind}": its factory raised when built ({_describe_error(exc)}); a factory '
-                "returns the Producer's start callable and must build without side effects"
-            ) from exc
-    if isinstance(producer, EmbeddedShape):
-        return producer.start()
-    return producer.body
-
-
-def _export_map(producer: _Producer[Any, Any]) -> dict[str, str] | None:
-    if producer.state is None and isinstance(producer, EmbeddedShape):
-        return dict(producer.export_map)
-    return None
+def _build_body(producer: _Producer[Any, Any]) -> Callable[..., AsyncIterator[Any]]:
+    try:
+        return producer.body_for_run()
+    except Exception as exc:  # noqa: BLE001 — author code can raise anything; Producer kinds that fail construction become a RegistrationError naming the kind
+        raise RegistrationError(
+            f'producer_kind "{producer.kind}": its factory raised when built ({_describe_error(exc)}); a factory '
+            "returns the Producer's start callable and must build without side effects"
+        ) from exc
 
 
 def _refuse_unless_event_schema(kind: str, schema: type[Any]) -> None:
@@ -303,7 +289,7 @@ def _producer_kind_reg(producer: _Producer[Any, Any]) -> ProducerKindReg:
         factory=_fixed_factory(body),
         deterministic=producer.deterministic,
         author_version=producer.author_version,
-        export_map=_export_map(producer),
+        export_map=producer.export_map,
         budget=producer.budget,
     )
 
