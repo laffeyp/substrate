@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
 type Message = Emission | ExternalEmission | LifecycleEvent | ProducerStart
 
-_ENDED_KINDS = (PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_CANCELLED)
+_ENDED_KINDS = frozenset({PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_CANCELLED})
 _LOG = logging.getLogger(__name__)
 
 
@@ -77,6 +77,7 @@ class OpenBus:
         self._counts: Counter[str] = Counter()
         self._next_seq = 0
         self._running = 0
+        self._ended = 0
         self._is_in_cycle = False
         self._phase = RunPhase.RUNNING
         self._last_event: Event | None = None
@@ -99,7 +100,11 @@ class OpenBus:
 
     @property
     def ended(self) -> int:
-        return sum(self._counts[kind] for kind in _ENDED_KINDS)
+        return self._ended
+
+    @property
+    def has_starts(self) -> bool:
+        return bool(self._starts)
 
     @property
     def is_quiescent(self) -> bool:
@@ -131,7 +136,7 @@ class OpenBus:
 
     async def next_batch(self) -> list[Message]:
         batch = [await self._inbox.get()]
-        while not self._inbox.empty():
+        for _ in range(self._inbox.qsize()):
             batch.append(self._inbox.get_nowait())
         for message in batch:
             if isinstance(message, Emission):
@@ -149,6 +154,7 @@ class OpenBus:
             for view in self._view_dispatch.parts_reached_by(event):
                 view.update(event)
         self._counts = counts
+        self._ended = sum(counts[kind] for kind in _ENDED_KINDS)
 
     def process(self, message: Message) -> None:
         if self._phase.is_terminal:
@@ -182,12 +188,9 @@ class OpenBus:
         else:
             event = self._append(resolve(self._producers, self._record, message))
         if event.kind in _ENDED_KINDS:
+            self._ended += 1
             self._running = max(0, self._running - 1)
-        self._update_views(event)
-        if self._phase.is_terminal:
-            return
-        self._stage_routes(event)
-        self._answer_triggers(event)
+        self._deliver(event)
 
     def _write(self, resolved: ResolvedEvent) -> Event:
         event = resolved.recorded_event(self._next_seq, time.time())
@@ -201,13 +204,15 @@ class OpenBus:
         self._last_event = event
         return event
 
-    def _update_views(self, event: Event) -> None:
+    def _deliver(self, event: Event) -> None:
         for view in self._view_dispatch.parts_reached_by(event):
             try:
                 view.update(event)
             except Exception as exc:  # noqa: BLE001 — a View that raises ends the run, and the last event says which
                 self._end_on_view_failure(view, event.seq, exc)
                 return
+        self._stage_routes(event)
+        self._answer_triggers(event)
 
     def _end_on_view_failure(self, view: View[Any], seq: int, exc: Exception) -> None:
         self._append(

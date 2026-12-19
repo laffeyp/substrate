@@ -16,6 +16,7 @@ from substrate.event.kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
     PRODUCER_COMPLETED,
+    PRODUCER_FAILED,
     PRODUCER_STARTED,
     RUN_FINALISED,
     TRIGGER_FIRED,
@@ -177,3 +178,23 @@ def test_a_restored_bus_goes_on_where_the_record_ends(record, tmp_path):
     assert bus.count("Draft") == 2
     assert bus.last_event is not None
     assert bus.last_event.seq == 8
+
+
+def test_a_restored_bus_goes_on_counting_the_producers_that_ended(record):
+    bus = _open(record)
+
+    bus.restore([], Counter({PRODUCER_STARTED: 3, PRODUCER_COMPLETED: 1, PRODUCER_FAILED: 1}))
+    bus.process(ProducerCompleted(producer=_INSTANCE))
+
+    assert (bus.started, bus.ended) == (3, 3)
+
+
+def test_the_bus_has_starts_until_they_are_taken(record):
+    bus = _open(record, triggers=(Trigger(Draft, _JUDGE, lambda context: None),))
+    had_starts_at_first = bus.has_starts
+
+    bus.process(Emission(_INSTANCE, Draft(words=3)))
+    had_starts_once_fired = bus.has_starts
+    bus.take_starts()
+
+    assert (had_starts_at_first, had_starts_once_fired, bus.has_starts) == (False, True, False)
