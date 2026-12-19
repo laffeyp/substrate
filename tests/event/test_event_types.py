@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests the Event, ProducerRef, BlobRef and Subscription types."""
+"""Tests the Event, ProducerRef and BlobRef types."""
 
 import msgspec
 import pytest
 
-from substrate.event import BlobRef, Event, ProducerRef, Subscription
+from substrate.event import BlobRef, Event, ProducerRef
 
 
 def test_event_constructs_with_producer_ref():
@@ -43,13 +43,6 @@ def test_frozen_event_is_immutable():
 def test_blobref_shape():
     b = BlobRef(sha256="sha256:" + "0" * 64, bytes=2048)
     assert b.bytes == 2048
-
-
-def test_subscription_defaults_empty_and_is_empty():
-    s = Subscription()
-    assert s.kinds == frozenset() and s.producers == frozenset()
-    assert s.is_empty()
-    assert not Subscription(kinds=frozenset({"CountReached"})).is_empty()
 
 
 def test_decode_validation_raises_validationerror():

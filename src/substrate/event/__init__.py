@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Event part: the Event, the lifecycle events, the kinds and the deprecated Subscription."""
+"""The Event part: the Event, the lifecycle events and the kinds."""
 
-from .event import BlobRef, Event, ProducerRef, Subscription
+from .event import BlobRef, Event, ProducerRef
 from .kinds import (
     INJECTION_APPLIED,
     INPUT_BUILD_FAILED,
@@ -73,7 +73,6 @@ __all__ = [
     "RunFailureReason",
     "RunFinalised",
     "RunStarted",
-    "Subscription",
     "TerminationMatched",
     "TopologyManifest",
     "TriggerFired",
