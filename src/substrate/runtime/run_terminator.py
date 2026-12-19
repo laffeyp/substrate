@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from ..event import Event
 from ..termination.policy import Decision, TermContext, TerminationPolicy
@@ -18,11 +18,32 @@ from .run_finalisation import (
 from .run_result import RunPhase
 
 if TYPE_CHECKING:
-    from .execution import Runtime
+    from ..bus import Bus
+    from ..record.record_writer import RecordWriter
+    from .producer_supervisor import ProducerSupervisor
+
+
+class _RunState(Protocol):
+    _phase: RunPhase
+
+    @property
+    def _bus(self) -> Bus: ...
+
+    @property
+    def _record(self) -> RecordWriter: ...
+
+    @property
+    def _supervisor(self) -> ProducerSupervisor: ...
+
+    @property
+    def _established(self) -> bool: ...
+
+    @property
+    def _record_closed(self) -> bool: ...
 
 
 class RunTerminator:
-    def __init__(self, runtime: Runtime, termination: TerminationPolicy) -> None:
+    def __init__(self, runtime: _RunState, termination: TerminationPolicy) -> None:
         self._runtime = runtime
         self._termination = termination
         self.final_payload: Any | None = None

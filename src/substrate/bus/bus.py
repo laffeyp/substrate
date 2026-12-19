@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import deque
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 import msgspec
 
@@ -42,11 +42,31 @@ from .exceptions import ReentrantAppendError
 
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
-    from ..runtime.execution import Runtime
+    from ..record.sidecar import WriterStatsSidecar
     from ..topology.registration import Registration
 
 
 _STUCK_QUIESCENT_POLLS = 2
+
+
+class _RunEnd(Protocol):
+    def consult(self, event: Event | None, *, quiescent: bool) -> None: ...
+
+    def fail_stuck_quiescent(self) -> None: ...
+
+
+class _RunState(Protocol):
+    _phase: RunPhase
+    _last_event: Event | None
+    _final_event: Event | None
+
+    @property
+    def _stats(self) -> WriterStatsSidecar | None: ...
+
+    @property
+    def terminator(self) -> _RunEnd: ...
+
+    def _flush_scheduled(self) -> None: ...
 
 
 # NOTE: Here the ideas, while functional, still seem to be confused. The bus is part of a topology,
@@ -60,7 +80,7 @@ class Bus:
         self,
         reg: Registration,
         record: RecordWriter,
-        runtime: Runtime,
+        runtime: _RunState,
         *,
         budget_us: int,
         hysteresis_k: int,
