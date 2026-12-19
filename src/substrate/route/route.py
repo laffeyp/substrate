@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Any, NewType
 
 import msgspec
@@ -22,7 +23,7 @@ class Slot[S]:
     name: str = ""
     namespace: str | None = None
 
-    @property
+    @cached_property
     def wire_name(self) -> str:
         base = self.name or kebab(getattr(self.of, "__name__", str(self.of)))
         return base if self.namespace is None else f"{self.namespace}-{base}"
@@ -39,7 +40,7 @@ class Route[E, S]:
     name: str | None = None
     namespace: str | None = None
 
-    @property
+    @cached_property
     def event_types(self) -> tuple[type[Any], ...]:
         return sources_in(self.on)
 
@@ -47,7 +48,7 @@ class Route[E, S]:
     def kinds(self) -> frozenset[str]:
         return recorded_kinds(self.event_types)
 
-    @property
+    @cached_property
     def id(self) -> RouteId:
         if self.name is not None:
             base = self.name
