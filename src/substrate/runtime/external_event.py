@@ -30,7 +30,7 @@ from ..record.record_reader import hot_segment, recover_and_read, resolve_blob_p
 from ..record.record_writer import RecordWriter
 from ..termination.policy import Decision
 from .exceptions import RecordNotAtRestError as RecordNotAtRestError
-from .payload_resolution import BLOB_THRESHOLD_BYTES, ResolvedEvent, resolve_lifecycle
+from .payload_resolution import ResolvedEvent, offload_payload, resolve_lifecycle
 
 
 _ENTRY_LABEL = {
@@ -138,17 +138,13 @@ def append_at_rest(record_root: str | Path, event: object) -> int:
         first_seq = recorded[-1].seq + 1
         record = RecordWriter(root, resume=True)
         try:
-            if canonical.nbytes <= BLOB_THRESHOLD_BYTES:
-                recorded_payload: Any = canonical.builtins
-            else:
-                blob_reference = record.put_blob(canonical.raw_bytes)
-                recorded_payload = {"$blob": blob_reference.sha256, "bytes": blob_reference.bytes}
+            recorded_payload, live_payload = offload_payload(record, canonical)
             added = ResolvedEvent(
                 kind=external.kind,
                 schema=lifecycle_schema(external.kind),
                 producer=None,
                 recorded_payload=recorded_payload,
-                live_payload=canonical.builtins,
+                live_payload=live_payload,
             )
             for seq, resolved in enumerate([*opening, added, pause], start=first_seq):
                 record.append(resolved.recorded_event(seq, time.time()))

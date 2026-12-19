@@ -13,7 +13,6 @@ from msgspec import UNSET, Struct, UnsetType
 from ..encoding import SafeCanonical, content_hash, try_canonical
 from ..exceptions import InputTypeError
 from ..record.inputs import check_input
-from .payload_resolution import BLOB_THRESHOLD_BYTES
 
 if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
@@ -38,16 +37,10 @@ def producer_input(record: RecordWriter, resolved: object) -> ProducerInput:
         raise InputTypeError(
             f"producer input has no canonical form: {canonical.reason} at {canonical.at_path}"
         )
-    resolved_input: Any | UnsetType = UNSET
-    input_blob: Any | UnsetType = UNSET
-    if canonical.nbytes <= BLOB_THRESHOLD_BYTES:
-        resolved_input = canonical.builtins
-    else:
-        blob_reference = record.put_blob(canonical.raw_bytes)
-        input_blob = {"$blob": blob_reference.sha256, "bytes": blob_reference.bytes}
+    stub = record.offload(canonical)
     return ProducerInput(
-        resolved_input=resolved_input,
-        input_blob=input_blob,
+        resolved_input=canonical.builtins if stub is None else UNSET,
+        input_blob=UNSET if stub is None else stub,
         sha256=canonical.hash,
         copy=_decode_copy(canonical, resolved),
     )
