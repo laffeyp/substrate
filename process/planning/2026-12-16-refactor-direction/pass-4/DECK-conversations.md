@@ -87,7 +87,7 @@ Leaves first: the events, the instruments, the engine, then the examples that co
 
 | # | Instance | Card |
 | --- | --- | --- |
-| 1 | `_payloads` of `test_real_model_demos.py`, needed in several folders | 101 |
+| 1 | `_payloads` of `test_real_model_demos.py`, needed by the tests of every example | 101 |
 | 2 | `engine.py`: `Turn`, `Converged`, `TRANSCRIPT` | 102 |
 | 3 | `instruments/exceptions.py` | 103 |
 | 4 | `instruments/scoring.py` | 104 |
@@ -182,7 +182,7 @@ After card 109 the four examples touch no file in common. Cards 116–122, 123�
 | The flags and exit code of `score` | argparse, and 2 for a refusal | the plan's one parser for every example; argparse documentation, `ArgumentParser.error` |
 | How a speaker's determinism is known | the caller states `deterministic`, which is recorded and read by replay Level 3a | rule 14: it names a fact of the Responders and switches nothing |
 | Where the stand-ins and the prompt environment of an example are | constants of its `ci_configuration.py`, which `command_line.py` and the tests import | rule 16; `DECK-shared.md`, "`examples/responders.py`" |
-| How the tests read events | one helper in `tests/support/`, which gives them as their types | rules 7 and 16 |
+| How the tests of every example read events | `recorded(root, event_type)` in `tests/support/recorded_events.py`, which gives an example's events and the lifecycle events as their types | rules 7, 12 and 16; `recorded_kind` of `substrate.event.kinds` |
 
 Every module's place is fixed by the form. No card puts one elsewhere.
 
@@ -210,7 +210,13 @@ For the closing group:
 
 The four real-model tests import `require_models` from `tests/support/ollama_models.py`, which card 016 of `shared` creates.
 
-Files outside the group that a card creates: `tests/support/recorded_events.py`, card 101, which any group's tests may use.
+Files outside the group that a card creates: `tests/support/recorded_events.py`, card 101. Its function is for the tests of every example, and the loops, references and no-model groups import it:
+
+```python
+def recorded[E: msgspec.Struct](root: Path, event_type: type[E]) -> list[E]
+```
+
+`recorded(root, ProducerStarted)` reads lifecycle events as `recorded(root, Turn)` reads an example's own. A card that uses it lists 101 as a prerequisite, so 101 is built before all four groups. It has no prerequisite itself.
 
 ## Probes
 
@@ -220,7 +226,8 @@ Each in the scratchpad, outside any copy of the tree (K3).
 - A typed template: what `{% if %}` with `+%}` does to the newline after it.
 - The code of cards 006, 008, 010, 016 and 101–144, read from the cards into an empty folder: ruff under the project's settings, ruff's format, the three codes of the pass, mypy strict over `examples/`, and `strip_comments.py --check`. All pass.
 - The templates of the cards against the constants of the old modules: the eight system prompts and the four forms of a turn's prompt are equal, character for character.
-- The 62 content assertions that start no Topology and read no record: all exit 0 on that folder.
+- 61 content assertions that start no Topology and read no record: all exit 0 on that folder.
+- The assertion of card 101, against the committed record `tests/fixtures/records/every_lifecycle_kind.record`: exit 0.
 
 Not run: the tests in the cards, the record scripts, the commands that start an example, and the real-model tests. The build is their test (direction 25).
 
