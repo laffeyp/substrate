@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from typing import Protocol
 
 from ..event import Event
@@ -39,8 +39,13 @@ class Dispatch[Part: Listener]:
         self._by_producer = _positions(producers_of(part) for part in self._parts)
 
     def parts_reached_by(self, event: Event) -> list[Part]:
-        reached = set(self._by_kind.get(event.kind, ()))
-        if event.producer is not None:
-            reached.update(self._by_producer.get(event.producer.kind, ()))
-            reached.update(self._by_producer.get(event.producer.instance, ()))
-        return [self._parts[position] for position in sorted(reached)]
+        positions: Sequence[int] = self._by_kind.get(event.kind, ())
+        producer = event.producer
+        if producer is not None and self._by_producer:
+            by_producer = (
+                *self._by_producer.get(producer.kind, ()),
+                *self._by_producer.get(producer.instance, ()),
+            )
+            if by_producer:
+                positions = sorted({*positions, *by_producer})
+        return [self._parts[position] for position in positions]
