@@ -128,7 +128,83 @@ src/substrate/
     coding_flow/topology.py
 ```
 
-Pass 4 adds a tree of its own for the top-level `examples/` folder, written here in F4 of that pass. The tree above changes only in the commit that changes the code.
+The tree above changes only in the commit that changes the code.
+
+## What pass 4 changes in the tree above
+
+Each line is changed by the card that makes the change.
+
+- Added: `producer/error_to_event.py`, which holds `on_failure`. `producer/failure.py` becomes its old path, until pass 6.
+- Removed: `examples/conversation/instruments/exceptions.py`. Of `src/substrate/examples/` there remain `__init__.py`, `best_of_n_verified.py`, `fanout_review.py`, `research_sweep.py`, `manifests/` and `templates/`, unchanged but for the face, until pass 5.
+
+## The examples
+
+The top-level `examples/` folder of the repository: a package that is not installed, run as `python -m examples.<name>` from the repository's root. One folder for each example, and the modules several of them call beside them.
+
+```
+examples/
+  README.md
+  __init__.py
+  command_line.py
+  prompts.py
+  responders.py
+  adversarial_pair/
+  best_of_n_verified/
+  code_evolution/
+  code_synthesis/
+  conversation/
+  debate/
+  ensemble/
+  fanout_review/
+  game_of_life/
+  intel_asymmetry/
+  k_means/
+  natural_conversation/
+  pair_coding/
+  pipeline/
+  prisoners_dilemma/
+  recursive_decomposition/
+  research_sweep/
+  tool_loop/
+  word_count/
+```
+
+Every folder but `conversation/` is one example and holds:
+
+```
+<name>/
+  __init__.py            imports the topology's class and its public events, and lists them
+  __main__.py            calls main() of command_line.py, and nothing else
+  command_line.py        the example's own flags, and main()
+  topology.py            the named class, its events and its Producers' bodies
+  ci_configuration.py    the example with deterministic models, and the place of its record
+  templates/             the prompts, one .j2 file each; only where a model is called
+  records/               one <configuration>.record for each CI configuration; the first is ci_mode.record
+```
+
+A `topology.py` that holds more than one decision is cut into modules named for what each holds (rule 11), and the deck names them. `game_of_life/records/` has `ci_mode.record` (the blinker) and `glider.record`; `natural_conversation/records/` has `ci_mode.record` (with its instruments) and `bare.record` (without).
+
+`conversation/` is the engine that `debate/`, `intel_asymmetry/`, `natural_conversation/` and `prisoners_dilemma/` configure. It is not run, but for the score of a record:
+
+```
+conversation/
+  __init__.py
+  topology.py
+  score.py
+  templates/             the turn templates the four share
+  instruments/
+    __init__.py
+    common_ground.py
+    exceptions.py
+    grader.py
+    repair.py
+    scoring.py
+```
+
+- `command_line.py`, at the top, holds the parent parser of the flags every example shares and the run of a Topology into a record. `responders.py` turns the name given to `--model` into a Responder. `prompts.py` makes the Jinja2 environment of one example's `templates/`.
+- An example imports `substrate` and the modules above. It imports no other example, but for `conversation/`, and no `substrate.cli`.
+- Only `command_line.py` and `ci_configuration.py` read files, run programs or choose a model. A `topology.py` is handed what it needs (rule 18).
+- The tests are `tests/examples/<name>/test_<what>.py`.
 
 ## Package faces (rule 5)
 
