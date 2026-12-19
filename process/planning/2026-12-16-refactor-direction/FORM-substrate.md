@@ -46,6 +46,7 @@ src/substrate/
     embedded.py
     exceptions.py
     failure.py
+    input_producer.py
     producer.py
     start.py
     supervisor.py
