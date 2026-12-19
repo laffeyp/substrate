@@ -15,7 +15,7 @@ from ..exceptions import CRCMismatchError, RecordGapError
 from . import framing
 from .blobstore import BlobStore
 from .exceptions import TornFrameError
-from .utils import fsync_dir
+from .utils import fsync_dir, read_all
 
 
 def sealed_segments(root: Path) -> list[Path]:
@@ -35,12 +35,7 @@ def _read_bytes_nofollow(path: Path) -> bytes:
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(path, flags)
     try:
-        chunks: list[bytes] = []
-        while True:
-            chunk = os.read(fd, 1 << 20)
-            if not chunk:
-                return b"".join(chunks)
-            chunks.append(chunk)
+        return read_all(fd)
     finally:
         os.close(fd)
 
