@@ -18,18 +18,17 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Any
 
+from substrate.predicate.predicate import Predicate
+from substrate.producer.producer import Producer
+from substrate.termination.policy import quiescence
+from substrate.termination.recipes import any_of, threshold_count
+from substrate.tools.tool import Tool
 from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from substrate.topologies.tool_loop.model_step import ModelStep
 from substrate.topologies.tool_loop.tool_runner import tool_runner
-from substrate.tools.tool import Tool
-from substrate.producer.definition import Producer
-from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.trigger.context import Ctx
-from substrate.trigger import PerEvent, Trigger
-from substrate.view.definition import View, ViewName
-from substrate.termination.recipes import any_of, threshold_count
-from substrate.view.standard import KindBuffer
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import Ctx, PerEvent, Trigger
+from substrate.view.standard import kind_buffer
 
 
 class _Vocab(StrEnum):
@@ -68,11 +67,7 @@ def tool_loop_topology(
         state=tool_state,
     )
 
-    results_view: View[list[dict[str, Any]]] = View(
-        ViewName(_Vocab.RESULTS.value),
-        lambda: KindBuffer("ToolResult"),
-        lambda raw: list(raw),
-    )
+    results_view = kind_buffer(ToolResult, _Vocab.RESULTS)
 
     def within_budget(c: Ctx[ToolResult]) -> bool:
         return c.event.step + 1 < max_steps
@@ -98,7 +93,7 @@ def tool_loop_topology(
     continue_loop: Trigger[ToolResult, Any] = Trigger(
         on=ToolResult,
         start=model_producer,
-        when=within_budget,
+        when=Predicate(within_budget),
         input=lambda c: continue_input(c, final=False),
         policy=PerEvent(),
         name=_Vocab.CONTINUE,
@@ -106,7 +101,7 @@ def tool_loop_topology(
     wrap_up: Trigger[ToolResult, Any] = Trigger(
         on=ToolResult,
         start=model_producer,
-        when=at_budget,
+        when=Predicate(at_budget),
         input=lambda c: continue_input(c, final=True),
         policy=PerEvent(),
         name=_Vocab.WRAP_UP,

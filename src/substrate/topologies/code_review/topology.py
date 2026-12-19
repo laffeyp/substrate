@@ -11,17 +11,15 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.trigger import Once
-from substrate.termination.recipes import all_completed, any_of, cancel_all_others
-from substrate.termination.policy import quiescence
-from substrate.view.standard import KindBuffer
-from ...models.model_call import Responder, ModelRequest, ModelUsage
-from ...topology.definition import Initial, Topology
-from ...producer.definition import Producer
-from ...trigger import Trigger
-from ...view.definition import View, ViewName
-from ...predicate.definition import completed
+from ...models.model_call import ModelRequest, ModelUsage, Responder
+from ...predicate.predicate import Predicate, completed
+from ...producer.producer import Producer
+from ...termination.policy import quiescence
+from ...termination.recipes import all_completed, any_of, cancel_all_others
 from ...topology.join import Join
+from ...topology.topology import Initial, Topology
+from ...trigger import Once, Trigger
+from ...view.standard import kind_buffer
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 
@@ -33,18 +31,14 @@ class _Vocab(StrEnum):
     ADJUDICATE = "adjudicate"
 
 
-CRITIQUES: View[tuple[dict[str, Any], ...]] = View(
-    ViewName(_Vocab.CRITIQUES.value),
-    lambda: KindBuffer("CritiquePosted"),
-    lambda raw: tuple(raw),
-)
-
-
 class CritiquePosted(Struct, frozen=True):
     role: str
     severity: int
     summary: str
     line_refs: tuple[int, ...] = ()
+
+
+CRITIQUES = kind_buffer(CritiquePosted, _Vocab.CRITIQUES)
 
 
 class VerdictRendered(Struct, frozen=True):
@@ -139,7 +133,7 @@ def code_review_topology(
     adjudicate: Trigger[CritiquePosted, Any] = Trigger(
         on=CritiquePosted,
         start=judge_producer,
-        when=critiques_in.ready,
+        when=Predicate(critiques_in.ready),
         input=lambda c: {"critiques": critiques_in.group(c)},
         policy=Once(),
         name=_Vocab.ADJUDICATE,
