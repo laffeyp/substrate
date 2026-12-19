@@ -106,7 +106,7 @@ def test_matrix_arms_dispatch_light_topology_producer_kinds_omit_select_exec():
     ]
     for arm in arms:
         topo = arm.build(case)
-        kinds = list(topo.to_registration().producer_kinds)
+        kinds = [producer.kind for producer in topo.producers]
         assert "select_exec" not in kinds, (
             f"arm {arm.name!r} declared a select_exec producer — the heavy topology leaked "
             "back into the matrix. Design v3 §'The five-arm matrix' forbids this at the gate."
@@ -117,7 +117,7 @@ def test_container_arm_dispatches_distinct_topology_shape():
     arm = container_arm("tool_loop_container", role="ablation", model="m", max_steps=8)
     case = _case_for_test()
     topo = arm.build(case)
-    kinds = list(topo.to_registration().producer_kinds)
+    kinds = [producer.kind for producer in topo.producers]
     assert kinds == ["solve"], (
         f"container_arm should declare exactly the 'solve' producer; got {kinds}. "
         "A leak of repair topology producers here means the matrix's structurally distinct arm "

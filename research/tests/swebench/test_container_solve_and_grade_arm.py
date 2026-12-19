@@ -10,6 +10,8 @@ from research.swebench.matrix import (
     _backend_topology_with_grade,
     container_solve_and_grade_arm,
 )
+from research.swebench.solver.records import GradeResult, SelectedPatch
+from substrate import Once
 
 
 def _dummy_solve() -> str:
@@ -26,11 +28,11 @@ def test_backend_topology_with_grade_declares_solve_and_grader():
         report_dir=Path("/tmp/does-not-matter"),
         grade_timeout_seconds=60,
     )
-    kinds = topo.to_registration().producer_kinds
-    assert "solve" in kinds, "solve producer missing"
-    assert "grader" in kinds, "grader producer missing"
-    assert list(kinds["solve"].schemas) == ["SelectedPatch"]
-    assert list(kinds["grader"].schemas) == ["GradeResult"]
+    emitted = {producer.kind: producer.emits for producer in topo.producers}
+    assert "solve" in emitted, "solve producer missing"
+    assert "grader" in emitted, "grader producer missing"
+    assert emitted["solve"] == (SelectedPatch,)
+    assert emitted["grader"] == (GradeResult,)
 
 
 def test_backend_topology_with_grade_triggers_grader_on_selected_patch():
@@ -43,11 +45,10 @@ def test_backend_topology_with_grade_triggers_grader_on_selected_patch():
         report_dir=Path("/tmp/does-not-matter"),
         grade_timeout_seconds=60,
     )
-    triggers = topo.to_registration().triggers
-    grade_triggers = [t for t in triggers if t.starts == "grader"]
-    assert len(grade_triggers) == 1, f"expected one grade trigger; got {triggers}"
-    assert "SelectedPatch" in grade_triggers[0].subscription.kinds
-    assert type(grade_triggers[0].policy).__name__ == "Once"
+    grade_triggers = [t for t in topo.triggers if t.start.kind == "grader"]
+    assert len(grade_triggers) == 1, f"expected one grade trigger; got {topo.triggers}"
+    assert "SelectedPatch" in grade_triggers[0].kinds
+    assert isinstance(grade_triggers[0].policy, Once)
 
 
 def test_backend_topology_with_grade_terminates_on_grade_result():
@@ -60,8 +61,7 @@ def test_backend_topology_with_grade_terminates_on_grade_result():
         report_dir=Path("/tmp/does-not-matter"),
         grade_timeout_seconds=60,
     )
-    termination = topo.to_registration().termination
-    termination_str = getattr(termination, "name", repr(termination))
+    termination_str = topo.termination_policy.name
     assert "GradeResult" in termination_str, (
         f"termination policy must wait for GradeResult, not just SelectedPatch; "
         f"got: {termination_str}"
@@ -87,10 +87,10 @@ def test_container_solve_and_grade_arm_build_returns_topology_with_grader():
         ground_truth={"instance_id": "pallets__flask-4045"},
     )
     topo = arm.build(case)
-    reg = topo.to_registration()
-    assert "grader" in reg.producer_kinds, (
+    kinds = {producer.kind for producer in topo.producers}
+    assert "grader" in kinds, (
         "container_solve_and_grade_arm must build a topology declaring the grader kind — "
         "otherwise it cannot join SWEBENCH_ARMS=solve_and_grade mode."
     )
-    assert "solve" in reg.producer_kinds
-    assert "GradeResult" in getattr(reg.termination, "name", repr(reg.termination))
+    assert "solve" in kinds
+    assert "GradeResult" in topo.termination_policy.name
