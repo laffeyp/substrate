@@ -10,15 +10,14 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.producer.definition import Producer
+from substrate.predicate.predicate import completed
+from substrate.producer.producer import Producer
 from substrate.route import Route, Slot
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.trigger import Once, PerEvent, Trigger
-from substrate.view.definition import View, ViewName
-from substrate.predicate.definition import completed
 from substrate.termination.recipes import all_completed, any_of, cancel_all_others
-from substrate.view.standard import KindBuffer, kind_buffer
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import Once, PerEvent, Trigger
+from substrate.view.standard import kind_buffer
 
 RECORDS_DIRECTORY = Path(__file__).resolve().parent.parent / "fixtures" / "records"
 SCOUTS_BEFORE_RULING = 3
@@ -75,6 +74,10 @@ class TriggerName(StrEnum):
     ECHO_QUARANTINED = "echo-quarantined"
 
 
+class LineView(StrEnum):
+    TRANSCRIPT = "transcript"
+
+
 def _scout(name: str, severity: int, slow: bool) -> Producer[None, Finding]:
     async def scout(_: None, /) -> AsyncIterator[Finding]:
         if slow:
@@ -119,9 +122,7 @@ def round_robin() -> Topology:
         return Producer(speaker, (Line,), key=key, deterministic=True)
 
     first, second = make_speaker("1"), make_speaker("2")
-    transcript: View[tuple[Any, ...]] = View(
-        ViewName("transcript"), lambda: KindBuffer("Line"), lambda raw: tuple(raw)
-    )
+    transcript = kind_buffer(Line, LineView.TRANSCRIPT)
     latest: Slot[str] = Slot(str, name="latest")
     return Topology(
         producers=(first, second),
