@@ -47,6 +47,7 @@ src/substrate/
     exceptions.py
     failure.py
     producer.py
+    start.py
   event/
     __init__.py
     event.py
