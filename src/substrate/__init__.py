@@ -18,7 +18,7 @@ from .bus import Bus
 from .bus.exceptions import ReentrantAppendError
 from .record.record_writer import BLOB_THRESHOLD_BYTES
 from .trigger.context import Ctx
-from .event import BlobRef, Event, Subscription
+from .event import BlobRef, Event
 from .exceptions import (
     BusLockedError,
     CRCMismatchError,
@@ -224,7 +224,6 @@ __all__ = [
     "BLOB_THRESHOLD_BYTES",
     "BlobRef",
     "BlobStore",
-    "Subscription",
     "ViewName",
     "Fragment",
     "describe_error",
