@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `recorded`)
 - 181 (creates the command)
 - 182 (takes over the test of the names)
 
@@ -21,6 +22,7 @@ pass_kind: observation
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
 - `examples/recursive_decomposition/command_line.py`, as card 181 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 - `tests/examples/test_recursive_decomposition_declared.py`
 - `tests/examples/recursive_decomposition/test_topology.py`, as card 182 creates it
 
@@ -57,27 +59,24 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests that the command of recursive decomposition runs with the numbers it is given."""
 
+from examples.recursive_decomposition import DepthBudgetExceeded, SolutionReached
 from examples.recursive_decomposition.command_line import main
-from substrate import read_record
-
-
-def _count(root, kind):
-    return sum(event["kind"] == kind for event in read_record(root))
+from tests.support.recorded_events import recorded
 
 
 def test_the_command_cuts_the_task_to_the_depth_and_fanout_it_is_given(tmp_path):
     exit_code = main(["--root", str(tmp_path), "--depth", "2", "--fanout", "3"])
 
     assert exit_code == 0
-    assert _count(tmp_path, "SolutionReached") == 9
+    assert len(recorded(tmp_path, SolutionReached)) == 9
 
 
 def test_the_command_stops_at_the_depth_budget_it_is_given(tmp_path):
     exit_code = main(["--root", str(tmp_path), "--depth", "5", "--depth-budget", "1"])
 
     assert exit_code == 0
-    assert _count(tmp_path, "SolutionReached") == 0
-    assert _count(tmp_path, "DepthBudgetExceeded") == 4
+    assert recorded(tmp_path, SolutionReached) == []
+    assert len(recorded(tmp_path, DepthBudgetExceeded)) == 4
 ```
 
 **`tests/examples/test_recursive_decomposition_declared.py`**: `git rm tests/examples/test_recursive_decomposition_declared.py`.

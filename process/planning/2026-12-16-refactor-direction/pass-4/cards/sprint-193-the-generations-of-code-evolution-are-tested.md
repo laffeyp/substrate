@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `recorded`)
 - 186, 187 (the tests of the cost and the selection)
 - 188, 189 (the class and its template)
 
@@ -27,6 +28,7 @@ pass_kind: observation
 - `tests/examples/code_evolution_task.py`
 - `src/substrate/testing_support/time_budget.py`
 - `tests/support/trigger_firings.py`
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -61,14 +63,16 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests that each generation breeds once, from programs that passed the gate, to the cheapest."""
 
-from examples.code_evolution import CodeEvolution
+from examples.code_evolution import CodeEvolution, Evolved, Exhausted, Fitness, Genome
 from examples.code_evolution.cost import syntax_cost
 from examples.code_evolution.selection import Selection
 from examples.prompts import prompt_environment
-from substrate.event.kinds import PRODUCER_FAILED, PRODUCER_STARTED
+from substrate.event.lifecycle import ProducerFailed, ProducerStarted
 from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage
 from substrate.testing_support.time_budget import run_as_recorded
 from substrate.topologies.coding_flow.task import CodingTask
+from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 _PROGRAM = "def f(x: int) -> int:\n    return x + 1"
@@ -97,10 +101,6 @@ def _evolution(*replies, generations):
     )
 
 
-def _payloads(events, kind):
-    return [event["payload"] for event in events if event["kind"] == kind]
-
-
 def test_the_names_of_the_parts_are_fixed():
     evolution = _evolution(_GOOD, generations=1)
 
@@ -122,30 +122,29 @@ def test_the_names_of_the_parts_are_fixed():
 
 
 async def test_the_search_ends_on_the_cheapest_program_at_its_cost(tmp_path):
-    events = await run_as_recorded(tmp_path, lambda: _evolution(_GOOD, generations=2))
+    await run_as_recorded(tmp_path, lambda: _evolution(_GOOD, generations=2))
 
     cost = syntax_cost({"inc.py": _PROGRAM})
-    started = {payload["producer"]["kind"] for payload in _payloads(events, PRODUCER_STARTED)}
-    assert _payloads(events, "Evolved") == [{"gen": 1, "slot": 0, "cost": cost}]
-    assert len(_payloads(events, "ModelUsage")) == 2
+    started = {start.producer.kind for start in recorded(tmp_path, ProducerStarted)}
+    assert recorded(tmp_path, Evolved) == [Evolved(gen=1, slot=0, cost=cost)]
+    assert len(recorded(tmp_path, ModelUsage)) == 2
     assert started == {"seed", "mutate", "evaluate", "breed"}
 
 
 async def test_a_program_that_fails_the_gate_is_no_parent(tmp_path):
-    events = await run_as_recorded(tmp_path, lambda: _evolution(_WRONG, _GOOD, generations=2))
+    await run_as_recorded(tmp_path, lambda: _evolution(_WRONG, _GOOD, generations=2))
 
-    costs = {(score["gen"], score["slot"]): score["cost"] for score in _payloads(events, "Fitness")}
-    genomes = _payloads(events, "Genome")
-    assert costs[1, 0] is None
-    assert [genome["parent_ids"] for genome in genomes if genome["gen"] == 1] == [[], []]
-    assert [genome["parent_ids"] for genome in genomes if genome["gen"] == 2] == [[[1, 1]]] * 2
+    genomes = recorded(tmp_path, Genome)
+    assert Fitness(gen=1, slot=0, cost=None) in recorded(tmp_path, Fitness)
+    assert [genome.parent_ids for genome in genomes if genome.gen == 1] == [(), ()]
+    assert [genome.parent_ids for genome in genomes if genome.gen == 2] == [((1, 1),), ((1, 1),)]
 
 
 async def test_a_search_in_which_nothing_passes_is_exhausted(tmp_path):
-    events = await run_as_recorded(tmp_path, lambda: _evolution("No code.", generations=2))
+    await run_as_recorded(tmp_path, lambda: _evolution("No code.", generations=2))
 
-    assert _payloads(events, "Exhausted") == [{"gens": 2}]
-    assert _payloads(events, "Evolved") == []
+    assert recorded(tmp_path, Exhausted) == [Exhausted(gens=2)]
+    assert recorded(tmp_path, Evolved) == []
 
 
 async def test_a_generation_breeds_once_after_its_last_fitness(tmp_path):
@@ -155,9 +154,9 @@ async def test_a_generation_breeds_once_after_its_last_fitness(tmp_path):
     last_fitness = {
         event["payload"]["gen"]: event["seq"] for event in events if event["kind"] == "Fitness"
     }
-    assert _payloads(events, PRODUCER_FAILED) == []
+    assert recorded(tmp_path, ProducerFailed) == []
     assert [firing["payload"]["resolved_input"]["gen"] for firing in fired] == [1, 2, 3]
-    assert len(_payloads(events, "Fitness")) == 6
+    assert len(recorded(tmp_path, Fitness)) == 6
     assert all(
         firing["seq"] > seq for firing, seq in zip(fired, last_fitness.values(), strict=True)
     )
@@ -188,7 +187,7 @@ async def test_a_generation_breeds_once_after_its_last_fitness(tmp_path):
 
 ## rules
 
-- 12: the gate, the stand-in, `run_as_recorded` and `firings` exist.
+- 12: the gate, the stand-in, `run_as_recorded` and `firings` exist; `recorded`, of card 101, reads the events. The last test still reads the frames, for the order of events of two kinds.
 - 21: the gate is run and not replaced; the model, the outside world, is.
 
 ## done criteria

@@ -14,6 +14,7 @@ Two test files are created in `tests/examples/pair_coding/`: one runs the comman
 ## prerequisites
 
 - 016 (creates `require_models`)
+- 101 (creates `recorded`)
 - 174 (creates the command)
 
 ## context_files
@@ -23,6 +24,7 @@ Two test files are created in `tests/examples/pair_coding/`: one runs the comman
 - `examples/pair_coding/command_line.py`, as card 174 creates it
 - `tests/support/ollama_models.py`, as card 016 creates it
 - `tests/support/trigger_firings.py`
+- `tests/support/recorded_events.py`, as card 101 creates it
 - `tests/examples/test_real_model_demos.py`, lines 177–196
 
 ## signal contract
@@ -59,19 +61,17 @@ Two test files are created in `tests/examples/pair_coding/`: one runs the comman
 # Copyright (C) 2026 Peter Laffey
 """Tests that the command of pair coding writes the file and the chunks it is given."""
 
+from examples.pair_coding import CodeChunk
 from examples.pair_coding.command_line import main
-from substrate import read_record
+from tests.support.recorded_events import recorded
 
 
 def test_the_command_writes_the_chunks_of_the_file_it_is_given(tmp_path):
     exit_code = main(["--root", str(tmp_path), "--chunks", "2", "--file", "sum.py"])
 
-    chunks = [event["payload"] for event in read_record(tmp_path) if event["kind"] == "CodeChunk"]
+    chunks = [(chunk.file_path, chunk.chunk_index) for chunk in recorded(tmp_path, CodeChunk)]
     assert exit_code == 0
-    assert [(chunk["file_path"], chunk["chunk_index"]) for chunk in chunks] == [
-        ("sum.py", 0),
-        ("sum.py", 1),
-    ]
+    assert chunks == [("sum.py", 0), ("sum.py", 1)]
 ```
 
 **`tests/examples/pair_coding/test_real_model.py`**, the whole new file:
@@ -81,22 +81,21 @@ def test_the_command_writes_the_chunks_of_the_file_it_is_given(tmp_path):
 # Copyright (C) 2026 Peter Laffey
 """Tests that a live navigator's suggestion is carried to the live driver's next chunk."""
 
+import msgspec
 import pytest
 
-from examples.pair_coding import PairCoding
+from examples.pair_coding import CodeChunk, PairCoding, Suggestion
+from examples.pair_coding.topology import DriverTurn
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
 from substrate import read_record
 from tests.support.ollama_models import require_models
+from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 pytestmark = pytest.mark.realmodel
 
 _MODEL = "qwen2.5:7b-instruct"
-
-
-def _payloads(events, kind):
-    return [event["payload"] for event in events if event["kind"] == kind]
 
 
 @pytest.mark.timeout(180)
@@ -112,13 +111,13 @@ async def test_the_suggestion_of_the_model_reaches_the_driver(tmp_path):
 
     await pair.run(tmp_path)
 
-    events = list(read_record(tmp_path))
-    suggestions = _payloads(events, "Suggestion")
-    carried = firings(events, "next-chunk")[0]["payload"]["resolved_input"]["suggestion"]
-    assert all(chunk["text"] for chunk in _payloads(events, "CodeChunk"))
+    suggestions = recorded(tmp_path, Suggestion)
+    [next_chunk] = firings(list(read_record(tmp_path)), "next-chunk")
+    turn = msgspec.convert(next_chunk["payload"]["resolved_input"], DriverTurn)
+    assert all(chunk.text for chunk in recorded(tmp_path, CodeChunk))
     assert len(suggestions) == 2
-    assert suggestions[0]["rationale"]
-    assert carried == suggestions[0]
+    assert suggestions[0].rationale
+    assert turn.suggestion == suggestions[0]
 ```
 
 ### Content assertions

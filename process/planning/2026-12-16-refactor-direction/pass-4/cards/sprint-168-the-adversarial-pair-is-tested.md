@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `recorded`)
 - 161, 162, 163 (the class and its templates)
 
 ## context_files
@@ -23,6 +24,7 @@ pass_kind: observation
 - `tests/examples/test_adversarial_pair.py`
 - `src/substrate/testing_support/time_budget.py`
 - `tests/support/trigger_firings.py`
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -57,12 +59,17 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests that the writer revises once for each attempt, on the flaw the finder named."""
 
-from examples.adversarial_pair import AdversarialPair
+import msgspec
+
+from examples.adversarial_pair import AdversarialPair, Artifact, Challenge
+from examples.adversarial_pair.topology import Assignment
 from examples.prompts import prompt_environment
 from substrate import all_divergences
-from substrate.event.kinds import INJECTION_APPLIED, RUN_FINALISED
+from substrate.event.kinds import RUN_FINALISED
+from substrate.event.lifecycle import InjectionApplied
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.time_budget import run_as_recorded
+from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 _PROMPTS = prompt_environment("examples.adversarial_pair")
@@ -78,15 +85,11 @@ def _pair(max_attempts):
     )
 
 
-def _payloads(events, kind):
-    return [event["payload"] for event in events if event["kind"] == kind]
-
-
 async def test_the_writer_revises_once_for_each_attempt(tmp_path):
     events = await run_as_recorded(tmp_path, lambda: _pair(max_attempts=3))
 
-    assert [artifact["version"] for artifact in _payloads(events, "Artifact")] == [0, 1, 2, 3]
-    assert [challenge["version"] for challenge in _payloads(events, "Challenge")] == [0, 1, 2, 3]
+    assert [artifact.version for artifact in recorded(tmp_path, Artifact)] == [0, 1, 2, 3]
+    assert [challenge.version for challenge in recorded(tmp_path, Challenge)] == [0, 1, 2, 3]
     assert len(firings(events, "refine")) == 3
     assert events[-1]["kind"] == RUN_FINALISED
 
@@ -94,10 +97,13 @@ async def test_the_writer_revises_once_for_each_attempt(tmp_path):
 async def test_a_revision_is_given_the_artifact_and_the_flaw_found_in_it(tmp_path):
     events = await run_as_recorded(tmp_path, lambda: _pair(max_attempts=2))
 
-    given = [firing["payload"]["resolved_input"] for firing in firings(events, "refine")]
-    assert [revision["prior"] for revision in given] == _payloads(events, "Artifact")[:2]
-    assert [revision["challenge"] for revision in given] == _payloads(events, "Challenge")[:2]
-    assert len(_payloads(events, INJECTION_APPLIED)) == 3
+    given = [
+        msgspec.convert(firing["payload"]["resolved_input"], Assignment)
+        for firing in firings(events, "refine")
+    ]
+    assert [revision.prior for revision in given] == recorded(tmp_path, Artifact)[:2]
+    assert [revision.challenge for revision in given] == recorded(tmp_path, Challenge)[:2]
+    assert len(recorded(tmp_path, InjectionApplied)) == 3
 
 
 async def test_two_runs_write_the_same_events(tmp_path):
@@ -115,9 +121,9 @@ async def test_a_finder_that_says_nothing_finds_no_flaw(tmp_path):
         max_attempts=0,
     )
 
-    events = await run_as_recorded(tmp_path, lambda: silent)
+    await run_as_recorded(tmp_path, lambda: silent)
 
-    assert _payloads(events, "Challenge") == [{"issue": "no flaw found", "version": 0}]
+    assert recorded(tmp_path, Challenge) == [Challenge(issue="no flaw found", version=0)]
 
 
 def test_the_revision_prompt_quotes_the_artifact_and_the_flaw():
@@ -162,7 +168,7 @@ def test_the_finders_prompt_ends_with_the_artifact():
 
 ## rules
 
-- 12: `run_as_recorded` and `firings` exist.
+- 12: `run_as_recorded` and `firings` exist; `recorded`, of card 101, reads the events.
 - 21: each test reads the record, as a reader of a run would.
 
 ## done criteria

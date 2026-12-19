@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `recorded`)
 - 170, 171 (the class and its templates)
 
 ## context_files
@@ -24,6 +25,7 @@ pass_kind: observation
 - `tests/examples/test_topology_pressure.py`, lines 139–173
 - `src/substrate/testing_support/time_budget.py`
 - `tests/support/trigger_firings.py`
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -58,14 +60,18 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests that the driver writes each chunk on the navigator's suggestion about the one before."""
 
+import msgspec
 import pytest
 
-from examples.pair_coding import PairCoding
+from examples.pair_coding import CodeChunk, PairCoding, Suggestion
+from examples.pair_coding.topology import DriverTurn
 from examples.prompts import prompt_environment
 from substrate import all_divergences
-from substrate.event.kinds import INJECTION_APPLIED, PRODUCER_STARTED, RUN_FINALISED
+from substrate.event.kinds import RUN_FINALISED
+from substrate.event.lifecycle import InjectionApplied, ProducerStarted
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.time_budget import run_as_recorded
+from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 _PROMPTS = prompt_environment("examples.pair_coding")
@@ -82,24 +88,20 @@ def _pair(chunks=3):
     )
 
 
-def _payloads(events, kind):
-    return [event["payload"] for event in events if event["kind"] == kind]
-
-
 @pytest.mark.parametrize("chunks", [1, 3, 10])
 async def test_the_driver_writes_the_chunks_it_is_asked_for_in_order(tmp_path, chunks):
     events = await run_as_recorded(tmp_path, lambda: _pair(chunks))
 
-    written = _payloads(events, "CodeChunk")
-    assert [chunk["chunk_index"] for chunk in written] == list(range(chunks))
+    written = [chunk.chunk_index for chunk in recorded(tmp_path, CodeChunk)]
+    assert written == list(range(chunks))
     assert len(firings(events, "next-chunk")) == chunks - 1
     assert events[-1]["kind"] == RUN_FINALISED
 
 
 async def test_each_chunk_starts_the_driver_once_and_the_navigator_once(tmp_path):
-    events = await run_as_recorded(tmp_path, _pair)
+    await run_as_recorded(tmp_path, _pair)
 
-    started = [payload["producer"]["kind"] for payload in _payloads(events, PRODUCER_STARTED)]
+    started = [start.producer.kind for start in recorded(tmp_path, ProducerStarted)]
     assert started == ["drive", "navigate"] * 3
 
 
@@ -107,17 +109,20 @@ async def test_a_suggestion_names_the_event_of_its_chunk(tmp_path):
     events = await run_as_recorded(tmp_path, _pair)
 
     chunks = [event["seq"] for event in events if event["kind"] == "CodeChunk"]
-    assert [item["anchor_seq"] for item in _payloads(events, "Suggestion")] == chunks
+    assert [suggestion.anchor_seq for suggestion in recorded(tmp_path, Suggestion)] == chunks
 
 
 async def test_the_next_chunk_is_given_the_code_so_far_and_the_suggestion(tmp_path):
     events = await run_as_recorded(tmp_path, _pair)
 
-    written, suggested = _payloads(events, "CodeChunk"), _payloads(events, "Suggestion")
-    given = [firing["payload"]["resolved_input"] for firing in firings(events, "next-chunk")]
-    assert [turn["written"] for turn in given] == [written[:1], written[:2]]
-    assert [turn["suggestion"] for turn in given] == suggested[:2]
-    assert len(_payloads(events, INJECTION_APPLIED)) == 3
+    first, second, _ = recorded(tmp_path, CodeChunk)
+    given = [
+        msgspec.convert(firing["payload"]["resolved_input"], DriverTurn)
+        for firing in firings(events, "next-chunk")
+    ]
+    assert [turn.written for turn in given] == [(first,), (first, second)]
+    assert [turn.suggestion for turn in given] == recorded(tmp_path, Suggestion)[:2]
+    assert len(recorded(tmp_path, InjectionApplied)) == 3
 
 
 async def test_two_runs_write_the_same_events(tmp_path):
@@ -176,7 +181,7 @@ def test_a_later_prompt_holds_the_code_so_far_and_the_suggestion():
 
 ## rules
 
-- 12: `run_as_recorded` and `firings` exist.
+- 12: `run_as_recorded` and `firings` exist; `recorded`, of card 101, reads the events. One test still reads the frames, for the sequence number of a chunk.
 - 21: each test reads the record, as a reader of a run would.
 
 ## done criteria

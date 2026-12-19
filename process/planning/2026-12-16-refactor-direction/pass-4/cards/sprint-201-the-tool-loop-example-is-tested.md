@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `recorded`)
 - 197, 198 (the class and its stand-in)
 
 ## context_files
@@ -22,6 +23,7 @@ pass_kind: observation
 - `examples/tool_loop/topology.py` and `ci_configuration.py`, as cards 197 and 198 create them
 - `src/substrate/testing_support/time_budget.py`
 - `tests/support/trigger_firings.py`
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -56,11 +58,16 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests that the included tool loop runs the calculator's tools until the model answers."""
 
+import msgspec
+
 from examples.tool_loop import ToolLoop
 from examples.tool_loop.ci_configuration import TASK, scripted_model
 from substrate import all_divergences
-from substrate.event.kinds import PRODUCER_STARTED, RUN_FINALISED
+from substrate.event.kinds import RUN_FINALISED
+from substrate.event.lifecycle import ProducerStarted
 from substrate.testing_support.time_budget import run_as_recorded
+from substrate.topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
+from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 
@@ -68,17 +75,13 @@ def _loop(max_steps=4):
     return ToolLoop(TASK, model=scripted_model(), max_steps=max_steps, deterministic=True)
 
 
-def _payloads(events, kind):
-    return [event["payload"] for event in events if event["kind"] == kind]
-
-
 async def test_the_model_calls_the_tools_and_answers(tmp_path):
     events = await run_as_recorded(tmp_path, _loop)
 
-    results = _payloads(events, "ToolResult")
-    started = {payload["producer"]["kind"] for payload in _payloads(events, PRODUCER_STARTED)}
-    assert [(result["tool"], result["output"]) for result in results] == [("add", 5), ("mul", 20)]
-    assert _payloads(events, "FinalAnswer") == [{"text": "20", "steps": 2}]
+    results = [(result.tool, result.output) for result in recorded(tmp_path, ToolResult)]
+    started = {start.producer.kind for start in recorded(tmp_path, ProducerStarted)}
+    assert results == [("add", 5), ("mul", 20)]
+    assert recorded(tmp_path, FinalAnswer) == [FinalAnswer(text="20", steps=2)]
     assert started == {"model", "tool"}
     assert events[-1]["kind"] == RUN_FINALISED
 
@@ -86,17 +89,20 @@ async def test_the_model_calls_the_tools_and_answers(tmp_path):
 async def test_each_result_is_given_to_the_model(tmp_path):
     events = await run_as_recorded(tmp_path, _loop)
 
-    results = _payloads(events, "ToolResult")
-    given = [firing["payload"]["resolved_input"] for firing in firings(events, "continue")]
-    assert [step["results"] for step in given] == [results[:1], results]
+    results = recorded(tmp_path, ToolResult)
+    given = [
+        msgspec.convert(firing["payload"]["resolved_input"]["results"], list[ToolResult])
+        for firing in firings(events, "continue")
+    ]
+    assert given == [results[:1], results]
 
 
 async def test_the_loop_ends_on_an_answer_when_its_steps_are_spent(tmp_path):
     events = await run_as_recorded(tmp_path, lambda: _loop(max_steps=1))
 
-    assert len(_payloads(events, "ToolCall")) == 1
+    assert len(recorded(tmp_path, ToolCall)) == 1
     assert len(firings(events, "wrap-up")) == 1
-    assert len(_payloads(events, "FinalAnswer")) == 1
+    assert len(recorded(tmp_path, FinalAnswer)) == 1
 
 
 async def test_two_runs_write_the_same_events(tmp_path):
@@ -128,7 +134,7 @@ async def test_two_runs_write_the_same_events(tmp_path):
 
 ## rules
 
-- 12: `run_as_recorded` and `firings` exist.
+- 12: `run_as_recorded` and `firings` exist; `recorded`, of card 101, reads the events.
 - 21: each test reads the record, as a reader of a run would.
 
 ## done criteria

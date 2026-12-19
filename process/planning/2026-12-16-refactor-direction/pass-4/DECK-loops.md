@@ -81,22 +81,22 @@ Every card that renders a prompt, runs a record script or uses a shared module a
 | 165 | the-adversarial-pair-without-a-model | add | `ci_configuration.py` | 008, 014, 161–163 |
 | 166 | the-record-of-the-adversarial-pair | add | `records/ci_mode.record/` | 165 |
 | 167 | the-adversarial-pair-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 162–165 |
-| 168 | the-adversarial-pair-is-tested | add | `test_topology.py`; the old test removed | 161–163 |
-| 169 | the-adversarial-pair-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 016, 167 |
+| 168 | the-adversarial-pair-is-tested | add | `test_topology.py`; the old test removed | 101, 161–163 |
+| 169 | the-adversarial-pair-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 016, 101, 167 |
 | 170 | pair-coding-is-a-class | add | `pair_coding/__init__.py`, `topology.py` | 004, 006 |
 | 171 | what-the-two-coders-are-asked | add | `drive.j2`, `navigate.j2` | 170 |
 | 172 | pair-coding-without-a-model | add | `ci_configuration.py` | 008, 014, 170, 171 |
 | 173 | the-record-of-pair-coding | add | `records/ci_mode.record/` | 172 |
 | 174 | pair-coding-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 171, 172 |
-| 175 | pair-coding-is-tested | add | `test_topology.py`; the old test removed | 170, 171 |
-| 176 | pair-coding-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 016, 174 |
+| 175 | pair-coding-is-tested | add | `test_topology.py`; the old test removed | 101, 170, 171 |
+| 176 | pair-coding-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 016, 101, 174 |
 | 177 | recursive-decomposition-is-a-class | add | `recursive_decomposition/__init__.py`, `topology.py` | 004, 006 |
 | 178 | what-the-solver-is-asked | add | `solve.j2` | 177 |
 | 179 | recursive-decomposition-without-a-model | add | `ci_configuration.py` | 008, 014, 177, 178 |
 | 180 | the-record-of-recursive-decomposition | add | `records/ci_mode.record/` | 179 |
 | 181 | recursive-decomposition-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 178, 179 |
-| 182 | recursive-decomposition-is-tested | add | `test_topology.py`; the old test removed | 177, 178 |
-| 183 | the-command-of-recursive-decomposition-is-tested | add | `test_command_line.py`; the declared test removed | 181, 182 |
+| 182 | recursive-decomposition-is-tested | add | `test_topology.py`; the old test removed | 101, 177, 178 |
+| 183 | the-command-of-recursive-decomposition-is-tested | add | `test_command_line.py`; the declared test removed | 101, 181, 182 |
 | 184 | recursive-decomposition-with-a-model | add | `test_real_model.py` | 010, 016, 177, 178 |
 | 185 | what-a-program-costs | add | `code_evolution/__init__.py`, `cost.py` | 006 |
 | 186 | the-cost-of-a-program-is-tested | add | `test_cost.py` | 185 |
@@ -106,15 +106,15 @@ Every card that renders a prompt, runs a record script or uses a shared module a
 | 190 | code-evolution-without-a-model | add | `ci_configuration.py` | 008, 014, 188, 189 |
 | 191 | the-record-of-code-evolution | add | `records/ci_mode.record/` | 190 |
 | 192 | code-evolution-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 187, 189, 190 |
-| 193 | the-generations-of-code-evolution-are-tested | add | `test_topology.py`; the old test removed | 186–189 |
+| 193 | the-generations-of-code-evolution-are-tested | add | `test_topology.py`; the old test removed | 101, 186–189 |
 | 194 | the-command-of-code-evolution-is-tested | add | `test_command_line.py`; the declared test removed | 192, 193 |
-| 195 | code-evolution-with-a-model | add | `test_real_model.py`; the join test removed | 010, 016, 193 |
+| 195 | code-evolution-with-a-model | add | `test_real_model.py`; the join test removed | 010, 016, 101, 193 |
 | 196 | the-old-task-of-code-evolution-goes | remove | `tests/examples/code_evolution_task.py` | 194, 195 |
 | 197 | the-tool-loop-example-is-a-class | add | `tool_loop/__init__.py`, `topology.py` | 006 |
 | 198 | the-tool-loop-without-a-model | add | `ci_configuration.py` | 014, 197 |
 | 199 | the-record-of-the-tool-loop | add | `records/ci_mode.record/` | 198 |
 | 200 | the-tool-loop-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 198 |
-| 201 | the-tool-loop-example-is-tested | add | `test_topology.py` | 197, 198 |
+| 201 | the-tool-loop-example-is-tested | add | `test_topology.py` | 101, 197, 198 |
 | 202 | the-tool-loop-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 010, 016, 200 |
 | 203 | the-tests-own-their-scripted-loop | retarget | `tests/support/tool_loop.py`, `test_tool_loop_declared.py` | 199, 201 |
 | 204 | the-name-map-of-the-old-tool-loop-goes | remove | `tests/golden/name_map_tool_loop_387.json` | 203 |
@@ -160,7 +160,7 @@ For the build order: card 203 changes files that eight tests outside the group u
 
 Files outside the group that a card changes: `tests/golden/name_map_tool_loop_387.json`, removed in card 204.
 
-`tests/support/recorded_events.py`, card 101 of the conversations group, reads events as their types. These tests do not use it, because the groups are built independently (S3) and they also read lifecycle events.
+`tests/support/recorded_events.py`, card 101 of the conversations group, reads the events of one type as that type. Cards 168, 169, 175, 176, 182, 183, 193, 195 and 201 use it, so 101 is built before them; it has no prerequisite. Cards 168, 169, 175, 182, 193 and 201 read lifecycle events with it, which are recorded under `recorded_kind(event_type)` and not under the name of the type. The tests read the frames themselves only for a sequence number, the order of events of two kinds, the last event and the input of a Trigger's firing.
 
 ## Probes
 
@@ -168,7 +168,7 @@ Each in the scratchpad, outside any copy of the tree (K3).
 
 - The library's tool loop and the old `code_evolution`, imported from this tree and run into temporary records. The three scripted replies gave `add` 5, `mul` 20 and "20". `qwen2.5:7b-instruct` gave 5, 20 and an answer that names 20, and in `code_evolution` four programs that passed. `llama3.2:1b` gave the tool a schema for a number and then a final answer of 126,066 bytes.
 - Jinja2: a template of the shape of `mutate.j2`.
-- The new files, read from the cards by a program into an empty folder with those of cards 006, 008, 010 and 016: ruff under the project's settings, ruff's format, the three codes of the pass, mypy strict over `examples/`, and `strip_comments.py --check`. All pass. The program wrote no card.
+- The new files, read from the cards by a program into an empty folder with those of cards 006, 008, 010, 016 and 101: ruff under the project's settings, ruff's format, the three codes of the pass, mypy strict over `examples/`, and `strip_comments.py --check`. All pass. The program wrote no card.
 - The templates, rendered there: each gives the text its card or test states.
 - The three old blocks of card 203 each stand once in their files; the new text passes ruff.
 

@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 101 (creates `recorded`)
 - 177, 178 (the class and its template)
 
 ## context_files
@@ -25,6 +26,7 @@ pass_kind: observation
 - `tests/examples/test_topology_pressure.py`, lines 176–221
 - `src/substrate/testing_support/time_budget.py`
 - `tests/support/trigger_firings.py`
+- `tests/support/recorded_events.py`, as card 101 creates it
 
 ## signal contract
 
@@ -62,11 +64,18 @@ pass_kind: observation
 import pytest
 
 from examples.prompts import prompt_environment
-from examples.recursive_decomposition import RecursiveDecomposition
+from examples.recursive_decomposition import (
+    DepthBudgetExceeded,
+    RecursiveDecomposition,
+    SolutionReached,
+    SubtaskProposed,
+)
 from substrate import all_divergences
-from substrate.event.kinds import PRODUCER_STARTED, RUN_FINALISED
+from substrate.event.kinds import RUN_FINALISED
+from substrate.event.lifecycle import ProducerStarted
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.time_budget import run_as_recorded
+from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 
@@ -80,10 +89,6 @@ def _decomposition(depth=2, fanout=2, depth_budget=4):
         depth_budget=depth_budget,
         deterministic=True,
     )
-
-
-def _payloads(events, kind):
-    return [event["payload"] for event in events if event["kind"] == kind]
 
 
 def _solver_depths(events):
@@ -107,30 +112,26 @@ async def test_one_trigger_starts_the_solvers_of_every_depth(tmp_path):
     events = await run_as_recorded(tmp_path, _decomposition)
 
     assert sorted(_solver_depths(events)) == [1, 1, 2, 2, 2, 2]
-    assert _payloads(events, "DepthBudgetExceeded") == []
+    assert recorded(tmp_path, DepthBudgetExceeded) == []
     assert events[-1]["kind"] == RUN_FINALISED
 
 
 async def test_a_subtask_names_the_one_it_was_cut_from(tmp_path):
-    events = await run_as_recorded(tmp_path, _decomposition)
+    await run_as_recorded(tmp_path, _decomposition)
 
-    proposed = _payloads(events, "SubtaskProposed")
-    first = {subtask["task_id"] for subtask in proposed if subtask["depth"] == 1}
-    assert [s["parent_task_id"] for s in proposed if s["depth"] == 1] == [None, None]
-    assert {s["parent_task_id"] for s in proposed if s["depth"] == 2} == first
+    proposed = recorded(tmp_path, SubtaskProposed)
+    first = {subtask.task_id for subtask in proposed if subtask.depth == 1}
+    assert [subtask.parent_task_id for subtask in proposed if subtask.depth == 1] == [None, None]
+    assert {subtask.parent_task_id for subtask in proposed if subtask.depth == 2} == first
 
 
 @pytest.mark.parametrize(("depth", "fanout"), [(1, 3), (2, 2), (3, 4)])
 async def test_every_subtask_of_the_last_depth_is_solved(tmp_path, depth, fanout):
-    events = await run_as_recorded(tmp_path, lambda: _decomposition(depth=depth, fanout=fanout))
+    await run_as_recorded(tmp_path, lambda: _decomposition(depth=depth, fanout=fanout))
 
-    solvers = [
-        payload
-        for payload in _payloads(events, PRODUCER_STARTED)
-        if payload["producer"]["kind"] == "solver"
-    ]
-    assert len(_payloads(events, "SolutionReached")) == fanout**depth
-    assert len(solvers) == sum(fanout**level for level in range(1, depth + 1))
+    started = [start.producer.kind for start in recorded(tmp_path, ProducerStarted)]
+    assert len(recorded(tmp_path, SolutionReached)) == fanout**depth
+    assert started.count("solver") == sum(fanout**level for level in range(1, depth + 1))
 
 
 @pytest.mark.parametrize("depth_budget", [1, 2])
@@ -139,11 +140,9 @@ async def test_a_recursion_past_its_budget_is_stopped_and_recorded(tmp_path, dep
         tmp_path, lambda: _decomposition(depth=9, depth_budget=depth_budget)
     )
 
-    exceeded = _payloads(events, "DepthBudgetExceeded")
+    exceeded = recorded(tmp_path, DepthBudgetExceeded)
     assert len(exceeded) == 2 ** (depth_budget + 1)
-    assert {(stop["depth"], stop["budget"]) for stop in exceeded} == {
-        (depth_budget + 1, depth_budget)
-    }
+    assert {(stop.depth, stop.budget) for stop in exceeded} == {(depth_budget + 1, depth_budget)}
     assert max(_solver_depths(events)) == depth_budget
     assert events[-1]["kind"] == RUN_FINALISED
 
@@ -180,7 +179,7 @@ async def test_two_runs_write_the_same_events(tmp_path):
 
 ## rules
 
-- 12: `run_as_recorded` and `firings` exist.
+- 12: `run_as_recorded` and `firings` exist; `recorded`, of card 101, reads the events.
 - 21: each test reads the record, as a reader of a run would. The names are read from the Topology's public parts.
 
 ## done criteria

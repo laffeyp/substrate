@@ -14,6 +14,7 @@ Two test files are created in `tests/examples/adversarial_pair/`: one runs the c
 ## prerequisites
 
 - 016 (creates `require_models`)
+- 101 (creates `recorded`)
 - 167 (creates the command)
 
 ## context_files
@@ -22,6 +23,7 @@ Two test files are created in `tests/examples/adversarial_pair/`: one runs the c
 - `../sdd-kit-3/AGENTS.md`
 - `examples/adversarial_pair/command_line.py`, as card 167 creates it
 - `tests/support/ollama_models.py`, as card 016 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 - `tests/examples/test_real_model_demos.py`, lines 224–245
 
 ## signal contract
@@ -58,16 +60,16 @@ Two test files are created in `tests/examples/adversarial_pair/`: one runs the c
 # Copyright (C) 2026 Peter Laffey
 """Tests that the command of the adversarial pair runs it for the attempts it is given."""
 
+from examples.adversarial_pair import Artifact
 from examples.adversarial_pair.command_line import main
-from substrate import read_record
+from tests.support.recorded_events import recorded
 
 
 def test_the_command_runs_the_attempts_it_is_given(tmp_path):
     exit_code = main(["--root", str(tmp_path), "--max-attempts", "1"])
 
-    artifacts = [event for event in read_record(tmp_path) if event["kind"] == "Artifact"]
     assert exit_code == 0
-    assert [artifact["payload"]["version"] for artifact in artifacts] == [0, 1]
+    assert [artifact.version for artifact in recorded(tmp_path, Artifact)] == [0, 1]
 ```
 
 **`tests/examples/adversarial_pair/test_real_model.py`**, the whole new file:
@@ -79,20 +81,16 @@ def test_the_command_runs_the_attempts_it_is_given(tmp_path):
 
 import pytest
 
-from examples.adversarial_pair import AdversarialPair
+from examples.adversarial_pair import AdversarialPair, Artifact, Challenge
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
-from substrate import read_record
-from substrate.event.kinds import INJECTION_APPLIED
+from substrate.event.lifecycle import InjectionApplied
 from tests.support.ollama_models import require_models
+from tests.support.recorded_events import recorded
 
 pytestmark = pytest.mark.realmodel
 
 _MODEL = "qwen2.5:7b-instruct"
-
-
-def _payloads(events, kind):
-    return [event["payload"] for event in events if event["kind"] == kind]
 
 
 @pytest.mark.timeout(180)
@@ -119,12 +117,11 @@ async def test_the_model_names_a_flaw_in_each_version_until_the_attempts_are_spe
 
     await pair.run(tmp_path)
 
-    events = list(read_record(tmp_path))
-    challenges = _payloads(events, "Challenge")
-    assert [artifact["version"] for artifact in _payloads(events, "Artifact")] == [0, 1, 2]
-    assert [challenge["version"] for challenge in challenges] == [0, 1, 2]
-    assert all(len(challenge["issue"]) > 15 for challenge in challenges)
-    assert len(_payloads(events, INJECTION_APPLIED)) == 3
+    challenges = recorded(tmp_path, Challenge)
+    assert [artifact.version for artifact in recorded(tmp_path, Artifact)] == [0, 1, 2]
+    assert [challenge.version for challenge in challenges] == [0, 1, 2]
+    assert all(len(challenge.issue) > 15 for challenge in challenges)
+    assert len(recorded(tmp_path, InjectionApplied)) == 3
 ```
 
 ### Content assertions

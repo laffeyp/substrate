@@ -15,6 +15,7 @@ pass_kind: observation
 
 - 010 (creates `model_responder`)
 - 016 (creates `require_models`)
+- 101 (creates `recorded`)
 - 193 (takes over the test of the old file)
 
 ## context_files
@@ -23,6 +24,7 @@ pass_kind: observation
 - `../sdd-kit-3/AGENTS.md`
 - `examples/code_evolution/topology.py`, as card 188 creates it
 - `tests/support/ollama_models.py`, as card 016 creates it
+- `tests/support/recorded_events.py`, as card 101 creates it
 - `tests/examples/code_evolution/test_code_evolution_join.py`
 - `tests/examples/code_evolution/test_topology.py`, as card 193 creates it
 
@@ -61,13 +63,13 @@ pass_kind: observation
 
 import pytest
 
-from examples.code_evolution import CodeEvolution
+from examples.code_evolution import CodeEvolution, Evolved, Genome
 from examples.code_evolution.selection import Selection
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
-from substrate import read_record
 from substrate.topologies.coding_flow.task import CodingTask
 from tests.support.ollama_models import require_models
+from tests.support.recorded_events import recorded
 
 pytestmark = pytest.mark.realmodel
 
@@ -87,10 +89,6 @@ _TASK = CodingTask(
 )
 
 
-def _payloads(events, kind):
-    return [event["payload"] for event in events if event["kind"] == kind]
-
-
 @pytest.mark.timeout(300)
 async def test_a_program_of_the_model_passes_the_gate_and_breeds(tmp_path):
     require_models(_MODEL)
@@ -104,11 +102,10 @@ async def test_a_program_of_the_model_passes_the_gate_and_breeds(tmp_path):
 
     await evolution.run(tmp_path)
 
-    events = list(read_record(tmp_path))
-    second = [genome for genome in _payloads(events, "Genome") if genome["gen"] == 2]
-    assert len(_payloads(events, "Evolved")) == 1
+    second = [genome for genome in recorded(tmp_path, Genome) if genome.gen == 2]
+    assert len(recorded(tmp_path, Evolved)) == 1
     assert second
-    assert all(genome["parent_ids"] for genome in second)
+    assert all(genome.parent_ids for genome in second)
 ```
 
 **`tests/examples/code_evolution/test_code_evolution_join.py`**: `git rm tests/examples/code_evolution/test_code_evolution_join.py`.
