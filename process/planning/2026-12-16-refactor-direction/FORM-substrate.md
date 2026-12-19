@@ -123,7 +123,6 @@ src/substrate/
     lifecycle_events.py
     payload_resolution.py
     run_result.py
-    subscription_index.py
   cli/
     utils.py
   conformance/
