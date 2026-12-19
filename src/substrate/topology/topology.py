@@ -11,6 +11,7 @@ from typing import Any
 
 import msgspec as _msgspec
 
+from ..bus import Bus
 from ..event import Event, Subscription as _Subscription
 from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved, recorded_kind
 from ..event.lifecycle import (
@@ -55,9 +56,6 @@ class Fragment:
         )
 
 
-# NOTE: here we see that the Topology is still not expressed as simply as possible. some of its
-# parts have been taken away from it, in a sense - the bus for example, should be here. It is part
-# of the topolgy, not part of the runtime.
 @_dc(frozen=True)
 class Topology:
     producers: tuple[_Producer[Any, Any], ...]
@@ -68,6 +66,7 @@ class Topology:
     termination: TerminationPolicy | None = None
     baseline: dict[str, Any] = _field(default_factory=dict)
     external: tuple[type[Any], ...] = ()
+    bus: Bus = _field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         kinds = [p.kind for p in self.producers]
@@ -96,6 +95,8 @@ class Topology:
                     raise ValueError(f"route {r.id}: no producer emits {k.__name__}")
         if not self.initial:
             raise ValueError("topology has no initial producer (nothing to do)")
+        bus = Bus(self.producers, self.views, self.triggers, self.routes)
+        object.__setattr__(self, "bus", bus)
 
     def as_fragment(self) -> Fragment:
         return Fragment(self.producers, self.views, self.triggers, self.routes)

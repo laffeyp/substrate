@@ -18,7 +18,6 @@ import msgspec
 from msgspec import UNSET
 from ulid import ULID
 
-from ..bus.open_bus import Message, OpenBus
 from ..bus.phase import RunPhase
 from ..bus.resolution import Emission, ExternalEmission
 from ..event import Event
@@ -42,11 +41,11 @@ from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
 from ..runtime.external_event import ExternalEvent
 from ..runtime.run_result import CURRENT_RUNTIME, RunResult, RunStatus
 from ..termination.terminator import Terminator
-from ..trigger.firing import Firing
 from ..utils import describe_error
 from .run_start import initial_start, restore_run
 
 if TYPE_CHECKING:
+    from ..bus.open_bus import Message, OpenBus
     from ..producer.producer import Body
     from .topology import Initial, Topology
 
@@ -249,22 +248,12 @@ class Runtime:
     ) -> _LiveRun:
         record = RecordWriter(self._record_root, fsync=self._fsync, resume=is_resumed)
         diagnostics = DiagnosticSidecar(self._record_root) if self._diagnostics else None
-        bus = OpenBus(
+        bus = topology.bus.open(
             record,
-            producers=topology.producers,
-            views=topology.views,
-            routes=topology.routes,
-            firings=[
-                Firing(
-                    trigger,
-                    record,
-                    budget_us=self._budget_us,
-                    hysteresis_k=self._hysteresis_k,
-                    diagnostics=diagnostics,
-                )
-                for trigger in topology.triggers
-            ],
             admission=self._admission,
+            budget_us=self._budget_us,
+            hysteresis_k=self._hysteresis_k,
+            diagnostics=diagnostics,
         )
         supervisor = ProducerSupervisor(topology.producers, bodies, bus)
         return _LiveRun(
