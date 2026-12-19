@@ -14,7 +14,7 @@ from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
 
@@ -22,14 +22,16 @@ from ..event.kinds import RUN_FINALISED, RUN_STARTED, recorded_kind
 from ..record.live import LiveRecord
 from ..runtime.execution import Runtime
 from ..runtime.run_result import RunStatus
-from ..topology.registration import Budget, Registrable
 from .exceptions import (
     EmbeddedRunFailed as EmbeddedRunFailed,
     EmbeddedRunFailedError,
     InnerRootRequired as InnerRootRequired,
     InnerRootRequiredError,
 )
-from .producer import Body, Producer
+from .producer import Body, Budget, Producer
+
+if TYPE_CHECKING:
+    from ..topology.topology import Topology
 
 ExportRule = tuple[type, Callable[[dict[str, Any]], Any]]
 
@@ -50,7 +52,7 @@ def _to_rule(rule: type | ExportRule) -> ExportRule:
 
 @dataclass(frozen=True)
 class EmbeddedSubstrate:
-    topology: Registrable
+    topology: Topology
     exports: Mapping[type, type | ExportRule] = field(default_factory=dict)
     default_export: type | ExportRule | None = None
     inner_poll_ms: int = 5
@@ -98,7 +100,7 @@ class Embedded[In, Out](Producer[In, Out]):
     @classmethod
     def of(
         cls,
-        topology: Registrable,
+        topology: Topology,
         emits: tuple[type[Out], ...],
         *,
         exports: Mapping[type, type | ExportRule] | None = None,
@@ -128,7 +130,7 @@ class Embedded[In, Out](Producer[In, Out]):
 
 
 def embedded_substrate(
-    topology: Registrable,
+    topology: Topology,
     *,
     exports: Mapping[type, type | ExportRule] | None = None,
     default_export: type | ExportRule | None = None,
