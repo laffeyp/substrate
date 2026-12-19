@@ -1,22 +1,23 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Producer part: the declaration, its body types, and the shapes the runtime drives."""
+"""The Producer part: the declaration, its body, its Budget, and its errors."""
 
-from .definition import (
-    Body,
-    EmbeddedShape,
-    Producer,
-    ProducerKind,
-    ProducerShape,
+from .exceptions import (
+    EmbeddedRunFailed,
+    EmbeddedRunFailedError,
+    InnerRootRequired,
+    InnerRootRequiredError,
 )
-from .exceptions import EmbeddedRunFailed, InnerRootRequired
+from .producer import Body, Budget, Cap, Producer, ProducerKind
 
 __all__ = [
     "Producer",
     "Body",
-    "EmbeddedShape",
+    "Budget",
+    "Cap",
     "ProducerKind",
-    "ProducerShape",
     "EmbeddedRunFailed",
+    "EmbeddedRunFailedError",
     "InnerRootRequired",
+    "InnerRootRequiredError",
 ]
