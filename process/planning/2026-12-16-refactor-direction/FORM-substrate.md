@@ -59,6 +59,7 @@ src/substrate/
     dispatch.py
     exceptions.py
     phase.py
+    resolution.py
   view/
     __init__.py
     definition.py
