@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
@@ -16,9 +18,17 @@ from ..event.kinds import (
     PRODUCER_COMPLETED,
     PRODUCER_FAILED,
     PRODUCER_STARTED,
+    recorded_kind,
 )
+from ..event.lifecycle import (
+    ProducerCancelled,
+    ProducerCompleted,
+    ProducerFailed,
+    ProducerStarted,
+)
+from ..producer.producer import Producer
 from ..utils import kebab
-from .definition import View, ViewName
+from .view import View, ViewName
 
 
 class BufferView:
@@ -107,10 +117,85 @@ class StartedCompletedCounts:
         return MappingProxyType({"started": dict(self._started), "ended": dict(self._ended)})
 
 
+@dataclass(frozen=True)
+class InstanceCounts:
+    started: Counter[str] = field(default_factory=Counter)
+    ended: Counter[str] = field(default_factory=Counter)
+
+
+def _view_name(derived: str, pinned: StrEnum | None) -> ViewName:
+    return ViewName(derived if pinned is None else pinned.value)
+
+
+def _append_payload(payloads: list[Any], event: Event) -> list[Any]:
+    payloads.append(event.payload)
+    return payloads
+
+
+def _append_event(events: list[Event], event: Event) -> list[Event]:
+    events.append(event)
+    return events
+
+
+def _count_instance(counts: InstanceCounts, event: Event) -> InstanceCounts:
+    instance = Counter([msgspec.to_builtins(event.payload)["producer"]["kind"]])
+    if event.kind == PRODUCER_STARTED:
+        return replace(counts, started=counts.started + instance)
+    return replace(counts, ended=counts.ended + instance)
+
+
 def kind_buffer[E: msgspec.Struct](of: type[E], name: StrEnum | None = None) -> View[tuple[E, ...]]:
-    nm = ViewName(name.value if name is not None else f"kind-buffer-{kebab(of.__name__)}")
     return View(
-        nm,
-        lambda: KindBuffer(of.__name__),
-        lambda raw: msgspec.convert(raw, tuple[of, ...]),  # type: ignore[valid-type]
+        _view_name(f"kind-buffer-{kebab(of.__name__)}", name),
+        list,
+        lambda payloads: msgspec.convert(payloads, tuple[of, ...]),  # type: ignore[valid-type]
+        on=of,
+        fold=_append_payload,
+    )
+
+
+def kind_count(of: type[msgspec.Struct], name: StrEnum | None = None) -> View[int]:
+    return View(
+        _view_name(f"kind-count-{kebab(of.__name__)}", name),
+        int,
+        int,
+        on=of,
+        fold=lambda count, _event: count + 1,
+    )
+
+
+def kind_latest[E: msgspec.Struct](of: type[E], name: StrEnum | None = None) -> View[E | None]:
+    return View(
+        _view_name(f"kind-latest-{kebab(of.__name__)}", name),
+        lambda: None,
+        lambda payload: None if payload is None else msgspec.convert(payload, of),
+        on=of,
+        fold=lambda _previous, event: event.payload,
+    )
+
+
+def producer_buffer[In, Out](
+    producer: Producer[In, Out], name: StrEnum | None = None
+) -> View[tuple[Out, ...]]:
+    emitted = {recorded_kind(event_type): event_type for event_type in producer.emits}
+
+    def decode(events: list[Event]) -> tuple[Out, ...]:
+        return tuple(msgspec.convert(event.payload, emitted[event.kind]) for event in events)
+
+    return View(
+        _view_name(f"producer-buffer-{producer.kind}", name),
+        list,
+        decode,
+        on=producer,
+        fold=_append_event,
+    )
+
+
+def started_completed_counts(name: StrEnum | None = None) -> View[InstanceCounts]:
+    return View(
+        _view_name("started-completed-counts", name),
+        InstanceCounts,
+        lambda counts: counts,
+        on=(ProducerStarted, ProducerCompleted, ProducerFailed, ProducerCancelled),
+        fold=_count_instance,
     )
