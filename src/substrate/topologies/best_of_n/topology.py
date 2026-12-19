@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The best-of-N loop as a Fragment: N drafts, a caller's validator, and a judge per round."""
+"""The best-of-N loop as a Topology to include: N drafts, a validator, and a judge per round."""
 
 from __future__ import annotations
 
@@ -8,15 +8,13 @@ from collections.abc import AsyncIterator, Callable
 from enum import StrEnum
 from typing import Any
 
-from substrate.trigger import PerEvent
-from substrate.view.standard import KindBuffer
 from ...models.model_call import ModelUsage
-from ...trigger.context import Ctx
-from ...trigger import Trigger
-from ...topology.definition import Fragment
-from ...producer.definition import Producer
-from ...view.definition import View, ViewName
+from ...predicate.predicate import Predicate
+from ...producer.producer import Producer
 from ...topology.join import Join
+from ...topology.topology import Topology
+from ...trigger import Ctx, PerEvent, Trigger
+from ...view.standard import kind_buffer
 from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
 
 _Body = Callable[[Any], AsyncIterator[Any]]
@@ -35,11 +33,11 @@ class _Trig(StrEnum):
     JUDGE = "judge"
 
 
-VERDICTS: View[tuple[dict[str, Any], ...]] = View(
-    ViewName("verdicts"),
-    lambda: KindBuffer("Verdict"),
-    lambda raw: tuple(raw),
-)
+class _ViewName(StrEnum):
+    VERDICTS = "verdicts"
+
+
+VERDICTS = kind_buffer(Verdict, _ViewName.VERDICTS)
 
 
 def _round_done(n: int) -> Join:
@@ -76,7 +74,7 @@ def _select_first_judge_body(n: int, max_rounds: int) -> _Body:
     return judge
 
 
-def best_of_n_fragment(
+def best_of_n_topology(
     *,
     n: int,
     max_rounds: int,
@@ -87,7 +85,7 @@ def best_of_n_fragment(
     judge_emits: tuple[type[Any], ...] = (Solved, Draft, Exhausted),
     deterministic: bool = False,
     draft_input_extra: Callable[[Ctx[Draft]], dict[str, Any]] | None = None,
-) -> Fragment:
+) -> Topology:
     seeder: Producer[Any, Any] = Producer(
         _seeder_body(n), (Draft,), name=_Kind.SEEDER, deterministic=deterministic
     )
@@ -136,7 +134,7 @@ def best_of_n_fragment(
     judge_trigger: Trigger[Verdict, Any] = Trigger(
         on=Verdict,
         start=judge,
-        when=round_done.ready,
+        when=Predicate(round_done.ready),
         input=lambda c: {
             "round": c.event.round,
             "verdicts": round_done.group(c),
@@ -144,8 +142,11 @@ def best_of_n_fragment(
         policy=PerEvent(),
         name=_Trig.JUDGE,
     )
-    return Fragment(
+    return Topology(
         producers=(seeder, drafter, validator, judge),
         views=(VERDICTS,),
         triggers=(draft, validate, judge_trigger),
     )
+
+
+best_of_n_fragment = best_of_n_topology
