@@ -64,7 +64,6 @@ class Firing:
         self._predicate_violations: dict[int, int] = {}
         self._trigger_match_count: dict[int, int] = {}
         self._trigger_last_fired_match: dict[int, int] = {}
-        self._fired: set[int] = set()
         self._seen: dict[int, set[bytes]] = {}
 
     @property
@@ -123,7 +122,7 @@ class Firing:
                     continue
             try:
                 do_fire, firing_key = trigger.policy.admit(
-                    event, event.seq, self._fired, self._seen, index
+                    event, self._seen.setdefault(index, set())
                 )
             except Exception as exception:  # noqa: BLE001 — user code (View, Route, Predicate, policy, input builder) raising is recorded per §6.3, never a writer crash
                 self._append_control(

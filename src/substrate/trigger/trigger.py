@@ -34,52 +34,27 @@ Cooldown = Logical | WallClock
 
 
 class Once(Struct, frozen=True):
-    def admit(
-        self,
-        event: Event,
-        append_index: int,
-        fired: set[int],
-        seen: dict[int, set[bytes]],
-        idx: int,
-    ) -> tuple[bool, Any]:
-        if idx in fired:
+    def admit(self, event: Event, seen: set[bytes]) -> tuple[bool, Any]:
+        if seen:
             return False, None
-        fired.add(idx)
+        seen.add(canonical_bytes(None))
         return True, None
 
 
 class PerEvent:
-    def admit(
-        self,
-        event: Event,
-        append_index: int,
-        fired: set[int],
-        seen: dict[int, set[bytes]],
-        idx: int,
-    ) -> tuple[bool, Any]:
+    def admit(self, event: Event, seen: set[bytes]) -> tuple[bool, Any]:
         return True, None
 
 
 class PerKey(Struct, frozen=True):
     fn: Callable[[Event], Any]
 
-    def admit(
-        self,
-        event: Event,
-        append_index: int,
-        fired: set[int],
-        seen: dict[int, set[bytes]],
-        idx: int,
-    ) -> tuple[bool, Any]:
+    def admit(self, event: Event, seen: set[bytes]) -> tuple[bool, Any]:
         key = self.fn(event)
         canonical = canonical_bytes(key)
-        seen_keys = seen.get(idx)
-        if seen_keys is None:
-            seen_keys = set()
-            seen[idx] = seen_keys
-        if canonical in seen_keys:
+        if canonical in seen:
             return False, None
-        seen_keys.add(canonical)
+        seen.add(canonical)
         return True, key
 
 
@@ -87,14 +62,7 @@ class WhileTrue:
     def __init__(self, cooldown: Cooldown | None = None) -> None:
         self.cooldown = cooldown or Logical(0)
 
-    def admit(
-        self,
-        event: Event,
-        append_index: int,
-        fired: set[int],
-        seen: dict[int, set[bytes]],
-        idx: int,
-    ) -> tuple[bool, Any]:
+    def admit(self, event: Event, seen: set[bytes]) -> tuple[bool, Any]:
         return True, None
 
 
@@ -119,6 +87,16 @@ class Trigger[E, In]:
     @property
     def kinds(self) -> frozenset[str]:
         return recorded_kinds(self.event_types)
+
+    @property
+    def firing_policy(self) -> FiringPolicy:
+        return self.policy or PerEvent()
+
+    @property
+    def effective_cooldown(self) -> Cooldown:
+        if self.cooldown is not None:
+            return self.cooldown
+        return self.policy.cooldown if isinstance(self.policy, WhileTrue) else Logical()
 
     @property
     def id(self) -> TriggerId:
