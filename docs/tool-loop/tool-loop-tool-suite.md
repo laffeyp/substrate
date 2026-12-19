@@ -83,7 +83,7 @@ therefore about *determinism* — what can go into the byte-reproducible CI reco
 
 The CI demo uses PURE (byte-reproducible record). A real agent passes
 `FULL_SUITE` and runs it with full autonomy. The substrate-native `delegate` /
-`run_topology` tool — a tool whose execution is an `embedded_substrate`, the
+`run_topology` tool — a tool whose execution is a run of another topology, the
 "substrate as a tool" doc — is a future addition.
 
 ## Next (not yet built)

@@ -33,16 +33,23 @@ change. What changes is the *join*: instead of re-firing the model on each `Tool
 until all N for this turn have landed, then fire once with the full batch.
 
 ```python
-b.view("pending", api.KindCount("ToolCall"))     # calls issued this turn
-b.view("done", api.KindCount("ToolResult"))      # results in this turn
-b.trigger(
-    "continue",
-    subscription=api.Subscription(kinds=frozenset({"ToolResult"})),
-    # fire the model once, when the last result of the turn lands
-    predicate=lambda ctx: ctx.views["done"].value() == ctx.views["pending"].value(),
-    starts="model",
-    input_builder=lambda ctx: {"results": list(ctx.views["results"].value()), ...},
-    policy=api.Once(),   # one continuation per completed batch
+from substrate import Predicate, Trigger, kind_buffer, kind_count
+from substrate.topologies.tool_loop.events import ToolCall, ToolResult
+
+calls = kind_count(ToolCall)          # calls issued so far
+answered = kind_count(ToolResult)     # results in so far
+results = kind_buffer(ToolResult)
+
+
+def batch_is_in(c) -> bool:
+    return c[answered] == c[calls]    # true when the last result of the turn lands
+
+
+continue_loop = Trigger(
+    on=ToolResult,
+    start=model,
+    when=Predicate(batch_is_in),
+    input=lambda c: {"step": c.event.step + 1, "results": c[results], "final": False},
 )
 ```
 
@@ -62,20 +69,19 @@ is a checkpoint: pause for human review before the irreversible step. In Substra
 first-class run state on the log, not an out-of-band prompt.
 
 Flag a tool as gated. When a `ToolCall` to a gated tool lands with no matching `Approval` yet,
-the run pauses; an external `ApprovalGranted` event (supplied from outside the run,
-`producer=null`) resumes it and the tool runs.
+the run pauses; an `ApprovalGranted` event from outside the run, which an input Producer brings
+in, resumes it and the tool runs.
 
 ```python
-b.termination(
-    api.any_of(
-        api.pause_await_input(
-            lambda ctx: _has_gated_call_without_approval(ctx),
-            resume_condition="ApprovalGranted",
-        ),
-        api.threshold_count("FinalAnswer", 1),
-        api.quiescence_with_watchdog(seconds=60),
-    )
+from substrate import any_of, input_producer, pause_await_input, quiescence, threshold_count
+
+approvals = input_producer(ApprovalGranted)    # among the Topology's producers
+termination = any_of(
+    pause_await_input(has_gated_call_without_approval, resume_condition="ApprovalGranted"),
+    threshold_count("FinalAnswer", 1),
+    quiescence(),
 )
+# later: await topology.resume(record_root, Initial(approvals, ApprovalGranted(call_id=...)))
 ```
 
 This is the same mechanism R-2 uses to pause on `RetryExhausted` and resume on an operator
