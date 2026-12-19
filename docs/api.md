@@ -32,7 +32,7 @@ A frozen arrangement of the parts: which Producers run, the Views, Triggers and 
 
 `includes` takes other Topologies and adds their Producers, Views, Triggers, Routes and external types to this one; their initial Producers, policy and baseline are left out. `namespaced(member)` returns a copy to include, with the enum member's value before the name of every Producer, View, Trigger, Route and Slot and with the same three left out, so that two copies can be included in one.
 
-The constructor refuses two Producers that derive one kind, and two Triggers or Routes that derive one id. A Topology with an initial Producer is refused also for a Trigger that starts an undeclared Producer, and for a Trigger or Route on an event no Producer emits. One without an initial Producer is a part for another to include; `validate()`, which every run calls, refuses it with a `RegistrationError`.
+The constructor refuses two Producers that derive one kind, and two Triggers or Routes that derive one id. A Topology with an initial Producer is refused also for a Trigger that starts an undeclared Producer, and for a Trigger or Route on an event no Producer emits. The run itself emits the lifecycle events, such as `ProducerFailed`, so a Trigger or Route may be on one of those in any Topology. One without an initial Producer is a part for another to include; `validate()`, which every run calls, refuses it with a `RegistrationError`.
 
 `bodies_for_run()` gives the body of each Producer by its kind, and `manifest(bodies)` the `TopologyManifest` that a run records in `RunStarted`. A test reads the parts themselves: `topology.producers`, `topology.triggers` and the rest, and fires a Trigger with its own `when` and `input`.
 

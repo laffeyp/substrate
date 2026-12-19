@@ -56,7 +56,7 @@ It prints `finalised runs/first`. That directory is a **run record** — the log
 What you declared:
 
 - `Producer(body, emits)` declares a Producer. `emits` is the tuple of Struct classes the body may yield. The kind on the record derives from the body's function name: `counter`. `schema_version` (default 1), `deterministic`, and `budget` are optional fields.
-- `Topology(producers=..., views=..., triggers=..., routes=..., initial=..., termination=...)` is a frozen dataclass. Its constructor refuses a malformed topology before any run: two Producers deriving one kind, a Trigger starting a Producer not in `producers`, a Trigger or Route on a kind no Producer emits. One without `initial` is a part for another topology to include, and cannot be run.
+- `Topology(producers=..., views=..., triggers=..., routes=..., initial=..., termination=...)` is a frozen dataclass. Its constructor refuses a malformed topology before any run: two Producers deriving one kind, a Trigger starting a Producer not in `producers`, a Trigger or Route on a kind that neither a Producer nor the run itself emits. One without `initial` is a part for another topology to include, and cannot be run.
 - Every event schema is `frozen=True`. Producer inputs are isolated differently: each Producer receives its own copy of its recorded input, decoded from the record's bytes (F-PROD-3, amended 2026-10-09).
 - `Initial(producer, input)` starts one Producer at run open.
 - `topology.run(record_root)` runs it into a fresh record. The declaration holds no run state, so one value runs many times.
