@@ -16,7 +16,7 @@ substrate conformance
 
 ## All the parts
 
-A **topology** is a typed declaration of which computations run and what connects them. A factory function returns that declaration; `TopologyBuilder` is an incremental way to construct the same object. One `Runtime` runs it. The declaration is built from the following ideas.
+A **topology** is a typed declaration of which computations run and what connects them. It is a class that extends `Topology`, or a `Topology` called with its parts. It holds every part, the Bus included, and runs itself: `await topology.run(record_root)`. The declaration is built from the following ideas.
 
 A **Producer** takes typed input and yields typed output. The runtime treats it as opaque — it sees the input, the output, and nothing between.
 
@@ -127,7 +127,7 @@ scripts/ci_local.sh
 
 ## Layout
 
-`src/substrate/` is the installed library. Its primitives, `topology/`, `runtime/` and `record/` form the computation core; `models/`, `tools/`, `topologies/` and `examples/` are named consumers/adapters around it. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-18-substrate-r6.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
+`src/substrate/` is the installed library. Its primitives, `topology/` and `record/` form the computation core; `runtime/` holds deprecated paths; `models/`, `tools/`, `topologies/` and `examples/` are named consumers/adapters around it. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-18-substrate-r6.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
 
 | Spec | Path |
 |---|---|

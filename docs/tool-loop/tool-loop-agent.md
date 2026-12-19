@@ -91,7 +91,7 @@ The agent is the `tool_loop` topology with a real model's step and the file and 
 ```python
 import asyncio
 from pathlib import Path
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate.models.ollama.responder import OllamaResponder
 from substrate.topologies.tool_loop.model_step import model_step
 from substrate.topologies.tool_loop.topology import tool_loop_topology
@@ -112,14 +112,13 @@ async def main() -> None:
         f"Create a file at {workdir / 'out.txt'} containing exactly: substrate works. "
         "Use write_file, then give a one-line final answer."
     )
-    result = await Runtime(record).run(
-        tool_loop_topology(
-            model_step=model_step(OllamaResponder("qwen2.5-coder:7b"), tools, task),
-            tools=tools,
-            deterministic=False,         # the tools touch the host, so a run cannot be repeated
-            max_steps=6,
-        )
+    agent = tool_loop_topology(
+        model_step=model_step(OllamaResponder("qwen2.5-coder:7b"), tools, task),
+        tools=tools,
+        deterministic=False,             # the tools touch the host, so a run cannot be repeated
+        max_steps=6,
     )
+    result = await agent.run(record)
     print("status:", result.status)
     for e in read_record(record):
         if e["kind"] in ("ToolCall", "ToolResult", "FinalAnswer"):
