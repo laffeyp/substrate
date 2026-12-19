@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A Producer that runs an inner Runtime at its own record root and yields the exported events."""
+"""The deprecated form of `topology_producer`: a Producer that runs an inner Runtime."""
 
-# NOTE: This seems like an idea that's also over complicated. The comment above has a lot of detail
-# for something that's like very simple... That tells me that this inner and outer distinction is
-# probably not necessary. It probably just follows from the core substrate ideas... or could be made
-# much simpler.
 from __future__ import annotations
 
 import asyncio
