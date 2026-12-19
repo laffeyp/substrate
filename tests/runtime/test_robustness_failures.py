@@ -4,7 +4,6 @@
 
 import pytest
 
-from substrate.event import Subscription
 from substrate.exceptions import RegistrationError
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
@@ -44,10 +43,10 @@ async def test_view_failure_midcascade_appends_nothing_after_terminal(tmp_path):
     assert [e["seq"] for e in envs] == list(range(len(envs)))
 
 
-def test_empty_view_subscription_rejected():
+def test_a_view_that_listens_to_nothing_is_refused():
     class Empty:
-        deterministic = True
-        subscription = Subscription()
+        kinds = frozenset()
+        producers = frozenset()
 
         def update(self, event):
             pass
@@ -60,7 +59,8 @@ def test_empty_view_subscription_rejected():
         views=(View(ViewName("empty"), Empty, lambda raw: raw),),
         initial=(Initial(count_three_producer, None),),
     )
-    with pytest.raises(RegistrationError, match="subscription is empty"):
+
+    with pytest.raises(RegistrationError, match='view "empty" listens to nothing'):
         topology.validate()
 
 

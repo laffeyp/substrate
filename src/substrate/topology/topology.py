@@ -154,17 +154,19 @@ class Topology:
         for view in self.views:
             if not view.kinds and not view.producers:
                 raise RegistrationError(
-                    f'view "{view.wire_name}": subscription is empty; subscribe to a kind/producer '
-                    f"(both empty is never an implicit subscribe-to-everything)."
+                    f'view "{view.wire_name}" listens to nothing; '
+                    f"give its `on` an event type or a Producer."
                 )
         for trigger in self.triggers:
             if not trigger.kinds:
                 raise RegistrationError(
-                    f'trigger "{trigger.id}": subscription is empty; subscribe to a kind/producer.'
+                    f'trigger "{trigger.id}" listens to nothing; give its `on` an event type.'
                 )
         for route in self.routes:
             if not route.kinds:
-                raise RegistrationError(f'route "{route.id}": subscription is empty.')
+                raise RegistrationError(
+                    f'route "{route.id}" listens to nothing; give its `on` an event type.'
+                )
         for initial in self.initial:
             self.refuse_undeclared(initial)
 
