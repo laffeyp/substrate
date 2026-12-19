@@ -13,7 +13,13 @@ from typing import Any, Unpack
 import msgspec as _msgspec
 
 from ..bus import Bus
-from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved
+from ..event.kinds import (
+    LIFECYCLE_KINDS,
+    RESERVED_PREFIX,
+    is_reserved as _is_reserved,
+    recorded_kind,
+    recorded_kinds,
+)
 from ..event.lifecycle import (
     Fingerprint,
     ProducerKindManifest,
@@ -89,21 +95,19 @@ class Topology:
         object.__setattr__(self, "bus", bus)
 
     def _refuse_unconnected(self) -> None:
-        emitted = {e.__name__ for p in self.producers for e in p.emits}
-        emitted |= {x.__name__ for x in self.external}
-        for t in self.triggers:
-            if t.start not in self.producers:
-                raise ValueError(f"trigger {t.id}: starts undeclared producer {t.start.kind}")
-            for k in t.event_types:
-                if k.__name__ not in emitted:
-                    raise ValueError(
-                        f"trigger {t.id}: no producer emits {k.__name__} "
-                        f"(declare it in Topology(external=...) if it arrives from outside)"
-                    )
-        for r in self.routes:
-            for k in r.event_types:
-                if k.__name__ not in emitted:
-                    raise ValueError(f"route {r.id}: no producer emits {k.__name__}")
+        emitted = self._emitted_kinds()
+        for trigger in self.triggers:
+            if trigger.start not in self.producers:
+                raise ValueError(
+                    f"trigger {trigger.id}: starts undeclared producer {trigger.start.kind}"
+                )
+            _refuse_unless_emitted(f"trigger {trigger.id}", trigger.event_types, emitted)
+        for route in self.routes:
+            _refuse_unless_emitted(f"route {route.id}", route.event_types, emitted)
+
+    def _emitted_kinds(self) -> frozenset[str]:
+        declared = [event_type for producer in self.producers for event_type in producer.emits]
+        return recorded_kinds((*declared, *self.external)).union(LIFECYCLE_KINDS)
 
     async def run(
         self,
@@ -252,6 +256,17 @@ def _build_body(producer: _Producer[Any, Any]) -> Body[Any, Any]:
             f'producer_kind "{producer.kind}": its factory raised when built ({_describe_error(exc)}); a factory '
             "returns the Producer's start callable and must build without side effects"
         ) from exc
+
+
+def _refuse_unless_emitted(
+    listener: str, event_types: tuple[type[Any], ...], emitted: frozenset[str]
+) -> None:
+    for event_type in event_types:
+        if recorded_kind(event_type) not in emitted:
+            raise ValueError(
+                f"{listener}: no producer emits {event_type.__name__} "
+                f"(declare an input_producer for it if it arrives from outside)"
+            )
 
 
 def _refuse_unless_event_schema(kind: str, schema: type[Any]) -> None:

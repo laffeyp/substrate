@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests what `Topology.validate` refuses before a run, and the bodies a run is given."""
+"""Tests what a Topology accepts and refuses before a run, and the bodies a run is given."""
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
 import pytest
-from msgspec import Struct
+from msgspec import Struct, defstruct
 
 from substrate.event import Subscription
+from substrate.event.lifecycle import ProducerFailed
 from substrate.exceptions import RegistrationError
 from substrate.producer.producer import Producer
 from substrate.route import Route, Slot
@@ -72,6 +73,24 @@ def test_a_topology_a_run_can_drive_is_not_refused() -> None:
 def test_a_topology_no_run_can_drive_is_refused(topology: Topology, message: str) -> None:
     with pytest.raises(RegistrationError, match=message):
         topology.validate()
+
+
+@pytest.mark.parametrize(
+    "listeners",
+    [
+        {"triggers": (Trigger(ProducerFailed, _WRITER, lambda context: None),)},
+        {"routes": (Route(ProducerFailed, Slot(str), lambda failed: failed.error),)},
+    ],
+)
+def test_a_part_may_listen_to_an_event_the_run_emits(listeners: Any) -> None:
+    _topology(**listeners).validate()
+
+
+def test_an_event_that_only_shares_the_name_of_a_lifecycle_event_is_refused() -> None:
+    namesake = defstruct("ProducerFailed", [("error", str)], frozen=True)
+
+    with pytest.raises(ValueError, match="no producer emits ProducerFailed"):
+        _topology(triggers=(Trigger(namesake, _WRITER, lambda context: None),))
 
 
 def test_each_run_gets_its_own_body_of_a_producer_with_state() -> None:
