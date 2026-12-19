@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 from msgspec import Struct, defstruct
 
-from substrate.event import Subscription
 from substrate.event.lifecycle import ProducerFailed
 from substrate.exceptions import RegistrationError
 from substrate.producer.producer import Producer
@@ -33,8 +32,8 @@ class Reserved(StrEnum):
 
 @dataclass
 class _DeafProjection:
-    subscription: Subscription = Subscription()
-    deterministic: bool = True
+    kinds: frozenset[str] = frozenset()
+    producers: frozenset[str] = frozenset()
 
     def value(self) -> None:
         return None

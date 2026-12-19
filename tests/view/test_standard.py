@@ -83,7 +83,7 @@ def test_a_producer_buffer_gives_each_event_its_own_type():
 
 
 def test_a_producer_buffer_listens_to_the_producer():
-    assert producer_buffer(_WRITER).subscription.producers == {"writer"}
+    assert producer_buffer(_WRITER).producers == {"writer"}
 
 
 def test_started_and_ended_instances_are_counted_by_producer_kind():
