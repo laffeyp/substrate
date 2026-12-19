@@ -107,7 +107,7 @@ def test_repeated_builds_snapshot_pieces_and_baseline(direct: Topology) -> None:
     assert TopologyBuilder is PackageTopologyBuilder
     builder = _builder(direct)
     assert not hasattr(builder, "run")
-    assert not hasattr(builder, "to_registration")
+    assert not hasattr(builder, "validate")
 
     baseline = dict(direct.baseline)
     assert builder.set_baseline(MappingProxyType(baseline)) is builder
