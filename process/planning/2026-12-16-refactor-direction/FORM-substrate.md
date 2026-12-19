@@ -134,7 +134,7 @@ The tree above changes only in the commit that changes the code.
 
 Each line is changed by the card that makes the change.
 
-- Added: `producer/error_to_event.py`, which holds `on_failure`. `producer/failure.py` becomes its old path, until pass 6.
+- Added: `producer/error_to_event.py`, which holds `on_failure`. `producer/failure.py` becomes its old path, until pass 6. In `pyproject.toml` the new name takes the place of the old in the layers and in the `forbidden` contracts, because two modules of one layer may not import each other.
 - Removed: `examples/conversation/instruments/exceptions.py`. Of `src/substrate/examples/` there remain `__init__.py`, `best_of_n_verified.py`, `fanout_review.py`, `research_sweep.py`, `manifests/` and `templates/`, unchanged but for the face, until pass 5.
 
 ## The examples
@@ -182,13 +182,14 @@ Every folder but `conversation/` is one example and holds:
   records/               one <configuration>.record for each CI configuration; the first is ci_mode.record
 ```
 
-A `topology.py` that holds more than one decision is cut into modules named for what each holds (rule 11), and the deck names them. `game_of_life/records/` has `ci_mode.record` (the blinker) and `glider.record`; `natural_conversation/records/` has `ci_mode.record` (with its instruments) and `bare.record` (without).
+A `topology.py` that holds more than one decision is cut into modules named for what each holds (rule 11), and the deck names them. `game_of_life/records/` has `ci_mode.record` (the blinker) and `glider.record`; `natural_conversation/records/` has `ci_mode.record` (with its instruments) and `bare.record` (without); `code_synthesis/records/` has `ci_mode.record` and `ci_mode_inner.record`, the record of the Topology it runs inside.
 
 `conversation/` is the engine that `debate/`, `intel_asymmetry/`, `natural_conversation/` and `prisoners_dilemma/` configure. It is not run, but for the score of a record:
 
 ```
 conversation/
   __init__.py
+  events.py              Turn and the engine's other events, which the instruments also read
   topology.py
   score.py
   templates/             the turn templates the four share
@@ -201,17 +202,19 @@ conversation/
     scoring.py
 ```
 
-- `command_line.py`, at the top, holds the parent parser of the flags every example shares and the run of a Topology into a record. `responders.py` turns the name given to `--model` into a Responder. `prompts.py` makes the Jinja2 environment of one example's `templates/`.
+- `command_line.py`, at the top, holds the parent parser of the flags every example shares and the run of a Topology into a record. `responders.py` turns the name given to `--model` into a Responder. `prompts.py` makes the Jinja2 environment of one example's `templates/`; for the four conversation examples it reads `conversation/templates/` as well.
 - An example imports `substrate` and the modules above. It imports no other example, but for `conversation/`, and no `substrate.cli`.
-- Only `command_line.py` and `ci_configuration.py` read files, run programs or choose a model. A `topology.py` is handed what it needs (rule 18).
+- Files, programs and the choice of a model stay at the edge (rule 18): in `command_line.py`, `ci_configuration.py`, `responders.py`, `prompts.py` and `conversation/score.py`. A `topology.py` is handed what it needs. One Producer runs a program, because that is its work: the evaluator of `code_evolution/`, which runs the gate.
+- Jinja2 is in the optional extra `examples`, as the plan says, and in `dev`, which every check installs.
+- `examples/` is checked as the library is: ruff, mypy, the import contracts, the structure test and the commit hook all read it, and the source distribution holds it.
 - The tests are `tests/examples/<name>/test_<what>.py`.
 
 ## Package faces (rule 5)
 
 - Every `__init__.py` imports its package's public names and lists them in `__all__`. It names what code outside the package imports, the types those names take or return, and the package's own errors. What only the package or its tests use is left out (rule 11).
-- `examples/`, `examples/tool_loop/` and `testing_support/` are collections of independent modules: `__all__` lists the modules, and none is imported.
+- `examples/`, in the package and at the top level, and `testing_support/` are collections of independent modules: `__all__` lists the modules, and none is imported.
 - A face leaves out a name that one of its own modules bears: `replay` in `record/`, `model_step` and `tool_runner` in `topologies/tool_loop/`.
-- `producer/__init__.py` does not name `embedded`, `topology_producer`, `failure` or `input_producer`. The first three stand above the parts in the layers, and the first two would load the record for every module that needs only `Producer`. All four are reached by their module paths, and the public names among them from `substrate`.
+- `producer/__init__.py` does not name `embedded`, `topology_producer`, `error_to_event` or `input_producer`. The first three stand above the parts in the layers, and the first two would load the record for every module that needs only `Producer`. All four are reached by their module paths, and the public names among them from `substrate`.
 - A module that is only run with `python -m` is a command, and no face names it.
 - No `__init__.py` defines a topology.
 
@@ -229,7 +232,7 @@ conversation/
 
 ## Layers
 
-The `layers` contract in `pyproject.toml` is the statement of them, and `lint-imports` checks it. From the top: the command line; the conformance suite; the record's projections and replay; the helpers built on the parts (`embedded`, `topology_producer`, `failure`, `join`, `recipes`, `standard`) with `installation.home` and `evaluation.assay_format`; the parts, the record and the run; and the three shared modules. The `forbidden` contracts beside it keep adapters, topologies, examples and tests out of the library, and files, networks and clocks out of the parts that only declare.
+The `layers` contract in `pyproject.toml` is the statement of them, and `lint-imports` checks it. From the top: the command line; the conformance suite; the record's projections and replay; the helpers built on the parts (`embedded`, `topology_producer`, `error_to_event`, `join`, `recipes`, `standard`) with `installation.home` and `evaluation.assay_format`; the parts, the record and the run; and the three shared modules. The `forbidden` contracts beside it keep adapters, topologies, examples and tests out of the library, and files, networks and clocks out of the parts that only declare.
 
 ## Paths substrate-ui imports
 

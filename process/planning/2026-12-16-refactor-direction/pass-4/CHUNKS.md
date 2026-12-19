@@ -30,10 +30,14 @@ pyproject.toml
 uv.lock
 .githooks/pre-commit
 scripts/ci_local.sh
+scripts/gen_topology_records.py
+scripts/diff_regenerated_records.py
 .github/workflows/
 ```
 
-New: `src/substrate/producer/error_to_event.py`, `examples/__init__.py`, `examples/command_line.py`, `examples/prompts.py`, `examples/responders.py` and their tests.
+New: `src/substrate/producer/error_to_event.py`, `examples/__init__.py`, `examples/command_line.py`, `examples/prompts.py`, `examples/responders.py` and their tests. `examples/__init__.py` lists only the modules that exist; `closing` adds the examples.
+
+The two record scripts come first because every example writes its record with them. They read the CI configurations of the new examples beside the old ones, and they can write a run that pauses and is resumed, and a run that holds another's record. `dev` gains Jinja2 with the extra `examples`. mypy, the import contracts, the commit hook's own checks and the source distribution take in `examples/`.
 
 ## command line
 
@@ -120,7 +124,7 @@ docs/walkthroughs/records/
 scripts/gen_walkthrough_records.py
 ```
 
-`spec_references/codesynth.py` becomes `examples/code_synthesis/`.
+`spec_references/codesynth.py` becomes `examples/code_synthesis/`. The records under `docs/walkthroughs/records/` move to `ensemble/`, `pipeline/` and `code_synthesis/`, and `scripts/gen_walkthrough_records.py` goes, because the record scripts write them.
 
 ## no model
 
@@ -140,7 +144,11 @@ src/substrate/examples/__init__.py
 src/substrate/examples/ci_configurations.py
 src/substrate/examples/README.md                      to examples/README.md
 every old module and record the groups above replace, removed
-pyproject.toml                                        the ignore of `examples/` narrows; the contracts
+pyproject.toml                                        the ignore of `cli/` goes, that of `examples/` narrows; the contracts
+examples/__init__.py                                  lists every example
+CONTRIBUTING.md                                       names `docs/walkthroughs/records/`
+demo.sh                                               names `docs/walkthroughs/records/`
+docs/design/substrate-as-a-tool.md                    names `docs/walkthroughs/records/`
 tests/test_structure.py                               reads the tree of `examples/` too
 tests/test_installed_public_examples.py
 tests/examples/test_examples_are_declarations.py
@@ -149,8 +157,8 @@ tests/examples/test_golden_master.py
 tests/examples/test_real_model_demos.py
 tests/examples/test_topology_pressure.py
 tests/examples/test_topology_replay.py
-scripts/gen_topology_records.py
-scripts/diff_regenerated_records.py
+scripts/gen_topology_records.py                       the old configurations leave it
+scripts/diff_regenerated_records.py                   the old configurations leave it
 README.md
 RUNBOOK-2026-12-18-substrate-r6.md
 docs/adding-a-topology.md
@@ -165,7 +173,9 @@ process/WORKING_AGREEMENT.md                          the rows of the homes that
 ../substrate-ui/scripts/baselines/private_imports.json
 ```
 
-`process/BLACKBOARD.md` is in no group.
+No other group edits `pyproject.toml` once `shared` is done, and no other group edits `test_real_model_demos.py`: each group writes its real-model tests in its own folders, and `closing` removes the old file. The tests of `code_review` in `test_real_model_demos.py`, `test_topology_pressure.py` and `test_topology_replay.py` go to `tests/topologies/code_review/`.
+
+The 13 files of `src/substrate/examples/manifests/` and the 3 of `templates/` stay as they are until pass 5 and have no card. `process/BLACKBOARD.md` is in no group.
 
 ## T0: the plan's target, checked
 
@@ -183,8 +193,8 @@ The models do not change. `--model` hands a name to the adapters in `src/substra
 ## What holds in every group
 
 - **Form.** `class <Name>(Topology)` with an `__init__` that takes the example's own typed parameters, builds its parts and calls `super().__init__(...)`. It sets no attribute. `Essay` in `tests/topology/test_run.py` is the pattern. No new `@dataclass`; the ones in the examples today become classes with an `__init__`, or msgspec Structs where rule 16 says so.
-- **New forms only.** `topology.run(root)` and `topology.resume(root, Initial(...))`; `kind_buffer` and its kin, not `KindBuffer` or `BufferView`; `Predicate`; `includes=` and `namespaced`, not `Fragment`; `input_producer`, not `external=` or `ExternalEvent`; `topology_producer`, not `Embedded`. A ready-made topology of `substrate.topologies` that is still a function is included as it is; pass 5 makes it a class.
-- **Types.** A Producer's input is a frozen Struct, not a dict read with `get`. No `Any` in a signature (`ANN401`), no positional boolean (`FBT001`), and no flag that switches a function between a model and a stand-in (rule 14): the caller hands over the Responders.
+- **New forms only.** `topology.run(root)` and `topology.resume(root, Initial(...))`; `kind_buffer` and its kin, not `KindBuffer` or `BufferView`; `Predicate`; `includes=` and `namespaced`, not `Fragment`; `input_producer`, not `external=` or `ExternalEvent`; `topology_producer`, not `Embedded`. A ready-made topology of `substrate.topologies` that is still a function is included as it is; pass 5 makes it a class. `includes=` takes over the Producers, Views, Triggers and Routes of the included Topology, not its `initial` or its `termination`: the example hands both on to `super().__init__`, and for `best_of_n_topology`, which has neither, it starts the first Producer and gives a termination. A test of the example asserts that the included part ran.
+- **Types.** A Producer's input is a frozen Struct, not a dict read with `get`. The bodies handed to `best_of_n_topology` and `tool_loop_topology` still receive the dict those functions build, until pass 5. No `Any` in a signature (`ANN401`), no positional boolean (`FBT001`), and no flag that switches a function between a model and a stand-in (rule 14): the caller hands over the Responders.
 - **Records.** A record whose frames change because an input became a Struct, a body was renamed or a View took its standard name is made again, by design. The card names the record and why (C9), and its test checks what the run did, not how the frames are written. The prompts render to the same text as today, unless the card says what changed and why.
-- **Reproducible records.** Every example has a committed CI record that a fresh run matches event for event, under the comparison of `scripts/diff_regenerated_records.py`. Where the old form could not, because its order or its gate varied, the CI configuration is chosen so that it can.
+- **Reproducible records.** Every example has a committed CI record that a fresh run matches event for event, under the comparison of `scripts/diff_regenerated_records.py`. Where the old form could not, because its order or its gate varied, the CI configuration is chosen so that it can: `code_evolution` runs one candidate at a time for two generations.
 - **Real models.** Every example that calls a model has a test marked `realmodel` in `tests/examples/<name>/`, which reads its claim from the record. The tests of `test_real_model_demos.py` move there, one by one.
