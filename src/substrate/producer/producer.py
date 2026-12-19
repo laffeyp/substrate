@@ -1,20 +1,29 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Producer, the declaration of a computation, and the typed body it is declared from."""
+"""Producer, the declaration of a computation, with its typed body and its Budget."""
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import NewType, Protocol, TYPE_CHECKING
+from typing import NewType, Protocol
+
+from msgspec import Struct
 
 from ..utils import kebab
 
-if TYPE_CHECKING:
-    from ..topology.registration import Budget
-
 ProducerKind = NewType("ProducerKind", str)
+
+
+class Cap(Struct, frozen=True):
+    limit: int | float
+    reason: str
+
+
+class Budget(Struct, frozen=True):
+    wall_seconds: Cap | None = None
+    event_counts: dict[str, Cap] | None = None
 
 
 class Body[In, Out](Protocol):

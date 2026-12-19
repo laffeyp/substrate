@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Registration a Topology lowers to, and the Budget and Cap a Producer declares."""
+"""The Registration a Topology lowers to, which the Bus and the run read."""
 
 from __future__ import annotations
 
@@ -8,32 +8,20 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from msgspec import Struct
-
 from ..event import Subscription
 from ..event.lifecycle import TopologyManifest
 from ..exceptions import RegistrationError as RegistrationError
-from ..producer.definition import ProducerShape
+from ..producer.producer import Body, Budget as Budget, Cap as Cap
 from ..termination.policy import TerminationPolicy
 from ..trigger import Cooldown, Ctx, FiringPolicy
 from ..view.definition import ViewShape
-
-
-class Cap(Struct, frozen=True):
-    limit: int | float
-    reason: str
-
-
-class Budget(Struct, frozen=True):
-    wall_seconds: Cap | None = None
-    event_counts: dict[str, Cap] | None = None
 
 
 @dataclass(frozen=True)
 class ProducerKindReg:
     kind: str
     schemas: dict[str, tuple[type, int]]
-    factory: Callable[[], ProducerShape[Any]]
+    factory: Callable[[], Body[Any, Any]]
     deterministic: bool
     author_version: str | None
     export_map: dict[str, str] | None = None
