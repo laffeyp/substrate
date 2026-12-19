@@ -35,12 +35,18 @@ class InputTypeError(SubstrateError):
     pass
 
 
-class ProducerNotFound(SubstrateError):
+class ProducerNotFoundError(SubstrateError):
     pass
 
 
-class SequenceOutOfRange(SubstrateError):
+ProducerNotFound = ProducerNotFoundError
+
+
+class SequenceOutOfRangeError(SubstrateError):
     pass
+
+
+SequenceOutOfRange = SequenceOutOfRangeError
 
 
 class NonCanonicalValueError(SubstrateError, ValueError):
