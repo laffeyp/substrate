@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that a lifecycle frame newer than the reader raises `UnsupportedFrameVersion`."""
+"""Tests that a lifecycle frame newer than the reader raises `UnsupportedFrameVersionError`."""
 
 from typing import Any
 
@@ -10,7 +10,7 @@ import pytest
 import substrate
 from substrate.event.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
 from substrate.exceptions import SubstrateError
-from substrate.record.exceptions import UnsupportedFrameVersion
+from substrate.record.exceptions import UnsupportedFrameVersionError
 from substrate.event.lifecycle import RunStarted, TopologyManifest
 from substrate.record.read_model import Record
 
@@ -44,7 +44,7 @@ _RUN_STARTED = {
 def test_a_newer_frame_raises_the_typed_error_naming_kind_and_version():
     newer = LIFECYCLE_SCHEMA_VERSION + 1
     record = Record.of([_frame(RUN_STARTED, f"{RUN_STARTED}@{newer}", _RUN_STARTED)])
-    with pytest.raises(UnsupportedFrameVersion) as info:
+    with pytest.raises(UnsupportedFrameVersionError) as info:
         list(record.events())
     assert not isinstance(info.value, msgspec.ValidationError)
     assert isinstance(info.value, SubstrateError)
@@ -54,12 +54,12 @@ def test_a_newer_frame_raises_the_typed_error_naming_kind_and_version():
 
 def test_a_newer_frame_raises_even_when_its_payload_would_also_fail_validation():
     record = Record.of([_frame(RUN_STARTED, f"{RUN_STARTED}@2", {"run": "r1"})])
-    with pytest.raises(UnsupportedFrameVersion):
+    with pytest.raises(UnsupportedFrameVersionError):
         list(record.events())
 
 
-def test_the_error_is_public_on_the_api():
-    assert substrate.UnsupportedFrameVersion is UnsupportedFrameVersion
+def test_the_old_name_is_public_and_is_the_same_error():
+    assert substrate.UnsupportedFrameVersion is UnsupportedFrameVersionError
     assert "UnsupportedFrameVersion" in substrate.__all__
 
 

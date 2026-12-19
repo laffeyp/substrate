@@ -40,7 +40,7 @@ class RecordIncompleteError(SubstrateError):
     pass
 
 
-class UnsupportedFrameVersion(SubstrateError):
+class UnsupportedFrameVersionError(SubstrateError):
     def __init__(self, kind: str, version: int, supported: int) -> None:
         self.kind = kind
         self.version = version
@@ -49,6 +49,9 @@ class UnsupportedFrameVersion(SubstrateError):
             f"{kind}@{version}: this reader supports {kind} up to version {supported}; "
             f"the record was written by a newer substrate"
         )
+
+
+UnsupportedFrameVersion = UnsupportedFrameVersionError
 
 
 class ReplayError(SubstrateError):
