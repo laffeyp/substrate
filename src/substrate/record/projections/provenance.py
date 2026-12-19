@@ -12,7 +12,7 @@ import msgspec
 
 from ...event import Event
 from ...event.kinds import is_reserved
-from ...exceptions import ProducerNotFound, SequenceOutOfRange
+from ...exceptions import ProducerNotFoundError, SequenceOutOfRangeError
 from ...view.definition import ViewShape
 from ..read_model import Explanation, Record
 
@@ -33,7 +33,7 @@ def trace_ancestry(
     while current is not None:
         exp = rec.explain(current)
         if exp.instance in seen:
-            raise ProducerNotFound(f"cycle detected in ancestry at instance={exp.instance!r}")
+            raise ProducerNotFoundError(f"cycle detected in ancestry at instance={exp.instance!r}")
         seen.add(exp.instance)
         chain.append(exp)
         current = exp.parent
@@ -46,7 +46,7 @@ def view_at(
     rec = Record.of(record)
     max_seq = max((int(e["seq"]) for e in rec.events_raw() if "seq" in e), default=-1)
     if seq < 0 or seq > max_seq:
-        raise SequenceOutOfRange(
+        raise SequenceOutOfRangeError(
             f"seq {seq} is outside the record [0, {max_seq}] (view_at fidelity, §14)"
         )
     sub = view.subscription
@@ -62,7 +62,7 @@ def decisions_between(
     record: Record | Path | str | Iterable[dict[str, Any]], a: int, b: int
 ) -> tuple[Event, ...]:
     if a > b:
-        raise SequenceOutOfRange(f"decisions_between: a={a} > b={b}")
+        raise SequenceOutOfRangeError(f"decisions_between: a={a} > b={b}")
     return tuple(
         msgspec.convert(frame, Event)
         for frame in Record.of(record).events_raw()

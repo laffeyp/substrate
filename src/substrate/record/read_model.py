@@ -27,8 +27,8 @@ from ..event.lifecycle import (
     TopologyManifest,
     TriggerFired,
 )
-from ..exceptions import ProducerNotFound
-from .exceptions import RecordIncompleteError, UnsupportedFrameVersion
+from ..exceptions import ProducerNotFoundError
+from .exceptions import RecordIncompleteError, UnsupportedFrameVersionError
 from .record_reader import _read_record_raw, resolve_blob_payload
 
 
@@ -89,7 +89,7 @@ def _typed(kind: str, schema: str, payload: object) -> object:
         return payload
     version = _frame_version(schema)
     if version is not None and version > LIFECYCLE_SCHEMA_VERSION:
-        raise UnsupportedFrameVersion(kind, version, LIFECYCLE_SCHEMA_VERSION)
+        raise UnsupportedFrameVersionError(kind, version, LIFECYCLE_SCHEMA_VERSION)
     return msgspec.convert(payload, struct)
 
 
@@ -183,7 +183,7 @@ class Record:
         instance = _instance_of(instance)
         found = firings.get(instance)
         if found is None:
-            raise ProducerNotFound(
+            raise ProducerNotFoundError(
                 f"no substrate.TriggerFired with instance={instance!r} in the record "
                 f"(provenance closure broken, or the id is wrong)"
             )
