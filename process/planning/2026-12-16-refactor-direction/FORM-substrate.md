@@ -55,6 +55,7 @@ src/substrate/
   bus/
     __init__.py
     bus.py
+    dispatch.py
     exceptions.py
   view/
     __init__.py
