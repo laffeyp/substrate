@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Topology, Initial and Fragment: a run's declaration, its Registration and its description."""
+"""Topology, Initial and Fragment: a run's declaration, its checks, its description and its run."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import InitVar, dataclass as _dc, field as _field, replace as _replace
 from enum import Enum as _Enum
 from pathlib import Path
@@ -13,8 +13,7 @@ from typing import Any, Unpack
 import msgspec as _msgspec
 
 from ..bus import Bus
-from ..event import Event, Subscription as _Subscription
-from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved, recorded_kind
+from ..event.kinds import RESERVED_PREFIX, is_reserved as _is_reserved
 from ..event.lifecycle import (
     Fingerprint,
     ProducerKindManifest,
@@ -29,7 +28,6 @@ from ..termination.policy import TerminationPolicy, quiescence
 from ..trigger import Trigger as _Trigger, WallClock as _WallClock
 from ..utils import describe_error as _describe_error
 from ..view.view import View as _View
-from .registration import InitialReg, ProducerKindReg, Registration, RouteReg, TriggerReg
 from .run_result import RunResult
 from .runtime import RunOptions, Runtime
 
@@ -175,11 +173,6 @@ class Topology:
     def bodies_for_run(self) -> dict[str, Body[Any, Any]]:
         return {str(producer.kind): _build_body(producer) for producer in self.producers}
 
-    def describe(self, registration: Registration) -> TopologyManifest:
-        return self.manifest(
-            {kind: registered.factory() for kind, registered in registration.producer_kinds.items()}
-        )
-
     def manifest(self, bodies: Mapping[str, Body[Any, Any]]) -> TopologyManifest:
         producer_kinds = [_describe_producer(p, bodies[p.kind]) for p in self.producers]
         return TopologyManifest(
@@ -195,31 +188,6 @@ class Topology:
             },
             initial_producers=[i.producer.kind for i in self.initial],
         )
-
-    def to_registration(self) -> Registration:
-        self.validate()
-        reg = Registration()
-        for p in self.producers:
-            reg.producer_kinds[p.kind] = _producer_kind_reg(p)
-        for i in self.initial:
-            reg.initials.append(InitialReg(i.producer.kind, i.input))
-        for v in self.views:
-            reg.views[v.wire_name] = v.for_new_run()
-        reg.triggers.extend(_trigger_reg(t) for t in self.triggers)
-        reg.has_wall_clock_cooldown = self.has_wall_clock_cooldown
-        for r in self.routes:
-            reg.routes.append(
-                RouteReg(
-                    r.id,
-                    _Subscription(kinds=r.kinds),
-                    r.into.wire_name,
-                    _lower_transform(r.transform, r.event_types[0]),
-                )
-            )
-        reg.external_kinds = frozenset(recorded_kind(x) for x in self.external)
-        reg.baseline.update(self.baseline)
-        reg.termination = self.termination_policy
-        return reg
 
 
 def _namespaced_view(view: _View[Any], namespace: str) -> _View[Any]:
@@ -276,28 +244,6 @@ def _without_descriptions(schema: object) -> object:
     return schema
 
 
-def _trigger_reg(trigger: _Trigger[Any, Any]) -> TriggerReg:
-    return TriggerReg(
-        id=trigger.id,
-        subscription=_Subscription(kinds=trigger.kinds),
-        on=trigger.event_types[0],
-        predicate=trigger.when,
-        starts=trigger.start.kind,
-        input_builder=trigger.input,
-        policy=trigger.firing_policy,
-        cooldown=trigger.effective_cooldown,
-    )
-
-
-def _fixed_factory[T](body: T) -> Callable[[], T]:
-
-    def _factory() -> T:
-        return body
-
-    _factory.__qualname__ = getattr(body, "__qualname__", _factory.__qualname__)
-    return _factory
-
-
 def _build_body(producer: _Producer[Any, Any]) -> Body[Any, Any]:
     try:
         return producer.body_for_run()
@@ -335,24 +281,3 @@ def _refuse_unless_registrable(producer: _Producer[Any, Any]) -> None:
         )
     for schema in producer.emits:
         _refuse_unless_event_schema(kind, schema)
-
-
-def _producer_kind_reg(producer: _Producer[Any, Any]) -> ProducerKindReg:
-    body = _build_body(producer)
-    return ProducerKindReg(
-        kind=str(producer.kind),
-        schemas={schema.__name__: (schema, producer.schema_version) for schema in producer.emits},
-        factory=_fixed_factory(body),
-        deterministic=producer.deterministic,
-        author_version=producer.author_version,
-        export_map=producer.export_map,
-        budget=producer.budget,
-    )
-
-
-def _lower_transform[E, S](transform: Callable[[E], S], on: type[E]) -> Callable[[Event], S]:
-
-    def call(event: Event) -> S:
-        return transform(_msgspec.convert(event.payload, on))
-
-    return call
