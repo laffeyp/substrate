@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cached_property
 from typing import NewType, Protocol
 
 from msgspec import Struct
@@ -43,7 +44,7 @@ class Producer[In, Out]:
     author_version: str | None = None
     schema_version: int = 1
 
-    @property
+    @cached_property
     def kind(self) -> ProducerKind:
         if self.name is not None:
             base = self.name.value
@@ -53,6 +54,10 @@ class Producer[In, Out]:
             if self.key is not None:
                 base = f"{base}-{self.key}"
         return ProducerKind(base if self.namespace is None else f"{self.namespace}-{base}")
+
+    @cached_property
+    def types_by_kind(self) -> Mapping[str, type[Out]]:
+        return {event_type.__name__: event_type for event_type in self.emits}
 
     @property
     def export_map(self) -> dict[str, str] | None:

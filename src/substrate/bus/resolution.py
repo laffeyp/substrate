@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 import msgspec
@@ -21,20 +20,17 @@ if TYPE_CHECKING:
     from ..record.record_writer import RecordWriter
 
 
-@dataclass(frozen=True)
-class Emission:
+class Emission(Struct, frozen=True):
     producer: ProducerRef
     emitted: object
 
 
-@dataclass(frozen=True)
-class ExternalEmission:
+class ExternalEmission(Struct, frozen=True):
     kind: str
     canonical: SafeCanonical
 
 
-@dataclass(frozen=True)
-class ResolvedEvent:
+class ResolvedEvent(Struct, frozen=True):
     kind: str
     schema: str
     producer: ProducerRef | None
@@ -122,7 +118,7 @@ def _declared_version(producer: Producer[Any, Any] | None, emitted: object) -> i
     kind = type(emitted).__name__
     if producer is None or not isinstance(emitted, Struct) or is_reserved(kind):
         return InvalidReason.UNKNOWN_KIND
-    declared = {event_type.__name__: event_type for event_type in producer.emits}.get(kind)
+    declared = producer.types_by_kind.get(kind)
     if declared is None:
         return InvalidReason.UNKNOWN_KIND
     return (
@@ -135,7 +131,7 @@ def _resolve_invalid(record: RecordWriter, invalid: ProducerEmittedInvalidEvent)
     canonical = try_canonical(resolved.live_payload)
     if not canonical.ok:
         return resolved
-    return replace(resolved, recorded_payload=_recorded_payload(record, canonical))
+    return msgspec.structs.replace(resolved, recorded_payload=_recorded_payload(record, canonical))
 
 
 def _recorded_payload(record: RecordWriter, canonical: SafeCanonical) -> object:
