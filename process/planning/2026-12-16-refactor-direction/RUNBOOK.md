@@ -1,0 +1,165 @@
+# RUNBOOK: the refactor of substrate and substrate-ui
+
+*The entry point. A session that knows nothing of this work starts here, and needs nothing that is not named here. Brought up to date at the close of every pass (checklist G5).*
+
+## What this is
+
+`substrate` is a Python library for dataflow. `substrate-ui` is an Electron and React app that runs on it. They are two git repositories. The refactor changes substrate's code until it holds only substrate's real parts, to established Python standards; substrate-ui adapts last; both work after every pass. The parts are Producer, Event, Bus, View, Predicate, Trigger, Route, TerminationPolicy and the run record. A Topology arranges them and holds them all.
+
+## Where it stands
+
+*2026-12-19.*
+
+| Pass | What it does | State |
+| --- | --- | --- |
+| 1 | files and folders to Python standards (substrate) | closed, `pass-1/CLOSE.md` |
+| 2 | one representation of each thing (substrate) | closed, `pass-2/CLOSE.md` |
+| 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
+| 4 | the examples and the command line (substrate) | **next; not started; needs the Architect's approval (P1)** |
+| 5 | substrate-ui adapts; the packages that are not the library leave it | not started |
+| 6 | the old forms go; the specs are amended | not started |
+| after 6 | the annotations come out of both repositories | not started |
+
+New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. An example or a session still in the old form is work that passes 4 and 5 have yet to do.
+
+Nothing is pushed or merged to `main`.
+
+## What to read, in order, each in full
+
+Everything here is in this folder unless a path says otherwise. `<root>` is `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration`.
+
+1. `DIRECTIONS-2026-12-16.md`: what the Architect has ruled. It governs everything below it.
+2. `PLAN-2026-12-16-refactor-direction-r4.md`: the passes, what each changes, and the gate each must meet.
+3. `PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`: the checklist that turns a pass into cards, reviews them, builds them and closes the pass. It is followed item by item.
+4. `<root>/standards/python-form.md`: how the code is laid out and written.
+5. `FORM-substrate.md`: where every module of substrate goes. `tests/test_structure.py` reads its target tree.
+6. `<root>/sdd-kit-3/AGENTS.md` and `<root>/sdd-kit-3/templates/SPRINT_CARD.md`: the method and the card.
+7. The last pass's `CLOSE.md`: what it left for later passes.
+
+`superseded/` holds replaced rounds, and a finished pass's `cards/` and `DECK-*.md` are its record. Neither is read to begin a new pass, except where the checklist names them.
+
+A summary of these documents is not the documents. A session whose context was summarized reads them again before it plans or builds.
+
+## Rules that hold in every pass
+
+- Nothing starts without the Architect's approval: not the card-writing (P1), not the build (P2). A push, a merge to `main` or a release needs its own approval.
+- A question is answered before any command runs, and the answer is the whole reply.
+- Nothing is added that the directions, the plan or the Architect did not ask for. No other product is a source for what a part is.
+- `process/BLACKBOARD.md` and `BLACKBOARD.md` are written only when the Architect says so.
+- Code holds no comment but one description at the top of a file, and no new `@dataclass`.
+- A commit message describes the change. It names no person, no agent and no model, and has no `Co-Authored-By` or "Generated with" line.
+- Writers and reviewers run on Opus, builders on Sonnet. An agent starts no other agent.
+
+## Where the kit says otherwise
+
+`sdd-kit-3/AGENTS.md` is the method in general. In this refactor the directions and this runbook win:
+
+- The kit waits for no "go". Here P1 and P2 wait for the Architect's.
+- The kit writes `BLACKBOARD.md` at a first session and at every close. Here the deck, `CLOSE.md` and this file hold the record, and the blackboard waits for the Architect's word.
+- The kit's `signals/0.1.json` is `process/signals/current.json` in substrate, and its `BLACKBOARD.md` and `WORKING_AGREEMENT.md` are under `process/`.
+- A card that preserves behavior has no signal contract, and so no Rubber Duck Pass.
+
+## How a Topology is written
+
+A named class that holds its parts. Its `__init__` takes the topology's own parameters, builds the Producers, Views, Triggers, Routes and TerminationPolicy, and hands them to `super().__init__(...)`. The Bus is not passed in: the Topology makes it from the other parts, and it is `topology.bus`. The topology runs itself: `await Debate(rounds=3).run(record_root)`. Only the topology is subclassed; every part is an instance.
+
+## Where the code is
+
+| Folder | Branch | Use |
+| --- | --- | --- |
+| `<root>/substrate`, `<root>/substrate-ui` | `pass1-before-build`, `main` | the working copies from before the refactor; **never touched** |
+| `<root>/worktrees/pass1`, `pass2`, `pass2-readers` | `pass1-run2`, `pass2`, `pass2-readers` | closed passes |
+| `<root>/worktrees/pass3/substrate`, `.../substrate-ui` | `pass3-run2` in both | **the latest code; the next pass is cut from its last commit** |
+
+Each pass works in its own folder beside these:
+
+```
+R="<root>"; mkdir "$R/worktrees/pass4"; cd "$R/worktrees/pass4"
+git -C "$R/substrate"    worktree add -b pass4 "$PWD/substrate"    pass3-run2
+git -C "$R/substrate-ui" worktree add -b pass4 "$PWD/substrate-ui" pass3-run2
+ln -s ../../sdd-kit-3 sdd-kit-3; ln -s ../../standards standards
+cd substrate-ui && npm ci && bash scripts/install-local-substrate.sh
+```
+
+substrate-ui runs on an installed copy of the substrate beside it. After any change to substrate, `bash scripts/install-local-substrate.sh` installs it again.
+
+## Commit
+
+```
+git -c core.hooksPath=.githooks commit -m "pass 4, card NNN: <what it does>"
+```
+
+The setting is given on the command because the worktrees share one git config. The hook runs the format, lint, type and structure checks. It is never skipped.
+
+## Every test
+
+They run at the close of a pass, once, when no known fault is left (G1, G1a). A card runs only the tests of what it changes (C8). Every command exits 0, but for what `cursor-agent` touches: it is not logged in on this machine, so the flow `cli_discovery`, and with it the conversations' exit code, fails on it alone.
+
+**substrate**, from its folder. `U` stands for `uv run --locked --extra dev --python 3.12`.
+
+```
+U ruff check .            U ruff format --check .
+U mypy                    U lint-imports
+U python scripts/strip_comments.py --check
+U pytest tests/test_structure.py
+U substrate conformance
+U python scripts/diff_regenerated_records.py
+U pytest tests research/tests                                   about 8 minutes
+```
+
+**substrate-ui**, from its folder, after `bash scripts/install-local-substrate.sh`:
+
+```
+uv run --project . python -m pytest tests -q -p no:cacheprovider          about 10 minutes
+npm run build
+npm run test:unit
+npm run test:harness-library
+npx tsx harness/run_gates.ts --set electron                               the app's windows, about 35 minutes
+npx tsx harness/run_gates.ts --names "$(npx tsx -e 'import {gateIndex as g} from "./harness/gate_index"; console.log(g.filter(e => !e.sets.includes("electron") && !e.desktop && (e.kind === "gate" || e.kind === "node") && !["packaged_app_smoke", "file_service_parity"].includes(e.name)).map(e => e.name).join(","))')"
+UV_PYTHON=3.14.4 UV_PROJECT_ENVIRONMENT=/tmp/python314 npx tsx harness/run_gates.ts --names file_service_parity
+```
+
+With a real model. `claude`, `codex` and Ollama must be logged in; the cases of `cursor-agent` are left out:
+
+```
+SUBSTRATE_LIVE_DRIVER_TESTS=1 uv run --project . python -m pytest tests/orchestration/drivers/test_harness_driver_profiles.py tests/orchestration/prompts/test_length_tone_real_model.py tests/orchestration/prompts/test_compaction_real_drivers.py -k "not cursor-agent" -q -p no:cacheprovider
+```
+
+The built app, signed but not installed:
+
+```
+bash scripts/fetch-python-runtime.sh
+npx electron-builder --mac --config electron-builder.config.js -c.mac.notarize=false
+export SHAKEOUT_APP="$PWD/dist-electron/mac-arm64/Substrate.app"
+codesign --verify --deep --strict "$SHAKEOUT_APP"
+npx tsx harness/shakeout/packaged_app_smoke.ts
+npx tsx harness/shakeout/lifecycle_gates.ts
+SHAKEOUT_AXIS=ABC SHAKEOUT_DRIVER=default SHAKEOUT_RUNS=1 npx tsx harness/run_flows.ts
+```
+
+On the visible desktop, with the installed Substrate open. These open windows:
+
+```
+npm run pack:next
+SUBSTRATE_TEST_DESKTOP=1 npx tsx harness/run_gates.ts --names new_window,two_installs
+```
+
+Three things to know when reading the results:
+
+- A session started from Claude Code carries `CLAUDECODE` and `CLAUDE_*` variables. They are unset before the live and app tests.
+- `tool_grep` in the conversations fails now and then: the model says it searched when it did not. The tool works.
+- The index's entries of kind `measurement` judge nothing, and are never run for a pass.
+
+## Open the app
+
+On its own sessions, beside the installed app:
+
+```
+open -n --env SUBSTRATE_HOME="$HOME/.substrate-dev" "<root>/worktrees/pass3/substrate-ui/dist-electron/mac-arm64/Substrate.app"
+```
+
+## To begin the next pass
+
+1. Read the documents above, in full.
+2. Ask the Architect to approve card-writing for the pass (P1), and stop until the answer.
+3. On approval, make the pass's worktree, and work the checklist from F1.

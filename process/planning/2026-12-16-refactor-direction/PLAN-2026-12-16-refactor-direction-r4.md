@@ -1,6 +1,6 @@
 # PLAN: refactor direction from the source notes of 2026-12-16 — round 4
 
-*2026-12-16, round 4. Supersedes round 3 (`superseded/PLAN-2026-12-16-refactor-direction-r3.md`). Corrected 2026-12-17: every part is a package; the root holds the parts and nothing else; the layout is the established Python library layout, fixed in this plan, not chosen by card writers. Corrected 2026-12-18, before pass 2: the View becomes one object in pass 3, where public forms change; the Topology's recorded description keeps its types, and the Topology builds it; `InvalidReason` goes to `event/`; run records are compared event for event.*
+*2026-12-16, round 4. Supersedes round 3 (`superseded/PLAN-2026-12-16-refactor-direction-r3.md`). Corrected 2026-12-17: every part is a package; the root holds the parts and nothing else; the layout is the established Python library layout, fixed in this plan, not chosen by card writers. Corrected 2026-12-18, before pass 2: the View becomes one object in pass 3, where public forms change; the Topology's recorded description keeps its types, and the Topology builds it; `InvalidReason` goes to `event/`; run records are compared event for event. Corrected 2026-12-19, after pass 3: the ready-made topologies become classes in pass 5; `Topology.baseline` goes; the annotations come out after pass 6.*
 
 ## The rule
 
@@ -12,7 +12,7 @@ The parts of substrate are Producer, Event, Bus, View, Predicate, Trigger, Route
 
 **Small steps inside a pass.** Per `process/planning/2026-12-14-core-architecture-refactor/NOTE-2026-12-16-attempt-closed-bottom-up-next.md`, a pass moves through the code one folder at a time from the leaves of the import graph. Each step touches at most two files, keeps the tests and run records green, and is committed before the next starts.
 
-**Working throughout.** Three things keep substrate and substrate-ui working during every pass:
+**Working throughout.** Four things keep substrate and substrate-ui working during every pass:
 
 - **The safety net.** Three checks stay green at every step:
   - the test suite: 1,481 passed on 2026-12-16;
@@ -20,6 +20,7 @@ The parts of substrate are Producer, Event, Bus, View, Predicate, Trigger, Route
   - the committed CI-mode run records.
 
   A behavior-preserving step must reproduce the records event for event. These are characterization tests in Feathers's sense (*Working Effectively with Legacy Code*).
+- **The app works.** Every test of substrate-ui, its gates and the built app among them, passes at the end of each pass (checklist G1).
 - **Every path substrate-ui imports keeps working.** substrate-ui imports substrate through 47 distinct module paths, in 171 files (`git grep` of `from|import substrate.<module>` over its tracked Python files, excluding `_deprecated/`, `runs/`, `process/`); the most used is `substrate.models.deterministic_responder`. When a substrate module moves, its old path stays as a re-export until pass 5 moves substrate-ui to the new path; pass 6 removes the re-export.
 - **Parallel change for public names that change.** Fowler's "ParallelChange", also called expand–contract, has three steps:
   1. Add the new form beside the old one.
@@ -69,10 +70,10 @@ Each file opens with one plain sentence saying what it does.
 
 **The NOTE comments** are ordinary comments. A card moves or removes them like any other line.
 
-**The layout** is `standards/python-form.md` applied to substrate, written out in full in `FORM-substrate.md`: the target tree, the home of every module and name, the errors, the package faces, the layers, the test folders, the docstrings and the tool checks. Card writers carry it out and choose nothing.
+**The layout** is `standards/python-form.md` applied to substrate, written out for this pass in `pass-1/FORM-pass-1.md`, name by name, and kept current in `FORM-substrate.md`. Card writers carry it out and choose nothing.
 
-- **What waits for a later pass.** Pass 3 dissolves `runtime/` into the parts and replaces `producer/embedded.py`, so pass 1 leaves both where they are. The non-library packages (`cli/`, `conformance/`, `evaluation/`, `examples/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`) and `__main__.py` leave the package in pass 5, together with the substrate-ui imports that name them. `models/` takes its new name, for language models, when it moves there, so it moves once (comment 20).
-- **Where each goes in pass 5.** Examples: a top-level `examples/` folder, not installed. The command line: its own package with a console-script entry point. The language-model adapters and the tools: integration packages. The ready-made topologies: a package built on the library. The testing support and the conformance suite: a testing package. The installation helpers and the evaluation formats: with the command line and the research code that use them.
+- **What waits for a later pass.** Pass 3 dissolves `runtime/` into the parts and replaces `producer/embedded.py`, so pass 1 leaves both where they are. The non-library packages (`cli/`, `conformance/`, `evaluation/`, `examples/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`) and `__main__.py` leave the package in pass 5 (`examples/` in pass 4, but for what substrate-ui imports), together with the substrate-ui imports that name them. `models/` takes its new name, for language models, when it moves there, so it moves once (comment 20).
+- **Where each goes.** Examples, in pass 4: a top-level `examples/` folder, not installed. The rest, in pass 5. The command line: its own package with a console-script entry point. The language-model adapters and the tools: integration packages. The ready-made topologies: a package built on the library. The testing support and the conformance suite: a testing package. The installation helpers and the evaluation formats: with the command line and the research code that use them.
 
 **Gate.** Four conditions:
 - `src/substrate/` holds exactly the form's target tree: `tests/test_structure.py` passes with `OPEN_REASON` empty, in the commit hook and CI.
@@ -169,12 +170,16 @@ Comments 16, 18, 29 (its substrate half).
 - intel_asymmetry, natural_conversation, pair_coding, prisoners_dilemma, recursive_decomposition, research_sweep
 - plus `ci_configurations.py`, which holds every example's factory apart from the example, and the shared `conversation/` engine
 
+Two packages stand beside them: `spec_references/`, the product spec's ensemble, pipeline and code-synthesis topologies with a walkthrough, and `tool_loop/`, the calculator. The changes below cover them like the rest.
+
 Four conversation examples are configurations of one engine. No example has its own command line or flags. All but game_of_life call a model, and none lets the user choose which. No example uses `Predicate` or `TopologyBuilder`.
 
 **The changes.**
-- **The examples leave the library package** for a top-level `examples/` folder in the repository, not installed (pass-1 layout). Any `substrate.examples` path substrate-ui imports stays as a re-export until pass 5.
+- **The examples leave the library package** for a top-level `examples/` folder in the repository, not installed (pass-1 layout). A folder that is not installed cannot be re-exported from the library, so what substrate-ui uses of `substrate.examples` stays where it is, unchanged, as the deprecated old form: the modules `best_of_n_verified`, `fanout_review` and `research_sweep`, and the folders `manifests/` and `templates/`. The new form of those three is written in the top-level folder like every other example. Everything else leaves. Pass 5 moves the app off what stayed, and deletes it. This pass's gate does not judge it, and `pyproject.toml` keeps an ignore for `src/substrate/examples/` until then.
 - **Each example is a real topology.** One folder per example with its own `__main__.py`, built on the pass-3 forms, runnable as `python -m examples.<name>` from the repository with its own flags: model, rounds, topic. Each is the reference layout for a topology.
 - **Prompt and turn templates** are files beside the topology that uses them, shared where shared.
+- **Each topology is a named class** (comment 31): `class Debate(Topology)`, with an `__init__` that takes the example's own parameters, builds its parts and hands them to `super().__init__(producers=..., views=..., triggers=..., ...)`. It needs no attribute of its own. `Essay` in `tests/topology/test_run.py` is written so.
+- **`producer/failure.py` gets a name that says what it does** (comment 14, left over from pass 1): `on_failure` turns an exception in a Producer's body into an event, and its users are two examples and `coding_flow`. T0 of this pass fixes the name; the old path stays until pass 6, and the comment goes.
 - **Examples that use no LLM are added.**
 - **The CLI's place:** `python -m` runs an example, and the CLI's verbs (`run`, `replay`, `inspect`, `narrate`, `tail`) read the records it produces.
 
@@ -182,10 +187,10 @@ Four conversation examples are configurations of one engine. No example has its 
 - **`python -m`:** a package's `__main__.py` "will be executed when the package itself is invoked directly from the command line using the `-m` flag" (docs.python.org, `__main__`).
 - **Shipped examples:** `python -m http.server`.
 - **Shared flags:** one parent parser, argparse `parents=`.
-- **Templates:** Jinja2 with a `PackageLoader` and `StrictUndefined`, shared parts through `{% include %}` (jinja.palletsprojects.com).
+- **Templates:** Jinja2, in a new optional extra `examples` of `pyproject.toml` with its lock, with a `PackageLoader` and `StrictUndefined`, shared parts through `{% include %}` (jinja.palletsprojects.com).
 
 **Gate.**
-- Every example runs with `python -m` and its own flags, and has a committed CI-mode record and a real-model walkthrough.
+- Every example runs with `python -m` and its own flags, and has a committed CI-mode record; every example that calls a model also has a real-model walkthrough.
 - No example uses a deprecated form.
 - `ANN401`, `SLF001` and `FBT001` are on for the examples and the command line and find nothing.
 
@@ -198,10 +203,13 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 - **Outside input.** The session's input reaches the log through the external path, in `session_inputs/interrupt.py`, `session_inputs/append.py`, `turn_execution/dispatcher.py` and `build_and_review_runs/run_table.py`. It becomes an input Producer.
 - **Interrupts.** `session_inputs/interrupt.py` and `turn_execution/threads.py` cancel a Producer of a live run by calling the `Runtime`. An interrupt is an event from outside, so it comes from a Producer (comment 11), and what it stops is the TerminationPolicy's to decide: it "interprets termination signals (Producer-emitted events of a designated kind)" into cancel-others or finalise-run (kernel spec, "TerminationPolicy"). The session's input Producer stays running, reads what the daemon gives it and emits `InterruptRequested`; the policy answers cancel-others, and for a quit finalise-run. Nothing outside a run calls into it. The session can keep a Producer running because its policy ends on `Returned`, `ReportWritten` and `SessionEnded`, never on quiescence.
 - **Composition.** The session composes through Fragment: `build_and_review_runs/topology_fragment.py` and the prompt fragments. These become Topologies composed together.
+- **The ready-made topologies' form.** `best_of_n_topology`, `code_review_topology`, `coding_flow_topology` and `tool_loop_topology` are functions that return a `Topology`. Each becomes a named class that holds its parts, as comment 31 settles for every topology, in the step that moves it to its own package; the function stays beside it as the deprecated form until pass 6.
+- **`Topology.baseline`.** It is not a part. Only the session passes it, and the session already records the same value in its own `SessionStarted` event (`producers/lifecycle.py`). The session stops passing it; `SessionStarted.baseline` is its one home (rule 16).
 - **The topology's form.** `session_topology(config)` is a function returning `Topology(...)` with 8 to 10 Producers, 8 Views, 17 to 20 Triggers and no Routes. It becomes `SessionTopology(Topology)`, settled under comment 31 below.
 
 **Organization to the pass-1 standard.**
 - **The `__init__.py` files:** 32 in source, with the `dist-electron*` bundle copies excluded. 22 are empty, 8 hold a header or docstring, 2 have code.
+- **What is left of `substrate.examples`.** `launch/` goes, and with it three of its users; `command_line/bundle.py` reads its `templates/`, `topologies/session/prompt_assembly/guidance_bundles/bundles.py` its bundles, and three `scripts/run_*.py` its modules. The templates and bundles the app uses move into the app, the three scripts go, and then `src/substrate/examples/` is deleted.
 - **The session topology:** `topologies/session/` holds 23 of them across 28 folders, and 12 of those folders hold two modules or fewer.
 - **The working-agreement rule:** the line requiring empty files, "`topologies/session/__init__.py` … Empty. Every importer names the module that owns the name it uses" (`WORKING_AGREEMENT.md:284`), is replaced.
 - **Docstrings:** 14 files in `topologies/` cite stages, sprints or sections in theirs.
@@ -263,6 +271,8 @@ Remove every form deprecated in pass 3:
 - `Runtime.run` as a public entry
 - `Fragment` and `Topology.as_fragment`
 - the external-event path and `Topology.external`
+- `Topology.baseline`, and the `baseline` field of `RunStarted` that repeats it; the committed records are regenerated for it, and a record that holds the field still reads
+- the functions `best_of_n_topology`, `code_review_topology`, `coding_flow_topology` and `tool_loop_topology`
 - the embedded inner/outer machinery
 - the callable-alias `Predicate`
 - `TopologyBuilder`
@@ -284,6 +294,16 @@ Then amend the specs under `substrate/docs/specs/` to match:
 - The specs describe the code as it is.
 - Every earlier gate still holds.
 
+## After pass 6 — The annotations come out (substrate and substrate-ui)
+
+Direction 27. Every class shows its own constructor, and no `@dataclass` is left in either repository. On 2026-12-19 there were 71 in the code that ships: 39 in `src/substrate` (24 files) and 32 in substrate-ui's `topologies/`, `launch/` and `daemon/` (21 files); 27 more stand in tests, research, docs and the harness.
+
+- **First:** `Topology` and `View`, whose list of fields is not their constructor: `bus` is never passed in, and `includes` is never kept.
+- **Each class** gets an `__init__` that sets its attributes. What the annotation wrote besides, and the code uses, is written out: the comparison (`Topology` asks whether a Trigger's Producer is among its own), the copy with a change (`namespaced`), and the refusal to be changed after it is built.
+- **msgspec Structs stay.** They carry no annotation, and they are how an event is written to the record and read back.
+
+**Gate.** `git grep` finds no `dataclass` in the Python of either repository; every check of G1 passes; the run records do not change.
+
 ## The comments and the pass that carries each one out
 
 | # | File | Pass |
@@ -301,7 +321,7 @@ Then amend the specs under `substrate/docs/specs/` to match:
 | 11 | substrate `runtime/external_event.py` | 3, 6 |
 | 12 | substrate `runtime/lifecycle_events.py` | 2 |
 | 13 | substrate `producer/embedded.py` | 3, 6 |
-| 14 | substrate `producer/failure.py` | 1 |
+| 14 | substrate `producer/failure.py` | 4 (left over from 1) |
 | 15 | substrate `conformance/performance.py` | 1 |
 | 16 | substrate `cli/__init__.py` | 4 |
 | 17 | substrate `evaluation/__init__.py` | 1 (its face), 5 (its place) |
@@ -328,7 +348,7 @@ The plan leaves no question for the Architect. Every choice inside a pass is set
 - the kit and SDD practice;
 - engineering standards with a named source.
 
-Each settlement is recorded in the pass's `DECK.md`. Module placement is not among them: where every module goes is fixed in this plan from the established layout, and a card writer carries it out without choosing. The writer settles only what the plan leaves to execution: exact names of private modules within a part, the order of cards, and the APIs of the new forms in pass 3.
+Each settlement is recorded in the pass's deck files, `pass-N/DECK-<group>.md`. Module placement is not among them: where every module goes is fixed in this plan from the established layout, and a card writer carries it out without choosing. The writer settles only what the plan leaves to execution: exact names of private modules within a part, the order of cards, and the APIs of the new forms in pass 3.
 
 **Comment 31, the form of a topology: settled.**
 - **A topology is a named class.** `class SessionTopology(Topology)` takes typed constructor parameters and assembles its parts as fields. It holds every part, the Bus included, and runs itself: `SessionTopology(config).run()` (comments 3 and 5).
@@ -338,4 +358,4 @@ Each settlement is recorded in the pass's `DECK.md`. Module placement is not amo
 
 The substrate examples (pass 4) and the session topology (pass 5) take this form.
 
-The Architect's part is the approvals in the checklist (P1 before card-writing, P3 before dispatch) and any outward act, such as a push or a release.
+The Architect's part is the approvals in the checklist (P1 before card-writing, P2 before the build) and any outward act, such as a push or a release.

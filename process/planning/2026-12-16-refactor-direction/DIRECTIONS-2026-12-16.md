@@ -56,6 +56,15 @@
 26. **The root holds the parts, as packages, and nothing else.** "Substrate's root should show Producer, Event, Bus, View, Predicate, Trigger, Route, TerminationPolicy and the run record … AND NOTHING ELSE." "Piling BS at root is failure." Every part is a package. The form follows `standards/python-form.md` as applied in `FORM-substrate.md`: the library's errors in one `exceptions.py`, shared helpers in `utils.py`, no catch-all such as `names.py` or `limits.py`. The layout is the established one, looked up, not invented: "its not something to find out … hundreds of books, millions of engineers … have already defined and solved all these problems." (2026-12-17)
    *Overrode:* one file per part, and root modules named for kinds of code (pass-1 cards 001–006, 049, 125–128).
 
+## Annotations, and the tests that close a pass (2026-12-19)
+
+27. **No annotation writes code out of sight.** "We can't have these annotations … We need the real code in there … It's just hiding everything. It makes people think that this is the constructor." "The code doesn't say what it is anymore. And that's simply not appropriate." A class shows its own `__init__`. Passes 4 to 6 write no new `@dataclass`. The ones that stand come out after all the passes: "the data class refactor could just be a separate thing after the fact."
+    *Overrode:* `@dataclass` as standard Python.
+28. **A pass closes on every test, the app's own included.** "If you're trying to ensure that Substrate UI keeps working, you need to run all the Substrate UI tests." They run once, on the finished code, after every known fault is mended: "Why are you running all the tests without fixing everything?"
+    *Overrode:* closing pass 3 on the Python suites alone, with the app's tests listed as not run.
+29. **A failing test is taken as right until the code is shown right.** "We found a bug that needs to be fixed, not a test that needs to be fixed." "It's usually the test that's right and the code that's wrong." Who or what caused a fault does not matter; it is mended in the pass that finds it.
+    *Overrode:* reporting a failure as older than the pass and leaving it.
+
 ## Software engineering best practice
 
 25. **Software engineering best practice governs the work, unless a direction says otherwise.** A change is checked by what it touches: the tests that cover it, lint and type-check on the files it changes. The full suite, the project-wide gates and the slow checks run at integration points, once per chunk and once per pass, not on every change (the commit build and later stages of continuous integration). Work is not repeated to check itself: execution, card by card with its own checks, is the test of a card. A mechanical change that tools make whole is not inflated into many hand-made pieces. Every engineering choice (layout, placement, naming, checks, process) is a lookup of the established answer, never reasoned out from the directions; where the established answer exists, inventing another is the failure. A wrong target is corrected at its source, never compensated for with added process.
