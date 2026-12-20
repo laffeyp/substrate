@@ -48,24 +48,7 @@ pass_kind: architecture
 
 ### Edits
 
-Old:
-
-```python
-import ast
-import subprocess
-import sys
-from pathlib import Path
-```
-
-New:
-
-```python
-import ast
-import subprocess
-import sys
-from pathlib import Path
-from typing import NamedTuple
-```
+The imports stay unchanged.
 
 Old:
 
@@ -82,10 +65,23 @@ New:
 BASELINE: frozenset[tuple[str, str]] = frozenset()
 
 
-class ForbiddenImport(NamedTuple):
-    path: str
-    line: int
-    module: str
+class ForbiddenImport:
+    def __init__(self, path: str, line: int, module: str) -> None:
+        self._path = path
+        self._line = line
+        self._module = module
+
+    @property
+    def path(self) -> str:
+        return self._path
+
+    @property
+    def line(self) -> int:
+        return self._line
+
+    @property
+    def module(self) -> str:
+        return self._module
 
 
 def _run_git(*arguments: str) -> str:
@@ -219,6 +215,8 @@ None; the card changes no behavior.
 What the gate finds is worked out by functions that print nothing.
 
 ## notes
+
+E5 correction, 2026-12-20: the first stop found a new NamedTuple without a visible constructor. `ForbiddenImport` is an ordinary class with an explicit constructor and read-only properties under rule 15. Its only consumers read those three fields; none unpacks, indexes or compares the object as a tuple. The gate's printed lines and exit codes are unchanged.
 
 `_imported_modules` and the four small helpers were read and break no rule.
 
