@@ -16,7 +16,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 137 (writes both baselines for the cards before this group)
-- 161–185 (every card of the group)
+- 161–179, 1141, 1142, 181–185 (every active card of the group; 180 is superseded)
 
 ## context_files
 

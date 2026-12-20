@@ -16,15 +16,15 @@
 | 2 | one representation of each thing (substrate) | closed, `pass-2/CLOSE.md` |
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md`; what it dropped is back, `pass-4/PASS-4.1.md` |
-| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **under way: 631 active cards are written and reviewed; the build is approved (P2, 2026-12-20) and follows `pass-5/BUILD-ORDER.md`** |
+| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **under way: 632 active cards are written and reviewed; the build is approved (P2, 2026-12-20) and follows `pass-5/BUILD-ORDER.md`** |
 | 6 | the old forms go; the specs are amended | not started |
 | after 6 | the annotations come out of both repositories | not started |
 
 New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. A session still in the old form is work that pass 5 has yet to do.
 
-Pass 5 began with 629 cards. Under E5, cards 116 and 134 each stopped twice and were recut into two cards, one file each, with independent review: 1124–1125 replace 116, and 1126–1127 replace 134. Cards 116 and 134 are superseded and are not built; the active count is 631. `pass-5/DECK-recut-116.md` and `pass-5/DECK-recut-134.md` hold the records.
+Pass 5 began with 629 cards. Under E5, cards 116, 134 and 180 each stopped twice and were recut into two cards, one file each, with independent review: 1124–1125 replace 116, 1126–1127 replace 134, and 1141–1142 replace 180. The three original cards are superseded and are not built; the active count is 632. `pass-5/DECK-recut-116.md`, `pass-5/DECK-recut-134.md` and `pass-5/DECK-recut-180.md` hold the records.
 
-Latest integration, 2026-12-20: **180 of 631 active cards are merged into `pass5`, covering lines A–E of `pass-5/BUILD-ORDER.md`**: the substrate merge is `4a18ed74`, and the substrate-ui merge is `8efc78af`. The substrate integration passed 1,932 tests (4 skipped, 25 deselected); the session-event integration passed 442 (16 deselected). Their lint, type, import and structural checks passed. The full pass-close checks (G1) remain for the end of the pass.
+Latest integration, 2026-12-20: **180 of 632 active cards are merged into `pass5`, covering lines A–E of `pass-5/BUILD-ORDER.md`**: the substrate merge is `4a18ed74`, and the substrate-ui merge is `8efc78af`. The substrate integration passed 1,932 tests (4 skipped, 25 deselected); the session-event integration passed 442 (16 deselected). Their lint, type, import and structural checks passed. The full pass-close checks (G1) remain for the end of the pass.
 
 Line F is under way: 161–185 in `/private/tmp/claude-501/s/501545528651/scratchpad/build/p5/f/substrate`, then 186 in the `substrate-ui` beside it, on branch `pass5-f` in both. Its builder is `builder_f_example_topologies`. These changes are not yet merged. Read those worktrees' current logs and status before resuming; the count above is the last integration, not the in-flight build count.
 

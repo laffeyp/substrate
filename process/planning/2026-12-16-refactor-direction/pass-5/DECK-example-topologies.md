@@ -4,6 +4,8 @@ The group is the 76 files `CHUNKS.md` lists under "example-topologies", and the 
 
 Cards 161 to 185 are committed in substrate, and 186 in substrate-ui. They run after 394, in the order of their numbers.
 
+E5, 2026-12-20: 180 stopped twice and is superseded by independently reviewed cards 1141 and 1142, built in that order between 179 and 181. `DECK-recut-180.md` records the two one-file stages and the preserved checks. The group has 27 active cards.
+
 ## Concerns
 
 From the plan, pass 5, "The example topologies, and the tool loop" and "The form of the four"; the form, "The example topologies"; `CHUNKS.md`; and the lists the earlier decks leave for this group:
@@ -97,10 +99,12 @@ tests/                          tests/examples/, 14 lines; test_installed_public
 | 177 | a-tool-call-has-no-origin | finish | `tool_loop/events.py`, its face; two records | 176, 392, 393 |
 | 178 | there-is-one-tool-loop | move | the folder, its tests, its importers, `pyproject.toml`, `Dockerfile.arena`; a tree; the old path | 111, 171, 176, 177 |
 | 179 | a-step-of-the-model-reads-its-results-by-type | finish | `model_step.py`, `script.py` | 070, 178 |
-| 180 | a-step-of-the-model-is-tested-by-what-it-asks | finish | two test files | 076, 179 |
-| 181 | what-a-tool-does-by-itself-is-tested-with-the-tools | move | tests of the tools | 070, 076, 084, 178, 180 |
-| 182 | the-tool-loop-is-tested-in-two-files | fold | the tests of one folder; an import and two calls in `research/tests/assay/test_assay_oracle.py` | 013, 180, 181 |
-| 183 | the-tests-read-a-record-as-the-examples-do | remove | `tests/support/recorded_events.py`; an import by command | 165, 169, 170, 173, 175, 180, 182 |
+| 180 | a-step-of-the-model-is-tested-by-what-it-asks | superseded | replaced by 1141 and 1142 | not built |
+| 1141 | a-step-of-the-model-is-tested-by-what-it-asks | finish/move | `test_model_step_wrap_up.py` to `test_model_step.py` | 076, 179 |
+| 1142 | remove-the-model-step-tests-from-the-old-file | remove | `test_tool_loop.py` | 1141 |
+| 181 | what-a-tool-does-by-itself-is-tested-with-the-tools | move | tests of the tools | 070, 076, 084, 178, 1142 |
+| 182 | the-tool-loop-is-tested-in-two-files | fold | the tests of one folder; an import and two calls in `research/tests/assay/test_assay_oracle.py` | 013, 1142, 181 |
+| 183 | the-tests-read-a-record-as-the-examples-do | remove | `tests/support/recorded_events.py`; an import by command | 165, 169, 170, 173, 175, 1141, 182 |
 | 184 | the-shared-helpers-of-the-tests-say-what-they-take | finish | three helpers, and two calls | 014 |
 | 185 | the-guides-say-where-the-topologies-are | docstring | eleven documents | 161, 164, 166, 169, 171–173, 178 |
 | 186 | the-apps-baselines-follow-the-example-topologies | finish | two baselines of substrate-ui | 137, 161–185 |

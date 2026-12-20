@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 165, 169, 170, 173, 175, 180, 182 (the last cards that write an import of the old module)
+- 165, 169, 170, 173, 175, 1141, 182 (the last cards that write an import of the old module)
 
 ## context_files
 

@@ -24,9 +24,11 @@ Card 116 is superseded under E5 by 1124 and 1125, which run between 115 and 117.
 | Line | Cards, in order | Repository | Waits for |
 | --- | --- | --- | --- |
 | E | 137, 381–394 | substrate-ui | A, B, C, D |
-| F | 161–185, then 186 | substrate; 186 in substrate-ui | E |
+| F | 161–179, 1141, 1142, 181–185, then 186 | substrate; 186 in substrate-ui | E |
 
 From 161 to 186 the app's hook refuses every commit in substrate-ui, so no line of the app runs beside F.
+
+Card 180 is superseded under E5 by 1141 and 1142. They add the destination model-step tests before removing their old locations. `DECK-recut-180.md` holds the independent review and preservation record.
 
 ## 3. Substrate's other trees, beside the app's imports
 

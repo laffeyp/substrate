@@ -1,11 +1,13 @@
 ---
 id: 180
-status: pending
+status: superseded
 phase: 5
 pass_kind: architecture
 ---
 
 # Sprint 180 — a step of the model is tested by what it asks
+
+Superseded under E5 by cards 1141 and 1142. Build those in order between 179 and 181; do not build this card. `../DECK-recut-180.md` records the recut and independent review.
 
 ## scope
 

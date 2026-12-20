@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 180, 181 (take the model's step and the tools' own tests out of the older files)
+- 1142, 181 (take the model's step and the tools' own tests out of the older files)
 - 013 (changes an import of `test_assay_oracle.py`)
 
 ## context_files

@@ -14,7 +14,7 @@ The tests in the tool loop's folder that run no loop go to `tests/substrate_tool
 ## prerequisites
 
 - 178 (moves the tests)
-- 180 (takes the model's step out of `test_tool_loop.py`)
+- 1142 (takes the model's step out of `test_tool_loop.py`)
 - 070, 076, 084 (the parser, the shared suite, and the tests of the file tools)
 
 ## context_files
