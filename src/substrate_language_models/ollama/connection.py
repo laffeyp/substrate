@@ -37,7 +37,7 @@ def _check_status(model: str, status: int, headers: Mapping[str, str], body: str
 
 
 async def _back_off(
-    model: str, attempt: int, max_retries: int, exc: Exception, wait_when_busy: bool
+    model: str, attempt: int, max_retries: int, exc: Exception, *, wait_when_busy: bool
 ) -> None:
     if isinstance(exc, ProviderStatusError):
         delay = exc.retry_after if exc.retry_after is not None else 1.0 * (2**attempt)
@@ -74,7 +74,7 @@ async def post_chat(
             data: dict[str, object] = resp.json()
             return data
         except (httpx.TransportError, _ServerError, ProviderStatusError) as exc:
-            await _back_off(model, attempt, max_retries, exc, wait_when_busy)
+            await _back_off(model, attempt, max_retries, exc, wait_when_busy=wait_when_busy)
             attempt += 1
 
 
@@ -112,7 +112,7 @@ async def stream_chat(
         except (httpx.TransportError, _ServerError, ProviderStatusError) as exc:
             if yielded:
                 raise
-            await _back_off(model, attempt, max_retries, exc, wait_when_busy)
+            await _back_off(model, attempt, max_retries, exc, wait_when_busy=wait_when_busy)
             attempt += 1
 
 
