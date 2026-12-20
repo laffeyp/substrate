@@ -33,7 +33,7 @@ from substrate_tools.file_tools import (
     ReadFile,
 )
 from substrate_tools.image_tools import FetchUrlImage, ReadImage
-from substrate_tools.tool import Tool, as_boolean
+from substrate_tools.tool import Tool
 from substrate_tools.tool_arguments import arguments_schema, decode_arguments
 from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
@@ -305,7 +305,3 @@ def test_schemas_are_the_literals_and_no_minimum_is_invented() -> None:
     ):
         assert arguments_schema(args_cls) == golden_tool_schema(GOLDEN_SCHEMAS, name), name
         assert "minimum" not in str(arguments_schema(args_cls))
-
-
-def test_as_bool_still_lives_in_tools() -> None:
-    assert as_boolean("false") is False

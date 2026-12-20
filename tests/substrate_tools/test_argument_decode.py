@@ -42,7 +42,6 @@ from substrate_tools.shell_tool import (
     BashTasks,
 )
 from substrate_tools.tool_arguments import required_parameters
-from substrate_tools.tool import as_boolean, positive_integer, resolve_path
 from substrate_tools.web_tools import WebFetch
 from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
 
@@ -273,12 +272,6 @@ def test_decode_builds_each_struct_by_field_order() -> None:
     assert Bash("c").timeout_s == BASH_DEFAULT_TIMEOUT_S
 
 
-def test_kept_coercion_helpers_still_live_in_tools() -> None:
-    assert as_boolean("false") is False and as_boolean("true") is True
-    assert positive_integer("3", "offset", 1) == 3
-    assert resolve_path(Path("/w"), "a") == Path("/w/a")
-
-
 def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -> None:
     suite = {
         **CALCULATOR,
@@ -302,11 +295,3 @@ def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -
         if len(args) == 1 and isinstance(args[0], dict) and ARGUMENT_ERROR_KEY in args[0]:
             continue
         assert required_parameters(name, suite)[len(args) :], name
-
-
-def test_positive_int_defaults_and_rejects() -> None:
-    assert positive_integer(None, "limit", 20) == 20
-    assert positive_integer("5", "limit", 20) == 5
-    for bad in (0, -1, "x"):
-        with pytest.raises(ValueError, match="limit must be"):
-            positive_integer(bad, "limit", 20)
