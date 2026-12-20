@@ -17,7 +17,11 @@ It is one change, repeated (direction 25), so the two files of C3 do not bound i
 
 ## prerequisites
 
+- 618, 672–676, 694 (change `fault_signals.ts`, the tests of the hosts and `main_import_clean.ts`)
+- 691, 821, 822, 851 (put `HostPort` at `src/window_host/host_port.ts` and the checks in `scripts/checks/`, and change paths in files this card changes)
+- 876 (the last card that commits a new revision of the baselines)
 - 901, 902 (cut `file_service_parity.ts` and `gate_index.ts` into modules)
+- 921, 924 (rewrite the descriptions of `daemon_client.ts` and `scratch_folders.ts`)
 - 925–937 (leave the library and the gates as this card finds them)
 
 ## context_files
@@ -42,7 +46,7 @@ It is one change, repeated (direction 25), so the two files of C3 do not bound i
 
 ### Invariants
 
-- A copy goes only when the program finds its text the same as the others' of its group, and, but for the functions named in step 1, the same as the library's. Types and the names of parameters and locals are not compared.
+- A copy goes only when the program finds its text the same as the others' of its group, and, but for those that the first paragraph of step 1 names, the same as the library's. Types and the names of parameters and locals are not compared.
 - A check that fails still fails its gate: the count or the list of failures has moved into an object, and the gate reads it there.
 - No gate asks, waits, prints or returns anything else than before.
 
@@ -57,7 +61,7 @@ It is one change, repeated (direction 25), so the two files of C3 do not bound i
 - the eleven modules of step 1
 - the files listed under "The files", by the program, and four of them first by hand
 - `eslint-suppressions.json`, by ESLint's own command
-- `WORKING_AGREEMENT.md`, three new rows
+- `WORKING_AGREEMENT.md`, three new rows and one note
 
 ### Edits
 
@@ -74,9 +78,15 @@ GATES="pool_lanes request_deadlines search_worker_pool search_worker_stall windo
 for gate in $GATES; do npx tsx "harness/$gate.ts" > "$kept/out"; labels < "$kept/out" > "$kept/$(basename "$gate").before"; done
 ```
 
-The same shell runs the comparison under "Content assertions".
+The same shell runs the comparison under "Command exit codes".
 
-**1. The functions.** Those that take more than a copy did are `stateAfterKey` and `takeTurn`, which are handed the text their copies read from a constant of the file; `unlockFolder`, one for two names; `sendSettled`, `takeEditorTurn` and `stateAfterKey`, which call the functions beside them; and the three classes.
+**1. The functions.** These do what their copies do in other words, so the program compares the copies with each other and not with the library:
+
+- `stateAfterKey` and `takeTurn` are handed the expression that their copies read from a constant of the file;
+- `stateAfterKey`, `sendSettled`, `takeTurn`, `takeEditorTurn` and `digestOfFile` call the functions beside them;
+- `unlockFolder` takes the module's own import of `chmodSync`, where the copies read it from `fs`;
+- `hexColour` is in its module already;
+- `CheckCount`, `CheckList` and `StepReader` hold what their copies kept in a variable of the file.
 
 **`harness/library/json_text.ts`**, new, whole:
 
@@ -85,7 +95,7 @@ The same shell runs the comparison under "Content assertions".
 // Copyright (C) 2026 Peter Laffey
 // A value as JSON text: compared with another, written with its keys in order, or sent as a body.
 
-export const sameJson = (one: unknown, other: unknown): boolean =>
+export const isSameJson = (one: unknown, other: unknown): boolean =>
   JSON.stringify(one) === JSON.stringify(other);
 
 export const canonicalJson = (value: unknown): string =>
@@ -111,8 +121,7 @@ import { readFileSync } from "node:fs";
 
 export const digestOf = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
 
-export const digestOfFile = (path: string): string =>
-  createHash("sha256").update(readFileSync(path)).digest("hex");
+export const digestOfFile = (path: string): string => digestOf(readFileSync(path));
 ```
 
 **`harness/library/host_ports.ts`**, new, whole:
@@ -337,11 +346,33 @@ import type { Locator, Page } from "playwright";
 import {
   countModelRows,
   countReturned,
+  isAnyDrawn,
   settled,
   untilSettled,
   waitForExpression,
 } from "./window_reading";
 ```
+
+`editorShown` asks what `isAnyDrawn` asks, of one selector, so it goes and `setEditor` calls `isAnyDrawn`. Old:
+
+```ts
+const editorShown = (win: Page) =>
+  win.evaluate<boolean>(
+    "Array.from(document.querySelectorAll('[data-editor-view]')).some(function (e) { return e.offsetParent !== null; })",
+  );
+
+export async function setEditor(win: Page, on: boolean, bound: number): Promise<void> {
+  if ((await editorShown(win)) === on) return;
+```
+
+New:
+
+```ts
+export async function setEditor(win: Page, on: boolean, bound: number): Promise<void> {
+  if ((await isAnyDrawn(win, "[data-editor-view]")) === on) return;
+```
+
+Old: `    () => editorShown(win),` New: `    () => isAnyDrawn(win, "[data-editor-view]"),`
 
 At its end:
 
@@ -395,14 +426,14 @@ export async function sendSettled(win: Page, text: string): Promise<void> {
 export async function takeTurn(
   win: Page,
   text: string,
-  barText: string,
+  barExpression: string,
   send = sendMessage,
 ): Promise<void> {
   const before = await countModelRows(win);
   await send(win, text);
   await waitForExpression(
     win,
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${barText})`,
+    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${barExpression})`,
     { timeout: 20_000 },
   );
 }
@@ -472,7 +503,7 @@ export const bytesRowText = (win: Page, path: string, row: number) =>
 
 ```ts
 
-export const checkoutGit = (...args: string[]): string =>
+export const gitOutput = (...args: string[]): string =>
   (spawnSync("git", args, { encoding: "utf8" }).stdout || "").trim();
 ```
 
@@ -540,10 +571,14 @@ export const colourDistance = (one: Rgb, other: Rgb): number =>
 ```ts
 
 export class StepReader {
-  at = "start";
+  private label = "start";
+
+  get at(): string {
+    return this.label;
+  }
 
   read(win: Page, label: string, pane: number, shots: string): Promise<Step> {
-    this.at = label;
+    this.label = label;
     return read(win, label, pane, shots);
   }
 }
@@ -717,7 +752,7 @@ const FUNCTIONS = [
   },
   {
     home: `${LIBRARY}/json_text`,
-    to: "sameJson",
+    to: "isSameJson",
     copies: {
       same: gates(
         "editor_chips editor_left_tabs editor_quick_open editor_save_on_send editor_search_query_scene editor_tree_find",
@@ -737,6 +772,7 @@ const FUNCTIONS = [
   {
     home: `${LIBRARY}/digests`,
     to: "digestOfFile",
+    differs: true,
     copies: { sha: gates("editor_editing editor_undo") },
   },
   {
@@ -755,7 +791,7 @@ const FUNCTIONS = [
   },
   {
     home: `${LIBRARY}/scratch_repository`,
-    to: "checkoutGit",
+    to: "gitOutput",
     copies: { git: ["harness/measurements/connection_baselines.ts", ...gates("main_free")] },
   },
   {
@@ -1412,10 +1448,12 @@ git diff --name-only -z -- 'harness/*.ts' | xargs -0 npx eslint --prune-suppress
 **6. `WORKING_AGREEMENT.md`**, below the row of `harness/library/editor_reading.ts`, three rows:
 
 ```
-| A value as JSON text: compared with another, written with its keys in order, or sent as a body (`sameJson`, `canonicalJson`, `bodyText`). Noun: JSON text | `harness/library/json_text.ts` | Owns no state; imports nothing. |
+| A value as JSON text: compared with another, written with its keys in order, or sent as a body (`isSameJson`, `canonicalJson`, `bodyText`). Noun: JSON text | `harness/library/json_text.ts` | Owns no state; imports nothing. |
 | The SHA-256 of some bytes or of a file (`digestOf`, `digestOfFile`). Noun: Digest | `harness/library/digests.ts` | Owns no state. |
 | A `worker_threads` port as the end a host's link speaks to (`hostEnd`). Noun: Port (of a host) | `harness/library/host_ports.ts` | Owns no state; takes the type `HostPort` from `src/window_host/host_port.ts`. |
 ```
+
+In the row of `harness/library/step_verdicts.ts`, the registry names the two new classes, which own state. Old: `` `Steps` owns the list of verdicts a gate collects. | `` New: `` `Steps` owns the list of verdicts a gate collects, `CheckCount` the number of its checks that failed, and `CheckList` their words. | ``
 
 ### The files
 
@@ -1613,16 +1651,16 @@ harness/shakeout/long_session_open.ts
 FILES
 ```
 
-- The gates that open no window ask what they asked, in their order, and pass. One after another, with nothing running beside them:
+### Command exit codes
+
+The gates that open no window ask what they asked, in their order, and pass. In the shell of step 0, one after another, with nothing running beside them, and each command returns 0:
 
 ```
 npm run build
 for gate in $GATES; do npx tsx "harness/$gate.ts" > "$kept/out"; labels < "$kept/out" > "$kept/after"; test -s "$kept/after"; diff "$kept/$(basename "$gate").before" "$kept/after"; done
 ```
 
-### Command exit codes
-
-Each returns 0:
+Each of these returns 0:
 
 - `npm run test:harness-library`
 - `npm run typecheck`
@@ -1649,9 +1687,9 @@ For the close of the pass, old and new printing the same lines and verdicts:
 ## rules
 
 - 7: a helper stands in the module that holds its subject. `json_text.ts`, `digests.ts` and `host_ports.ts` are new because no module of the library held theirs.
-- 12: `hexColour` exists, and is used.
-- 15: a count of failures and the check that raises it are one class, and so are a step's name and its reading.
-- 17: the names say what is done or read: `countReturned` for `returned`, `firstVisible` for `visible`.
+- 12: `hexColour` exists, and is used; `setEditor` uses `isAnyDrawn`, and `digestOfFile` uses `digestOf`.
+- 15: a count of failures and the check that raises it are one class, and so are a step's name and its reading. No gate writes to what they hold.
+- 17: the names say what is done or read: `countReturned` for `returned`, `firstVisible` for `visible`. A yes or no reads as one: `isSameJson`.
 
 ## done criteria
 

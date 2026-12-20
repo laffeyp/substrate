@@ -94,8 +94,6 @@ Each returns 0:
 - `uv run --project . ruff check .`
 - `uv run --project . ruff format --check .`
 - `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 harness/observation harness/shakeout`
-- `npm run typecheck`
-- `uv run --project . python scripts/checks/check_gate_index.py`
 - `uvx pre-commit@4.7.0 run ruff-check --all-files`
 
 ## observation contract

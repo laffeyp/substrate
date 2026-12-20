@@ -82,7 +82,7 @@ window_reading untilSettled    message_refused_order, narrow_text, sent_message_
 | 937 | the-events-probe-uses-the-librarys-stand-in | fold | `daemon_events_probe.ts` | 821, 876 |
 | 938 | the-two-session-shapes-are-run-by-their-topology | finish | `write_session_shapes.py` | 419, 463, 551–583, 876 |
 | 939 | the-check-of-a-changed-prompt-names-its-steps | finish | `prompt_after_change.py` | 419, 876 |
-| 920 | the-gates-share-one-copy-of-each-helper | fold | 136 files by one program, 18 by hand or by ESLint | 901, 902, 925–937 |
+| 920 | the-gates-share-one-copy-of-each-helper | fold | 136 files by one program, 18 by hand or by ESLint | 618, 672–676, 691, 694, 821, 822, 851, 876, 901, 902, 921, 924, 925–937 |
 | 940 | the-codes-are-on-for-the-harness | finish | `ruff.toml` | 900, 903–907, 920, 938, 939 |
 
 920 is one card by direction 25, as the Architect ruled: one change, repeated. It changes eleven modules of the library and beside it again, after 921 to 925, and 12 of the 18 gates of 926 to 937.
@@ -131,7 +131,7 @@ The first two were settled by the Architect and are card 920; what is left of th
 
 1. **Of the 42 groups of same functions that only gates held**, card 920 merges 40. `out` (2 files) and `waitingLines` (3) stay, because the import is about as long as the function. `flag` of `reveal_keys.ts` stays, because it reads something else than `num`.
 2. **Of the 41 files that worked out the last boot's folder themselves**, 33 call the library after 920 and 929. Eight stay, because they read every boot or answer otherwise where there is none. Card 920 names each with its reason.
-3. **Look-alikes that stay**, because they differ: `mainRecords` of `invariant_signals.ts` (an empty list where the trace folder is empty), `connectionsTo` of `drawing_thread_free_pool.ts` (does not block the gate it measures), `paneCount` of `menu_commands.ts` (drawn panes only), `findOpen` of `escape_order.ts` (reads the page, not the store), `labelInCode` of `editor_markdown_links.ts` (the first editor, not the visible one), `until` of `image_chip_claude.ts` (cuts its text), `median` of `search_worker_pool.ts` (the upper of two), `git` of `topologies_live.ts`, `connection_baselines.ts` and `main_free.ts`.
+3. **Look-alikes that stay**, because they differ: `mainRecords` of `invariant_signals.ts` (an empty list where the trace folder is empty), `connectionsTo` of `drawing_thread_free_pool.ts` (does not block the gate it measures), `paneCount` of `menu_commands.ts` (drawn panes only), `findOpen` of `escape_order.ts` (reads the page, not the store), `labelInCode` of `editor_markdown_links.ts` (the first editor, not the visible one), `until` of `image_chip_claude.ts` (cuts its text), `median` of `search_worker_pool.ts` (the upper of two), `git` of `topologies_live.ts`.
 4. **Two types named `DaemonAnswer`**, in `daemon_client.ts` and `http_framing.ts`, with different fields.
 5. **The rest of the gates' descriptions** still tell of sprints. `DECK-electron-main.md` and `DECK-window-move.md` left them to the harness; the brief limits this work to the files a card changes.
 6. **Rows of `WORKING_AGREEMENT.md`** that name files of the library still say which sprint made them.
@@ -184,6 +184,8 @@ For 920, in `harness-b/join/`:
 - The program's search half, which stops before it works out any new text, ran on today's tree. The new functions and six small stand-ins for the modules of 901 were given to it in memory. It found every copy, each alike with its group and, where the card says so, with the library's function, and named 119 files. The other 17 of the 136 are the importers that 901 declares.
 - The whole program ran on a small typed repository with an exported copy and its importer, a counter, an added argument, a call over several lines, a local of the same name, a file with no import, and a last boot. The result passed `tsc`. With a copy left over, the program stopped and wrote nothing. These runs found four faults in it, which were mended before the card was written.
 - A script compared the program and the functions in the card with the files that were tried: they are the same, but for a switch in the program that ended it after the search half, which the card leaves out.
+
+- 920 and 940 were read again against the standard and C1 to C13, after the standard, the directions, the plan, the checklist, the app's form, the runbook and the two decks of the harness had been read again whole. The corrected functions, with the `setEditor` that now calls `isAnyDrawn`, were joined in memory to today's modules: `tsc` finds nothing, and ESLint only what is held today. The search half finds the same 119 files, the program passes on the typed repository, and the three tests pass.
 
 The writing half has not run on the harness, and neither have the hand edits of 920. The four gates changed by hand, `multiple_pane_steps.ts` and `screenshot_colours.ts` were read whole. The gates that only the program changes were read at the copies, their uses and their lines on the last boot.
 
