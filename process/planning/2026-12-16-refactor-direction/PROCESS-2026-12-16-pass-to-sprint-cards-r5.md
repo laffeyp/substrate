@@ -203,7 +203,7 @@ In the call itself: a name that says the group (`writer-<group>`, `reviewer-<sli
 >
 > Planning folder P: `<P>`. Your cards: `<first>`–`<last>`, of the groups `<groups>`, in `P/pass-<N>/cards/`.
 >
-> Rules: you change nothing and write no file. No commits, no BLACKBOARD. Apply no card to any tree. Start no other agent of any kind. Message no other agent. The direction is fixed: no other design, no change of wording that is not a correction of a fact.
+> Rules: you change nothing. The one file you write is your report, `<scratch>/review/pass-<N>/<name>.md`. No commits, no BLACKBOARD. Apply no card to any tree. Start no other agent of any kind. Message no other agent. The direction is fixed: no other design, no change of wording that is not a correction of a fact.
 >
 > Read in full first: in P, `RUNBOOK.md`, `DIRECTIONS-2026-12-16.md`, `PLAN-2026-12-16-refactor-direction-r4.md` (pass `<N>`), the checklist (C, R), `FORM-substrate.md`, `FORM-substrate-ui.md`; `<root>/sdd-kit-3/AGENTS.md` and `<root>/sdd-kit-3/templates/SPRINT_CARD.md`; the decks `<by name>`. Then for each card: the card, every earlier card that changes the same files, and every file it changes, in full. If your context is summarized while you work, read the standard and these documents again, in full, before you go on, and say in your report at which card it happened.
 >
@@ -211,7 +211,7 @@ In the call itself: a name that says the group (`writer-<group>`, `reviewer-<sli
 >
 > Your work: R1, R4, R5, R6 and R8 for each card. `<What the decks of this slice ask a reviewer to confirm.>`
 >
-> Report: each finding with the card, the file, the line, what is wrong, both sides quoted, and the command run with its output. One line for each card that passes. Say so if you find nothing.
+> Report: each finding with the card, the file, the line, what is wrong, both sides quoted, and the command run with its output. One line for each card that passes. Say so if you find nothing. Your last message holds the number of findings and the findings that would stop a builder or lose something; the file holds them all.
 
 **Reviewer (coverage).**
 
