@@ -194,13 +194,18 @@ A script read the cards and changed none. It looked up each quoted old block in 
 
 **Three texts of the cards were run on the code of today, from the scratch folder, with nothing written in the repository.** They are tests and a comparison, not the changes:
 
-- The new test files of 517 and 519, with the import names of today put back: 17 tests, all pass. So they pin what the old code does.
+- The new test files of 517 and 519, with the import names of today put back: all pass, the file of 519 again after it was corrected, with 8 tests. So they pin what the old code does.
 - The script of 518, on the archive of `c8944615` and on the working tree, which hold the same code: 9,888 lines each, equal. Of 9,074 plans among them, 6,266 have outputs cleared and 812 drop turns.
 
-The new code of 517, 518 and 519 was not run by the writer.
+**518 and 519 were read once more**, whole, beside the modules they change and the cards before them, after the directions, the plan, the checklist and the form had been read again. Corrected:
+
+- 519: its new tests replaced `TurnDispatcher.turn_sync`, a piece of the app (rule 21). They now run sessions through `build_registry` and replace the model alone.
+- 518: `event_saving` and `event_lines` still each kept the tool of a harness's call in the same words (rule 12); `keep_harness_tool` does it for both. The check that both modules have left the baselines asked after one of them.
+
+Loaded from the cards' text in memory, the corrected modules pass 515 tests of the delegation, the prompts, the session and the bundles, and 518's script gives the same 9,888 lines as today's code. mypy passes on the three modules.
 
 **The corrected text of 510 and 513 was run in memory, as the review asked.** The review's probe `r07/odd.py` gives the same five lines on today's code and on the cards' text. The two test files with their six new tests pass on both, 26 cases each. With the modules loaded from the cards, 335 tests pass, those two files and the standing tests of the bundles, the tools, the wizard and the memory. mypy passes on the two modules, and no function is over the limit of complexity.
 
 **One check came near the rule against applying a card.** The text of two new files of card 501, `driver.py` and `cli_catalog.py`, was evaluated in memory and the catalog compared with the committed dict: equal, with 20, 8 and 5 pinned models. Nothing was written and no tree was copied.
 
-No card was applied to any copy of the tree. But for what is said here of 510 and 513, the writer ran no new code through mypy or the tests, and `lint-imports` has seen none: the build is its first run.
+No card was applied to any copy of the tree. But for what is said here of 510, 513, 518 and 519, the writer ran no new code through mypy or the tests, and `lint-imports` has seen none: the build is its first run.

@@ -140,6 +140,10 @@ def tool_of_result(kind: str, payload: Mapping[str, Any], harness_tools: dict[st
     return harness_tools.get(str(payload.get("call_id", "")), "?")
 
 
+def keep_harness_tool(payload: Mapping[str, Any], harness_tools: dict[str, str]) -> None:
+    harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
+
+
 def attachment_lines(attachments: Iterable[object] | None) -> list[str]:
     lines: list[str] = []
     for attachment in attachments or ():
@@ -174,7 +178,7 @@ def _call_lines(payload: Mapping[str, Any], _state: TurnRender) -> list[str]:
 
 
 def _harness_call_lines(payload: Mapping[str, Any], state: TurnRender) -> list[str]:
-    state.harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
+    keep_harness_tool(payload, state.harness_tools)
     return [f"HARNESS TOOL {payload.get('tool', '?')}: args={payload.get('args', {})}"]
 
 
@@ -326,6 +330,7 @@ New:
 
 ```python
 from topologies.session.prompt_assembly.model_prompt import is_driver_turn
+from topologies.session.prompt_assembly.model_prompt import keep_harness_tool
 from topologies.session.prompt_assembly.model_prompt import result_lines
 from topologies.session.prompt_assembly.model_prompt import tool_of_result
 from topologies.session.prompt_assembly.model_prompt import transcript_header
@@ -340,7 +345,7 @@ def event_saving(event: Mapping[str, Any], tools: dict[str, str]) -> tuple[int, 
     if not isinstance(payload, Mapping):
         return None
     if kind == KIND_HARNESS_TOOL_CALL:
-        tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
+        keep_harness_tool(payload, tools)
         return None
     if kind not in (KIND_TOOL_RESULT, KIND_HARNESS_TOOL_RESULT):
         return None
@@ -501,7 +506,7 @@ def measured_scale(reported_prompt_tokens: int, estimated_tokens: int) -> float:
 New:
 
 ```
-| One model call's prompt: `compose_model_prompt`, `head_block` and the `PromptHead` it gives, `group_by_turn`, `render_turns`, `event_lines`, `result_lines`, `tool_of_result`, `session_changed_line`, `attachment_lines`, `is_driver_turn`, `TurnRender`, `TURN_EVENT_KINDS` |
+| One model call's prompt: `compose_model_prompt`, `head_block` and the `PromptHead` it gives, `group_by_turn`, `render_turns`, `event_lines`, `result_lines`, `keep_harness_tool` and `tool_of_result`, `session_changed_line`, `attachment_lines`, `is_driver_turn`, `TurnRender`, `TURN_EVENT_KINDS` |
 ```
 
 The row of the window, the start of its first cell. Old:
@@ -518,7 +523,7 @@ New:
 
 ### Content assertions
 
-- `sh -c '! grep -n "prompt_assembly/model_prompt" scripts/complexity_baseline.json scripts/baselines/names.json'`
+- `sh -c '! grep -nE "prompt_assembly/(model_prompt|history_window)" scripts/complexity_baseline.json scripts/baselines/names.json'`
 - `git diff --exit-code -- tests/orchestration/fixtures harness/fixtures`
 - The old code and the new give the same bytes over the six committed records of a session, the five pinned frame streams, and a conversation typed below that holds each kind of event the records lack. This runs before the commit, from the root of substrate-ui:
 
@@ -674,7 +679,7 @@ None; the card changes no behavior. The comparison above reads the prompts of th
 
 ## rules
 
-- 12: `event_saving` and `event_lines` found the tool of a result in two copies of one expression; `tool_of_result` is that expression.
+- 12: `event_saving` and `event_lines` each kept the tool of a harness's call by its id, and each found it again for the result, in the same words. `keep_harness_tool` and `tool_of_result` are the two halves, written once.
 - 13: the line of a kind is found in a table. A result is not in it, because it alone asks whether it was cleared.
 - 14: `plan_history` did three jobs: what the turns cost, what is cleared, what is dropped.
 - 15: `HistorySizes` joins the costs, the savings and the scale with the sums made of them.
@@ -687,6 +692,8 @@ A new kind of event in the history is one function and one line of the table, an
 ## notes
 
 The turns of `plan_history` and the savings of `output_savings` stay tuples. Cards 460 and 463 pass them, and the state of `TURN_HISTORY` holds them, whose values `test_session_views.py` pins.
+
+`event_lines` still gives the lines of an event and keeps on its `TurnRender` what a later event of the turn needs, the last reply and the tools of the harness. Card 463 hands `event_cost` one `TurnRender` for a whole turn and counts on that.
 
 `max` gives the first of two reminders with one seq, as the old loop did.
 
