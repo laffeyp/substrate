@@ -84,17 +84,13 @@ def test_a_fieldless_manifest_keeps_the_old_inference(name: str) -> None:
     assert graph == with_field
 
 
-def test_a_present_field_is_read_without_inferring(monkeypatch: pytest.MonkeyPatch) -> None:
-
-    def _boom(self: Record) -> list[str]:
-        raise AssertionError("inference ran for a manifest that states initial_producers")
-
-    monkeypatch.setattr(Record, "_initial_firings", _boom)
-    path = committed_record("fan_out_and_cancel")
-    assert topology_graph(path).producers
-    frames = list(read_record(path))
+def test_a_present_field_is_read_and_not_the_firings() -> None:
+    frames = list(read_record(committed_record("fan_out_and_cancel")))
     frames[0]["payload"]["topology"]["initial_producers"] = []
+
     record = Record.of(frames)
+
+    assert _initial_firings(record)
     assert record.topology().initial_producers == []
     assert not any(n.is_initial for n in topology_graph(record).producers)
 
@@ -104,26 +100,44 @@ def test_no_run_started_is_a_typed_error() -> None:
         Record.of([{"seq": 0, "kind": "NotARunStart", "payload": {}}]).topology()
 
 
-def test_vocabulary_is_v08_with_its_ratified_proposals_and_the_stamp_is_08(
-    repository_root: Path,
-) -> None:
-    signals = repository_root / "process" / "signals"
-    current = json.loads((signals / "current.json").read_text())
+def _signals(repository_root: Path, name: str) -> dict[str, Any]:
+    return json.loads((repository_root / "process" / "signals" / name).read_text())
+
+
+def test_the_vocabulary_names_the_fields_of_run_started(repository_root: Path) -> None:
+    current = _signals(repository_root, "current.json")
+
+    tag = next(t for t in current["tags"] if t["name"] == RUN_STARTED)
+
+    notes = {field["field"]: field["note"] for field in tag["payload"]}
     assert current["version"] == "0.8" and current["prior_version"] == "0.7"
-    runstarted = next(t for t in current["tags"] if t["name"] == "substrate.RunStarted")
-    topology_note = next(f["note"] for f in runstarted["payload"] if f["field"] == "topology")
-    assert "initial_producers" in topology_note
-    proposals: list[dict[str, Any]] = json.loads((signals / "proposals.json").read_text())[
-        "proposals"
-    ]
-    entry = next(p for p in proposals if p["id"] == "P-MANIFEST-INITIAL-PRODUCERS")
-    assert entry["kind"] == "PAYLOAD_FIELD_PROPOSED"
-    assert entry["ratified"] is True and entry["ratified_into"] == "0.7"
-    for proposal_id in ("P-RUNSTARTED-PREVIOUS-RUN-ID", "P-RUN-BOUNDARY-PER-RUN"):
-        ratified = next(p for p in proposals if p["id"] == proposal_id)
-        assert ratified["ratified"] is True and ratified["ratified_into"] == "0.8"
-    assert any(field["field"] == "previous_run_id" for field in runstarted["payload"])
-    assert VOCAB_VERSION == "0.8"
+    assert "initial_producers" in notes["topology"]
+    assert "previous_run_id" in notes
+
+
+@pytest.mark.parametrize(
+    ("proposal_id", "kind", "version"),
+    [
+        ("P-MANIFEST-INITIAL-PRODUCERS", "PAYLOAD_FIELD_PROPOSED", "0.7"),
+        ("P-RUNSTARTED-PREVIOUS-RUN-ID", "PAYLOAD_FIELD_PROPOSED", "0.8"),
+        ("P-RUN-BOUNDARY-PER-RUN", "INVARIANT_PROPOSED", "0.8"),
+    ],
+)
+def test_a_proposal_for_run_started_is_ratified(
+    repository_root: Path, proposal_id: str, kind: str, version: str
+) -> None:
+    proposals = _signals(repository_root, "proposals.json")["proposals"]
+
+    entry = next(p for p in proposals if p["id"] == proposal_id)
+
+    assert entry["kind"] == kind
+    assert entry["ratified"] is True and entry["ratified_into"] == version
+
+
+def test_a_record_is_stamped_with_the_vocabulary_of_the_library() -> None:
     record = Record.open(committed_record("fan_out_and_cancel"))
+
     run_started = next(e for e in record.events_raw() if e["kind"] == RUN_STARTED)
+
+    assert VOCAB_VERSION == "0.8"
     assert run_started["payload"]["config"]["vocab_version"] == "0.8"
