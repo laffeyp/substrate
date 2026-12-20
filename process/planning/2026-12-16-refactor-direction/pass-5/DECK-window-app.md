@@ -1,6 +1,6 @@
-# Deck: window-app, cards 731–762
+# Deck: window-app, cards 731–763
 
-The group is `web/app/` and `web/window/` of substrate-ui, 45 files. The cards are written against `d2914853`. They cut `App.tsx`, `StudioPage.tsx` and `Dialogs.tsx` by what each piece does. The three stay at the paths they have now. Cards 763–780 are unused.
+The group is `web/app/` and `web/window/` of substrate-ui, 45 files. The cards are written against `d2914853`. They cut `App.tsx`, `StudioPage.tsx` and `Dialogs.tsx` by what each piece does. The three stay at the paths they have now. Cards 764–780 are unused.
 
 ## Concerns
 
@@ -121,8 +121,9 @@ Four kinds of setting change with the cards and do not count toward a card's two
 | 760 | app-finish | finish | `App.tsx` | 759 |
 | 761 | window-registry-rows | docstring | `WORKING_AGREEMENT.md` | 760 |
 | 762 | gate-descriptions | docstring | `harness/shakeout/fanout_and_polls.ts`, `harness/shakeout/close_and_cancel.ts` | 756 |
+| 763 | store-descriptions | docstring | `app/derive/app_inputs.ts`, `app/state/picker.ts` | 760 |
 
-Paths without a folder are in `web/window/`; `App.tsx` is `web/app/App.tsx`. One builder takes the cards in number order: 737 to 760 each change `App.tsx`, and all but 761 and 762 share the settings above.
+Paths without a folder are in `web/window/`; `App.tsx` is `web/app/App.tsx`. One builder takes the cards in number order: 737 to 760 each change `App.tsx`, and all but 761 to 763 share the settings above.
 
 ## Coverage
 
@@ -132,10 +133,10 @@ Paths without a folder are in `web/window/`; `App.tsx` is `web/app/App.tsx`. One
 | `StudioPage.tsx` | 733–736 | 736 at the latest |
 | `App.tsx` | 737–760 | 759 |
 
-Of the other 42 files, two change: `app/derive/app_inputs.ts` exports a function (739), and `run_initials/workspace_rows.ts` narrows a parameter (750). The other 40 need no change. Each is under 500 lines, no card moves a name out of one, and each keeps its path until `window-move`:
+All 45 files were read in full. Of the other 42, three change: `app/derive/app_inputs.ts` exports a function (739) and its description names the modules that use it now (763), `run_initials/workspace_rows.ts` narrows a parameter (750), and the description of `app/state/picker.ts` names who works out the views (763). The other 39 need no change. Each is under 500 lines, no card moves a name out of one, and each keeps its path until `window-move`:
 
 - `web/app/editor/`: `buffers.ts`, `centre/use_save.ts`, `save_for_send.ts`, `save_refusal.ts`. They hold the editor's buffers and saves, which no cut file touches.
-- `web/app/state/`: `chrome.ts`, `panes.ts`, `picker.ts`, `shell.ts`, `stream.ts`. The stores and their types stay as they are; other modules write or read them.
+- `web/app/state/`: `chrome.ts`, `panes.ts`, `shell.ts`, `stream.ts`. The stores and their types stay as they are; other modules write or read them.
 - `web/window/`: `ContextMenu.tsx`, `ErrorBoundary.tsx`, `FirstRun.tsx`, `Footer.tsx`, `PanesView.tsx`, `RunInitialsForm.tsx`, `TopBar.tsx`, each one area's markup; `boot.ts`, `dialog_state.ts`, `first_run.ts`, `open_view.ts`, `session_status_look.ts`, `top_bar.ts`, `tree_keys.ts`, `window_keys.ts`, each called by the new modules by the names it has.
 - `web/window/pages/`: `AssayPage.tsx`, `RecordsPage.tsx`, `records_page.ts`, `studio_page.ts`; `web/window/run_initials/model_rows.ts`.
 - the 11 specs. None names a piece that moves.
