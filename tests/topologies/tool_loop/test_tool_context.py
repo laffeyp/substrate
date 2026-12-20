@@ -59,7 +59,7 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
 
 def test_run_without_ctx_is_unchanged() -> None:
     from substrate_tools.tool_arguments import decode_arguments
-    from substrate.testing_support.calculator import CALCULATOR
+    from substrate_tools.calculator import CALCULATOR
 
     add = CALCULATOR["add"]
     assert add.run(decode_arguments(add, [2, 3])) == 5

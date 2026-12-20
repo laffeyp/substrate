@@ -4,7 +4,7 @@
 
 import pytest
 
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.tool_loop.model_step import model_step
 from substrate.topologies.tool_loop.topology import tool_loop_topology
