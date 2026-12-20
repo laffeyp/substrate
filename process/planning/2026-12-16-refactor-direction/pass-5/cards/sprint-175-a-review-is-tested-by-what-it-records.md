@@ -94,8 +94,9 @@ def _failed_reviewers(root):
     return sorted(failed.producer.kind for failed in recorded(root, ProducerFailed))
 
 
+@pytest.mark.timeout(15)
 async def test_the_judge_starts_once_with_the_critiques_there_are(tmp_path):
-    await _review(quorum=3).run(tmp_path)
+    result = await _review(quorum=3).run(tmp_path)
 
     (firing,) = firings(list(read_record(tmp_path)), "adjudicate")
     before = [
@@ -105,8 +106,12 @@ async def test_the_judge_starts_once_with_the_critiques_there_are(tmp_path):
     ]
     assert firing["payload"]["resolved_input"] == {"critiques": before}
     assert len(before) >= 3
+    assert result.status is RunStatus.FINALISED
+    assert len(recorded(tmp_path, VerdictRendered)) == 1
+    assert list(read_record(tmp_path))[-1]["kind"] == "substrate.RunFinalised"
 
 
+@pytest.mark.timeout(15)
 async def test_the_verdict_cites_the_roles_it_rests_on(tmp_path):
     result = await _review().run(tmp_path)
 
@@ -114,12 +119,14 @@ async def test_the_verdict_cites_the_roles_it_rests_on(tmp_path):
     assert result.status is RunStatus.FINALISED
     assert set(verdict.cited_roles) <= set(DEFAULT_ROLES)
     assert len(verdict.cited_roles) == verdict.n_critiques >= 3
+    assert verdict.decision in {"approve", "request-changes", "block"}
 
 
 @pytest.mark.parametrize("quorum", [1, 5])
 async def test_the_verdict_rests_on_at_least_a_quorum_of_critiques(tmp_path, quorum):
-    await _review(quorum=quorum).run(tmp_path)
+    result = await _review(quorum=quorum).run(tmp_path)
 
+    assert result.status is RunStatus.FINALISED
     (verdict,) = recorded(tmp_path, VerdictRendered)
     assert verdict.n_critiques >= quorum
 
@@ -141,6 +148,7 @@ async def test_each_reviewer_is_asked_for_its_own_role(tmp_path):
     )
 
 
+@pytest.mark.timeout(15)
 @pytest.mark.parametrize(
     ("reply", "decision"),
     [
@@ -182,6 +190,7 @@ async def test_a_review_without_a_judge_decides_by_the_severity(tmp_path):
     assert len(recorded(tmp_path, ModelUsage)) == 1
 
 
+@pytest.mark.timeout(15)
 async def test_the_reviewers_still_at_work_are_cancelled_after_the_verdict(tmp_path):
     slow = frozenset({"correctness", "clarity"})
 
@@ -192,6 +201,7 @@ async def test_the_reviewers_still_at_work_are_cancelled_after_the_verdict(tmp_p
     assert result.status is RunStatus.FINALISED
     assert cancelled == ["reviewer-clarity", "reviewer-correctness"]
     assert "cancel-others" in decisions
+    assert list(read_record(tmp_path))[-1]["kind"] == "substrate.RunFinalised"
 
 
 async def test_a_review_that_misses_its_quorum_ends_without_a_verdict(tmp_path):
@@ -278,6 +288,8 @@ The tests run the review and read its record. With Ollama and `qwen2.5:7b-instru
 No test of the folder repeats what the tests of every example topology check.
 
 ## notes
+
+E5 correction, 2026-12-20: the first build stop found preservation checks missing from the replacement. The judge-at-quorum, grounded-verdict, cancellation and three model-reply cases retain their 15-second limits. The quorum-start and cancellation cases retain the final `RunFinalised` frame check; the former also retains finalised status and exactly one verdict. The grounded verdict retains its allowed decision values, and both parametrized quorum cases retain finalised status.
 
 Where the old tests are now. `test_judge_fires_once_at_quorum` and `test_code_review_judge_fires_once_at_the_quorum_critique` are `test_the_judge_starts_once_with_the_critiques_there_are`. `test_verdict_grounded_in_critiques` is `test_the_verdict_cites_the_roles_it_rests_on`. `test_cancel_others_records_cancellation` is `test_the_reviewers_still_at_work_are_cancelled_after_the_verdict`. `test_judge_decision_comes_from_the_model_reply` is `test_the_judge_decides_by_the_last_verdict_word_of_its_reply`. The six of `test_code_review_quorum.py` keep their names, but for the one that read the committed record from the command line: `test_examples_as_commands.py` does that, with `tail` and `replay --level 2`, for every record. The replay ceiling is read in `test_the_decisions_of_a_review_replay`.
 
