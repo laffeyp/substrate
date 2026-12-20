@@ -196,7 +196,7 @@ Four conversation examples are configurations of one engine. No example has its 
 
 ## Pass 5 — substrate-ui adapts
 
-Comments 21–32. First substrate's non-library packages leave the `substrate` package as the pass-1 layout states (command line, language-model adapters, tools, testing support, conformance suite, installation helpers, evaluation formats), and substrate-ui's imports move with them. Then the session topology moves to the new forms, then substrate-ui gets the same organization substrate received in pass 1, then its own layout.
+Comments 21–32. First substrate's non-library packages leave the `substrate` package as the pass-1 layout states (command line, language-model adapters, tools, testing support, conformance suite, installation helpers, evaluation formats), and substrate-ui's imports move with them. Then the session topology moves to the new forms, then substrate-ui gets the same organization substrate received in pass 1, then its own layout. Nothing the app does today is lost: every route, command, tool and application works after the pass as before it.
 
 **The example topologies, and the tool loop.** This comes first in the pass. substrate holds the core pieces for building topologies, and example topologies. It holds no other topology. Today the example topologies are in three folders, and one of them, the tool loop, holds code of the tools and of the session.
 - **The tools come out of the tool loop.** `src/substrate/topologies/tool_loop/tool_runner.py` runs a tool: it checks the arguments, calls the tool, catches its errors and caps its output. It moves to the tools, and imports no topology.
@@ -216,7 +216,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 
 **Organization to the pass-1 standard.**
 - **The `__init__.py` files:** 32 in source, with the `dist-electron*` bundle copies excluded. 22 are empty, 8 hold a header or docstring, 2 have code.
-- **What is left of `substrate.examples`.** `launch/` goes, and with it three of its users; `command_line/bundle.py` reads its `templates/`, `topologies/session/prompt_assembly/guidance_bundles/bundles.py` its bundles, and three `scripts/run_*.py` its modules. The templates and bundles the app uses move into the app, the three scripts go, and then `src/substrate/examples/` is deleted.
+- **What is left of `substrate.examples`.** `launch/` runs its three modules as applications; `command_line/bundle.py` reads its `templates/`, `topologies/session/prompt_assembly/guidance_bundles/bundles.py` its bundles, and three `scripts/run_*.py` its modules. The modules, templates and bundles the app uses move into the app, and then `src/substrate/examples/` is deleted.
 - **The session topology:** `topologies/session/` holds 23 of them across 28 folders, and 12 of those folders hold two modules or fewer.
 - **The working-agreement rule:** the line requiring empty files, "`topologies/session/__init__.py` … Empty. Every importer names the module that owns the name it uses" (`WORKING_AGREEMENT.md:284`), is replaced.
 - **Docstrings:** 14 files in `topologies/` cite stages, sprints or sections in theirs.
@@ -228,11 +228,11 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 | --- | --- | --- |
 | `daemon/` | the Python HTTP backend Electron starts as a child process (`electron/main/daemon_process.ts`) | Named for what it is: backend, server or sidecar |
 | `daemon/drivers/` | HTTP routes for model-CLI login and status; no Driver type exists, a driver is a name string in `topologies/session/model_drivers/roster.py` and `cli_catalog.py` | A driver becomes a modeled thing; its routes sit with it |
-| `launch/` | an application catalog (`catalog.py`, `manifests/`, `builders.py`, `pair_coding.py`, `one_shot_runs.py`), served at `/api/applications` and `/api/runs/*`, called by no window code | Leaves substrate-ui; its topologies are substrate examples from pass 4 |
+| `launch/` | an application catalog (`catalog.py`, `manifests/`, `builders.py`, `pair_coding.py`, `one_shot_runs.py`), served at `/api/applications` and `/api/runs/*`, called by no window code, and started by four tools of the session | Named for what it holds, the applications, and placed in the backend; everything it does is kept |
 
 **The Electron and React layout.** The app is an Electron main process (`electron/`), a React renderer (`web/`) and the Python backend beside them.
 - **Entry points:** `electron/main.ts` is two lines that call `startApplication()` in `electron/main/application.ts`. The window starts at `web/reveal.html` → `web/window/boot.ts:91`, which mounts `App`.
-- **The backend boundary:** it is drawn at what the window uses. The catalog and run routes are served and unused (comment 25).
+- **The backend boundary:** it is drawn at what the window uses. The window does not call the catalog and run routes; the session's tools use what stands behind them, and they stay (comment 25).
 - **Files over 500 lines, split by feature and responsibility:**
   - `web/app/App.tsx` 2,317, one class component
   - `electron/service_host/files.ts` 1,198
@@ -269,7 +269,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 - Nothing in substrate-ui imports an example topology, and the tools import no topology. An import contract or a check in the commit hook holds each.
 - substrate-ui uses no deprecated substrate form.
 - The pass-1 gate holds in substrate-ui too: no empty files, every `__init__.py` states its parts.
-- `launch/` is gone.
+- No folder is named `launch/`, and every application, route and tool it served still works.
 - No source file is over 500 lines.
 - Every ruff code of the standard is on in both repositories, with no ignore by tree left for rules 11 to 21.
 - The app builds, its tests pass, and its gates pass.

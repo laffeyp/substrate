@@ -9,6 +9,8 @@ An Electron app with a server of its own. It has two sides, and the top of the r
 - `src/` is the app: the Electron processes and the React window. TypeScript.
 - `backend/` is the server the app starts, and the session topology it runs. Python, one import package, `backend`.
 
+**Nothing the app does today is lost.** Every route, command, tool and application works after the pass as before it. Code moves and takes its right form; a thing goes only when nothing reaches it.
+
 Beside them stand `tests/`, `harness/`, `scripts/`, `build/`, `docs/`, `process/` and the tools' settings. Nothing else.
 
 ## The app
@@ -63,9 +65,10 @@ backend/
       __init__.py
       login.py
       routes.py
-    records/                  from daemon/runs/
+    runs/
       __init__.py
-      routes.py
+      routes_records.py
+      routes_topology.py
     sessions/
       __init__.py
       errors.py               from session_errors.py
@@ -88,6 +91,13 @@ backend/
       routes_search.py
       routes_write.py
       search.py
+  applications/               from launch/; the applications a session's tools and the server's routes start
+    __init__.py
+    builders.py
+    catalog.py
+    one_shot_runs.py
+    pair_coding.py
+    manifests/
   command_line/
     __init__.py
     __main__.py
@@ -147,10 +157,11 @@ The folders of `topologies/session/` keep their modules, but for these:
 
 | Goes | Note |
 | --- | --- |
-| `launch/` | comments 24 and 25; with it `/api/applications`, the launch of a run under `/api/runs/`, and the session tools that start an application: `run_topology`, `run_topology_poll`, `list_applications`, `list_topologies` |
-| `scripts/run_best_of_n_verified.py`, `run_fanout_review.py`, `run_research_sweep.py` | the example topologies have their own commands in substrate |
+| the folder `launch/` and its name | comments 24 and 25; its code is `backend/applications/`. `/api/applications`, `/api/runs/` and the session tools `run_topology`, `run_topology_poll`, `list_applications` and `list_topologies` work as before |
 | `tools/globalthis_allowed.txt` | empty |
 | the empty `per-turn.md` and `style.md` of the shipped bundles, and `scripts/baselines/entries/.gitkeep` | empty; the loader takes a missing file for an empty one |
+
+**The topologies its applications run.** `best_of_n_verified`, `fanout_review` and `research_sweep` come into the app from `src/substrate/examples/`, with what they use of `best_of_n` and `code_review`, as `backend/topologies/<name>.py`. The app runs them, so they are its own, and it imports no example topology. The three `scripts/run_*.py` run them from there, in `scripts/development/`.
 
 The bundles the app uses move from `src/substrate/examples/manifests/` to `topologies/session/prompt_assembly/guidance_bundles/shipped/`.
 
@@ -182,12 +193,12 @@ One folder for each purpose (comment 26; CPython's `Tools/`):
 | `scripts/checks/` | `check_*`, `fold_entries.py`, `source_files.py`, `smallest_test_set.ts`, `mutate_changed.sh`, `baselines/` and the two baselines beside it, `abbreviations.json` |
 | `scripts/generate/` | `gen_*`, `build_syllables_cmudict.py`, `make_icon.py`, `render_design_frames.ts`, the demo records |
 | `scripts/release/` | `release.sh`, `fetch-python-runtime.sh`, `install-local-substrate.sh`, `sync-kernel.sh` |
-| `scripts/development/` | `read_trace.py`, `relaunch.sh` |
+| `scripts/development/` | `read_trace.py`, `relaunch.sh`, `run_*` |
 | `scripts/archive/` | finished studies: `assay_length_drift*`, `language_*`, `add_spdx_headers.py`, `check_layer_plan_rows.py`, `check_shape.py` |
 
 ## Layers
 
-The contracts of `.importlinter` stand, with the new names. From the top: `backend.command_line` and `backend.__main__`; `backend.server`; `backend.topologies`; the packages of substrate. The layers inside `server/` and inside `topologies/session/` stay as they are written there. Two are added: nothing imports `example_topologies`, and nothing in `backend` imports `substrate_testing` or `substrate_command_line`, but for `substrate_command_line.interpreter`.
+The contracts of `.importlinter` stand, with the new names. From the top: `backend.command_line` and `backend.__main__`; `backend.server`; `backend.applications`; `backend.topologies`; the packages of substrate. The layers inside `server/` and inside `topologies/session/` stay as they are written there. Two are added: nothing imports `example_topologies`, and nothing in `backend` imports `substrate_testing` or `substrate_command_line`, but for `substrate_command_line.interpreter`.
 
 ## What the app bundles
 
