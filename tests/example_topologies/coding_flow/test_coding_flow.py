@@ -45,16 +45,26 @@ async def test_a_failed_round_is_mended_with_what_the_gate_said(tmp_path):
 
     await CodingFlow(TASK, responders=writers, n=3, max_rounds=2).run(tmp_path)
 
+    verdicts = recorded(tmp_path, Verdict)
+    failed = [verdict for verdict in verdicts if verdict.round == 1]
+    assert {verdict.slot for verdict in failed} == {0, 1, 2}
+    assert all(not verdict.passed and verdict.returncode == 1 for verdict in failed)
+    expected = "\n\n".join(
+        f"[candidate {verdict.slot}] gate exit {verdict.returncode}\n{verdict.summary}"
+        for verdict in failed
+    )
     told = [draft.context for draft in recorded(tmp_path, Draft) if draft.round == 2]
     assert len(told) == 3
     for writer, failures in zip(writers, told, strict=True):
-        assert failures.startswith("[candidate 0] gate exit 1\n")
+        assert failures == expected
         assert writer.requests[1].prompt == (
             f"{TASK.spec}\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
             f"The gate output was:\n{failures}"
         )
-    assert recorded(tmp_path, Solved) == [Solved(round=2, slot=0)]
-    assert len(recorded(tmp_path, Verdict)) == 6
+    winner = next(verdict for verdict in verdicts if verdict.passed)
+    assert winner.round == 2
+    assert recorded(tmp_path, Solved) == [Solved(round=2, slot=winner.slot)]
+    assert len(verdicts) == 6
     outcome = _outcome(list(read_record(tmp_path)))
     assert outcome is not None and outcome["kind"] == "Solved"
     assert outcome["payload"]["round"] == 2
