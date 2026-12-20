@@ -19,6 +19,7 @@ pass_kind: architecture
 - 601 and every later card of the group `backend` (`backend/`, its settings)
 - 403, 419, 602 (change `sync-kernel.sh`, its test, `check_shape.py`)
 - 681, 731–763, 781–799 (leave the window's modules, their baselines and their rows as they move)
+- 061, in substrate (puts `read_file` in `src/substrate_tools/file_tools.py`)
 
 ## context_files
 
@@ -61,7 +62,7 @@ pass_kind: architecture
 ### Files modified
 
 - every tracked file that names a path under `web/`, by the commands
-- by hand: `vite.config.ts`, `backend/paths.py`, `.dependency-cruiser.cjs`, `scripts/check_vocabulary_parity.ts`, `harness/gates/electron_main/menu_commands_agree.ts`, `harness/shakeout/packaged_app_smoke.ts`, `test_harness_driver_profiles.py`, `src/renderer/instrumentation/signal_emitter.ts`
+- by hand: `vite.config.ts`, `backend/paths.py`, `.dependency-cruiser.cjs`, `scripts/check_vocabulary_parity.ts`, `harness/gates/electron_main/menu_commands_agree.ts`, `harness/shakeout/packaged_app_smoke.ts`, `test_harness_driver_profiles.py`, `src/renderer/instrumentation/signal_emitter.ts`, `src/renderer/views/workspace_calls.ts`
 
 ### Edits
 
@@ -75,7 +76,24 @@ git mv web src/renderer
 test ! -e web
 ```
 
-2. **`src/renderer/instrumentation/signal_emitter.ts`**. Its description tells of a comment that once stood there. Old:
+2. Two opening texts, by hand.
+
+**`src/renderer/views/workspace_calls.ts`**. Its description names a file of substrate that is gone. `read_file` stands in `src/substrate_tools/file_tools.py` since card 061. Old:
+
+```ts
+// when cut; substrate/topologies/tool_loop/tools.py `_read_file`): only a whole read is the file's
+// text. The kernel's tool names come from the record itself; kinds come from envelope_kinds.gen.ts.
+```
+
+New:
+
+```ts
+// when cut; `read_file` in substrate's src/substrate_tools/file_tools.py): only a whole read is the
+// file's text. The kernel's tool names come from the record itself; kinds come from
+// envelope_kinds.gen.ts.
+```
+
+**`src/renderer/instrumentation/signal_emitter.ts`**. Its description tells of a comment that once stood there. Old:
 
 ```ts
 // _deprecated/classic-tree/web/instrumentation/; the two share no runtime state (sprint 341, plan
@@ -325,10 +343,16 @@ sh -c 'test "$(git ls-tree -r HEAD web/vocabulary/signals | awk "{print \$3}" | 
 sh -c '! git grep -nP "(?<![\w@-])(?<!classic-tree/)web/(?:app|controller|display_settings|editor|instrumentation|surface|transport|views|vocabulary|window|workspace)\b" -- . ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process" ":(exclude)captures" ":(exclude)handoffs" ":(exclude)harness/fixtures" ":(exclude)src/renderer/vocabulary/signals" ":(exclude)BLACKBOARD.md" ":(exclude)KIT_DIARY.md" ":(exclude)gitleaks-baseline.json" ":(exclude)WORKING_AGREEMENT.md" ":(exclude)tests/test_build_breakdown.py" ":(exclude)tests/test_plan_waves.py" ":(exclude)tests/test_check_baseline_gates.py" ":(exclude)tests/test_check_dead_code.py"'
 ```
 
-- No setting, script or test names it as a word:
+- No setting, script or test names the old folder as a word. `"web" / "dist"`, the built page's folder in `backend/paths.py`, is let through, and nothing else is:
 
 ```
-sh -c '! git grep -nE "\"web\"( /|, \"|,$|\])|^ +web/$|eslint web/|depcruise(-baseline)? web|scripts web[^ ]|\"!?web/\*\*" -- . ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process" ":(exclude)captures" ":(exclude)handoffs" ":(exclude)harness/fixtures" ":(exclude)src/renderer/vocabulary" ":(exclude)BLACKBOARD.md" ":(exclude)KIT_DIARY.md" ":(exclude)gitleaks-baseline.json" ":(exclude)tests/fixtures" ":(exclude)tests/test_check_baseline_gates.py" | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'
+sh -c '! git grep -nP "\"web\"( /(?! \"dist\")|, \"|,?$|\])|^ +web/$|eslint web/|depcruise(-baseline)? web|scripts web[^ ]|\"!?web/\*\*" -- . ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process" ":(exclude)captures" ":(exclude)handoffs" ":(exclude)harness/fixtures" ":(exclude)src/renderer/vocabulary" ":(exclude)BLACKBOARD.md" ":(exclude)KIT_DIARY.md" ":(exclude)gitleaks-baseline.json" ":(exclude)tests/fixtures" ":(exclude)tests/test_check_baseline_gates.py" | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'
+```
+
+- The text of `workspace_calls.ts` names the file that holds `read_file`:
+
+```
+sh -c '! git grep -n "tool_loop/tools\.py" -- src && grep -q "src/substrate_tools/file_tools\.py" src/renderer/views/workspace_calls.ts && grep -q "^def read_file(" ../substrate/src/substrate_tools/file_tools.py'
 ```
 
 - No row of the registry gives a home in the old folder: `sh -c '! grep -nE "^\| [^|]+ \| \`web/" WORKING_AGREEMENT.md | grep -vE "^[0-9]+:\| 20[0-9]{2}-"'`

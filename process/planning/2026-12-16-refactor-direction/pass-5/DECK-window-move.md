@@ -39,6 +39,7 @@ Run from the root of substrate-ui at `c8944615`. `LIVE` is every tracked file bu
 | `test_harness_driver_profiles.py`, `_SCANNED` | with `src` whole, 150 files of the window would satisfy the 20 asked of main | 821 |
 | `menu_commands_agree.ts`, `pageReads` | it searched `web`, and so the built page too | 821 |
 | `signal_emitter.ts` 11 | a comment about a comment, which the command would have made false | 821 |
+| `workspace_calls.ts` 4 | names `substrate/topologies/tool_loop/tools.py`, a file long gone; `read_file` is in `src/substrate_tools/file_tools.py` after card 061. `DECK-app-imports.md` left it to this group | 821 |
 | `.githooks/pre-commit` of substrate | its gate passes in silence on a folder that is gone | 824 |
 | `.dependency-cruiser.cjs`, two rules; `check_shape.py`; `SCAN_PATHS` | they held `boot.ts` by its folder, and would lose `main.tsx` | 823 |
 | `TopBar.tsx` 7 | places the Electron rules in `boot.ts`; they are in `window.css` | 823 |
@@ -47,7 +48,7 @@ Run from the root of substrate-ui at `c8944615`. `LIVE` is every tracked file bu
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
-| 821 | the-web-folder-is-the-renderer | move | `web/`, by command, and every file that names it; eight by hand | 403, 419, 601 and later of `backend`, 681, 691–696, 731–763, 781–799 |
+| 821 | the-web-folder-is-the-renderer | move | `web/`, by command, and every file that names it; nine by hand | 061, 403, 419, 601 and later of `backend`, 681, 691–696, 731–763, 781–799 |
 | 822 | the-windows-page-is-index-html | move | `index.html`, `backend/exchange.py`; what names the page | 607, 609, 611, 626, 631–633, 636, 821 |
 | 823 | the-window-starts-in-main-tsx | move | `main.tsx`, `index.html`; the checks that held `boot.ts` | 761, 821, 822 |
 | 824 | the-hook-reads-the-window-where-it-is | retarget | substrate's `.githooks/pre-commit` | 161, 821 |
@@ -62,10 +63,11 @@ Changed by more than one card, in the order of the numbers: `.dependency-cruiser
 | Files | Cards |
 | --- | --- |
 | `web/instrumentation/signal_emitter.ts` | 821, one sentence by hand |
+| `web/views/workspace_calls.ts` | 821, one sentence by hand |
 | `web/surface/menu_commands.ts` | 821, its import; 823, the name of the entry |
 | `web/vocabulary/*.gen.ts`, five | 821 moves them; the header of `signals.gen.ts` follows its generator |
 | `web/transport/daemon_requests.ts` | 821, by two commands |
-| the other 152 | 821 moves them and changes the paths their opening texts name. No import changes, because each names its neighbor by a relative path inside the folder |
+| the other 151 | 821 moves them and changes the paths their opening texts name. No import changes, because each names its neighbor by a relative path inside the folder |
 
 Not in the list of `CHUNKS.md`, and moved by 821: `web/reveal.html`, the three stylesheets, and the vocabulary's 177 files under `web/vocabulary/signals/`, which do not change by a byte.
 
@@ -140,7 +142,16 @@ Probes, in the scratch folder `window-move/`, on files typed for them:
 
 The search patterns were run with `git grep`, which changes nothing. The first run of the two dev servers failed on a shell error and left them up; both were stopped by their own process ids.
 
-No card was applied to any copy of the tree. The moves, the commands over the real files, the build, the gates and the tests have not been run on the new layout: the build is their first run.
+After the review, the edits of 601, 602, 691, 692, 694 and 821–825 were followed in order on the text of the tracked files, held in memory, with the commit hook's wrapper of comments, prettier and ruff. Blocks of 601, 602 and 694 that only take lines out, or that quote what cards outside this list leave, were not followed; none is a block of 821–825. No other earlier card was in that text. On it:
+
+- The searches of 821, 822, 823 and 825 were run as the shell hands them over, and each exits 0. The search of 821 for the folder as a word had failed on `_ROOT / "web" / "dist"`, the card's own line; it now lets that one form through, and it also finds `"web"` at the end of a line, which is how `daemon/paths.py` names the folder today.
+- The count of the moved files, the bytes of the vocabulary, the folders that the duplicate check and the mutation tests name, the body of the entry and the counts of `check_shape.py` are as the cards say.
+- Every relative import finds its file, but for one of `src/main/index.ts`, which 694 rewrites and this text did not hold. The path rules of `.dependency-cruiser.cjs` find no import that is not a known violation, and each known one is still found. The three planted imports are refused by the rules the cards name.
+- 824's new line passes its search and `bash -n`, and the gate finds the planted literal. The gate was run on `web/`, as the folder stands today.
+
+Not run, because each needs the files in their places: what the cards ask after `npm run build`, the two Python commands that ask the server for the page, the planted `fetch` that ESLint must refuse, and the commands under "Command exit codes".
+
+No card was applied to any copy of the tree. The build is the first run of the new layout.
 
 ## The output of the searches
 
