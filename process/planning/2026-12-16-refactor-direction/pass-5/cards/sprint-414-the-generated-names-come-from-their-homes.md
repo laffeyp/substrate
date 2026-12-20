@@ -75,7 +75,7 @@ In `session_kinds`. Old:
     from substrate_boundary import RunSpec
     from substrate_boundary import TOPOLOGY_RUN_STARTED
 
-    run_spec
+    run_spec = RunSpec(worktree=Path("/nonexistent"), base="", first_message="x")
 ```
 
 New:
@@ -93,7 +93,7 @@ New:
     from topologies.session.topology_configuration import SessionConfig
     from topologies.session.topology_definition import session_topology
 
-    run_spec
+    run_spec = RunSpec(worktree=Path("/nonexistent"), base="", first_message="x")
 ```
 
 Old:
@@ -198,6 +198,8 @@ New:
 
 ### Content assertions
 
+Before these assertions and checks, run `uv run --project . ruff format scripts/gen_kinds.py`.
+
 - `sh -c '! grep -nE "substrate_boundary|substrate\.api" scripts/gen_kinds.py'`
 - `git diff --exit-code -- web/vocabulary`
 
@@ -228,6 +230,8 @@ None; the card changes no behavior.
 The script does not name the boundary, and `--check` passes.
 
 ## notes
+
+E5 correction, 2026-12-20: the first import replacement now quotes the complete existing `run_spec` assignment in both old and new blocks. The former partial last line was not a complete line in the source. The assignment itself and generated output remain unchanged.
 
 The imports stay inside the functions. The group `app-scripts` brings the script to the rules, and `session-forms` takes the two kinds out when a Producer declares them.
 
