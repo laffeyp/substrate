@@ -14,7 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 010 (changes `pyproject.toml`)
-- 011, 012 (the gates and the structure test read the new package)
+- 011, 012 (the gates read the new package, and the structure test compares it with its tree)
 
 ## context_files
 
@@ -299,6 +299,19 @@ git diff HEAD --name-only -z --diff-filter=AMR -- '*.py' | xargs -0 uv run --loc
 
 ### Content assertions
 
+- The package is compared with its tree in the form, and passes:
+
+```
+uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py -k "beside_the_core and substrate_assays"
+```
+
+- The comparison fails for a module the tree does not list, and for a file it lists that is not there. Each command puts the package back as it was and exits 0 only when pytest exits 1:
+
+```
+sh -c 'touch src/substrate_assays/stray.py; uv run --locked --extra dev --python 3.12 pytest -q tests/test_structure.py -k "beside_the_core and substrate_assays"; code=$?; rm src/substrate_assays/stray.py; test "$code" -eq 1'
+sh -c 'rm src/substrate_assays/py.typed; uv run --locked --extra dev --python 3.12 pytest -q tests/test_structure.py -k "beside_the_core and substrate_assays"; code=$?; touch src/substrate_assays/py.typed; test "$code" -eq 1'
+```
+
 - `sh -c '! git grep -n "substrate\.evaluation" -- ":(exclude)process" ":(exclude)pyproject.toml"'`
 - `sh -c 'test "$(grep -c "substrate.evaluation" pyproject.toml)" -eq 1'`
 - The old path gives the objects of the new one:
@@ -331,7 +344,7 @@ None; the card changes no behavior.
 
 ## done criteria
 
-The module is defined once, in `substrate_assays`, and only the old path names `substrate.evaluation`.
+The package holds exactly the files of its tree in the form. The module is defined once, there, and only the old path names `substrate.evaluation`.
 
 ## notes
 

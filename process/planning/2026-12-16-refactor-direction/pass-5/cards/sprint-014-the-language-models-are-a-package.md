@@ -14,7 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 007 (changes `docs/api.md`)
-- 011, 012
+- 011, 012 (the gates read the new package, and the structure test compares it with its tree)
 - 013 (changes `pyproject.toml`, and adds the contract this card extends)
 
 ## context_files
@@ -492,6 +492,12 @@ git diff HEAD --name-only -z --diff-filter=AMR -- '*.py' | xargs -0 uv run --loc
 
 ### Content assertions
 
+- The package is compared with its tree in the form, `tokenizers/` left out as data, and passes:
+
+```
+uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py -k "beside_the_core and substrate_language_models"
+```
+
 - `sh -c '! git grep -nE "substrate\.models|^from \.\.\.models\." -- "*.py" "*.md" ":(exclude)process"'`
 - `test -f src/substrate_language_models/tokenizers/claude-tokenizer.json`
 - `sh -c 'test ! -e src/substrate/models/tokenizers && test ! -e tests/models'`
@@ -529,7 +535,7 @@ for path in ("deterministic_responder", "exceptions", "model_call", "model_capab
 
 ## done criteria
 
-Every module of the package is defined once, in `substrate_language_models`, and only `src/substrate/models/` stands at the old path.
+The package holds exactly the files of its tree in the form. Every module is defined once, there, and only `src/substrate/models/` stands at the old path.
 
 ## notes
 
