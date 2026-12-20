@@ -90,6 +90,12 @@ def test_agreement_is_corrected_for_chance(counts, rate, kappa):
     agreement = repro_aggregate(_results(*counts))
 
     assert tuple(agreement.table.values()) == counts
+    assert agreement.table == {
+        "resolved_and_passed": counts[0],
+        "resolved_and_failed": counts[1],
+        "reproduced_and_passed": counts[2],
+        "reproduced_and_failed": counts[3],
+    }
     assert agreement.rate == pytest.approx(rate)
     assert agreement.kappa == pytest.approx(kappa)
 
@@ -108,6 +114,12 @@ def test_the_table_names_its_four_cells():
 def test_kappa_is_undefined_when_every_cell_is_the_same():
     agreement = repro_aggregate(_results(5, 0, 0, 0))
 
+    assert agreement.table == {
+        "resolved_and_passed": 5,
+        "resolved_and_failed": 0,
+        "reproduced_and_passed": 0,
+        "reproduced_and_failed": 0,
+    }
     assert agreement.rate == pytest.approx(1.0)
     assert agreement.kappa is None
 
@@ -117,12 +129,20 @@ def test_other_outcomes_are_left_out_of_the_table():
 
     agreement = repro_aggregate([*_results(0, 0, 0, 2), other])
 
+    assert agreement.table is not None
     assert sum(agreement.table.values()) == 2
 
 
-@pytest.mark.parametrize("outcomes", [(), ("other", ""), ("RESOLVED", "Reproduced")])
+@pytest.mark.parametrize(
+    "outcomes",
+    [
+        (),
+        ((Verdict.PASS, "other"), (Verdict.FAIL, ""), (Verdict.PASS, "")),
+        ((Verdict.PASS, "RESOLVED"), (Verdict.FAIL, "Reproduced")),
+    ],
+)
 def test_there_is_no_agreement_without_a_known_outcome(outcomes):
-    results = [case_result(Verdict.PASS, reproduction=outcome) for outcome in outcomes]
+    results = [case_result(verdict, reproduction=outcome) for verdict, outcome in outcomes]
 
     assert repro_aggregate(results) == NO_AGREEMENT
 
@@ -194,6 +214,8 @@ None; the functions take values and give values.
 Each behavior of the table and of the projection has one test.
 
 ## notes
+
+E5 correction, 2026-12-20: retain the complete four-cell table for the collapsed-margin case and named table entries for every parametrized agreement case. The excluded-outcome test retains its non-None table check; no-agreement inputs retain their original passing/failing combinations, including both empty-text results. The only removed assertion remains the duplicate McNemar assertion described below.
 
 Where the old tests are now. Perfect, trivially passing, all-disagreeing and moderate agreement are the four cases of the first test. `excludes_non_canonical_case_as_drift`, `returns_none_on_all_other_or_empty` and `returns_none_on_empty_input` are the three cases of the fifth. `reads_realistic_record_dict_shape` is the last three.
 
