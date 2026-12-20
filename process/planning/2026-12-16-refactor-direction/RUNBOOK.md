@@ -16,7 +16,7 @@
 | 2 | one representation of each thing (substrate) | closed, `pass-2/CLOSE.md` |
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | **next; not started; needs the Architect's approval (P1)** |
-| 5 | substrate-ui adapts; the packages that are not the library leave it | not started |
+| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | not started |
 | 6 | the old forms go; the specs are amended | not started |
 | after 6 | the annotations come out of both repositories | not started |
 
